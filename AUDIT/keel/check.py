@@ -103,12 +103,13 @@ def structured_witnesses(path):
     try:
         records = lines(path) if path.suffix == ".jsonl" else [json.loads(path.read_text())]
     except (ValueError, UnicodeDecodeError):
-        return {}
+        return None
     if len(records) == 1 and isinstance(records[0], list):
         records = records[0]
     by_case = collections.defaultdict(list)
     for record in records:
-        if not isinstance(record, dict) or not {"expected", "observed"} <= record.keys():
+        if not isinstance(record, dict) or not (
+                {"expected", "observed", "status"} & record.keys()):
             continue
         key = record.get("id")
         if isinstance(key, str) or (key is None and len(records) == 1):
@@ -193,10 +194,17 @@ def validate(manifests, cases, findings, folder, changed):
                 if state == "passed" and path.suffix in (".json", ".jsonl"):
                     if path not in witnesses:
                         witnesses[path] = structured_witnesses(path)
-                    for result in witnesses[path].get(key, []) + witnesses[path].get(None, []):
+                    results = witnesses[path]
+                    if results is None:
+                        errors.append(f"{key} unreadable JSON artifact {path.name}")
+                        continue
+                    linked = results.get(key, []) + results.get(None, [])
+                    if results and not linked and len(case["evidence"]) == 1:
+                        errors.append(f"{key} only evidence names a different case")
+                    for result in linked:
                         if (result.get("status", "passed") != "passed"
                                 or any(canonical(result[field]) != canonical(case.get(field))
-                                       for field in ("observed", "expected"))):
+                                       for field in ("observed", "expected") if field in result)):
                             errors.append(f"{key} contradictory structured evidence {path.name}")
         for ref in case.get("findings", []):
             if ref not in findings:

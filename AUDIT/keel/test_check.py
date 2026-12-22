@@ -157,6 +157,13 @@ class Closure(unittest.TestCase):
                 witness = [self.proof(path, json.dumps({**record, **bad}))]
                 self.assertTrue(self.errors(test=path, evidence=witness))
 
+    def test_incomplete_or_unreadable_evidence(self):
+        for body in ('{"status":"failed","id":"FIELD-001-R"}', '{"status":"failed"}',
+                     '{"id":"other","status":"passed","expected":1,"observed":1}',
+                     '{"observed":"EUR 400","id":"FIELD-001-R"}', '{malformed'):
+            with self.subTest(body=body):
+                self.assertTrue(self.errors(test="only.json", evidence=[self.proof("only.json", body)]))
+
     def test_transition(self):
         step = self.green["next"]
         self.assertFalse(self.errors(next={**step, "case": self.red["id"]}))
