@@ -237,3 +237,31 @@ describe("the rollback: the store's export, loaded by legacy:import, gives the l
     );
   });
 });
+
+it("keeps a rollover loadable after its line was deleted on the local device", async () => {
+  const legacy = await fresh();
+  await insertBaselineWorld(legacy);
+  const local = new Local();
+  const original = await exportOf(legacy);
+  local.state = ledgerWithWrites(
+    EMPTY,
+    importLegacy(original, local.ctx()),
+    local.ctx(),
+  );
+  const rollover = original.carried.find((c) => c.reason === "rollover");
+  if (!rollover?.lineId) throw new Error("Missing rollover line");
+  expect(rollover.amount).toBe(3000);
+  local.run({ type: "line.delete", id: rollover.lineId });
+  const exported = exportDataFrom(local.state, {
+    exportedAt: NOW.toISOString(),
+  });
+  expect(exported.lines.some((l) => l.id === rollover.lineId)).toBe(false);
+  const restored = await fresh();
+  await loadLegacyExport(restored, exported);
+  const after = await exportOf(restored);
+  expect(after.carried.find((c) => c.id === rollover.id)).toEqual({
+    ...rollover,
+    lineId: null,
+  });
+  expect(json(after)).toEqual(json(exported));
+});
