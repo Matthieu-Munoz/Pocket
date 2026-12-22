@@ -160,6 +160,8 @@ export const lineSchema = z
     ...rowFields,
     ...lineFields,
     // Optional on older encrypted records. Kept with the bill across devices.
+    /** Number of custom payments originally written, for safe placement after a pull. */
+    instalmentOverrideCount: z.int().min(1).max(120).optional(),
     renewalReminder: z.enum(["week", "month"]).nullable().optional(),
     previousPrice: positiveCentsSchema.optional(),
     priceChangedOn: isoDateSchema.optional(),
@@ -216,6 +218,8 @@ export const lineOverrideSchema = z.object({
   lineId: idSchema,
   month: monthKeySchema,
   amount: centsSchema,
+  /** Zero-based payment of a custom split. Older and one-month overrides have no index. */
+  instalmentIndex: z.int().min(0).max(119).optional(),
 });
 export type LineOverride = z.infer<typeof lineOverrideSchema>;
 
