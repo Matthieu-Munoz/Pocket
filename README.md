@@ -10,7 +10,7 @@ Live at **https://pocket-app.fr**. Pocket uses Google sign-in for sync. To use a
 
 Read these before building a feature. Code follows them; when code and docs disagree, fix one of them in the same change.
 
-- [Product spec](docs/spec/README.md): what Pocket does and doesn't do, the vocabulary and how every number is computed, and the v1 [build order](docs/spec/04-v1-scope.md#build-order). M1 (foundations) and M2 (logging) are shipped; M3, _This month_ (Home answers "how much is left?"), is next.
+- [Product spec](docs/spec/README.md): what Pocket does and doesn't do, the vocabulary and how every number is computed, and the v1 [build order](docs/spec/04-v1-scope.md#build-order). All of v1 is shipped: M1 to M6 and local-first, released as 1.0.0 on 15 December 2026.
 - [Design system](docs/design/README.md): direction, color, type, layout, shape, motion and haptics, icons, content and the French glossary, accessibility, components, patterns and every v1 screen. [`tokens.json`](docs/design/tokens.json) holds the canonical token values.
 - [Design system page](https://claude.ai/artifact/XR18s1gsEdNVsJTwsG9UpY) on claude.ai: the visual reference, with rendered tokens and live component previews. It is private to the owner's account; `docs/design/` is the source of truth.
 - [`docs/superpowers/`](docs/superpowers/): how v1 is built. `plans/` holds the [roadmap](docs/superpowers/plans/2026-12-08-v1-roadmap.md) (phases, frozen contracts, swarm protocol) and one plan per phase or wave, each ending with what shipped; `specs/` holds the design notes behind them (rebrand, motion, Google accounts); [`phase-sessions.md`](docs/superpowers/phase-sessions.md) says how a phase is run.
