@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstalmentRequest } from "../api/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
 import { instalmentProgress } from "../engine/pots";
 import {
   dueDate,
@@ -156,5 +157,42 @@ describe("month.close archives an instalment with its last payment's month", () 
     const { s, id } = purchase({ total: 60000, count: 2 });
     expect(close(s, DEC, "2027-01-10")).toEqual([]);
     expect(close(s, JAN, "2027-02-10")).toEqual([id]);
+  });
+});
+
+describe("an uneven purchase entered after the account's day changed", () => {
+  it.each([
+    [10000, 30000, 10000, 10000],
+    [30000, 10000, 15000, 5000],
+    [10000, 10000, 10000, 30000],
+  ])("keeps the payments in order (%i, %i, %i, %i)", (...amounts) => {
+    const s = new TestStore(exampleWorld, d("2026-12-15"));
+    s.ok({ type: "account.monthStart", id: CARD, body: { startDay: 2 } });
+    const { line } = s.ok({
+      type: "instalment.create",
+      body: {
+        name: "Canapé",
+        groupId: X.groups.logement,
+        accountId: CARD,
+        firstMonth: DEC,
+        dueDay: 3,
+        total: 60000,
+        payments: amounts,
+      },
+    });
+    const expected = amounts.map((amount, i) => [
+      addMonths(JAN, i),
+      `2027-0${i + 1}-03`,
+      amount,
+    ]);
+    expect(payments(s, line.id)).toEqual(expected);
+    s.ok({ type: "account.monthStart", id: CARD, body: { startDay: null } });
+    expect(payments(s, line.id)).toEqual(
+      amounts.map((amount, i) => [
+        addMonths(DEC, i),
+        `2027-0${i + 1}-03`,
+        amount,
+      ]),
+    );
   });
 });
