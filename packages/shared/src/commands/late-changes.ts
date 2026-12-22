@@ -62,7 +62,7 @@ import {
 import { closePreview } from "../engine/close";
 import { countedInput, withPaid } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
-import { idFor } from "../local/ids";
+import { idFor, settlementId } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
 import { scoped } from "../views/read-scope";
@@ -326,6 +326,47 @@ function assignSettlements(
 }
 
 /**
+ * A newer reservation revision can beat a confirmation during a merge.
+ * Its matching bank movement still exists. Do not offer to pay it again.
+ * Use the confirmation's identity, never an amount/date coincidence.
+ */
+function confirmedRepayments(state: LocalState, rows: PendingTransfer[]) {
+  if (!rows.some((p) => p.kind === "potRepay" && !p.doneAt && !p.deletedAt))
+    return rows;
+  const byOperation = new Map(
+    state
+      .all("transaction")
+      .flatMap((t) =>
+        t.type === "transfer" && t.clientOpId
+          ? [[t.clientOpId, t] as const]
+          : [],
+      ),
+  );
+  return rows.map((p) => {
+    if (p.kind !== "potRepay" || p.doneAt || p.deletedAt) return p;
+    const id = settlementId(p.id, p.transferTransactionId);
+    const tx = state.get("transaction", id) ?? byOperation.get(id);
+    if (
+      !tx ||
+      tx.deletedAt ||
+      tx.beforePocket ||
+      tx.type !== "transfer" ||
+      tx.potId !== p.fromPotId ||
+      tx.accountId !== p.fromAccountId ||
+      tx.toAccountId !== p.toAccountId ||
+      tx.toPotId !== p.toPotId
+    )
+      return p;
+    return {
+      ...p,
+      doneAt: tx.createdAt,
+      amount: tx.amount,
+      transferTransactionId: tx.id,
+    };
+  });
+}
+
+/**
  * Offline edits can independently create different repayment IDs for one
  * purchase. Read at most one outstanding instruction for the winning row.
  * Keep completed transfers (money already moved), tombstones (undo), and
@@ -350,8 +391,9 @@ export function ledgerPendingTransfers(
       p.sourceMonth === null ||
       !kept.has(p.sourceMonth),
   );
+  const confirmed = confirmedRepayments(state, rows);
   const winners = new Map<Id, PendingTransfer>();
-  for (const p of rows) {
+  for (const p of confirmed) {
     const id = p.sourceTransactionId;
     if (p.kind !== "potRepay" || id === null || p.deletedAt !== null) continue;
     const expense = transactionRowOf(state.record("transaction", id));
@@ -383,7 +425,7 @@ export function ledgerPendingTransfers(
     )
       winners.set(id, p);
   }
-  const selected = rows.filter(
+  const selected = confirmed.filter(
     (p) =>
       p.kind !== "potRepay" ||
       p.sourceTransactionId === null ||

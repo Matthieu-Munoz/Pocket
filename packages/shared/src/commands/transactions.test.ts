@@ -1178,3 +1178,48 @@ it("projects real bank debits and partial pot coverage through Home and Comptes"
   expect(app.pending.filter((p) => p.fromPotId === P.provision)).toEqual([]);
   expect(home.potNames.find((p) => p.id === P.provision)?.available).toBe(0);
 });
+
+it.each([true, false])(
+  "a later remote deposit cannot reopen a settled repayment (custom client id %s)",
+  (custom) => {
+    const { secondId, deposit } = concurrentPurchases();
+    const peer = ledger.fork(DEVICE_B);
+    const settled = peer.ok({
+      type: "transfer.done",
+      id: secondId,
+      expectedAmount: 4668,
+      body: { date: today, transactionId: custom ? ledger.newId() : undefined },
+    });
+    ledger.at("2026-12-13" as IsoDate);
+    deposit();
+    Ledger.sync(ledger, peer);
+    for (const copy of [ledger, peer]) {
+      expect(copy.potBalance(P.provision)).toEqual({
+        balance: 10000,
+        owedBack: 7000,
+      });
+      expect(copy.pending(secondId).transferTransactionId).toBe(
+        settled.transaction.id,
+      );
+      expect(copy.listPending().find((p) => p.id === secondId)).toBeUndefined();
+      const repeat = copy.run({
+        type: "transfer.done",
+        id: secondId,
+        expectedAmount: 4668,
+        body: { date: today, transactionId: copy.newId() },
+      });
+      expect(repeat).toMatchObject({
+        writes: [],
+        result: { transaction: { id: settled.transaction.id } },
+      });
+    }
+    del(settled.transaction.id);
+    expect(ledger.potBalance(P.provision)).toEqual({
+      balance: 14668,
+      owedBack: 11668,
+    });
+    expect(ledger.listPending().find((p) => p.id === secondId)?.amount).toBe(
+      4668,
+    );
+  },
+);
