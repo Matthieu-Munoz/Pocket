@@ -6,13 +6,13 @@ import type {
   MonthStartRule,
   Transaction,
 } from "@pocket/shared";
+import { validateCorrection } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   barGeometry,
   countsForNote,
   planLineHref,
   splitFigures,
-  validateCorrection,
   validateDefaults,
   validatePotLine,
 } from "./budget-rows";

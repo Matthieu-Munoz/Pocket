@@ -35,6 +35,7 @@ import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "../views/month-input";
 import { closedMonthEditWrites } from "./closed-edits";
+import { validateCorrection } from "./due-correction";
 import { isMonthClosedIn, ledgerCalendar } from "./late-changes";
 import {
   isLate,
@@ -47,6 +48,7 @@ import {
   rowWrite,
   storedTransaction,
   transactionOf,
+  upsertTransactionIn,
 } from "./transactions";
 import type { CommandContext, CommandHandlers, Note } from "./types";
 
@@ -121,11 +123,33 @@ export function validateDueIn(
   const id = body.transactionId ?? ctx.newId();
   const stored = storedTransaction(state, id);
   if (stored) {
-    return {
-      writes: [],
-      result: { transaction: transactionOf(state, stored) },
-      notes: [] as Note[],
-    };
+    const transaction = transactionOf(state, stored);
+    if (pendingOnly) {
+      // A retry can only correct the original, still-live payment. A plain
+      // upsert after returning to the form could undo a concurrent deletion.
+      if (
+        stored.deletedAt !== null ||
+        stored.source !== "due" ||
+        stored.lineId !== body.lineId ||
+        stored.occurrenceMonth !== body.month ||
+        stored.countsFor !== body.month
+      ) {
+        throw refuse.conflict(CONFLICT_MESSAGES.changedDue);
+      }
+      if (stored.accountId !== body.accountId) {
+        throw refuse.conflict(CONFLICT_MESSAGES.automaticEntryExists);
+      }
+      const correction = validateCorrection(transaction, body);
+      if (correction) {
+        const updated = upsertTransactionIn(state, id, correction, ctx);
+        return {
+          writes: updated.writes.list(),
+          result: { transaction: updated.response.transaction },
+          notes: updated.notes,
+        };
+      }
+    }
+    return { writes: [], result: { transaction }, notes: [] as Note[] };
   }
   const line = dueLine(state, body.lineId);
   if (body.date > ctx.today) {
