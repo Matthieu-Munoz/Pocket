@@ -281,15 +281,16 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     .sort((a, b) =>
       a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
     );
+  const names = waiting.length ? dueNames(input.lines) : null;
   for (const item of waiting) {
-    const line = input.lines.find((l) => l.id === item.lineId);
-    if (line) {
+    const name = names?.get(item.lineId);
+    if (name !== undefined) {
       // Older open months can leave the same line awaiting confirmation
       // more than once. Give each action a date, including its year.
       const repeated = waiting.some(
         (other) => other !== item && other.lineId === item.lineId,
       );
-      slips.push(dueSlip(item, line.name, today, repeated));
+      slips.push(dueSlip(item, name, today, repeated));
     }
   }
   for (const item of input.renewals ?? [])
@@ -342,6 +343,37 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     );
   }
   return [...slips, ...input.transfers.map(transferSlip)];
+}
+
+/**
+ * Number namesakes in plan order, before any name that could be truncated.
+ * Use all lines so that paying one bill doesn't renumber another. A literal
+ * name like "1 · Électricité" belongs to its owner too.
+ */
+function dueNames(lines: SlipFacts["lines"]): Map<Id, string> {
+  const key = (name: string) => name.normalize().trim().toLowerCase();
+  const reserved = new Set<string>();
+  const numbers = new Map<string, number>();
+  for (const { name } of lines) {
+    const label = key(name);
+    if (reserved.has(label)) numbers.set(label, 0);
+    reserved.add(label);
+  }
+  const names = new Map<Id, string>();
+  for (const { id, name } of lines) {
+    const label = key(name);
+    let number = numbers.get(label);
+    if (number === undefined) {
+      names.set(id, name);
+      continue;
+    }
+    do {
+      number++;
+    } while (reserved.has(`${number} · ${label}`));
+    numbers.set(label, number);
+    names.set(id, `${number} · ${name}`);
+  }
+  return names;
 }
 
 function dueSlip(
