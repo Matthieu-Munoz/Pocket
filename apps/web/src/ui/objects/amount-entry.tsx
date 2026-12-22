@@ -1,12 +1,7 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import {
-  type ChangeEventHandler,
-  type CSSProperties,
-  useId,
-  useState,
-} from "react";
+import { type ChangeEventHandler, type CSSProperties, useId } from "react";
 import {
   displayAmount,
   editedAmount,
@@ -28,23 +23,20 @@ export function AmountEntry({
   raw,
   onRaw,
   refused,
+  typedDot,
   ink = false,
   readOnly = false,
   error,
 }: {
   raw: string;
-  onRaw: (raw: string, rejection?: string) => void;
+  onRaw: (raw: string, rejection?: string | null, dot?: boolean) => void;
+  typedDot: boolean;
   refused: string | null;
   ink?: boolean;
   readOnly?: boolean;
   /** The id of what says it is wrong. */
   error?: string;
 }) {
-  // A typed dot is displayed as a comma. Remember it until the group
-  // is complete so 1.234,56 and 1.234.56 stay distinguishable.
-  const [typedDot, setTypedDot] = useState(false);
-  // Pocket's keys can remove the decimal separator without a DOM change.
-  if (typedDot && !raw.includes(",")) setTypedDot(false);
   const shown = refused ?? displayAmount(raw);
   const reason = refused !== null ? readAddAmount(refused) : null;
   const refusal =
@@ -74,10 +66,9 @@ export function AmountEntry({
               input.data === "." &&
               text.endsWith(".")
             : typedDot;
-        setTypedDot(dot);
         const step = typeAmount(text);
         if ("raw" in step) {
-          onRaw(step.raw);
+          onRaw(step.raw, null, dot || /^\d*\.\d*$/.test(text));
         } else refuse(dot && !refusal ? text.replace(",", ".") : text);
       }}
     />

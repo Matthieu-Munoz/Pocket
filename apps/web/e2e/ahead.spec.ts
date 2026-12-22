@@ -127,6 +127,17 @@ test("the compact keypad corrects refused input without accepting a suffix", asy
   await expect(field).toHaveValue("1,234,56");
   await expect(submit).toBeDisabled();
   await field.fill("");
+  // If the separator remains, both kinds of Backspace preserve its origin.
+  for (const physical of [true, false]) {
+    await field.pressSequentially("1.234");
+    if (physical) await field.press("Backspace");
+    else await back.click();
+    await expect(field).toHaveValue("1,23");
+    await field.press("End");
+    await field.pressSequentially("4.56");
+    await expect(submit).toBeDisabled();
+    await field.fill("");
+  }
   await field.pressSequentially("12,345");
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await sheet.getByRole("button", { name: "6", exact: true }).click();

@@ -521,7 +521,7 @@ function FixForm({
         onFix(typed);
       }}
     >
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-center [container-type:inline-size] [--entry-width:calc(100cqi-5rem)]">
         <Button
           type="button"
           variant="text"

@@ -2875,10 +2875,10 @@
       "check-in.amount.corriger-the-bank-balance",
       "check-in.tick.confirm-the-same-balance"
     ],
-    "reason": "Use the locked empty correction form and existing native input, signed account control and sheet dismissal. Keep focus and validation stable. Recompute the amount in place. Do not animate a rejected write.",
-    "evidence": "Keel K38, K39. Point and Comptes locks. Patterns signed bank balance. week-motion inspected full and reduced, week-red and week-green reproduced and prevented a default-account switch and incorrect zero prefill. Physical devices and speech outstanding.",
+    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
+    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
     "area": "check-in",
-    "digest": "32b891a67b3293327d21b10a15f8b287f4b1f32aba0cd775853e1e59c30b45dc"
+    "digest": "b3b339664aef07104640a083e00dd43f045c5bb3c33430ce2967aab7a876daa8"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -4050,15 +4050,16 @@
     "digest": "db4aa76c625f29f11645b88b0d1f080c04c18b1522770ad2ad0bf2257c95b051"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.objects.press",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Padding only: the far slip's label gets 6px before it (D16.38); press and focus unchanged",
-    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
+    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
+    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
     "area": "controls",
-    "digest": "63b3e5aa1680152227f5bb91a0fd7e74c8a7137b9814805d7f7b0008e3339b43"
+    "digest": "9a5448fa6e47bedfaa7c74f1fe3145d7c6cbbf6cad1f48c191e3d1d0a27b5c2b"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4401,10 +4402,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Keep the same native single-line editing and sheet focus for signed and unsigned amounts. Forget the typed dot once the keypad removes it. No independent transition.",
-    "evidence": "Keel K37–K40. Compact-keyboard and correction probes. Full and reduced reference checks, rejected value and exact corrected amount in Chromium. Physical IME and TalkBack pending.",
+    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
+    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
     "area": "controls",
-    "digest": "5da0f49e038af53d38b87ae497600bd8d694dcee0f7a35ef8270bf14e2398785"
+    "digest": "ba1c0a2a05229c9ae58eddbcfb8aab57c51a6fa2d9cc2486167c288d64fd9edf"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4542,10 +4543,10 @@
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
+    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
     "area": "controls",
-    "digest": "f3e665d4e885ddec812bd77ca6a6dc4842cb5e1dc05d78194795ff1a1adf8025"
+    "digest": "10aeadef15d89bfa093a2a80dd36c627b270bcc79e4afc0241394e113d84d47c"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",

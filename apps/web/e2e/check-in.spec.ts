@@ -400,6 +400,18 @@ test("Non, corriger opens the sheet: Ta banque affiche, Dans Pocket, Corriger le
   await expect(save).toBeDisabled();
   await value.fill("-100000,01");
   await expect(save).toBeEnabled();
+  for (const width of [320, 1100]) {
+    await page.setViewportSize({ width, height: 760 });
+    await value.fill("-999999,99");
+    await value.press("End");
+    await expect(save).toBeEnabled();
+    await expect
+      .poll(() =>
+        value.evaluate((input) => input.scrollWidth - input.clientWidth),
+      )
+      .toBeLessThanOrEqual(1);
+    await expect(value).toHaveValue("−999999,99");
+  }
   await value.fill("-99999999,99");
   await expect(save).toBeDisabled();
 
