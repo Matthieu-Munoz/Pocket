@@ -33,6 +33,7 @@ import { signInOnExpiry, trackedFetch } from "@/lib/api";
 //
 //   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
+import { requireKept } from "@/sync-mode/logic";
 import { browserPushHeld } from "./first-envelope";
 import type { DataKey } from "./key";
 import { unsentAfterPush } from "./leave";
@@ -389,8 +390,12 @@ async function wipeTab(
   tab: TabStore | null,
   pocketId: Id | null | undefined,
 ): Promise<void> {
+  if (pocketId) requireKept(pocketId);
   await tab?.close();
-  if (pocketId) await wipeBrowserStore(pocketId);
+  if (pocketId) {
+    requireKept(pocketId);
+    await wipeBrowserStore(pocketId);
+  }
 }
 
 /** The server's pinned today (E2E), as the keys gate handed it; else null. */
@@ -451,6 +456,11 @@ export function useLocalWipe(): () => Promise<void> {
   return useMemo(() => () => wipeTab(tab, pocketId), [tab, pocketId]);
 }
 
+/** The Pocket owned by this store, once the session has handed it over. */
+export function useLocalPocketId(): Id | null {
+  return useContext(Context)?.pocketId ?? null;
+}
+
 /**
  * Whether `useLocalUnsent` counts this session's Pocket yet: always outside
  * a provider (nothing to count), else once the gate has handed the
@@ -482,10 +492,13 @@ export function useLocalUnsent(): (options?: {
     () =>
       async ({ push = false } = {}) => {
         if (!pocketId) return 0;
-        return unsentAfterPush({
+        requireKept(pocketId);
+        const unsent = await unsentAfterPush({
           count: () => unsentInBrowser(pocketId),
           push: push && tab ? () => tab.pushNow() : undefined,
         });
+        requireKept(pocketId);
+        return unsent;
       },
     [pocketId, tab],
   );

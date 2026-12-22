@@ -54,7 +54,7 @@ import {
   phonesAfterPush,
   turnOffFromBrowser,
   turnOffNote,
-  writeTurnedOffHere,
+  turnOffWriter,
 } from "./logic";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -199,13 +199,15 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
             ? now.keepOwnUnsent(home)
             : Promise.reject(new Error("sync-mode: the store isn't open"));
         },
-        mark: (m) => writeTurnedOffHere(localStorage, pocketId, m),
+        mark: turnOffWriter(localStorage, pocketId),
       });
       snackbar.show(C.turnedOff);
       onClose();
       await mode?.recheck().catch(() => {});
     } catch (error) {
       setNote(turnOffNote(error, phone.label) ?? apiErrorMessage(error));
+      // A lost response can follow a committed turn-off.
+      void mode?.recheck().catch(() => {});
     } finally {
       setBusy(false);
     }
