@@ -2659,10 +2659,10 @@
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
-    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "add",
-    "digest": "5f5172d1f09d4ba6908663b4894602f55bde2659ee7b52cc9c6ea727810610e8"
+    "digest": "d4233124e70e56cb595bde3cd63c7d71cefe8d50b9acde0b836a99eebcbe1799"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -3488,10 +3488,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
-    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "controls",
-    "digest": "d8fbf4825f2b02b9396bd27a7a71506c96b3366ff4f285bb11738f079faec7ed"
+    "digest": "12601cb8c913aafa31ee784e5ca040d88203fb26e4ddac5ed814e9e12fbcab73"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "unchanged",
@@ -3765,10 +3765,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
     ],
-    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
-    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "accounts",
-    "digest": "71aad80fbae25aee535a281a8d8b0dcf6d97d79571cecc7e1f68b8249f1a2387"
+    "digest": "bfc7a5303fba923ec874401938802e16d061710c9b4869c540fae3eb04626637"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
@@ -4387,10 +4387,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Preserve literal rejected text until correction. Keep native input and static validation feedback.",
-    "evidence": "Keel refused-group-green, refused-group-probe and refused-group-variant verify correction and refusal with both mixed formats and narrow spaces. Device input checks open.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "controls",
-    "digest": "fe1ee62b58dc78463fa2e20890cfe6ca0267e98bf700d9af38475cd6d2b16e53"
+    "digest": "6936dc0a0de5b04cd39187b46814732f6e0c599e3cc3261c1dbe1fbee9e20785"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4660,10 +4660,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview"
     ],
-    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
-    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "activity",
-    "digest": "7719bfe17b2c69d01de6c50ce8cc7f18764e89d979eb3198cfe9c10ce7bc08ef"
+    "digest": "5e250241d53aa738ee9574953136aa12d58e67af442a6ee3510106cd7627bc34"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

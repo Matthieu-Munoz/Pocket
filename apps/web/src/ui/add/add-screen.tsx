@@ -743,10 +743,9 @@ function AddForm({
           aria-describedby={
             amountError ? `${fieldId("amount")}-error` : undefined
           }
-          onPaste={(event) => {
-            preventJoinedAmounts(event);
-            if (event.defaultPrevented) setRejectedAmount("Indique un montant");
-          }}
+          {...preventJoinedAmounts(() =>
+            setRejectedAmount("Indique un montant"),
+          )}
           onChange={(event) => {
             const field = event.currentTarget;
             const input = event.nativeEvent as InputEvent;

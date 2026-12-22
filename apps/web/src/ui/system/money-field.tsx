@@ -59,17 +59,12 @@ export function MoneyField({
       autoComplete="off"
       value={(focused ? text : restingMoneyText(text)).replace("-", MINUS)}
       errorText={errorText ?? blurError}
-      onPaste={(event) => {
-        field.onPaste?.(event);
-        if (event.defaultPrevented || field.readOnly || field.disabled) return;
-        preventJoinedAmounts(event);
-        if (event.defaultPrevented) {
-          setText("");
-          setLastValue(null);
-          setBlurError("Indique un montant");
-          onValueChange(null, "Indique un montant");
-        }
-      }}
+      {...preventJoinedAmounts(() => {
+        setText("");
+        setLastValue(null);
+        setBlurError("Indique un montant");
+        onValueChange(null, "Indique un montant");
+      }, field)}
       onChange={(event) => {
         const next = event.target.value;
         setText(next);

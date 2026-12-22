@@ -493,10 +493,7 @@ function Amount({
       <input
         aria-label={copy.amount}
         value={value}
-        onPaste={(event) => {
-          preventJoinedAmounts(event);
-          if (event.defaultPrevented && !disabled) onText("", "");
-        }}
+        {...preventJoinedAmounts(() => onText("", ""))}
         inputMode={compact ? "none" : "decimal"}
         autoComplete="off"
         readOnly={disabled}

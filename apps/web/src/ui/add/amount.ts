@@ -14,6 +14,8 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 
+import type { ClipboardEvent, DragEvent } from "react";
+
 /** 99 999,99 €: the most one transaction can be (R28). */
 export const MAX_ENTRY_CENTS = 9_999_999;
 /** Five digits before the comma at most. */
@@ -126,9 +128,14 @@ export function editedAmount(
   // Controlled inputs otherwise put the cursor at the end on regrouping.
   // Only restore it on the same focused value, after React has painted it.
   if (offset < raw.length) {
-    const shown = displayAmount(raw.replace(".", ","));
+    const step = typeAmount(raw);
+    if ("reject" in step) return raw;
+    const shown = displayAmount(step.raw);
+    // Normalizing a leading zero or an initial comma changes the length
+    // before the caret. Preserve the digits to its right.
+    const normalized = Math.max(0, offset + step.raw.length - raw.length);
     let pos = 0;
-    for (let i = 0; i < offset && pos < shown.length; pos++) {
+    for (let i = 0; i < normalized && pos < shown.length; pos++) {
       if (shown[pos] !== NARROW_NBSP) i++;
     }
     // Deleting only the separator must never delete an adjacent digit.
@@ -148,12 +155,38 @@ export function editedAmount(
 }
 
 /** Single-line inputs strip line breaks before onChange, merging amounts. */
-export function preventJoinedAmounts(event: {
-  clipboardData: DataTransfer;
-  preventDefault(): void;
-}) {
-  if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
-    event.preventDefault();
+export function preventJoinedAmounts(
+  reject: () => void,
+  handlers?: {
+    onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void;
+    onDrop?: (event: DragEvent<HTMLInputElement>) => void;
+  },
+) {
+  function check(
+    event: ClipboardEvent<HTMLInputElement> | DragEvent<HTMLInputElement>,
+    data: DataTransfer,
+  ) {
+    if (
+      event.defaultPrevented ||
+      event.currentTarget.readOnly ||
+      event.currentTarget.disabled
+    )
+      return;
+    if (/[\r\n]/.test(data.getData("text/plain").trim())) {
+      event.preventDefault();
+      reject();
+    }
+  }
+  return {
+    onPaste(event: ClipboardEvent<HTMLInputElement>) {
+      handlers?.onPaste?.(event);
+      check(event, event.clipboardData);
+    },
+    onDrop(event: DragEvent<HTMLInputElement>) {
+      handlers?.onDrop?.(event);
+      check(event, event.dataTransfer);
+    },
+  };
 }
 
 /** The amount as shown while typing: grouped (`1 250,5`), never padded. */

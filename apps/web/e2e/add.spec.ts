@@ -1242,3 +1242,54 @@ test("Add identifies the closed budget month without preventing a late entry", a
     { date: "2026-10-31", countsFor: "2026-10" },
   ]);
 });
+
+test("Add rejects trusted multiline drops before a single-line input can join them", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await dialog.evaluate((host) => {
+    const source = document.createElement("span");
+    source.textContent = "Montants";
+    source.draggable = true;
+    source.style.cssText = "position:absolute;bottom:15px;left:8px;z-index:100";
+    source.ondragstart = (event) => {
+      event.dataTransfer?.setData("text/plain", "12\n345");
+    };
+    host.append(source);
+  });
+  const drag = dialog.getByText("Montants", { exact: true });
+  for (const before of ["", "42"]) {
+    await input.fill(before);
+    await drag.dragTo(input);
+    await expect(input).toHaveValue(before);
+    await expect(input).toHaveAccessibleDescription("Indique un montant");
+    await row(dialog, NONE).click();
+    await expect(input).toBeFocused();
+    expect(await transactions(account.pocketId)).toHaveLength(0);
+  }
+  await input.fill("12,34");
+  await row(dialog, NONE).click();
+  const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+  expect(saved).toMatchObject([{ amount: 1234 }]);
+});
+
+test("Add keeps the caret in front of a normalized leading zero", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await input.fill("102,3");
+  await input.evaluate((field: HTMLInputElement) =>
+    field.setSelectionRange(0, 0),
+  );
+  await input.press("Delete");
+  await expect(input).toHaveValue("2,3");
+  await input.press("9");
+  await expect(input).toHaveValue("92,3");
+  await row(dialog, NONE).click();
+  const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+  expect(saved).toMatchObject([{ amount: 9230 }]);
+});

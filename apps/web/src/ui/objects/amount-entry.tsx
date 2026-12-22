@@ -71,10 +71,7 @@ export function AmountEntry({
         <input
           id={id}
           data-sheet-focus=""
-          onPaste={(event) => {
-            preventJoinedAmounts(event);
-            if (!readOnly && event.defaultPrevented) refuse("");
-          }}
+          {...preventJoinedAmounts(() => refuse(""))}
           inputMode={keys ? "none" : "decimal"}
           autoComplete="off"
           placeholder="0"
