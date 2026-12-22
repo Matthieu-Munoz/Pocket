@@ -1562,7 +1562,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
@@ -1573,10 +1573,10 @@
       "ahead.pocket.read",
       "ahead.detail.open-a-subscription"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Expose an unpaid stopped debit in the existing month reader and expandable dated rows. Keep historical details read only and the existing resume action in Arrêtés.",
+    "evidence": "CM-08 shared renewals.test.ts, Chromium 390 and reduced 1280 keyboard and reload checks, mobile host recording under /private/tmp/pocket-keel/historyfix. Android device and TalkBack pending.",
     "area": "ahead",
-    "digest": "9770b996b88de7b8a9bb1ca1237594bdaf571e275a80eab6eb14c72ef4edbf97"
+    "digest": "d89bf19292fdf1d86bf3a79836c621040c245fa472932c0ca8fea64c8cb799d7"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -3381,12 +3381,13 @@
       "ahead.pocket.read",
       "ahead.subscription.trial",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "ahead.detail.open-a-subscription"
     ],
-    "reason": "Keep the full stop label on its stationary press base and allow long names to wrap. Reuse the trial and month reader.",
-    "evidence": "Local Chromium subscriptions.spec.ts passed full and reduced trials and stop by full label at 320px. Reviewed dark reduced captures at 320 and 1440 and both themes at 390. Android device, haptics and screen reader unverified.",
+    "reason": "Expose an unpaid stopped debit in the existing month reader and expandable dated rows. Keep historical details read only and the existing resume action in Arrêtés.",
+    "evidence": "CM-08 shared renewals.test.ts, Chromium 390 and reduced 1280 keyboard and reload checks, mobile host recording under /private/tmp/pocket-keel/historyfix. Android device and TalkBack pending.",
     "area": "ahead",
-    "digest": "05a6da2985dc735ad6f4b1bfb54114a6fb50d5bf0da69e87e32e7848ef875e1c"
+    "digest": "9edf955532053cb083288ef922f65e7f99edbb35a1162d7021c300dc1b705241"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

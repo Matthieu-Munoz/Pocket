@@ -377,6 +377,20 @@ export function trial(
       ? { ...row, next, date: dueWords(next.date, view.today) }
       : row;
   });
+  // A stopped subscription can still owe its last debit in this budget
+  // month. List it without putting it back in the annual cost or stop tray.
+  for (const row of view.stopped) {
+    const next = row.earlier[0];
+    if (!next) continue;
+    list.push({
+      ...row,
+      next,
+      nextBudget: view.month,
+      final: true,
+      barCost: next.amount,
+      date: `dernier paiement, ${dueWords(next.date, view.today)}`,
+    });
+  }
   const soon = list
     .filter((r) => r.next && r.next.date <= view.end)
     .sort((a, b) => (a.next?.date ?? "").localeCompare(b.next?.date ?? ""));
