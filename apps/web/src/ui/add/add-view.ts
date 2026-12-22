@@ -36,6 +36,7 @@ import { type AddContext, type AddDraft, lineFits, modeOf } from "./draft";
 /** Everything the server loads for Add (serializable). */
 export type AddData = {
   today: IsoDate;
+  closes: Pick<PlanContext["closes"][number], "month" | "reopenedAt">[];
   rules: AddContext["rules"];
   groups: Group[];
   /** Active and archived. */

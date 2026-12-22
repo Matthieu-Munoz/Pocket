@@ -509,6 +509,25 @@ describe("Add on a date before the month's start", () => {
       .map((n) => n.text.replace(/[\u00a0\u202f]/g, " "));
   };
 
+  it("announces the closed counting month only while it applies", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await call("keypad", "onKey", "5");
+    await call("keypad", "onSave");
+    expect(await info()).toEqual([]);
+    const chips = props("what").options as {
+      key: string;
+      onPress: () => void;
+    }[];
+    await live(() => chips.find((c) => c.key === "date")?.onPress());
+    await call("date", "onPick", "2026-11-04");
+    expect(await info()).toEqual([
+      "Octobre est clôturé. La différence sera reportée sur décembre.",
+    ]);
+    await call("date", "onPick", TODAY);
+    expect(await info()).toEqual([]);
+    await root.unmount();
+  });
+
   it("says it on the date's change, and no more once the date is back", async () => {
     const world = await firstMonthStore(TODAY);
     await world.api.monthBegin({ body: world.untouched(TODAY) });

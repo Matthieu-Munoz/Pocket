@@ -1204,3 +1204,30 @@ test("Add refuses to submit a previous amount after an invalid replacement", asy
   const saved = await synced(account.pocketId, (txs) => txs.length > 0);
   expect(saved).toMatchObject([{ amount: 2104 }]);
 });
+
+test("Add identifies the closed budget month without preventing a late entry", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  await page.keyboard.type("8,37");
+  await dialog
+    .getByRole("combobox", { name: "Date" })
+    .selectOption({ label: "Autre date…" });
+  const date = dialog.getByLabel("Date", { exact: true });
+  await date.fill("2026-11-04");
+  const notice = dialog.getByText(/^Octobre est clôturé\./);
+  await expect(notice).toBeVisible();
+  await date.fill("2026-12-07");
+  await expect(notice).toBeHidden();
+  await date.fill("2026-10-31");
+  await expect(notice).toBeVisible();
+  await row(dialog, NONE).click();
+  await expect(dialog).toBeHidden();
+  const txs = await synced(account.pocketId, (rows) =>
+    rows.some((tx) => tx.amount === 837),
+  );
+  expect(txs.filter((tx) => tx.amount === 837)).toMatchObject([
+    { date: "2026-10-31", countsFor: "2026-10" },
+  ]);
+});

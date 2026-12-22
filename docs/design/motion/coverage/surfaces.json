@@ -697,12 +697,13 @@
     "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
+      "add.picker.search-set-or-remove-an-emoji",
+      "add.calendar.choose-aujourdhui-hier-or-autre-date"
     ],
-    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
+    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
     "area": "add",
-    "digest": "22561014b6721d63d427577f3c6032ce6ceae6232d377b4cca7a93924439910f"
+    "digest": "414f42b95672bf07bcf21f96a7104cae7aacc35caa21b5c08613ddda53d6803f"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -2642,10 +2643,10 @@
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Preserve native caret and paste, existing keypad motion and amount validation.",
-    "evidence": "Keel caret-green. Chromium Add rapid correction and malformed replacement in ordinary and reduced motion. Android native evidence separate.",
+    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
+    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
     "area": "add",
-    "digest": "197c5c1880b89cd4b39db63d694af9265b6749e63e2fc4e7f79ca3238aa21009"
+    "digest": "5f5172d1f09d4ba6908663b4894602f55bde2659ee7b52cc9c6ea727810610e8"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",

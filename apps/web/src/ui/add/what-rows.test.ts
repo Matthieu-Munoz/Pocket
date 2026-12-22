@@ -73,6 +73,7 @@ function dataWith(...extra: Transaction[]): AddData {
   return {
     today: TODAY,
     rules: exampleWorld.rules,
+    closes: exampleWorld.closes,
     groups: exampleWorld.groups,
     lines: exampleWorld.lines,
     overrides: input.overrides,

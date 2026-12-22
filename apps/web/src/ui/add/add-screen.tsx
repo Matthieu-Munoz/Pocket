@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  addClosedNote,
   addDays,
+  budgetMonthOf,
   type Cents,
   capitalize,
   formatMoney,
@@ -974,13 +976,19 @@ function AddForm({
       onChange={(event) => pickDate(event.target.value)}
     />
   );
-  // A date before the first month's start: said as soon as it's picked.
+  // The start note takes precedence over a later close.
   const startLine = (
     <p
       aria-live="polite"
       className="text-body-small text-on-surface-variant empty:hidden"
     >
-      {startNote}
+      {startNote ??
+        addClosedNote(
+          data.closes,
+          countsForOf(draft, ctx),
+          budgetMonthOf(data.today, ctx.rules),
+          draft.type !== "transfer" && !draft.paidFromPotId,
+        )}
     </p>
   );
   const rowError = (field: AddField, text: string | null | undefined) =>

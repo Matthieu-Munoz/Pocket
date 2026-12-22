@@ -33,6 +33,7 @@ const L = exampleIds.lines;
 const data: AddData = {
   today: "2026-12-10" as IsoDate,
   rules: exampleWorld.rules,
+  closes: exampleWorld.closes,
   groups: exampleWorld.groups,
   lines: exampleWorld.lines,
   overrides: [],
