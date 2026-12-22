@@ -28,7 +28,8 @@ export function HistoryScreen({
 }) {
   function leave() {
     if (router.canGoBack()) router.back();
-    else router.replace(subject.kind === "reportBar" ? "/reports" : "/accounts");
+    else
+      router.replace(subject.kind === "reportBar" ? "/reports" : "/accounts");
   }
 
   const { data, loading } = useStoreData();

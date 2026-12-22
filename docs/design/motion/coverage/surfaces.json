@@ -3756,7 +3756,7 @@
     "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
     "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "activity",
-    "digest": "07dbb2063b41c14121d2a6d793f5c78a3b2e85e93b4dc4978d0b446849145296"
+    "digest": "6c7a66c60f9f9036854db0f5e8ab478ff6af6dd730e9be17c43cc55af497a948"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
