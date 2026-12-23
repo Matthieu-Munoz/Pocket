@@ -41,6 +41,7 @@ import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
 import { useCheckInBanner, useMinuteClock } from "../checkin/useCheckInBanner";
+import { monthDirection } from "../plan/choreography";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoveSheetHost } from "../pocket/MoveSheet";
@@ -48,11 +49,14 @@ import { ValidateSheet } from "../pocket/ValidateSheet";
 import { useSessionStore } from "../session-store";
 import { SETTINGS_COPY } from "../settings/copy";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { useScreenShown } from "../system/screen-shown";
+import { SharedAxis } from "../system/SharedAxis";
 import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { type HomeActions, HomeContent, HomeLoading } from "./HomeContent";
@@ -65,7 +69,6 @@ import {
   upcomingRowFor,
 } from "./home-model";
 import { homeReady } from "./home-ready";
-import { MonthFade } from "./MonthFade";
 import { beforeSetup, homeMonth } from "./purchase";
 import { relayFailed } from "./relay-status";
 import { useStoreData, useTodayBundle } from "./store-data";
@@ -99,21 +102,26 @@ export function HomeScreen() {
   if (empty) {
     return (
       <Screen>
-        <EmptyState
-          icon="savings"
-          title={HOME_COPY.emptyTitle}
-          action={
-            <Button
-              variant="primary"
-              label={prompt?.label ?? HOME_COPY.start}
-              onPress={() =>
-                router.push(
-                  (prompt?.target ?? "/setup/start-day") as `/setup/${string}`,
-                )
+        <Arrival>
+          <Arrive index={0}>
+            <EmptyState
+              icon="savings"
+              title={HOME_COPY.emptyTitle}
+              action={
+                <Button
+                  variant="primary"
+                  label={prompt?.label ?? HOME_COPY.start}
+                  onPress={() =>
+                    router.push(
+                      (prompt?.target ??
+                        "/setup/start-day") as `/setup/${string}`,
+                    )
+                  }
+                />
               }
             />
-          }
-        />
+          </Arrive>
+        </Arrival>
       </Screen>
     );
   }
@@ -227,16 +235,36 @@ function HomeBody({
   // read with the store's state they changed: the figure rolls on them and
   // cross-fades on a sync.
   const writeKey = String(useBundle(ownWritesOf) ?? 0);
-  if (!bundle || bundle.home.info.month !== month) return <HomeLoading />;
+  const splash = useUnderSplash();
+  const shown = bundle?.home.info.month === month ? bundle : null;
   return (
-    <HomeShown
-      {...bundle}
-      data={data}
-      today={today}
-      month={month}
-      writeKey={writeKey}
-    />
+    <Arrival ready={shown !== null && !splash}>
+      {shown ? (
+        <HomeShown
+          {...shown}
+          data={data}
+          today={today}
+          month={month}
+          writeKey={writeKey}
+        />
+      ) : (
+        <HomeLoading />
+      )}
+    </Arrival>
   );
+}
+
+/**
+ * Whether the launch is still what Home shows: its content came under the
+ * splash, which shrinks into the pocket and measures it, so it must be at
+ * its place. Home arrives from the next time its tab is chosen.
+ */
+function useUnderSplash(): boolean {
+  const [ready] = useSessionStore(homeReady);
+  const { chosen } = useScreenShown();
+  const [under, setUnder] = useState(!ready);
+  if (under && !chosen) setUnder(false);
+  return under;
 }
 
 type Built = {
@@ -312,8 +340,10 @@ function HomeShown({
         return false;
       case "retry": {
         await syncLocalNow();
-        if (relayFailed(localController().getSyncStatus()) > 0)
+        if (relayFailed(localController().getSyncStatus()) > 0) {
+          haptic("reject");
           throw new Error(ERROR_MESSAGES.network);
+        }
         return true;
       }
       case "signIn":
@@ -415,7 +445,7 @@ function HomeShown({
     <View style={styles.root}>
       <Refreshable>
         <ScreenScrollView nestedScrollEnabled>
-          <MonthFade key={month}>
+          <SharedAxis at={month} direction={monthDirection}>
             <HomeContent
               kind={home.monthKind}
               month={month}
@@ -424,7 +454,7 @@ function HomeShown({
               writeKey={writeKey}
               actions={actions}
             />
-          </MonthFade>
+          </SharedAxis>
         </ScreenScrollView>
       </Refreshable>
       <HomeSheets

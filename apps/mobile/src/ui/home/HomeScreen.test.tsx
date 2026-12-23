@@ -105,6 +105,10 @@ vi.mock("../system/Screen", () => {
   ];
   return { Screen: Pass, ScreenScrollView: Pass };
 });
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/PocketHost", () => ({
   PocketHost: ({ children }: { children?: ReactNode }) => children,
 }));
