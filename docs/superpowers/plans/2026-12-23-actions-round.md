@@ -53,6 +53,7 @@ Each lane owns the files its rows name in `raw/`, plus their tests, the screen d
 | `plan-android` | the Android editor and Plan screen, undo after a save | keel | Android `ui/plan` |
 | `horizon` | À venir, Abonnements | keel | `ui/ahead`, `ui/subscriptions` on both apps |
 | `lookback` | Rapports, Clôture | keel | `ui/reports`, `ui/close` on both apps |
+| `gaps` | What the hands-on passes added, after the lanes it follows | keel | web Plan's editor and group panel, focus after an answer; the Android pass adds to it |
 
 ### `contracts`: the shared pieces, test first
 
@@ -79,6 +80,10 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 | Android: refund kept on a bill line; blank month; blank archived account in the editor | `ledger-add` |
 | Android: account field shows the first account for a line on the default one (B1); *Archiver* offered on an archived line (B7) | `plan-web` (`LineFields`), `plan-android` |
 | Restoring one line restores its whole group (B2); *Monter* / *Descendre* no-ops (B3) | `contracts`, `plan-web` |
+| **Wrong amount, silently:** in Add, the Activité editor and *Nouvel abonnement* on web, typing `12+3,50` gives 123,50 € and `1.234,56` gives 1,23 € (still so on the Keel base) | `fields`, first |
+| Dialogs lose typed text on browser Back, some on Escape; a double click opens a sheet then closes it, or opens another À venir month | `shell`, `comptes`, `horizon` |
+| Plan's leave question puts the focus on *Abandonner*; *Supprimer la ligne* is red in Plan's menu | `gaps` |
+| A purchase with a description and no name shows as *Dépense hors plan* in Comptes and *Sans nom* in Rapports (to reproduce: maybe older rows only) | `comptes`, `lookback` |
 | Subscription sheets drop typing (B4); *Netflix* refused beside *Netflix famille* (B5); reminder on a last payment (B6) | `horizon` |
 | Web sign-out from the locked and revoked pages leaves the local copy and says nothing of unsent changes (B4) | `keys` |
 | Stale device list (B1), *Suivant* in the 12 words (B2), blank word (B3), step 1 of sync off silent (B5), *à jour* after a failed pull (B6) | `keys`, `shell` |
@@ -100,7 +105,7 @@ Nothing below is built. Each has a recommendation.
 
 1. **Build on Keel, or on `main`?** Answered 23 December: on Keel, which ships first.
 2. **Point: *Nouvelle ligne* among the lines offered for a purchase** (HZ-87). A new tile on a locked slip. Recommended: yes.
-3. **Comptes: planned rows (*D’ici au 4 janvier*) open their line** (AC-46). Refused on 16 December. Recommended: yes, Home's tickets do it.
+3. **Comptes: planned rows (*D’ici au 4 janvier*) open their bill** (AC-46, WB-07). Refused on 16 December. Recommended: yes, Home's tickets do it.
 4. **Comptes: keep the loan payment just tried** (AC-29), as a pot already does. Recommended: yes, shown only once the amount changed.
 5. **Clôture: a *Hors plan* purchase in *en détail* opens its operation** (HZ-65), close to the "No links to Activité" ruling. Recommended: yes.
 6. **Home: *Opérations* on the bars of a past month not yet closed** (TD-28), today the current month only. Recommended: yes.
@@ -108,7 +113,10 @@ Nothing below is built. Each has a recommendation.
 8. **Launcher shortcuts for *Revenu* and *Virement*** (LG-37). patterns.md keeps one shortcut in v1. Recommended: yes, they match the + button's menu.
 9. **A `+` key on the keypad** (LG-03, TD-70). Changes the locked keypad. Recommended: no; pasting or typing a sum works without it.
 10. ***Repartir de zéro* with sync on** (SY-14) is in the docs and in neither app. Recommended: drop it from the docs.
-11. **Editing several operations at once** is *Later* in the spec. Recommended: keep it for later.
+11. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps *De* and *Vers*.
+12. **Add: once a new name is typed, the lines leave the list** (WB-59) and only *Créer* and a small *Ligne…* stay. Recommended: keep the lines under *Créer*.
+13. **Escape with nothing changed** (WB-49) closes Activité's editor and not Plan's; the docs disagree. Recommended: it closes both.
+14. **Editing several operations at once** is *Later* in the spec. Recommended: keep it for later.
 
 The other `owner` rows of the matrix (30 or so small ones) are recommended as "leave as it is".
 

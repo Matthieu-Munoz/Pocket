@@ -106,7 +106,7 @@ Read on `c8c7cebf`, both apps, code only: nothing was run on a device or in a br
 | SY-68 | Shortcuts on the installed web app | Right click the icon | None | – | – | rejected: patterns.md § Quick-add shortcut, "The web has no equivalent" | – | – |
 | SY-69 | Share to the web app | `share_target` | None | See SY-76 | – | no: needs an installed PWA on a phone, where the APK is the answer | – | – |
 | SY-70 | Tab titles | Tell tabs apart | One per route, but every account, pot and loan page says *Comptes* (`web/app/(app)/accounts/[id]/page.tsx:4`, `pots`, `loans`), and five setup steps say *Premiers pas* (`setup/layout.tsx:10`) | – | The object's name, set in the browser: the server can't read it | build | L | S |
-| SY-71 | Browser Back on an open dialog | Close it | Leaves the page: only Activité pushes history (`web/app/(app)/activity/activity-screen.tsx:104`) | Back closes sheets | – | no for small dialogs: Escape closes them, and forms in the shell are guarded. The screens' agents judge the large sheets | – | – |
+| SY-71 | Browser Back on an open dialog | Close it | Leaves the page: only Activité pushes history (`web/app/(app)/activity/activity-screen.tsx:104`) | Back closes sheets | – | same: WB-30. The hands-on pass saw 13 dialogs lose typed text on Back, against patterns.md:355. First verdict: no for small dialogs: Escape closes them, and forms in the shell are guarded. The screens' agents judge the large sheets | – | – |
 | SY-72 | Real links, new tab | Ctrl-click | `/phrase`, `/setup/already`, `/confidentialite`, *Retour* are links | – | Same | there | – | – |
 | SY-73 | Print | Print the kit | `phrase.tsx:162` | Android's print dialog | Same | there | – | – |
 
