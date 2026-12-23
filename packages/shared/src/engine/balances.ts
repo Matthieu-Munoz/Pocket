@@ -11,7 +11,7 @@ import {
   type MonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer } from "../domain/transfers";
 import { type CalendarContext, rowRules } from "./account-months";
 import { addMonths, budgetMonthOf } from "./calendar";
 import { withoutStart } from "./first-month";
@@ -76,15 +76,28 @@ export function accountBalance(
 export function potBalance(
   pot: Pot,
   txs: Transaction[],
-  pending: PendingTransfer[],
+  pending: EffectiveTransfer[],
   startingDate: IsoDate,
 ): { balance: Cents; owedBack: Cents } {
+  // The actual transfer still moves its full amount between accounts.
+  // Concurrent confirmations can leave part funded by loose savings.
+  const assigned = new Map(
+    pending.flatMap((p) =>
+      p.fromPotId === pot.id &&
+      p.transferTransactionId &&
+      p.doneAt &&
+      !p.deletedAt &&
+      p.potContribution !== undefined
+        ? [[p.transferTransactionId, p.potContribution] as const]
+        : [],
+    ),
+  );
   let balance = pot.startingBalance;
   for (const tx of txs) {
     if (!moves(tx)) continue;
     if (tx.date < startingDate) continue;
     if (tx.type === "transfer") {
-      if (tx.potId === pot.id) balance -= tx.amount;
+      if (tx.potId === pot.id) balance -= assigned.get(tx.id) ?? tx.amount;
       if (tx.toPotId === pot.id) balance += tx.amount;
     } else if (tx.type === "adjustment" && tx.potId === pot.id) {
       balance += tx.amount;

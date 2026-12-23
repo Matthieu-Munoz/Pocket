@@ -6,7 +6,7 @@ import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer } from "../domain/transfers";
 import {
   countedMonthOf,
   lineMonthOf,
@@ -71,7 +71,10 @@ export function potAvailable(pot: PotWithBalance): Cents {
  * whose `sourceTransactionId` is the expense), done or not. It doesn't count
  * in _spent_ or _committed_.
  */
-export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
+export function potCovered(
+  tx: Transaction,
+  pending: EffectiveTransfer[],
+): Cents {
   let repaid = 0;
   for (const p of pending) {
     if (
@@ -79,7 +82,7 @@ export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
       p.sourceTransactionId === tx.id &&
       p.deletedAt === null
     ) {
-      repaid += p.amount;
+      repaid += p.potContribution ?? p.amount;
     }
   }
   return Math.min(tx.amount, repaid) as Cents;

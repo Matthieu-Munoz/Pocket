@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  addClosedNote,
   addDays,
+  budgetMonthOf,
   type Cents,
   capitalize,
   formatMoney,
@@ -75,9 +77,11 @@ import {
 import {
   amountLabel,
   displayAmount,
+  editedAmount,
   type Key,
   MAX_HELPER,
   pressKey,
+  preventJoinedAmounts,
   rawCents,
   rawFromCents,
   readAddAmount,
@@ -267,6 +271,7 @@ function AddForm({
   // lost answer names the same row (an edit keeps its stored one).
   const [pendingTransferId] = useState<Id>(newId);
   const [errors, setErrors] = useState<AddErrors>({});
+  const [rejectedAmount, setRejectedAmount] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -467,16 +472,20 @@ function AddForm({
   const onAmountText = (text: string, inputType: string) => {
     const step = typeAmount(text);
     if ("raw" in step) {
+      setRejectedAmount(null);
       setInk(amountEdit(draft.amountText, step.raw, inputType));
       update(setAmountText(draft, step.raw));
       return;
     }
+    const reason = readAddAmount(text);
+    setRejectedAmount("error" in reason ? reason.error : null);
     refused(step.reject);
   };
 
   const onKey = (key: Key) => {
     const step = pressKey(draft.amountText, key);
     if ("raw" in step) {
+      setRejectedAmount(null);
       setInk(amountEdit(draft.amountText, step.raw));
       update(setAmountText(draft, step.raw));
     } else refused(step.reject);
@@ -515,6 +524,10 @@ function AddForm({
   const saved = useRef(false);
   const commit = async (next: AddDraft) => {
     if (saved.current) return;
+    if (rejectedAmount) {
+      amountRef.current?.focus();
+      return;
+    }
     setFormError(null);
     setSubmitted(true);
     if (dateRefused) {
@@ -618,14 +631,16 @@ function AddForm({
 
   /** _Suivant_ (or _Enregistrer_ with the line known): on to screen 2, or save. */
   const onNext = () => {
+    if (rejectedAmount) return;
     if (known) {
       save();
       return;
     }
-    const amount =
+    const amount = readAddAmount(
       draft.amountText === "" && prefill !== null
-        ? { cents: prefill }
-        : readAddAmount(draft.amountText);
+        ? rawFromCents(prefill)
+        : draft.amountText,
+    );
     if ("error" in amount) {
       setErrors((e) => ({ ...e, amount: amount.error }));
       return;
@@ -687,7 +702,7 @@ function AddForm({
   );
   const saveLabel = edit ? "Enregistrer les modifications" : "Enregistrer";
 
-  const amountError = errors.amount;
+  const amountError = rejectedAmount ?? errors.amount;
   const messageRef = useValueFade<HTMLParagraphElement>(
     amountError ?? helper ?? undefined,
   );
@@ -728,11 +743,14 @@ function AddForm({
           aria-describedby={
             amountError ? `${fieldId("amount")}-error` : undefined
           }
+          {...preventJoinedAmounts(() =>
+            setRejectedAmount("Indique un montant"),
+          )}
           onChange={(event) => {
             const field = event.currentTarget;
             const input = event.nativeEvent as InputEvent;
             onAmountText(
-              field.value,
+              editedAmount(field, input, draft.amountText),
               !input.isComposing && field.selectionStart === field.value.length
                 ? (input.inputType ?? "")
                 : "",
@@ -957,13 +975,19 @@ function AddForm({
       onChange={(event) => pickDate(event.target.value)}
     />
   );
-  // A date before the first month's start: said as soon as it's picked.
+  // The start note takes precedence over a later close.
   const startLine = (
     <p
       aria-live="polite"
       className="text-body-small text-on-surface-variant empty:hidden"
     >
-      {startNote}
+      {startNote ??
+        addClosedNote(
+          data.closes,
+          countsForOf(draft, ctx),
+          budgetMonthOf(data.today, ctx.rules),
+          draft.type !== "transfer" && !draft.paidFromPotId,
+        )}
     </p>
   );
   const rowError = (field: AddField, text: string | null | undefined) =>

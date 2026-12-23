@@ -430,6 +430,32 @@ test("a bar opens in place, one at a time; the way back to Plan on a phone", asy
   await expect(page).toHaveURL(/\/plan$/);
 });
 
+test("Voir les opérations keeps the bar and limits the month only when read", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const month of [null, "2026-10"]) {
+    await open(page, month ? `/reports?month=${month}` : "/reports");
+    await bar(page, /^Hors plan/).click();
+    await where(page)
+      .getByRole("link", {
+        name: month ? "Voir octobre dans Activité" : "Voir les opérations",
+      })
+      .click();
+    await expect(page).toHaveURL(/\/activity\?/);
+    const list = page.getByRole("region", { name: "Liste" });
+    await expect(list).toContainText("Dentiste");
+    if (month) {
+      await expect(list).not.toContainText("Lunettes");
+      await expect(list).not.toContainText("Lave-linge");
+    } else {
+      await expect(list).toContainText("Lunettes");
+      await expect(list).toContainText("Lave-linge");
+    }
+    await expect(list).not.toContainText("Loyer");
+  }
+});
+
 test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
   page,
 }) => {
@@ -459,6 +485,52 @@ test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
   await says(sheet, "460 €");
   await sheet.getByRole("button", { name: "Moins", exact: true }).click();
   await says(sheet, "132,35 €");
+  // The pointer remains over Moins. Its hint must leave the result readable.
+  const hint = sheet
+    .getByRole("button", { name: "Moins" })
+    .locator("[data-tooltip]");
+  await expect(hint).toHaveCSS("opacity", "1");
+  // The dialog header is outside the scrolling body. A hint placed above
+  // the first row can have the right coordinates but be clipped by it.
+  expect(
+    await hint.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      for (
+        let parent = el.parentElement;
+        parent;
+        parent = parent.parentElement
+      ) {
+        if (getComputedStyle(parent).overflowY === "visible") continue;
+        const bounds = parent.getBoundingClientRect();
+        if (
+          r.top < bounds.top ||
+          r.bottom > bounds.bottom ||
+          r.left < bounds.left ||
+          r.right > bounds.right
+        )
+          return false;
+      }
+      return true;
+    }),
+  ).toBe(true);
+  const target = sheet.locator("p b").filter({ hasText: /132,35/ });
+  await expect(target).toBeVisible();
+  expect(
+    await hint.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const amount = el
+        .closest('[role="dialog"],dialog')
+        ?.querySelector("p b")
+        ?.getBoundingClientRect();
+      if (!amount) throw Error("No projected margin");
+      return (
+        r.left < amount.right &&
+        r.right > amount.left &&
+        r.top < amount.bottom &&
+        r.bottom > amount.top
+      );
+    }),
+  ).toBe(false);
   await expectAccessible(page, "Rapports, Prévoir");
   await shoot(page, "reports-prevoir");
   // A window that changes size past 600 px closes a sheet: open it again.
@@ -466,6 +538,12 @@ test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
     await unplanned
       .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
       .click();
+  await sheet.getByRole("button", { name: "Plus tard" }).click();
+  await expect(sheet).toBeHidden();
+  await unplanned
+    .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
+    .click();
+  await says(sheet, "Ta marge prévue passe de 582,35 € à 132,35 €.");
   await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
   await expect(sheet).toBeHidden();
   const snack = page

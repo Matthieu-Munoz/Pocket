@@ -3,25 +3,26 @@
 // lock in docs/design/prototypes/rapports. Pure: the components draw what
 // these return and decide nothing.
 import {
-  addMonths,
   REPORTS_COPY as C,
   capitalize,
   euroAverage,
   formatMoney,
   type GroupColor,
+  habitMonths,
   type Id,
   type IsoDate,
   type LocalState,
   type MonthKey,
   monthName,
   parseMonthKey,
+  plannedHabits,
   purchaseKey,
-  type RapportsBundle,
   type RapportsColumn,
+  type RapportsOverview,
   type RapportsView,
   type ReportBar,
   rapportsBarLines,
-  rapportsBundle,
+  rapportsOverview,
   type SpentMode,
   type UnplannedHabit,
 } from "@pocket/shared";
@@ -43,15 +44,13 @@ export const monthWord = (month: MonthKey) =>
 export type PlannedHabit = { amount: number; from: MonthKey | null };
 
 export type ReportsData = {
-  bundle: NonNullable<RapportsBundle>;
+  bundle: NonNullable<RapportsOverview>;
   /** Today's budget month. */
   current: MonthKey;
   /** Every line, archived too, by id: its name and its group's colour. */
   lines: ReadonlyMap<Id, { name: string; color: GroupColor | null }>;
   /** What is in the plan already: `oneOff` (the surprises line), or a habit's key. */
   planned: ReadonlyMap<string, PlannedHabit>;
-  /** Where _Prévoir_ puts a new line (`prevoirGroup`). */
-  groupId: Id | null;
 };
 
 /** Rapports' data; null before setup (no month rules). */
@@ -59,10 +58,9 @@ export function reportsData(
   state: LocalState,
   today: IsoDate,
 ): ReportsData | null {
-  const bundle = rapportsBundle(state, { today });
+  const bundle = rapportsOverview(state, { today });
   if (!bundle) return null;
   const current = bundle.months.at(-1)?.month ?? bundle.nextMonth.month;
-  const next = bundle.nextMonth.month;
   const groups = new Map(state.all("group").map((g) => [g.id, g]));
   const lines = new Map(
     state
@@ -72,84 +70,13 @@ export function reportsData(
         { name: l.name, color: groups.get(l.groupId)?.color ?? null },
       ]),
   );
-  const overrides = state.all("lineOverride");
-  // What the plan gives the line in a month: its override there, if any.
-  const amountIn = (
-    l: { id: Id; amount: number; frequency: string },
-    m: MonthKey,
-  ) =>
-    (l.frequency === "monthly"
-      ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
-      : undefined) ?? l.amount;
-  // The first month from `m` the line's own amount holds again (no
-  // one-month override), within two years.
-  const lastingFrom = (l: Parameters<typeof amountIn>[0], m: MonthKey) => {
-    for (let i = 0, at = m; i < 24; i++, at = addMonths(at, 1))
-      if (amountIn(l, at) === l.amount) return at;
-    return null;
-  };
-  // What the month before this one planned for each line, as Rapports
-  // reads it (a closed month's frozen amount, else the plan's).
-  const before = new Map(
-    bundle.months
-      .find((m) => m.month === addMonths(current, -1))
-      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
-  );
-  const planned = new Map<string, PlannedHabit>();
-  for (const l of state.all("line")) {
-    if (l.archivedAt !== null || l.kind !== "spending") continue;
-    // _dès_ only for a lasting change, at the amount every month gets from
-    // then (D14 XV2): a line new to the plan, from its first month, or one
-    // whose own amount changed from the next month, from the first month it
-    // holds. Such a change (Prévoir raising the surprises line, Plan's
-    // _À partir de janvier_) keeps this month and the month before at the
-    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
-    // month before at the line's own amount and is not a new monthly amount.
-    // A line the month before didn't plan can't tell them apart: lasting.
-    const wasBefore = before.get(l.id);
-    const from =
-      l.startMonth > current
-        ? l.startMonth
-        : amountIn(l, current) !== l.amount &&
-            (wasBefore === undefined || wasBefore !== l.amount)
-          ? lastingFrom(l, next)
-          : null;
-    const at = { amount: from ? l.amount : amountIn(l, next), from };
-    if (l.catchesUnplanned) planned.set("oneOff", at);
-    else planned.set(purchaseKey(l.name), at);
-  }
+  const planned = plannedHabits(state, bundle);
   return {
     bundle,
     current,
     lines,
     planned,
-    groupId: prevoirGroup(state),
   };
-}
-
-/**
- * Where _Prévoir_ puts a new line (the lock doesn't say): the group that
- * holds the most live spending lines, the first in plan order on a tie.
- */
-export function prevoirGroup(state: LocalState): Id | null {
-  const count = new Map<Id, number>();
-  for (const l of state.all("line"))
-    if (l.archivedAt === null && l.kind === "spending")
-      count.set(l.groupId, (count.get(l.groupId) ?? 0) + 1);
-  const groups = state
-    .all("group")
-    .filter((g) => g.archivedAt === null)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  let best: Id | null = groups[0]?.id ?? null;
-  let most = 0;
-  for (const g of groups) {
-    const n = count.get(g.id) ?? 0;
-    if (n > most) {
-      best = g.id;
-      most = n;
-    }
-  }
-  return best;
 }
 
 const money = (cents: number) => formatMoney(cents);
@@ -296,7 +223,7 @@ export function footText(view: RapportsView): string {
 
 /** A bar opened: one row per line, each month a small column. */
 export type BarLineRow = {
-  key: string;
+  key: Id | "unplanned" | "leftover";
   name: string;
   /** Its group's colour; null: Hors plan's grey, or _Restes du mois_' yellow. */
   color: GroupColor | null;
@@ -322,7 +249,7 @@ export function barLineRows(
   const { months } = data.bundle;
   const closed = months.filter((m) => m.status === "closed");
   const row = (
-    key: string,
+    key: Id | "unplanned" | "leftover",
     name: string,
     color: GroupColor | null,
     real: (m: (typeof months)[number]) => number,
@@ -437,7 +364,8 @@ export function unplannedRows(
 } | null {
   const u = view.unplanned;
   if (!u || u.habits.length === 0) return null;
-  const perMonth = (h: UnplannedHabit) => Math.round(h.perMonth / 100) * 100;
+  const perMonth = (h: UnplannedHabit) =>
+    euroAverage([h.total], view.closedCount);
   const max = Math.max(1, ...u.habits.map(perMonth));
   return {
     share: u.marginShare === null ? null : C.marginShare(u.marginShare),
@@ -445,25 +373,22 @@ export function unplannedRows(
       const key = habitKey(h);
       const one = h.kind === "oneOff";
       const planned = data.planned.get(key) ?? null;
-      const purchases = [...h.purchases]
-        .sort((a, b) =>
-          one
-            ? b.amount - a.amount
-            : a.month < b.month
-              ? 1
-              : a.month > b.month
-                ? -1
-                : 0,
-        )
-        .slice(0, 5)
-        .map((p) => ({
-          key: p.transactionId,
-          name: one
-            ? (p.name ?? REPORTS_WEB_COPY.unnamed)
-            : capitalize(monthWord(p.month)),
-          month: one ? monthWord(p.month) : null,
-          amount: money(p.amount),
-        }));
+      const purchases = one
+        ? [...h.purchases]
+            .sort((a, b) => b.amount - a.amount)
+            .slice(0, 5)
+            .map((p) => ({
+              key: p.transactionId,
+              name: p.name ?? REPORTS_WEB_COPY.unnamed,
+              month: monthWord(p.month),
+              amount: money(p.amount),
+            }))
+        : habitMonths(h).map(([m, total]) => ({
+            key: m,
+            name: capitalize(monthWord(m)),
+            month: null,
+            amount: money(total),
+          }));
       return {
         key,
         habit: h,

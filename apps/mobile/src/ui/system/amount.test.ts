@@ -56,3 +56,8 @@ describe("readAmountInput", () => {
     });
   });
 });
+
+it("reads the complete pasted amount without merging adjacent cells", () => {
+  expect(readAmountInput("€1.234,56")).toEqual({ cents: 123456 });
+  expect(readAmountInput("1\t234")).toEqual({ error: "Indique un montant" });
+});

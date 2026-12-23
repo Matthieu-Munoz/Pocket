@@ -177,6 +177,18 @@ test.describe("the spending pocket", () => {
     await expect(parts.last()).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("clearing the pocket returns keyboard focus to the selected line", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const line = page.getByRole("button", { name: /^Sorties, 80,00/ });
+    await line.press("Enter");
+    await expect(line).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Tout afficher" }).press("Enter");
+    await expect(line).toHaveAttribute("aria-pressed", "false");
+    await expect(line).toBeFocused();
+  });
+
   test("explore a line, clear it and switch pages with the keyboard", async ({
     page,
   }) => {

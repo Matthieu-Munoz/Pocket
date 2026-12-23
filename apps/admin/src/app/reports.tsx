@@ -19,7 +19,7 @@ import {
   YAxis,
 } from "recharts";
 import type { Day, Overview, SystemInfo } from "../contracts";
-import { date, number, size, usePage } from "./client";
+import { date, failureSummary, number, size, usePage } from "./client";
 
 const labels = {
   accounts: "Comptes",
@@ -223,9 +223,7 @@ export function Report({
           {
             title: "Échecs",
             value: attempts ? failures : "—",
-            desc: attempts
-              ? `${number((failures / attempts) * 100)} % des requêtes`
-              : "Aucune mesure",
+            desc: failureSummary(failures, attempts),
             icon: Cloud,
           },
           common[3],

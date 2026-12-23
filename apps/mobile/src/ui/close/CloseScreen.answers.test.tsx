@@ -6,7 +6,8 @@
 // (`close.close.cloturer-the-budget-month`). A refused write keeps the slip.
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
-import type { Id } from "@pocket/shared";
+import type { DueSkipRequest, Id } from "@pocket/shared";
+import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,7 +93,10 @@ vi.mock("../home/writes", () => ({
   writes: {
     closeMonth: vi.fn(async () => ({ pendingTransfer: null })),
     reopenMonth: vi.fn(async () => ({})),
-    skipDue: vi.fn(async () => ({ previous: null })),
+    skipDue: vi.fn(async (body: DueSkipRequest) => ({
+      previous: null,
+      override: { ...body, amount: 0 },
+    })),
     undoSkip: vi.fn(async () => ({})),
     validateDue: vi.fn(async () => ({ transactionId: "tx-paid" })),
     undoValidate: vi.fn(async () => ({})),
@@ -119,7 +123,10 @@ vi.mock("../system/OverflowMenu", () => ({
 vi.mock("../system/PocketHost", () => ({
   PocketHost: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/Icon", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return { Icon: ({ name }: { name: string }) => <RN.View testID={name} /> };
+});
 vi.mock("../system/IconButton", async () => {
   const { reactNative: RN } = await import("../objects/testing");
   return {
@@ -440,10 +447,19 @@ describe("one bill", () => {
       month: NOV,
     });
     await live(() => snack()?.action?.onPress());
-    expect(writes.undoSkip).toHaveBeenCalledWith(
-      { lineId: bill.id, month: NOV },
-      null,
-    );
+    expect(writes.undoSkip).toHaveBeenCalledWith({
+      previous: null,
+      override: { lineId: bill.id, month: NOV, amount: 0 },
+    });
+    await p.unmount();
+  });
+
+  it("reports a refused Undo after another change to the skipped bill", async () => {
+    const p = await page(one());
+    await p.press("slip-third");
+    vi.mocked(writes.undoSkip).mockRejectedValueOnce(new Error("refusé"));
+    await live(() => snack()?.action?.onPress());
+    expect(snack()?.message).toBe("Error: refusé");
     await p.unmount();
   });
 
@@ -503,10 +519,10 @@ describe("several bills", () => {
     await live(() => snack()?.action?.onPress());
     await live(() => new Promise((r) => setTimeout(r, 0)));
     expect(writes.undoValidate).toHaveBeenCalledWith("tx-paid");
-    expect(writes.undoSkip).toHaveBeenCalledWith(
-      { lineId: b.id, month: NOV },
-      null,
-    );
+    expect(writes.undoSkip).toHaveBeenCalledWith({
+      previous: null,
+      override: { lineId: b.id, month: NOV, amount: 0 },
+    });
     await p.unmount();
   });
 });
@@ -793,6 +809,7 @@ describe("a purchase added after the close", () => {
     };
     const p = await page(closed(), {
       ...DATA,
+      carried: bootstrapFixture().carried,
       transactions: [late],
     } as LocalData);
     expect(await p.text()).toContain(
@@ -800,4 +817,211 @@ describe("a purchase added after the close", () => {
     );
     await p.unmount();
   });
+});
+
+it("opens the frozen Hors plan subtotal without the pot-paid train or the late purchase", async () => {
+  const data = bootstrapFixture() as LocalData;
+  data.transactions.push(...exampleNovembreTransactions);
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  const p = await page({ ...closed(), close, lateChange: -1200 }, data);
+  const index = (await p.look())
+    .filter((d) => d.props.testID === "close-detail-row")
+    .findIndex((d) =>
+      String(d.props.accessibilityLabel).startsWith("Hors plan,"),
+    );
+  expect(index).toBeGreaterThanOrEqual(0);
+  await p.press("close-detail-row", index);
+  const text = await p.text();
+  expect(text).toContain("− 512,05 €");
+  expect(text).toContain(
+    "Hors plan, 12 €, ajoutée le 8 décembre : comptée en décembre.",
+  );
+  expect(text).not.toContain("Billets de train");
+  expect(text).not.toContain("12 €");
+  expect(text).toEqual(
+    expect.arrayContaining([
+      "200 €",
+      "120 €",
+      "90 €",
+      "50 €",
+      "32,05 €",
+      "20 €",
+    ]),
+  );
+  await p.unmount();
+});
+
+it("reports the net late change when an edit prevents reconstructing the purchases", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  data.transactions.push(
+    ...exampleNovembreTransactions.map((t) =>
+      t.amount === 3205
+        ? { ...t, amount: 3305, updatedAt: "2026-12-09T10:00:00.000Z" }
+        : t,
+    ),
+  );
+  const p = await page({ ...closed(), close, lateChange: -1300 }, data);
+  expect(await p.text()).toContain("Modifié après clôture : −13 €");
+  expect((await p.byId("close-late"))?.accessibilityLabel).toContain(
+    "moins 13 euros",
+  );
+  await p.unmount();
+});
+
+describe("closed months with only part of their history", () => {
+  const data = bootstrapFixture() as LocalData;
+  async function summary(key: string) {
+    const close = data.closes.find((c) => c.month === key);
+    if (!close) throw new Error("no close");
+    return page({ ...closed(), close }, data);
+  }
+
+  it("October has a static Hors plan total and chevrons only on the four expandable rows", async () => {
+    const p = await summary("2026-10");
+    const nodes = await p.look();
+    const total = nodes.find(
+      (n) => n.props.accessibilityLabel === "Hors plan, moins 351 euros 35",
+    );
+    expect(total?.type).toBe("View");
+    expect(total?.props.accessible).toBe(true);
+    expect(total?.props.onPress).toBeUndefined();
+    expect(total?.props.accessibilityRole).toBeUndefined();
+    expect(total?.props.accessibilityState).toBeUndefined();
+    expect(nodes.filter((n) => n.props.testID === "expand_more")).toHaveLength(
+      4,
+    );
+    expect(await p.text()).toContain("− 351,35 €");
+    await p.unmount();
+  });
+
+  it("September opens its 2580 € income without counting the separate 188 € carry twice", async () => {
+    const p = await summary("2026-09");
+    await p.press("close-detail-row", 0);
+    expect(await p.text()).toEqual(
+      expect.arrayContaining([
+        "+ 2 580 €",
+        "Salaire",
+        "2 400 €",
+        "Titres-restaurant",
+        "180 €",
+        "Reporté d’août",
+        "+ 188 €",
+      ]),
+    );
+    expect(
+      (await p.look()).some(
+        (n) =>
+          n.props.accessibilityLabel === "Reporté d’août, plus 188 euros" &&
+          !n.props.onPress,
+      ),
+    ).toBe(true);
+    await p.press("close-detail-row", 0);
+    expect(await p.text()).not.toContain("Salaire");
+    await p.unmount();
+  });
+
+  it("shows a first month's dated opening and a negative carry even without income", async () => {
+    const first = {
+      ...open().preview,
+      income: 0,
+      carriedIn: -1234,
+      opening: 7500,
+    };
+    const p = await page(
+      { ...open(), preview: first },
+      {
+        ...data,
+        rules: [
+          {
+            fromMonth: NOV,
+            startDay: 5,
+            start: {
+              day: date("2026-11-17"),
+              at: "2026-11-17T10:00:00.000Z",
+              opening: 7500,
+              passed: [],
+              later: [],
+              held: [],
+            },
+          },
+        ],
+      },
+    );
+    expect(await p.text()).toEqual(
+      expect.arrayContaining([
+        "Sur tes comptes au 17 novembre",
+        "+ 75 €",
+        "Reporté d’octobre",
+        "− 12,34 €",
+      ]),
+    );
+    expect(await p.text()).not.toContain("Revenus");
+    await p.unmount();
+  });
+});
+
+it("reads the late purchase destination from its carry, falling back to the net for split carries", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === "2026-10");
+  const change = data.carried.find((c) => c.reason === "lateChange");
+  const expense = data.transactions.find(
+    (t) => t.amount === 1200 && t.date === "2026-12-03",
+  );
+  if (!close || !change || !expense)
+    throw new Error("missing October test data");
+  data.transactions.push({
+    ...expense,
+    id: "tx-october" as Id,
+    date: date("2026-10-19"),
+    amount: 750,
+    name: "Musée",
+    createdAt: "2026-12-11T12:23:00.000Z",
+  });
+  const state = { ...closed(), close, lateChange: -750 };
+  const item = { ...change, fromMonth: close.month, amount: -750 };
+  const p = await page(state, { ...data, carried: [item] });
+  expect(await p.text()).toContain(
+    "Musée, 7,50 €, ajoutée le 11 décembre : comptée en décembre.",
+  );
+  await p.unmount();
+  const split = await page(state, {
+    ...data,
+    carried: [
+      { ...item, amount: -500, intoMonth: NOV },
+      { ...item, amount: -250 },
+    ],
+  });
+  expect(await split.text()).toContain("Modifié après clôture : −7,50 €");
+  await split.unmount();
+  const missing = await page(state, { ...data, carried: [] });
+  expect(await missing.text()).toContain("Modifié après clôture : −7,50 €");
+  await missing.unmount();
+});
+
+it("opens a negative outgoing rollover to show its signed line", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  close.snapshot.rolloverCarried = -3000;
+  close.snapshot.spending += 6000;
+  for (const line of close.snapshot.lines)
+    if (line.rolloverCarry === 3000) {
+      line.actual += 6000;
+      line.rolloverCarry = -3000;
+    }
+  const p = await page({ ...closed(), close }, data);
+  const index = (await p.look())
+    .filter((n) => n.props.testID === "close-detail-row")
+    .findIndex((n) =>
+      String(n.props.accessibilityLabel).startsWith(
+        "Reporté sur décembre, plus 30 euros",
+      ),
+    );
+  expect(index).toBeGreaterThanOrEqual(0);
+  await p.press("close-detail-row", index);
+  expect(await p.text()).toEqual(expect.arrayContaining(["Cadeaux", "−30 €"]));
+  await p.unmount();
 });

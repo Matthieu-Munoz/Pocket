@@ -8,7 +8,9 @@ import {
   type Account,
   againstPlan,
   type Cents,
+  type DueFailure,
   dateAndAccount,
+  dueWriteError,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -17,7 +19,7 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
@@ -65,7 +67,10 @@ export function ValidateSheet({
   onClose: () => void;
   onValidate: (result: ValidateResult) => Promise<void>;
 }) {
-  const defaults = validateDefaults(row.item, ctx);
+  const defaults = useMemo(
+    () => validateDefaults(row.item, ctx),
+    [row.item, ctx],
+  );
   const entry = useKeypadAmount(defaults.amount);
   const amount = entry.cents;
   const [error, setError] = useState<string | null>(null);
@@ -73,11 +78,15 @@ export function ValidateSheet({
   const open = accounts.filter(
     (a) => a.archivedAt === null && a.kind !== "loan",
   );
-  const [accountId, setAccountId] = useState<Id | null>(
-    defaults.accountId ?? open[0]?.id ?? null,
-  );
+  const [selected, setAccountId] = useState<Id | null>(defaults.accountId);
+  const accountId = open.find((a) => a.id === selected)?.id ?? null;
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<DueFailure | null>(null);
+  const formError = dueWriteError(failure, defaults.current);
+  const setFormError = (message: string | null) =>
+    setFailure(message ? { message, current: defaults.current } : null);
+  // The store publishes our own payment before the sheet has left.
+  const blocked = saving ? null : defaults.blocked;
   const [details, setDetails] = useState(false);
   // Set before the state is rendered: two fast presses save once.
   const busy = useRef(false);
@@ -85,7 +94,7 @@ export function ValidateSheet({
   const countsFor = countsForText(row.item, date, ctx);
   // Shown once, the two fields stay: a date that puts the bill back in its
   // own month doesn't fold them under the finger.
-  if (countsFor && !details) setDetails(true);
+  if ((countsFor || accountId === null) && !details) setDetails(true);
   const potPayment = defaults.pot
     ? potLine(pots, defaults.pot.id, amount)
     : null;
@@ -95,14 +104,17 @@ export function ValidateSheet({
     accountId !== defaults.accountId;
 
   const save = async (close: () => void) => {
-    if (busy.current) return;
+    if (busy.current || blocked) return;
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
       setError(SCHEMA_MESSAGES.amountMissing);
       return;
     }
-    if (accountId === null) return;
+    if (accountId === null) {
+      setFormError(open.length ? HOME_COPY.choosePayer : HOME_COPY.noPayer);
+      return;
+    }
     busy.current = true;
     setSaving(true);
     try {
@@ -137,14 +149,15 @@ export function ValidateSheet({
         <SheetButton
           object
           label={row.view.validateLabel}
+          disabled={!!blocked}
           loading={saving}
           onPress={() => void save(close)}
         />
       )}
     >
       <FormError
-        message={formError}
-        onRetry={() => void save(lastClose.current)}
+        message={blocked ?? formError}
+        onRetry={blocked ? undefined : () => void save(lastClose.current)}
       />
       <AmountEntry
         ink
@@ -184,7 +197,10 @@ export function ValidateSheet({
             label={HOME_COPY.account}
             value={accountId}
             options={open.map((a) => ({ value: a.id, label: a.name }))}
-            onChange={setAccountId}
+            onChange={(id) => {
+              setAccountId(id);
+              setFormError(null);
+            }}
           />
         </>
       ) : null}

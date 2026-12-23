@@ -19,8 +19,12 @@
 //   § States; patterns.md also lists zero, but nothing is short then).
 // - A singular count says _1 jour_, _1 dépense_, _1 opération n’a pas pu
 //   être envoyée._: the 09-content pattern in the singular.
+import { CONFLICT_MESSAGES } from "../api/errors";
 import type { DueItem, LineProgress, MonthStatus } from "../api/months";
+import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
+import { SCHEMA_MESSAGES } from "../domain/messages";
+import type { Pot } from "../domain/pots";
 import {
   addDays,
   type Cents,
@@ -66,6 +70,8 @@ export const HOME_COPY = {
   amount: "Montant",
   date: "Date",
   account: "Compte",
+  choosePayer: "Choisis un compte",
+  noPayer: "Ajoute ou désarchive un compte dans Comptes.",
   /** _Prévu : 68 €_, in pencil under _Montant réel_. */
   planned: (amount: Cents) => `Prévu${NBSP}: ${formatMoney(amount)}`,
   /** _Compte pour novembre_: a validated item counts for its own month. */
@@ -681,4 +687,66 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
         ? moveButtonLabel(amount, names.get(source.lineId) ?? source)
         : null,
   };
+}
+
+/** A stale preference must not silently charge a different account. */
+export function duePayer(
+  accounts: readonly { id: Id }[],
+  preferred: Id | null,
+  fallback: Id | null,
+): Id | null {
+  const candidate = preferred ?? fallback;
+  if (candidate === null) return accounts[0]?.id ?? null;
+  return accounts.some((a) => a.id === candidate) ? candidate : null;
+}
+
+/** A deposit's destination is fixed by the line. Changing the payer cannot restore it. */
+export function dueDestinationError(
+  line: Pick<Line, "kind" | "potId">,
+  pots: readonly Pick<Pot, "id" | "accountId" | "archivedAt">[],
+  accounts: readonly Pick<Account, "id" | "archivedAt">[],
+): string | null {
+  if (line.kind !== "savings") return null;
+  const pot = pots.find((p) => p.id === line.potId);
+  if (!pot) return null;
+  return pot.archivedAt !== null ||
+    accounts.find((a) => a.id === pot.accountId)?.archivedAt !== null
+    ? SCHEMA_MESSAGES.archivedDestination
+    : null;
+}
+
+/** A waiting slip can be answered elsewhere while its form is open. The
+ * browser may retry its own transaction after losing the first response. */
+export function dueConfirmationError(
+  current: DueItem | undefined,
+  transactionId?: Id,
+): string | null {
+  if (!current || current.status === "skipped")
+    return CONFLICT_MESSAGES.changedDue;
+  if (current.status === "settled" && current.transactionId !== transactionId)
+    return CONFLICT_MESSAGES.automaticEntryExists;
+  return null;
+}
+
+/** The live occurrence owns its availability. A command refusal is relevant
+ * only until the next store snapshot, even if its response arrives late.
+ * Other failures (e.g. losing the response) still offer the original retry. */
+export type DueFailure = { message: string; current: DueItem | undefined };
+export function dueWriteError(
+  failure: DueFailure | null,
+  current: DueItem | undefined,
+) {
+  if (!failure) return null;
+  const { message } = failure;
+  if (
+    failure.current !== current &&
+    (message === SCHEMA_MESSAGES.archivedDestination ||
+      message === SCHEMA_MESSAGES.archivedPayer ||
+      message === HOME_COPY.choosePayer ||
+      message === HOME_COPY.noPayer ||
+      message === CONFLICT_MESSAGES.automaticEntryExists ||
+      message === CONFLICT_MESSAGES.changedDue)
+  )
+    return null;
+  return message;
 }

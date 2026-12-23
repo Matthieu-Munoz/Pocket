@@ -5,7 +5,10 @@
 // Screenshots, with E2E_SHOTS set (fixtures.ts, shotsDir): compact and
 // expanded, light and dark.
 import type { Page } from "@playwright/test";
-import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleWorld,
+  exampleWorldSchema,
+} from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -90,6 +93,121 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toBeVisible();
 });
+test("Escape clears the month before the subscription trial", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/subscriptions");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await page.getByRole("button", { name: /^Netflix/ }).click();
+  await page.getByRole("button", { name: "Tester sans" }).click();
+  const after = page.getByRole("radio", { name: /Après le 15/ });
+  await after.click();
+  await reader.press("Home");
+  for (let i = 0; i < 11; i++) await reader.press("ArrowRight");
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /novembre 2027.*15,99/,
+  );
+  await reader.press("Escape");
+  await expect(reader).toBeFocused();
+  await expect(reader).toHaveAttribute("aria-valuetext", /sans Netflix.*18,49/);
+  await expect(after).toHaveAttribute("aria-checked", "true");
+  await reader.press("Home");
+  await expect(reader).toHaveAttribute("aria-valuetext", /décembre.*29,48/);
+  await after.press("Escape");
+  await expect(reader).toHaveAttribute("aria-valuetext", /sans Netflix.*18,49/);
+  await reader.press("Escape");
+  await expect(after).toHaveCount(0);
+  await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
+});
+
+function yearlySubscriptions(name: string) {
+  const seed = structuredClone(exampleWorld);
+  const lines = seed.lines.filter((l) => l.subscription);
+  for (const [i, line] of lines.entries()) {
+    Object.assign(line, {
+      amount: i === 2 ? 3000 : 1206,
+      frequency: "yearly",
+      anchorMonth: "2027-03",
+      dueDay: 25 + i,
+    });
+    if (i === 1) line.name = name;
+  }
+  return exampleWorldSchema.parse(seed);
+}
+
+test.describe("long yearly subscription", () => {
+  const name = "Médiathèque de la communauté de communes";
+  test.use({ seed: yearlySubscriptions(name) });
+  test("the single name and stop action fit on a small phone", async ({
+    app: page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto("/subscriptions");
+    const row = page.getByRole("button", { name: /^Médiathèque/ });
+    await row.click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    const stop = page.getByRole("button", {
+      name: `Arrêter ${name}`,
+      exact: true,
+    });
+    await expect(stop).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const label = `Par mois, sans ${name}`;
+    const heading = page.getByText(label, { exact: true });
+    await expect(
+      page.getByRole("slider", { name: "Mois par mois" }),
+    ).toHaveAttribute("aria-valuetext", new RegExp(`${label}.*3,51`));
+    const dir = shotsDir("v-web-plan");
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 480 : 900 });
+      await page.keyboard.press("Home");
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      if (dir)
+        await page.screenshot({ path: `${dir}/trial-long-${width}-dark.png` });
+    }
+    await page.setViewportSize({ width: 320, height: 480 });
+    await stop.click();
+    await expect(row).toHaveCount(0);
+  });
+});
+
+test.describe("unbroken subscription name", () => {
+  const name = "MédiathèqueIntercommunaleDeBoisGuillaume";
+  test.use({ seed: yearlySubscriptions(name) });
+  test("a stopped name wraps beside Reprendre", async ({ app: page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto("/subscriptions");
+    const row = page.getByRole("button", { name: /^Médiathèque/ });
+    await row.click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    await page.getByRole("button", { name: `Arrêter ${name}` }).click();
+    const resume = page.getByRole("button", { name: "Reprendre" });
+    await expect(resume).toBeVisible();
+    await page.reload();
+    await expect(resume).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.keyboard.press("End");
+    await expect(page.getByText(name, { exact: true })).toBeInViewport();
+    const dir = shotsDir("v-web-plan");
+    if (dir)
+      await page.screenshot({ path: `${dir}/stopped-unbroken-320-dark.png` });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    await resume.click();
+    await expect(row).toBeVisible();
+  });
+});
+
 test("an existing bill can join without a duplicate", async ({ app: page }) => {
   await page.goto("/subscriptions");
   await page.getByRole("button", { name: "Nouveau" }).click();
@@ -229,4 +347,191 @@ test("Plan's header at 360 keeps Septembre whole beside + Ligne", async ({
   await expect(
     page.getByRole("button", { name: "Ajouter une ligne au plan" }),
   ).toBeVisible();
+});
+
+test.describe("a payment changes while the stop tray is open", () => {
+  const seed = structuredClone(exampleWorld);
+  const lines = seed.lines.filter((l) =>
+    ["Salaire", "Netflix", "Téléphone"].includes(l.name),
+  );
+  for (const line of lines) {
+    Object.assign(line, {
+      startMonth: "2026-12",
+      anchorMonth: "2026-12",
+      automatic: line.name === "Salaire",
+    });
+    if (line.name === "Netflix")
+      Object.assign(line, { amount: 1357, dueDay: 9 });
+    if (line.name === "Téléphone")
+      Object.assign(line, { amount: 500, dueDay: 23 });
+  }
+  test.use({
+    seed: exampleWorldSchema.parse({
+      ...seed,
+      lines,
+      transactions: [],
+      closes: [],
+      carried: [],
+      pendingTransfers: [],
+    }),
+  });
+
+  for (const group of [true, false]) {
+    test(`reject the stale ${group ? "group" : "single"} stop without moving its last payment`, async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({
+        reducedMotion: group ? "reduce" : "no-preference",
+      });
+      await page.goto("/subscriptions");
+      const netflix = page.getByRole("button", { name: /^Netflix/ });
+      await expect(netflix).toContainText("9 déc.");
+      const tryWithout = page.getByRole("button", { name: "Tester sans" });
+      await netflix.click();
+      await tryWithout.click();
+      if (group) {
+        await page.getByRole("button", { name: /^Téléphone/ }).click();
+        await tryWithout.click();
+      }
+      const after = page.getByRole("radio", { name: /^Après/ });
+      await after.click();
+      await expect(after).toHaveAttribute("aria-checked", "true");
+      const dir = shotsDir("v-web-plan");
+      const capture = async (step: string) => {
+        if (!dir) return;
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${dir}/stale-${group}-${step}.png` });
+      };
+      await capture("before");
+      const home = await page.context().newPage();
+      try {
+        await home.goto("/");
+        const slip = home
+          .locator("[data-slip-front]")
+          .filter({ hasText: "Netflix" });
+        await slip.locator("[data-slip-do]").click();
+        const sheet = home.getByRole("dialog", {
+          name: "Montant de la facture",
+        });
+        await expect(
+          sheet.getByRole("textbox", { name: "Montant" }),
+        ).toHaveValue("13,57");
+        await sheet.getByRole("button", { name: "Valider" }).click();
+        await expect(sheet).toBeHidden();
+        await page.bringToFront();
+        await expect(netflix).toContainText("9 janv.");
+        await expect(after).toHaveAttribute("aria-checked", "true");
+        await capture("settled");
+        await page
+          .getByRole("button", {
+            name: group ? "Arrêter ces 2" : "Arrêter Netflix",
+          })
+          .click();
+        await expect
+          .soft(page.getByText("Le plan a changé. Vérifie les montants."))
+          .toBeVisible();
+        await capture("applied");
+        await page.reload();
+        await expect(netflix).toContainText("9 janv.");
+        await capture("saved");
+        await expect(
+          page.getByRole("slider", { name: "Mois par mois" }),
+        ).toHaveAttribute("aria-valuetext", /18,57.*222,84/);
+        await expect(page.getByText(/dernier paiement/)).toHaveCount(0);
+      } finally {
+        await home.close();
+      }
+    });
+  }
+});
+
+test.describe("an earlier account debit remains due in this budget month", () => {
+  const seed = structuredClone(exampleWorld);
+  const account = seed.accounts.find((a) => a.name === "Compte courant");
+  if (!account) throw Error("missing account");
+  Object.assign(account, {
+    monthStart: [{ fromMonth: "2026-09", startDay: 9 }],
+  });
+  for (const line of seed.lines.filter((l) => l.subscription)) {
+    if (line.name === "Netflix")
+      Object.assign(line, {
+        automatic: false,
+        amount: 1357,
+        dueDay: 7,
+        startMonth: "2026-11",
+        anchorMonth: "2026-11",
+      });
+    else if (line.name === "Téléphone")
+      Object.assign(line, {
+        automatic: false,
+        amount: 500,
+        dueDay: 23,
+        startMonth: "2026-12",
+        anchorMonth: "2026-12",
+      });
+    else line.subscription = false;
+  }
+  test.use({
+    seed: exampleWorldSchema.parse({
+      ...seed,
+      transactions: [],
+      closes: [],
+      carried: [],
+      pendingTransfers: [],
+    }),
+  });
+
+  for (const after of [false, true]) {
+    test(`keep December 7 visible when stopping ${after ? "after January 7" : "now"}`, async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({
+        reducedMotion: after ? "reduce" : "no-preference",
+      });
+      await page.goto("/subscriptions");
+      const december = page.getByRole("button", { name: /^Netflix.*7 déc\./ });
+      const january = page.getByRole("button", { name: /^Netflix.*7 janv\./ });
+      const section = page.locator("section").filter({
+        has: page.getByRole("heading", { name: "D’ici au 4 janvier" }),
+      });
+      async function checkDue() {
+        await expect(section).toContainText("18,57");
+        await expect(december).toContainText("13,57");
+        await expect(
+          section.getByRole("button", { name: /^Téléphone/ }),
+        ).toContainText(/5\s*€/);
+      }
+      await checkDue();
+      await december.click();
+      await page.getByRole("button", { name: "Tester sans" }).click();
+      if (after)
+        await page.getByRole("radio", { name: /Après le 7 janv/ }).click();
+      await checkDue();
+      await december.click();
+      await expect(december).toHaveAttribute("aria-expanded", "true");
+      await expect(january).toHaveAttribute("aria-expanded", "false");
+      await expect(
+        section.getByRole("button", { name: "Modifier" }),
+      ).toHaveCount(0);
+      await january.click();
+      await expect(december).toHaveAttribute("aria-expanded", "false");
+      await expect(january).toHaveAttribute("aria-expanded", "true");
+      await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+      await expect(
+        page.getByText("Arrêt enregistré dans le plan"),
+      ).toBeVisible();
+      await page.reload();
+      await checkDue();
+      if (after) await expect(january).toContainText("dernier paiement");
+      else {
+        await expect(january).toHaveCount(0);
+        await expect(
+          page.getByRole("button", { name: "Reprendre" }),
+        ).toBeVisible();
+      }
+    });
+  }
 });

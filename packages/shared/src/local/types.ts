@@ -74,6 +74,8 @@ export type LocalRecord<K extends RecordKind = RecordKind> =
         id: Id;
         v: number;
         hlc: Hlc;
+        /** First posting order of an edited pot movement. Legacy records derive it. */
+        potOrder?: string;
         deletedAt: IsoDateTime | null;
         data: DataOf<K> | null;
       }
@@ -175,6 +177,8 @@ export type StoreMeta = {
    * written before it: `lastPulledAt` then says it.
    */
   pulledOnce?: boolean;
+  /** A relay page has landed but more records are still outstanding. */
+  pullIncomplete?: boolean;
   /** The last day `wipeTombstoneData` ran. */
   tombstonesWipedOn: IsoDate | null;
   /**

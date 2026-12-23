@@ -69,15 +69,17 @@ export type OldCacheRetirement = {
   migration(): Promise<"done" | "begun" | null>;
   /** Whether the file holds Phase 6 data or a queue (`oldCacheHolds`). */
   holds(): Promise<boolean>;
+  /** Pending (including failed) and quarantined operations on disk. */
+  unsent(): Promise<number>;
   /** Deletes the file (refused while a connection has it open). */
   remove(): Promise<void>;
 };
 
 /**
  * Removes `pocket.db` once the migration no longer needs it: the migration
- * is done, or none has begun and the phone holds no Phase 6 data and no
- * queue (then the migration has nothing to read). Never before: a begun
- * migration, or anything unreadable, keeps it. Never throws.
+ * is done and the queue is empty, or none has begun and the phone holds
+ * no Phase 6 data. A non-owner can also finish by skipping the migration.
+ * That does not authorize discarding unsent changes. Never throws.
  */
 export async function retireOldCache(
   deps: OldCacheRetirement,
@@ -86,7 +88,8 @@ export async function retireOldCache(
     if (!(await deps.exists())) return "absent";
     const migration = await deps.migration();
     if (migration === "begun") return "kept";
-    if (migration !== "done" && (await deps.holds())) return "kept";
+    if (migration === "done" ? (await deps.unsent()) !== 0 : await deps.holds())
+      return "kept";
     await deps.remove();
     return "removed";
   } catch {
@@ -94,13 +97,19 @@ export async function retireOldCache(
   }
 }
 
-/** Empties the old cache: its bootstrap, its queue, its unreadable rows. */
-export async function clearOldCache(db: Db): Promise<void> {
-  for (const table of OLD_TABLES) {
-    try {
-      await db.execAsync(`DELETE FROM ${table}`);
-    } catch {
-      // No such table: nothing to remove.
+/** A failed wipe must leave cleanup retryable, with the old owner retained. */
+export async function clearOldCache(
+  db: Db & Pick<SqlDb, "withTransactionAsync">,
+): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const table of OLD_TABLES) {
+      // An older schema can lack a table. Only skip tables with no rows;
+      // DELETE errors (including those from triggers) must reach sign-out.
+      if ((await count(db, `SELECT COUNT(*) AS n FROM ${table}`)) > 0) {
+        await db.execAsync(`DELETE FROM ${table}`);
+      }
     }
-  }
+    if (await oldCacheHolds(db))
+      throw new Error("old cache not empty after wipe");
+  });
 }

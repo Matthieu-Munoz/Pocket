@@ -315,9 +315,15 @@ function matchingRows(
 // Keep French thousands groups together, even inside a mixed query.
 // Other words may match different fields of the same operation.
 function searchTerms(query: string) {
-  const folded = foldOnce(query.trim()).replace(/(\d)\s*€/gu, "$1");
+  // Capture an optional currency symbol with the complete value. Removing
+  // it first could join "2 € 400" or split a group next to a year.
+  const folded = foldOnce(query.trim());
+  // Keep the symbol so €2026 cannot match every date in 2026. A
+  // standalone year before a spaced prefix ("2026 € 2 400") is separate.
   return (
-    folded.match(/[-−]?\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?(?=\s|$)|\S+/gu) ?? []
+    folded.match(
+      /(?:19|20)\d{2}(?=\s+€\s+\d)|(?:€\s*)?[-−]?(?:\d{1,3}(?:[ .\u00a0\u202f,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?:\s*€)?(?=\s|$)|\S+/gu,
+    ) ?? []
   );
 }
 

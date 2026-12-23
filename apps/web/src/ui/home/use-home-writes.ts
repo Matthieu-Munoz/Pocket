@@ -14,11 +14,11 @@ import {
   type PendingTransfer,
   pendingGuard,
   transferDoneMessage,
+  undoSkipCommand,
 } from "@pocket/shared";
 import { useRef } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreWriter } from "@/ui/plan/local-data";
-import { validateCorrection } from "@/ui/pocket/budget-rows";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { restoreOverrides } from "@/ui/pocket/undo";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -81,18 +81,9 @@ export function useHomeWrites(
   return {
     validate: (item: DueItem, real: RealAmount) =>
       write(`due:${item.lineId}:${item.month}`, async () => {
-        const { transaction: made } = await api.dueValidate({
+        const { transaction } = await api.dueValidate({
           body: { lineId: item.lineId, month: item.month, ...real },
         });
-        // A retry may find the first try's row: it takes the form's values
-        // if they changed in between.
-        const correction = validateCorrection(made, real);
-        const { transaction } = correction
-          ? await api.transactionsUpsert({
-              params: { id: made.id },
-              body: correction,
-            })
-          : { transaction: made };
         done(dueValidatedMessage(nameOf(item.lineId), transaction.amount), () =>
           api.transactionsDelete({ params: { id: transaction.id } }),
         );
@@ -100,9 +91,9 @@ export function useHomeWrites(
 
     skip: ({ lineId, month }: Pick<DueItem, "lineId" | "month">) =>
       write(`due:${lineId}:${month}`, async () => {
-        const { previous } = await api.dueSkip({ body: { lineId, month } });
+        const receipt = await api.dueSkip({ body: { lineId, month } });
         done(dueSkippedMessage(nameOf(lineId)), () =>
-          restoreOverrides(api, [{ lineId, month, amount: previous }]),
+          run(undoSkipCommand(receipt)),
         );
       }),
 
@@ -138,6 +129,7 @@ export function useHomeWrites(
           id: transfer.id,
           body: { date: data.today },
           ...pendingGuard(latest, transfer.id),
+          expectedAmount: transfer.amount,
         });
         const undo = {
           type: "transaction.delete" as const,
@@ -162,7 +154,11 @@ export function useHomeWrites(
 
     transferIgnore: (transfer: PendingTransfer, message: string) =>
       write(`transfer:${transfer.id}`, async () => {
-        await run({ type: "transfer.delete", id: transfer.id });
+        await run({
+          type: "transfer.delete",
+          id: transfer.id,
+          expectedAmount: transfer.amount,
+        });
         done(message, () => run({ type: "transfer.restore", id: transfer.id }));
       }),
 

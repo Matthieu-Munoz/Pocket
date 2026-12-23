@@ -180,6 +180,111 @@ describe("SyncRunner", () => {
     expect(a.pending(100)).toEqual([]);
   });
 
+  it("uses the relay Date even if the body fails and no pull completes", async () => {
+    const { clock, relay, a } = await setup();
+    clock.now += 95 * 86400000;
+    relay.failPull = [network()];
+    const r = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => clock.now,
+      today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
+      timers: clock,
+      lastServerDate: () => ({
+        date: new Date(NOW).toUTCString(),
+        receivedAtMs: clock.now,
+      }),
+    });
+    try {
+      expect((await r.syncNow()).state).toBe("offline");
+      expect(clock.now + a.meta.clockOffsetMs).toBe(NOW);
+    } finally {
+      r.stop();
+    }
+  });
+
+  it("a slow first header is not a failed pull, even after the offline indicator", async () => {
+    const { clock, relay, a } = await setup();
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pull = relay.syncPull.bind(relay);
+    relay.syncPull = async (args) => {
+      await pending;
+      return pull(args);
+    };
+    clock.now += 95 * 86400000;
+    let date: string | null = null;
+    const runner = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => clock.now,
+      today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
+      timers: clock,
+      lastServerDate: () => (date ? { date, receivedAtMs: 0 } : null),
+      monoNow: () => 0,
+    });
+    try {
+      runner.request();
+      let done = false;
+      const wait = runner.beforeAutomatic().then(() => {
+        done = true;
+      });
+      clock.fire();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(done).toBe(false);
+      date = new Date(NOW).toUTCString();
+      clock.fire();
+      await wait;
+      expect(clock.now + a.meta.clockOffsetMs).toBe(NOW);
+      expect(clock.pending()).toEqual([]);
+    } finally {
+      release();
+      runner.stop();
+    }
+  });
+
+  it("bounds the wait for a stalled response and rechecks the Date again on focus", async () => {
+    const { clock, relay, a } = await setup();
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pull = relay.syncPull.bind(relay);
+    relay.syncPull = async (args) => {
+      await pending;
+      return pull(args);
+    };
+    clock.now += 95 * 86400000;
+    const r = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => clock.now,
+      today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
+      timers: clock,
+      lastServerDate: () => ({
+        date: new Date(NOW).toUTCString(),
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    try {
+      r.request();
+      const wait = r.beforeAutomatic();
+      expect(clock.pending()).toEqual([10000]);
+      clock.fire();
+      await wait;
+      expect(clock.now + a.meta.clockOffsetMs).toBe(NOW);
+      release();
+      await r.settled();
+      clock.now += 95 * 86400000;
+      await r.beforeAutomatic();
+      expect(clock.now + a.meta.clockOffsetMs).toBe(NOW);
+      expect(clock.pending()).toEqual([]);
+    } finally {
+      release();
+      r.stop();
+    }
+  });
+
   it("a browser set to 2030 with nothing to push: the relay's Date corrects the clock, and a recent tombstone keeps its data (R5)", async () => {
     const { clock, relay, a } = await setup();
     const id = nextId();

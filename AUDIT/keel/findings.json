@@ -1,0 +1,929 @@
+{
+  "K01": {
+    "owner": "lead",
+    "case": "WEB-ADD-MIXED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b75b113c"
+  },
+  "K02": {
+    "owner": "lead",
+    "case": "WEB-SHEET-GROUP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0232c97b"
+  },
+  "K03": {
+    "owner": "lead",
+    "case": "WEB-PREFILL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0232c97b"
+  },
+  "K04": {
+    "owner": "lead",
+    "case": "WEB-BILL-REJECT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "72e2ebe8"
+  },
+  "K05": {
+    "owner": "lead",
+    "case": "SHARED-SEARCH-EURO",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "72e2ebe8"
+  },
+  "K06": {
+    "owner": "lead",
+    "case": "WEB-CLOSED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a3764c66"
+  },
+  "K07": {
+    "owner": "lead",
+    "case": "keel-native-88",
+    "author": "close",
+    "status": "awaiting retest",
+    "fix": "0efccb50"
+  },
+  "K08": {
+    "owner": "lead",
+    "case": "keel-native-64",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e329854d"
+  },
+  "K10": {
+    "owner": "lead",
+    "case": "keel-native-65",
+    "author": "lead",
+    "status": "no discrepancy in fixture",
+    "fix": null
+  },
+  "K09": {
+    "owner": "lead",
+    "case": "WEB-PAGES-LOAD",
+    "author": "screen-probe",
+    "status": "awaiting retest",
+    "fix": "95a89e85"
+  },
+  "K11": {
+    "owner": "lead",
+    "case": "CLOSE-OFFLINE-OFFSETS",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K12": {
+    "owner": "lead",
+    "case": "SETUP-POSITIVE-WARNING",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K15": {
+    "owner": "lead",
+    "case": "INT-02-store-1",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "08f626e7"
+  },
+  "K14": {
+    "owner": "lead",
+    "case": "INT-01-store-5",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a64a0b13"
+  },
+  "K16": {
+    "owner": "lead",
+    "case": "INT-04-race-60",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e932bee9"
+  },
+  "K24": {
+    "owner": "lead",
+    "case": "INT-02-archived-1",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c33bb0d1"
+  },
+  "K20": {
+    "owner": "lead",
+    "case": "BLIND-N02",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K18": {
+    "owner": "lead",
+    "case": "BLIND-N04",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K17": {
+    "owner": "lead",
+    "case": "BLIND-N05",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e6b28108"
+  },
+  "K22": {
+    "owner": "lead",
+    "case": "FIELD-001",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4cd58151"
+  },
+  "K23": {
+    "owner": "lead",
+    "case": "FIELD-028",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4cd58151"
+  },
+  "K19": {
+    "owner": "lead",
+    "case": "DUE-16",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c754d839"
+  },
+  "K21": {
+    "owner": "lead",
+    "case": "DUE-35",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c0a3f7de"
+  },
+  "K13": {
+    "owner": "lead",
+    "case": "LEDGER-CLOSURE",
+    "author": "ledger",
+    "status": "awaiting retest",
+    "fix": "3a8bc2ae"
+  },
+  "K25": {
+    "owner": "lead",
+    "case": "REPORT-FIRST-LOAD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5ec6a3cc"
+  },
+  "K26": {
+    "owner": "lead",
+    "case": "WEB-IMPREVUS-RESTART",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K27": {
+    "owner": "lead",
+    "case": "WEB-OPEN-SHEET",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K28": {
+    "owner": "lead",
+    "case": "WEB-HABIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K29": {
+    "owner": "lead",
+    "case": "WEB-PLUS-TARD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K32": {
+    "owner": "lead",
+    "case": "WEB-ROUND-AVERAGE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "ed894460"
+  },
+  "K30": {
+    "owner": "lead",
+    "case": "ANDROID-REPORT-LINK",
+    "author": "route",
+    "status": "awaiting retest",
+    "fix": "d49dd4c3"
+  },
+  "K31": {
+    "owner": "lead",
+    "case": "LIVE-reduced-android-liveFuture",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "ed894460"
+  },
+  "K33": {
+    "owner": "lead",
+    "case": "WEB-HINT-OVERLAP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "f61d5e62"
+  },
+  "K34": {
+    "owner": "lead",
+    "case": "WEB-YEAR-SHOTS",
+    "author": "screen-probe",
+    "status": "awaiting retest",
+    "fix": "95a89e85"
+  },
+  "K35": {
+    "owner": "lead",
+    "case": "ANDROID-PRIMARY-WIDTH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3860b21f"
+  },
+  "K36": {
+    "owner": "lead",
+    "case": "PROJECT-ACCOUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4b5f93c5"
+  },
+  "K37": {
+    "owner": "lead",
+    "case": "COMPACT-INVALID",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "cdd3460e"
+  },
+  "K38": {
+    "owner": "lead",
+    "case": "SIGNED-REPLACED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "facd5d97"
+  },
+  "K39": {
+    "owner": "lead",
+    "case": "SIGNED-NEGATIVE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "facd5d97"
+  },
+  "K40": {
+    "owner": "lead",
+    "case": "SEPARATOR-REPLACED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5df02cb9"
+  },
+  "K41": {
+    "owner": "lead",
+    "case": "ZOOMED-SIGN",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a1ef5d6b"
+  },
+  "K46": {
+    "owner": "lead",
+    "case": "ZOOMED-ACCOUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fc9b387b"
+  },
+  "K42": {
+    "owner": "lead",
+    "case": "VECTOR-recheck-holding-2027-01-05-open",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fed59bd6"
+  },
+  "K43": {
+    "owner": "lead",
+    "case": "VECTOR-primary-transition-2026-12",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K44": {
+    "owner": "lead",
+    "case": "VECTOR-explore-archive-pot",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K45": {
+    "owner": "lead",
+    "case": "VECTOR-explore-distinguish-years",
+    "author": "lead",
+    "status": "explicit year and same-name labels challenged separately. Host speech unverified.",
+    "fix": "fc9b387b"
+  },
+  "K47": {
+    "owner": "lead",
+    "case": "SUBSCRIPTION-FINAL",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K48": {
+    "owner": "lead",
+    "case": "COMPACT-KEYBOARD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d588820f"
+  },
+  "K45.1": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-20-true-2027-01-21",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-20-true-2027-01-21-R"
+  },
+  "K45.2": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-20-true-2026-12-22",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-20-true-2026-12-22-R"
+  },
+  "K45.3": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-21-true-2026-12-22",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-21-true-2026-12-22-R"
+  },
+  "K56": {
+    "owner": "lead",
+    "case": "BLIND-P05",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "bf86a1e6"
+  },
+  "K55": {
+    "owner": "lead",
+    "case": "BLIND-P17",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "6d4d69c2"
+  },
+  "K49": {
+    "owner": "lead",
+    "case": "WEB-ACTIVITY-FOCUS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5fefb7e4"
+  },
+  "K50": {
+    "owner": "lead",
+    "case": "SHARED-PENDING-RECEIVED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "cb7a26c0"
+  },
+  "K51": {
+    "owner": "lead",
+    "case": "SHARED-RETRY-AFTER-DELETE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "31dc0565"
+  },
+  "K52": {
+    "owner": "lead",
+    "case": "SHARED-POT-COLLISION",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "2741e913"
+  },
+  "K53": {
+    "owner": "lead",
+    "case": "WEB-CLOCK-QUEUE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c4f9559e"
+  },
+  "K54": {
+    "owner": "lead",
+    "case": "SHARED-LOAN-SUPERSEDED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "df4862ff"
+  },
+  "K57": {
+    "owner": "lead",
+    "case": "WEB-RECOVERY-PULL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "62d4170f"
+  },
+  "K58": {
+    "owner": "lead",
+    "case": "WEB-SIGNIN-REFLOW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d6153e7c"
+  },
+  "K59": {
+    "owner": "lead",
+    "case": "WEB-SUB-ESCAPE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1c6b3d6c"
+  },
+  "K60": {
+    "owner": "lead",
+    "case": "WEB-SUB-NAME",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1c6b3d6c"
+  },
+  "K61": {
+    "owner": "lead",
+    "case": "SUB-OVERDUE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "9438327c"
+  },
+  "K62": {
+    "owner": "lead",
+    "case": "WEB-SHOT-REDACTION",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "7ee60300"
+  },
+  "K63": {
+    "owner": "lead",
+    "case": "WEB-DOCK-UNDO",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "9f99fade"
+  },
+  "K64": {
+    "owner": "lead",
+    "case": "SUB-STOPPED-ROW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fd4f849c"
+  },
+  "K65": {
+    "owner": "lead",
+    "case": "SUB-CHANGED-NEXT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "09b0b5e5"
+  },
+  "K66": {
+    "owner": "lead",
+    "case": "SUB-UNBROKEN-WORD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c4514173"
+  },
+  "K67": {
+    "owner": "lead",
+    "case": "WEB-DELETE-ROLLBACK",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1b61146"
+  },
+  "K68": {
+    "owner": "lead",
+    "case": "WEB-AUTH-CAUSE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1b61146"
+  },
+  "K69": {
+    "owner": "lead",
+    "case": "ADMIN-HEALTH-STATUS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0ca58b94"
+  },
+  "K70": {
+    "owner": "lead",
+    "case": "SUB-MIXED-IMMEDIATE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c6be9507"
+  },
+  "K71": {
+    "owner": "lead",
+    "case": "WEB-ESCAPE-HINT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5e493974"
+  },
+  "K72": {
+    "owner": "lead",
+    "case": "WEB-PLAN-GEOMETRY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3ef5b9e8"
+  },
+  "K73": {
+    "owner": "lead",
+    "case": "ADMIN-BACKUP-STALE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f3d14db"
+  },
+  "K74": {
+    "owner": "lead",
+    "case": "ADMIN-FAILURE-PERCENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "f7c3c257"
+  },
+  "K75": {
+    "owner": "lead",
+    "case": "SERVICE-VERSION-PRIVACY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5f4aaf5c"
+  },
+  "K76": {
+    "owner": "lead",
+    "case": "ANDROID-SUB-MONTH-BACK",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "bd8da6b1"
+  },
+  "K77": {
+    "owner": "lead",
+    "case": "ANDROID-INSTALMENT-COUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "6d01596d"
+  },
+  "K78": {
+    "owner": "lead",
+    "case": "SHARED-INSTALMENT-ORDER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "196febb5"
+  },
+  "K79": {
+    "owner": "lead",
+    "case": "ANDROID-INSTALMENT-PREVIEW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1a8729c1"
+  },
+  "K80": {
+    "owner": "lead",
+    "case": "MOBILE-INTERRUPTED-SWITCH",
+    "author": "restoreboundary",
+    "status": "awaiting retest",
+    "fix": "ce48a975"
+  },
+  "K81": {
+    "owner": "lead",
+    "case": "MOBILE-RESTORE-QUIET",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c580535d"
+  },
+  "K82": {
+    "owner": "lead",
+    "case": "MOBILE-DATE-OWNERSHIP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "eae7060b"
+  },
+  "K83": {
+    "owner": "lead",
+    "case": "WEB-CLOSE-OUTBOX",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "844e688b"
+  },
+  "K84": {
+    "owner": "lead",
+    "case": "MOBILE-RETRY-REACHABLE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a64ed97b"
+  },
+  "K85": {
+    "owner": "lead",
+    "case": "MOBILE-RETIRED-CACHE",
+    "author": "retirement",
+    "status": "awaiting retest",
+    "fix": "22aa55ef"
+  },
+  "K86": {
+    "owner": "lead",
+    "case": "WEB-UNREADABLE-FIRST-ENVELOPE",
+    "author": "browserhold",
+    "status": "awaiting retest",
+    "fix": "d727e046"
+  },
+  "K87": {
+    "owner": "lead",
+    "case": "WEB-COMMITTED-WITHOUT-REPLY",
+    "author": "browserhold",
+    "status": "awaiting retest",
+    "fix": "d727e046"
+  },
+  "K88": {
+    "owner": "lead",
+    "case": "ANDROID-REPLACED-STORE-MODE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "84759f36"
+  },
+  "K89": {
+    "owner": "lead",
+    "case": "ANDROID-START-FRESH-MODE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "84759f36"
+  },
+  "K90": {
+    "owner": "lead",
+    "case": "ANDROID-HOME-QUEUE-TEST",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "95407f67"
+  },
+  "K91": {
+    "owner": "lead",
+    "case": "ANDROID-BACKUP-STALE-READ",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1d58029"
+  },
+  "K92": {
+    "owner": "lead",
+    "case": "ANDROID-LEGACY-DELETE-FAILURE",
+    "author": "retirement2",
+    "status": "awaiting retest",
+    "fix": "24062d69"
+  },
+  "K93": {
+    "owner": "lead",
+    "case": "ANDROID-LEGACY-UNSENT-MIGRATION",
+    "author": "retirement2",
+    "status": "awaiting retest",
+    "fix": "24062d69"
+  },
+  "K94": {
+    "owner": "lead",
+    "case": "ANDROID-NEWER-MODE-WINS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "33ee5f01"
+  },
+  "K95": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-PREFLIGHT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "33ee5f01"
+  },
+  "K96": {
+    "owner": "lead",
+    "case": "WEB-CONCURRENT-TURN-OFF",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "974685ee"
+  },
+  "K97": {
+    "owner": "lead",
+    "case": "WEB-QUEUED-CLOSE",
+    "author": "closeguard",
+    "status": "awaiting retest",
+    "fix": "6a824855"
+  },
+  "K98": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-RECOVER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "8ce9797a"
+  },
+  "K99": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-DOUBLE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "8ce9797a"
+  },
+  "K100": {
+    "owner": "lead",
+    "case": "WEB-TIMEOUT-PENDING",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "092a1495"
+  },
+  "K101": {
+    "owner": "lead",
+    "case": "WEB-LEGACY-CALENDAR-CONTROL",
+    "author": "lead",
+    "status": "no discrepancy in fixture",
+    "fix": null
+  },
+  "K102": {
+    "owner": "lead",
+    "case": "ANDROID-CLOSED-SPLIT-MARGIN",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K103": {
+    "owner": "lead",
+    "case": "ANDROID-SINGLE-EXIT",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K104": {
+    "owner": "lead",
+    "case": "ANDROID-GROUP-DISMISS",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K105": {
+    "owner": "lead",
+    "case": "SHARED-PARTIAL-SPLIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "be53131f"
+  },
+  "K106": {
+    "owner": "lead",
+    "case": "SHARED-OFFLINE-DAY",
+    "author": "mergeorder",
+    "status": "awaiting retest",
+    "fix": "c8557d98"
+  },
+  "K107": {
+    "owner": "lead",
+    "case": "SHARED-OLD-SPLIT-READER",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K108": {
+    "owner": "lead",
+    "case": "WEB-RETRY-AUTOMATIC",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "85ac0e2d"
+  },
+  "K109": {
+    "owner": "lead",
+    "case": "ANDROID-ATOMIC-BACKUP",
+    "author": "atomicrestore",
+    "status": "awaiting retest",
+    "fix": "5a8ba693"
+  },
+  "K110": {
+    "owner": "lead",
+    "case": "ANDROID-BACKUP-RELAY-CURSOR",
+    "author": "atomicrestore",
+    "status": "awaiting retest",
+    "fix": "5a8ba693"
+  },
+  "K111": {
+    "owner": "lead",
+    "case": "SHARED-SPLIT-PUSH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K112": {
+    "owner": "lead",
+    "case": "SHARED-EDIT-ANOTHER-PAYMENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K114": {
+    "owner": "lead",
+    "case": "SHARED-LATE-CLOSE-SPLIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K113": {
+    "owner": "lead",
+    "case": "ANDROID-SAVE-BACK",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "56622c54"
+  },
+  "K115": {
+    "owner": "lead",
+    "case": "ANDROID-RATE-FIELD",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "633bbc8c"
+  },
+  "K116": {
+    "owner": "lead",
+    "case": "WEB-OVERRIDE-MONTH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "518c8edb"
+  },
+  "K117": {
+    "owner": "lead",
+    "case": "ANDROID-RESTORE-WATCHER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f010d5a"
+  },
+  "K118": {
+    "owner": "lead",
+    "case": "WEB-LATER-PLAN",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f010d5a"
+  },
+  "K119": {
+    "owner": "lead",
+    "case": "SHARED-ROTATED-PUSH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
+  },
+  "K120": {
+    "owner": "lead",
+    "case": "SHARED-MASKED-ROW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
+  },
+  "K121": {
+    "owner": "lead",
+    "case": "SHARED-DELETE-PARTIAL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
+  },
+  "K122": {
+    "owner": "lead",
+    "case": "WEB-STALE-RESTORE",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "54a13010"
+  },
+  "K123": {
+    "owner": "lead",
+    "case": "ANDROID-CLOSED-REMOVE",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "54a13010"
+  },
+  "K124": {
+    "owner": "lead",
+    "case": "WEB-LITERAL-DATE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3380bdd6"
+  },
+  "K125": {
+    "owner": "lead",
+    "case": "ANDROID-HOME-UNDO-SKIP",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "d0fc4a7b"
+  },
+  "K126": {
+    "owner": "lead",
+    "case": "SHARED-MIXED-MOVE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "151a221f"
+  },
+  "K127": {
+    "owner": "lead",
+    "case": "SHARED-MASKED-ADJACENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "151a221f"
+  },
+  "K129": {
+    "owner": "lead",
+    "case": "SHARED-REVERSE-DAY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "62229262"
+  },
+  "K128": {
+    "owner": "lead",
+    "case": "WEB-SIGN-OUT-FIRST-COUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d8a51a81"
+  }
+}

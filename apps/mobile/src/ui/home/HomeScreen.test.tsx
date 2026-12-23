@@ -569,7 +569,7 @@ describe("what each part opens (home.md § Interactions)", () => {
       press(save ?? {});
       press(save ?? {});
     });
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(rows()).toHaveLength(before + 1);
     expect(await home.sheet()).toBeNull();
     expect(await home.labels()).toContain("À faire, 1");
@@ -577,7 +577,7 @@ describe("what each part opens (home.md § Interactions)", () => {
     expect(at.haptics).toEqual(["confirm"]);
 
     await live(() => at.said[0]?.action?.onPress());
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(rows()).toHaveLength(before);
     expect(await home.labels()).toContain("Électricité, 68 € aujourd’hui");
     await home.unmount();
@@ -598,7 +598,7 @@ describe("what each part opens (home.md § Interactions)", () => {
     await home.press("Électricité, 68 € aujourd’hui");
     expect(await home.sheet()).toBe("Électricité");
     await home.press("Pas ce mois-ci");
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(await home.labels()).toContain("À faire, 1");
     expect(at.said).toHaveLength(1);
     await home.unmount();
@@ -616,7 +616,7 @@ describe("what each part opens (home.md § Interactions)", () => {
       press(done ?? {});
       press(done ?? {});
     });
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(at.said.map((s) => plain(s.message))).toEqual([
       "180 € sur ton compte courant",
     ]);
@@ -633,7 +633,7 @@ describe("what each part opens (home.md § Interactions)", () => {
     const home = await screen();
     await home.press("Mettre 126,40 €");
     await home.press(/^C’est fait, 126 euros 40/);
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(at.said.map((s) => plain(s.message))).toEqual([
       "126,40 € dans la poche Voyage",
     ]);
@@ -659,7 +659,7 @@ describe("what each part opens (home.md § Interactions)", () => {
     await home.press("Rattraper, Sorties");
     expect(await home.sheet()).toBe("Rattraper 20 €");
     await home.press("Prendre 20 euros sur Cadeaux, 105 euros disponibles");
-    await live(() => new Promise((r) => setTimeout(r, 60)));
+    await live(() => store().settled());
     expect(plain(at.said[0]?.message)).toBe(
       "20 € pris sur Cadeaux pour Sorties",
     );

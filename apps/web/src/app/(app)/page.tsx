@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { HomeRoute } from "@/ui/home/home-route";
+import { HomeQuery } from "@/ui/home/home-route";
 import { HomeSkeleton } from "@/ui/home/home-skeleton";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -9,19 +9,10 @@ export const metadata: Metadata = { title: "Accueil" };
  * Home (home.md): the landing page. `?month=YYYY-MM` shows another month;
  * the current month has no parameter. It reads the browser's local store.
  */
-export default function HomePage({ searchParams }: PageProps<"/">) {
+export default function HomePage() {
   return (
     <Suspense fallback={<HomeSkeleton />}>
-      <HomeContent searchParams={searchParams} />
+      <HomeQuery />
     </Suspense>
   );
-}
-
-async function HomeContent({
-  searchParams,
-}: {
-  searchParams: PageProps<"/">["searchParams"];
-}) {
-  const { month } = await searchParams;
-  return <HomeRoute month={month} />;
 }

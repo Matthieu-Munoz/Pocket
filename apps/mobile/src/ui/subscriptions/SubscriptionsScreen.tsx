@@ -9,10 +9,12 @@ import {
   matchingBills,
   monthName,
   monthOf,
-  type Renewal,
+  type RenewalPayment,
   type Renewals,
   renewalChoices,
   renewals,
+  type SubscriptionStop,
+  toggleSubscriptionTrial,
   trial,
   withDe,
 } from "@pocket/shared";
@@ -67,28 +69,28 @@ export function SubscriptionsScreen() {
 
 function List({ view: v }: { view: Renewals }) {
   const [selected, select] = useState<number | null>(null);
-  const [ids, tryIds] = useState<Id[]>([]);
-  const [after, setAfter] = useState(false);
-  const [open, expand] = useState<Id | null>(null);
+  const [stop, setStop] = useState<SubscriptionStop | null>(null);
+  const ids = stop?.items.map((item) => item.id) ?? [];
+  const after = stop?.after ?? false;
+  const [open, expand] = useState<string | null>(null);
   const [sheet, edit] = useState<"new" | Id | null>(null);
   const { save, busy, error } = useFutureSave();
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
   const first = tried[0];
   const one = tried.length === 1;
-  const max = Math.max(1, ...v.rows.map((r) => r.barCost));
+  const max = Math.max(1, ...[...soon, ...later].map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
   const { pocket } = useTheme();
   const ink = { color: pocket.ink };
   const reset = useCallback(() => {
-    tryIds([]);
-    setAfter(false);
+    setStop(null);
     select(null);
   }, []);
   useHideBottomChrome("plan", !!first);
   const back = useCallback(() => {
-    if (first) reset();
-    else if (selected !== null) select(null);
+    if (selected !== null) select(null);
+    else if (first) reset();
     else router.setParams({ view: "lines" });
   }, [first, reset, selected]);
   useFocusEffect(
@@ -103,7 +105,7 @@ function List({ view: v }: { view: Renewals }) {
   function openLine(id: Id) {
     router.push({ pathname: "/plan/line/[id]", params: { id } });
   }
-  function section(title: string, rows: Renewal[], total?: number) {
+  function section(title: string, rows: RenewalPayment[], total?: number) {
     return rows.length ? (
       <View style={{ marginTop: space[5] }}>
         <View
@@ -123,11 +125,11 @@ function List({ view: v }: { view: Renewals }) {
         </View>
         {rows.map((r) => {
           const { line: l } = r;
-          const testing = ids.includes(l.id);
+          const testing = !r.readOnly && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <ForecastBar
-              key={l.id}
+              key={r.key}
               name={l.name}
               hint={r.date}
               icon={r.icon}
@@ -136,8 +138,8 @@ function List({ view: v }: { view: Renewals }) {
               spokenSuffix={spokenFrequency(l.frequency)}
               ratio={r.barCost / max}
               outline={testing}
-              open={open === l.id}
-              onPress={() => expand(open === l.id ? null : l.id)}
+              open={open === r.key}
+              onPress={() => expand(open === r.key ? null : r.key)}
             >
               <Text style={[textStyle("bodyLarge"), ink]}>
                 <MoneyInText style={textStyle("titleLarge")}>
@@ -159,7 +161,7 @@ function List({ view: v }: { view: Renewals }) {
                   {C.was(formatMoney(r.previous), formatMoney(l.amount))}
                 </MoneyInText>
               ) : null}
-              {yearly ? (
+              {yearly && !r.readOnly ? (
                 <SelectField
                   label={C.warn}
                   disabled={busy}
@@ -180,7 +182,7 @@ function List({ view: v }: { view: Renewals }) {
                 />
               ) : null}
               <View style={[style.row, { flexWrap: "wrap" }]}>
-                {r.final ? (
+                {r.readOnly ? null : r.final ? (
                   <Button
                     object
                     variant="tonal"
@@ -194,13 +196,8 @@ function List({ view: v }: { view: Renewals }) {
                       variant="tonal"
                       label={testing ? C.keep : C.trySkip}
                       onPress={() => {
-                        tryIds(
-                          testing
-                            ? ids.filter((x) => x !== l.id)
-                            : [...ids, l.id],
-                        );
+                        setStop(toggleSubscriptionTrial(stop, r));
                         select(null);
-                        setAfter(false);
                         expand(null);
                       }}
                     />
@@ -212,12 +209,14 @@ function List({ view: v }: { view: Renewals }) {
                     />
                   </>
                 )}
-                <Button
-                  object
-                  variant="text"
-                  label={C.edit}
-                  onPress={() => openLine(l.id)}
-                />
+                {!r.readOnly ? (
+                  <Button
+                    object
+                    variant="text"
+                    label={C.edit}
+                    onPress={() => openLine(l.id)}
+                  />
+                ) : null}
               </View>
             </ForecastBar>
           );
@@ -253,7 +252,7 @@ function List({ view: v }: { view: Renewals }) {
         }}
       >
         {!first && error}
-        {v.rows.length ? (
+        {soon.length || later.length ? (
           <ForecastPocket
             chart={chart}
             index={selected}
@@ -324,7 +323,7 @@ function List({ view: v }: { view: Renewals }) {
           </View>
         ) : null}
       </ScreenScrollView>
-      {first ? (
+      {first && stop ? (
         <BottomBar tray>
           {tried.every((r) => r.next) ? (
             <ChoiceStrip
@@ -339,7 +338,7 @@ function List({ view: v }: { view: Renewals }) {
                       : C.afterNext,
                 },
               ]}
-              onChange={(x) => setAfter(x === "after")}
+              onChange={(x) => setStop({ ...chart.stop, after: x === "after" })}
             />
           ) : null}
           <MoneyInText style={[textStyle("bodyMedium"), ink]}>
@@ -359,7 +358,7 @@ function List({ view: v }: { view: Renewals }) {
               loading={busy}
               label={C.stopAll(tried.length, first.line.name)}
               onPress={() =>
-                save(chart.stop, () => {
+                save(stop, () => {
                   reset();
                   expand(null);
                 })

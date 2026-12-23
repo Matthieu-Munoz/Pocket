@@ -42,6 +42,27 @@ describe("resultOf", () => {
 });
 
 describe("isCaughtUp", () => {
+  it("waits for changes written since the latest completed sync", async () => {
+    const pending = status({ unsent: 1 });
+    expect(closeGate(pending, true, NOW)).toBe("catchUp");
+    let elapsed = 0;
+    let requested = false;
+    expect(
+      await catchUp({
+        read: () => (elapsed < 200 ? pending : status()),
+        syncNow: () => {
+          requested = true;
+        },
+        now: () => NOW + elapsed,
+        sleep: async (ms) => {
+          elapsed += ms;
+        },
+      }),
+    ).toBe(true);
+    expect(requested).toBe(true);
+    expect(elapsed).toBe(200);
+  });
+
   it("is a complete sync within the last 30 s", () => {
     expect(isCaughtUp(status(), NOW)).toBe(true);
     expect(

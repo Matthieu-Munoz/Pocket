@@ -117,6 +117,32 @@ describe("the instalment form (plan.md § Instalment purchase)", () => {
     );
   });
 
+  it.each(["", "0", "1", "1a", "121", "999"])(
+    "does not submit the previous schedule when Nombre de mois reads %j",
+    (value) => {
+      const each = setMode({ ...ordinateur, total: c(89999) }, "payments");
+      const changed = setPayment(each, 1, c(10000));
+      const invalid = setCount(changed, value);
+      const result = validateInstalment(invalid);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.fields).toEqual(["count"]);
+      expect(instalmentFormPreview(invalid)).toBeNull();
+      const restored = validateInstalment(setCount(invalid, "4"));
+      expect(restored.ok && restored.body).toMatchObject({
+        total: 77499,
+        payments: [22500, 10000, 22500, 22499],
+      });
+    },
+  );
+
+  it("does not turn a count past the upper bound into a valid 120-month plan", () => {
+    const full = setMode({ ...ordinateur, count: "120" }, "payments");
+    expect(validateInstalment(full).ok).toBe(true);
+    const invalid = setCount(full, "121");
+    expect(instalmentFormPreview(invalid)).toBeNull();
+    expect(validateInstalment(invalid).ok).toBe(false);
+  });
+
   it("Chaque paiement: one field per month, prefilled from the split; the total follows them", () => {
     const each = setMode(ordinateur, "payments");
     expect(each.payments).toEqual([30000, 30000, 30000, 30000]);

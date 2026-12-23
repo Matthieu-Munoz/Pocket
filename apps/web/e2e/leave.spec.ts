@@ -5,7 +5,9 @@
 // navigateur ?_ for /connexion. On the example world, its store unlocked.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { relayState, unsent } from "./store";
+import { createE2eAccount, sessionState } from "./session";
+import { quietWorld, relayState, unlockStore, unsent } from "./store";
+import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 const NNB = " ";
 const UNSENT_ONE =
@@ -73,11 +75,14 @@ test("online, Se déconnecter sends the unsent change first, then signs out with
 }) => {
   // The relay refuses pushes until the dialog opens: the change waits.
   let refuse = true;
-  await page.route("**/api/sync/changes", (route) =>
-    refuse && route.request().method() === "POST"
-      ? route.fulfill({ status: 503, body: "" })
-      : route.continue(),
-  );
+  const sending = gate();
+  await page.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") {
+      if (refuse) return route.fulfill({ status: 503, body: "" });
+      await sending.wait;
+    }
+    await route.continue();
+  });
   await page.getByRole("link", { name: "Ajouter une dépense" }).click();
   const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
   await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
@@ -99,6 +104,12 @@ test("online, Se déconnecter sends the unsent change first, then signs out with
     name: `Se déconnecter${NNB}?`,
   });
   const signOut = dialog.getByRole("button", { name: "Se déconnecter" });
+  try {
+    await dialog.getByLabel("Écris SUPPRIMER pour confirmer").focus();
+    await expect(signOut).toBeDisabled();
+  } finally {
+    sending.release();
+  }
   await expect(signOut).toBeEnabled();
   await expect(dialog.getByText(UNSENT_ONE)).toBeHidden();
   await expect(dialog.getByLabel("Écris SUPPRIMER pour confirmer")).toHaveCount(
@@ -109,6 +120,7 @@ test("online, Se déconnecter sends the unsent change first, then signs out with
       .all("transaction")
       .some((t) => t.amount === 555),
   ).toBe(true);
+  await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
   await signOut.click();
   await expect(page).toHaveURL(/\/connexion$/);
   expect(await storeKept(page, account.pocketId)).toBe(false);
@@ -119,12 +131,26 @@ test("deleting the account: a sync's 401 meanwhile doesn't skip the question for
   account,
 }) => {
   await page.goto("/settings");
+  const removal = gate(),
+    requested = gate();
+  await page.route("**/api/me/delete", async (route) => {
+    requested.release();
+    await removal.wait;
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   const dialog = page.getByRole("alertdialog", {
     name: `Supprimer ton compte${NNB}?`,
   });
   await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
   await dialog.getByRole("button", { name: "Supprimer" }).click();
+  try {
+    await requested.wait;
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog:modal")).toBeVisible();
+  } finally {
+    removal.release();
+  }
   const local = page.getByRole("alertdialog", {
     name: `Supprimer aussi les données de ce navigateur${NNB}?`,
   });
@@ -145,4 +171,358 @@ test("deleting the account: a sync's 401 meanwhile doesn't skip the question for
   await local.getByRole("button", { name: "Garder" }).click();
   await expect(page).toHaveURL(/\/connexion$/);
   expect(await storeKept(page, account.pocketId)).toBe(true);
+});
+
+test("sign-out stays disabled from the first frame while the browser is still opening", async ({
+  app: page,
+  account,
+}) => {
+  await page.route("**/api/sync/changes", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("5,67");
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
+  await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+
+  // The preceding tab hasn't handed off its lock yet. Watch every
+  // committed frame, including a brief enabled state before the count.
+  await page.addInitScript((id) => {
+    void navigator.locks.request(
+      `pocket-store-${id}`,
+      () =>
+        new Promise<void>((release) =>
+          window.addEventListener("release-tab", () => release(), {
+            once: true,
+          }),
+        ),
+    );
+    new MutationObserver(() => {
+      if (
+        document.querySelector(
+          '[role="alertdialog"] button[type="submit"]:enabled',
+        )
+      )
+        document.documentElement.dataset.earlySignOut = "yes";
+    }).observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
+  }, account.pocketId);
+  await page.goto("/settings");
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  const dialog = page.getByRole("alertdialog", {
+    name: `Se déconnecter${NNB}?`,
+  });
+  await expect(dialog).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.locks.query()).pending?.some((lock) =>
+          lock.name?.startsWith("pocket-store-"),
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("release-tab")));
+  await expect(dialog.getByText(UNSENT_ONE)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Se déconnecter" }),
+  ).toBeDisabled();
+  expect(
+    await page.locator("html").getAttribute("data-early-sign-out"),
+  ).toBeNull();
+  expect(await unsent(page, account.pocketId)).toBe(1);
+});
+
+function gate() {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { wait, release };
+}
+
+for (const everywhere of [false, true]) {
+  const name = everywhere ? "Se déconnecter partout" : "Se déconnecter";
+  test(`${name} stays modal until the confirmed logout finishes`, async ({
+    page,
+    account,
+  }) => {
+    const held = gate();
+    const started = gate();
+    let requests = 0;
+    await page.route(
+      everywhere ? "**/api/auth/logout-all" : "**/api/auth/logout",
+      async (route) => {
+        requests++;
+        started.release();
+        await held.wait;
+        await route.continue();
+      },
+    );
+    await page.goto("/settings");
+    const open = page.getByRole("button", { name, exact: true });
+    const dialog = page.getByRole("alertdialog");
+    await open.click();
+    await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+    expect(requests).toBe(0);
+    await open.click();
+    await dialog.getByRole("button", { name: "Se déconnecter" }).click();
+    try {
+      await started.wait;
+      await expect(
+        dialog.getByRole("button", { name: "Annuler" }),
+      ).toBeDisabled();
+      await page.mouse.click(2, 2);
+      await expect(dialog).toBeVisible();
+      if (everywhere)
+        await dialog.evaluate((el) => (el as HTMLDialogElement).requestClose());
+      else await page.keyboard.press("Escape");
+      await expect(page.locator("dialog:modal")).toBeVisible({ timeout: 1000 });
+      const select = page.getByRole("combobox", { name: "Compte par défaut" });
+      await select.focus();
+      await expect(select).not.toBeFocused();
+      expect(await storeKept(page, account.pocketId)).toBe(true);
+    } finally {
+      held.release();
+    }
+    await expect(page).toHaveURL(/\/connexion$/);
+    expect(await storeKept(page, account.pocketId)).toBe(false);
+    expect(requests).toBe(1);
+  });
+}
+
+test("a later default account edit from another tab survives a held logout", async ({
+  page,
+  baseURL,
+  account: visitor,
+  context,
+}) => {
+  const account = await createE2eAccount({ sessions: 2 });
+  const owner = async (token: string) => {
+    await context.addCookies(sessionState(baseURL ?? "", token).cookies);
+    await unlockStore(page, account.pocketId);
+  };
+  await seedEncrypted(account.pocketId, E2E_DATA_KEY, quietWorld([]));
+  await owner(account.token);
+  const version = () =>
+    page.evaluate(
+      async (id) =>
+        (await indexedDB.databases()).find(
+          (db) => db.name === `pocket-store-${id}`,
+        )?.version,
+      account.pocketId,
+    );
+  const held = gate(),
+    sync = gate(),
+    started = gate();
+  const remote = async () => {
+    const s = await relayState(account.pocketId);
+    return s
+      .all("account")
+      .find((a) => a.id === s.all("settings")[0]?.defaultAccountId)?.name;
+  };
+  await context.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") await sync.wait;
+    await route.continue();
+  });
+  await page.route("**/api/auth/logout", async (route) => {
+    started.release();
+    await held.wait;
+    await route.continue();
+  });
+  await page.goto("/settings");
+  const other = await context.newPage();
+  await other.goto("/settings");
+  const select = other.getByRole("combobox", { name: "Compte par défaut" });
+  await expect(select).toBeEnabled();
+  const previousVersion = await version();
+  expect(previousVersion).toBeDefined();
+  await page
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  try {
+    await started.wait;
+    await select.selectOption({ label: "Espèces" });
+    await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+    expect(await remote()).toBe("Compte courant");
+    held.release();
+    await expect(page).toHaveURL(/\/connexion$/);
+  } finally {
+    held.release();
+    sync.release();
+  }
+  expect(await remote()).toBe("Compte courant");
+  expect(await storeKept(page, account.pocketId)).toBe(true);
+  expect(await unsent(page, account.pocketId)).toBe(1);
+  expect(await version()).toBe(previousVersion);
+  await other.close();
+  // Only encrypted data stays, without this Pocket's remembered key.
+  expect(
+    await page.evaluate(async (id) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open("pocket-keys");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      try {
+        return await new Promise<number>((resolve, reject) => {
+          const req = db.transaction("keys").objectStore("keys").count(id);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } finally {
+        db.close();
+      }
+    }, account.pocketId),
+  ).toBe(0);
+  // Another signed-in Pocket opens its own settings, leaving the
+  // signed-out Pocket's edit untouched.
+  await context.addCookies(sessionState(baseURL ?? "", visitor.token).cookies);
+  await page.goto("/settings");
+  const current = page.getByRole("combobox", { name: "Compte par défaut" });
+  await expect(current).toBeEnabled();
+  await expect(current.locator("option:checked")).toHaveText("Compte courant");
+  expect(await unsent(page, account.pocketId)).toBe(1);
+  expect(await remote()).toBe("Compte courant");
+  // Returning with a fresh session and the same Pocket key can send it.
+  await owner(account.tokens[1] ?? "");
+  await page.goto("/settings");
+  await expect.poll(remote).toBe("Espèces");
+  await expect.poll(() => unsent(page, account.pocketId)).toBe(0);
+});
+
+test("failed logout can be retried", async ({ page, account }) => {
+  let calls = 0;
+  await page.route("**/api/auth/logout", (route) =>
+    ++calls === 1
+      ? route.fulfill({ status: 503, body: "{}" })
+      : route.continue(),
+  );
+  await page.goto("/settings");
+  const open = page.getByRole("button", {
+    name: "Se déconnecter",
+    exact: true,
+  });
+  const dialog = page.getByRole("alertdialog");
+  await open.click();
+  await dialog.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await storeKept(page, account.pocketId)).toBe(true);
+  await open.click();
+  await dialog.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(false);
+  expect(calls).toBe(2);
+});
+
+test("Back during sign-out preserves a later expense on the previous page", async ({
+  app: page,
+  account,
+}) => {
+  const started = gate(),
+    held = gate(),
+    sync = gate();
+  const remote = async () =>
+    (await relayState(account.pocketId))
+      .all("transaction")
+      .filter((t) => t.amount === 1763);
+  await page.route("**/api/auth/logout", async (route) => {
+    started.release();
+    await held.wait;
+    await route.continue();
+  });
+  await page.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") await sync.wait;
+    await route.continue();
+  });
+  await page.getByRole("link", { name: "Réglages", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  try {
+    await started.wait;
+    await page.goBack();
+    await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+    const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+    await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+    await page.keyboard.type("17,63");
+    await add
+      .getByRole("listbox", { name: "C’était quoi ?" })
+      .getByRole("option", { name: /^Sans nom, hors plan/ })
+      .click();
+    await expect(add).toBeHidden();
+    await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+    expect(await remote()).toHaveLength(0);
+    held.release();
+    await expect(page).toHaveURL(/\/connexion$/);
+  } finally {
+    held.release();
+    sync.release();
+  }
+  expect(await unsent(page, account.pocketId)).toBe(1);
+  expect(await remote()).toHaveLength(0);
+});
+
+test("choosing Supprimer keeps Garder unavailable until the local wipe finishes", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await dialog.getByRole("button", { name: "Supprimer" }).click();
+  const keep = dialog.getByRole("button", { name: "Garder" });
+  await expect(keep).toBeFocused();
+  // Keep the database open as a suspended second tab would.
+  await page.evaluate(
+    (id) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(`pocket-store-${id}`);
+        req.onsuccess = () => {
+          window.addEventListener("release-store", () => req.result.close(), {
+            once: true,
+          });
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    account.pocketId,
+  );
+  try {
+    await dialog.getByRole("button", { name: "Supprimer" }).click();
+    await expect(keep).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog:modal")).toBeVisible();
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event("release-store")));
+  }
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(false);
 });

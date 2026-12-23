@@ -21,7 +21,7 @@ import {
   settleAuthAttempt,
 } from "@/server/rate/auth-attempts";
 import { rateLimited } from "@/server/rate/rate-limited";
-import { GoogleUnavailable, InvalidGoogleToken } from "./google";
+import { InvalidGoogleToken } from "./google";
 import {
   apiError,
   bodyExceeds,
@@ -108,11 +108,7 @@ export async function signInRoute(
       return apiError(error.status, error.code, error.message);
     }
     if (error instanceof InvalidGoogleToken) return unauthorized();
-    if (error instanceof GoogleUnavailable) {
-      console.error(error);
-      return apiError(ERROR_STATUS.server, "server", ERROR_MESSAGES.server);
-    }
-    // The identity's email and name are in a failed insert's params.
+    // Keep provider failure causes and identity insert parameters private.
     return serverError(error);
   } finally {
     if (ok) await settleAuthAttempt(db, claim.id, true);

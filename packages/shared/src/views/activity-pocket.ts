@@ -10,7 +10,7 @@ import { plural } from "../format/words";
 import type { LocalState } from "../local/types";
 import { lineIcon } from "../ui/group-icons";
 import { lineHeaderBundle } from "./line-header";
-import { transactionsOf } from "./rows";
+import { pendingTransfersOf, transactionsOf } from "./rows";
 
 const flowLabels = {
   income: "Revenus",
@@ -107,7 +107,7 @@ function counted(n: number, word: string): string {
 function ledgerAmounts(state: LocalState, rows: Transaction[]) {
   const calendar = ledgerCalendar(state);
   const counted = new Set(countedRows(rows, calendar));
-  const pending = state.all("pendingTransfer");
+  const pending = pendingTransfersOf(state);
   function entry(tx: Transaction) {
     const line = tx.lineId && state.get("line", tx.lineId);
     const expense = tx.type === "expense" || tx.type === "refund";

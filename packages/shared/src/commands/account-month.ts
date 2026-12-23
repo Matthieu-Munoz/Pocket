@@ -10,7 +10,11 @@
 // typed by hand some days late also goes to the month that plans the day it
 // paid. A screen offers no _Annuler_ after it.
 import type { Account } from "../domain/accounts";
-import { DATED_LINE_KINDS, type Line } from "../domain/lines";
+import {
+  DATED_LINE_KINDS,
+  type Line,
+  type LineOverride,
+} from "../domain/lines";
 import {
   diffDays,
   type Id,
@@ -32,7 +36,12 @@ import {
 import { countsForMonth } from "../engine/balances";
 import { addMonths, startDayFor } from "../engine/calendar";
 import { withoutStart } from "../engine/first-month";
-import { occursIn, plannedIn } from "../engine/schedule";
+import {
+  instalmentMonths,
+  occursIn,
+  paymentOverrides,
+  plannedIn,
+} from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
@@ -483,10 +492,45 @@ function overrideWrites(
     .all("lineOverride")
     .filter((o) => o.lineId === after.id && isOpen(o.month));
   if (stored.length === 0) return [];
-  const amounts = new Map<MonthKey, number>();
+  // The key stays stable across a calendar move, including a manual
+  // exception made before that move. Otherwise a single push can deliver
+  // only tombstones and a receiver will stamp the base amount too early.
+  if (after.instalmentOverrideIds && after.instalmentCount) {
+    const original = instalmentMonths(before, from);
+    const shifted = instalmentMonths(after, to);
+    // A competing day change can slide a ranked payment under a manual
+    // month. Returning to the original calendar must reveal both amounts.
+    // Never assign the displaced payment's rank to the manual month too.
+    const occupied = new Set(stored.map((o) => o.instalmentIndex));
+    return stored.flatMap((o): RecordWrite[] => {
+      if (o.instalmentIndex !== undefined) return [];
+      const index = original.indexOf(o.month);
+      const target = shifted[index];
+      if (
+        !target ||
+        occupied.has(index) ||
+        target === o.month ||
+        !isOpen(target) ||
+        keepsArchived(after, o.month, target, to)
+      )
+        return [];
+      return [
+        {
+          kind: "lineOverride",
+          id: o.id,
+          data: {
+            ...o,
+            instalmentIndex: index,
+            updatedAt: ctx.now,
+          },
+        },
+      ];
+    });
+  }
+  const amounts = new Map<MonthKey, LineOverride>();
   for (const o of stored) {
     if (!plans(before, o.month, from)) {
-      if (!amounts.has(o.month)) amounts.set(o.month, o.amount);
+      if (!amounts.has(o.month)) amounts.set(o.month, o);
       continue;
     }
     const payment = paymentOf(before, o.month, from);
@@ -501,25 +545,107 @@ function overrideWrites(
       stays ||
       after.endMonth !== null ||
       paymentOf(after, target, to) === payment;
-    if (planned) amounts.set(target, o.amount);
+    if (planned) amounts.set(target, o);
   }
+  // A stale calendar may leave two copies of a generated payment. Do not
+  // collapse their keys and lose a competing amount on an account edit.
+  if (
+    amounts.size < stored.length &&
+    stored.some((o) => o.instalmentIndex !== undefined)
+  )
+    return [];
+  return placeOverrides(after.id, stored, amounts, ctx);
+}
+
+/** Before an individual edit, place the split rows a concurrent calendar change never saw. */
+export function settleInstalmentOverrides(
+  state: LocalState,
+  ctx: CommandContext,
+  id: Id,
+  month: MonthKey,
+): RecordWrite[] {
+  const line = state.get("line", id);
+  if (
+    !line?.instalmentOverrideIds ||
+    !line.instalmentCount ||
+    line.frequency !== "monthly"
+  )
+    return [];
+  const stored = state.all("lineOverride").filter((o) => o.lineId === id);
+  const calendar = ledgerCalendar(state);
+  if (!calendar.rules.length) return [];
+  const transactions = state.all("transaction");
+  const placed = paymentOverrides(line, stored, calendar, transactions);
+  const indexed = stored.filter((o) => o.instalmentIndex !== undefined);
+  // Check original keys, including tombstones. An individual amount
+  // replaces a custom row and legitimately drops its payment index.
+  if (
+    line.instalmentOverrideIds.some(
+      (key) => !state.record("lineOverride", key),
+    ) ||
+    new Set(indexed.map((o) => o.instalmentIndex)).size !== indexed.length
+  )
+    return [];
+  if (placed.size === stored.length) {
+    if (
+      ![...placed].some(
+        ([m, o]) => m !== o.month && (m === month || o.month === month),
+      )
+    )
+      return [];
+    return placeOverrides(id, stored, placed, ctx);
+  }
+  // With masked payments, move only the chain connected to the edit. A user-set
+  // amount may mask a displaced payment. It must not prevent the visible
+  // payment from moving into the edited key, or supply a stale Undo amount.
+  const affected = new Set([month]);
+  for (let size = 0; size !== affected.size; ) {
+    size = affected.size;
+    for (const [m, o] of placed)
+      if (affected.has(m) || affected.has(o.month)) {
+        affected.add(m);
+        affected.add(o.month);
+      }
+  }
+  return placeOverrides(
+    id,
+    stored.filter((o) => affected.has(o.month)),
+    new Map([...placed].filter(([m]) => affected.has(m))),
+    ctx,
+  );
+}
+
+function placeOverrides(
+  lineId: Id,
+  stored: LineOverride[],
+  amounts: Map<MonthKey, LineOverride>,
+  ctx: CommandContext,
+): RecordWrite[] {
   const byMonth = new Map(stored.map((o) => [o.month, o]));
   const months = [...new Set([...byMonth.keys(), ...amounts.keys()])].sort();
   return months.flatMap((month): RecordWrite[] => {
     const old = byMonth.get(month);
-    const amount = amounts.get(month);
-    if (amount === undefined) {
+    const row = amounts.get(month);
+    if (row === undefined) {
       return old ? [{ kind: "lineOverride", id: old.id, data: null }] : [];
     }
-    if (old?.amount === amount) return [];
-    const id = old?.id ?? idFor("lineOverride", [after.id, month]);
+    const { amount, instalmentIndex, instalmentEdited } = row;
+    if (
+      old?.amount === amount &&
+      old.instalmentIndex === instalmentIndex &&
+      old.instalmentEdited === instalmentEdited
+    )
+      return [];
+    const id = old?.id ?? idFor("lineOverride", [lineId, month]);
     const data: DataOf<"lineOverride"> = {
       id,
       createdAt: old?.createdAt ?? ctx.now,
       updatedAt: ctx.now,
-      lineId: after.id,
+      lineId,
       month,
       amount,
+      ...(instalmentIndex === undefined ? {} : { instalmentIndex }),
+      ...(instalmentEdited ? { instalmentEdited } : {}),
     };
     return [{ kind: "lineOverride", id, data }];
   });

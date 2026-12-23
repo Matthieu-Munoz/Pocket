@@ -13,11 +13,7 @@ import {
 import { motion, size, space } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  type ScrollViewInstance,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Animated, {
   type EntryAnimationsValues,
   type ExitAnimationsValues,
@@ -46,7 +42,7 @@ import { ConfirmDialog } from "../system/ConfirmDialog";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
-import { Screen, ScreenScrollView } from "../system/Screen";
+import { Screen, ScreenScrollView, useScreenScrollY } from "../system/Screen";
 import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -72,6 +68,7 @@ import {
   type PlanSource,
   rulesOrDefault,
 } from "./plan-data";
+import { type PlanPosition, usePlanScroll } from "./plan-scroll";
 import { localApi as api, usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
@@ -84,8 +81,10 @@ function newLine(group?: string, kind?: LineKind) {
 }
 const openGroupOrder = () => router.push("/plan/groups");
 
-export function PlanScreen() {
+export function PlanScreen({ position }: { position?: PlanPosition }) {
   const { state } = usePlan();
+  // Match the native scroll view on its first frame, before onScroll.
+  const [initialPosition] = useState(() => position?.current);
   const { top } = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { data } = usePocketData(deviceToday());
@@ -136,6 +135,9 @@ export function PlanScreen() {
         header={
           ready && rules && bounds && month ? (
             <HomeHeader
+              initiallyScrolled={
+                initialPosition?.month === month && initialPosition.y > 0
+              }
               actions={actions}
               model={{
                 month,
@@ -166,6 +168,7 @@ export function PlanScreen() {
           <StoreFailed />
         ) : bounds && month ? (
           <PlanContent
+            position={position}
             source={state.source}
             today={state.today}
             bounds={bounds}
@@ -255,11 +258,13 @@ function writeAxis(axis: SharedValue<number>, step: number) {
 }
 
 function PlanContent({
+  position,
   source: ctx,
   today,
   bounds,
   month,
 }: {
+  position?: PlanPosition;
   source: PlanSource;
   today: import("@pocket/shared").IsoDate;
   bounds: MonthBounds;
@@ -292,11 +297,8 @@ function PlanContent({
   }, [board, focused, month]);
   const display = shownMonth === month ? shownBoard : board;
   const snackbar = useSnackbar();
-  const scroll = useRef<ScrollViewInstance>(null);
+  const scroll = usePlanScroll(month, position, useScreenScrollY());
   const [, setMonth] = useSharedMonth();
-  useEffect(() => {
-    if (month) scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [month]);
   const resume = useMemo(() => {
     if (!data) return null;
     const state = setupStateOf(data.settings);
@@ -428,7 +430,9 @@ function PlanContent({
   return (
     <Refreshable>
       <ScreenScrollView
-        ref={scroll}
+        ref={scroll.ref}
+        contentOffset={scroll.initial}
+        onContentSizeChange={scroll.restore}
         nestedScrollEnabled
         contentContainerStyle={{ paddingHorizontal: space[4] }}
       >
@@ -470,7 +474,7 @@ function PlanContent({
                 saved={focused && shownMonth === month ? saved : null}
                 groups={ctx.groups}
                 pots={input?.pots}
-                scroll={scroll}
+                scroll={scroll.ref}
                 choose={setMonth}
                 add={(kind) => newLine(undefined, kind)}
                 menu={(g, line) => (line ? rowMenuOf(g, line) : groupMenu(g))}

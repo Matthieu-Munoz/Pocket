@@ -7,12 +7,14 @@ import { deleteUserSessions } from "@/server/auth/sessions";
 import { getDb } from "@/server/db";
 
 export const POST = withViewer(async (_request, viewer) => {
-  const db = getDb();
-  await db
-    .update(schema.users)
-    .set({ deletionRequestedAt: new Date() })
-    .where(sql`${schema.users.id} = ${viewer.userId}`);
-  await deleteUserSessions(db, viewer.userId);
+  // If invalidation fails, the account must not enter the purge queue.
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(schema.users)
+      .set({ deletionRequestedAt: new Date() })
+      .where(sql`${schema.users.id} = ${viewer.userId}`);
+    await deleteUserSessions(tx, viewer.userId);
+  });
   return Response.json(
     { ok: true as const },
     { headers: { "Set-Cookie": clearedSessionCookie() } },

@@ -12,6 +12,10 @@ export function addDataFrom(bundle: AddBundle): AddData {
   const edit = bundle.edit;
   return {
     today: bundle.today,
+    closes: bundle.monthInput.closes.map(({ month, reopenedAt }) => ({
+      month,
+      reopenedAt,
+    })),
     rules: bundle.rules,
     groups: bundle.groups,
     lines: bundle.lines,

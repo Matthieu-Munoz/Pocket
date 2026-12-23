@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { RequestTimeHole } from "@/app/at-request-time";
-import { EmptyState } from "@/ui/pocket/empty-state";
-import { Button } from "@/ui/system/button";
+import { MissingPage } from "./error";
 
 export const metadata: Metadata = { title: { absolute: "Pocket" } };
 
@@ -12,15 +11,7 @@ export const metadata: Metadata = { title: { absolute: "Pocket" } };
 export default function NotFound() {
   return (
     <main className="min-h-dvh bg-surface px-4">
-      <EmptyState
-        icon="search_off"
-        title="Cette page n’existe pas."
-        action={
-          <Button variant="tonal" href="/plan">
-            Aller au plan
-          </Button>
-        }
-      />
+      <MissingPage />
       <RequestTimeHole />
     </main>
   );

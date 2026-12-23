@@ -105,6 +105,106 @@ test("Comptes projections keep the selected pot or loan across months", async ({
   await page.goto(`/ahead#loan-${exampleIds.accounts.pretAuto}`);
   await expect(page.getByText(/Prêt auto\s:\s3.024/)).toBeVisible();
 });
+test("the compact keypad corrects refused input without accepting a suffix", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/ahead");
+  await page.getByRole("button", { name: "Projet" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Nom").fill("Train");
+  const field = sheet.locator("input").first();
+  const submit = sheet.getByRole("button", { name: "Ajouter au plan" });
+  const back = sheet.getByRole("button", { name: "Effacer", exact: true });
+  // Delete a physically typed dot using Pocket's keypad. The new
+  // separator is a comma, so a second comma can never finish a group.
+  await field.pressSequentially("1.2");
+  await back.click();
+  await back.click();
+  await sheet.getByRole("button", { name: "Virgule", exact: true }).click();
+  await field.press("End");
+  await field.pressSequentially("234,56");
+  await expect(field).toHaveValue("1,234,56");
+  await expect(submit).toBeDisabled();
+  await field.fill("");
+  // If the separator remains, both kinds of Backspace preserve its origin.
+  for (const physical of [true, false]) {
+    await field.pressSequentially("1.234");
+    if (physical) await field.press("Backspace");
+    else await back.click();
+    await expect(field).toHaveValue("1,23");
+    await field.press("End");
+    await field.pressSequentially("4.56");
+    await expect(submit).toBeDisabled();
+    await field.fill("");
+  }
+  // An explicit comma overwrites the dot even though both display as ",".
+  await field.pressSequentially("1.23");
+  for (const key of [
+    "ArrowLeft",
+    "ArrowLeft",
+    "Shift+ArrowLeft",
+    ",",
+    "ArrowRight",
+    "ArrowRight",
+  ])
+    await field.press(key);
+  await field.pressSequentially("4,56");
+  await expect(field).toHaveValue("1,234,56");
+  await expect(submit).toBeDisabled();
+  await field.fill("");
+  await field.pressSequentially("12,345");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await sheet.getByRole("button", { name: "6", exact: true }).click();
+  await expect(field).toHaveValue("12,345");
+  await expect(submit).toBeDisabled();
+  await back.click();
+  await expect(field).toHaveValue("12,34");
+  await expect(submit).toBeEnabled();
+  await field.fill("100000,01");
+  await expect(submit).toBeDisabled();
+  await back.click({ delay: 1000 });
+  await expect(field).toHaveValue("");
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  await expect(submit).toBeDisabled();
+  await sheet.getByRole("button", { name: "6", exact: true }).click();
+  await expect(field).toHaveValue("6");
+  await expect(submit).toBeEnabled();
+});
+
+test("a compact keyboard user sees the project name and confirmation above the keypad", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/ahead");
+  await page.getByRole("button", { name: "Projet" }).press("Enter");
+  const sheet = page.getByRole("dialog");
+  const field = sheet.locator("input").first();
+  await field.pressSequentially("12,34");
+  const name = sheet.getByLabel("Nom");
+  const submit = sheet.getByRole("button", { name: "Ajouter au plan" });
+  for (const control of [name, submit]) {
+    for (
+      let i = 0;
+      i < 5 && !(await control.evaluate((e) => document.activeElement === e));
+      i++
+    )
+      await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect
+      .poll(() =>
+        control.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
+    if (control === name) await page.keyboard.type("Train");
+  }
+});
+
 test("project preview and write", async ({ page }) => {
   await page.goto("/ahead");
   await page.getByRole("button", { name: "Projet" }).click();

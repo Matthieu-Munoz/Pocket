@@ -126,11 +126,12 @@ function useMonthHeader(m: MonthHeaderModel) {
 /** The screen's scroll as JS state through `pick` (a worklet). */
 function useScrollState<T extends boolean>(
   pick: (y: number, before: boolean) => T,
+  initiallyScrolled = false,
 ): boolean {
   const scrollY = useScreenScrollY();
   const fallback = useSharedValue(0);
   const y = scrollY ?? fallback;
-  const [state, setState] = useState(false);
+  const [state, setState] = useState(initiallyScrolled);
   const last = useSharedValue(false);
   useAnimatedReaction(
     () => pick(y.value, last.value),
@@ -148,16 +149,18 @@ const scrolledPast = (y: number) => {
 };
 
 export function HomeHeader({
+  initiallyScrolled = false,
   model,
   actions,
 }: {
   model: MonthHeaderModel;
+  initiallyScrolled?: boolean;
   actions?: ReactNode;
 }) {
   const { fontScale } = useWindowDimensions();
   const reduced = useReducedMotion();
   const h = useMonthHeader(model);
-  const scrolled = useScrollState(scrolledPast);
+  const scrolled = useScrollState(scrolledPast, initiallyScrolled);
   const layout = homeHeaderLayout({ fontScale, scrolled });
   const height = useSharedValue(layout.height);
   useEffect(() => {

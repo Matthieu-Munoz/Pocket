@@ -4,6 +4,7 @@ import {
   type CalendarContext,
   type Cents,
   capitalize,
+  effectiveOverrides,
   formatMonth,
   type IsoDate,
   type Line,
@@ -196,9 +197,14 @@ export function OverridesSection({
     month < current && (closedMonths.includes(month) || !today)
       ? current
       : month;
-  const mine = overrides
-    .filter((o) => o.lineId === line.id)
-    .sort((a, b) => (a.month < b.month ? -1 : 1));
+  const transactions = line.instalmentCount
+    ? (state?.all("transaction") ?? [])
+    : [];
+  const mine = effectiveOverrides(line, {
+    ...knownCalendar(calendar, month),
+    overrides,
+    transactions: [...transactions],
+  });
   // What is carried into a month for the line: the plan adds it on top of
   // the planned amount, an override's too.
   const carriedIn = state
@@ -212,16 +218,15 @@ export function OverridesSection({
   const plannedIn =
     carriedIn && rules
       ? (m: MonthKey): Cents =>
-          (plannedAmount(
-            line,
-            m,
-            planContext({
+          (plannedAmount(line, m, {
+            ...planContext({
               ...knownCalendar(calendar, m),
               groups: [],
               lines: [line],
-              overrides: mine,
+              overrides,
             }),
-          ) + carriedIn(m)) as Cents
+            transactions: [...transactions],
+          }) + carriedIn(m)) as Cents
       : undefined;
   // The months the sheet offers (P16), those the line is planned in; none,
   // and _Changer pour un mois_ isn't offered (it would change nothing).
@@ -235,12 +240,18 @@ export function OverridesSection({
           calendar,
         );
 
-  const put = async (m: MonthKey, amount: Cents) => {
+  const put = async (
+    m: MonthKey,
+    amount: Cents,
+    expected: LineOverride | null,
+  ) => {
     await run({
       type: "lineOverride.put",
       lineId: line.id,
       month: m,
       body: { amount },
+      expected,
+      requireOpen: true,
     });
   };
 
@@ -250,11 +261,13 @@ export function OverridesSection({
         type: "lineOverride.delete",
         lineId: line.id,
         month: o.month,
+        expected: o,
+        requireOpen: true,
       });
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
-          void put(o.month, o.amount).catch((error) => {
+          void put(o.month, o.amount, null).catch((error) => {
             snackbar.show(apiErrorMessage(error));
           });
         },
@@ -319,7 +332,7 @@ export function OverridesSection({
             months={today && rules ? sheet.months : undefined}
             onClose={() => setOpen(false)}
             onSave={async (m, amount) => {
-              await put(m, amount);
+              await put(m, amount, mine.find((o) => o.month === m) ?? null);
               setOpen(false);
             }}
           />

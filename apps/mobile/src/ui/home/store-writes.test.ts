@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import {
   ApiError,
+  CAUGHT_UP_MS,
   exportDataFrom,
   type Id,
   type IsoDate,
@@ -39,6 +40,7 @@ const NOW = Date.parse("2026-12-10T10:00:00.000Z");
 let store: LocalStore;
 let status: RelaySyncStatus;
 let refresh: () => Promise<void>;
+let syncFixture: () => Promise<void>;
 let writes: Writes;
 const stops: (() => void)[] = [];
 
@@ -87,6 +89,11 @@ beforeEach(async () => {
     error: null,
   };
   refresh = async () => {};
+  syncFixture = async () => {
+    await c.sync()?.refresh();
+    expect(store.outboxCount).toBe(0);
+    status = { ...status, lastSyncedAt: new Date(NOW).toISOString() };
+  };
   writes = createWrites({
     store: () => store,
     status: () => status,
@@ -146,14 +153,40 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("transaction", transactionId)).toBeNull();
   });
 
+  it("rechecks the occurrence on a second tap from a stale screen", async () => {
+    const body = {
+      lineId: X.lines.netflix,
+      month: DEC,
+      amount: 1799,
+      accountId: X.accounts.compteCourant,
+      date: today,
+    };
+    const { transactionId } = await writes.validateDue(body);
+    await expect(writes.validateDue(body)).rejects.toThrow("déjà enregistrée");
+    await expect(
+      writes.skipDue({ lineId: body.lineId, month: DEC }),
+    ).rejects.toThrow("déjà enregistrée");
+    expect(
+      store.state
+        .all("transaction")
+        .filter(
+          (tx) =>
+            tx.lineId === body.lineId &&
+            tx.occurrenceMonth === DEC &&
+            !tx.deletedAt,
+        )
+        .map((tx) => tx.id),
+    ).toEqual([transactionId]);
+  });
+
   it("a skip and its undo put the month's override back as it was", async () => {
     const before = store.state
       .all("lineOverride")
       .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);
     const body = { lineId: X.lines.netflix, month: DEC };
-    const { previous } = await writes.skipDue(body);
-    expect(previous).toBe(before[0]?.amount ?? null);
-    await writes.undoSkip(body, previous);
+    const receipt = await writes.skipDue(body);
+    expect(receipt.previous).toBe(before[0]?.amount ?? null);
+    await writes.undoSkip(receipt);
     const after = store.state
       .all("lineOverride")
       .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);
@@ -243,9 +276,14 @@ describe("today's writes on the local store", () => {
       .all("pendingTransfer")
       .find((p) => p.doneAt === null);
     if (!pending) throw new Error("the world has a pending transfer");
+    await expect(
+      writes.markTransferDone(pending.id, today, pending.amount + 1),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(store.state.get("pendingTransfer", pending.id)?.doneAt).toBeNull();
     const { transactionId } = await writes.markTransferDone(
       pending.id,
       "2026-12-30" as IsoDate,
+      pending.amount,
     );
     expect(store.state.get("transaction", transactionId)?.date).toBe(today);
     expect(
@@ -270,11 +308,71 @@ describe("today's writes on the local store", () => {
     expect(adjustment?.amount).toBe(-235);
   });
 
-  it("closes and reopens a month on the phone", async () => {
+  it("closes and reopens a month on the local-only phone", async () => {
+    status = { ...status, state: "local" };
     const closed = await writes.closeMonth("2026-11" as MonthKey, null);
     expect(closed.close.month).toBe("2026-11");
     const reopened = await writes.reopenMonth("2026-11" as MonthKey);
     expect(reopened.close.reopenedAt).not.toBeNull();
+  });
+});
+
+describe("month changes in the write queue", () => {
+  const month = "2026-11" as MonthKey;
+  const offline = {
+    status: 503,
+    code: "offline",
+    message: "Disponible en ligne",
+  };
+
+  it.each(["close", "reopen"])(
+    "refuses %s after an edit queued while the status still reports an empty outbox",
+    async (action) => {
+      await syncFixture();
+      if (action === "close") {
+        await writes.reopenMonth(month);
+        await syncFixture();
+      }
+      expect(await writes.caughtUp()).toBe(true);
+      const before = store.state.all("monthClose");
+      const count = writes.ownWrites();
+      const edit = store.run({ type: "checkIn.done", body: { week: today } });
+      const attempt =
+        action === "close"
+          ? writes.closeMonth(month, { kind: "carry" })
+          : writes.reopenMonth(month);
+      expect(await edit).toHaveProperty("writes.0");
+      await expect(attempt).rejects.toMatchObject(offline);
+      expect(store.state.all("monthClose")).toEqual(before);
+      expect(writes.ownWrites()).toBe(count);
+    },
+  );
+
+  it("uses the current corrected clock and sync state, including the 30 second boundary", async () => {
+    await syncFixture();
+    const offset = 360_000;
+    await store.setClockOffset(offset);
+    const stamp = new Date(NOW + offset - CAUGHT_UP_MS).toISOString();
+    status = { ...status, lastSyncedAt: stamp };
+    expect(await writes.caughtUp()).toBe(true);
+    const pending = writes.reopenMonth(month);
+    status = { ...status, state: "expired" };
+    await expect(pending).rejects.toMatchObject(offline);
+    status = {
+      ...status,
+      state: "idle",
+      lastSyncedAt: new Date(Date.parse(stamp) - 1).toISOString(),
+    };
+    await expect(writes.reopenMonth(month)).rejects.toMatchObject(offline);
+    status = { ...status, lastSyncedAt: stamp };
+    const result = await writes.reopenMonth(month);
+    expect(result.close.reopenedAt).not.toBeNull();
+    expect(writes.ownWrites()).toBe(1);
+    await syncFixture();
+    status = { ...status, lastSyncedAt: stamp };
+    const closed = await writes.closeMonth(month, { kind: "carry" });
+    expect(closed.close.reopenedAt).toBeNull();
+    expect(writes.ownWrites()).toBe(2);
   });
 });
 

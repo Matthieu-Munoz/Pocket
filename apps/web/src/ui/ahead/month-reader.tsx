@@ -62,12 +62,12 @@ export function Reader({
       )}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          if (!all) clear?.();
-          else if (index !== null) {
-            // All of them again; the page's own Escape needn't do it twice.
+          if (clear) {
+            // Consume this Escape before clearing. The page may then
+            // enable its own Escape handler (e.g. to discard a trial).
             e.preventDefault();
             e.stopPropagation();
-            clear?.();
+            clear();
           }
           return;
         }

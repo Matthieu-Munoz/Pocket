@@ -5,14 +5,19 @@
 import type { AccountWithBalance } from "../api/accounts";
 import { CONFLICT_MESSAGES, monthClosedMessage } from "../api/errors";
 import type { PotWithBalance } from "../api/pots";
-import { withoutBaseline } from "../commands/late-changes";
+import {
+  ledgerPendingTransfers,
+  ledgerRules,
+  withoutBaseline,
+} from "../commands/late-changes";
+import { effectiveLoanTransactions } from "../commands/loan-payments";
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Pot } from "../domain/pots";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer } from "../domain/transfers";
 import { accountBalance, loanRemaining, potBalance } from "../engine/balances";
 import type { MonthStartRule } from "../engine/calendar";
 import type { Cents } from "../format/money";
@@ -46,7 +51,18 @@ export function newestFirst(
  */
 export function transactionsOf(state: LocalState): Transaction[] {
   // Once per read scope (Phase 7, F1); callers never change the list.
-  return scoped(state, "transactions", () => readTransactions(state));
+  return scoped(state, "transactions", () =>
+    effectiveLoanTransactions(
+      state,
+      storedTransactionsOf(state),
+      ledgerRules(state),
+    ),
+  );
+}
+
+/** Keep all original rows accessible by id and in exports, including displaced automatic bills. */
+export function storedTransactionsOf(state: LocalState): Transaction[] {
+  return scoped(state, "storedTransactions", () => readTransactions(state));
 }
 
 function readTransactions(state: LocalState): Transaction[] {
@@ -74,32 +90,15 @@ export function countLineTransactions(state: LocalState, lineId: Id): number {
   return state.all("transaction").filter((t) => t.lineId === lineId).length;
 }
 
-/** Every pending transfer, soft-deleted ones included, oldest first (createdAt, id). */
-export function pendingTransfersOf(state: LocalState): PendingTransfer[] {
-  return state
-    .records("pendingTransfer")
-    .flatMap((r) =>
-      r.data ? [{ ...r.data, deletedAt: r.data.deletedAt ?? r.deletedAt }] : [],
-    )
-    .sort((a, b) =>
-      a.createdAt !== b.createdAt
-        ? a.createdAt < b.createdAt
-          ? -1
-          : 1
-        : a.id < b.id
-          ? -1
-          : a.id > b.id
-            ? 1
-            : 0,
-    );
-}
+/** Repayments consistent with the merged ledger, including soft deletes. */
+export const pendingTransfersOf = ledgerPendingTransfers;
 
 // ---- balances ----
 
-/** What the balance formulas read: live, non-before-Pocket transactions, undone pending transfers, loan lines. */
+/** What the balance formulas read: live, non-before-Pocket transactions, reservations and split settlements, loan lines. */
 export type BalanceInputs = {
   transactions: Transaction[];
-  pending: PendingTransfer[];
+  pending: EffectiveTransfer[];
   loanLines: Line[];
   startingDates: Map<Id, IsoDate>;
 };
@@ -113,7 +112,9 @@ export function balanceInputs(
       (t) => t.deletedAt === null && !t.beforePocket,
     ),
     pending: pendingTransfersOf(state).filter(
-      (p) => p.deletedAt === null && p.doneAt === null,
+      (p) =>
+        p.deletedAt === null &&
+        (p.doneAt === null || p.potContribution !== undefined),
     ),
     loanLines: state.all("line").filter((l) => l.loanAccountId !== null),
     startingDates: new Map(

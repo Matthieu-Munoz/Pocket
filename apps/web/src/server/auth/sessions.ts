@@ -98,7 +98,10 @@ export async function deleteSession(db: Db, token: string): Promise<void> {
 }
 
 /** Every session of a user: _Se déconnecter partout_, an account deletion. */
-export async function deleteUserSessions(db: Db, userId: Id): Promise<void> {
+export async function deleteUserSessions(
+  db: Db | Tx,
+  userId: Id,
+): Promise<void> {
   await db.delete(sessions).where(sql`${sessions.userId} = ${userId}`);
 }
 

@@ -1,5 +1,6 @@
 // The editors' amount figure (audit RC9, AS-09; the Activité and Plan locks'
 // `.amtl`): its size steps and what a keystroke leaves in the field. Pure.
+import { moneyDigits } from "@pocket/shared";
 import { breakpoint, type } from "@pocket/tokens";
 import { stacksAt } from "../font-scale";
 
@@ -53,10 +54,10 @@ export function entryFigure(
   };
 }
 
-/**
- * A keystroke's text as the form keeps it: a point is the comma, and no
- * grouping space survives (the field groups only at rest).
- */
+/** Normalize valid pastes, leaving invalid text for the form to explain. */
 export function entryInput(text: string): string {
-  return text.replace(/\./g, ",").replace(/[\s  ]/g, "");
+  if (text === ".") return ",";
+  const digits = moneyDigits(text);
+  if (!digits) return text;
+  return `${digits.negative ? "-" : ""}${digits.whole}${digits.fraction === undefined ? "" : `,${digits.fraction}`}`;
 }

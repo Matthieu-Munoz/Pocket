@@ -142,3 +142,19 @@ describe("amountLabel (pocket-components § Amount entry, accessibility)", () =>
     expect(amountLabel("", 6800)).toBe("Montant : 68 euros prévus");
   });
 });
+
+describe("Add must consume the whole amount", () => {
+  it.each([
+    "1.234,56,89",
+    "1,234.56.78",
+    "1.234,56,abc",
+    "12 5",
+    "1\t234",
+    "1,2 3",
+  ])("rejects %j without truncating or joining digits", (text) => {
+    expect(typeAmount(text)).toEqual({ reject: "format" });
+  });
+  it("accepts a prefix euro and keeps typed precision", () => {
+    expect(typeAmount("€1.234,50")).toEqual({ raw: "1234,50" });
+  });
+});

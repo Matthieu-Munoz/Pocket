@@ -11,6 +11,7 @@ import {
   endOfMonthText,
   lookout,
   outlook,
+  projectAccount,
   projectionText,
   projectLimit,
   projectOptions,
@@ -35,6 +36,18 @@ function subs(s: TestStore, day = today) {
   return view;
 }
 describe("the year ahead", () => {
+  it("requires a fresh choice if a project's savings account disappears", () => {
+    const { accounts } = read(newStore());
+    const chosen = accounts[0];
+    if (!chosen) throw Error("missing savings account");
+    const replacement = { ...chosen, id: ids.accounts.compteCourant };
+    expect(projectAccount(accounts, chosen.id)).toBe(chosen.id);
+    expect(projectAccount([replacement], chosen.id)).toBeUndefined();
+    expect(projectAccount([], chosen.id)).toBeUndefined();
+    expect(projectAccount([replacement], undefined)).toBeUndefined();
+    expect(projectAccount([replacement], replacement.id)).toBe(replacement.id);
+  });
+
   it("uses cumulative margins alone without pots and does not hide a deficit", () => {
     const v = read(newStore());
     const without = { ...v, hasPots: false };
@@ -218,6 +231,19 @@ describe("projectionText (AP-12)", () => {
 });
 
 describe("subscription trial", () => {
+  it("names a single long subscription and counts a long pair", () => {
+    const s = newStore();
+    const name = "Médiathèque de la communauté de communes";
+    const line = s.all("line").find((l) => l.id === ids.lines.netflix);
+    if (!line) throw Error();
+    s.put("line", { ...line, name });
+    const v = subs(s);
+    expect(trial(v, [line.id], false, null).label).toBe(
+      `Par mois, sans ${name}`,
+    );
+    const pair = [line.id, ids.lines.telephone];
+    expect(trial(v, pair, false, null).label).toBe("Par mois, sans ces 2");
+  });
   it("explains ordinary, yearly and fully removed debits as the month changes", () => {
     const v = subs(newStore());
     expect(trial(v, [], false, 0).note).toBe("2 paiements");

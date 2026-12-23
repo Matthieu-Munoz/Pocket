@@ -14,7 +14,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { plannedMargin } from "./prevoir";
+import { plannedMargin, prevoirGroup } from "./prevoir";
 import {
   barLineRows,
   barRows,
@@ -22,7 +22,6 @@ import {
   footText,
   monthUnplannedRows,
   pocketWords,
-  prevoirGroup,
   reportsData,
   unplannedRows,
   whereTitle,
@@ -241,6 +240,29 @@ describe("Ce qui n’était pas prévu", () => {
   const lock = withPurchases(months);
   const view = rapportsView(lock, null);
 
+  it("rounds only once for whole-euro averages", () => {
+    const source = rapportsView(lock, null);
+    if (!source.unplanned) throw new Error("Missing habits");
+    const habit = source.unplanned.habits[0];
+    if (!habit) throw new Error("Missing one-offs");
+    for (const [total, expected] of [
+      [6999, 17],
+      [7000, 18],
+      [7001, 18],
+    ] as const) {
+      const sample = {
+        ...source,
+        closedCount: 4,
+        unplanned: {
+          ...source.unplanned,
+          habits: [{ ...habit, total, perMonth: Math.round(total / 4) }],
+        },
+      };
+      const row = unplannedRows(sample, data)?.rows[0];
+      expect(row?.amount.replace(/\s/g, " ")).toBe(`${expected} €`);
+    }
+  });
+
   it("the margin's share, _Achats ponctuels_ first, then what comes back", () => {
     const u = unplannedRows(view, data);
     expect(u?.share).toEqual({
@@ -255,6 +277,27 @@ describe("Ce qui n’était pas prévu", () => {
       ["Pressing", "4 mois sur 5", "14 €", "pressing"],
       ["Parking", "5 mois sur 5", "11 €", "parking"],
     ]);
+  });
+
+  it("combines a habit's purchases within a month before listing the months", () => {
+    const base = withPurchases(months);
+    const september = base.find((m) => m.month === "2026-09");
+    const rx = september?.purchases.find((p) => p.name === "Pharmacie");
+    if (!rx || !september) throw new Error("Missing September");
+    september.purchases.push({
+      ...rx,
+      amount: 3000,
+      transactionId: "second" as never,
+    });
+    const row = unplannedRows(rapportsView(base, null), data)?.rows.find(
+      (r) => r.key === "pharmacie",
+    );
+    expect(
+      row?.purchases
+        .filter((p) => p.name === "Septembre")
+        .map((p) => sp(p.amount)),
+    ).toEqual(["61,20 €"]);
+    expect(row?.purchases.at(-1)?.name).toBe("Juillet");
   });
 
   it("opened: the five largest with their month, or a habit's months; then _Prévoir_", () => {

@@ -31,6 +31,7 @@ import { openingOf } from "../engine/first-month";
 import {
   dueItems,
   dueToday,
+  inputOfMonth,
   leftToSpend,
   lineProgress,
   progressToday,
@@ -53,6 +54,7 @@ import {
   closesOf,
   firstBudgetMonth,
   pendingTransfersOf,
+  storedTransactionsOf,
   transactionsOf,
   withAccountBalances,
   withPotBalances,
@@ -157,7 +159,7 @@ export function getTransactionOf(
   state: LocalState,
   id: Id,
 ): Transaction | null {
-  return transactionsOf(state).find((t) => t.id === id) ?? null;
+  return storedTransactionsOf(state).find((t) => t.id === id) ?? null;
 }
 
 /** `transactionsForMonths`: every transaction counting for one of `months`, soft-deleted ones included, newest first. */
@@ -384,17 +386,33 @@ export function monthRowsOf(
   today: IsoDate,
 ): Pick<ShownMonthSummary, "lines" | "due" | "monthLines"> {
   const lines = lineProgress(input, today);
-  if (
-    !ownMonthAccounts(input.accounts) ||
-    input.month !== budgetMonthOf(today, input.rules)
-  ) {
+  if (input.month !== budgetMonthOf(today, input.rules)) {
     return { lines, due: dueItems(input, today) };
   }
-  return {
-    lines: progressToday(input, today),
-    due: dueToday(input, today),
-    monthLines: lines,
-  };
+  const due = dueToday(input, today);
+  // A calendar rollover cannot settle a bill or cancel a transfer. Retain
+  // open overdue occurrences for both the validation slips and the account
+  // paths, including when a receiving account has a later month boundary.
+  // The hero and a month's close still use that month's own figures.
+  const seen = new Set(due.map((d) => d.lineId + d.month));
+  const closed = new Set(
+    input.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  for (
+    let month = firstBudgetMonth(input.rules);
+    month < input.month;
+    month = addMonths(month, 1)
+  ) {
+    if (closed.has(month)) continue;
+    for (const d of dueItems(inputOfMonth(input, month), today)) {
+      if (d.status === "due" && !seen.has(d.lineId + d.month)) due.push(d);
+    }
+  }
+  due.sort((a, b) =>
+    a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
+  );
+  if (!ownMonthAccounts(input.accounts)) return { lines, due };
+  return { lines: progressToday(input, today), due, monthLines: lines };
 }
 
 /**

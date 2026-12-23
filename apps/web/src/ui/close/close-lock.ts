@@ -10,6 +10,7 @@ import {
   type ClosePreview,
   type CloseShareInput,
   closeEquation,
+  closeSpendingRows,
   type DueItem,
   dayOrdinal,
   type FilledPocketView,
@@ -19,6 +20,7 @@ import {
   type LeftoverSlip,
   type Line,
   type LocalState,
+  lateCarryDestination,
   lateChangeNote,
   listGroupsOf,
   listLinesOf,
@@ -26,6 +28,7 @@ import {
   type MonthKey,
   type MonthSnapshot,
   type MonthStartRule,
+  monthInputWithRules,
   monthName,
   NBSP,
   type ObjectPot,
@@ -35,7 +38,6 @@ import {
   settingsResponseOf,
   spokenMoney,
   todayIn,
-  transactionsForMonthsOf,
 } from "@pocket/shared";
 import { monthWord } from "./close-copy";
 
@@ -312,7 +314,7 @@ export function closeDetailView({
     savings: snapshot.savings,
   };
   const groups: CloseDetailGroup[] = [];
-  // A first month's opening and a carry in come before the kinds.
+  // The opening comes first. The carry follows income, even when it is absent.
   const eq = closeEquation(snapshot, month, rules).terms;
   if (snapshot.opening !== undefined && snapshot.opening !== 0) {
     const term = eq[0];
@@ -365,14 +367,14 @@ export function closeDetailView({
             : null,
       });
     }
-    if (total === 0 && rows.length === 0) continue;
-    groups.push({
-      key: kind,
-      label: kind === "income" ? C.incomeRow : C.split[label as "fixed"],
-      amount: signed(total, sign),
-      pencil,
-      rows,
-    });
+    if (total !== 0 || rows.length > 0)
+      groups.push({
+        key: kind,
+        label: kind === "income" ? C.incomeRow : C.split[label as "fixed"],
+        amount: signed(total, sign),
+        pencil,
+        rows,
+      });
     // What the month before carried in, right after the income.
     if (kind === "income" && snapshot.carriedIn !== 0) {
       const term = eq.find(
@@ -509,8 +511,13 @@ export type CloseExtras = {
   pots: ObjectPot[];
   /** The month's purchases outside the plan, the largest first. */
   unplanned: { name: string; amount: Cents }[];
-  /** A purchase added after the close, counted in the next month. */
-  late: { name: string; amount: Cents; date: IsoDate } | null;
+  /** A purchase added after the close and the month that absorbed it. */
+  late: {
+    name: string;
+    amount: Cents;
+    date: IsoDate;
+    intoMonth: MonthKey;
+  } | null;
 };
 
 /**
@@ -543,49 +550,39 @@ export function closeExtrasOf(
       goal: p.targetAmount,
     }),
   );
-  const lineIds = new Set<string>(lines.map((l) => l.id));
-  const expenses = rules.length
-    ? transactionsForMonthsOf(state, [month], rules).filter(
-        (t) =>
-          t.deletedAt === null &&
-          t.type === "expense" &&
-          (t.lineId === null || !lineIds.has(t.lineId)),
-      )
-    : [];
-  const named = (t: (typeof expenses)[number]) =>
+  if (!rules.length) return { pots, unplanned: [], late: null };
+  const input = monthInputWithRules(state, rules, month);
+  const { unplanned, late } = closeSpendingRows(input, closedAt);
+  const intoMonth = lateCarryDestination(input, late);
+  const named = (t: (typeof unplanned)[number]["tx"]) =>
     t.name?.trim() || t.description?.trim() || C.split.unplanned;
-  const inMonth = closedAt
-    ? expenses.filter((t) => t.createdAt <= closedAt)
-    : expenses;
-  const after = closedAt ? expenses.filter((t) => t.createdAt > closedAt) : [];
-  const late = after.length === 1 ? after[0] : undefined;
+  const after = late.length === 1 ? late[0] : undefined;
   return {
     pots,
-    unplanned: inMonth
-      .map((t) => ({ name: named(t), amount: t.amount as Cents }))
+    unplanned: unplanned
+      .map(({ tx, amount }) => ({ name: named(tx), amount }))
       .sort((a, b) => b.amount - a.amount),
-    late: late
-      ? {
-          name: named(late),
-          amount: late.amount as Cents,
-          date: todayIn(POCKET_TIME_ZONE, new Date(late.createdAt)),
-        }
-      : null,
+    late:
+      after && after.tx.lineId === null && intoMonth
+        ? {
+            intoMonth,
+            name: named(after.tx),
+            amount: after.amount,
+            date: todayIn(POCKET_TIME_ZONE, new Date(after.tx.createdAt)),
+          }
+        : null,
   };
 }
 
 /** _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._ */
-export function lateText(
-  late: CloseExtras["late"],
-  month: MonthKey,
-): string | null {
+export function lateText(late: CloseExtras["late"]): string | null {
   if (!late) return null;
   const [, m, d] = parseIsoDate(late.date);
   return C.late(
     late.name,
     formatMoney(late.amount),
     `${dayOrdinal(d)} ${monthName(m, "long")}`,
-    monthWord(addMonths(month, 1)),
+    monthWord(late.intoMonth),
   );
 }
 
@@ -601,6 +598,7 @@ export function closedLateText(
   month: MonthKey,
 ): string | null {
   if (!lateChange) return null;
-  if (late && late.amount === -lateChange) return lateText(late, month);
+  if (late && late.intoMonth > month && late.amount === -lateChange)
+    return lateText(late);
   return lateChangeNote(lateChange);
 }

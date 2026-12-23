@@ -112,7 +112,7 @@ describe("parseMoney", () => {
     expect(parseMoney("   ")).toBeNull();
     expect(parseMoney("abc")).toBeNull();
     expect(parseMoney("12,5,0")).toBeNull();
-    expect(parseMoney("1.234,56")).toBeNull();
+    expect(parseMoney("1.234,567")).toBeNull();
     expect(parseMoney("12a")).toBeNull();
     expect(parseMoney(",")).toBeNull();
     expect(parseMoney("-")).toBeNull();
@@ -238,5 +238,26 @@ describe("dates", () => {
     expect(spokenRange({ start: d("2026-12-01"), end: d("2026-12-31") })).toBe(
       "du 1er décembre au 31 décembre",
     );
+  });
+});
+
+describe("a single pasted money value (patterns · Parsing French numbers)", () => {
+  it.each(["1.234,56", "1,234.56", "€1 234,56", "€ 1 234,56", "1 234.56 €"])(
+    "reads %s exactly",
+    (input) => {
+      expect(parseMoney(input)).toBe(123456);
+    },
+  );
+  it.each([
+    "1\t234",
+    "1\n234",
+    "1\r234",
+    "1.23,56",
+    "1,234.56.7",
+    "1.234,56,89",
+    "€12€",
+    "12 50",
+  ])("rejects malformed or multi-cell %j", (input) => {
+    expect(parseMoney(input)).toBeNull();
   });
 });

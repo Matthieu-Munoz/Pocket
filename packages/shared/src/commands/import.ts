@@ -113,7 +113,7 @@ export function importLegacy(
     });
   }
   for (const p of json.pendingTransfers) putRow("pendingTransfer", p.id, p);
-  for (const c of json.carried) put("carriedEntry", c.id, c);
+  for (const c of legacyCarries(json)) put("carriedEntry", c.id, c);
   for (const c of json.closes) {
     put("monthClose", c.id, {
       ...c,
@@ -150,5 +150,17 @@ function withLegacyBaselines(
     w.kind === "monthClose" && w.data !== null
       ? { ...w, data: withBaseline(w.data, baselines.get(w.data.month)) }
       : w,
+  );
+}
+
+/** Older full exports can omit a deleted line but still refer to it in
+ * its rollover. Mirror the database's ON DELETE SET NULL on both imports,
+ * preserving every signed amount and every link to an existing line. */
+export function legacyCarries(json: ExportJson): ExportJson["carried"] {
+  const lines = new Set(json.lines.map((line) => line.id));
+  return json.carried.map((c) =>
+    c.reason === "rollover" && c.lineId !== null && !lines.has(c.lineId)
+      ? { ...c, lineId: null }
+      : c,
   );
 }

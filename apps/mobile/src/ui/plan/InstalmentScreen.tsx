@@ -5,6 +5,8 @@ import {
   capitalize,
   formatMonth,
   type Id,
+  instalmentDraftCalendar,
+  liveClose,
   type MonthKey,
   newId,
   planBoard,
@@ -154,8 +156,12 @@ function InstalmentEditor({ data }: { data: LocalData }) {
     (a) => a.kind !== "loan" && a.archivedAt === null,
   );
   const months = monthOptionsKeeping(current, 12, 24, [form.firstMonth]);
-  const preview = instalmentFormPreview(form);
   const input = usePlanInput(data.rules, today, form.firstMonth);
+  const { months: paymentMonths, firstCounts } = instalmentDraftCalendar(
+    form,
+    input ?? null,
+  );
+  const preview = instalmentFormPreview(form, paymentMonths);
   const groupTotals = useMemo(() => {
     const totals = new Map<string, number>();
     for (const section of input ? planBoard(input, today).sections : [])
@@ -167,9 +173,18 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const payments = preview ? setMode(form, "payments").payments : [];
   const first = payments[0];
   const last = payments.at(-1);
+  // A scheduled payment still exists in a closed month, but the margin
+  // comes from its snapshot. A reopened month uses the live schedule again.
   const margin =
-    input && first != null ? planPocket(input).margin - first : null;
-  const through = monthLabel(addMonths(form.firstMonth, payments.length - 1));
+    input && first != null
+      ? planPocket(input).margin -
+        (firstCounts && !liveClose(input.closes, input.month)?.snapshot
+          ? first
+          : 0)
+      : null;
+  const through = monthLabel(
+    paymentMonths.at(-1) ?? addMonths(form.firstMonth, payments.length - 1),
+  );
   const meaning =
     first && last && form.mode === "count"
       ? PS.totalIn(
@@ -305,7 +320,8 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                   <FieldAnchor name="payments">
                     <View style={styles.fields}>
                       {form.payments.map((p, i) => {
-                        const m = addMonths(form.firstMonth, i);
+                        const m =
+                          paymentMonths[i] ?? addMonths(form.firstMonth, i);
                         return (
                           <AmountField
                             // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, by position

@@ -77,7 +77,14 @@ describe("entryInput", () => {
   it("keeps what is typed, a point read as the comma and no grouping space", () => {
     expect(entryInput("12.5")).toBe("12,5");
     expect(entryInput("2\u00a0400")).toBe("2400");
-    expect(entryInput("2 4\u202f00,5")).toBe("2400,5");
+    expect(entryInput("2 4\u202f00,5")).toBe("2 4\u202f00,5");
     expect(entryInput("")).toBe("");
   });
+});
+
+it("normalizes only valid amounts and preserves invalid input for validation", () => {
+  expect(entryInput("€1.234,56")).toBe("1234,56");
+  expect(entryInput("1,234.50")).toBe("1234,50");
+  expect(entryInput("12 5")).toBe("12 5");
+  expect(entryInput("1\t234")).toBe("1\t234");
 });

@@ -134,7 +134,7 @@ export type TransactionDetail = {
   /** _Épargne : Voyage, décembre_, or null. */
   note: string | null;
   /** A pot payment's pending transfer, not done yet: _180 € à reprendre de la poche Voyage_. */
-  pending: { id: Id; text: string; spoken: string } | null;
+  pending: { id: Id; amount: number; text: string; spoken: string } | null;
   footer: string;
 };
 
@@ -212,7 +212,12 @@ export function transactionDetail(
       : null;
   const pending =
     repay && owed
-      ? { id: repay.id, text: owed.text, spoken: owed.spoken }
+      ? {
+          id: repay.id,
+          amount: repay.amount,
+          text: owed.text,
+          spoken: owed.spoken,
+        }
       : null;
 
   const note =

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bootstrapFixture, date, ids, tid } from "@/data/test-fixtures";
+import { bootstrapFixture, date, ids, month, tid } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
 import { SIGNED_IN_ROUTES } from "../account/routes";
 import {
@@ -71,6 +71,93 @@ afterEach(() => {
   nav.params = {};
   nav.stacked = true;
   vi.clearAllMocks();
+});
+
+describe("Rapports → Activité", () => {
+  it.each(["fixed", "everyday", "saved", "unplanned"] as const)(
+    "filters %s across history or by counted month, preserving tab search",
+    async (report) => {
+      const tab = await mount(<Tab />);
+      const initial = { ...NO_FILTERS, query: "courses" };
+      await live(() => {
+        previous[1](initial);
+        opened[1](true);
+      });
+      const data = bootstrapFixture();
+      const base = data.transactions.find(
+        (t) => t.id === ids.transactions.croquettes,
+      );
+      if (!base) throw new Error("Missing expense");
+      const lineId = report === "unplanned" ? null : ids.lines.courses;
+      const match = { ...base, lineId, countsFor: month("2026-10") };
+      const other = { ...match, id: tid(22), countsFor: month("2026-12") };
+      const unrelated = { ...match, id: tid(23), lineId: ids.lines.pretAuto };
+      const matches = () =>
+        filterTransactions(
+          [match, other, unrelated],
+          search.filters,
+          searchContext(data),
+        ).results;
+      try {
+        for (const reading of [true, false]) {
+          nav.params = {
+            report,
+            ...(reading ? { month: "2026-10" } : {}),
+            ...(lineId ? { lines: [ids.lines.sorties, lineId].join(",") } : {}),
+          };
+          const screen = await mount(<HistoryRoute />);
+          try {
+            expect(search.filters.report).toEqual({
+              bar: report,
+              month: reading ? "2026-10" : null,
+            });
+            expect(matches()).toEqual(reading ? [match] : [match, other]);
+            await live(() =>
+              search.onFilters({ ...search.filters, query: "absent" }),
+            );
+            expect(matches()).toEqual([]);
+            await live(() =>
+              search.onFilters({ ...search.filters, query: "" }),
+            );
+            expect(matches()).toEqual(reading ? [match] : [match, other]);
+            await live(search.onClose);
+            expect(previous[0]).toBe(initial);
+            expect(opened[0]).toBe(true);
+          } finally {
+            await screen.unmount();
+          }
+        }
+        expect(nav.back).toHaveBeenCalledTimes(2);
+      } finally {
+        await live(() => {
+          previous[1](NO_FILTERS);
+          opened[1](false);
+        });
+        await tab.unmount();
+      }
+    },
+  );
+  it("never broadens an empty savings bar to the entire ledger", async () => {
+    nav.params = { report: "saved" };
+    const screen = await mount(<HistoryRoute />);
+    const data = bootstrapFixture();
+    expect(
+      filterTransactions(data.transactions, search.filters, searchContext(data))
+        .results,
+    ).toEqual([]);
+    await screen.unmount();
+  });
+  it.each([
+    { report: "unknown" },
+    { report: "saved", month: "invalid" },
+    { report: "fixed", lines: "invalid" },
+    { report: "unplanned", line: ids.lines.courses },
+  ])("rejects malformed or mixed reports (%o)", async (params) => {
+    nav.params = params;
+    const screen = await mount(<HistoryRoute />);
+    expect(nav.redirect).toHaveBeenCalledWith("/reports");
+    await screen.unmount();
+  });
 });
 
 describe("Comptes → Activité", () => {

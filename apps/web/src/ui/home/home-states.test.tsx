@@ -148,10 +148,20 @@ describe("Home, this month", () => {
     device.tipsSeen = [];
     const [transfer] = exampleWorld.pendingTransfers;
     if (!transfer) throw new Error("no transfer");
+    const purchase = exampleWorld.transactions.find(
+      (t) => t.id === transfer.sourceTransactionId,
+    );
+    if (!purchase) throw new Error("Missing repayment source");
+    const purchases = [1, 2, 3].map((n) => ({
+      ...purchase,
+      id: `0000e2e0-0000-4000-8000-0000000000b${n}` as typeof purchase.id,
+    }));
     const html = draw(
       read({
-        pendingTransfers: [1, 2, 3].map((n) => ({
+        transactions: [...exampleWorld.transactions, ...purchases],
+        pendingTransfers: purchases.map(({ id }, n) => ({
           ...transfer,
+          sourceTransactionId: id,
           id: `0000e2e0-0000-4000-8000-0000000000a${n}` as typeof transfer.id,
         })),
       }),

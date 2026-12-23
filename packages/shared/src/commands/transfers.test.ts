@@ -80,6 +80,34 @@ describe("the pending list", () => {
 });
 
 describe("transfer.done (C’est fait)", () => {
+  it.each(["source", "destination", "pot"] as const)(
+    "waits for the archived %s before settlement, and keeps completed retries idempotent",
+    (target) => {
+      const id = target === "destination" ? A.compteCourant : A.livretA;
+      const archive = () =>
+        target === "pot"
+          ? ledger.ok({ type: "pot.archive", id: P.voyage })
+          : ledger.ok({ type: "account.archive", id });
+      archive();
+      const before = ledger.accountBalance(A.livretA);
+      expect(
+        ledger.refused({
+          type: "transfer.done",
+          id: billets,
+          body: { date: today },
+        }).error,
+      ).toBe("invalid");
+      expect(ledger.accountBalance(A.livretA)).toBe(before);
+      expect(ledger.pending(billets).doneAt).toBeNull();
+      if (target === "pot") ledger.ok({ type: "pot.unarchive", id: P.voyage });
+      else ledger.ok({ type: "account.unarchive", id });
+      const saved = done(billets);
+      archive();
+      expect(done(billets)).toEqual(saved);
+      expect(ledger.accountBalance(A.livretA)).toBe(before - 18000);
+    },
+  );
+
   it("writes the transfer Livret A/Voyage → Compte courant and closes the row", () => {
     const before = ledger.accountBalance(A.compteCourant);
     const transactionId = ledger.newId();

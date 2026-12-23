@@ -174,9 +174,32 @@ describe("footText", () => {
 });
 
 describe("unplannedText", () => {
+  it("rounds only once for whole-euro averages", () => {
+    const source = rapportsView(months, null);
+    if (!source.unplanned) throw new Error("Missing habits");
+    const habit = source.unplanned.habits[0];
+    if (!habit) throw new Error("Missing one-offs");
+    for (const [total, expected] of [
+      [6999, 17],
+      [7000, 18],
+      [7001, 18],
+    ] as const) {
+      const sample = {
+        ...source,
+        closedCount: 4,
+        unplanned: {
+          ...source.unplanned,
+          habits: [{ ...habit, total, perMonth: Math.round(total / 4) }],
+        },
+      };
+      const row = unplannedText(sample, {})?.habits[0];
+      expect(row?.amount.replace(/\s/g, " ")).toBe(`${expected} €`);
+    }
+  });
+
   it("lists Achats ponctuels then the habits, and Prévoir's amount", () => {
     const view = rapportsView(months, null);
-    const u = unplannedText(view, m("2027-01"), {});
+    const u = unplannedText(view, {});
     expect(u?.share?.bold).toMatch(/de ta marge$/);
     expect(u?.habits.map((h) => h.name)).toEqual([
       "Achats ponctuels",
@@ -198,18 +221,35 @@ describe("unplannedText", () => {
     ]);
     expect(pharmacie?.button).toBe(`Prévoir 25${NBSP}€ par mois`);
     expect(pharmacie?.inPlan).toBeNull();
-    const planned = unplannedText(view, m("2027-01"), {
-      [pharmacie?.key ?? ""]: 2500,
+    const planned = unplannedText(view, {
+      pharmacie: { amount: 2500, from: m("2027-01") },
     });
     expect(planned?.habits[1]?.inPlan).toBe(
       `25${NBSP}€ par mois dans ton plan dès janvier.`,
     );
   });
 
+  it("a fresh visit uses scheduled habits instead of creating duplicates", () => {
+    const view = rapportsView(months, null);
+    const u = unplannedText(view, {
+      pharmacie: { amount: 2500, from: m("2027-01") },
+      oneOff: { amount: 4100, from: m("2027-02") },
+    });
+    expect(u?.habits.map((h) => h.button)).toEqual([null, null]);
+    expect(u?.habits[0]?.inPlan).toContain("dès février");
+    expect(u?.habits[1]?.inPlan).toContain("dès janvier");
+    const prior = unplannedText(view, {
+      pharmacie: { amount: 2000, from: null },
+    });
+    expect(prior?.habits[1]?.button).toBeNull();
+    expect(prior?.habits[1]?.inPlan).toBeNull();
+    const removed = unplannedText(view, {});
+    expect(removed?.habits[1]?.inPlan).toBeNull();
+    expect(removed?.habits[1]?.button).toBe(`Prévoir 25${NBSP}€ par mois`);
+  });
+
   it("is not there while a month is read", () => {
-    expect(
-      unplannedText(rapportsView(months, m("2026-10")), m("2027-01"), {}),
-    ).toBeNull();
+    expect(unplannedText(rapportsView(months, m("2026-10")), {})).toBeNull();
   });
 });
 

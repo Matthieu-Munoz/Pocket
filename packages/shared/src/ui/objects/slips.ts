@@ -2,11 +2,18 @@
 // (docs/design/screens/home.md § What waits; pocket-objects.md § Slip).
 import type { DueItem } from "../../api/months";
 import type { Line } from "../../domain/lines";
-import type { Cents, Id, IsoDate, MonthKey } from "../../domain/primitives";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  monthOf,
+} from "../../domain/primitives";
 import type {
   PendingTransfer,
   PendingTransferKind,
 } from "../../domain/transfers";
+import { monthsBetween } from "../../engine/calendar";
 import { parisDayOf } from "../../engine/paris-day";
 import { capitalize } from "../../format/dates";
 import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
@@ -281,9 +288,17 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     .sort((a, b) =>
       a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
     );
+  const names = waiting.length ? dueNames(input.lines) : null;
   for (const item of waiting) {
-    const line = input.lines.find((l) => l.id === item.lineId);
-    if (line) slips.push(dueSlip(item, line.name, today));
+    const name = names?.get(item.lineId);
+    if (name !== undefined) {
+      // Older open months can leave the same line awaiting confirmation
+      // more than once. Give each action a date, including its year.
+      const repeated = waiting.some(
+        (other) => other !== item && other.lineId === item.lineId,
+      );
+      slips.push(dueSlip(item, name, today, repeated));
+    }
   }
   for (const item of input.renewals ?? [])
     slips.push(
@@ -337,12 +352,58 @@ function currentSlips(input: SlipInput): HomeSlip[] {
   return [...slips, ...input.transfers.map(transferSlip)];
 }
 
-function dueSlip(item: DueItem, name: string, today: IsoDate): HomeSlip {
+/**
+ * Number namesakes in plan order, before any name that could be truncated.
+ * Use all lines so that paying one bill doesn't renumber another. A literal
+ * name like "1 · Électricité" belongs to its owner too.
+ */
+function dueNames(lines: SlipFacts["lines"]): Map<Id, string> {
+  const key = (name: string) =>
+    name.normalize().trim().replace(/\s+/gu, " ").toLowerCase();
+  const reserved = new Set<string>();
+  const numbers = new Map<string, number>();
+  for (const { name } of lines) {
+    const label = key(name);
+    if (reserved.has(label)) numbers.set(label, 0);
+    reserved.add(label);
+  }
+  const names = new Map<Id, string>();
+  for (const { id, name } of lines) {
+    const label = key(name);
+    let number = numbers.get(label);
+    if (number === undefined) {
+      names.set(id, name);
+      continue;
+    }
+    do {
+      number++;
+    } while (reserved.has(`${number} · ${label}`));
+    numbers.set(label, number);
+    names.set(id, `${number} · ${name}`);
+  }
+  return names;
+}
+
+function dueSlip(
+  item: DueItem,
+  name: string,
+  today: IsoDate,
+  repeated: boolean,
+): HomeSlip {
   const { lineId, month, planned, dueDate } = item;
   const amount = formatMoney(planned);
-  const day = sameMonth(dueDate, today)
-    ? dayNumber(dueDate)
-    : dayWords(dueDate);
+  // A single old bill can outlive every other occurrence. A bare day
+  // would then sound like a bill for this year.
+  const dated =
+    repeated || monthsBetween(monthOf(dueDate), monthOf(today)) >= 12;
+  const day = dated
+    ? `${dayWords(dueDate)} ${dueDate.slice(0, 4)}`
+    : sameMonth(dueDate, today)
+      ? dayNumber(dueDate)
+      : dayWords(dueDate);
+  // A literal name can itself be another action with its date suffix.
+  // Speak the actual date too, even after the other bill is settled.
+  const spokenDate = dated || /\sle\s+\S+\s+\S+\s+\d{4}\s*$/iu.test(name);
   return slip({
     id: `due:${lineId}:${month}`,
     key: "due",
@@ -352,7 +413,9 @@ function dueSlip(item: DueItem, name: string, today: IsoDate): HomeSlip {
         ? `${amount} aujourd’hui`
         : `${amount} ${agree(planned, "prévu")} le ${day}`,
     button: "Valider",
-    spoken: `Valider ${name}`,
+    spoken: spokenDate
+      ? `Valider ${name} le ${dayWords(dueDate)} ${dueDate.slice(0, 4)}`
+      : `Valider ${name}`,
     more: {
       text: null,
       choices: [

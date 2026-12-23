@@ -15,7 +15,7 @@
 //    downloads it first (backup.ts). Unchecking is the deliberate tap.
 // 3. _Désactiver la synchronisation ?_: `POST pocket/sync-mode {local,
 //    phone}`, the server deletes its copy; this browser's changes the phone
-//    may lack stay here as unsent (`turnOffFromBrowser`, a mark in
+//    may lack stay here as unsent (`turnOffFromTab`, a mark in
 //    localStorage until done: the gate runs it again if it failed). The
 //    server refusing a phone not caught up: _Pixel 8 n’est pas à jour…_.
 //    The gate then reads the mode again and shows the data-home screen,
@@ -52,9 +52,8 @@ import {
   phoneBehind,
   phoneReady,
   phonesAfterPush,
-  turnOffFromBrowser,
+  turnOffFromTab,
   turnOffNote,
-  writeTurnedOffHere,
 } from "./logic";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -190,7 +189,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
     try {
       // A keep that fails (no leader tab, the store not open) stays marked:
       // the gate runs it again once it can.
-      await turnOffFromBrowser({
+      await turnOffFromTab(localStorage, pocketId, {
         api,
         phone,
         keepOwnUnsent: (home) => {
@@ -199,13 +198,14 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
             ? now.keepOwnUnsent(home)
             : Promise.reject(new Error("sync-mode: the store isn't open"));
         },
-        mark: (m) => writeTurnedOffHere(localStorage, pocketId, m),
       });
       snackbar.show(C.turnedOff);
       onClose();
       await mode?.recheck().catch(() => {});
     } catch (error) {
       setNote(turnOffNote(error, phone.label) ?? apiErrorMessage(error));
+      // A lost response can follow a committed turn-off.
+      void mode?.recheck().catch(() => {});
     } finally {
       setBusy(false);
     }
