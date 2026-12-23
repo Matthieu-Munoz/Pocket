@@ -10,8 +10,13 @@ import {
   parseMonthKey,
 } from "@pocket/shared";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { BarFill } from "@/ui/system/bar-fill";
+import { DisclosurePanel } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
+
+/** The changes shown before _Tout voir_. */
+const FIRST = 8;
 
 export function PlanMonths({
   month,
@@ -34,7 +39,34 @@ export function PlanMonths({
   const [active, read] = useState<MonthKey | null>(null);
   const point = board.months.find((item) => item.month === active);
   const [all, seeAll] = useState(false);
-  const changes = all ? board.changes : board.changes.slice(0, 8);
+  const { changes } = board;
+  const rest = useId();
+  const row = (
+    { month: when, line, hint, amountLabel }: (typeof changes)[number],
+    index: number,
+  ) => (
+    <li key={[when, line.id, hint].join("-")} data-row="">
+      <button
+        type="button"
+        className="plan-change"
+        onClick={() => onOpen(line.id, when)}
+      >
+        <time dateTime={when}>
+          <span className="sr-only">{formatMonth(when, "long")}</span>
+          <span aria-hidden>
+            {changes[index - 1]?.month === when
+              ? ""
+              : monthName(parseMonthKey(when)[1], "short")}
+          </span>
+        </time>
+        <span>
+          {line.name}
+          {hint ? <small>{hint}</small> : null}
+        </span>
+        <b className="num-pencil text-pencil">{amountLabel}</b>
+      </button>
+    </li>
+  );
   return (
     <>
       <section className="mt-5.5 large:mt-0">
@@ -84,7 +116,7 @@ export function PlanMonths({
                   onClick={() => onMonth(p.month)}
                 >
                   <span className="flex h-18 w-full items-end large:h-28">
-                    <span
+                    <BarFill
                       data-short={p.margin < 0 || undefined}
                       style={{
                         height:
@@ -104,40 +136,22 @@ export function PlanMonths({
                   Ce qui change
                 </h3>
                 <ul className="divide-y divide-rule">
-                  {changes.map(
-                    ({ month: when, line, hint, amountLabel }, index) => (
-                      <li key={[when, line.id, hint].join("-")}>
-                        <button
-                          type="button"
-                          className="plan-change"
-                          onClick={() => onOpen(line.id, when)}
-                        >
-                          <time dateTime={when}>
-                            <span className="sr-only">
-                              {formatMonth(when, "long")}
-                            </span>
-                            <span aria-hidden>
-                              {changes[index - 1]?.month === when
-                                ? ""
-                                : monthName(parseMonthKey(when)[1], "short")}
-                            </span>
-                          </time>
-                          <span>
-                            {line.name}
-                            {hint ? <small>{hint}</small> : null}
-                          </span>
-                          <b className="num-pencil text-pencil">
-                            {amountLabel}
-                          </b>
-                        </button>
-                      </li>
-                    ),
-                  )}
+                  {changes.slice(0, FIRST).map(row)}
                 </ul>
-                {board.changes.length > 8 ? (
+                {changes.length > FIRST ? (
+                  <DisclosurePanel id={rest} open={all}>
+                    <ul className="divide-y divide-rule border-t border-rule">
+                      {changes
+                        .slice(FIRST)
+                        .map((change, i) => row(change, FIRST + i))}
+                    </ul>
+                  </DisclosurePanel>
+                ) : null}
+                {changes.length > FIRST ? (
                   <button
                     type="button"
                     aria-expanded={all}
+                    aria-controls={rest}
                     className="min-h-11 font-medium text-primary"
                     onClick={() => seeAll(!all)}
                   >

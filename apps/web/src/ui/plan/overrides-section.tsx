@@ -37,9 +37,11 @@ import {
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import { formatMoneyInput } from "@/ui/system/money-field-logic";
+import { RowFades } from "@/ui/system/row-fades";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { overrideMonthOptions } from "./line-form";
+import { focusAfterRow } from "./list-nav";
 import { useLoadedState, useRun } from "./local-data";
 import { planContext } from "./plan-view";
 
@@ -255,7 +257,8 @@ export function OverridesSection({
     });
   };
 
-  const remove = async (o: LineOverride) => {
+  const remove = async (o: LineOverride, from: HTMLElement) => {
+    const focusNext = focusAfterRow(from);
     try {
       await run({
         type: "lineOverride.delete",
@@ -264,6 +267,7 @@ export function OverridesSection({
         expected: o,
         requireOpen: true,
       });
+      requestAnimationFrame(focusNext);
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
@@ -278,38 +282,42 @@ export function OverridesSection({
   };
 
   return (
-    <section className="mt-4 flex flex-col gap-1">
+    <section data-rows-home="" className="mt-4 flex flex-col gap-1">
       <h3 className="text-title-medium text-on-surface">Montants différents</h3>
-      {mine.length > 0 ? (
-        <ul className="flex flex-col">
-          {mine.map((o) => (
-            <li
-              key={o.month}
-              className="flex min-h-12 items-center gap-2 text-body-large text-on-surface"
-            >
-              <span className="flex-1">
-                {capitalize(monthWords(o.month, current))}
-              </span>
-              <MoneyText
-                cents={o.amount}
-                style="pencil"
-                sign={line.frequency === "weekly" ? "ledger" : "negativeOnly"}
-              />
-              {closedMonths.includes(o.month) ? (
-                <span className="flex min-h-12 min-w-12 items-center justify-end pe-1 text-label-medium text-on-surface-variant">
-                  Clôturé
+      {/* The last one leaves with its list. */}
+      <RowFades own scope={line.id} rows="li">
+        {mine.length > 0 ? (
+          <ul className="flex flex-col">
+            {mine.map((o) => (
+              <li
+                key={o.month}
+                data-row=""
+                className="flex min-h-12 items-center gap-2 text-body-large text-on-surface"
+              >
+                <span className="flex-1">
+                  {capitalize(monthWords(o.month, current))}
                 </span>
-              ) : (
-                <IconButton
-                  icon="delete"
-                  label="Supprimer"
-                  onClick={() => void remove(o)}
+                <MoneyText
+                  cents={o.amount}
+                  style="pencil"
+                  sign={line.frequency === "weekly" ? "ledger" : "negativeOnly"}
                 />
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+                {closedMonths.includes(o.month) ? (
+                  <span className="flex min-h-12 min-w-12 items-center justify-end pe-1 text-label-medium text-on-surface-variant">
+                    Clôturé
+                  </span>
+                ) : (
+                  <IconButton
+                    icon="delete"
+                    label="Supprimer"
+                    onClick={(event) => void remove(o, event.currentTarget)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </RowFades>
       {sheet ? (
         <>
           <Button

@@ -1,5 +1,6 @@
 import type { GroupColor, InstalmentView } from "@pocket/shared";
 import { hatchStyle } from "@/ui/pocket/chart-marks";
+import { BarFill } from "@/ui/system/bar-fill";
 import { cx } from "@/ui/system/cx";
 import { GROUP_COLOR_CLASSES } from "./group-style";
 
@@ -52,7 +53,7 @@ export function InstalmentProgress({
             className="h-1.5 overflow-hidden rounded-full bg-surface-container-high"
             style={PENCIL_HATCH}
           >
-            <span
+            <BarFill
               className={cx("block h-full rounded-full", accent)}
               style={{
                 width: `${(view.bar.made / Math.max(1, view.bar.count)) * 100}%`,

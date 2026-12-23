@@ -38,11 +38,6 @@ const RAW: { css?: RegExp; ts?: RegExp; both?: RegExp }[] = [
 const ALLOWED: Record<string, string[]> = {
   // Stays until it has a token (asked for): the hover hint's patience.
   "app/globals.css": ["500ms"],
-  // sharedAxis (screen-arrival-logic) is its slide.
-  "app/(app)/plan/plan-screen.tsx": [
-    "cubic-bezier(.2,0,0,1)",
-    'easing: "cubic-bezier(.2',
-  ],
   // `ease-out` makes no CSS (WF15): m-bar-plan.
   "ui/activity/activity-pocket.tsx": ["ease-out"],
   "ui/ahead/forecast.tsx": ["ease-out"],
@@ -50,8 +45,6 @@ const ALLOWED: Record<string, string[]> = {
   "ui/close/close-loading.tsx": ["[animation-delay:2s]"],
   // `timing()` is webSpring(name, budget).
   "ui/close/slip-pocket.tsx": ["ease-out"],
-  // m-bar-plan; the saved mark's fade.
-  "ui/plan/plan.css": ["cubic-bezier(0.2, 0, 0, 1)", "ease-in"],
 };
 
 it("no source writes a raw duration or curve", () => {

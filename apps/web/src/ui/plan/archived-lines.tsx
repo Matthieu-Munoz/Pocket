@@ -10,7 +10,7 @@ import {
   monthWords,
 } from "@pocket/shared";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
@@ -18,6 +18,7 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import type { EndedLine } from "./ended-lines";
 import { GroupAvatar } from "./group-avatar";
+import { focusAfterRow } from "./list-nav";
 
 /**
  * _Lignes archivées_ (`/plan?archived=1`), each with _Désarchiver_ and its
@@ -27,6 +28,7 @@ import { GroupAvatar } from "./group-avatar";
  * arrow; from medium the title stands alone and the rail leads back (RC3).
  */
 export function ArchivedLines({
+  ref,
   groups,
   archivedGroups,
   lines,
@@ -37,6 +39,7 @@ export function ArchivedLines({
   onUnarchive,
   onUnarchiveGroup,
 }: {
+  ref?: Ref<HTMLDivElement>;
   groups: Group[];
   archivedGroups: Group[];
   lines: Line[];
@@ -54,10 +57,12 @@ export function ArchivedLines({
       variant="text"
       loading={busy === id}
       aria-label={`Désarchiver ${name}`}
-      onClick={async () => {
+      onClick={async (event) => {
+        const focusNext = focusAfterRow(event.currentTarget);
         setBusy(id);
         await work();
         setBusy(null);
+        requestAnimationFrame(focusNext);
       }}
     >
       Désarchiver
@@ -83,17 +88,24 @@ export function ArchivedLines({
     );
   };
   return (
-    <div className={MONTH_COLUMN}>
+    <div
+      ref={ref}
+      data-plan-archives=""
+      data-rows-home=""
+      className={MONTH_COLUMN}
+    >
       <TopAppBar
         title="Lignes archivées"
         back={{ label: "Retour", href: "/plan" }}
       />
       {lines.length === 0 ? (
-        <EmptyState variant="lock" title="Aucune ligne archivée." />
+        <div data-row="">
+          <EmptyState variant="lock" title="Aucune ligne archivée." />
+        </div>
       ) : (
         <ul className="flex flex-col">
           {lines.map((line) => (
-            <li key={line.id} className={ROW}>
+            <li key={line.id} data-row="" className={ROW}>
               {about(line, [formatMoney(line.amount)])}
               {restore(line.id, line.name, () => onUnarchive(line))}
               <Menu
@@ -107,7 +119,7 @@ export function ArchivedLines({
       {ended.length > 0 ? (
         <ul className="mt-6 flex flex-col border-divider border-t pt-2">
           {ended.map(({ line, last }) => (
-            <li key={line.id}>
+            <li key={line.id} data-row="">
               <Link
                 href={hrefFor(line)}
                 className={`${ROW} state-layer rounded-small`}
@@ -125,7 +137,7 @@ export function ArchivedLines({
           </h2>
           <ul className="flex flex-col">
             {archivedGroups.map((group) => (
-              <li key={group.id} className={ROW}>
+              <li key={group.id} data-row="" className={ROW}>
                 <About
                   avatar={
                     <GroupAvatar

@@ -1,10 +1,11 @@
 "use client";
 
 import { ACCOUNTS_COPY, type Id } from "@pocket/shared";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { saveAccountForm, savePotForm } from "@/ui/accounts/account-save";
 import { AccountForm, type FormData, PotForm } from "@/ui/accounts/dialogs";
 import { Dialog } from "@/ui/system/dialog";
+import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 
 /** What a form's picker asks to make, and what takes it once made. */
 export type PlaceAsk = {
@@ -36,6 +37,11 @@ export function PlaceDialog({
   const pot = ask?.kind === "pot" && savings;
   /** The write says what it stored; a cancelled form stored nothing. */
   const made = useRef<Id | null>(null);
+  /** The account made, its pot's form follows from the end (the same dialog). */
+  const step = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (parent && step.current) return sharedAxis(step.current, 1, false);
+  }, [parent]);
   const close = () => {
     made.current = null;
     setParent(null);
@@ -60,17 +66,19 @@ export function PlaceDialog({
       form
     >
       {ask === null ? null : pot ? (
-        <PotForm
-          key={savings}
-          pot={null}
-          accountId={savings}
-          data={data}
-          onDone={done}
-          write={async (store, save) => {
-            await savePotForm(store, save);
-            made.current = save.id;
-          }}
-        />
+        <div ref={step}>
+          <PotForm
+            key={savings}
+            pot={null}
+            accountId={savings}
+            data={data}
+            onDone={done}
+            write={async (store, save) => {
+              await savePotForm(store, save);
+              made.current = save.id;
+            }}
+          />
+        </div>
       ) : (
         <AccountForm
           sheet={{ mode: "new", loan: false }}

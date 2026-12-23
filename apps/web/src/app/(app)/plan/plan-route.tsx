@@ -36,19 +36,10 @@ export function PlanRoute({ params }: { params: PlanParams }) {
     // Selecting a line changes no figure of the plan.
     <SettlingAmounts scope={JSON.stringify([data.month, all, archived])}>
       <RowFades
-        scope={JSON.stringify([
-          data.month,
-          all,
-          archived,
-          line,
-          group,
-          kind,
-          pot,
-          from,
-          panel,
-          source,
-        ])}
-        rows='[role="option"], [data-total]'
+        own
+        scope={JSON.stringify([data.month, all, archived])}
+        // The detail's rows are its own; a folded group's aren't drawn.
+        rows=":is([data-plan-list], [data-plan-archives]) :is([role='option'], [data-row]):not([inert] *)"
       >
         <PlanScreen {...data} />
       </RowFades>
