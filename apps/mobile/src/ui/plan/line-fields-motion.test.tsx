@@ -11,7 +11,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { drawn, moves, phone, played, reset } from "@/test/motion-host";
-import { ScreenScrollContext } from "../system/screen-scroll";
+import {
+  ScreenScrollContext,
+  SheetScrollContext,
+} from "../system/screen-scroll";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm } from "./line-form";
 
@@ -92,6 +95,11 @@ const given = (label: string) =>
   drawn.findLast((d) => d.props.testID === label)?.props.given as
     | Record<string, unknown>
     | undefined;
+/** The same, in the frame on its way out. */
+const leaving = (label: string) =>
+  drawn.findLast((d) => d.leaving && d.props.testID === label)?.props.given as
+    | Record<string, unknown>
+    | undefined;
 const frames = () =>
   drawn.filter((d) => d.type === "Animated.View").map((d) => d.props);
 /** Every field and block drawn is laid out this tall. */
@@ -135,14 +143,8 @@ describe("LineFields in motion", () => {
     await layOutAll(56);
     drawn.length = 0;
     await root.rerender(sheet({ frequency: "monthly", yearMonth: 1 }));
-    expect(given("Mois")?.value ?? "6").toBe("6");
-    expect(
-      frames().some(
-        (f) =>
-          f.pointerEvents === "none" &&
-          f.importantForAccessibility === "no-hide-descendants",
-      ),
-    ).toBe(true);
+    // Out of reach, with June and not the form's new month.
+    expect(leaving("Mois")?.value).toBe("6");
     drawn.length = 0;
     await later();
     await root.rerender(sheet({ frequency: "monthly" }));
@@ -181,7 +183,7 @@ describe("LineFields in motion", () => {
     await layOutAll(56);
     drawn.length = 0;
     await root.rerender(sheet({ paidFromPotId: null }));
-    expect(given("Poche")?.value ?? made).toBe(made);
+    expect(leaving("Poche")?.value).toBe(made);
     await root.unmount();
   });
 
@@ -241,7 +243,38 @@ describe("_Plus d’options_ scrolls into view as it opens", () => {
     });
   });
 
+  it("in a sheet, the sheet does", async () => {
+    const scrollTo = vi.fn();
+    const scroll = {
+      view: { current: { ...at(200, 500), scrollTo } },
+      offset: { current: 20 },
+      most: 500,
+    } as never;
+    const host = (more: boolean) => (
+      <SheetScrollContext value={scroll}>
+        {sheet({}, { moreOpen: more })}
+      </SheetScrollContext>
+    );
+    const root = await mount(host(false));
+    const row = drawn.findLast((d) => d.props.testID === "line-more")?.props;
+    (row?.ref as { current: unknown }).current = at(600, 48);
+    expect(given("Plus d’options")?.expanded).toBe(false);
+    await root.rerender(host(true));
+    expect(given("Plus d’options")?.expanded).toBe(true);
+    await layOutAll(300);
+    // 600 + 48 + 300 past 200 + 500 less 16.
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      y: 20 + 264,
+      animated: true,
+    });
+    await root.unmount();
+  });
+
   it("not when a refused save opened it: that scrolls to the field", async () => {
-    expect(await open({ errors: { name: "Donne un nom" } })).not.toBeCalled();
+    expect(await open({ openedBySave: true })).not.toBeCalled();
+  });
+
+  it("a tap's still does while a field has an error", async () => {
+    expect(await open({ errors: { name: "Donne un nom" } })).toBeCalledTimes(1);
   });
 });

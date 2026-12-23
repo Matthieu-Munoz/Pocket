@@ -7,6 +7,7 @@ import { live, mount } from "@/test/live-render";
 import {
   drawn,
   layOut,
+  leavingTexts,
   moves,
   phone,
   played,
@@ -105,12 +106,9 @@ describe("ArchivedLinesList in motion", () => {
     await root.rerender(list([], "l1"));
     expect(exits()).toEqual([0, 0]);
     expect(shownTexts()).toContain("Aucune ligne archivée.");
-    const frame = drawn.findLast(
-      (d) =>
-        d.type === "Animated.View" &&
-        d.props.importantForAccessibility === "no-hide-descendants",
-    );
-    expect(frame?.props.pointerEvents).toBe("none");
+    // In the frame out of reach and out of TalkBack.
+    expect(leavingTexts()).toContain("Cinéma");
+    expect(leavingTexts()).not.toContain("Aucune ligne archivée.");
     await root.rerender(list([]));
     await later();
     await root.unmount();

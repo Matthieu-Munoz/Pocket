@@ -1,7 +1,12 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
 // 12 words to note, the scanner's camera, and Réglages' _Synchronisation_
 // (_Appareils_, _Mots de récupération_, _Changer mes mots de récupération_).
-import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
+import {
+  KEYS_COPY as C,
+  NBSP,
+  quarantineLine,
+  syncStatusMeta,
+} from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useState } from "react";
@@ -10,13 +15,16 @@ import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { useOnline } from "@/ui/plan/useOnline";
-import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
+import {
+  SettingsDivider,
+  SettingsRow,
+  SettingsSection,
+} from "@/ui/settings/SettingsBlock";
 import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
-import { RowDivider } from "./RowDivider";
 import {
   changePhoneWords,
   keysApi,
@@ -63,10 +71,13 @@ export function DevicesSection(): ReactNode {
       );
     }, []),
   );
+  // Its line is kept until the count is known, which offline it never is:
+  // nothing under the row moves, and the row opens the screen all the same.
   return (
     <SettingsRow
       label={C.devicesTitle}
-      value={count === null ? undefined : String(count)}
+      value={count === null ? NBSP : String(count)}
+      spoken={count === null ? C.devicesTitle : undefined}
       onPress={() => router.push("/devices")}
     />
   );
@@ -140,38 +151,42 @@ export function SyncSection(): ReactNode {
     );
   }
   return (
-    <SettingsSection title={C.syncTitle}>
-      <SyncSwitchRow
-        on
-        meta={syncStatusMeta(status.state, status.outbox)}
-        note={status.quarantine > 0 ? quarantineLine(status.quarantine) : null}
-      />
-      <DevicesSection />
-      {/* One child of the block: the row's line comes and goes with it. */}
-      <View>
-        <RowMotion scope={kept === undefined ? "reading" : "read"}>
-          {kept ? (
-            <View key="words">
-              <SettingsRow
-                label={C.wordsRow}
-                value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
-                onPress={() => router.push("/phrase")}
-              />
-              <RowDivider />
-            </View>
-          ) : null}
-        </RowMotion>
-        <SettingsRow
-          label={C.changeWords}
-          busy={words.busy}
-          disabled={!online}
-          disabledNote={C.online}
-          onPress={words.ask}
+    <>
+      <SettingsSection title={C.syncTitle}>
+        <SyncSwitchRow
+          on
+          meta={syncStatusMeta(status.state, status.outbox)}
+          note={
+            status.quarantine > 0 ? quarantineLine(status.quarantine) : null
+          }
         />
-      </View>
+        <DevicesSection />
+        {/* One child of the block: the row's line comes and goes with it. */}
+        <View>
+          <RowMotion scope={kept === undefined ? "reading" : "read"}>
+            {kept ? (
+              <View key="words">
+                <SettingsRow
+                  label={C.wordsRow}
+                  value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
+                  onPress={() => router.push("/phrase")}
+                />
+                <SettingsDivider />
+              </View>
+            ) : null}
+          </RowMotion>
+          <SettingsRow
+            label={C.changeWords}
+            busy={words.busy}
+            disabled={!online}
+            disabledNote={C.online}
+            onPress={words.ask}
+          />
+        </View>
+      </SettingsSection>
       {words.asking ? (
         <ChangeWordsDialog onChange={words.change} onClose={words.close} />
       ) : null}
-    </SettingsSection>
+    </>
   );
 }

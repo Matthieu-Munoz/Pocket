@@ -27,6 +27,8 @@ const UNFOLD: FoldHow = {
 
 export function Unfold(props: {
   open: boolean;
+  /** The parent's `gap`, which opens and closes with it. */
+  gap?: number;
   /**
    * Once per opening by a tap, with the height it opens to (Home's reveal
    * above the dock, D14.4); never for content drawn open.

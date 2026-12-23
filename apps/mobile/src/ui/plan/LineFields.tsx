@@ -40,8 +40,8 @@ import {
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useContext, useMemo, useRef, useState } from "react";
-import { type HostInstance, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useContext, useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { fieldValueStyle, textStyle } from "../fonts";
 import { Unfold } from "../objects/Unfold";
 import { AmountField } from "../system/AmountField";
@@ -52,12 +52,10 @@ import { FieldRow } from "../system/FieldRow";
 import { RadioGroup } from "../system/RadioGroup";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
-import { revealBy } from "../system/reveal-by";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
-import { ScreenScrollContext } from "../system/screen-scroll";
+import { useScrollToOptions } from "../system/screen-scroll";
 import { TextField } from "../system/TextField";
-import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
@@ -109,6 +107,8 @@ export type LineFieldsProps = {
   pots: readonly PotWithBalance[];
   current: MonthKey;
   moreOpen: boolean;
+  /** A refused save opened it, and goes to its field itself. */
+  openedBySave?: boolean;
   onMoreOpen: (open: boolean) => void;
   /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
   afterAmount?: ReactNode;
@@ -161,6 +161,7 @@ export function LineFields({
   pots,
   current,
   moreOpen,
+  openedBySave = false,
   onMoreOpen,
   afterAmount,
   amountLabel,
@@ -526,10 +527,7 @@ export function LineFields({
           </View>
           <Unfold
             open={moreOpen}
-            onOpened={(tall) => {
-              // A refused save opened it: that one goes to the field.
-              if (!Object.values(errors).some(Boolean)) more.scroll(tall);
-            }}
+            onOpened={openedBySave ? undefined : more.scroll}
           >
             <View>
               {order === "existing" ? nameField : null}
@@ -618,15 +616,20 @@ export function LineFields({
       {bills}
       {/* One block: `Unfold` opens with the gap over its fields. */}
       <View>
-        <View style={styles.more}>
+        <View
+          ref={more.row}
+          testID="line-more"
+          collapsable={false}
+          style={styles.more}
+        >
           <Button
             variant="text"
-            icon={moreOpen ? "expand_less" : "expand_more"}
+            expanded={moreOpen}
             label={C.moreOptions}
             onPress={() => onMoreOpen(!moreOpen)}
           />
         </View>
-        <Unfold open={moreOpen}>
+        <Unfold open={moreOpen} onOpened={more.scroll}>
           <View style={[stack, { paddingTop: gap }]}>
             <Reveal open={!once} gap={gap}>
               <View style={stack}>
@@ -676,35 +679,6 @@ export function LineFields({
       </View>
     </View>
   );
-}
-
-/**
- * _Plus d’options_ comes into view as it opens, its row staying in sight
- * (`revealBy`): smoothly, at once when motion is reduced. `row` is the row
- * that opens it. In a sheet nothing scrolls: the screen is behind it.
- */
-function useScrollToOptions() {
-  const screen = useContext(ScreenScrollContext);
-  const reduced = useReducedMotion();
-  const row = useRef<HostInstance | null>(null);
-  const scroll = (tall: number) => {
-    const view = screen?.scroller.current;
-    if (!screen || !view) return;
-    view.measureInWindow((_x, viewTop, _w, viewHeight) => {
-      row.current?.measureInWindow((_rx, top, _rw, height) => {
-        const by = revealBy({
-          top,
-          height: height + tall,
-          viewTop,
-          viewHeight,
-          clearance: 0,
-        });
-        if (by > 0)
-          view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
-      });
-    });
-  };
-  return { row, scroll };
 }
 
 /**

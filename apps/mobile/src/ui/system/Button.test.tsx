@@ -162,6 +162,36 @@ describe("A button that opens a menu", () => {
   });
 });
 
+// _Plus d’options_ in setup's line sheet: its `expand_more` was swapped for
+// `expand_less` in one frame, and TalkBack didn't say which it was.
+describe("A button that opens what is under it", () => {
+  it.each([true, false])(
+    "leads with a chevron that turns, and says expanded: %s",
+    (expanded) => {
+      const tree = render(
+        <Button
+          variant="text"
+          label="Plus d’options"
+          expanded={expanded}
+          onPress={() => {}}
+        />,
+      );
+      const ids = tree.nodes
+        .map((n) => n.props.testID ?? n.text)
+        .filter(Boolean);
+      expect(ids).toEqual([
+        "press-base",
+        "icon-expand_more",
+        "icon-expand_less",
+        "Plus d’options",
+      ]);
+      const base = tree.nodes.find((n) => n.props.testID === "press-base");
+      expect(base?.props.accessibilityRole).toBeUndefined();
+      expect(base?.props.accessibilityState).toEqual({ busy: false, expanded });
+    },
+  );
+});
+
 describe("Button's error tone", () => {
   it("draws a text button's label in the theme's error (_Supprimer les données de cet appareil_)", () => {
     const tree = render(
