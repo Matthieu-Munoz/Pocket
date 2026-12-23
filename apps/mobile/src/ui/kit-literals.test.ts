@@ -118,6 +118,8 @@ const ALLOWED: Record<string, string> = {
   "system/ConfirmDialog.tsx: width: 1": "the native dialog's invisible anchor",
   "system/ConfirmDialog.tsx: height: 1": "the native dialog's invisible anchor",
   "splash/AnimatedSplash.tsx: zIndex: 10": "above the app while it plays",
+  "system/fold.tsx: zIndex: 1":
+    "a leaving row, over the one that takes its place",
   "splash/AnimatedSplash.tsx: const NATIVE_IMAGE_DP = 96":
     "the native splash image's size, set by expo-splash-screen",
   "system/keyboard.ts: const SHEET_MAX_WIDTH = 640":

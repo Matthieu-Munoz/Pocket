@@ -6,7 +6,8 @@
 // below, aligned with the label. On focus the border thickens 1.5 → 2 and
 // turns primary, the halo fades in and the label turns primary, all on
 // `effects.fast` (06-motion § Touch reactions, Text field); Remove animations
-// keeps them (colour, width and opacity only). The box grows with the font
+// keeps them (colour, width and opacity only). What comes under the field
+// opens its height (`Reveal`). The box grows with the font
 // scale; the label wraps.
 import { fieldLook } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
@@ -26,7 +27,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -34,17 +34,18 @@ import Animated, {
 import { COPY } from "../copy";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor } from "../motion";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { useTheme } from "../theme";
+import { CrossFade } from "./CrossFade";
+import { Fade } from "./Fade";
+import { FocusLine } from "./FocusLine";
 import { type FieldColors, fieldColors, fieldPadding } from "./field-colors";
 import { Icon } from "./Icon";
+import { Reveal } from "./Reveal";
 
 /** Colour, width and opacity changes, which reduced motion keeps (06-motion § Reduced motion). */
-const FIELD_SPRING = {
-  ...springFor(motion.standard.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+const FIELD_SPRING = fadeFor(motion.standard.effectsFast);
 
 export type FieldState = {
   focused: boolean;
@@ -155,13 +156,7 @@ export function FieldFrame({
         <View
           style={[
             styles.inline,
-            {
-              borderColor: theme.pocket.divider,
-              borderBottomWidth: focused || error ? space.half : 0,
-              borderBottomColor: error
-                ? theme.colors.error
-                : theme.pocket.action,
-            },
+            { borderColor: theme.pocket.divider },
             stacked && styles.inlineStacked,
           ]}
         >
@@ -180,8 +175,14 @@ export function FieldFrame({
             {label}
           </Text>
           {stacked ? <View style={styles.inlineValue}>{value}</View> : value}
+          <FocusLine
+            height={space.half}
+            color={
+              error ? theme.colors.error : focused ? theme.pocket.action : null
+            }
+          />
         </View>
-        {below ? (
+        <Reveal open={Boolean(below)}>
           <MoneyInText
             accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
             style={[
@@ -189,9 +190,9 @@ export function FieldFrame({
               { color: error ? theme.colors.error : theme.pocket.pencil },
             ]}
           >
-            {below}
+            {below ?? ""}
           </MoneyInText>
-        ) : null}
+        </Reveal>
       </View>
     );
   }
@@ -243,12 +244,12 @@ export function FieldFrame({
           {leading}
           <View style={styles.content}>{children(c)}</View>
           {trailing}
-          {error && !disabled ? (
+          <Fade shown={error && !disabled}>
             <Icon name="error" size={size.icon} color={theme.colors.error} />
-          ) : null}
+          </Fade>
         </Animated.View>
       </View>
-      {below ? (
+      <Reveal open={Boolean(below)}>
         <View
           accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
           // The supporting line is the control's hint already: no stop of
@@ -256,28 +257,33 @@ export function FieldFrame({
           importantForAccessibility={errorText ? "auto" : "no-hide-descendants"}
           style={styles.below}
         >
-          {errorText ? (
-            <Icon
-              name="error"
-              size={size.iconInline}
-              color={theme.colors.error}
-            />
-          ) : null}
-          <MoneyInText
-            style={[
-              small,
-              styles.belowText,
-              {
-                color: errorText
-                  ? theme.colors.error
-                  : theme.colors.onSurfaceVariant,
-              },
-            ]}
-          >
-            {below}
-          </MoneyInText>
+          {/* An error takes the helper's place: one fades as the other comes. */}
+          <CrossFade quiet value={errorText ? 1 : 0}>
+            <View style={styles.belowLine}>
+              {errorText ? (
+                <Icon
+                  name="error"
+                  size={size.iconInline}
+                  color={theme.colors.error}
+                />
+              ) : null}
+              <MoneyInText
+                style={[
+                  small,
+                  styles.belowText,
+                  {
+                    color: errorText
+                      ? theme.colors.error
+                      : theme.colors.onSurfaceVariant,
+                  },
+                ]}
+              >
+                {below ?? ""}
+              </MoneyInText>
+            </View>
+          </CrossFade>
         </View>
-      ) : null}
+      </Reveal>
     </View>
   );
 }
@@ -317,11 +323,11 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     justifyContent: "center",
   },
-  below: {
+  below: { marginTop: space[1] },
+  belowLine: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: space[1],
-    marginTop: space[1],
   },
   belowText: { flexShrink: 1 },
 });

@@ -24,8 +24,10 @@ import {
 import { keypadCents, typedAmountText } from "../add/keypad-input";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { Reveal } from "../system/Reveal";
 import { useTheme } from "../theme";
 import { figureFont } from "./object-type";
 
@@ -112,6 +114,36 @@ export function AmountEntry({
     return () => clearTimeout(timer);
   }, [spoken]);
 
+  const line = (
+    <CrossFade quiet align="center" value={below ?? ""}>
+      {below ? (
+        <View
+          accessible
+          accessibilityLiveRegion={errorText ? "polite" : "none"}
+          style={styles.below}
+        >
+          {errorText ? (
+            <Icon name="error" size={size.iconInline} color={colors.error} />
+          ) : null}
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.belowText,
+              { color: errorText ? colors.error : pocket.pencil },
+            ]}
+          >
+            {widenSeparators(below, [
+              textStyle("bodyMedium"),
+              styles.belowText,
+            ])}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.below} />
+      )}
+    </CrossFade>
+  );
+
   return (
     <View
       onLayout={(e) => {
@@ -137,32 +169,16 @@ export function AmountEntry({
         </View>
         {onSign ? <View style={styles.keyRoom} /> : null}
       </View>
-      {below ? (
-        <View
-          accessible
-          accessibilityLiveRegion={errorText ? "polite" : "none"}
-          style={styles.below}
-        >
-          {errorText ? (
-            <Icon name="error" size={size.iconInline} color={colors.error} />
-          ) : null}
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              styles.belowText,
-              { color: errorText ? colors.error : pocket.pencil },
-            ]}
-          >
-            {widenSeparators(below, [
-              textStyle("bodyMedium"),
-              styles.belowText,
-            ])}
-          </Text>
+      {supportingText === undefined ? (
+        <View style={styles.wide}>
+          <Reveal open={Boolean(below)}>
+            <View style={styles.centered}>{line}</View>
+          </Reveal>
         </View>
-      ) : supportingText === null ? (
-        // Kept, so that the sheet doesn't move when a word comes.
-        <View style={styles.below} />
-      ) : null}
+      ) : (
+        // Its room is kept, so that the sheet doesn't move when a word comes.
+        line
+      )}
     </View>
   );
 }
@@ -186,4 +202,6 @@ const styles = StyleSheet.create({
     minHeight: space[5],
   },
   belowText: { flexShrink: 1, textAlign: "center" },
+  wide: { alignSelf: "stretch" },
+  centered: { alignItems: "center" },
 });
