@@ -303,6 +303,21 @@ function Step({
   );
 }
 
+/** Under a pot's figure: each line that comes or goes opens or closes. */
+export function PotNotes({
+  pot,
+}: {
+  pot: Pick<Pot, "goal" | "owed" | "bill">;
+}) {
+  return (["goal", "owed", "bill"] as const).map((key) => (
+    <Reveal key={key} show={Boolean(pot[key])}>
+      <p className={styles.note}>
+        <MoneyInText text={pot[key] ?? ""} />
+      </p>
+    </Reveal>
+  ));
+}
+
 function PotBody({
   pot: saved,
   page,
@@ -375,13 +390,7 @@ function PotBody({
           <b className="num-ink">
             <CrossFade text={pot.balance} align="start" draw={wideSeparators} />
           </b>
-          {[pot.goal, pot.owed, pot.bill].map((t) =>
-            t ? (
-              <p key={t} className={styles.note}>
-                <MoneyInText text={t} />
-              </p>
-            ) : null,
-          )}
+          <PotNotes pot={pot} />
         </div>
       </div>
       {editor ? (
