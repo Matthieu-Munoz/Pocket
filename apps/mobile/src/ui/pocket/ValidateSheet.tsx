@@ -169,6 +169,7 @@ export function ValidateSheet({
         ink
         label={HOME_COPY.realAmount}
         text={entry.text}
+        filled={entry.filled}
         errorText={error}
         supportingText={
           entry.helper ?? againstPlan(amount, row.item.planned)?.text ?? null

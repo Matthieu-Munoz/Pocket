@@ -37,6 +37,7 @@ export function useKeypadAmount(filled: number | null) {
   const [helper, setHelper] = useState<string | null>(null);
   // Read by the next key: two can land before a render.
   const typed = useRef({ text, fresh: text !== "" });
+  const [filledIn, setFilledIn] = useState(text !== "");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const press = (key: KeypadKey) => {
@@ -49,6 +50,7 @@ export function useKeypadAmount(filled: number | null) {
       if (key === "clear") haptic("longPress");
       typed.current = { text: result.text, fresh: false };
       setText(result.text);
+      setFilledIn(false);
       setHelper(null);
       return;
     }
@@ -58,7 +60,14 @@ export function useKeypadAmount(filled: number | null) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setHelper(null), MAX_HELPER_MS);
   };
-  return { text, cents: keypadCents(text), helper, press };
+  return {
+    text,
+    cents: keypadCents(text),
+    helper,
+    press,
+    /** No key yet: `text` is the amount filled in (`AmountEntry`). */
+    filled: filledIn,
+  };
 }
 
 export function SheetKeypad({

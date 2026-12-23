@@ -1,5 +1,7 @@
 // The sheets' one amount: typed on Pocket's own keys, and never wider than
 // its sheet.
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { type as tokenType } from "@pocket/tokens";
 import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -40,7 +42,12 @@ function Sheet({ filled, ink }: { filled: number | null; ink: boolean }) {
   at = useKeypadAmount(filled);
   return (
     <>
-      <AmountEntry label="Montant" ink={ink} text={at.text} />
+      <AmountEntry
+        label="Montant"
+        ink={ink}
+        text={at.text}
+        filled={at.filled}
+      />
       <SheetKeypad onKey={at.press} bottomInset={0} />
     </>
   );
@@ -119,6 +126,30 @@ it.each([
   await type("8");
   expect((await painted(root, 6800)).moving).toBe("8");
   await root.unmount();
+});
+
+it("over 6 filled in, 6 then 8 raises only the 8", async () => {
+  const root = await mount(<Sheet ink filled={600} />);
+  await type("6");
+  expect(await painted(root, 600)).toEqual({ still: "6", moving: "" });
+  await type("8");
+  expect(await painted(root, 600)).toEqual({ still: "6", moving: "8" });
+  await root.unmount();
+});
+
+it("every sheet that fills an amount in says so to its figure", () => {
+  const src = join(import.meta.dirname, "../..");
+  const deaf = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".tsx") && !f.includes(".test."))
+    .map((f) => join(src, f))
+    .filter((f) => {
+      const code = readFileSync(f, "utf8");
+      return (
+        /= useKeypadAmount\((?!null\))/.test(code) &&
+        !/filled=\{\w+\.filled\}/.test(code)
+      );
+    });
+  expect(deaf.map((f) => relative(src, f))).toEqual([]);
 });
 
 it("_Effacer_ over 68 filled in takes both digits away", async () => {
