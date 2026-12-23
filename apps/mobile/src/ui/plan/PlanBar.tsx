@@ -17,12 +17,13 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { Chevron } from "../system/Chevron";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { boardRing, boardStyle } from "./board-style";
-import { Chevron } from "./Chevron";
 
 /** Where a group's bars meet: nearly square. */
 const joined = space.half;
@@ -39,6 +40,7 @@ export function PlanBar({
   outline = false,
   future = false,
   expanded,
+  own,
   onPress,
   onLongPress,
   focusTarget,
@@ -62,13 +64,15 @@ export function PlanBar({
   future?: boolean;
   /** A folded group's state; undefined on a line. */
   expanded?: boolean;
+  /** Whose change a new amount is, where the screen knows (`CrossFade`). */
+  own?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
   focusTarget?: Ref<HostInstance | null>;
   /** Drawn over the bar (Plan's saved outline). */
   children?: ReactNode;
 }) {
-  const { pocket, group: look, highContrast } = useTheme();
+  const { colors, pocket, group: look, highContrast } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
   const tone = look(group.color);
   return (
@@ -111,19 +115,25 @@ export function PlanBar({
         color={pocket.ink}
       />
       <View style={[styles.name, large && styles.stacked]}>
-        <Text style={[boardStyle.label, { color: pocket.ink }]}>
-          {name}
-          {hint ? (
-            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-              {`  ${hint}`}
-            </Text>
-          ) : null}
-        </Text>
-        <MoneyInText style={[boardStyle.money, { color: pocket.ink }]}>
-          {amount}
-        </MoneyInText>
+        <CrossFade value={`${name}  ${hint ?? ""}`} quiet style={styles.words}>
+          <Text style={[boardStyle.label, { color: pocket.ink }]}>
+            {name}
+            {hint ? (
+              <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+                {`  ${hint}`}
+              </Text>
+            ) : null}
+          </Text>
+        </CrossFade>
+        <CrossFade value={amount} align={large ? "start" : "end"} own={own}>
+          <MoneyInText style={[boardStyle.money, { color: pocket.ink }]}>
+            {amount}
+          </MoneyInText>
+        </CrossFade>
       </View>
-      {expanded === undefined ? null : <Chevron expanded={expanded} />}
+      {expanded === undefined ? null : (
+        <Chevron open={expanded} color={colors.onSurfaceVariant} />
+      )}
       {children}
     </RingPressable>
   );
@@ -146,5 +156,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space["1half"],
   },
+  words: { flexShrink: 1 },
   stacked: { flexDirection: "column", alignItems: "flex-start" },
 });

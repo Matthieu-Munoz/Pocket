@@ -37,6 +37,7 @@ import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
 import { SUBSCRIPTIONS_ROUTE } from "../subscriptions/row-tap";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { ConfirmDialog, DiscardDialog } from "../system/ConfirmDialog";
 import { InlineFields } from "../system/FieldFrame";
@@ -44,6 +45,8 @@ import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { useSnackbar } from "../system/snackbar";
@@ -324,7 +327,8 @@ function LineEditor({
   const overrides = line
     ? effectiveOverrides(line, input ?? { ...data, rules })
     : [];
-  const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
+  const dropped = dropsOverrides(start, form);
+  const shownOverrides = dropped ? [] : overrides;
   const instalment = line ? instalmentViewOf(line, data, today, "full") : null;
   const instalmentGroup = line
     ? data.groups.find((g) => g.id === line.groupId)
@@ -373,6 +377,7 @@ function LineEditor({
     setFormError(null);
     const zero = monthOnly && form.amount === 0;
     if (zero && formChanged(start, { ...form, amount: start.amount })) {
+      haptic("reject");
       setFormError(PS.zeroMonthFirst);
       return;
     }
@@ -446,15 +451,20 @@ function LineEditor({
           },
         });
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
       failedSave();
     }
   };
 
-  const archive = async (target: Line) => {
+  /** `asked`: its dialog confirmed it, so the phone says it is done. */
+  const archive = async (target: Line, asked = false) => {
     try {
       await writeThenLeave(
-        () => api.linesArchive({ params: { id: target.id } }),
+        async () => {
+          await api.linesArchive({ params: { id: target.id } });
+          if (asked) haptic("confirm");
+        },
         leave,
         refreshBehind,
       );
@@ -471,6 +481,7 @@ function LineEditor({
         },
       });
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
@@ -480,7 +491,10 @@ function LineEditor({
     const saved = overrides;
     try {
       await writeThenLeave(
-        () => api.linesDelete({ params: { id: target.id } }),
+        async () => {
+          await api.linesDelete({ params: { id: target.id } });
+          if (!withUndo) haptic("confirm");
+        },
         leave,
         refreshBehind,
       );
@@ -510,6 +524,7 @@ function LineEditor({
         },
       });
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
@@ -525,14 +540,18 @@ function LineEditor({
   };
 
   /** The group's _Archiver le groupe_ from the menu: its line goes with it. */
-  const archiveGroup = async (groupId: string) => {
+  const archiveGroup = async (groupId: string, asked = false) => {
     try {
       await writeThenLeave(
-        () => api.groupsArchive({ params: { id: groupId } }),
+        async () => {
+          await api.groupsArchive({ params: { id: groupId } });
+          if (asked) haptic("confirm");
+        },
         leave,
         refreshBehind,
       );
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
@@ -563,6 +582,7 @@ function LineEditor({
         },
       });
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     } finally {
       setRemoving(null);
@@ -591,161 +611,184 @@ function LineEditor({
           contentContainerStyle={styles.content}
           onScrollY={anchors.onScrollY}
         >
-          {closed ? (
-            <FormError message={monthClosedMessage(month)} icon="error" />
-          ) : null}
-          <FormError message={formError} onRetry={() => void save()} />
-          <FieldAnchors registry={anchors.registry}>
-            <InlineFields value={true}>
-              <LineFields
-                order={order}
-                form={form}
-                update={update}
-                errors={errors}
-                readOnly={readOnly}
-                groups={data.groups.filter((g) => g.archivedAt === null)}
-                accounts={data.accounts}
-                pots={data.pots}
-                current={current}
-                moreOpen={moreOpen}
-                onMoreOpen={setMoreOpen}
-                onShowSubscriptions={() =>
-                  router.dismissTo(SUBSCRIPTIONS_ROUTE)
-                }
-                editor={{
-                  placeholder: KINDS[form.kind].placeholder,
-                  groupLabel,
-                  amount: (
-                    <EditorAmount
-                      steps={!!line}
-                      disabled={readOnly}
-                      value={form.amount}
-                      allowZero={
-                        !!recurring &&
-                        !closed &&
-                        form.frequency === line?.frequency
-                      }
-                      onChange={(amount, amountError) =>
-                        update({ amount, amountError })
-                      }
-                      error={errors.amount}
-                    />
-                  ),
-                  day: (
-                    <FieldAnchor name="dueDay">
-                      <DayPicker
-                        label={
-                          form.kind === "income"
-                            ? C.receivedOn
-                            : form.kind === "savings"
-                              ? C.paidOn
-                              : C.debitedOn
-                        }
-                        value={form.dueDay}
-                        disabled={readOnly}
-                        onChange={(dueDay) => update({ dueDay })}
-                        error={errors.dueDay}
-                      />
-                    </FieldAnchor>
-                  ),
-                  more: <MoreOptions open={moreOpen} onOpen={setMoreOpen} />,
-                }}
-                afterAmount={
-                  <>
-                    {input && preview ? (
-                      <LineMeaning
-                        loanBalance={
-                          data.accounts.find(
-                            (a) => a.id === draft.loanAccountId,
-                          )?.balance
-                        }
-                        input={input}
-                        line={draft}
-                        today={today}
-                        amount={form.amount ?? 0}
-                        planned={preview.amount}
-                        carried={shownMonth?.monthAmount?.carried ?? 0}
-                        only={monthOnly}
-                        disabled={readOnly}
-                        onSet={(amount) =>
-                          update({ amount, amountError: null })
-                        }
-                      />
-                    ) : null}
-                    {instalment && instalmentGroup ? (
-                      <InstalmentProgress
-                        view={instalment}
-                        accent={theme.group(instalmentGroup.color).accent}
-                      />
-                    ) : null}
-                  </>
-                }
-              />
-            </InlineFields>
-          </FieldAnchors>
-          {line && offersSetAside(line, current) ? (
-            <View style={styles.textButton}>
-              <Button
-                variant="text"
-                icon="savings"
-                label={C.setAsideEachMonth}
-                onPress={() =>
-                  router.push({
-                    pathname: "/plan/set-aside/new",
-                    params: { bill: line.id },
-                  })
-                }
-              />
-            </View>
-          ) : null}
-          {line && moreOpen ? (
-            <View style={styles.overrides}>
-              {shownOverrides.map((o) => (
-                <View key={o.month} style={styles.overrideRow}>
-                  <Text
-                    style={[
-                      textStyle("bodyLarge"),
-                      styles.overrideMonth,
-                      { color: colors.onSurface },
-                    ]}
+          <Arrival>
+            {closed ? (
+              <Arrive index={0}>
+                <FormError message={monthClosedMessage(month)} icon="error" />
+              </Arrive>
+            ) : null}
+            <Reveal open={formError !== null} gap={styles.content.gap}>
+              <FormError message={formError} onRetry={() => void save()} />
+            </Reveal>
+            <Arrive index={1} style={styles.fields}>
+              <FieldAnchors registry={anchors.registry}>
+                <InlineFields value={true}>
+                  <LineFields
+                    order={order}
+                    form={form}
+                    update={update}
+                    errors={errors}
+                    readOnly={readOnly}
+                    groups={data.groups.filter((g) => g.archivedAt === null)}
+                    accounts={data.accounts}
+                    pots={data.pots}
+                    current={current}
+                    moreOpen={moreOpen}
+                    onMoreOpen={setMoreOpen}
+                    onShowSubscriptions={() =>
+                      router.dismissTo(SUBSCRIPTIONS_ROUTE)
+                    }
+                    editor={{
+                      placeholder: KINDS[form.kind].placeholder,
+                      groupLabel,
+                      amount: (
+                        <EditorAmount
+                          steps={!!line}
+                          disabled={readOnly}
+                          value={form.amount}
+                          allowZero={
+                            !!recurring &&
+                            !closed &&
+                            form.frequency === line?.frequency
+                          }
+                          onChange={(amount, amountError) =>
+                            update({ amount, amountError })
+                          }
+                          error={errors.amount}
+                        />
+                      ),
+                      day: (
+                        <FieldAnchor name="dueDay">
+                          <DayPicker
+                            label={
+                              form.kind === "income"
+                                ? C.receivedOn
+                                : form.kind === "savings"
+                                  ? C.paidOn
+                                  : C.debitedOn
+                            }
+                            value={form.dueDay}
+                            disabled={readOnly}
+                            onChange={(dueDay) => update({ dueDay })}
+                            error={errors.dueDay}
+                          />
+                        </FieldAnchor>
+                      ),
+                      more: (
+                        <MoreOptions open={moreOpen} onOpen={setMoreOpen} />
+                      ),
+                    }}
+                    afterAmount={
+                      <>
+                        {input && preview ? (
+                          <LineMeaning
+                            loanBalance={
+                              data.accounts.find(
+                                (a) => a.id === draft.loanAccountId,
+                              )?.balance
+                            }
+                            input={input}
+                            line={draft}
+                            today={today}
+                            amount={form.amount ?? 0}
+                            planned={preview.amount}
+                            carried={shownMonth?.monthAmount?.carried ?? 0}
+                            only={monthOnly}
+                            disabled={readOnly}
+                            onSet={(amount) =>
+                              update({ amount, amountError: null })
+                            }
+                          />
+                        ) : null}
+                        {instalment && instalmentGroup ? (
+                          <InstalmentProgress
+                            view={instalment}
+                            accent={theme.group(instalmentGroup.color).accent}
+                          />
+                        ) : null}
+                      </>
+                    }
+                  />
+                </InlineFields>
+              </FieldAnchors>
+            </Arrive>
+            {line && offersSetAside(line, current) ? (
+              <Arrive index={2} style={styles.textButton}>
+                <Button
+                  variant="text"
+                  icon="savings"
+                  label={C.setAsideEachMonth}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/plan/set-aside/new",
+                      params: { bill: line.id },
+                    })
+                  }
+                />
+              </Arrive>
+            ) : null}
+            {line ? (
+              <Reveal open={moreOpen} gap={styles.content.gap}>
+                <View style={styles.overrides}>
+                  <RowMotion
+                    scope={line.id}
+                    gap={styles.overrides.gap}
+                    // Another frequency drops them all: the person's own doing.
+                    own={dropped || undefined}
                   >
-                    {capitalize(monthWords(o.month, current))}
-                  </Text>
-                  <MoneyText
-                    cents={o.amount}
-                    kind="planned"
-                    sign={line.frequency === "weekly" ? "ledger" : undefined}
-                  />
-                  <IconButton
-                    icon="delete"
-                    label={
-                      isClosed(o.month) ? monthClosedMessage(o.month) : C.remove
-                    }
-                    disabled={
-                      readOnly || removing !== null || isClosed(o.month)
-                    }
-                    onPress={() => void removeOverride(line, o)}
-                  />
+                    {shownOverrides.map((o) => (
+                      <View key={o.month} style={styles.overrideRow}>
+                        <Text
+                          style={[
+                            textStyle("bodyLarge"),
+                            styles.overrideMonth,
+                            { color: colors.onSurface },
+                          ]}
+                        >
+                          {capitalize(monthWords(o.month, current))}
+                        </Text>
+                        <MoneyText
+                          cents={o.amount}
+                          kind="planned"
+                          sign={
+                            line.frequency === "weekly" ? "ledger" : undefined
+                          }
+                        />
+                        <IconButton
+                          icon="delete"
+                          label={
+                            isClosed(o.month)
+                              ? monthClosedMessage(o.month)
+                              : C.remove
+                          }
+                          disabled={
+                            readOnly || removing !== null || isClosed(o.month)
+                          }
+                          onPress={() => void removeOverride(line, o)}
+                        />
+                      </View>
+                    ))}
+                  </RowMotion>
+                  {/* Only when the line plans one of the sheet's months. */}
+                  {overrideOffered(
+                    today,
+                    { rules, accounts: data.accounts },
+                    data.closes,
+                    line,
+                  ) ? (
+                    <View style={styles.textButton}>
+                      <Button
+                        variant="text"
+                        icon="edit_calendar"
+                        label={C.changeForMonth}
+                        onPress={() => setOverrideOpen(true)}
+                      />
+                    </View>
+                  ) : null}
                 </View>
-              ))}
-              {/* Only when the line plans one of the sheet's months. */}
-              {overrideOffered(
-                today,
-                { rules, accounts: data.accounts },
-                data.closes,
-                line,
-              ) ? (
-                <View style={styles.textButton}>
-                  <Button
-                    variant="text"
-                    icon="edit_calendar"
-                    label={C.changeForMonth}
-                    onPress={() => setOverrideOpen(true)}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+              </Reveal>
+            ) : null}
+          </Arrival>
         </ScreenScrollView>
         {dirty || !line ? (
           <EditorTray
@@ -844,7 +887,7 @@ function LineEditor({
             label: C.archive,
             onPress: () => {
               setDeleteAsk(null);
-              void archive(line);
+              void archive(line, true);
             },
           }}
           confirm={C.remove}
@@ -864,7 +907,7 @@ function LineEditor({
           cancel={C.cancel}
           onConfirm={() => {
             setGroupAsk(null);
-            void archiveGroup(lineGroup.id);
+            void archiveGroup(lineGroup.id, true);
           }}
           onClose={() => setGroupAsk(null)}
         />
@@ -882,6 +925,8 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
     gap: space[4],
   },
+  // `LineFields` gives its parts apart: the content's gap between them.
+  fields: { gap: space[4] },
   overrides: { gap: space[1], marginTop: space[4] },
   overrideRow: {
     flexDirection: "row",

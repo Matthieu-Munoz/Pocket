@@ -6,9 +6,11 @@ import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
+import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
+import { PickFill } from "./PickFill";
 
 const SELECTED = "sélectionnée";
 
@@ -113,16 +115,19 @@ function IconCell({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={selected ? `${label}, ${SELECTED}` : label}
-      onPress={onPress}
-      style={[
-        styles.cell,
-        selected ? { backgroundColor: colors.secondaryContainer } : null,
-      ]}
+      onPress={() => {
+        if (!selected) haptic("segmentTick");
+        onPress();
+      }}
+      style={styles.cell}
     >
-      <Icon
-        name={icon as SymbolName}
-        color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}
-      />
+      <Icon name={icon as SymbolName} color={colors.onSurfaceVariant} />
+      <PickFill
+        picked={selected}
+        style={[styles.picked, { backgroundColor: colors.secondaryContainer }]}
+      >
+        <Icon name={icon as SymbolName} color={colors.onSecondaryContainer} />
+      </PickFill>
       {focused ? <FocusRing radius={corner.full} /> : null}
     </Pressable>
   );
@@ -135,6 +140,11 @@ const styles = StyleSheet.create({
   cell: {
     width: size.touchTarget,
     height: size.touchTarget,
+    borderRadius: corner.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  picked: {
     borderRadius: corner.full,
     alignItems: "center",
     justifyContent: "center",

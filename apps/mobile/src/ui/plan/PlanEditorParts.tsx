@@ -24,15 +24,16 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { Chevron } from "../system/Chevron";
 import { EntryAmountField } from "../system/EntryAmountField";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
-import { Chevron } from "./Chevron";
 import { EDITOR_COPY, PLAN_COPY } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
 
@@ -154,14 +155,14 @@ function Entry({
           </View>
         ) : null}
       </View>
-      {error ? (
+      <Reveal open={Boolean(error)}>
         <Text
           accessibilityLiveRegion="polite"
           style={[textStyle("bodyMedium"), { color: pocket.ink }]}
         >
           {error}
         </Text>
-      ) : null}
+      </Reveal>
     </View>
   );
 }
@@ -173,7 +174,7 @@ export function MoreOptions({
   open: boolean;
   onOpen: (open: boolean) => void;
 }) {
-  const { pocket } = useTheme();
+  const { colors, pocket } = useTheme();
   return (
     <RingPressable
       accessibilityRole="button"
@@ -191,7 +192,7 @@ export function MoreOptions({
       <Text style={[textStyle("titleMedium"), { color: pocket.action }]}>
         {PLAN_COPY.moreOptions}
       </Text>
-      <Chevron expanded={open} />
+      <Chevron open={open} color={colors.onSurfaceVariant} />
     </RingPressable>
   );
 }
