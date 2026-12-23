@@ -354,5 +354,21 @@
       "android": "unverified"
     },
     "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.slip.leave",
+    "preview": "slip",
+    "action": "Answer the slip in À venir or Abonnements, or change what it speaks of",
+    "outcome": "The slip goes behind the pocket and its room closes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "One slip at most. Another month's slip, or none, on arrival is at rest.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "partial"
+    },
+    "gap": "Android fades the slip and closes its room instead of lowering it behind the pocket."
   }
 ]

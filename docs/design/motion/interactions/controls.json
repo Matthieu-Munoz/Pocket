@@ -391,5 +391,337 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "controls.row.add",
+    "preview": "insert",
+    "action": "Add a row, or undo its removal",
+    "outcome": "The row opens its room, then its content fades in",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/system/row-fades.tsx",
+      "android": "apps/mobile/src/ui/system/RowMotion.tsx"
+    },
+    "context": "The person's own write only. The row opens its height; in a strip of tickets, its width. Several rows of one write open together. In another month, filter or search the rows are another list's and none opens.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.row.remove",
+    "preview": "remove",
+    "action": "Take a row away",
+    "outcome": "The row fades and its room closes within 150 ms",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/system/row-fades.tsx",
+      "android": "apps/mobile/src/ui/system/RowMotion.tsx"
+    },
+    "context": "The person's own write only. A refused removal leaves the row where it was. Undo opens it again as controls.row.add.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.row.receive",
+    "preview": "quiet",
+    "action": "Receive rows from a sync or an automatic change",
+    "outcome": "New rows fade in, gone ones fade where they stood and the list takes its new layout at once",
+    "web": "custom",
+    "android": "custom",
+    "origin": "remote",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/system/row-fades.tsx",
+      "android": "apps/mobile/src/ui/system/RowMotion.tsx"
+    },
+    "context": "Whose change it is decides: the person's own opens and closes rows, any other only fades. Nothing rises or slides.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.amount.change",
+    "preview": "amount",
+    "action": "Change an amount by a write of your own",
+    "outcome": "The new amount takes the place of the old one, from below when it grows and from above when it falls",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Money"],
+    "owners": {
+      "web": "apps/web/src/ui/system/cross-fade.tsx",
+      "android": "apps/mobile/src/ui/system/CrossFade.tsx"
+    },
+    "context": "The person's own write. Another month, account or filter shows its amount at rest. A sync uses controls.value.update.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.value.update",
+    "preview": "quiet",
+    "action": "Change what a text, an icon or an amount is computed from",
+    "outcome": "The new one fades in where the old one was",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Money"],
+    "owners": {
+      "web": "apps/web/src/ui/system/cross-fade.tsx",
+      "android": "apps/mobile/src/ui/system/CrossFade.tsx"
+    },
+    "context": "Words, dates, icons and drafts, and amounts a sync brings. In place, with no travel and no mark. The chosen value of a field has its own entry.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.dependent.open",
+    "preview": "expand",
+    "action": "Choose a value that asks for another field, note or action",
+    "outcome": "What depends on the choice opens under it, and closes when the choice no longer needs it",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["TextFields"],
+    "owners": {
+      "web": "apps/web/src/ui/system/reveal.tsx",
+      "android": "apps/mobile/src/ui/system/Reveal.tsx"
+    },
+    "context": "The room opens from the top with the parent's gap, then the content fades in; it closes within 150 ms and stays unchanged and inert until it has gone. A field replaced by another of the same place cross-fades. No chevron: the choice itself is the trigger.",
+    "haptic": "none",
+    "access": "Focus stays on the choice. What closes leaves the reading order at once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.details.open",
+    "preview": "expand",
+    "action": "Open or close details under their row",
+    "outcome": "The chevron turns and the details open under the row",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/system/disclosure.tsx",
+      "android": "apps/mobile/src/ui/objects/Unfold.tsx"
+    },
+    "context": "The row says whether it is open. At rest the panel doesn't clip, so a focus ring in it is whole.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.message.open",
+    "preview": "validate",
+    "action": "Meet a refusal or a note in a form, a sheet or a page",
+    "outcome": "The message opens over or under what it speaks of, and leaves when it no longer holds",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["TextFields"],
+    "owners": {
+      "web": "apps/web/src/ui/system/form-feedback.tsx",
+      "android": "apps/mobile/src/ui/system/FormError.tsx"
+    },
+    "context": "One owner per message. Another message in the same place cross-fades. A retry button comes and goes with it. The haptic belongs to the refusal (controls.save.refused), never to the message.",
+    "haptic": "none",
+    "access": "Announced once, by the live region that was already there.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.save.refused",
+    "preview": "validate",
+    "action": "Save something that is missing, wrong or refused",
+    "outcome": "The draft stays, the reason opens and the phone says no",
+    "web": "inherited",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Buttons"],
+    "context": "Before any write for a missing or wrong value, after the answer for a refusal. One cue per press. The reason moves as controls.message.open.",
+    "haptic": "REJECT",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.save.accepted",
+    "preview": "save",
+    "action": "Save, confirm a dialog or finish a transfer",
+    "outcome": "The phone confirms once the write is accepted",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["Buttons"],
+    "context": "Still: no check, no ring, no colour. What the save changes moves by its own entry. Never before the write is accepted, and one cue per write even when a notice follows. A reversible removal with Annuler plays none.",
+    "reduced": "Still in both modes. The cue follows the system setting.",
+    "haptic": "CONFIRM",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.skeleton.give-way",
+    "preview": "skeleton",
+    "action": "Wait for a page or a part of one",
+    "outcome": "Its placeholders dissolve into the content, once",
+    "web": "custom",
+    "android": "custom",
+    "origin": "loading",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/system/screen-arrival.tsx",
+      "android": "apps/mobile/src/ui/system/Handover.tsx"
+    },
+    "context": "The placeholders never arrive, and what was already on screen, the header, stays still. The content that takes their place arrives once; a second reading doesn't replay it.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.row.wait-for-its-value",
+    "preview": "skeleton",
+    "action": "See a row before its value has been read",
+    "outcome": "The row keeps its room, then its value fades in",
+    "web": "custom",
+    "android": "custom",
+    "origin": "loading",
+    "components": ["Lists"],
+    "owners": {
+      "android": "apps/mobile/src/ui/settings/SettingsBlock.tsx"
+    },
+    "context": "Nothing under it moves when the value comes. Out of reach of the finger and of the screen reader until then.",
+    "haptic": "none",
+    "implementation": {
+      "web": "partial",
+      "android": "unverified"
+    },
+    "gap": "Web keeps the room in Réglages, the device list and the 12 words; the fade is on the setup and settings lane's branch, not merged when this entry was written."
+  },
+  {
+    "id": "controls.select.show-the-choice",
+    "preview": "select",
+    "action": "Choose a value in a select",
+    "outcome": "The field shows the chosen value, which fades in over the last one",
+    "web": "native",
+    "android": "custom",
+    "origin": "own",
+    "components": ["TextFields"],
+    "owners": {
+      "web": "apps/web/src/ui/system/select.tsx",
+      "android": "apps/mobile/src/ui/system/SelectField.tsx"
+    },
+    "context": "Only the value in the closed field: the list is the select's own. Web leaves both to the browser's select.",
+    "reduced": "The value fades in place. No travel.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.check.change-its-label",
+    "preview": "quiet",
+    "action": "Change what a checkbox says",
+    "outcome": "The new label fades in where the old one was",
+    "web": "none",
+    "android": "custom",
+    "origin": "own",
+    "components": ["SelectionControls"],
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "context": "The box and its check don't move. Web changes the words at once.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.notice.lose-the-connection",
+    "preview": "banner",
+    "action": "Lose or find the connection",
+    "outcome": "The note opens in its place and folds away once the connection is back",
+    "web": "custom",
+    "android": "custom",
+    "origin": "automatic",
+    "components": ["HomeBanner"],
+    "owners": {
+      "web": "apps/web/src/ui/pocket/offline-banner.tsx",
+      "android": "apps/mobile/src/ui/settings/SettingsBlock.tsx"
+    },
+    "context": "The person didn't cause it: no cue. A page opened without a connection shows it at rest.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.secret.leave",
+    "preview": "code",
+    "action": "Leave, hide or lock a page that shows a code or the 12 words",
+    "outcome": "What is secret is gone at once",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["Cards"],
+    "context": "A decision to stay still: an exit would keep the secret on screen after the person has asked for it to go. The page itself moves as any other.",
+    "reduced": "Still in both modes.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.amount.type",
+    "preview": "keypad",
+    "action": "Type or delete an amount in a sheet",
+    "outcome": "The newest digit rises into place, a deleted one lifts out",
+    "web": "none",
+    "android": "custom",
+    "origin": "own",
+    "components": ["AmountEntry", "Keypad"],
+    "owners": {
+      "web": "apps/web/src/ui/objects/amount-entry.tsx",
+      "android": "apps/mobile/src/ui/objects/AmountEntry.tsx"
+    },
+    "context": "As on Add's keypad. The figure keeps its size until it no longer fits. What it is worth, under it, changes as controls.value.update. In a web sheet the amount is a text field: the browser writes its digits.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]
