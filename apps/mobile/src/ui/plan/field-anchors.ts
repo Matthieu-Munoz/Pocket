@@ -1,5 +1,18 @@
 // Bringing the first field to fix into view after an invalid save
 // (patterns § When to validate, R14). The React side is FieldAnchor.tsx.
+import { motion } from "@pocket/tokens";
+
+const OPENS_MS = motion.webStandard.spatialDefault.duration;
+
+/**
+ * Runs `reveal` once the messages are drawn. When the save also `opens` the
+ * block that holds the field (_Plus d'options_), once its height is there:
+ * the screen can't scroll past what it holds.
+ */
+export function onceDrawn(reveal: () => void, opens = false): void {
+  if (opens) setTimeout(reveal, OPENS_MS);
+  else requestAnimationFrame(reveal);
+}
 
 /**
  * The scroll offset that puts a field `margin` below the scroll view's top.

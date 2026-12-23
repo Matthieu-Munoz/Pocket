@@ -53,6 +53,13 @@ vi.mock("./use-month-plan", () => ({
     return plan.of;
   },
 }));
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/SelectField", async () => {

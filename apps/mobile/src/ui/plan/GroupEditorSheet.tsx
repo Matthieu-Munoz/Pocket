@@ -17,11 +17,14 @@ import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../pocket/GroupAvatar";
+import { CrossFade } from "../system/CrossFade";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
+import { Reveal } from "../system/Reveal";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { PLAN_COPY } from "./copy";
@@ -31,10 +34,13 @@ import {
   type GroupLook,
 } from "./group-style";
 import { IconGrid } from "./IconGrid";
+import { PickFill } from "./PickFill";
 import { groupLookChanged, groupNameError } from "./plan-actions";
 import { writeErrorMessage } from "./useOnline";
 
 const SELECTED = "sélectionnée";
+/** `FormSheet`'s, between its fields. */
+const FIELDS_GAP = space[4];
 
 export function GroupEditorSheet({
   isNew,
@@ -70,12 +76,16 @@ export function GroupEditorSheet({
     lastClose.current = close;
     setSubmitted(true);
     setFormError(null);
-    if (groupNameError(look.name)) return;
+    if (groupNameError(look.name)) {
+      haptic("reject");
+      return;
+    }
     setSaving(true);
     try {
       await onSave({ ...look, name: look.name.trim() });
       close();
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
       setSaving(false);
     }
@@ -101,12 +111,16 @@ export function GroupEditorSheet({
       )}
     >
       <FormError message={disabledNote} icon="cloud_off" />
-      <FormError
-        message={formError}
-        onRetry={() => void save(lastClose.current)}
-      />
+      <Reveal open={formError !== null} gap={FIELDS_GAP}>
+        <FormError
+          message={formError}
+          onRetry={() => void save(lastClose.current)}
+        />
+      </Reveal>
       <View style={styles.preview}>
-        <GroupAvatar group={look} size="row" />
+        <CrossFade value={`${look.icon} ${look.color}`} quiet>
+          <GroupAvatar group={look} size="row" />
+        </CrossFade>
       </View>
       <TextField
         label={PLAN_COPY.name}
@@ -137,13 +151,13 @@ export function GroupEditorSheet({
           />
         ))}
       </View>
-      {note ? (
+      <Reveal open={Boolean(note)} gap={FIELDS_GAP}>
         <Text
           style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
         >
           {note}
         </Text>
-      ) : null}
+      </Reveal>
     </FormSheet>
   );
 }
@@ -181,25 +195,23 @@ function Swatch({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={spoken}
-      onPress={onPress}
+      onPress={() => {
+        if (!selected) haptic("segmentTick");
+        onPress();
+      }}
       // As wide as its name at any text size: never clamped (owner round 3).
       style={[styles.swatch, { width: space[16] * Math.max(1, fontScale) }]}
     >
-      <View
-        style={[
-          styles.dot,
-          { backgroundColor: tone.fill },
-          selected
-            ? {
-                borderColor: theme.colors.onSurface,
-                borderWidth: size.fieldBorderFocus,
-              }
-            : null,
-        ]}
-      >
-        {mark ? (
-          <Icon name={mark} color={tone.onFill} size={size.iconInline} />
-        ) : null}
+      <View style={[styles.dot, { backgroundColor: tone.fill }]}>
+        <PickFill
+          picked={selected}
+          style={[styles.ring, { borderColor: theme.colors.onSurface }]}
+        />
+        <CrossFade value={mark ?? ""} quiet style={styles.mark}>
+          {mark ? (
+            <Icon name={mark} color={tone.onFill} size={size.iconInline} />
+          ) : null}
+        </CrossFade>
         {focused ? <FocusRing radius={corner.full} /> : null}
       </View>
       <Text
@@ -225,4 +237,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  ring: { borderRadius: corner.full, borderWidth: size.fieldBorderFocus },
+  mark: { width: size.iconInline, height: size.iconInline },
 });

@@ -11,11 +11,11 @@ import { motion } from "@pocket/tokens";
 import { useState } from "react";
 import { Keyboard, Text } from "react-native";
 import { fieldValueStyle } from "../fonts";
+import { Chevron } from "../system/Chevron";
 import { FieldFrame } from "../system/FieldFrame";
 import { useKeyboardFocus } from "../system/FocusRing";
 import { FormSheet, SheetButton } from "../system/FormSheet";
 import { useFieldFocus } from "../system/field-focus";
-import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -63,8 +63,8 @@ export function LineIconField({
           error={false}
           disabled={disabled}
           trailing={
-            <Icon
-              name="expand_more"
+            <Chevron
+              open={open}
               color={
                 disabled
                   ? withOpacity(

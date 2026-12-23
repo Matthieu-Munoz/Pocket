@@ -8,10 +8,13 @@
 import { space } from "@pocket/tokens";
 import { type ReactNode, type RefObject, useState } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { Arrival, Arrive } from "../system/Arrive";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
+import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { PLAN_COPY as C } from "./copy";
 import { writeThenLeave } from "./editor-writes";
@@ -44,6 +47,7 @@ export function usePlanFormSave(dirty: boolean) {
     try {
       await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
       failedSave();
     }
@@ -98,8 +102,14 @@ export function PlanFormScreen({
           contentContainerStyle={styles.content}
           onScrollY={onScrollY}
         >
-          <FormError message={form.formError} onRetry={onSave} />
-          {children}
+          <Reveal open={form.formError !== null} gap={styles.content.gap}>
+            <FormError message={form.formError} onRetry={onSave} />
+          </Reveal>
+          <Arrival>
+            <Arrive index={0} style={styles.fields}>
+              {children}
+            </Arrive>
+          </Arrival>
           {stripScrolls ? strip : null}
         </ScreenScrollView>
         {tray ? (
@@ -132,4 +142,5 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
     gap: space[4],
   },
+  fields: { gap: space[4] },
 });
