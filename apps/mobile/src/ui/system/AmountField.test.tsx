@@ -221,3 +221,60 @@ describe("the amount at rest (AS-25)", () => {
     }
   });
 });
+
+describe("the amount on focus", () => {
+  it("is all selected, so typing replaces it", async () => {
+    inputs.length = 0;
+    const root = await mount(
+      <AmountField label="Montant" value={240000} onChange={() => {}} />,
+    );
+    try {
+      expect(latest.props.selectTextOnFocus).toBe(true);
+      const focus = inputs[0]?.onFocus as () => void;
+      await live(() => focus());
+      // Android selects again on a later layout: off once focused, so the
+      // first digit typed stays.
+      expect(latest.props.selectTextOnFocus).toBe(false);
+    } finally {
+      await root.unmount();
+    }
+  });
+});
+
+describe("the amount's _Suivant_", () => {
+  it("goes on to the next field, the keyboard kept", async () => {
+    const onNext = vi.fn();
+    const root = await mount(
+      <AmountField
+        label="Montant"
+        value={12_50}
+        onChange={() => {}}
+        onNext={onNext}
+      />,
+    );
+    try {
+      expect(latest.props.returnKeyType).toBe("next");
+      expect(latest.props.submitBehavior).toBe("submit");
+      (latest.props.onSubmitEditing as (e: unknown) => void)({
+        nativeEvent: { text: "12,50" },
+      });
+      expect(onNext).toHaveBeenCalledOnce();
+    } finally {
+      await root.unmount();
+    }
+  });
+
+  it("gives its input to the form's ref", async () => {
+    const ref = vi.fn();
+    const root = await mount(
+      <AmountField
+        label="Montant"
+        value={null}
+        onChange={() => {}}
+        ref={ref}
+      />,
+    );
+    expect(ref).toHaveBeenCalled();
+    await root.unmount();
+  });
+});

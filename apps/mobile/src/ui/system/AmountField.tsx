@@ -4,11 +4,12 @@
 // at `titleLarge`. The field holds text, the form integer cents.
 import type { Cents } from "@pocket/shared";
 import { type } from "@pocket/tokens";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import {
   type ReturnKeyTypeOptions,
   StyleSheet,
   Text,
+  type TextInputInstance,
   type TextStyle,
 } from "react-native";
 import { amountTextStyle } from "../fonts";
@@ -36,7 +37,10 @@ export type AmountFieldProps = AmountInputOptions & {
   disabled?: boolean;
   returnKeyType?: ReturnKeyTypeOptions;
   onSubmit?: () => void;
+  /** Goes to the next field: the action key is _Suivant_ and the keyboard stays. */
+  onNext?: () => void;
   testID?: string;
+  ref?: Ref<TextInputInstance>;
 };
 
 function amountStyle(main: boolean): TextStyle {
@@ -64,7 +68,9 @@ export function AmountField({
   disabled,
   returnKeyType,
   onSubmit,
+  onNext,
   testID,
+  ref,
 }: AmountFieldProps) {
   const theme = useTheme();
   const [text, onType] = useAmountText(value, onChange, {
@@ -79,6 +85,7 @@ export function AmountField({
 
   return (
     <TextField
+      ref={ref}
       label={label}
       optional={optional}
       value={focused ? text : groupedAmountText(text)}
@@ -88,6 +95,11 @@ export function AmountField({
       keyboardType={amountKeyboard(allowNegative === true)}
       returnKeyType={returnKeyType}
       onSubmit={onSubmit}
+      onNext={onNext}
+      // Typing replaces the amount, as in the editors' big figure. Android
+      // also selects on the next layout: armed only until the field has the
+      // focus, so the first digit isn't reselected.
+      inputProps={{ selectTextOnFocus: !focused }}
       errorText={errorText}
       supportingText={supportingText}
       placeholder={placeholder}
