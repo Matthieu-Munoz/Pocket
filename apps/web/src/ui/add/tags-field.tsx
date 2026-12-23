@@ -5,6 +5,8 @@ import { useState } from "react";
 import { PickRow } from "@/ui/objects/pick-row";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
+import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
 import { TextField } from "@/ui/system/text-field";
 
 /** Recent tags offered as suggestion chips. */
@@ -85,11 +87,14 @@ export function TagsField({
               onBlur={commit}
             />
           </PickRow>
-          {errorText ? (
+          <Reveal
+            show={Boolean(errorText)}
+            className="[--reveal-gap:--spacing(2)]"
+          >
             <p id={`${id}-error`} className="text-body-small text-error">
               {errorText}
             </p>
-          ) : null}
+          </Reveal>
         </>
       ) : (
         <TextField
@@ -110,37 +115,43 @@ export function TagsField({
           onBlur={commit}
         />
       )}
-      {tags.length > 0 || suggestions.length > 0 ? (
-        <div
-          className={cx(
-            "flex flex-wrap gap-2",
-            // Under the row's value column, with the room the row ends on (FH-13).
-            row && "pb-3 ps-29 max-slim:ps-25",
-          )}
-        >
-          {tags.map((t) => (
-            <Chip
-              key={`tag-${t}`}
-              pill
-              selected
-              disabled={readOnly}
-              onRemove={() => onChange(tags.filter((x) => x !== t))}
-            >
-              {t}
-            </Chip>
-          ))}
-          {suggestions.map((t) => (
-            <Chip
-              key={t.id}
-              pill
-              disabled={readOnly}
-              onClick={() => onChange(addTag(tags, t.name))}
-            >
-              {t.name}
-            </Chip>
-          ))}
-        </div>
-      ) : null}
+      <Reveal
+        show={tags.length > 0 || suggestions.length > 0}
+        className="[--reveal-gap:--spacing(2)]"
+      >
+        <RowFades scope="" rows="[data-tags] > *">
+          <div
+            data-tags=""
+            className={cx(
+              "flex flex-wrap gap-2",
+              // Under the row's value column, with the room the row ends on (FH-13).
+              row && "pb-3 ps-29 max-slim:ps-25",
+            )}
+          >
+            {tags.map((t) => (
+              <Chip
+                key={`tag-${t}`}
+                pill
+                selected
+                disabled={readOnly}
+                onRemove={() => onChange(tags.filter((x) => x !== t))}
+              >
+                {t}
+              </Chip>
+            ))}
+            {suggestions.map((t) => (
+              <Chip
+                key={t.id}
+                pill
+                disabled={readOnly}
+                onClick={() => onChange(addTag(tags, t.name))}
+              >
+                {t.name}
+              </Chip>
+            ))}
+          </div>
+        </RowFades>
+      </Reveal>
     </div>
   );
 }

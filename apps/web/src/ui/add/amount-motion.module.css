@@ -1,29 +1,27 @@
 .enter,
 .leave {
   display: inline-block;
-  animation: rise var(--duration-effects-fast) var(--easing-effects-fast) both;
-}
-
-.enter > span {
   animation: arrive var(--duration-effects-fast) var(--easing-effects-fast) both;
 }
 
 .leave {
-  animation: depart var(--duration-exit) var(--easing-exit) both;
+  animation: fade var(--duration-exit) var(--easing-exit) both;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .enter {
-    --start: var(--offset-arrive);
-    animation-duration: var(--duration-spatial-fast);
-    animation-timing-function: var(--easing-spatial-fast);
+    animation: rise var(--duration-spatial-fast) var(--easing-spatial-fast) both;
+  }
+  .enter > span {
+    animation: arrive var(--duration-effects-fast) var(--easing-effects-fast)
+      both;
   }
   .enter[data-comma] {
     animation-duration: var(--duration-standard-spatial-fast);
     animation-timing-function: var(--easing-standard-spatial-fast);
   }
   .leave {
-    --end: calc(-1 * var(--offset-arrive));
+    animation-name: depart;
   }
 }
 
@@ -35,13 +33,19 @@
 
 @keyframes rise {
   from {
-    translate: 0 var(--start, 0);
+    translate: 0 var(--offset-arrive);
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0;
   }
 }
 
 @keyframes depart {
   to {
     opacity: 0;
-    translate: 0 var(--end, 0);
+    translate: 0 calc(-1 * var(--offset-arrive));
   }
 }
