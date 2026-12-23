@@ -45,6 +45,7 @@ import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { endedLines } from "@/ui/plan/ended-lines";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
+import { warmDialogs } from "@/ui/plan/late-dialog";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { OwnReveal } from "@/ui/plan/own-reveal";
 import {
@@ -155,6 +156,7 @@ export function PlanScreen(props: PlanScreenProps) {
     of: { kind: "line" | "group"; id: Id },
     event: MouseEvent<HTMLElement>,
   ) => {
+    warmDialogs();
     flushSync(() => setMenuOf(of));
     rowMenu.current?.openAt(event);
   };
@@ -431,6 +433,9 @@ export function PlanScreen(props: PlanScreenProps) {
     panel === "split" ||
     panel === "provision" ||
     panel === "groups";
+  useEffect(() => {
+    if (hasDetail) warmDialogs();
+  }, [hasDetail]);
   const detailKey = [
     month,
     panel,

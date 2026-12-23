@@ -8,8 +8,7 @@ import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { GroupEditorDialog } from "./group-editor";
-import { MoveSheet } from "./move-sheet";
-import { PlaceDialog } from "./place-dialog";
+import { moveSheet, placeDialog, useLate } from "./late-dialog";
 import {
   archiveGroupTitle,
   deleteLineBody,
@@ -57,6 +56,8 @@ export function PlanDialogs({
     placeAsk,
     setPlaceAsk,
   } = actions;
+  const move = useLate(moveSheet, moveAsk);
+  const place = useLate(placeDialog, placeAsk);
   const archived = Boolean(deleteAsk?.line.archivedAt);
   return (
     <>
@@ -148,19 +149,23 @@ export function PlanDialogs({
         {deleteAsk?.count ? deleteLineBody(deleteAsk.count, archived) : null}
       </Dialog>
 
-      <MoveSheet
-        ask={moveAsk}
-        input={input}
-        current={current}
-        today={today}
-        onClose={() => setMoveAsk(null)}
-        onMove={takeFrom}
-      />
-      <PlaceDialog
-        ask={placeAsk}
-        data={places}
-        onClose={() => setPlaceAsk(null)}
-      />
+      {move ? (
+        <move.MoveSheet
+          ask={moveAsk}
+          input={input}
+          current={current}
+          today={today}
+          onClose={() => setMoveAsk(null)}
+          onMove={takeFrom}
+        />
+      ) : null}
+      {place ? (
+        <place.PlaceDialog
+          ask={placeAsk}
+          data={places}
+          onClose={() => setPlaceAsk(null)}
+        />
+      ) : null}
 
       <DiscardDialog open={leaving} onContinue={onStay} onDiscard={onLeave} />
     </>
