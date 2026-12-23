@@ -342,7 +342,11 @@ describe("the filled pockets", () => {
     const dashed = () =>
       drawn.some((d) => d.type === "Path" && d.props.strokeDasharray);
     const lid = () =>
-      drawn.some((d) => flatten(d.props.style).transform !== undefined);
+      drawn.some((d) =>
+        JSON.stringify(flatten(d.props.style).transform ?? null).includes(
+          "-2deg",
+        ),
+      );
     pots({ ...pot, level: 1 });
     expect(dashed()).toBe(false);
     expect(lid()).toBe(false);

@@ -22,6 +22,7 @@ import {
 import Svg, { Line } from "react-native-svg";
 import { amountTextStyle, heroFamily, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
@@ -277,9 +278,11 @@ export function Ticket({
         <Text style={[styles.name, { color: colors.onSurface }]}>
           {view.name}
         </Text>
-        <Text style={[amount, { color: pocket.pencil }]}>
-          {widenSeparators(view.amount, amount)}
-        </Text>
+        <CrossFade value={view.amount}>
+          <Text style={[amount, { color: pocket.pencil }]}>
+            {widenSeparators(view.amount, amount)}
+          </Text>
+        </CrossFade>
         {reason ? (
           <Text style={[styles.statusText, { color: pocket.pencil }]}>
             {reason}

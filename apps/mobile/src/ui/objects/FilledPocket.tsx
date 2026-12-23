@@ -17,6 +17,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { springFor, timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -110,12 +111,16 @@ export function FilledPocket({
           {view.name}
         </Text>
       </View>
-      <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
-        {widenSeparators(view.amount, amount)}
-      </Text>
-      <Text style={[GOAL, { color: pocket.pencil }]}>
-        {widenSeparators(view.goal, GOAL)}
-      </Text>
+      <CrossFade value={view.amount} align="center">
+        <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
+          {widenSeparators(view.amount, amount)}
+        </Text>
+      </CrossFade>
+      <CrossFade value={view.goal} align="center">
+        <Text style={[GOAL, { color: pocket.pencil }]}>
+          {widenSeparators(view.goal, GOAL)}
+        </Text>
+      </CrossFade>
     </RingPressable>
   );
 }

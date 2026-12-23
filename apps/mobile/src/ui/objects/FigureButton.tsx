@@ -6,6 +6,8 @@
 // - After a write made on the phone the digits roll, a sync cross-fades the
 //   figure (`home.balance.local`, `sync.remote.edit`), and the new value is
 //   said once. A change that leaves the figure as it was moves nothing.
+// - The stroke follows the number's width; short of money it fades out as the
+//   hatch settles in, and at zero it only fades.
 // - Pressed, the stroke goes 5 back towards the edge it came from
 //   (`home.objects.press`); a scroll that begins on it lets go.
 // - The size is found while the figure is laid out, unseen, then drawn.
@@ -32,6 +34,7 @@ import {
 import Animated, {
   FadeIn,
   ReduceMotion,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -43,6 +46,8 @@ import { springFor, springLayout } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { NNBSP } from "../pocket/separator";
 import type { ViewInstance } from "../splash/target";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
@@ -61,6 +66,12 @@ const FADE_IN = springLayout(
   motion.expressive.effectsDefault,
 ).reduceMotion(ReduceMotion.Never);
 const PRESS = springFor(motion.expressive.spatialFast);
+/** The stroke follows its number: money never overshoots. */
+const FOLLOW = {
+  ...springFor(motion.standard.spatialFast),
+  overshootClamping: true,
+};
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** How far the pressed stroke goes back, and how far it comes from. */
 const TRAVEL = lock.size.figureTravel;
@@ -275,15 +286,18 @@ export function FigureButton({
 
   const inside = (
     <>
-      {look === "swipe" || look === "short" ? (
-        <Animated.View
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          style={[StyleSheet.absoluteFill, stroke]}
-        >
-          <Stroke short={look === "short"} focused={focused} />
-        </Animated.View>
-      ) : null}
+      <Animated.View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        style={[StyleSheet.absoluteFill, stroke]}
+      >
+        <Fade slow shown={look === "swipe"} style={StyleSheet.absoluteFill}>
+          <Stroke short={false} focused={focused} />
+        </Fade>
+        <Fade slow shown={look === "short"} style={StyleSheet.absoluteFill}>
+          <Stroke short focused={focused} />
+        </Fade>
+      </Animated.View>
       {figure}
       {opens ? (
         <View style={styles.chevron}>
@@ -346,22 +360,24 @@ export function FigureButton({
         </View>
       )}
       {view.under.map((line, i) => (
-        <Text
-          key={line}
-          // A past month's name has its outcome; no other has this line.
-          importantForAccessibility={look === "past" ? "no" : "auto"}
-          style={[
-            textStyle("bodyLarge"),
-            styles.under,
-            i === 0 && styles.firstUnder,
-            {
-              color:
-                ink.month === "past" ? withOpacity(color, 0.77) : ink.pencil,
-            },
-          ]}
-        >
-          {widenSeparators(line, textStyle("bodyLarge"))}
-        </Text>
+        // biome-ignore lint/suspicious/noArrayIndexKey: a line is its place
+        <CrossFade key={i} quiet value={line}>
+          <Text
+            // A past month's name has its outcome; no other has this line.
+            importantForAccessibility={look === "past" ? "no" : "auto"}
+            style={[
+              textStyle("bodyLarge"),
+              styles.under,
+              i === 0 && styles.firstUnder,
+              {
+                color:
+                  ink.month === "past" ? withOpacity(color, 0.77) : ink.pencil,
+              },
+            ]}
+          >
+            {widenSeparators(line, textStyle("bodyLarge"))}
+          </Text>
+        </CrossFade>
       ))}
     </View>
   );
@@ -391,6 +407,12 @@ function Digits({
   ));
 }
 
+/** Its end uneven: a highlighter lifted. */
+function strokePath(w: number, height: number): string {
+  "worklet";
+  return `M0 0H${w - 14}A14 17 0 0 1 ${w} 17V${height - 13}A12 13 0 0 1 ${w - 12} ${height}H0Z`;
+}
+
 /**
  * The stroke, from outside the pocket's edge to just after the chevron: its
  * end uneven, the whole of it slightly askew. The focus ring is drawn inside.
@@ -403,7 +425,21 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
   // The drawing's room around the stroke, so the slant isn't cut.
   const room = space[2];
   const w = width + MARGIN - space.half;
-  const d = `M0 0H${w - 14}A14 17 0 0 1 ${w} 17V${height - 13}A12 13 0 0 1 ${w - 12} ${height}H0Z`;
+  const reduced = useReducedMotion();
+  // Null until it is laid out, where it is then drawn, still.
+  const painted = useSharedValue<number | null>(null);
+  // The drawing's own room: never narrower than what is still painted in it.
+  const [canvas, setCanvas] = useState(0);
+  if (w > canvas) setCanvas(w);
+  const shown = width > 0;
+  useLayoutEffect(() => {
+    if (!shown) return;
+    painted.value =
+      reduced || painted.get() === null ? w : withSpring(w, FOLLOW);
+  }, [shown, w, reduced, painted]);
+  const outline = useAnimatedProps(() => ({
+    d: strokePath(painted.value ?? w, height),
+  }));
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -415,9 +451,9 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
     >
       {width > 0 ? (
         <Svg
-          width={w + 2 * room}
+          width={canvas + 2 * room}
           height={height + 2 * room}
-          viewBox={`${-room} ${-room} ${w + 2 * room} ${height + 2 * room}`}
+          viewBox={`${-room} ${-room} ${canvas + 2 * room} ${height + 2 * room}`}
           style={{ position: "absolute", left: -MARGIN - room, top: -room }}
         >
           {short ? (
@@ -441,9 +477,9 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
           <G
             transform={`translate(${w / 2} ${height / 2}) skewX(-4) rotate(-0.45) translate(${-w / 2} ${-height / 2})`}
           >
-            <Path
+            <AnimatedPath
               testID="figure-stroke"
-              d={d}
+              animatedProps={outline}
               fill={short ? `url(#${id})` : pocket.heroSwipe}
               stroke={short ? withOpacity(pocket.onBrand, 0.5) : undefined}
               strokeWidth={short ? size.fieldBorder : 0}

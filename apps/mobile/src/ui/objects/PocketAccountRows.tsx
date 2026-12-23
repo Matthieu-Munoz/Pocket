@@ -7,6 +7,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { objectTextStyle } from "./object-type";
@@ -87,26 +88,38 @@ export function PocketAccountRows({
                 {row.name}
               </Text>
               <View style={!header && styles.figures}>
-                <Text
-                  style={[
-                    today,
-                    under ? null : styles.end,
-                    { color: ink.content },
-                  ]}
+                <CrossFade
+                  quiet
+                  value={row.today}
+                  align={under ? "start" : "end"}
                 >
-                  {widenSeparators(row.today, today)}
-                </Text>
-                {row.planned ? (
                   <Text
                     style={[
-                      planned,
+                      today,
                       under ? null : styles.end,
-                      { color: ink.pencil },
+                      { color: ink.content },
                     ]}
                   >
-                    {row.until ? `${row.until} ` : ""}
-                    {widenSeparators(row.planned, planned)}
+                    {widenSeparators(row.today, today)}
                   </Text>
+                </CrossFade>
+                {row.planned ? (
+                  <CrossFade
+                    quiet
+                    value={`${row.until ?? ""} ${row.planned}`}
+                    align={under ? "start" : "end"}
+                  >
+                    <Text
+                      style={[
+                        planned,
+                        under ? null : styles.end,
+                        { color: ink.pencil },
+                      ]}
+                    >
+                      {row.until ? `${row.until} ` : ""}
+                      {widenSeparators(row.planned, planned)}
+                    </Text>
+                  </CrossFade>
                 ) : null}
               </View>
             </View>

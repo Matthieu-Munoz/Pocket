@@ -7,6 +7,8 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -100,9 +102,11 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
           {view.name}
         </Text>
       </View>
-      <Text style={[planned, styles.amount, { color: pocket.pencil }]}>
-        {widenSeparators(view.planned, planned)}
-      </Text>
+      <CrossFade value={view.planned} style={styles.amount}>
+        <Text style={[planned, { color: pocket.pencil }]}>
+          {widenSeparators(view.planned, planned)}
+        </Text>
+      </CrossFade>
       {view.until ? (
         <Text
           style={[objectTextStyle("captionLoose"), { color: pocket.pencil }]}
@@ -120,16 +124,17 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
           },
         ]}
       >
-        {view.below ? (
-          <FadedHatch ground={group.container} whole />
-        ) : view.level !== null ? (
+        {view.below || view.level !== null ? (
           <SlantedLevel
-            level={view.level}
+            level={view.below ? 0 : (view.level ?? 0)}
             color={group.fill}
             slant={3}
             radius={space[1]}
           />
         ) : null}
+        <Fade slow shown={view.below} style={StyleSheet.absoluteFill}>
+          <FadedHatch ground={group.container} whole />
+        </Fade>
       </View>
     </RingPressable>
   );

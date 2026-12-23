@@ -12,7 +12,7 @@ import type {
 } from "@pocket/shared";
 import { NBSP } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type HostInstance,
   StyleSheet,
@@ -20,17 +20,27 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { StateLayer } from "../system/StateLayer";
 import {
   type Closing,
   type Measurable,
   useRevealAboveDock,
 } from "../system/screen-scroll";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
@@ -50,6 +60,11 @@ const ICON = lock.size.objectIcon;
 const COLUMN = lock.size.spendingColumn;
 /** Six captions side by side: larger, _sept._ breaks. The image is spoken whole. */
 const CAPTION_CAP = lock.ratio.captionCap;
+/** The bar's foot squares as its panel opens (`Unfold`'s spring). */
+const JOIN = {
+  ...springFor(motion.standard.spatialDefault),
+  overshootClamping: true,
+};
 
 export type SpendingBarsProps = {
   bars: readonly BarView[];
@@ -159,15 +174,19 @@ export function SpendingBar({
       onToggle={onToggle}
       onOpened={onOpened}
       fill={
-        view.over ? (
-          <FadedHatch ground={theme.colors.surface} />
-        ) : view.level !== null ? (
-          <SlantedLevel
-            level={view.level}
-            color={group.fill}
-            faded={view.planned}
-          />
-        ) : null
+        <>
+          {/* Overspent, the level goes down to nothing under the hatch. */}
+          {view.over || view.level !== null ? (
+            <SlantedLevel
+              level={view.over ? 0 : (view.level ?? 0)}
+              color={group.fill}
+              faded={view.planned}
+            />
+          ) : null}
+          <Fade slow shown={view.over} style={StyleSheet.absoluteFill}>
+            <FadedHatch ground={theme.colors.surface} />
+          </Fade>
+        </>
       }
     >
       {children ?? (
@@ -278,9 +297,11 @@ function UnplannedBar({
             >
               {row.name}
             </Text>
-            <Text style={[amount, { color: colors.onSurface }]}>
-              {widenSeparators(row.amount, amount)}
-            </Text>
+            <CrossFade value={row.amount} align="end">
+              <Text style={[amount, { color: colors.onSurface }]}>
+                {widenSeparators(row.amount, amount)}
+              </Text>
+            </CrossFade>
           </View>
         ))}
       </View>
@@ -332,6 +353,16 @@ function Bar({
   // the bar's own height, the panel's comes with its opening.
   const line = useRef<HostInstance>(null);
   const barHeight = useRef(0);
+  const reduced = useReducedMotion();
+  const join = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    const to = open ? 1 : 0;
+    join.value = reduced ? to : withSpring(to, JOIN);
+  }, [open, reduced, join]);
+  const foot = useAnimatedStyle(() => ({
+    borderBottomLeftRadius: corner.small * (1 - join.value),
+    borderBottomRightRadius: corner.small * (1 - join.value),
+  }));
   return (
     <View ref={line}>
       <RingPressable
@@ -343,48 +374,30 @@ function Bar({
         accessibilityLabel={spoken}
         accessibilityState={open === undefined ? undefined : { expanded: open }}
         disabled={disabled}
+        layer={false}
         onPress={onToggle}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={styles.target}
       >
         {/* Open, the bar meets its panel square, as web (FV-09). */}
-        <View
-          style={[
-            styles.bar,
-            open && styles.joined,
-            { backgroundColor: track },
-          ]}
-        >
+        <Animated.View style={[styles.bar, { backgroundColor: track }, foot]}>
           {fill}
           {outline ? (
-            <View
+            <Animated.View
               pointerEvents="none"
               style={[
                 styles.outline,
-                open && styles.joined,
                 {
                   borderColor: highContrast
                     ? colors.onSurface
                     : withOpacity(colors.onSurface, dark ? 0.4 : 0.33),
                 },
+                foot,
               ]}
             />
           ) : null}
-          {pressed ? (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  backgroundColor: withOpacity(
-                    colors.onSurface,
-                    motion.stateLayer.pressed,
-                  ),
-                },
-              ]}
-            />
-          ) : null}
+          <StateLayer color={colors.onSurface} pressed={pressed && !disabled} />
           <Icon
             name={icon as SymbolName}
             size={ICON}
@@ -403,19 +416,26 @@ function Bar({
               {name}
             </Text>
             {end ? (
-              <Text
-                style={[
-                  money ? SOURCE : textStyle("bodyLarge"),
-                  large ? styles.endUnder : styles.end,
-                  money && styles.money,
-                  { color: money ? colors.onSurface : pocket.pencil },
-                ]}
+              <CrossFade
+                quiet={!money}
+                value={end}
+                align={large ? "start" : "end"}
+                style={large ? null : money ? styles.kept : styles.gives}
               >
-                {money ? widenSeparators(end, SOURCE) : end}
-              </Text>
+                <Text
+                  style={[
+                    money ? SOURCE : textStyle("bodyLarge"),
+                    large ? styles.endUnder : styles.end,
+                    money && styles.money,
+                    { color: money ? colors.onSurface : pocket.pencil },
+                  ]}
+                >
+                  {money ? widenSeparators(end, SOURCE) : end}
+                </Text>
+              </CrossFade>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
       </RingPressable>
       {open === undefined ? null : (
         <View style={styles.under}>
@@ -450,47 +470,51 @@ function Sentence({
     ? textStyle("bodyMedium")
     : objectTextStyle("labelLoose");
   return (
-    <Text
-      style={[
-        words,
-        second ? styles.second : styles.first,
-        { color: pocket.pencil },
-      ]}
-    >
-      {parts.map((part, i) => {
-        const key = `${i}-${part.text}`;
-        const next = parts[i + 1];
-        if (part.look === "text")
+    <CrossFade quiet value={parts.map((part) => part.text).join("")}>
+      <Text
+        style={[
+          words,
+          second ? styles.second : styles.first,
+          { color: pocket.pencil },
+        ]}
+      >
+        {parts.map((part, i) => {
+          const key = `${i}-${part.text}`;
+          const next = parts[i + 1];
+          if (part.look === "text")
+            return (
+              <Text key={key}>
+                {widenSeparators(part.text, words)}
+                {!second && next?.look === "amount" ? <Gap /> : null}
+              </Text>
+            );
+          // The amount the sentence is about, planned in a month to come.
+          const big = !second && (part.look === "amount" || i === 0);
+          const kind = part.look === "planned" ? "planned" : "real";
+          const style = big
+            ? amountTextStyle("opened", kind)
+            : {
+                ...amountTextStyle("body", kind),
+                fontSize: second ? 14 : 15,
+                lineHeight: second ? 20 : 22,
+              };
           return (
-            <Text key={key}>
-              {widenSeparators(part.text, words)}
-              {!second && next?.look === "amount" ? <Gap /> : null}
+            <Text
+              key={key}
+              style={[
+                style,
+                {
+                  color: kind === "planned" ? pocket.pencil : colors.onSurface,
+                },
+              ]}
+            >
+              {widenSeparators(part.text, style)}
+              {big && next ? <Gap /> : null}
             </Text>
           );
-        // The amount the sentence is about, planned in a month to come.
-        const big = !second && (part.look === "amount" || i === 0);
-        const kind = part.look === "planned" ? "planned" : "real";
-        const style = big
-          ? amountTextStyle("opened", kind)
-          : {
-              ...amountTextStyle("body", kind),
-              fontSize: second ? 14 : 15,
-              lineHeight: second ? 20 : 22,
-            };
-        return (
-          <Text
-            key={key}
-            style={[
-              style,
-              { color: kind === "planned" ? pocket.pencil : colors.onSurface },
-            ]}
-          >
-            {widenSeparators(part.text, style)}
-            {big && next ? <Gap /> : null}
-          </Text>
-        );
-      })}
-    </Text>
+        })}
+      </Text>
+    </CrossFade>
   );
 }
 
@@ -597,8 +621,9 @@ const styles = StyleSheet.create({
   money: {
     fontSize: SOURCE.fontSize,
     lineHeight: SOURCE.lineHeight,
-    flexShrink: 0,
   },
+  kept: { flexShrink: 0 },
+  gives: { flexShrink: 1 },
   line: {
     flex: 1,
     flexDirection: "row",
@@ -609,9 +634,8 @@ const styles = StyleSheet.create({
   lines: { flex: 1 },
   // As tall as its text: grown, it sat higher than its icon.
   nameAbove: { flexGrow: 0 },
-  end: { ...objectSize("label"), flexShrink: 1, textAlign: "right" },
+  end: { ...objectSize("label"), textAlign: "right" },
   endUnder: objectSize("label"),
-  joined: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   under: { marginTop: -HALF_GAP, marginBottom: HALF_GAP },
   panel: {
     paddingTop: lock.space.card,
