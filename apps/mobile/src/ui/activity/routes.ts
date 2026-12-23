@@ -9,6 +9,11 @@ export function openAdd(): void {
   router.navigate("/add");
 }
 
+/** Add on _Revenu_ or _Virement_, from what holding Add offers. */
+export function openAddAs(type: "income" | "transfer"): void {
+  router.navigate({ pathname: "/add", params: { type } });
+}
+
 /** Add in edit mode for a transaction (_Modifier_ on the transaction screen). */
 export function openEdit(id: Id): void {
   router.push({ pathname: "/add", params: { edit: id } });

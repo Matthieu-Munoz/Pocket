@@ -27,6 +27,7 @@ export function PlanDialogs({
 }) {
   const {
     groupEditor,
+    otherGroups,
     setGroupEditor,
     saveGroup,
     archiveAsk,
@@ -45,6 +46,7 @@ export function PlanDialogs({
         initial={
           groupEditor?.look ?? { name: "", icon: "cottage", color: "ardoise" }
         }
+        others={otherGroups}
         onClose={() => setGroupEditor(null)}
         onSave={saveGroup}
       />

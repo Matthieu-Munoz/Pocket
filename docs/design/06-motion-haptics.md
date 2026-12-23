@@ -317,7 +317,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth) |
 | [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
 | [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
-| [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
+| [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Add's shortcuts](motion-library.html#sample-holdAdd) |
 | [AccountLine](components/pocket-objects.md#account-line) | Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation. | [Read a day](motion-library.html#sample-readDay) |
 | [PlanPocket](screens/plan.md) | [Progress bars](#other-changes), plan margin and saved line | [Save confirmation](motion-library.html#sample-save), [Pressing an object](motion-library.html#sample-objectPress), [Month switch](motion-library.html#sample-month), [List to detail](motion-library.html#sample-detail), [Bottom sheet](motion-library.html#sample-sheet), [Amount change](motion-library.html#sample-amount), [Plan margin while editing](motion-library.html#sample-planPreview), [Plan after saving](motion-library.html#sample-planSave), [Background update](motion-library.html#sample-quiet) |
 | [ActivityPocket](screens/activity.md) | [Progress bars](#other-changes), selected spending and search totals | [Suggestions](motion-library.html#sample-search), [Month switch](motion-library.html#sample-month), [Pocket pages](motion-library.html#sample-pocketPages), [Spending in Activité](motion-library.html#sample-activityTotal) |
@@ -374,13 +374,13 @@ Remove the base and dim the label. An unavailable action stays still, even under
 
 **Reduced motion** — Dim the label and remove the base immediately. No press feedback. **Android feedback** — none.
 
-### Second action behind Add
+### Add's shortcuts
 
 [holdAdd](motion-library.html#sample-holdAdd) · approved · spatial-fast · [Uses](motion/coverage.md#sample-holdAdd)
 
-The second action rises 16 px out of Add while its yellow rim lifts. Slide onto it and let go, or let go and tap it. A short tap still adds an expense. The rest of the page dims under the action on touch only.
+Revenu, Virement and Tester un achat rise 16 px out of Add as one stack while its yellow rim lifts. Slide onto one and let go, or let go and tap it. A short tap still adds an expense. The rest of the page dims under the shortcuts on touch only.
 
-**Reduced motion** — The second action appears and leaves at once. The rim stays still. **Android feedback** — LONG_PRESS.
+**Reduced motion** — The shortcuts appear and leave at once. The rim stays still. **Android feedback** — LONG_PRESS.
 
 ### Pressing an object
 

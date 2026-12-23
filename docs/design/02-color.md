@@ -230,22 +230,27 @@ When _Reste à dépenser_ is zero, the hero swipe goes away and the figure is sh
 
 ## Group colors
 
-Every group has one of ten colors. They're tuned at equal HCT tones so none of them shouts, and named in French because the UI shows the names in the group editor. Light and dark values are generated against the tinted neutrals.
+Every group has one of fifteen colors. They're tuned at equal HCT tones so none of them shouts, and named in French because the UI shows the names in the group editor. Light and dark values are generated against the tinted neutrals.
 
-| Name    | Light container | Light on-container | Light accent | Light fill | Light on-fill | Dark container | Dark on-container | Dark accent | Dark fill | Dark on-fill |
-| ------- | --------------- | ------------------ | ------------ | ---------- | ------------- | -------------- | ----------------- | ----------- | --------- | ------------ |
-| Ardoise | `#E8EEF9`       | `#404750`          | `#717881`    | `#CAD5E5`  | `#353C44`     | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   | `#485361` | `#E2E9F4`    |
-| Bleuet  | `#E6EEFF`       | `#0A4880`          | `#4A79B5`    | `#BCD6FF`  | `#003C70`     | `#24364D`      | `#CADEFF`         | `#85B3F2`   | `#3B5476` | `#DDE9FF`    |
-| Lagon   | `#D8F3F6`       | `#004F55`          | `#318289`    | `#8FE2EA`  | `#004248`     | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   | `#1D5A60` | `#A8F5FD`    |
-| Menthe  | `#DCF4E1`       | `#125133`          | `#488360`    | `#A0E3B8`  | `#004528`     | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   | `#2F5B42` | `#B7F6CD`    |
-| Olive   | `#EEF1CC`       | `#434B06`          | `#737C35`    | `#D1DB88`  | `#383F00`     | `#333714`      | `#D9E490`         | `#ADB768`   | `#505624` | `#E5EF9A`    |
-| Mimosa  | `#FDEDC6`       | `#574400`          | `#917400`    | `#F1D279`  | `#4A3900`     | `#40330D`      | `#FFD96A`         | `#D4AC22`   | `#62511A` | `#FFE6A6`    |
-| Abricot | `#FFEADB`       | `#6B3B00`          | `#AD6615`    | `#FFCA9C`  | `#5B3100`     | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   | `#724921` | `#FFE3CD`    |
-| Cacao   | `#FFEAE0`       | `#603F2C`          | `#966E59`    | `#FFC9AC`  | `#533422`     | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   | `#76472B` | `#FFE2D5`    |
-| Pivoine | `#FFE8F0`       | `#722F55`          | `#AB5E87`    | `#FFC4DF`  | `#642349`     | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   | `#72445B` | `#FFE0EC`    |
-| Lilas   | `#F5EAFF`       | `#523C73`          | `#836CA7`    | `#E1CBFF`  | `#463067`     | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   | `#5B4B74` | `#F1E3FF`    |
+| Name     | Light container | Light on-container | Light accent | Light fill | Light on-fill | Dark container | Dark on-container | Dark accent | Dark fill | Dark on-fill |
+| -------- | --------------- | ------------------ | ------------ | ---------- | ------------- | -------------- | ----------------- | ----------- | --------- | ------------ |
+| Ardoise  | `#E8EEF9`       | `#404750`          | `#717881`    | `#CAD5E5`  | `#353C44`     | `#2E353E`      | `#D7DDE8`         | `#AAB1BB`   | `#485361` | `#E2E9F4`    |
+| Bleuet   | `#E6EEFF`       | `#0A4880`          | `#4A79B5`    | `#BCD6FF`  | `#003C70`     | `#24364D`      | `#CADEFF`         | `#85B3F2`   | `#3B5476` | `#DDE9FF`    |
+| Lagon    | `#D8F3F6`       | `#004F55`          | `#318289`    | `#8FE2EA`  | `#004248`     | `#0F3A3E`      | `#9DE9F1`         | `#70BDC4`   | `#1D5A60` | `#A8F5FD`    |
+| Menthe   | `#DCF4E1`       | `#125133`          | `#488360`    | `#A0E3B8`  | `#004528`     | `#1C3B29`      | `#ACEBC2`         | `#81BE97`   | `#2F5B42` | `#B7F6CD`    |
+| Olive    | `#EEF1CC`       | `#434B06`          | `#737C35`    | `#D1DB88`  | `#383F00`     | `#333714`      | `#D9E490`         | `#ADB768`   | `#505624` | `#E5EF9A`    |
+| Mimosa   | `#FDEDC6`       | `#574400`          | `#917400`    | `#F1D279`  | `#4A3900`     | `#40330D`      | `#FFD96A`         | `#D4AC22`   | `#62511A` | `#FFE6A6`    |
+| Abricot  | `#FFEADB`       | `#6B3B00`          | `#AD6615`    | `#FFCA9C`  | `#5B3100`     | `#4B2E12`      | `#FFD5B2`         | `#F19E4B`   | `#724921` | `#FFE3CD`    |
+| Cacao    | `#FFEAE0`       | `#603F2C`          | `#966E59`    | `#FFC9AC`  | `#533422`     | `#4C2D1C`      | `#FFD4BE`         | `#D5A78E`   | `#76472B` | `#FFE2D5`    |
+| Pivoine  | `#FFE8F0`       | `#722F55`          | `#AB5E87`    | `#FFC4DF`  | `#642349`     | `#4B2B3B`      | `#FFD0E4`         | `#EC96C2`   | `#72445B` | `#FFE0EC`    |
+| Lilas    | `#F5EAFF`       | `#523C73`          | `#836CA7`    | `#E1CBFF`  | `#463067`     | `#3B2F4C`      | `#E8D5FF`         | `#BFA5E4`   | `#5B4B74` | `#F1E3FF`    |
+| Corail   | `#FFE9E6`       | `#7D2B23`          | `#BB5A4E`    | `#FFC7C0`  | `#6E2019`     | `#4F2B26`      | `#FFD3CC`         | `#FF9385`   | `#79443D` | `#FFE2DD`    |
+| Sable    | `#FFEBD0`       | `#53452E`          | `#86755B`    | `#EDD0A5`  | `#473923`     | `#40331D`      | `#F0DABB`         | `#C2AE91`   | `#634F2D` | `#FBE5C6`    |
+| Pistache | `#E3F3D7`       | `#1C520A`          | `#4D8439`    | `#B5E1A0`  | `#0F4500`     | `#273A1F`      | `#AFED94`         | `#85C06C`   | `#3E5933` | `#BAF99F`    |
+| Ciel     | `#DCF1FF`       | `#124C64`          | `#4B7D96`    | `#9DDDFF`  | `#004157`     | `#183848`      | `#B3E4FF`         | `#86B7D2`   | `#29586E` | `#CEEDFF`    |
+| Orchidée | `#FFE7FA`       | `#722479`          | `#AA57AE`    | `#FCC2F9`  | `#65166D`     | `#452D44`      | `#FFCDFB`         | `#EA91EC`   | `#694769` | `#FFDFFA`    |
 
-Hue / chroma inputs: Ardoise 250 / 10, Bleuet 258 / 42, Lagon 205 / 34, Menthe 160 / 34, Olive 118 / 36, Mimosa 92 / 52, Abricot 62 / 46, Cacao 48 / 20, Pivoine 350 / 42, Lilas 305 / 36.
+Hue / chroma inputs: Ardoise 250 / 10, Bleuet 258 / 42, Lagon 205 / 34, Menthe 160 / 34, Olive 118 / 36, Mimosa 92 / 52, Abricot 62 / 46, Cacao 48 / 20, Pivoine 350 / 42, Lilas 305 / 36, Corail 26 / 48, Sable 80 / 14, Pistache 140 / 48, Ciel 232 / 30, Orchidée 330 / 56. The last five joined on 23 December 2026, each in a gap of the hue wheel or of the chroma: no two fills are closer than the closest two of the first ten.
 
 Each group color has five tokens per theme:
 
@@ -261,7 +266,7 @@ Rules:
 
 - Group colors identify; they never rate. A group's color doesn't change when it's over plan.
 - New groups get the next unused color in table order. The starter groups from setup have fixed colors: Logement → Ardoise, Courses → Menthe, Transport → Bleuet, Abonnements → Lilas, Sorties → Abricot, Santé → Lagon, Animaux → Cacao, Cadeaux → Pivoine, Épargne → Mimosa, Revenus → Olive. (Builder may adjust the starter list; keep one color per group.)
-- Two groups can share a color only after all ten are used. The icon tells them apart.
+- A new group is offered a free color. The group editor marks a taken one with its group's icon and, once it is chosen, says who has it (_Déjà utilisée par Logement._). Sharing stays possible: the icon tells the groups apart.
 - _Encre_ blue is never a group color.
 
 ## Charts and data

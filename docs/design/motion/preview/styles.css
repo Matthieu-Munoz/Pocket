@@ -2665,13 +2665,19 @@ html {
   display: grid;
   justify-items: end;
   width: 190px;
-  padding-top: 76px;
+  padding-top: 196px;
   touch-action: none;
 }
-.demo .altAction {
+.altStack {
   position: absolute;
   right: 0;
   top: 0;
+  display: grid;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.demo .altAction {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2684,8 +2690,6 @@ html {
   box-shadow: 0 8px 24px -6px #1a27d04d;
   font-weight: 550;
   white-space: nowrap;
-  opacity: 0;
-  transform: translateY(16px);
 }
 .altAction.hot {
   background: var(--action);

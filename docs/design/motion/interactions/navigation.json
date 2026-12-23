@@ -304,7 +304,7 @@
     "id": "navigation.add.second-action",
     "preview": "holdAdd",
     "action": "Hold Add, hover it with a mouse, or press arrow up on it",
-    "outcome": "Tester un achat appears over Add and can be chosen",
+    "outcome": "Revenu, Virement and Tester un achat appear over Add and one can be chosen",
     "origin": "own",
     "web": "custom",
     "android": "custom",
@@ -314,9 +314,9 @@
       "android": "partial"
     },
     "components": ["AddSecondAction"],
-    "context": "Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.",
-    "access": "TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.",
-    "interrupt": "Sliding away and lifting closes it without any choice.",
-    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari. On Android the second action answers a hold and its accessibility action only: hover, arrow up and Escape need events React Native has off."
+    "context": "Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged. Revenu and Virement joined on 23 December 2026: the owner asked for touch-and-hold actions on Add and left the choice and layout open. The motion is the one approved before, applied to the stack.",
+    "access": "TalkBack offers each among the actions of Add. On web, Add says that arrow up shows them, and up and down walk them.",
+    "interrupt": "Sliding away and lifting closes them without any choice.",
+    "gap": "Built on 16 December 2026; Revenu and Virement added on 23 December, covered by component and browser tests in Chromium, with real touch events on the web, and held, slid and tapped on an Android emulator. Not checked: a physical phone, TalkBack, Safari. On Android they answer a hold and their accessibility actions only: hover, arrow up and Escape need events React Native has off."
   }
 ]

@@ -101,6 +101,9 @@ export function GroupsStep(props: StepData) {
         initial={
           editing?.look ?? { name: "", icon: "cottage", color: "ardoise" }
         }
+        others={checked
+          .filter((i) => i.key !== editing?.key)
+          .map((i) => i.look)}
         onClose={() => setEditing(null)}
         onSave={(look) => {
           if (editing?.key) update(editing.key, { look });

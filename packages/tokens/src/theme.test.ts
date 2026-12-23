@@ -171,7 +171,7 @@ describe("mobile theme", () => {
     expect(groups.menthe.highContrastDark.container).toBe(
       groups.menthe.dark.container,
     );
-    expect(Object.keys(groups)).toHaveLength(10);
+    expect(Object.keys(groups)).toHaveLength(15);
   });
 
   it("contains only resolved hex colors", () => {
@@ -266,7 +266,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 44 + 10 * 7);
+    expect(colorNames.length).toBe(49 + 44 + 15 * 7);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }

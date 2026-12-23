@@ -1,6 +1,13 @@
 "use client";
 
-import { type GroupColor, SCHEMA_MESSAGES } from "@pocket/shared";
+import {
+  type ColorUser,
+  colorUsedBy,
+  colorUseNote,
+  type GroupColor,
+  groupColorUsers,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
@@ -32,28 +39,37 @@ export function groupEditorTitle(isNew: boolean): string {
 /**
  * The group editor (plan.md § Group editor): a dialog on web titled with its
  * trigger's label, _Nom_, _Icône_ and _Couleur_, the avatar previewed live;
- * _Annuler_ and the filled _Enregistrer_. `onSave` stores the values (or
- * keeps them, in setup); when it throws, the message shows at the top of the
- * form with _Réessayer_ and the values stay (R13). Escape and _Annuler_ ask
- * before dropping changes.
+ * a color `others` already use shows their icon and says who; _Annuler_ and
+ * the filled _Enregistrer_. `onSave` stores the values (or keeps them, in
+ * setup); when it throws, the message shows at the top of the form with
+ * _Réessayer_ and the values stay (R13). Escape and _Annuler_ ask before
+ * dropping changes.
  */
 export function GroupEditorDialog({
   open,
   isNew,
   initial,
+  others,
   onClose,
   onSave,
 }: {
   open: boolean;
   isNew: boolean;
   initial: GroupLook;
+  /** The other live groups, to mark the colors they have. */
+  others: readonly ColorUser[];
   onClose: () => void;
   onSave: (look: GroupLook) => Promise<void> | void;
 }) {
   return (
     <Dialog open={open} onClose={onClose} title={groupEditorTitle(isNew)} form>
       {open ? (
-        <GroupEditorForm initial={initial} onClose={onClose} onSave={onSave} />
+        <GroupEditorForm
+          initial={initial}
+          others={others}
+          onClose={onClose}
+          onSave={onSave}
+        />
       ) : null}
     </Dialog>
   );
@@ -61,10 +77,12 @@ export function GroupEditorDialog({
 
 function GroupEditorForm({
   initial,
+  others,
   onClose,
   onSave,
 }: {
   initial: GroupLook;
+  others: readonly ColorUser[];
   onClose: () => void;
   onSave: (look: GroupLook) => Promise<void> | void;
 }) {
@@ -80,6 +98,8 @@ function GroupEditorForm({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const invalid = useInvalidSubmit();
 
+  const users = groupColorUsers(others);
+  const note = colorUseNote(users, color);
   const dirty =
     name !== initial.name || icon !== initial.icon || color !== initial.color;
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
@@ -140,36 +160,50 @@ function GroupEditorForm({
           Couleur
         </legend>
         <div className="grid grid-cols-2 gap-1 medium:grid-cols-3">
-          {GROUP_COLOR_ORDER.map((c) => (
-            <label
-              key={c}
-              className="state-layer flex min-h-12 cursor-pointer items-center gap-3 rounded-medium px-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary"
-            >
-              <input
-                type="radio"
-                name={`${formId}-color`}
-                value={c}
-                checked={color === c}
-                onChange={() => {
-                  if (!saving) setColor(c);
-                }}
-                className="sr-only"
-              />
-              <span
-                aria-hidden
-                className={cx(
-                  "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-                  GROUP_COLOR_CLASSES[c].container,
-                  GROUP_COLOR_CLASSES[c].onContainer,
-                  color === c && "outline-2 outline-on-surface",
-                )}
+          {GROUP_COLOR_ORDER.map((c) => {
+            const taken = users[c];
+            const [holder] = taken ?? [];
+            const mark = color === c ? "check" : (holder?.icon as IconName);
+            return (
+              <label
+                key={c}
+                className="state-layer flex min-h-12 cursor-pointer items-center gap-3 rounded-medium px-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary"
               >
-                {color === c ? <Icon name="check" size={18} /> : null}
-              </span>
-              <span className="text-body-large">{GROUP_COLOR_LABELS[c]}</span>
-            </label>
-          ))}
+                <input
+                  type="radio"
+                  name={`${formId}-color`}
+                  value={c}
+                  checked={color === c}
+                  onChange={() => {
+                    if (!saving) setColor(c);
+                  }}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden
+                  data-taken={taken ? "" : undefined}
+                  className={cx(
+                    "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
+                    GROUP_COLOR_CLASSES[c].fill,
+                    GROUP_COLOR_CLASSES[c].onFill,
+                    color === c && "outline-2 outline-on-surface",
+                  )}
+                >
+                  {mark ? <Icon name={mark} size={18} /> : null}
+                </span>
+                <span className="text-body-large">
+                  {GROUP_COLOR_LABELS[c]}
+                  {taken ? (
+                    <span className="sr-only">, {colorUsedBy(taken)}</span>
+                  ) : null}
+                </span>
+              </label>
+            );
+          })}
         </div>
+        {note ? (
+          <p className="mt-2 text-body-small text-on-surface-variant">{note}</p>
+        ) : null}
       </fieldset>
       <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Button variant="text" onClick={close}>

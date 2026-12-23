@@ -1,9 +1,10 @@
-// The second action on Add (home redesign P5): a tap adds, a hold offers.
+// What holding Add offers (home redesign P5; Revenu and Virement added 23
+// December): a tap adds, a hold offers.
 import { OBJECTS_COPY } from "@pocket/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { drawn, last, motionOff, named, press } from "../objects/testing";
-import { holdOnAdd } from "./add-button-hold";
+import { holdOnAdd, pillAt } from "./add-button-hold";
 
 const back = vi.hoisted(() => ({ press: null as null | (() => boolean) }));
 vi.mock("react-native", async () => {
@@ -40,7 +41,10 @@ vi.mock("./haptics", () => ({ haptic: (kind: string) => haptics.push(kind) }));
 vi.mock("./useReducedMotion", () => ({
   useReducedMotion: () => motionOff.current,
 }));
-vi.mock("../activity/routes", () => ({ openAdd: () => added() }));
+vi.mock("../activity/routes", () => ({
+  openAdd: () => added(),
+  openAddAs: (type: string) => addedAs(type),
+}));
 vi.mock("../bars/BackToNowAccessory", () => ({
   BackToNowAccessory: () => null,
 }));
@@ -51,6 +55,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 const added = vi.fn();
+const addedAs = vi.fn();
 
 const { BottomChrome } = await import("../bars/BottomChrome");
 const { testPurchase } = await import("./AddButtonSecond");
@@ -89,6 +94,7 @@ beforeEach(() => {
   haptics.length = 0;
   motionOff.current = true;
   added.mockClear();
+  addedAs.mockClear();
   tested.mockClear();
   testPurchase.set(tested);
 });
@@ -112,14 +118,24 @@ it("before setup, Home has no Add; the other tabs keep it", async () => {
 
 describe("a finger on Add", () => {
   const pill = { x: 100, y: 0, width: 160, height: 52 };
+  // Another pill over it, `space[2]` apart.
+  const over = { x: 100, y: -60, width: 160, height: 52 };
   const events = () => ({
     show: vi.fn(),
     hide: vi.fn(),
     hot: vi.fn(),
     choose: vi.fn(),
-    frame: () => pill,
+    frames: () => [over, pill],
   });
   const at = (x: number, y: number) => ({ x, y });
+
+  it("between two pills, takes the nearer middle", () => {
+    expect(pillAt(at(150, -2), [over, pill])).toBe(1);
+    expect(pillAt(at(150, -6), [over, pill])).toBe(0);
+    expect(pillAt(at(150, 30), [over, pill])).toBe(1);
+    expect(pillAt(at(20, 30), [over, pill])).toBeNull();
+    expect(pillAt(at(150, 30), [null, null])).toBeNull();
+  });
 
   it("offers after 380 ms, not before", () => {
     const on = events();
@@ -156,9 +172,11 @@ describe("a finger on Add", () => {
     hold.start(at(300, 100), 1);
     vi.advanceTimersByTime(380);
     hold.move(at(200, 20), 1);
-    expect(on.hot).toHaveBeenLastCalledWith(true);
+    expect(on.hot).toHaveBeenLastCalledWith(1);
+    hold.move(at(200, -30), 1);
+    expect(on.hot).toHaveBeenLastCalledWith(0);
     hold.end();
-    expect(on.choose).toHaveBeenCalledOnce();
+    expect(on.choose).toHaveBeenCalledExactlyOnceWith(0);
   });
 
   it("slid away and lifted, puts it back", () => {
@@ -180,11 +198,17 @@ describe("Add in the tabs", () => {
   };
 
   it.each(["index", "activity", "plan", "accounts"])(
-    "offers it on %s",
+    "offers all three on %s",
     async (tab) => {
       const root = await mount(chrome(tab));
       await offer();
-      expect(named(OBJECTS_COPY.test).accessibilityRole).toBe("button");
+      for (const label of [
+        OBJECTS_COPY.addIncome,
+        OBJECTS_COPY.addTransfer,
+        OBJECTS_COPY.test,
+      ]) {
+        expect(named(label).accessibilityRole).toBe("button");
+      }
       await root.unmount();
     },
   );
@@ -209,6 +233,18 @@ describe("Add in the tabs", () => {
     await root.unmount();
   });
 
+  it.each([
+    [OBJECTS_COPY.addIncome, "income"],
+    [OBJECTS_COPY.addTransfer, "transfer"],
+  ])("%s opens Add on that type", async (label, type) => {
+    const root = await mount(chrome());
+    await offer();
+    await live(() => press(named(label)));
+    expect(addedAs).toHaveBeenCalledExactlyOnceWith(type);
+    expect(added).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
   it("a tap elsewhere and Back put it away", async () => {
     const root = await mount(chrome());
     await offer();
@@ -221,25 +257,34 @@ describe("Add in the tabs", () => {
     await root.unmount();
   });
 
-  it("TalkBack has it in Add's menu", async () => {
+  it("TalkBack has them in Add's menu", async () => {
     const root = await mount(chrome());
     const add = named(ADD);
     expect(add.accessibilityActions).toEqual([
-      { name: "second-action", label: OBJECTS_COPY.test },
+      { name: "add-income", label: OBJECTS_COPY.addIncome },
+      { name: "add-transfer", label: OBJECTS_COPY.addTransfer },
+      { name: "test-purchase", label: OBJECTS_COPY.test },
     ]);
-    await live(() =>
-      (add.onAccessibilityAction as (e: unknown) => void)({
-        nativeEvent: { actionName: "second-action" },
-      }),
-    );
+    const run = (actionName: string) =>
+      live(() =>
+        (add.onAccessibilityAction as (e: unknown) => void)({
+          nativeEvent: { actionName },
+        }),
+      );
+    await run("test-purchase");
     expect(tested).toHaveBeenCalledOnce();
+    await run("add-transfer");
+    expect(addedAs).toHaveBeenCalledExactlyOnceWith("transfer");
     await root.unmount();
   });
 
-  it("is not there while nothing is registered", async () => {
+  it("leaves out Tester un achat while nothing is registered", async () => {
     testPurchase.set(null);
     const root = await mount(chrome());
-    expect(named(ADD).accessibilityActions).toBeUndefined();
+    expect(named(ADD).accessibilityActions).toEqual([
+      { name: "add-income", label: OBJECTS_COPY.addIncome },
+      { name: "add-transfer", label: OBJECTS_COPY.addTransfer },
+    ]);
     await root.unmount();
   });
 });

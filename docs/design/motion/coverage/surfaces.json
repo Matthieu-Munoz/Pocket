@@ -822,10 +822,10 @@
   "apps/mobile/src/ui/bars/BottomChrome.tsx": {
     "decision": "extend",
     "ids": ["add.open", "navigation.add.second-action"],
-    "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "7565ed73bd97a65dfb12b9e791c0f71545d47ad0ac67d621dc4bfd16b19ae2c5"
+    "digest": "ce8664e21c77a7f77da7a1a279fb833c50f53fceab11e25f413488d27ca8be7e"
   },
   "apps/mobile/src/ui/bars/CountBadge.tsx": {
     "decision": "unchanged",
@@ -1141,12 +1141,15 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
-    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "plan",
-    "digest": "b376d509383e26328b46a48fb41f51582dd1274a128784158337d1ae97e57f7b"
+    "digest": "f155baff0d475ec2592ddbce2299c4018570966582b94f884d2b55d6bf39fb59"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
@@ -1171,9 +1174,12 @@
     "digest": "35fe86a8761e5415b204a2814b84416d865f3fd5952c2cc6b2ef765a13327634"
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.picker.choose-an-icon-or-group-color"],
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "plan",
-    "digest": "b42d21cec57183c33df3309592ca9f999f70874974ab9fef054ecd37e5c45fdf",
-    "baseline": true
+    "digest": "73c4696e7b8da6bc3a24a55b77be7c7e44a9bf2ce2fb37f592a7991373310a42"
   },
   "apps/mobile/src/ui/plan/IconGrid.tsx": {
     "decision": "reuse",
@@ -1471,12 +1477,12 @@
     "digest": "bad62f48ed5ca0be25006558eaab503a5441cb441ff03511e2c0625af6eb1b65"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["setup.sheet.edit-an-existing-setup-row"],
-    "reason": "NewAccountSheet and NewPotSheet renamed, kit imports moved; no motion change",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "Passes the other groups' colors to the editor; the sheet moves as before",
+    "evidence": "Typecheck and shared groups.test.ts on 23 Dec 2026; the same editor was seen on Plan on web and on an Android emulator. Pending: the setup step itself on screen, a physical phone, TalkBack, Safari.",
     "area": "setup",
-    "digest": "516c2d53e032d516172a1c872dba0f5da53945d40bd2828fdc28a80d221c6af2"
+    "digest": "9c624376db40bc600b5dd5a37a485b35c82634e27ad60c1ed9c8d7a9e57be9d4"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
     "decision": "reuse",
@@ -2221,12 +2227,15 @@
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Adds the still lock variant (.nil); no motion added or changed, the empty-state motion stays unapproved-for-build as before (D4)",
-    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest, 6 passed)",
+    "decision": "extend",
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state",
+      "navigation.add.second-action"
+    ],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "2b7c0bd5a86e4b8f6e6a0387638c8e74bbdfc41be9a5190a78c7d838bfc0245a"
+    "digest": "7c7d7ce97af53a3708922e2de028340a29e317712d947411a28ce5b149e7710c"
   },
   "apps/web/src/app/kit/page.tsx": {
     "decision": "unchanged",
@@ -2337,12 +2346,12 @@
     "digest": "c8267f45fdd85cad9fc45738ac0286d7c0abe2817dea282220cc92c381d55ca2"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Passes the other groups' colors to the editor; no motion changed",
+    "evidence": "Typecheck and shared groups.test.ts on 23 Dec 2026; the same editor was seen on Plan on web and on an Android emulator. Pending: the setup step itself on screen, a physical phone, TalkBack, Safari.",
     "area": "setup",
-    "digest": "13996879f8b258fa69cbd05bcee52a6fc89e7bde23e729bfb3175a7f2ae8a02d"
+    "digest": "13092a4b1fb448ac51410424f153af73801750c1164c92f5d8573c960e0e0742"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
     "decision": "reuse",
@@ -2761,12 +2770,15 @@
     "digest": "8bdfab9527c3c4afed84a6db257f2bc372035ef677962efd99f3d9115a0baf0e"
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "reuse",
-    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "/reports keeps Plan selected as /ahead and /subscriptions do; the marker's motion is unchanged",
-    "evidence": "e2e reports.spec.ts (Plan is aria-current on /reports at 390), compact-width.spec.ts",
+    "decision": "extend",
+    "ids": [
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.add.second-action"
+    ],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "875b195ebec0992f0f9410ef65c4e344a7d6835f8b966888c015e9f57e311789"
+    "digest": "5ee4dee037bcfe4a807ba3e0e7de886d9038410a6e47a01231a445368c5fee0b"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -3047,12 +3059,15 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/group-editor.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "plan",
-    "digest": "99102f53fc17e11653a88fa23bbcf68f3a408203b4861acf0b4b1baa8dcdf2ca"
+    "digest": "e3763c73c5b1c5b9dd3f853b06fbde366352b0aceb841e98b809d944021b9acc"
   },
   "apps/web/src/ui/plan/group-header.tsx": {
     "decision": "unchanged",
@@ -3348,16 +3363,16 @@
     "digest": "3f0c9e1536d7bc9c0d4e10f873dedbf6f5502bf5b2b8b4e120ad245834a6d290"
   },
   "apps/web/src/ui/system/add-button.tsx": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": [
       "add.open",
       "navigation.add.second-action",
       "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "cad8dd7053de241e8dabcbdd0b8a66238ccd5186db9863e2e1fff215f885f9df"
+    "digest": "c34c0a6c1df6e82e350f6909fd749f999f6ef1be9c3fa2df0f5a9f6db3e0ef9f"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "decision": "reuse",
@@ -3471,12 +3486,15 @@
     "digest": "c7442f6a01ad0641d61365c51be667a113103c9dbdb343423d55d0cb2d275e5d"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "extend",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "navigation.add.second-action"
+    ],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "772303e7283488cf54d003af6eb05057ab2c6f6715ecdca8fafd46d4e6b57a04"
+    "digest": "c19c8fd794c7c22c33f1bb7b6fc34696d2577dc5428b7b912fcc8252aed31f91"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -3484,9 +3502,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/pocket-shape.tsx": {
+    "decision": "reuse",
+    "ids": ["home.objects.press"],
+    "reason": "Five more group tones, read from the tokens instead of a class table; same colors, no motion changed",
+    "evidence": "button.test.tsx covers every tone's tokens, computed colors read in Chromium against the production CSS in light and dark, first-load.spec.ts 8 passed on 23 Dec 2026",
     "area": "controls",
-    "digest": "ebfffcc0f6cbb4def0afd38c6ac8e9dc540c91c199dfca2915e4dd87acd4b096",
-    "baseline": true
+    "digest": "84cf22376cc0eb768702074fd37c43f76750c3bf02dc769003d6b360281e2041"
   },
   "apps/web/src/ui/system/press.ts": {
     "area": "controls",
@@ -3607,7 +3628,7 @@
     "baseline": true
   },
   "docs/design/tokens.json": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.lines.open",
       "home.slips.put-away",
@@ -3615,10 +3636,10 @@
       "plan.margin.preview",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "AS-10b, D14.8: lock.* tokens added with the exact values of the numbers apps/mobile/src/ui/objects writes today (spacing, sizes, corners, type, opacities, ratios); no existing value and no motion token changed, nothing moves. XV2: restores plan.margin.preview, plan.save.save-a-line-or-group from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
-    "evidence": "pnpm tokens regenerated theme.ts; pnpm --filter @pocket/tokens test 80 pass, incl. the lock values test; applying them is x-android-misc's job",
+    "reason": "Five more group colors; no motion token changed",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "controls",
-    "digest": "bb4ec7c79c8dd1367aeda4dd8810b5776fd357f67c8c461ce3dbd39c401140ee"
+    "digest": "c0b736117ca4fa02803e38b9bad547432bc270daf799b0663ce2afc1b63aceec"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
@@ -4014,15 +4035,16 @@
     "digest": "db4aa76c625f29f11645b88b0d1f080c04c18b1522770ad2ad0bf2257c95b051"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": [
       "home.objects.press",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "navigation.add.second-action"
     ],
-    "reason": "Padding only: the far slip's label gets 6px before it (D16.38); press and focus unchanged",
-    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "63b3e5aa1680152227f5bb91a0fd7e74c8a7137b9814805d7f7b0008e3339b43"
+    "digest": "1bd196d47a1c4dc7971fa52d8fff9ff78a58e8b57c3710a2e53353f44f1c0d76"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4168,12 +4190,12 @@
     "digest": "b476286b25aa38d61acf636c8e4ef90d02951f8f069faa97a13fca0eb6ef6220"
   },
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "extend",
+    "ids": ["home.objects.press", "navigation.add.second-action"],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "13adaa965b1bf7f3d4c701926d58bbb6e780083d354977b2ea4c1a667bcf1275"
+    "digest": "e503556ccaf81896b40b5a500bd88ea83b0b3383c2c61bb23c960d4186de8780"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "unchanged",
@@ -4283,12 +4305,12 @@
     "digest": "f8591904158a06630e9602c9b3fe6f532421c115adb09ac350c97b0c8c8974f7"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": ["navigation.add.second-action"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "751e208788b118a67b1d8d51bc49104c38033ecdc1ef50aff2cb474787c229e9"
+    "digest": "960a19c2ffbb8cdb586f96d1d7e38b2141edc9e6979e6e5961a9ae88f970d1c2"
   },
   "apps/web/src/app/kit/objects.tsx": {
     "decision": "unchanged",
@@ -4301,10 +4323,10 @@
   "apps/web/src/ui/home/app-navigation.tsx": {
     "decision": "extend",
     "ids": ["add.open", "navigation.add.second-action"],
-    "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "1a9cfa87a7a593cd959c6f4ac1a59891651668acb7a2b5b6699660357f0e8fc0"
+    "digest": "4e1f59496ed5584dd41a67d1170738c5b785b1fca4af3d98097f9cec6b5e1f17"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
     "decision": "unchanged",
@@ -4451,12 +4473,15 @@
     "digest": "ac49f44c689e3362c4d0d43798aaad2979a2220348d0d4f96aee989aaeaf0010"
   },
   "apps/web/src/ui/system/add-button-second.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "extend",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "navigation.add.second-action"
+    ],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
-    "digest": "4efd26522b0d61a26b061629707d0810ca5f32e8932af5232b59a1e84d0c1c89"
+    "digest": "43811baff3198c67f49d24ef77ac70164e6eb9e8e859da6b05de06fc9635df5c"
   },
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
@@ -5188,15 +5213,15 @@
     "digest": "5b6d1c6d2ce75739b19ee6fff9ccae42c1bae08ee0700e3319fb4c554820246d"
   },
   "apps/web/src/ui/plan/plan-dialogs.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color"
     ],
-    "reason": "WP-19: the detail pane and the asks moved verbatim; plan-dialogs keeps the native Dialog and DiscardDialog with text buttons",
-    "evidence": "plan E2E 18 passed before and after the split",
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "plan",
-    "digest": "bb3da33aa1233fdaa468639e1303e47c92ccdee7f4061fdde9cfe88ca5d3bb25"
+    "digest": "b4c1339964b8e71155cdb8823fbc2faf1aaea79f3d39053eac3706f81e480b6b"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",

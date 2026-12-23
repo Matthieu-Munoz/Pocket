@@ -199,7 +199,7 @@ export function groupIconLabel(icon: string): string {
   return RETIRED_LABELS[icon] ?? "Icône";
 }
 
-/** The ten group colors' French names (02-color § Group colors): the group editor's swatches and the export. */
+/** The group colors' French names (02-color § Group colors): the group editor's swatches and the export. */
 export const GROUP_COLOR_LABELS: Record<GroupColor, string> = {
   ardoise: "Ardoise",
   bleuet: "Bleuet",
@@ -211,4 +211,9 @@ export const GROUP_COLOR_LABELS: Record<GroupColor, string> = {
   cacao: "Cacao",
   pivoine: "Pivoine",
   lilas: "Lilas",
+  corail: "Corail",
+  sable: "Sable",
+  pistache: "Pistache",
+  ciel: "Ciel",
+  orchidee: "Orchidée",
 };

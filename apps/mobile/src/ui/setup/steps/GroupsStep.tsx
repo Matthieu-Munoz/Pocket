@@ -97,6 +97,9 @@ export function GroupsStep() {
         <GroupEditorSheet
           isNew={editing.key === null}
           initial={editing.look}
+          others={checked
+            .filter((i) => i.key !== editing.key)
+            .map((i) => i.look)}
           onClose={() => setEditing(null)}
           onSave={(look) => {
             if (editing.key) update(editing.key, { look });

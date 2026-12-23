@@ -787,16 +787,24 @@ function SecondEntry() {
   }, []);
   const second = useSecondAction(
     useMemo(
-      () => ({
-        label: OBJECTS_COPY.test,
-        icon: "shopping_bag",
-        onPress: () => setSaid(OBJECTS_COPY.test),
-      }),
+      () =>
+        (
+          [
+            ["add-income", OBJECTS_COPY.addIncome, "payments"],
+            ["add-transfer", OBJECTS_COPY.addTransfer, "swap_horiz"],
+            ["test-purchase", OBJECTS_COPY.test, "shopping_bag"],
+          ] as const
+        ).map(([id, label, icon]) => ({
+          id,
+          label,
+          icon,
+          onPress: () => setSaid(label),
+        })),
       [],
     ),
   );
   return (
-    <Entry title="AddButton, second action">
+    <Entry title="AddButton, shortcuts">
       <View style={styles.page}>
         <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
           {said}

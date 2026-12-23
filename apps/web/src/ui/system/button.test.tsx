@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { GROUP_COLORS } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AddButton } from "./add-button";
@@ -163,8 +166,9 @@ describe("PocketShape", () => {
     const html = renderToStaticMarkup(
       <PocketShape tone="brand">Reste à dépenser</PocketShape>,
     );
-    expect(html).toContain("bg-brand");
-    expect(html).toContain("text-on-brand");
+    expect(html).toContain("bg-(--tone)");
+    expect(html).toContain("--tone:var(--color-brand)");
+    expect(html).toContain("--on-tone:var(--color-on-brand)");
     expect(html).toContain("border-radius:16px 16px 50% 50% / 16px 16px");
   });
 
@@ -172,7 +176,23 @@ describe("PocketShape", () => {
     const html = renderToStaticMarkup(
       <PocketShape tone="menthe">x</PocketShape>,
     );
-    expect(html).toContain("bg-group-menthe-fill");
-    expect(html).toContain("text-group-menthe-on-fill");
+    expect(html).toContain("--tone:var(--color-group-menthe-fill)");
+    expect(html).toContain("--on-tone:var(--color-group-menthe-on-fill)");
+  });
+
+  // Nothing else would notice a tone whose token doesn't exist.
+  it("names tokens that exist, for every tone", () => {
+    const css = readFileSync(
+      createRequire(import.meta.url).resolve("@pocket/tokens/css"),
+      "utf8",
+    );
+    for (const tone of ["brand", "object", ...GROUP_COLORS] as const) {
+      const html = renderToStaticMarkup(
+        <PocketShape tone={tone}>x</PocketShape>,
+      );
+      const names = [...html.matchAll(/tone:var\((--color-[a-z-]+)\)/g)];
+      expect(names).toHaveLength(2);
+      for (const [, name] of names) expect(css).toContain(`  ${name}: #`);
+    }
   });
 });

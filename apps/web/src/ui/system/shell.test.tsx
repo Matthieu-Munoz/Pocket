@@ -218,12 +218,12 @@ describe("Pocket components", () => {
     const html = renderToStaticMarkup(
       <EmptyState icon="edit_note" title="Ton plan est vide" />,
     );
-    expect(html).toContain("bg-brand");
+    expect(html).toContain("--tone:var(--color-brand)");
     expect(html).toContain(">edit_note<");
     const group = renderToStaticMarkup(
       <EmptyState icon="savings" tone="mimosa" title="La poche est vide" />,
     );
-    expect(group).toContain("bg-group-mimosa-fill");
+    expect(group).toContain("--tone:var(--color-group-mimosa-fill)");
   });
 
   it("fills group avatars with the group's fill", () => {

@@ -1715,20 +1715,28 @@ function pocketPages(c) {
 
 function secondAction(c) {
   const { show, q, on, settle, script } = c;
+  // The preview's icon font is a subset: stand-ins for the app's glyphs.
+  const offer = (glyph, label) =>
+    btn(
+      I(glyph, 19) + "<span>" + label + "</span>",
+      "altAction",
+      'tabindex="-1"',
+    );
   show(
-    '<div class="addAlt">' +
-      btn(
-        I("shopping_cart", 19) + "<span>Tester un achat</span>",
-        "altAction",
-        'tabindex="-1"',
-      ) +
+    '<div class="addAlt"><div class="altStack">' +
+      offer("account_balance_wallet", "Revenu") +
+      offer("sync", "Virement") +
+      offer("shopping_cart", "Tester un achat") +
+      "</div>" +
       fab() +
       "</div>",
     "center",
   );
   const wrap = q(".addAlt"),
     add = q(".fab"),
-    alt = q(".altAction"),
+    alt = q(".altStack"),
+    offers = [...alt.children],
+    nearest = offers[offers.length - 1],
     rim = q(".rim");
   let open = false,
     held = false,
@@ -1758,22 +1766,26 @@ function secondAction(c) {
     };
   }
   c.cleanup(() => clock?.cancel());
-  const over = (e) => {
-    const r = alt.getBoundingClientRect();
-    return (
-      open &&
-      e.clientX >= r.left &&
-      e.clientX <= r.right &&
-      e.clientY >= r.top &&
-      e.clientY <= r.bottom
-    );
+  const over = (e) =>
+    offers.find((button) => {
+      const r = button.getBoundingClientRect();
+      return (
+        open &&
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom
+      );
+    });
+  const heat = (hot) => {
+    for (const button of offers) button.classList.toggle("hot", button === hot);
   };
   on(add, "pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     held = false;
     later(380, true);
   });
-  on(wrap, "pointermove", (e) => alt.classList.toggle("hot", over(e)));
+  on(wrap, "pointermove", (e) => heat(over(e)));
   on(wrap, "pointerup", (e) => {
     if (held && over(e)) set(false);
     else if (!held) clock?.cancel();
@@ -1788,7 +1800,7 @@ function secondAction(c) {
     if (e.key === "ArrowUp") {
       e.preventDefault();
       set(true);
-      alt.focus({ preventScroll: true });
+      nearest.focus({ preventScroll: true });
     }
   });
   on(wrap, "keydown", (e) => {
@@ -1798,7 +1810,7 @@ function secondAction(c) {
       add.focus({ preventScroll: true });
     }
   });
-  alt.onclick = () => set(false);
+  for (const button of offers) button.onclick = () => set(false);
   add.onclick = (e) => {
     if (held) e.preventDefault();
     held = false;
@@ -1807,10 +1819,10 @@ function secondAction(c) {
     380,
     () => set(true),
     1300,
-    () => alt.classList.add("hot"),
+    () => heat(offers[1]),
     450,
     () => {
-      alt.classList.remove("hot");
+      heat();
       set(false);
     },
     600,

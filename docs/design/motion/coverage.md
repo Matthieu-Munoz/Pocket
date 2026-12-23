@@ -569,11 +569,11 @@ The control stays flat and explains availability
 
 <a id="sample-holdAdd"></a>
 
-## Second action behind Add
+## Add's shortcuts
 
-[Play holdAdd](../motion-library.html#sample-holdAdd) · approved · spatial-fast · Add → Held → On the second action → Closed
+[Play holdAdd](../motion-library.html#sample-holdAdd) · approved · spatial-fast · Add → Held → On a shortcut → Closed
 
-A short tap still adds an expense. The rest of the page dims under the action on touch only.
+A short tap still adds an expense. The rest of the page dims under the shortcuts on touch only.
 
 <a id="interaction-navigation.add.second-action"></a>
 
@@ -581,18 +581,18 @@ A short tap still adds an expense. The rest of the page dims under the action on
 
 [Hold Add, hover it with a mouse, or press arrow up on it](../motion-library.html#interaction-navigation.add.second-action) · [Navigation](../screens/README.md) · own · AddSecondAction
 
-Tester un achat appears over Add and can be chosen
+Revenu, Virement and Tester un achat appear over Add and one can be chosen
 
-Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.
+Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged. Revenu and Virement joined on 23 December 2026: the owner asked for touch-and-hold actions on Add and left the choice and layout open. The motion is the one approved before, applied to the stack.
 
 - web — custom · partial · [add-button-second.tsx](<../../../apps/web/src/ui/system/add-button-second.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — custom · partial · [AddButtonSecond.tsx](<../../../apps/mobile/src/ui/system/AddButtonSecond.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
-- Reduced — The second action appears and leaves at once. The rim stays still.
-- Access — TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.
+- Reduced — The shortcuts appear and leave at once. The rim stays still.
+- Access — TalkBack offers each among the actions of Add. On web, Add says that arrow up shows them, and up and down walk them.
 - Android feedback — LONG_PRESS
-- Interruption — Sliding away and lifting closes it without any choice.
+- Interruption — Sliding away and lifting closes them without any choice.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
-- Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari. On Android the second action answers a hold and its accessibility action only: hover, arrow up and Escape need events React Native has off.
+- Gap — Built on 16 December 2026; Revenu and Virement added on 23 December, covered by component and browser tests in Chromium, with real touch events on the web, and held, slid and tapped on an Android emulator. Not checked: a physical phone, TalkBack, Safari. On Android they answer a hold and their accessibility actions only: hover, arrow up and Escape need events React Native has off.
 
 <a id="sample-objectPress"></a>
 

@@ -35,6 +35,10 @@ export function GroupSheetRoute({ id }: { id: string }) {
     <GroupEditorSheet
       isNew={group == null}
       initial={initial}
+      others={data.groups.filter(
+        // Not itself: a new group is in the store before the sheet has left.
+        (g) => g.archivedAt === null && g.id !== (group?.id ?? groupId),
+      )}
       onClose={close}
       onSave={async (look) => {
         if (group) {

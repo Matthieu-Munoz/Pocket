@@ -10,6 +10,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   NARROW_NBSP,
+  OBJECTS_COPY,
   TIMING_LEGEND,
 } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
@@ -75,7 +76,14 @@ export function Gallery({ objects }: { objects: ObjectsData }) {
       <NavigationShell
         banner={<OfflineBanner />}
         onAdd={() => setAdds((n) => n + 1)}
-        onTest={() => setTesting(true)}
+        offers={[
+          {
+            id: "test-purchase",
+            label: OBJECTS_COPY.test,
+            icon: "shopping_bag",
+            onChoose: () => setTesting(true),
+          },
+        ]}
       >
         <div data-kit-adds={adds} />
         <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 medium:px-6 expanded:px-8">

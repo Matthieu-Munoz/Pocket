@@ -1,5 +1,5 @@
 // Mirrors apps/web/src/ui/plan/group-style.ts (pure, shared by Plan and setup).
-// Group identity: the ten colors with their French names,
+// Group identity: the colors with their French names,
 // the starter groups (02-color § Group colors). The curated icon grid and the
 // icons' French names are @pocket/shared's (GROUP_ICON_THEMES, groupIconLabel).
 import type { GroupColor } from "@pocket/shared";
@@ -8,13 +8,18 @@ import type { GroupColor } from "@pocket/shared";
 export const GROUP_COLOR_ORDER: readonly GroupColor[] = [
   "ardoise",
   "bleuet",
+  "ciel",
   "lagon",
   "menthe",
+  "pistache",
   "olive",
   "mimosa",
+  "sable",
   "abricot",
   "cacao",
+  "corail",
   "pivoine",
+  "orchidee",
   "lilas",
 ];
 
@@ -46,7 +51,7 @@ export const LOANS_GROUP: GroupLook = {
 };
 
 /**
- * The next unused color in table order; once all ten are used, the least
+ * The next unused color in table order; once all are used, the least
  * used one (table order breaks ties).
  */
 export function nextGroupColor(used: readonly GroupColor[]): GroupColor {

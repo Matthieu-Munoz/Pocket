@@ -84,6 +84,8 @@ export function usePlanActions(ctx: {
   // ---- groups ----
 
   const allGroups = [...groups, ...ctx.archivedGroups];
+  /** The other live groups, whose colors the editor marks. */
+  const otherGroups = groups.filter((g) => g.id !== groupEditor?.id);
   const linesOf = (groupId: string) => [
     ...lines.filter((l) => l.groupId === groupId),
     ...ctx.archivedLines.filter((l) => l.groupId === groupId),
@@ -414,6 +416,7 @@ export function usePlanActions(ctx: {
   };
 
   return {
+    otherGroups,
     allGroups,
     groupEditor,
     setGroupEditor,

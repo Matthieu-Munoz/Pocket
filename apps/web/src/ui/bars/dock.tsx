@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { usePathname } from "@/lib/route";
 import { AddButton } from "@/ui/system/add-button";
+import type { AddOffer } from "@/ui/system/add-button-second";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
@@ -95,8 +96,8 @@ export const DOCK_LABEL = "Navigation principale";
 export type DockAdd = {
   addHref?: string;
   onAdd?: () => void;
-  /** _Tester un achat_, its second action. */
-  onTest?: () => void;
+  /** What a hold on it offers. */
+  offers?: readonly AddOffer[];
 };
 
 const reducedMotion = () =>
@@ -118,7 +119,7 @@ export function Dock({
   active,
   addHref,
   onAdd,
-  onTest,
+  offers,
   badge = null,
 }: {
   active: string | null;
@@ -196,7 +197,7 @@ export function Dock({
                 tooltip="aboveEnd"
                 href={addHref}
                 onClick={onAdd}
-                onTest={onTest}
+                offers={offers}
               />
             </div>
           ) : null

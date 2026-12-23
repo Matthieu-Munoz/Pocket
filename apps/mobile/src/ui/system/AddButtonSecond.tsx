@@ -1,8 +1,8 @@
-// The second thing Add can do (pocket-objects § Second action,
-// `navigation.add.second-action`): hold Add and a pill rises over it, slide
-// onto it and lift, or lift and tap it. A tap elsewhere and Back put it away.
-// TalkBack has it in Add's own menu. The pill is drawn over the page, not in
-// the button: Android drops a touch outside a parent's box.
+// What else Add can do (pocket-objects § Add's shortcuts,
+// `navigation.add.second-action`): hold Add and pills rise over it, slide
+// onto one and lift, or lift and tap it. A tap elsewhere and Back put them
+// away. TalkBack has them in Add's own menu. The pills are drawn over the
+// page, not in the button: Android drops a touch outside a parent's box.
 import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import {
   type ReactNode,
@@ -42,20 +42,23 @@ import { RingPressable } from "./RingPressable";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type SecondAction = {
-  /** _Tester un achat_. */
+  /** Names it in Add's TalkBack menu. */
+  id: string;
+  /** _Revenu_, _Virement_, _Tester un achat_. */
   label: string;
   icon: SymbolName;
   onPress: () => void;
 };
 
 export type SecondActionState = {
-  action: SecondAction;
-  /** Offered: the pill shows. */
+  /** Top to bottom: the last one stands next to Add. */
+  offers: readonly SecondAction[];
+  /** Offered: the pills show. */
   up: boolean;
-  /** Under the finger. */
-  hot: boolean;
+  /** The one under the finger. */
+  hot: number | null;
   hide: () => void;
-  choose: () => void;
+  choose: (index: number) => void;
   /** Add's own press: not the release of a hold. */
   press: (add: () => void) => void;
   /** For `AddButton`: the finger, followed past the button. */
@@ -67,36 +70,40 @@ export type SecondActionState = {
   };
   actions: readonly AccessibilityActionInfo[];
   onAction: (e: AccessibilityActionEvent) => void;
-  pill: (view: HostInstance | null) => void;
+  pill: (index: number) => (view: HostInstance | null) => void;
 };
 
 /**
  * What _Tester un achat_ opens, registered by the screen that has its sheet
- * and cleared when it goes. With none, Add has no second action.
+ * and cleared when it goes. With none, Add doesn't offer it.
  */
 export const testPurchase = sessionStore<(() => void) | null>(null);
 
-const TEST = "second-action";
-
-/** The state `AddButton` and `SecondAction` share; null without an action. */
+/**
+ * The state `AddButton` and its pills share; null with nothing to offer.
+ * Pass the same list while its offers don't change.
+ */
 export function useSecondAction(
-  action: SecondAction | null,
+  offers: readonly SecondAction[],
 ): SecondActionState | null {
   const [up, setUp] = useState(false);
-  const [hot, setHot] = useState(false);
-  const pill = useRef<HostInstance | null>(null);
-  const run = useRef(action?.onPress);
+  const [hot, setHot] = useState<number | null>(null);
+  const pills = useRef<(HostInstance | null)[]>([]);
+  const run = useRef(offers);
   useEffect(() => {
-    run.current = action?.onPress;
-  }, [action]);
+    run.current = offers;
+  }, [offers]);
   const hide = useCallback(() => {
     setUp(false);
-    setHot(false);
+    setHot(null);
   }, []);
-  const choose = useCallback(() => {
-    hide();
-    run.current?.();
-  }, [hide]);
+  const choose = useCallback(
+    (index: number) => {
+      hide();
+      run.current[index]?.onPress();
+    },
+    [hide],
+  );
   const [hold] = useState(() =>
     holdOnAdd({
       show: () => {
@@ -106,12 +113,14 @@ export function useSecondAction(
       hide,
       hot: setHot,
       choose,
-      frame: (): Frame | null =>
-        pill.current?.getBoundingClientRect?.() ?? null,
+      frames: (): (Frame | null)[] =>
+        run.current.map(
+          (_, i) => pills.current[i]?.getBoundingClientRect?.() ?? null,
+        ),
     }),
   );
   useEffect(() => () => hold.cancel(), [hold]);
-  const offered = action !== null;
+  const offered = offers.length > 0;
   useEffect(() => {
     if (!offered) hide();
   }, [offered, hide]);
@@ -124,13 +133,13 @@ export function useSecondAction(
     return () => sub.remove();
   }, [up, hide]);
   return useMemo(() => {
-    if (!action) return null;
+    if (offers.length === 0) return null;
     const at = (e: GestureResponderEvent) => ({
       x: e.nativeEvent.pageX,
       y: e.nativeEvent.pageY,
     });
     return {
-      action,
+      offers,
       up,
       hot,
       hide,
@@ -146,15 +155,18 @@ export function useSecondAction(
         onTouchEnd: () => hold.end(),
         onTouchCancel: () => hold.cancel(),
       },
-      actions: [{ name: TEST, label: action.label }],
+      actions: offers.map((o) => ({ name: o.id, label: o.label })),
       onAction: (e) => {
-        if (e.nativeEvent.actionName === TEST) choose();
+        const index = offers.findIndex(
+          (o) => o.id === e.nativeEvent.actionName,
+        );
+        if (index >= 0) choose(index);
       },
-      pill: (view) => {
-        pill.current = view;
+      pill: (index) => (view) => {
+        pills.current[index] = view;
       },
     };
-  }, [action, up, hot, hide, choose, hold]);
+  }, [offers, up, hot, hide, choose, hold]);
 }
 
 const RISE = springFor(motion.expressive.spatialFast);
@@ -164,7 +176,7 @@ const LEAVE = {
   easing: Easing.bezier(0.3, 0, 0.8, 0.15),
 };
 
-/** 0 to 1 as the pill is offered, and whether anything of it still shows. */
+/** 0 to 1 as the pills are offered, and whether anything of them still shows. */
 function useOffer(up: boolean) {
   const reduced = useReducedMotion();
   const [drawn, setDrawn] = useState(up);
@@ -207,8 +219,8 @@ export function SecondActionVeil({ state }: { state: SecondActionState }) {
 }
 
 /**
- * Over the dock, under Add: a tap anywhere else puts the pill away and does
- * nothing more. TalkBack uses Back, or the pill.
+ * Over the dock, under Add: a tap anywhere else puts the pills away and does
+ * nothing more. TalkBack uses Back, or a pill.
  */
 export function SecondActionCatcher({ state }: { state: SecondActionState }) {
   if (!state.up) return null;
@@ -223,22 +235,45 @@ export function SecondActionCatcher({ state }: { state: SecondActionState }) {
   );
 }
 
-/** The pill, `space.5` over Add, their end edges in line. */
-export function SecondActionPill({ state }: { state: SecondActionState }) {
-  const theme = useTheme();
-  const { colors, pocket, highContrast } = theme;
+/**
+ * The pills, as wide as the widest, `space.5` over Add and their end edges in
+ * line with it. They rise together.
+ */
+export function SecondActionPills({ state }: { state: SecondActionState }) {
   const { drawn, rise, fade } = useOffer(state.up);
   const style = useAnimatedStyle(() => ({
     opacity: fade.value,
     transform: [{ translateY: motion.offset.snackbar * (1 - rise.value) }],
   }));
-  const [pressed, setPressed] = useState(false);
   if (!drawn) return null;
-  const filled = state.hot || pressed;
-  const content = filled ? colors.onPrimary : colors.primary;
   return (
     <Animated.View
-      pointerEvents={state.up ? "auto" : "none"}
+      pointerEvents={state.up ? "box-none" : "none"}
+      style={[styles.pills, style]}
+    >
+      {state.offers.map((offer, index) => (
+        <Pill key={offer.id} state={state} offer={offer} index={index} />
+      ))}
+    </Animated.View>
+  );
+}
+
+function Pill({
+  state,
+  offer,
+  index,
+}: {
+  state: SecondActionState;
+  offer: SecondAction;
+  index: number;
+}) {
+  const theme = useTheme();
+  const { colors, pocket, highContrast } = theme;
+  const [pressed, setPressed] = useState(false);
+  const filled = state.hot === index || pressed;
+  const content = filled ? colors.onPrimary : colors.primary;
+  return (
+    <View
       style={[
         styles.pill,
         {
@@ -249,33 +284,32 @@ export function SecondActionPill({ state }: { state: SecondActionState }) {
           borderWidth: size.fieldBorder,
           borderColor: pocket.pencilLine,
         },
-        style,
       ]}
     >
       <RingPressable
-        ref={state.pill}
+        ref={state.pill(index)}
         ring={{ radius: corner.slip }}
         accessibilityRole="button"
-        accessibilityLabel={state.action.label}
-        onPress={state.choose}
+        accessibilityLabel={offer.label}
+        onPress={() => state.choose(index)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={styles.target}
       >
-        <Icon name={state.action.icon} size={ICON} color={content} />
+        <Icon name={offer.icon} size={ICON} color={content} />
         <Text
           style={[textStyle("titleMedium"), styles.label, { color: content }]}
         >
-          {state.action.label}
+          {offer.label}
         </Text>
       </RingPressable>
-    </Animated.View>
+    </View>
   );
 }
 
 /**
- * Add, what it stands on (the dock) and its second action, one over the
- * other: the veil, the dock, the catcher, Add, the pill. Fills its parent.
+ * Add, what it stands on (the dock) and what a hold offers, one over the
+ * other: the veil, the dock, the catcher, Add, the pills. Fills its parent.
  */
 export function SecondActionLayers({
   state,
@@ -305,7 +339,7 @@ export function SecondActionLayers({
             { right: addBox.right, bottom: addBox.bottom + OVER_ADD },
           ]}
         >
-          <SecondActionPill state={state} />
+          <SecondActionPills state={state} />
         </View>
       ) : null}
     </>
@@ -318,6 +352,7 @@ const OVER_ADD = size.fab + size.pressDepth + space[5];
 
 const styles = StyleSheet.create({
   at: { position: "absolute", maxWidth: "90%" },
+  pills: { gap: space[2] },
   pill: { borderRadius: corner.slip },
   target: {
     flexDirection: "row",

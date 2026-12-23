@@ -268,7 +268,7 @@ It is not a brand surface (D24): it is on a base and acts. The Home hero card ab
 - **Open Add:** container transform, the button grows into the Add screen (`spring.spatial.slow`); saving reverses it ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)). Web: Add opens as a dialog at medium and up, a full-screen page at compact.
 - **Snackbar:** snackbars stack above the back-to-now accessory, or above the dock when the accessory is hidden; the Add button stays where it is.
 - **Hidden:** on pushed screens (Android: the tabs sit under the root stack), while the IME is open, while Activity's full-screen search is open, and while a sheet or dialog covers the screen.
-- **Hold, hover, arrow up:** _Tester un achat_ comes out of the button ([Second action](pocket-objects.md#second-action), D48). A plain tap is never delayed by it.
+- **Hold, hover, arrow up:** _Revenu_, _Virement_ and _Tester un achat_ come out of the button ([Second action](pocket-objects.md#second-action), D48). A plain tap is never delayed by them.
 - **Press:** press-down onto its base; `VIRTUAL_KEY` on press-in; the screen opens on release ([Press base](#press-base)).
 
 ### States

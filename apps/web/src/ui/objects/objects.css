@@ -563,23 +563,22 @@
     background-color: var(--color-hero-swipe);
   }
 
-  /* ---- Second action ---- */
+  /* ---- Add's shortcuts ---- */
   .obj-second {
     position: fixed;
     inset: auto;
     margin: 0;
+    padding: 0;
     overflow: visible;
     block-size: auto;
-    min-block-size: var(--spacing-second-action);
     max-inline-size: calc(100vw - 2rem);
     border: none;
-    border-radius: var(--radius-slip);
-    background-color: var(--color-slip);
-    color: var(--color-primary);
-    box-shadow: var(--elevation-shadow-level3);
+    background-color: transparent;
+    flex-direction: column;
+    gap: 0.5rem;
     opacity: 0;
 
-    /* The gap between the two is part of the zone. */
+    /* The gap between them and Add is part of the zone. */
     &::after {
       content: "";
       position: absolute;
@@ -588,8 +587,18 @@
     }
 
     &:popover-open {
+      display: flex;
       opacity: 1;
     }
+  }
+
+  .obj-second-action {
+    min-block-size: var(--spacing-second-action);
+    border: none;
+    border-radius: var(--radius-slip);
+    background-color: var(--color-slip);
+    color: var(--color-primary);
+    box-shadow: var(--elevation-shadow-level3);
 
     &:hover,
     &:focus-visible,
@@ -1006,7 +1015,7 @@
     .obj-path,
     .obj-level-card,
     .obj-pot,
-    .obj-second {
+    .obj-second-action {
       border: 1px solid;
     }
 

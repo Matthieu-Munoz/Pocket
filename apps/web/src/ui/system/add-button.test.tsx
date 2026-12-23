@@ -5,7 +5,10 @@ import { AddButton } from "./add-button";
 import { pocketRadius } from "./pocket-shape";
 
 const net = vi.hoisted(() => ({ online: true }));
-vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => net.online }));
+vi.mock("@/ui/pocket/use-online", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/pocket/use-online")>()),
+  useOnline: () => net.online,
+}));
 
 afterEach(() => {
   net.online = true;

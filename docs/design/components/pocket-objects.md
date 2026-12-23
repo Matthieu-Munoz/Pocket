@@ -301,22 +301,22 @@ On Home’s card the two points today are one step apart, so the starting balanc
 
 ## Second action
 
-**Purpose.** One more thing the Add button can do, for those who look for it.
+**Purpose.** What else the Add button can do, for those who look for it: Add's shortcuts.
 
-**Use it** only on Add, only for a purchase you haven't made yet: _Tester un achat_. **Not** for a menu of three things, and never as the only way in: the same action stays reachable from the keyboard, from TalkBack's actions and from a first-use tip.
+**Use it** only on Add, for the things it opens besides a new expense: _Revenu_, _Virement_ and _Tester un achat_, top to bottom. **Never** as the only way in: the same actions stay reachable from Add's own screen (_Revenu_, _Virement_), from the keyboard and from TalkBack's actions. Three at most: a fourth is a menu, and Add isn't one.
 
-**Anatomy.** A pill 52 high, radius 14, icon `shopping_bag` 22, 20 above Add on a phone (end edges aligned), 22 to the right of it in the sidebar. `pocket.object`, text in `primary`; under the finger or the mouse it fills with `primary`. On a phone the page behind fades to 74 % of its own colour; on a desktop nothing is veiled.
+**Anatomy.** Pills 52 high, radius 14, 8 apart and as wide as the widest, icon (`payments`, `swap_horiz`, `shopping_bag`) 22. The stack stands 20 above Add on a phone (end edges aligned), 22 to the right of it on the rail and in the sidebar, its first pill level with Add. `pocket.object`, text in `primary`; the one under the finger or the mouse fills with `primary`. On a phone the page behind fades to 74 % of its own colour; on a desktop nothing is veiled.
 
-| Input    | Shows it                                   | Chooses it                                         | Puts it away        |
-| -------- | ------------------------------------------ | -------------------------------------------------- | ------------------- |
-| Touch    | Hold 380 ms, one `LONG_PRESS` tick         | Slide onto it and lift, or lift and tap it         | Tap elsewhere, Back |
-| Mouse    | Hover 140 ms                               | Click; the gap between the two is part of the zone | Leave for 260 ms    |
-| Keyboard | Arrow up on Add                            | Enter                                              | Escape, back on Add |
-| TalkBack | The action _Tester un achat_ in Add's menu | The same                                           |                     |
+| Input    | Shows them                             | Chooses one                                  | Puts them away      |
+| -------- | -------------------------------------- | -------------------------------------------- | ------------------- |
+| Touch    | Hold 380 ms, one `LONG_PRESS` tick     | Slide onto it and lift, or lift and tap it   | Tap elsewhere, Back |
+| Mouse    | Hover 140 ms                           | Click; the gaps between are part of the zone | Leave for 260 ms    |
+| Keyboard | Arrow up on Add (on _Tester un achat_) | Arrow up and down, then Enter                | Escape, back on Add |
+| TalkBack | Each is an action in Add's menu        | The same                                     |                     |
 
-The mouse and keyboard rows are the web's. Android answers the hold and TalkBack's action only: hover, arrow up and Escape need events React Native has turned off.
+The mouse and keyboard rows are the web's. Android answers the hold and TalkBack's actions only: hover, arrow up and Escape need events React Native has turned off.
 
-A plain tap still opens Add, at once, with no delay. The pill replaces Add's tooltip, which said the same word as its label.
+A plain tap still opens Add on an expense, at once, with no delay. The pills replace Add's tooltip, which said the same word as its label.
 
 **Motion.** `navigation.add.second-action`.
 

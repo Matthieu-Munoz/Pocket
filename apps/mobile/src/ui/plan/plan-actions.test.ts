@@ -70,7 +70,7 @@ describe("recreateLineBody (undo of a delete)", () => {
 describe("group editor drafts (plan.md § Group editor)", () => {
   it("a new group takes the next unused color", () => {
     expect(newGroupLook([group("a", "ardoise"), group("b", "bleuet")])).toEqual(
-      { name: "", icon: "cottage", color: "lagon" },
+      { name: "", icon: "cottage", color: "ciel" },
     );
   });
 
@@ -87,8 +87,8 @@ describe("group editor drafts (plan.md § Group editor)", () => {
   it("a sync keeps the look the sheet opened on (Y11)", () => {
     const groups = [group("a", "ardoise"), group("b", "bleuet")];
     const opened = groupSheetStart(null, null, groups);
-    expect(opened.color).toBe("lagon");
-    const synced = [...groups, group("c", "lagon")];
+    expect(opened.color).toBe("ciel");
+    const synced = [...groups, group("c", "ciel")];
     expect(groupSheetStart(opened, null, synced)).toBe(opened);
     const logement = { ...group("a", "ardoise"), name: "Logement" };
     const editing = groupSheetStart(null, logement, groups);

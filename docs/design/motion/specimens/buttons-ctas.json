@@ -90,18 +90,18 @@
     },
     {
       "id": "holdAdd",
-      "title": "Second action behind Add",
+      "title": "Add's shortcuts",
       "trigger": "Hold with a finger, hover with a mouse, arrow up",
       "scope": "",
       "status": "approved",
       "curve": "fast",
-      "proposal": "The second action rises 16 px out of Add while its yellow rim lifts. Slide onto it and let go, or let go and tap it.",
-      "states": ["Add", "Held", "On the second action", "Closed"],
+      "proposal": "Revenu, Virement and Tester un achat rise 16 px out of Add as one stack while its yellow rim lifts. Slide onto one and let go, or let go and tap it.",
+      "states": ["Add", "Held", "On a shortcut", "Closed"],
       "components": ["AddSecondAction"],
       "haptic": "LONG_PRESS",
-      "reduced": "The second action appears and leaves at once. The rim stays still.",
+      "reduced": "The shortcuts appear and leave at once. The rim stays still.",
       "timing": "Hold 380 ms, hover 140 ms, leave 260 ms",
-      "note": "A short tap still adds an expense. The rest of the page dims under the action on touch only."
+      "note": "A short tap still adds an expense. The rest of the page dims under the shortcuts on touch only."
     },
     {
       "id": "objectPress",

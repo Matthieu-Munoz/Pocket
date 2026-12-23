@@ -45,11 +45,22 @@ describe("starter groups (02-color § Group colors, setup.md § Step 4)", () => 
 describe("nextGroupColor", () => {
   it("takes the next unused color in table order", () => {
     expect(nextGroupColor([])).toBe("ardoise");
-    expect(nextGroupColor(["ardoise", "bleuet"])).toBe("lagon");
+    expect(nextGroupColor(["ardoise", "bleuet"])).toBe("ciel");
   });
 
-  it("repeats colors once all ten are used, least used first", () => {
-    const all = STARTER_GROUPS.map((g) => g.color);
+  it("after the ten starters, gives the colors added since", () => {
+    const used = STARTER_GROUPS.map((g) => g.color);
+    const given = [];
+    for (let i = 0; i < 5; i++) {
+      const next = nextGroupColor(used);
+      given.push(next);
+      used.push(next);
+    }
+    expect(given).toEqual(["ciel", "pistache", "sable", "corail", "orchidee"]);
+  });
+
+  it("repeats colors once all are used, least used first", () => {
+    const all = [...GROUP_COLORS];
     expect(nextGroupColor(all)).toBe("ardoise");
     expect(nextGroupColor([...all, "ardoise"])).toBe("bleuet");
   });

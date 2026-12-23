@@ -2,66 +2,23 @@
 
 import { pocketPath } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cx } from "./cx";
 
 export type PocketTone = "brand" | "object" | GroupColor;
 
-/** Full class names, so Tailwind sees them in the source. */
-const TONES: Record<PocketTone, { bg: string; fill: string; text: string }> = {
-  brand: { bg: "bg-brand", fill: "fill-brand", text: "text-on-brand" },
-  object: { bg: "bg-object", fill: "fill-object", text: "text-on-surface" },
-  ardoise: {
-    bg: "bg-group-ardoise-fill",
-    fill: "fill-group-ardoise-fill",
-    text: "text-group-ardoise-on-fill",
-  },
-  bleuet: {
-    bg: "bg-group-bleuet-fill",
-    fill: "fill-group-bleuet-fill",
-    text: "text-group-bleuet-on-fill",
-  },
-  lagon: {
-    bg: "bg-group-lagon-fill",
-    fill: "fill-group-lagon-fill",
-    text: "text-group-lagon-on-fill",
-  },
-  menthe: {
-    bg: "bg-group-menthe-fill",
-    fill: "fill-group-menthe-fill",
-    text: "text-group-menthe-on-fill",
-  },
-  olive: {
-    bg: "bg-group-olive-fill",
-    fill: "fill-group-olive-fill",
-    text: "text-group-olive-on-fill",
-  },
-  mimosa: {
-    bg: "bg-group-mimosa-fill",
-    fill: "fill-group-mimosa-fill",
-    text: "text-group-mimosa-on-fill",
-  },
-  abricot: {
-    bg: "bg-group-abricot-fill",
-    fill: "fill-group-abricot-fill",
-    text: "text-group-abricot-on-fill",
-  },
-  cacao: {
-    bg: "bg-group-cacao-fill",
-    fill: "fill-group-cacao-fill",
-    text: "text-group-cacao-on-fill",
-  },
-  pivoine: {
-    bg: "bg-group-pivoine-fill",
-    fill: "fill-group-pivoine-fill",
-    text: "text-group-pivoine-on-fill",
-  },
-  lilas: {
-    bg: "bg-group-lilas-fill",
-    fill: "fill-group-lilas-fill",
-    text: "text-group-lilas-on-fill",
-  },
-};
+/** The tokens of its background and of what stands on it (always emitted: `@theme static`). */
+function toneTokens(tone: PocketTone): [fill: string, content: string] {
+  if (tone === "brand") return ["brand", "on-brand"];
+  if (tone === "object") return ["object", "on-surface"];
+  return [`group-${tone}-fill`, `group-${tone}-on-fill`];
+}
 
 /**
  * The pocket outline as a CSS border radius: `topRadius` corners on top, and
@@ -135,13 +92,22 @@ export function PocketShape({
     return () => observer.disconnect();
   }, []);
 
-  const t = TONES[tone];
+  const [fill, content] = toneTokens(tone);
   return (
     <div
       ref={ref}
-      className={cx("relative isolate", !size && t.bg, t.text, className)}
+      className={cx(
+        "relative isolate",
+        !size && "bg-(--tone)",
+        "text-(--on-tone)",
+        className,
+      )}
       style={
-        size ? undefined : { borderRadius: pocketRadius({ topRadius, depth }) }
+        {
+          "--tone": `var(--color-${fill})`,
+          "--on-tone": `var(--color-${content})`,
+          borderRadius: size ? undefined : pocketRadius({ topRadius, depth }),
+        } as CSSProperties
       }
     >
       {size && size.width > 0 && size.height > 0 ? (
@@ -151,7 +117,7 @@ export function PocketShape({
           viewBox={`0 0 ${size.width} ${size.height}`}
         >
           <path
-            className={t.fill}
+            className="fill-(--tone)"
             d={pocketPath({
               width: size.width,
               height: size.height,

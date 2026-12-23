@@ -49,6 +49,12 @@ export const GROUPS = {
   cacao: { name: "Cacao", hue: 48, chroma: 20 },
   pivoine: { name: "Pivoine", hue: 350, chroma: 42 },
   lilas: { name: "Lilas", hue: 305, chroma: 36 },
+  // Added 23 December 2026, each in a gap of the wheel or of the chroma.
+  corail: { name: "Corail", hue: 26, chroma: 48 },
+  sable: { name: "Sable", hue: 80, chroma: 14 },
+  pistache: { name: "Pistache", hue: 140, chroma: 48 },
+  ciel: { name: "Ciel", hue: 232, chroma: 30 },
+  orchidee: { name: "Orchidée", hue: 330, chroma: 56 },
 } satisfies Record<string, Input>;
 
 const TONES = [

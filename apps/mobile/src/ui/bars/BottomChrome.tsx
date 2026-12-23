@@ -16,12 +16,13 @@ import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { openAdd } from "../activity/routes";
+import { openAdd, openAddAs } from "../activity/routes";
 import { PurchaseHost } from "../home/PurchaseSheet";
 import { beforeSetup } from "../home/purchase";
 import { useSessionStore } from "../session-store";
 import { AddButton } from "../system/AddButton";
 import {
+  type SecondAction,
   SecondActionLayers,
   testPurchase,
   useSecondAction,
@@ -48,6 +49,33 @@ import {
 /** 09-content § Navigation and titles: the Add button's name. */
 const ADD_LABEL = "Ajouter une dépense";
 
+/** What holding Add offers, top to bottom. */
+function addShortcuts(test: (() => void) | null): SecondAction[] {
+  const offers: SecondAction[] = [
+    {
+      id: "add-income",
+      label: OBJECTS_COPY.addIncome,
+      icon: "payments",
+      onPress: () => openAddAs("income"),
+    },
+    {
+      id: "add-transfer",
+      label: OBJECTS_COPY.addTransfer,
+      icon: "swap_horiz",
+      onPress: () => openAddAs("transfer"),
+    },
+  ];
+  if (test) {
+    offers.push({
+      id: "test-purchase",
+      label: OBJECTS_COPY.test,
+      icon: "shopping_bag",
+      onPress: test,
+    });
+  }
+  return offers;
+}
+
 const isTab = (name: string): name is TabName =>
   DOCK_TABS.some((t) => t.name === name);
 
@@ -73,17 +101,7 @@ function Chrome({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   const [test] = useSessionStore(testPurchase);
   const [unset] = useSessionStore(beforeSetup);
-  const second = useSecondAction(
-    useMemo(
-      () =>
-        test && {
-          label: OBJECTS_COPY.test,
-          icon: "shopping_bag",
-          onPress: test,
-        },
-      [test],
-    ),
-  );
+  const second = useSecondAction(useMemo(() => addShortcuts(test), [test]));
 
   if (chrome[current].hidden) return null;
   const accessory = accessoryFor(chrome, current);

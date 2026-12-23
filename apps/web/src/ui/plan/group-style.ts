@@ -1,4 +1,4 @@
-// Group identity: the ten colors with their French names and token classes,
+// Group identity: the colors with their French names and token classes,
 // the starter groups (02-color § Group colors). The curated icon grid and the
 // icons' French names are @pocket/shared's (GROUP_ICON_THEMES, groupIconLabel).
 import type { GroupColor } from "@pocket/shared";
@@ -8,13 +8,18 @@ import type { IconName } from "@/ui/system/icon-names";
 export const GROUP_COLOR_ORDER: readonly GroupColor[] = [
   "ardoise",
   "bleuet",
+  "ciel",
   "lagon",
   "menthe",
+  "pistache",
   "olive",
   "mimosa",
+  "sable",
   "abricot",
   "cacao",
+  "corail",
   "pivoine",
+  "orchidee",
   "lilas",
 ];
 
@@ -25,8 +30,6 @@ export { GROUP_COLOR_LABELS } from "@pocket/shared";
 export const GROUP_COLOR_CLASSES: Record<
   GroupColor,
   {
-    container: string;
-    onContainer: string;
     accent: string;
     /** Large areas: avatars, pot tiles, chart series (rebrand § Color). */
     fill: string;
@@ -34,74 +37,79 @@ export const GROUP_COLOR_CLASSES: Record<
   }
 > = {
   ardoise: {
-    container: "bg-group-ardoise-container",
-    onContainer: "text-group-ardoise-on-container",
     accent: "bg-group-ardoise-accent",
     fill: "bg-group-ardoise-fill",
     onFill: "text-group-ardoise-on-fill",
   },
   bleuet: {
-    container: "bg-group-bleuet-container",
-    onContainer: "text-group-bleuet-on-container",
     accent: "bg-group-bleuet-accent",
     fill: "bg-group-bleuet-fill",
     onFill: "text-group-bleuet-on-fill",
   },
   lagon: {
-    container: "bg-group-lagon-container",
-    onContainer: "text-group-lagon-on-container",
     accent: "bg-group-lagon-accent",
     fill: "bg-group-lagon-fill",
     onFill: "text-group-lagon-on-fill",
   },
   menthe: {
-    container: "bg-group-menthe-container",
-    onContainer: "text-group-menthe-on-container",
     accent: "bg-group-menthe-accent",
     fill: "bg-group-menthe-fill",
     onFill: "text-group-menthe-on-fill",
   },
   olive: {
-    container: "bg-group-olive-container",
-    onContainer: "text-group-olive-on-container",
     accent: "bg-group-olive-accent",
     fill: "bg-group-olive-fill",
     onFill: "text-group-olive-on-fill",
   },
   mimosa: {
-    container: "bg-group-mimosa-container",
-    onContainer: "text-group-mimosa-on-container",
     accent: "bg-group-mimosa-accent",
     fill: "bg-group-mimosa-fill",
     onFill: "text-group-mimosa-on-fill",
   },
   abricot: {
-    container: "bg-group-abricot-container",
-    onContainer: "text-group-abricot-on-container",
     accent: "bg-group-abricot-accent",
     fill: "bg-group-abricot-fill",
     onFill: "text-group-abricot-on-fill",
   },
   cacao: {
-    container: "bg-group-cacao-container",
-    onContainer: "text-group-cacao-on-container",
     accent: "bg-group-cacao-accent",
     fill: "bg-group-cacao-fill",
     onFill: "text-group-cacao-on-fill",
   },
   pivoine: {
-    container: "bg-group-pivoine-container",
-    onContainer: "text-group-pivoine-on-container",
     accent: "bg-group-pivoine-accent",
     fill: "bg-group-pivoine-fill",
     onFill: "text-group-pivoine-on-fill",
   },
   lilas: {
-    container: "bg-group-lilas-container",
-    onContainer: "text-group-lilas-on-container",
     accent: "bg-group-lilas-accent",
     fill: "bg-group-lilas-fill",
     onFill: "text-group-lilas-on-fill",
+  },
+  corail: {
+    accent: "bg-group-corail-accent",
+    fill: "bg-group-corail-fill",
+    onFill: "text-group-corail-on-fill",
+  },
+  sable: {
+    accent: "bg-group-sable-accent",
+    fill: "bg-group-sable-fill",
+    onFill: "text-group-sable-on-fill",
+  },
+  pistache: {
+    accent: "bg-group-pistache-accent",
+    fill: "bg-group-pistache-fill",
+    onFill: "text-group-pistache-on-fill",
+  },
+  ciel: {
+    accent: "bg-group-ciel-accent",
+    fill: "bg-group-ciel-fill",
+    onFill: "text-group-ciel-on-fill",
+  },
+  orchidee: {
+    accent: "bg-group-orchidee-accent",
+    fill: "bg-group-orchidee-fill",
+    onFill: "text-group-orchidee-on-fill",
   },
 };
 
@@ -129,7 +137,7 @@ export const LOANS_GROUP: GroupLook = {
 };
 
 /**
- * The next unused color in table order; once all ten are used, the least
+ * The next unused color in table order; once all are used, the least
  * used one (table order breaks ties).
  */
 export function nextGroupColor(used: readonly GroupColor[]): GroupColor {

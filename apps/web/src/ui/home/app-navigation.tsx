@@ -1,5 +1,7 @@
 "use client";
 
+import { OBJECTS_COPY } from "@pocket/shared";
+import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { NavigationShell } from "@/ui/system/navigation-shell";
@@ -8,35 +10,61 @@ import { useSnackbar } from "@/ui/system/snackbar";
 const load = () => import("./purchase-test").then((m) => m.PurchaseTest);
 type Test = Awaited<ReturnType<typeof load>>;
 
+const INCOME = "/add?type=income";
+const TRANSFER = "/add?type=transfer";
+
+/** Once the page is idle; returns what cancels it. */
+function whenIdle(run: () => void): () => void {
+  if (!("requestIdleCallback" in window)) {
+    const timer = setTimeout(run, 2000);
+    return () => clearTimeout(timer);
+  }
+  const idle = requestIdleCallback(run, { timeout: 5000 });
+  return () => cancelIdleCallback(idle);
+}
+
 /**
- * The app's navigation with _Tester un achat_ behind Add, on every screen
- * (home.md § Testing a purchase). Its sheet and the two forms it fills in are
- * fetched once the page is idle: no page waits for them, and they are there
- * offline.
+ * The app's navigation with what a hold on Add offers, on every screen:
+ * _Revenu_ and _Virement_ open Add on that type, _Tester un achat_ opens its
+ * sheet (home.md § Testing a purchase). The sheet and the two forms it fills
+ * in are fetched once the page is idle: no page waits for them, and they are
+ * there offline.
  */
 export function AppNavigation({
   children,
   ...shell
-}: Omit<ComponentProps<typeof NavigationShell>, "onAdd" | "onTest">) {
+}: Omit<ComponentProps<typeof NavigationShell>, "onAdd" | "offers">) {
   const snackbar = useSnackbar();
+  const router = useRouter();
+  const pathname = usePathname();
   const [loaded, setLoaded] = useState<{ Test: Test } | null>(null);
   /** Each opening is a new test. */
   const [opening, setOpening] = useState(0);
 
+  useEffect(
+    () =>
+      whenIdle(
+        () =>
+          void load().then(
+            (Test) => setLoaded({ Test }),
+            // Asked for again by the button.
+            () => {},
+          ),
+      ),
+    [],
+  );
+
+  // Add's own prefetch holds `/add` only: with a query it is another route to
+  // the router, so these two are asked for too, and Add opens on them offline.
+  // Per page: the dialog is prefetched as seen from the page it opens over.
   useEffect(() => {
-    const fetched = () =>
-      void load().then(
-        (Test) => setLoaded({ Test }),
-        // Asked for again by the button.
-        () => {},
-      );
-    if (!("requestIdleCallback" in window)) {
-      const timer = setTimeout(fetched, 2000);
-      return () => clearTimeout(timer);
-    }
-    const idle = requestIdleCallback(fetched, { timeout: 5000 });
-    return () => cancelIdleCallback(idle);
-  }, []);
+    if (pathname === "/add") return;
+    return whenIdle(() => {
+      for (const href of [INCOME, TRANSFER]) {
+        router.prefetch(href, { kind: "full" });
+      }
+    });
+  }, [pathname, router]);
 
   const test = async () => {
     try {
@@ -49,7 +77,31 @@ export function AppNavigation({
   };
 
   return (
-    <NavigationShell {...shell} onTest={() => void test()}>
+    <NavigationShell
+      {...shell}
+      offers={[
+        {
+          id: "add-income",
+          label: OBJECTS_COPY.addIncome,
+          icon: "payments",
+          leaves: true,
+          onChoose: () => router.push(INCOME),
+        },
+        {
+          id: "add-transfer",
+          label: OBJECTS_COPY.addTransfer,
+          icon: "swap_horiz",
+          leaves: true,
+          onChoose: () => router.push(TRANSFER),
+        },
+        {
+          id: "test-purchase",
+          label: OBJECTS_COPY.test,
+          icon: "shopping_bag",
+          onChoose: () => void test(),
+        },
+      ]}
+    >
       {children}
       {loaded && opening > 0 ? <loaded.Test opening={opening} /> : null}
     </NavigationShell>

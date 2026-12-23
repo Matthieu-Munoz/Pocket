@@ -1,6 +1,5 @@
 "use client";
 
-import { OBJECTS_COPY } from "@pocket/shared";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -11,8 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { holdControl } from "./add-button-hold";
+import { useConfirmLeave } from "@/ui/pocket/leave-guard";
+import { holdControl, pillAt } from "./add-button-hold";
 import { Icon } from "./icon";
+import type { IconName } from "./icon-names";
 
 const within = (el: Element | null, x: number, y: number) => {
   const box = el?.getBoundingClientRect();
@@ -21,35 +22,63 @@ const within = (el: Element | null, x: number, y: number) => {
   );
 };
 
+/** One thing Add offers behind a hold: _Revenu_, _Tester un achat_. */
+export type AddOffer = {
+  id: string;
+  label: string;
+  icon: IconName;
+  /** It opens another page: unsaved changes ask first, as Add's link does. */
+  leaves?: boolean;
+  onChoose: () => void;
+};
+
+/** The pills, top to bottom. */
+const pillsIn = (stack: Element | null) =>
+  Array.from(
+    stack?.querySelectorAll<HTMLButtonElement>("[data-second-action]") ?? [],
+  );
+const pillUnder = (stack: Element | null, x: number, y: number) =>
+  pillAt(
+    { x, y },
+    pillsIn(stack).map((pill) => pill.getBoundingClientRect()),
+  );
+
 /**
- * _Tester un achat_, behind Add (pocket-objects § Second action,
+ * What Add offers besides an expense (pocket-objects § Add's shortcuts,
  * `navigation.add.second-action`). A tap or a click on Add is untouched: no
- * delay, nothing to undo. It shows over the page, in the top layer: 20
+ * delay, nothing to undo. They show over the page, in the top layer: 20
  * above Add beside the dock, 22 after it on the rail and in the sidebar.
  */
 export function SecondAction({
   side,
   addRef,
-  onChoose,
+  offers,
   children,
 }: {
   side: "above" | "end";
   addRef: RefObject<HTMLElement | null>;
-  onChoose: () => void;
+  /** Top to bottom: the last is the one arrow up lands on. */
+  offers: readonly AddOffer[];
   /** The Add button. */
   children: ReactNode;
 }) {
-  const pill = useRef<HTMLButtonElement>(null);
+  const stack = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<false | "touch" | "other">(false);
-  const [hot, setHot] = useState(false);
-  const latest = useRef(onChoose);
-  latest.current = onChoose;
+  const [hot, setHot] = useState<number | null>(null);
+  const confirmLeave = useConfirmLeave();
+  const choose = (index: number) => {
+    const offer = offers[index];
+    if (offer?.leaves) confirmLeave(offer.onChoose);
+    else offer?.onChoose();
+  };
+  const latest = useRef(choose);
+  latest.current = choose;
 
   const [hold] = useState(() =>
     holdControl({
       hot: setHot,
       show: (next, touch) => {
-        const el = pill.current;
+        const el = stack.current;
         const add = addRef.current;
         if (!el || !add) return;
         if (next) {
@@ -59,6 +88,7 @@ export function SecondAction({
           );
           const { style } = el;
           if (side === "end") {
+            // The first pill level with Add, the others under it.
             style.left = `${box.right + 1.375 * rem}px`;
             style.top = `${box.top + box.height / 2 - 1.625 * rem}px`;
           } else {
@@ -69,10 +99,10 @@ export function SecondAction({
         } else el.hidePopover();
         setOpen(next ? (touch ? "touch" : "other") : false);
       },
-      choose: () => {
+      choose: (index) => {
         // Its sheet gives the focus back to Add.
         addRef.current?.focus({ preventScroll: true });
-        latest.current();
+        latest.current(index);
       },
     }),
   );
@@ -100,7 +130,7 @@ export function SecondAction({
     if (!open) return;
     const inside = (target: EventTarget | null) =>
       target instanceof Node &&
-      (pill.current?.contains(target) || addRef.current?.contains(target));
+      (stack.current?.contains(target) || addRef.current?.contains(target));
     const onClick = (event: globalThis.MouseEvent) => {
       if (inside(event.target)) return;
       if (open === "touch") {
@@ -111,7 +141,7 @@ export function SecondAction({
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (pill.current?.contains(document.activeElement))
+      if (stack.current?.contains(document.activeElement))
         addRef.current?.focus({ preventScroll: true });
       hold.close();
     };
@@ -141,7 +171,7 @@ export function SecondAction({
     y: event.clientY,
   });
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the events of Add and of the action it shows; both are buttons
+    // biome-ignore lint/a11y/noStaticElementInteractions: the events of Add and of the pills it shows; all are buttons
     <div
       className="contents"
       data-second-open={open || undefined}
@@ -158,18 +188,15 @@ export function SecondAction({
       onPointerMove={(event) =>
         hold.move(
           point(event),
-          within(pill.current, event.clientX, event.clientY),
+          pillUnder(stack.current, event.clientX, event.clientY),
         )
       }
       onPointerUp={(event) => {
         const { clientX: x, clientY: y } = event;
         hold.up(
           event.pointerId,
-          within(pill.current, x, y)
-            ? "second"
-            : within(addRef.current, x, y)
-              ? "add"
-              : "away",
+          pillUnder(stack.current, x, y) ??
+            (within(addRef.current, x, y) ? "add" : "away"),
         );
       }}
       onPointerCancel={() => hold.cancel()}
@@ -186,10 +213,20 @@ export function SecondAction({
         } else hold.close();
       }}
       onKeyDown={(event: KeyboardEvent) => {
-        if (event.key !== "ArrowUp" || !onAdd(event.target)) return;
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        const pills = pillsIn(stack.current);
+        if (onAdd(event.target)) {
+          if (event.key !== "ArrowUp") return;
+          event.preventDefault();
+          hold.open();
+          pills.at(-1)?.focus({ preventScroll: true });
+          return;
+        }
+        const at = pills.indexOf(event.target as HTMLButtonElement);
+        if (at < 0) return;
         event.preventDefault();
-        hold.open();
-        pill.current?.focus({ preventScroll: true });
+        const step = event.key === "ArrowUp" ? -1 : 1;
+        pills[at + step]?.focus({ preventScroll: true });
       }}
       onBlur={(event) => {
         const to = event.relatedTarget;
@@ -205,25 +242,27 @@ export function SecondAction({
         />
       ) : null}
       {children}
-      <button
-        ref={pill}
-        type="button"
-        popover="manual"
-        data-second-action=""
-        data-side={side}
-        data-hot={hot || undefined}
-        className="obj-second py-3 ps-4 pe-5 text-start text-body-large font-(--text-headline-small--font-weight)"
-        onClick={() => {
-          hold.close();
-          addRef.current?.focus({ preventScroll: true });
-          onChoose();
-        }}
-      >
-        <span className="flex items-center gap-2.5">
-          <Icon name="shopping_bag" className="[--icon-size:1.375rem]!" />
-          {OBJECTS_COPY.test}
-        </span>
-      </button>
+      <div ref={stack} popover="manual" data-side={side} className="obj-second">
+        {offers.map((offer, index) => (
+          <button
+            key={offer.id}
+            type="button"
+            data-second-action=""
+            data-hot={hot === index || undefined}
+            className="obj-second-action py-3 ps-4 pe-5 text-start text-body-large font-(--text-headline-small--font-weight)"
+            onClick={() => {
+              hold.close();
+              addRef.current?.focus({ preventScroll: true });
+              choose(index);
+            }}
+          >
+            <span className="flex items-center gap-2.5">
+              <Icon name={offer.icon} className="[--icon-size:1.375rem]!" />
+              {offer.label}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

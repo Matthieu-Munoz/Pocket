@@ -1,10 +1,17 @@
 // The group editor on Android (plan.md § Group editor): a bottom sheet
 // titled with its trigger's label (_Nouveau groupe_, _Modifier le groupe_),
 // the avatar previewed live, _Nom_, _Icône_ (the curated grid by theme, 48dp
-// cells) and _Couleur_ (ten named swatches), then the full-width
-// _Enregistrer_. `onSave` stores the look (or keeps it, in setup); when it
+// cells) and _Couleur_ (named swatches), then the full-width
+// _Enregistrer_. A color another group has shows that group's icon and says
+// who. `onSave` stores the look (or keeps it, in setup); when it
 // throws, the message shows at the top with _Réessayer_ and the values stay.
-import type { GroupColor } from "@pocket/shared";
+import {
+  type ColorUser,
+  colorUsedBy,
+  colorUseNote,
+  type GroupColor,
+  groupColorUsers,
+} from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -13,7 +20,7 @@ import { GroupAvatar } from "../pocket/GroupAvatar";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
-import { Icon } from "../system/Icon";
+import { Icon, type SymbolName } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
@@ -32,12 +39,15 @@ const SELECTED = "sélectionnée";
 export function GroupEditorSheet({
   isNew,
   initial,
+  others,
   onClose,
   onSave,
   disabledNote = null,
 }: {
   isNew: boolean;
   initial: GroupLook;
+  /** The other live groups, to mark the colors they have. */
+  others: readonly ColorUser[];
   onClose: () => void;
   /** Stores the look; throws to keep the sheet open with the message. */
   onSave: (look: GroupLook) => Promise<void> | void;
@@ -49,6 +59,8 @@ export function GroupEditorSheet({
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const users = groupColorUsers(others);
+  const note = colorUseNote(users, look.color);
   const nameError = submitted ? groupNameError(look.name) : null;
   const dirty = groupLookChanged(initial, look);
   const lastClose = useRef<() => void>(() => {});
@@ -120,10 +132,18 @@ export function GroupEditorSheet({
             key={color}
             color={color}
             selected={look.color === color}
+            taken={users[color]}
             onPress={() => set({ color })}
           />
         ))}
       </View>
+      {note ? (
+        <Text
+          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+        >
+          {note}
+        </Text>
+      ) : null}
     </FormSheet>
   );
 }
@@ -131,10 +151,13 @@ export function GroupEditorSheet({
 function Swatch({
   color,
   selected,
+  taken,
   onPress,
 }: {
   color: GroupColor;
   selected: boolean;
+  /** The other groups on this color. */
+  taken: readonly ColorUser[] | undefined;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -142,12 +165,22 @@ function Swatch({
   const tone = theme.group(color);
   const name = GROUP_COLOR_LABELS[color];
   const { focused, focusProps } = useKeyboardFocus();
+  const mark = selected
+    ? "check"
+    : (taken?.[0]?.icon as SymbolName | undefined);
+  const spoken = [
+    name,
+    selected ? SELECTED : null,
+    taken ? colorUsedBy(taken) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <Pressable
       {...focusProps}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={selected ? `${name}, ${SELECTED}` : name}
+      accessibilityLabel={spoken}
       onPress={onPress}
       // As wide as its name at any text size: never clamped (owner round 3).
       style={[styles.swatch, { width: space[16] * Math.max(1, fontScale) }]}
@@ -164,8 +197,8 @@ function Swatch({
             : null,
         ]}
       >
-        {selected ? (
-          <Icon name="check" color={tone.onFill} size={size.iconInline} />
+        {mark ? (
+          <Icon name={mark} color={tone.onFill} size={size.iconInline} />
         ) : null}
         {focused ? <FocusRing radius={corner.full} /> : null}
       </View>

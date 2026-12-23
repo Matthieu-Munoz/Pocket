@@ -89,9 +89,11 @@ A bottom sheet on Android, a dialog on web, titled with its trigger's label: _No
 │  [cottage] [bolt] [water_drop] [wifi] ...│ curated group icons from
 │  (grid grouped by theme, 48dp cells)     │ 07-iconography, by theme
 │  Couleur                                 │
-│  (●Ardoise) (Bleuet) (Lagon) (Menthe)    │ 10 named colour swatches with
-│  (Olive) (Mimosa) (Abricot) (Cacao)      │ names as labels, selected
-│  (Pivoine) (Lilas)                       │ has a check
+│  (●Ardoise) (Bleuet) (Ciel) (Lagon)      │ 15 named colour swatches with
+│  (Menthe) (Pistache) (Olive) (Mimosa)    │ names as labels, selected
+│  (Sable) (Abricot) (Cacao) (Corail)      │ has a check, a taken one its
+│  (Pivoine) (Orchidée) (Lilas)            │ group's icon
+│  Déjà utilisée par Logement.             │ who has the chosen one
 │                                          │
 │  ┌────────────────────────────────────┐  │
 │  │            Enregistrer             │  │ full-width primary button
@@ -99,7 +101,8 @@ A bottom sheet on Android, a dialog on web, titled with its trigger's label: _No
 ```
 
 - Preview avatar at the top updates live.
-- A new group gets the next unused color ([Group colors](../02-color.md#group-colors)). Once all ten are used, colors repeat and the icon tells groups apart: the example's eleventh group, Prêts (`request_quote`), shares Ardoise with Logement (`cottage`).
+- A new group gets the next unused color ([Group colors](../02-color.md#group-colors)). Once all are used, colors repeat and the icon tells groups apart: the example's Prêts (`request_quote`) shares Ardoise with Logement (`cottage`).
+- A color another live group has shows that group's icon on its swatch, and its spoken name says who. Under the swatches: _Déjà utilisée par Transport._ (_Logement et Prêts_; from three, _3 groupes_) for the chosen one, else _Une icône marque une couleur déjà prise._ Archived groups hold no color.
 - Archiving a group with active lines asks: _Archiver « Sorties » et ses 2 lignes ?_ A group can be deleted only when it has no lines.
 
 ## Instalment purchase

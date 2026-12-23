@@ -22,6 +22,7 @@ import {
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
+import type { AddOffer } from "./add-button-second";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
@@ -44,12 +45,12 @@ const SYNC_NAME = "Synchronisation";
 
 /**
  * Where the Add button goes; without either it is shown disabled (and flat).
- * `onTest`: _Tester un achat_, its second action, everywhere Add is.
+ * `offers`: what a hold on it shows, everywhere Add is.
  */
 type AddAction = {
   addHref?: string;
   onAdd?: () => void;
-  onTest?: () => void;
+  offers?: readonly AddOffer[];
 };
 
 /**
@@ -66,7 +67,7 @@ export function NavigationShell({
   banner,
   addHref,
   onAdd,
-  onTest,
+  offers,
 }: {
   children: ReactNode;
   /** App-level banner above the page (the offline banner). */
@@ -107,13 +108,13 @@ export function NavigationShell({
           collapsed={collapsed}
           onCollapse={() => toggle(true)}
           collapseRef={closeRef}
-          add={{ addHref, onAdd, onTest }}
+          add={{ addHref, onAdd, offers }}
           badge={badge}
         />
         <Rail
           active={active}
           sync={sync}
-          add={{ addHref, onAdd, onTest }}
+          add={{ addHref, onAdd, offers }}
           badge={badge}
         />
 
@@ -147,7 +148,7 @@ export function NavigationShell({
           active={active}
           addHref={addHref}
           onAdd={onAdd}
-          onTest={onTest}
+          offers={offers}
           badge={badge}
         />
       </div>
@@ -262,7 +263,7 @@ function Sidebar({
           label="Ajouter"
           href={add.addHref}
           onClick={add.onAdd}
-          onTest={add.onTest}
+          offers={add.offers}
           className="mt-7 mb-[calc(--spacing(4)+var(--spacing-press-depth))]"
         />
         <ul className="flex flex-col gap-0.5">
@@ -375,7 +376,7 @@ function Rail({
         tooltip="end"
         href={add.addHref}
         onClick={add.onAdd}
-        onTest={add.onTest}
+        offers={add.offers}
         className="mb-10"
       />
       <div className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pb-4">

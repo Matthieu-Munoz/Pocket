@@ -49,7 +49,7 @@ The brand is visible on every screen, in five places. Everything else stays calm
 5. **Fields.** Label above, a rounded white field with a visible border, a thick blue focus border with a soft halo, large amounts. The best-looking part of the app, not the worst. See [components/pocket-controls.md](components/pocket-controls.md#text-field-family).
 6. **Press-down.** Primary and secondary buttons, the Add button and the keypad keys sit on a solid base and press down into it. The hard edge lives only under things you press. See [components/pocket-controls.md](components/pocket-controls.md#press-base).
 
-Pencil and ink numbers and the group palette carry on as before: planned amounts slanted and grey, real amounts upright and dark, ten named group colors (Ardoise, Bleuet, Lagon, Menthe, Olive, Mimosa, Abricot, Cacao, Pivoine, Lilas) for identity.
+Pencil and ink numbers and the group palette carry on as before: planned amounts slanted and grey, real amounts upright and dark, fifteen named group colors (Ardoise, Bleuet, Ciel, Lagon, Menthe, Pistache, Olive, Mimosa, Sable, Abricot, Cacao, Corail, Pivoine, Orchidée, Lilas) for identity.
 
 ## Visual principles
 
