@@ -97,6 +97,12 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 3. **Wave C:** `shell`, `fields`, `ledger-rows`, `ledger-add`.
 4. **Wave D:** `plan-android`, `horizon`, `lookback`, then the gaps the hands-on passes added.
 
+**Rules from the motion session for the folders it hands over** (Android Home and Comptes at `115f05fb` on `motion-round`), to repeat in each lane's brief:
+
+- A new row in a list is a keyed child of the existing `RowMotion`.
+- A new write goes through the same path (`home/store-writes.ts`, `account-sheet-save.ts`) or passes `{ beforeEmit: noteOwnChange }` from `ui/own-change.ts`; otherwise it fades like a sync.
+- Something that appears goes inside `Reveal`, a value that changes inside `CrossFade`. No hand-written transition.
+
 Waves B to D start from the merged base, and wait for the motion session's commit on each folder it is editing (Home, Comptes, Add, Activité, Android Plan). Within a wave, no two lanes own the same file. One review per lane, then fixes. Targeted tests and typecheck while building; the full gate once, at the end.
 
 ## Questions for the owner
