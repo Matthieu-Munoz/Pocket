@@ -375,10 +375,10 @@
     "android": "native",
     "origin": "own",
     "implementation": {
-      "android": "partial"
+      "android": "unverified"
     },
     "context": "The same native gesture and host as home.refresh.pull-to-refresh-and-release, asked by patterns.md.",
-    "gap": "Not seen on a device yet."
+    "gap": "Not seen on a device yet. A pull held still before release starts no refresh and leaves the sign on screen: a fault of the shared Refreshable, in @expo/ui's native code, fixed apart for every screen."
   },
   {
     "id": "accounts.swipe.delete-a-past-row",
@@ -389,9 +389,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "partial"
+      "android": "unverified"
     },
-    "context": "Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row.",
+    "context": "Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is.",
     "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
   },
   {
@@ -403,9 +403,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "partial"
+      "android": "unverified"
     },
-    "context": "Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height.",
+    "context": "Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit.",
     "interrupt": "Release, cancel or the limit stops the repeat at the amount shown.",
     "access": "A press steps once, and pressing the amount types it exactly: nothing needs the hold.",
     "gap": "Check the rate and the segment ticks on a phone."

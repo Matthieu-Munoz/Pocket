@@ -8,7 +8,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 381 approved interactions across 18 areas. 72 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 278 unverified.
-- android — 0 verified, 55 partial, 6 missing, 293 unverified.
+- android — 0 verified, 52 partial, 6 missing, 296 unverified.
 
 ## Outside the backlog
 
@@ -5218,10 +5218,10 @@ Only the pale projected level rises or falls over 250 ms, behind the actual fill
 
 The amount steps every 150 ms until release or the limit, and the projected level follows
 
-Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height.
+Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit.
 
 - web — not applicable
-- android — custom · partial · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- android — custom · unverified · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Set the projected level immediately.
 - Access — A press steps once, and pressing the amount types it exactly: nothing needs the hold.
 - Android feedback — none
@@ -6276,13 +6276,13 @@ The current data refreshes
 The same native gesture and host as home.refresh.pull-to-refresh-and-release, asked by patterns.md.
 
 - web — not applicable
-- android — native · partial · [Refreshable.tsx](<../../../apps/mobile/src/ui/system/Refreshable.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- android — native · unverified · [Refreshable.tsx](<../../../apps/mobile/src/ui/system/Refreshable.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — native
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
-- Gap — Not seen on a device yet.
+- Gap — Not seen on a device yet. A pull held still before release starts no refresh and leaves the sign on screen: a fault of the shared Refreshable, in @expo/ui's native code, fixed apart for every screen.
 
 <a id="sample-quiet"></a>
 
@@ -7505,10 +7505,10 @@ Reuse direct tracking and cancellation on touch. Keep menu access. Web is silent
 
 The operation disappears and Annuler appears
 
-Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row.
+Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is.
 
 - web — not applicable
-- android — custom · partial · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- android — custom · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Track the finger, snap or fade at release, fade back on Undo.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF

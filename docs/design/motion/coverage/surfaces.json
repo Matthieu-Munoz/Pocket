@@ -806,10 +806,10 @@
       "controls.snack.undo-a-recent-change",
       "accounts.pot.hold-to-step"
     ],
-    "reason": "A held step retargets the approved level exactly as a press does.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No visual, device, reduced-motion or TalkBack review yet.",
+    "reason": "A held step retargets the approved level as a press does; its digits and sentences change at once, a fade restarted at each beat can't be read (motion round, 23 December).",
+    "evidence": "vitest ui/accounts passed (266), with a test that a press fades and a hold doesn't. No device, reduced-motion or TalkBack review yet.",
     "area": "accounts",
-    "digest": "69e1082816e419146186db0791ebfa1846bed0d8d5ca7369d6c16ebeec4a0de6"
+    "digest": "12d885aad90c8bcfcb40c892f10b1f836ae197e8193636e1592ac16ba9f8c6ae"
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",

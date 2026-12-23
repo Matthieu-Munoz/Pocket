@@ -1075,3 +1075,32 @@ it("goes on stepping while − or + is held, and stops with the finger (AC-58)",
   expect(amount()).toBe(1000);
   expect(control("pot-decrease").disabled).toBe(true);
 });
+
+it("a press fades the amount; held, its digits change at once (AC-58)", async () => {
+  vi.useFakeTimers();
+  view = await mount(potPage());
+  const said = (n: unknown): string =>
+    Array.isArray(n)
+      ? n.map(said).join("")
+      : n && typeof n === "object"
+        ? said((n as { props: Control }).props.children)
+        : String(n ?? "");
+  /** Whether the amount before it is still drawn, on its way out. */
+  const leaving = async (step: () => void, was: string) => {
+    drawn.length = 0;
+    await live(step);
+    return drawn.some(
+      (d) =>
+        d.type === "Animated.View" &&
+        said(d.props.children).replace(/\s/g, " ") === was,
+    );
+  };
+  const hold = () => control("pot-increase").onLongPress();
+  const beat = () => vi.advanceTimersByTime(HOLD_REPEAT_MS);
+  await live(hold);
+  expect(await leaving(beat, "210 €")).toBe(false);
+  expect(await leaving(beat, "220 €")).toBe(false);
+  await live(() => (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)());
+  expect(required(ui.pot).editor?.amount).toBe(23000);
+  expect(await leaving(() => press("pot-increase"), "230 €")).toBe(true);
+});

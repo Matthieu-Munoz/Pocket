@@ -6,7 +6,14 @@ import {
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -122,14 +129,20 @@ type Props = {
 export const HOLD_REPEAT_MS = 150;
 
 /** One step at each beat while the finger stays down, until the limit. */
-function useHeldSteps(step: () => void, can: boolean) {
+function useHeldSteps(
+  step: () => void,
+  can: boolean,
+  onHold: (holding: boolean) => void,
+) {
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
   const latest = useRef(step);
   latest.current = step;
   const stop = useCallback(() => {
-    if (beat.current) clearInterval(beat.current);
+    if (!beat.current) return;
+    clearInterval(beat.current);
     beat.current = null;
-  }, []);
+    onHold(false);
+  }, [onHold]);
   useEffect(() => {
     if (!can) stop();
   }, [can, stop]);
@@ -138,6 +151,7 @@ function useHeldSteps(step: () => void, can: boolean) {
     stop,
     start: () => {
       stop();
+      onHold(true);
       const next = () => {
         haptic("segmentTick");
         latest.current();
@@ -148,19 +162,36 @@ function useHeldSteps(step: () => void, can: boolean) {
   };
 }
 
+/**
+ * What a `CrossFade` takes for its value: a held step keeps the one before, so
+ * its words change at once. A fade restarted at each beat can't be read.
+ */
+function useFadeValue<T>(value: T, holding: boolean): T {
+  const [shown, setShown] = useState({ value, fade: value });
+  if (shown.value === value) return shown.fade;
+  const fade =
+    holding && shown.fade !== undefined && value !== undefined
+      ? shown.fade
+      : value;
+  setShown({ value, fade });
+  return fade;
+}
+
 function StepButton({
   editor,
   direction,
   busy,
   onStep,
+  onHold,
 }: Pick<Props, "busy" | "onStep"> & {
+  onHold: (holding: boolean) => void;
   direction: "increase" | "decrease";
   editor: Editor;
 }) {
   const { pocket, colors } = useTheme();
   const step = editor[direction];
   const can = !busy && !!step;
-  const held = useHeldSteps(() => onStep(direction), can);
+  const held = useHeldSteps(() => onStep(direction), can, onHold);
   return (
     // A press down has no "up" of its own to stop on (`PressBase`).
     <View onTouchEnd={held.stop} onTouchCancel={held.stop}>
@@ -202,6 +233,10 @@ export function PotEditor({
   const narrow = width < 350;
   const { editor, result, pay, create } = pot;
   const change = editor?.change;
+  const [holding, setHolding] = useState(false);
+  const amountFade = useFadeValue(editor?.amount, holding);
+  const resultFade = useFadeValue(result?.text, holding);
+  const effectFade = useFadeValue(change?.effect, holding);
   const fact = [textStyle("bodyMedium"), { color: pocket.pencil }];
   const number = amountTextStyle("display", "real");
   const monthly = amountTextStyle("title", "planned");
@@ -262,6 +297,7 @@ export function PotEditor({
                   direction="decrease"
                   busy={busy}
                   onStep={onStep}
+                  onHold={setHolding}
                 />
                 {/* A press of − or + is the person's, though nothing is saved. */}
                 <RingPressable
@@ -273,7 +309,7 @@ export function PotEditor({
                   style={styles.monthly}
                 >
                   <CrossFade
-                    value={editor.amount}
+                    value={amountFade ?? editor.amount}
                     own={change ? true : undefined}
                     align="center"
                   >
@@ -291,6 +327,7 @@ export function PotEditor({
                   direction="increase"
                   busy={busy}
                   onStep={onStep}
+                  onHold={setHolding}
                 />
               </View>
             </View>
@@ -322,7 +359,7 @@ export function PotEditor({
           {result || editor?.aim ? (
             <View key="result" style={styles.row}>
               {result ? (
-                <CrossFade value={result.text} quiet>
+                <CrossFade value={resultFade ?? result.text} quiet>
                   <Text
                     style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
                     accessibilityLabel={result.spoken}
@@ -354,7 +391,7 @@ export function PotEditor({
         </RowMotion>
         <Reveal open={Boolean(change)}>
           {change ? (
-            <CrossFade value={change.effect} quiet>
+            <CrossFade value={effectFade ?? change.effect} quiet>
               <Text style={fact} accessibilityLabel={change.spoken}>
                 {widenSeparators(change.effect, fact)}
               </Text>
