@@ -31,11 +31,15 @@ import { writeErrorMessage } from "../../plan/useOnline";
 import { MoneyText, widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Chip } from "../../system/Chip";
+import { CrossFade } from "../../system/CrossFade";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { haptic } from "../../system/haptics";
 import { Icon, type SymbolName } from "../../system/Icon";
 import { IconButton } from "../../system/IconButton";
+import { Reveal } from "../../system/Reveal";
 import { RingPressable } from "../../system/RingPressable";
+import { RowMotion } from "../../system/RowMotion";
 import { SelectField } from "../../system/SelectField";
 import { Switch } from "../../system/Switch";
 import { TextField } from "../../system/TextField";
@@ -83,23 +87,30 @@ export function AccountsStep() {
         />
       }
     >
-      {own.length > 0 ? <View style={styles.list}>{own.map(row)}</View> : null}
-      {loans.length > 0 ? (
-        <View style={styles.list}>
-          {/* A debt isn't read as money you have (audit S7). */}
-          <Text
-            accessibilityRole="header"
-            style={[
-              textStyle("titleSmall"),
-              styles.heading,
-              { color: colors.onSurface },
-            ]}
-          >
-            {ACCOUNTS_COPY.sections.loans}
-          </Text>
-          {loans.map(row)}
-        </View>
-      ) : null}
+      {/* A list opens with its first row, the others in it. */}
+      <RowMotion scope="both" gap={space[4]}>
+        {own.length > 0 ? (
+          <View key="own" style={styles.list}>
+            <RowMotion scope="own">{own.map(row)}</RowMotion>
+          </View>
+        ) : null}
+        {loans.length > 0 ? (
+          <View key="loans" style={styles.list}>
+            {/* A debt isn't read as money you have (audit S7). */}
+            <Text
+              accessibilityRole="header"
+              style={[
+                textStyle("titleSmall"),
+                styles.heading,
+                { color: colors.onSurface },
+              ]}
+            >
+              {ACCOUNTS_COPY.sections.loans}
+            </Text>
+            <RowMotion scope="loans">{loans.map(row)}</RowMotion>
+          </View>
+        ) : null}
+      </RowMotion>
       <View style={styles.chips}>
         {ACCOUNT_KIND_ORDER.map((kind) => (
           <Chip
@@ -145,7 +156,11 @@ function AccountRow({
       : accountRowView(account, { isDefault, potCount: 0 }).meta;
   // From 130 % the balance goes under the name, so neither is cut (G-32).
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  const balance = <MoneyText cents={account.balance} kind="real" />;
+  const balance = (
+    <CrossFade value={account.balance} align={stacked ? "start" : "end"}>
+      <MoneyText cents={account.balance} kind="real" />
+    </CrossFade>
+  );
   return (
     <View style={styles.row}>
       {/* One TalkBack stop: name, meta, balance (MP-A3), which opens the
@@ -183,16 +198,16 @@ function AccountRow({
             {account.name}
           </Text>
           {stacked ? balance : null}
-          {meta ? (
+          <Reveal open={Boolean(meta)}>
             <Text
               style={[
                 textStyle("bodyMedium"),
                 { color: colors.onSurfaceVariant },
               ]}
             >
-              {widenSeparators(meta, textStyle("bodyMedium"))}
+              {meta ? widenSeparators(meta, textStyle("bodyMedium")) : null}
             </Text>
-          ) : null}
+          </Reveal>
         </View>
         {stacked ? null : balance}
       </RingPressable>
@@ -286,7 +301,10 @@ function NewAccountSheet({
       }
     }
     setErrors(next);
-    if (Object.keys(next).length > 0 || balance === null) return;
+    if (Object.keys(next).length > 0 || balance === null) {
+      haptic("reject");
+      return;
+    }
     setSaving(true);
     try {
       await saveAccount(api, {
@@ -306,8 +324,10 @@ function NewAccountSheet({
               }
             : null,
       });
+      haptic("confirm");
       close();
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
       // Part of it may be stored: show it behind the sheet.
     } finally {
@@ -329,6 +349,7 @@ function NewAccountSheet({
       )}
     >
       <FormError
+        gap={space[4]}
         message={formError}
         icon="error"
         onRetry={() => void save(lastClose.current)}

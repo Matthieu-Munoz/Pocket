@@ -109,18 +109,16 @@ it("restores the parent before the archived pot", async () => {
     params: { id: ids.pots.voyage },
   });
 });
-it("says what came of it: a tick once restored, a refusal with its reason", async () => {
+it("says a refusal with its reason; a restore plays nothing", async () => {
   const view = archive(false);
   view.restore();
-  await vi.waitFor(() =>
-    expect(local.haptic.mock.calls).toEqual([["confirm"]]),
-  );
+  await vi.waitFor(() => expect(local.potsUnarchive).toHaveBeenCalledTimes(1));
+  await Promise.resolve();
+  expect(local.haptic).not.toHaveBeenCalled();
   local.potsUnarchive.mockRejectedValueOnce(new Error("non"));
   vi.spyOn(console, "error").mockImplementationOnce(() => {});
   view.restore();
-  await vi.waitFor(() =>
-    expect(local.haptic.mock.calls).toEqual([["confirm"], ["reject"]]),
-  );
+  await vi.waitFor(() => expect(local.haptic.mock.calls).toEqual([["reject"]]));
   expect(local.show).toHaveBeenCalledExactlyOnceWith({ message: "Erreur" });
 });
 it("goes back to its source or replaces a direct visit with Comptes", () => {

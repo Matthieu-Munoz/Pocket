@@ -13,8 +13,9 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { saveBackupNow } from "@/safety/BackupParts";
 import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
+import { Reveal } from "@/ui/system/Reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { Page, Para, WordGrid } from "../parts";
+import { PAGE_GAP, Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
 import { currentKey, phraseVault, printRecoveryKit } from "../services";
 
@@ -119,10 +120,14 @@ export function PhraseScreen() {
       }
     >
       <Para>{C.phraseIntro}</Para>
-      {kept ? <WordGrid words={kept.words} /> : null}
+      {/* Read once and never cleared here: they go with the screen, no copy
+          of them ever leaves by itself. */}
+      <Reveal open={kept !== null} gap={PAGE_GAP}>
+        {kept ? <WordGrid words={kept.words} /> : null}
+      </Reveal>
       <Para>{C.phraseWarning}</Para>
       <Para small>{C.phraseHint}</Para>
-      {kept ? (
+      <Reveal open={kept !== null} gap={PAGE_GAP}>
         <Button
           variant="secondary"
           label={C.printKit}
@@ -131,7 +136,7 @@ export function PhraseScreen() {
           loading={printing}
           fullWidth
         />
-      ) : null}
+      </Reveal>
     </Page>
   );
 }

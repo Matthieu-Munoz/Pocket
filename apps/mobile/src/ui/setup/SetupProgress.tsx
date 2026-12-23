@@ -28,12 +28,14 @@ const COLOR = {
 
 function Segment({
   backgroundColor,
+  was = backgroundColor,
   ...outline
-}: { backgroundColor: string } & Pick<
-  ViewStyle,
-  "borderStyle" | "borderWidth" | "borderColor"
->) {
-  const tint = useSharedValue(backgroundColor);
+}: {
+  backgroundColor: string;
+  /** Its color on the step before, read once. */
+  was?: string;
+} & Pick<ViewStyle, "borderStyle" | "borderWidth" | "borderColor">) {
+  const tint = useSharedValue(was);
   useLayoutEffect(() => {
     tint.value = withSpring(backgroundColor, COLOR);
   }, [backgroundColor, tint]);
@@ -41,11 +43,18 @@ function Segment({
   return <Animated.View style={[styles.segment, outline, paint]} />;
 }
 
+/** Where a step stands in the progress, its number and the skipped ones. */
+export type ProgressMark = {
+  current: number;
+  skipped: readonly number[];
+};
+
 export function SetupProgress({
   label,
   current,
   total,
   skipped,
+  from = null,
   spoken = false,
 }: {
   label: string;
@@ -54,10 +63,18 @@ export function SetupProgress({
   total: number;
   /** 1-based steps passed with _Passer_. */
   skipped: readonly number[];
+  /** The step this one takes the place of: the highlighter comes from there. */
+  from?: ProgressMark | null;
   /** One stop saying `label`, where no title carries the step (turning sync off). */
   spoken?: boolean;
 }) {
   const { colors, pocket } = useTheme();
+  const fill = (n: number, at: ProgressMark) =>
+    n === at.current
+      ? pocket.highlight
+      : n < at.current && !at.skipped.includes(n)
+        ? pocket.ink
+        : colors.surfaceContainerHigh;
   return (
     <View
       style={styles.root}
@@ -76,20 +93,21 @@ export function SetupProgress({
       <View style={styles.bar}>
         {Array.from({ length: total }, (_, i) => {
           const n = i + 1;
-          const look =
-            n === current
-              ? { backgroundColor: pocket.highlight }
-              : skipped.includes(n)
+          const dashed = n !== current && skipped.includes(n);
+          return (
+            <Segment
+              key={n}
+              backgroundColor={fill(n, { current, skipped })}
+              was={from ? fill(n, from) : undefined}
+              {...(dashed
                 ? {
-                    backgroundColor: colors.surfaceContainerHigh,
                     borderColor: pocket.pencilLine,
                     borderWidth: size.fieldBorder,
                     borderStyle: "dashed" as const,
                   }
-                : n < current
-                  ? { backgroundColor: pocket.ink }
-                  : { backgroundColor: colors.surfaceContainerHigh };
-          return <Segment key={n} {...look} />;
+                : null)}
+            />
+          );
         })}
       </View>
     </View>

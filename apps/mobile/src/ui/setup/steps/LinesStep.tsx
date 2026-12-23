@@ -22,6 +22,7 @@ import {
 import { size, space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { textStyle } from "../../fonts";
 import { addLineIn, PLAN_COPY } from "../../plan/copy";
 import { createOrPatch } from "../../plan/create-or-patch";
@@ -51,9 +52,12 @@ import { GroupAvatar } from "../../pocket/GroupAvatar";
 import { ResultStrip } from "../../pocket/ResultStrip";
 import { Button } from "../../system/Button";
 import { ConfirmDialog } from "../../system/ConfirmDialog";
+import { useValueFade } from "../../system/CrossFade";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
 import { haptic } from "../../system/haptics";
+import { Reveal } from "../../system/Reveal";
+import { RowMotion } from "../../system/RowMotion";
 import { useTheme } from "../../theme";
 import { SETUP_COPY as C } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
@@ -103,7 +107,7 @@ export function LinesStep() {
               {...marginStrip(view.summary.margin, C.margin)}
               kind="planned"
             />
-            {hasIncome ? null : (
+            <Reveal open={!hasIncome} gap={styles.margin.gap}>
               <Text
                 style={[
                   textStyle("bodyMedium"),
@@ -112,7 +116,7 @@ export function LinesStep() {
               >
                 {C.noIncome}
               </Text>
-            )}
+            </Reveal>
           </View>
           <StepButtons
             busy={busy}
@@ -123,85 +127,97 @@ export function LinesStep() {
       }
     >
       <View style={styles.groups}>
-        {view.sections
-          .filter((s) => s.group.archivedAt === null)
-          .map((section) => (
-            <View key={section.group.id}>
-              <View style={styles.groupHead}>
-                <GroupAvatar group={section.group} size="chip" />
-                <Text
-                  accessibilityRole="header"
-                  numberOfLines={1}
-                  style={[
-                    textStyle("titleSmall"),
-                    styles.groupName,
-                    { color: colors.onSurface },
-                  ]}
-                >
-                  {section.group.name}
-                </Text>
-              </View>
-              {section.rows.length === 0 ? (
-                <Text
-                  style={[
-                    textStyle("bodyMedium"),
-                    styles.empty,
-                    { color: colors.onSurfaceVariant },
-                  ]}
-                >
-                  {PLAN_COPY.emptyGroup}
-                </Text>
-              ) : null}
-              <View style={styles.bars}>
-                {section.rows.map(({ planned: p, notDue }, j) => {
-                  const row = notDue ? { notDue } : undefined;
-                  const cents = p.planned + p.carried;
-                  const most = Math.max(
-                    1,
-                    ...section.rows.map(
-                      (r) => r.planned.planned + r.planned.carried,
-                    ),
-                  );
-                  return (
-                    // Plan's own bar (AP-20): the same line as on the board.
-                    <PlanBar
-                      key={p.line.id}
-                      group={section.group}
-                      name={p.line.name}
-                      hint={lineMeta(p, options, row).text}
-                      amount={
-                        notDue
-                          ? notDueAmountText(cents, notDue.dueMonth)
-                          : formatMoney(cents)
-                      }
-                      spoken={spokenLineLabel(p, options, row)}
-                      level={notDue ? 0 : cents / most}
-                      outline={!!notDue}
-                      first={j === 0}
-                      last={j === section.rows.length - 1}
-                      onPress={() => setEditing({ kind: "line", line: p.line })}
-                    />
-                  );
-                })}
-              </View>
-              <View
-                style={
-                  section.rows.length > 0 ? styles.addLine : styles.addLineEmpty
-                }
-              >
-                <Button
-                  variant="text"
-                  tone="muted"
-                  icon="add"
-                  label={C.addLine}
-                  accessibilityLabel={addLineIn(section.group.name)}
-                  onPress={() =>
-                    setEditing({ kind: "new", group: section.group, round: 0 })
+        <RowMotion scope="groups" gap={styles.groups.gap}>
+          {view.sections
+            .filter((s) => s.group.archivedAt === null)
+            .map((section) => (
+              <View key={section.group.id}>
+                <View style={styles.groupHead}>
+                  <GroupAvatar group={section.group} size="chip" />
+                  <Text
+                    accessibilityRole="header"
+                    numberOfLines={1}
+                    style={[
+                      textStyle("titleSmall"),
+                      styles.groupName,
+                      { color: colors.onSurface },
+                    ]}
+                  >
+                    {section.group.name}
+                  </Text>
+                </View>
+                <View style={styles.bars}>
+                  <RowMotion scope={section.group.id} gap={styles.bars.gap}>
+                    {section.rows.length === 0 ? (
+                      <Text
+                        key="empty"
+                        style={[
+                          textStyle("bodyMedium"),
+                          { color: colors.onSurfaceVariant },
+                        ]}
+                      >
+                        {PLAN_COPY.emptyGroup}
+                      </Text>
+                    ) : null}
+                    {section.rows.map(({ planned: p, notDue }, j) => {
+                      const row = notDue ? { notDue } : undefined;
+                      const cents = p.planned + p.carried;
+                      const most = Math.max(
+                        1,
+                        ...section.rows.map(
+                          (r) => r.planned.planned + r.planned.carried,
+                        ),
+                      );
+                      return (
+                        // Plan's own bar (AP-20): the same line as on the board.
+                        <PlanBar
+                          key={p.line.id}
+                          group={section.group}
+                          name={p.line.name}
+                          hint={lineMeta(p, options, row).text}
+                          amount={
+                            notDue
+                              ? notDueAmountText(cents, notDue.dueMonth)
+                              : formatMoney(cents)
+                          }
+                          spoken={spokenLineLabel(p, options, row)}
+                          level={notDue ? 0 : cents / most}
+                          outline={!!notDue}
+                          first={j === 0}
+                          last={j === section.rows.length - 1}
+                          onPress={() =>
+                            setEditing({ kind: "line", line: p.line })
+                          }
+                        />
+                      );
+                    })}
+                  </RowMotion>
+                </View>
+                <View
+                  style={
+                    section.rows.length > 0
+                      ? styles.addLine
+                      : styles.addLineEmpty
                   }
-                />
+                >
+                  <Button
+                    variant="text"
+                    tone="muted"
+                    icon="add"
+                    label={C.addLine}
+                    accessibilityLabel={addLineIn(section.group.name)}
+                    onPress={() =>
+                      setEditing({
+                        kind: "new",
+                        group: section.group,
+                        round: 0,
+                      })
+                    }
+                  />
+                </View>
               </View>
-            </View>
-          ))}
+            ))}
+        </RowMotion>
       </View>
       {editing ? (
         <QuickLineSheet
@@ -295,6 +311,7 @@ function QuickLineSheet({
           { month: current, current, rules, accounts: data.accounts },
         )
       : null;
+  const summaryFade = useValueFade(summary ?? undefined);
 
   const save = async (again: boolean, close: () => void) => {
     if (saving) return;
@@ -329,6 +346,7 @@ function QuickLineSheet({
       if (again) onAgain();
       else close();
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
     } finally {
       setSaving(null);
@@ -369,15 +387,18 @@ function QuickLineSheet({
         </View>
       )}
     >
-      {summary ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[textStyle("bodyLarge"), { color: colors.onSurfaceVariant }]}
-        >
-          {summary}
-        </Text>
-      ) : null}
+      <Reveal open={Boolean(summary)} gap={space[4]}>
+        <Animated.View style={summaryFade}>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[textStyle("bodyLarge"), { color: colors.onSurfaceVariant }]}
+          >
+            {summary}
+          </Text>
+        </Animated.View>
+      </Reveal>
       <FormError
+        gap={space[4]}
         message={formError}
         icon="error"
         onRetry={() => last.current()}
@@ -410,7 +431,6 @@ const styles = StyleSheet.create({
   },
   groupName: { flex: 1 },
   bars: { gap: space.half, paddingHorizontal: space[4] },
-  empty: { paddingHorizontal: space[4] },
   // The button's text on the bars' names (16 + 12 + 20 + 10), or on the
   // group name (16 + 24 + 8) with no lines; its 16dp padding before it.
   addLine: {

@@ -8,6 +8,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
+import { CrossFade } from "../system/CrossFade";
 import { RingPressable } from "../system/RingPressable";
 import { themeFor, withOpacity } from "../theme-map";
 import { ACCOUNT_COPY as C } from "./copy";
@@ -48,21 +49,23 @@ export function GoogleButton({
       ]}
     >
       <View style={styles.content}>
-        {busy ? (
-          <ActivityIndicator size="small" color={LIGHT.onSurfaceVariant} />
-        ) : (
-          <Svg
-            width={size.iconDense}
-            height={size.iconDense}
-            viewBox="0 0 48 48"
-            accessible={false}
-            importantForAccessibility="no-hide-descendants"
-          >
-            {G_PATHS.map((p) => (
-              <Path key={p.fill} d={p.d} fill={p.fill} />
-            ))}
-          </Svg>
-        )}
+        <CrossFade quiet value={busy ? "busy" : "mark"}>
+          {busy ? (
+            <ActivityIndicator size="small" color={LIGHT.onSurfaceVariant} />
+          ) : (
+            <Svg
+              width={size.iconDense}
+              height={size.iconDense}
+              viewBox="0 0 48 48"
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
+              {G_PATHS.map((p) => (
+                <Path key={p.fill} d={p.d} fill={p.fill} />
+              ))}
+            </Svg>
+          )}
+        </CrossFade>
         <Text
           style={[
             textStyle("labelLarge"),

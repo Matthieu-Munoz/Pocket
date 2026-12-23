@@ -19,10 +19,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
+import { CrossFade } from "@/ui/system/CrossFade";
 import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
 import { NotLegacyOwnerError, PocketHasKeyError } from "../migration-key";
-import { Page, Para } from "../parts";
+import { Note, Page } from "../parts";
 import { runOwnerMigration, skipOwnerMigration } from "../services";
 
 /** The screen's three lines over the machine's six steps. */
@@ -86,6 +87,7 @@ export function MigrationScreen() {
   return (
     <Page
       heading={C.migrateTitle}
+      focusHeading
       footer={
         state.kind === "done" ? (
           <Button
@@ -102,27 +104,27 @@ export function MigrationScreen() {
       <View style={styles.steps} accessibilityRole="list">
         {C.migrateSteps.map((label, i) => (
           <View key={label} style={styles.step}>
-            <Icon
-              name={i < done ? "check" : "pending"}
-              color={i < done ? colors.primary : colors.onSurfaceVariant}
-            />
+            <CrossFade value={i < done ? "check" : "pending"} quiet>
+              <Icon
+                name={i < done ? "check" : "pending"}
+                color={i < done ? colors.primary : colors.onSurfaceVariant}
+              />
+            </CrossFade>
             <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
               {label}
             </Text>
           </View>
         ))}
       </View>
-      {shown && state.kind !== "checkFailed" ? (
-        <Para live>{migrationPassed(shown.forecast, shown.until)}</Para>
-      ) : null}
-      {state.kind === "checkFailed" ? (
-        <Para live>{C.migrateFailed}</Para>
-      ) : null}
-      {state.kind === "offline" ? (
-        <Para live small>
-          {C.online}
-        </Para>
-      ) : null}
+      <Note
+        text={
+          shown && state.kind !== "checkFailed"
+            ? migrationPassed(shown.forecast, shown.until)
+            : null
+        }
+      />
+      <Note text={state.kind === "checkFailed" ? C.migrateFailed : null} />
+      <Note text={state.kind === "offline" ? C.online : null} small />
     </Page>
   );
 }
