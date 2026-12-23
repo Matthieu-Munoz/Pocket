@@ -79,3 +79,41 @@ describe("A text field's input", () => {
     expect(family("Resto", true)).toBe("PocketText-Regular");
   });
 });
+
+describe("A text field's action key", () => {
+  const drawn = (props: Record<string, unknown>) => {
+    const input = render(
+      <TextField label="Nom" value="Resto" {...props} />,
+    ).nodes.find((n) => n.props.accessibilityRole === "textinput");
+    if (!input) throw new Error("no input");
+    return input.props;
+  };
+  const press = (props: Record<string, unknown>) =>
+    (props.onSubmitEditing as (e: unknown) => void)({
+      nativeEvent: { text: "Resto" },
+    });
+
+  it("is _Terminé_ and closes the keyboard by default", () => {
+    const onSubmit = vi.fn();
+    const props = drawn({ onSubmit });
+    expect(props.returnKeyType).toBe("done");
+    expect(props.submitBehavior).toBe("blurAndSubmit");
+    press(props);
+    expect(onSubmit).toHaveBeenCalledWith("Resto");
+  });
+
+  it("is _Suivant_ with a next field, and keeps the keyboard", () => {
+    const onNext = vi.fn();
+    const props = drawn({ onNext });
+    expect(props.returnKeyType).toBe("next");
+    expect(props.submitBehavior).toBe("submit");
+    press(props);
+    expect(onNext).toHaveBeenCalledOnce();
+  });
+
+  it("stays a new line in a note", () => {
+    const props = drawn({ onNext: () => {}, multiline: true });
+    expect(props.returnKeyType).toBeUndefined();
+    expect(props.submitBehavior).toBe("newline");
+  });
+});

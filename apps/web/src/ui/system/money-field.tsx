@@ -75,7 +75,13 @@ export function MoneyField({
         onValueChange(cents, "error" in result ? result.error : null);
       }}
       onFocus={(event) => {
+        const input = event.currentTarget;
         setFocused(true);
+        // Typing replaces the amount. After the render that takes the grouping
+        // out: a new value drops the selection.
+        queueMicrotask(() => {
+          if (document.activeElement === input) input.select();
+        });
         field.onFocus?.(event);
       }}
       onBlur={(event) => {
