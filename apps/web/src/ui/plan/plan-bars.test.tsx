@@ -48,7 +48,10 @@ describe("a bar with an address (PL-23)", () => {
     expect(bar("/plan?line=l")).toMatch(/^<a href="\/plan\?line=l"/);
     expect(bar()).toMatch(/^<button type="button"/);
     const drawn = (html: string) =>
-      html.replace(/^<a href="[^"]*" data-asks-itself=""|^<button type="button"/, "");
+      html.replace(
+        /^<a href="[^"]*" data-asks-itself=""|^<button type="button"/,
+        "",
+      );
     expect(drawn(bar("/plan?line=l")).replace(/a>$/, "")).toBe(
       drawn(bar()).replace(/button>$/, ""),
     );
