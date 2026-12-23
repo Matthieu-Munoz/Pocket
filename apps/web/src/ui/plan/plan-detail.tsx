@@ -75,6 +75,8 @@ export type PlanDetailInput = {
   dropped: number;
   /** Runs `work`, once the open draft is given up if there is one. */
   leaving: (work: () => void) => void;
+  /** The same, if `work` writes the amount the open form holds as it runs. */
+  onAmount: (line: Id, month: MonthKey, work: () => void) => void;
   view: PlanView;
   board: PlanBoard;
   input: MonthInput;
@@ -223,6 +225,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
       <LineEditor
         key={detailKey}
         version={[line.updatedAt, shownRow?.override, p.dropped].join()}
+        dropped={p.dropped}
         prefillAmount={
           panel === "cover" &&
           shownRow &&
@@ -286,6 +289,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
             today={p.today}
             rules={p.rules}
             leaving={p.leaving}
+            onAmount={p.onAmount}
           />
         </OwnReveal>
       </LineEditor>

@@ -80,6 +80,25 @@ describe("Abandonner les modifications ?", () => {
     expect((await stored("Courses")).amount).toBe(45600);
   });
 
+  it("pressed right as a sync is drawn, gives up to the sync's amount", async () => {
+    await plan("month=2026-12", 1280);
+    await open("Courses");
+    await amount().fill("77");
+    await amount().press("Escape");
+    await asks().waitFor();
+    // Drawn, its effects not run yet: the question is still there.
+    await page.evaluate(`(async () => {
+      const leave = [...document.querySelectorAll("dialog[open] button")]
+        .find((el) => el.textContent.includes("Abandonner"));
+      world.sync(${line("patch", "Courses", "{ amount: 45600 }")});
+      await Promise.resolve();
+      leave.click();
+    })()`);
+    await rest();
+    expect(await amount().inputValue()).toBe("456");
+    expect(await save().count()).toBe(0);
+  });
+
   it("goes when the save it stood over lands", async () => {
     await plan("month=2026-12", 1280);
     await open("Loyer");
@@ -203,6 +222,187 @@ describe("Abandonner les modifications ?", () => {
     await abandon();
     await rest();
     expect(await page.locator("[data-plan-detail] li button").count()).toBe(0);
+  });
+});
+
+describe("a month's amount put back by Annuler", () => {
+  const undo = () =>
+    page.getByRole("button", { name: "Annuler" }).last().click();
+  /** Removes the amount of the month at `row` of the open line. */
+  const removed = async (row: number) => {
+    await page
+      .locator("[data-plan-detail] li[data-month] button")
+      .nth(row)
+      .click();
+    await page
+      .getByText(/^Montant .* retiré/)
+      .first()
+      .waitFor();
+    await rest(400);
+  };
+
+  it("leaves another line's draft alone, unasked", async () => {
+    await plan("month=2026-12", 1280);
+    await page.evaluate(override("Carburant", "2026-12", 5000));
+    await open("Carburant");
+    await removed(0);
+    await open("Loyer");
+    await amount().fill("900");
+    await rest(100);
+    await undo();
+    await rest();
+    expect(await asks().count()).toBe(0);
+    expect(await amount().inputValue()).toBe("900");
+    await open("Carburant");
+    // Loyer's own draft is what choosing another line asks about.
+    await asks().waitFor();
+    await abandon();
+    await rest();
+    expect(await amount().inputValue()).toBe("50");
+  });
+
+  it("asks when it replaces the draft of the month shown by then", async () => {
+    await plan("month=2026-12", 1280);
+    await page.evaluate(override("Carburant", "2027-01", 5000));
+    await open("Carburant");
+    await removed(0);
+    await page.evaluate(
+      'world.useRouter().push("/plan?month=2027-01&line=" + world.idOf("Carburant"))',
+    );
+    await rest();
+    await amount().fill("77");
+    await rest(100);
+    await undo();
+    await asks().waitFor();
+    expect(await amount().inputValue()).toBe("77");
+    await abandon();
+    await rest();
+    expect(await amount().inputValue()).toBe("50");
+  });
+});
+
+describe("a save refused after a sync started the form again", () => {
+  const retry = () =>
+    page.locator("[data-plan-detail]").getByRole("button", {
+      name: "Réessayer",
+    });
+  /** Courses renamed, its save on its way when `sync` lands, then refused. */
+  const refused = async (command: string) => {
+    await plan("month=2026-12", 1280);
+    await open("Courses");
+    await page.getByRole("button", { name: "Plus d’options" }).click();
+    await rest();
+    await page.getByLabel("Nom", { exact: true }).fill("Courses bis");
+    await rest(100);
+    await page.evaluate("window.slow = 700; window.refuse = true; 0");
+    await save().click();
+    await rest(200);
+    await page.evaluate(command);
+    await rest(1200);
+    await page.evaluate("window.slow = 0; window.refuse = false; 0");
+  };
+
+  it("puts back what was changed, on the new version, for Réessayer", async () => {
+    await refused(`sync(${line("patch", "Courses", "{ amount: 45600 }")})`);
+    // Untouched, the amount stays the sync's.
+    expect(await amount().inputValue()).toBe("456");
+    await retry().click();
+    await rest();
+    expect((await stored("Courses bis")).amount).toBe(45600);
+    expect(await retry().count()).toBe(0);
+    expect(await save().count()).toBe(0);
+  });
+
+  it("says nothing when the sync brought the same change", async () => {
+    await refused(
+      `sync(${line("patch", "Courses", '{ name: "Courses bis" }')})`,
+    );
+    expect(await save().count()).toBe(0);
+    expect(await retry().count()).toBe(0);
+  });
+
+  it("keeps the choice of this month only", async () => {
+    await plan("month=2026-12", 1280);
+    await open("Courses");
+    await amount().fill("77");
+    await rest(400);
+    const only = page
+      .locator("[data-plan-detail]")
+      .getByRole("radio", { name: "Décembre seulement" });
+    expect(await only.isChecked()).toBe(false);
+    await only.click();
+    expect(await only.isChecked()).toBe(true);
+    await page.evaluate("window.slow = 700; window.refuse = true; 0");
+    await save().click();
+    await rest(200);
+    await page.evaluate(
+      `sync(${line("patch", "Courses", '{ name: "Marché" }')})`,
+    );
+    await rest(1200);
+    expect(await amount().inputValue()).toBe("77");
+    expect(await only.isChecked()).toBe(true);
+  });
+
+  it("brings nothing back once the draft was given up", async () => {
+    for (const leave of ["menu", "close"]) {
+      await plan("month=2026-12", 1280);
+      await page.evaluate(override("Carburant", "2026-12", 5000));
+      await open("Carburant");
+      await amount().fill("77");
+      await rest(100);
+      await page.evaluate("window.slow = 1500; window.refuse = true; 0");
+      await save().click();
+      await rest(100);
+      if (leave === "close")
+        await page.evaluate(click("[data-plan-detail] button", "close"));
+      else
+        await page
+          .locator("[data-plan-detail] li[data-month] button")
+          .first()
+          .click();
+      await asks().waitFor();
+      await abandon();
+      await rest(2500);
+      if (leave === "close") await open("Carburant");
+      expect(await amount().inputValue()).toBe("50");
+      expect(await retry().count()).toBe(0);
+      expect(await save().count()).toBe(0);
+      await page.close();
+    }
+  });
+});
+
+describe("the app's own question", () => {
+  const back = async () => {
+    await plan("month=2026-12", 1280);
+    await open("Courses");
+    await amount().fill("77");
+    await rest(100);
+    await page.evaluate("history.back()");
+    await asks().waitFor();
+  };
+
+  it("goes once the last draft is no more", async () => {
+    for (const command of [
+      line("patch", "Courses", "{ amount: 45600 }"),
+      line("delete", "Courses"),
+    ]) {
+      await back();
+      await page.evaluate(`sync(${command})`);
+      await rest();
+      expect(await asks().count()).toBe(0);
+      await page.close();
+    }
+  });
+
+  it("still leaves when Abandonner takes the form away", async () => {
+    await back();
+    expect(page.url()).toContain("line=");
+    await abandon();
+    await rest();
+    expect(await asks().count()).toBe(0);
+    expect(page.url()).not.toContain("line=");
+    expect(await page.locator("[data-plan-detail] input").count()).toBe(0);
   });
 });
 

@@ -6,6 +6,7 @@ import type {
   CommandInput,
   CommandType,
   IsoDate,
+  IsoDateTime,
   LocalState,
   ResultOf,
 } from "@pocket/shared";
@@ -23,6 +24,7 @@ import { recreateBody } from "./plan-writes";
 const TODAY = "2026-12-10" as IsoDate;
 const store = new TestStore(exampleWorld, TODAY);
 let state: LocalState = store.state;
+let clock = Date.parse(store.ctx.now);
 const readers = new Set<() => void>();
 const subscribe = (reader: () => void) => {
   readers.add(reader);
@@ -32,6 +34,9 @@ const subscribe = (reader: () => void) => {
 function write<T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ): ResultOf<T> {
+  // Each write a second after the last, so a row's `updatedAt` always changes.
+  clock += 1000;
+  store.at(TODAY, new Date(clock).toISOString() as IsoDateTime);
   const outcome = store.run(command);
   if ("error" in outcome) throw new Error(outcome.message);
   state = store.state;
@@ -55,9 +60,10 @@ export type Run = <T extends CommandType>(
 
 const run: Run = (command) =>
   ownChange(async () => {
-    // `window.slow`: a write that takes its time.
+    // `window.slow`: a write that takes its time; `window.refuse`: refused.
     const { slow } = window as { slow?: number };
     await (slow && new Promise((done) => setTimeout(done, slow)));
+    if ((window as { refuse?: boolean }).refuse) throw new Error("refused");
     return write(command);
   });
 

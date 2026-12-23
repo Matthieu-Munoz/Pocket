@@ -122,6 +122,8 @@ export type LineEditorProps = Omit<EditorPreviewProps, "input" | "today"> & {
    * place, so what it shows and what is open over it keeps its motion.
    */
   version?: string;
+  /** Counts the drafts the host gave up in place, part of `version`. */
+  dropped?: number;
   /** The host's _Abandonner les modifications ?_, which outlives the pane. */
   ask?: (leave: () => void) => void;
   initial: LineForm;
@@ -230,6 +232,7 @@ const MORE_FIELDS: readonly LineField[] = ["endMonth"];
 export function LineEditor({
   lineId,
   version,
+  dropped,
   ask,
   initial,
   title,
@@ -357,13 +360,36 @@ export function LineEditor({
     setIconOpen((was) => (was === null ? null : false));
     setConfirmLeave(null);
   }
-  const latest = useRef(version);
-  useEffect(() => {
-    latest.current = version;
+  const latest = useRef({ version, dropped });
+  useLayoutEffect(() => {
+    latest.current = { version, dropped };
   });
   /** What was sent is what is stored, unless the store already said so. */
   const stay = () => {
-    if (latest.current === version) setStart(form);
+    if (latest.current.version === version) setStart(form);
+  };
+  /**
+   * A refused save's changes, back on a form a sync started again meanwhile:
+   * only the fields the person had changed. False when nothing is left to
+   * send: the sync brought the same.
+   */
+  const putBack = (sent: {
+    start: LineForm;
+    form: LineForm;
+    only: boolean;
+  }) => {
+    const same = (field: keyof LineForm) =>
+      JSON.stringify(sent.form[field]) === JSON.stringify(sent.start[field]);
+    const next = {
+      ...form,
+      ...Object.fromEntries(
+        Object.entries(sent.form).filter(([k]) => !same(k as keyof LineForm)),
+      ),
+    };
+    setForm(next);
+    setOnly(sent.only);
+    setSubmitted(true);
+    return formChanged(start, next);
   };
 
   const dirty = formChanged(start, form);
@@ -438,9 +464,9 @@ export function LineEditor({
    * For what answers later, a picker's new pot or the host's question: the
    * form as it is by then, not as it was when they were asked.
    */
-  const now = useRef({ update, discardChanges });
+  const now = useRef({ update, discardChanges, putBack });
   useLayoutEffect(() => {
-    now.current = { update, discardChanges };
+    now.current = { update, discardChanges, putBack };
   });
   const updateNow = (patch: Partial<LineForm>) => now.current.update(patch);
 
@@ -515,7 +541,13 @@ export function LineEditor({
       setOnly(false);
       onSaved(line, again);
     } catch (error) {
-      setFormError(apiErrorMessage(error));
+      // Given up while it was on its way: nothing to say, nor to send again.
+      if (latest.current.dropped !== dropped) return;
+      if (
+        latest.current.version === version ||
+        now.current.putBack({ start, form, only })
+      )
+        setFormError(apiErrorMessage(error));
     } finally {
       setSaving(false);
     }

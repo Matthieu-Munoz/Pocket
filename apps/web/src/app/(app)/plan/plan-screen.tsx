@@ -872,6 +872,7 @@ export function PlanScreen(props: PlanScreenProps) {
     detailKey,
     dropped,
     leaving,
+    onAmount: actions.onAmount,
     ask: (leave) => setPending(() => leave),
     view,
     board,

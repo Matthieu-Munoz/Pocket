@@ -64,6 +64,8 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       setDirty(id, value) {
         if (value) dirty.current.add(id);
         else dirty.current.delete(id);
+        // Saved, started again or gone: nothing is left to ask about.
+        if (dirty.current.size === 0) setPending(null);
       },
       confirmLeave,
     }),
