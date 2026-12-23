@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "@/lib/route";
 import { useOptionalStoreSelect } from "@/local/react";
 import { Dock } from "@/ui/bars/dock";
 import {
@@ -39,6 +38,7 @@ import {
 } from "./nav-sync";
 import { Reveal } from "./reveal";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "./tooltip";
+import { usePagePath } from "./use-page-path";
 import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
@@ -74,8 +74,7 @@ export function NavigationShell({
   /** App-level banner above the page (the offline banner). */
   banner?: ReactNode;
 } & AddAction) {
-  const pathname = usePathname();
-  const active = activeNavHref(pathname);
+  const active = activeNavHref(usePagePath());
   const sync = useNavSync();
   const badge = usePendingBadge();
   const [collapsed, setCollapsed] = useState(false);
@@ -280,8 +279,8 @@ function Sidebar({
             ))}
           </ul>
           <ul className="mt-auto flex flex-col gap-0.5">
-            {sync ? (
-              <li>
+            <Reveal as="li" fade show={sync !== null} swap={sync?.label}>
+              {sync ? (
                 <p
                   role="img"
                   aria-label={sync.label}
@@ -290,8 +289,8 @@ function Sidebar({
                   <SyncIcon view={sync} size={20} />
                   {SYNC_NAME}
                 </p>
-              </li>
-            ) : null}
+              ) : null}
+            </Reveal>
             {[APP_DOWNLOAD, ...bottom].map((item) => (
               <li key={item.href}>
                 <SidebarLink item={item} selected={active === item.href} />
@@ -348,9 +347,7 @@ function SidebarLink({
       {item.label}
       <BadgeSuffix badge={badge} label={item.label} />
       {/* Web sidebar: trailing in the row, not on the 20px icon. */}
-      {badge?.label ? (
-        <NavBadge label={badge.label} className="ms-auto me-3" />
-      ) : null}
+      <NavBadge label={badge?.label} className="ms-auto me-3" />
     </NavLink>
   );
 }
@@ -395,13 +392,21 @@ function Rail({
           ))}
         </ul>
         <ul className="mt-auto flex flex-col items-center gap-1">
-          {sync ? (
-            // space.2 above App Android: the list's gap-1 plus mb-1.
-            <li className={cx(TOOLTIP_TRIGGER, "relative mb-1 flex")}>
-              <SyncIcon view={sync} label={sync.label} />
-              <PlainTooltip label={sync.label} placement="end" />
-            </li>
-          ) : null}
+          {/* space.2 above App Android: the list's gap-1 plus mb-1. */}
+          <Reveal
+            as="li"
+            fade
+            show={sync !== null}
+            swap={sync?.label}
+            className={cx(TOOLTIP_TRIGGER, "relative mb-1 flex")}
+          >
+            {sync ? (
+              <>
+                <SyncIcon view={sync} label={sync.label} />
+                <PlainTooltip label={sync.label} placement="end" />
+              </>
+            ) : null}
+          </Reveal>
           {[APP_DOWNLOAD, ...bottom].map((item) => (
             <li key={item.href}>
               <IndicatorLink item={item} selected={active === item.href} />
@@ -444,14 +449,10 @@ function IndicatorLink({
             : "text-on-surface-variant",
         )}
       >
-        {badge?.label ? (
-          <span className="relative flex">
-            <Icon name={item.icon} weight="navigation" filled={selected} />
-            <NavBadge label={badge.label} className={ON_ICON} />
-          </span>
-        ) : (
+        <span className="relative flex">
           <Icon name={item.icon} weight="navigation" filled={selected} />
-        )}
+          <NavBadge label={badge?.label} className={ON_ICON} />
+        </span>
       </span>
       <span
         className={cx(

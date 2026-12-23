@@ -171,16 +171,58 @@ describe("the parts of the pocket's bar", () => {
     expect(jump(out)).toBeLessThan(3.1);
     expect(part(out[1], "animaux").w).toBeGreaterThan(30);
     expect(part(out.at(-1), "animaux").w).toBeCloseTo(0, 1);
-    // Closed, it is no one's to press or read.
-    const gone = p.locator('[aria-label="Par ligne"] > [aria-hidden]');
-    expect(await gone.count()).toBe(1);
-    expect(await gone.evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+    // Once closed, nothing of it is left.
+    const all = p.locator('[aria-label="Par ligne"] > *');
+    await expect.poll(() => all.count()).toBe(3);
     expect(await p.getByRole("button", { name: /^animaux/ }).count()).toBe(0);
     const back = await bar(p, "write(START)");
     expect(jump(back)).toBeLessThan(3.1);
     expect(part(back[1], "animaux").w).toBeLessThan(5);
     expect(part(back.at(-1), "animaux").w).toBeGreaterThan(30);
-    expect(await gone.count()).toBe(0);
+    expect(await all.count()).toBe(4);
+  });
+
+  it("while a part closes, it is no one's to press, read or focus", async () => {
+    const p = await open();
+    await p.evaluate(`choose("animaux")`);
+    await p.waitForTimeout(500);
+    await bar(p, `write(${NO_PETS})`, 90);
+    const gone = p.locator('[aria-label="Par ligne"] > [aria-hidden]');
+    expect(await gone.count()).toBe(1);
+    expect(await gone.evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+    // Its own button is gone: the title takes the focus.
+    await p.getByRole("button", { name: "Tout afficher" }).click();
+    expect(await p.evaluate(() => document.activeElement?.tagName)).toBe("P");
+  });
+
+  it("two lines that trade places: no jump, then the new order", async () => {
+    const p = await open();
+    // The outings pass the groceries.
+    const frames = await bar(
+      p,
+      "write({ courses: 1500, sorties: 3000, animaux: 1000, unplanned: 1000 })",
+    );
+    expect(jump(frames)).toBeLessThan(3.1);
+    expect(widths(frames, "courses").size).toBeGreaterThan(8);
+    expect(widths(frames, "sorties").size).toBeGreaterThan(8);
+    const order = () =>
+      p
+        .locator('[aria-label="Par ligne"] > *')
+        .evaluateAll((els) =>
+          els.map((el) => el.querySelector("button")?.ariaLabel?.split(",")[0]),
+        );
+    await expect
+      .poll(order)
+      .toEqual(["sorties", "courses", "animaux", "unplanned"]);
+    // A sync's order is there at once.
+    await p.waitForTimeout(150);
+    await p.evaluate("sync(START)");
+    expect(await order()).toEqual([
+      "courses",
+      "sorties",
+      "animaux",
+      "unplanned",
+    ]);
   });
 
   it("a line never seen before opens from nothing", async () => {

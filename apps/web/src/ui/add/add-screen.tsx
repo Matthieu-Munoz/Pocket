@@ -53,18 +53,18 @@ import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Reveal } from "@/ui/system/reveal";
-import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import {
   SegmentedButtons,
   type SegmentedOptions,
 } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { useKept } from "@/ui/system/use-kept";
 import { useSheet } from "@/ui/system/use-sheet";
-import { settled } from "@/ui/system/web-motion";
+import { leaveCopy } from "../system/leave-copy";
 import { useValueFade } from "../system/use-value-motion";
 import {
   type AddData,
@@ -137,6 +137,7 @@ import {
 } from "./draft";
 import { type EntrySheet, entryChips, sheetOfField } from "./entry-options";
 import { Keypad } from "./keypad";
+import { leaveDialog } from "./leave-dialog";
 import { LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
 import { TagsField } from "./tags-field";
@@ -314,7 +315,9 @@ function AddForm({
     () => start.date !== data.today && start.date !== addDays(data.today, -1),
   );
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [closing, setClosing] = useState<null | (() => void)>(null);
+  const [closing, setClosing] = useState<
+    null | ((elsewhere?: boolean) => void)
+  >(null);
 
   // ---- C’était quoi ? (quick add § Screen 2) ----
   /** A line or a pot known on opening: the tall key saves from screen 1. */
@@ -393,6 +396,11 @@ function AddForm({
     // React bubbles `cancel` up the component tree: Escape on a dialog
     // inside Add (the discard dialog, the line picker) is theirs.
     if (event.target !== event.currentTarget) return;
+    // On its way out already: it ends its exit.
+    if (closing) {
+      event.preventDefault();
+      return;
+    }
     // Read-only while saving (patterns § Saving states): Escape waits too,
     // or the snackbar and its _Annuler_ would be lost.
     if (saving) {
@@ -457,8 +465,7 @@ function AddForm({
       closing();
       return;
     }
-    dialog.close();
-    void settled(dialog).then(closing);
+    leaveDialog(dialog, closing);
   }, [closing, container]);
   const stale = useRef(onStale);
   stale.current = onStale;
@@ -468,9 +475,12 @@ function AddForm({
   }, []);
 
   const leave = (after?: () => void) => {
-    setClosing(() => () => {
+    setClosing(() => (elsewhere = false) => {
       // Gone already (browser Back as it left): one step back, not two.
-      if (container === "page" || window.location.pathname === "/add")
+      if (
+        container === "page" ||
+        (!elsewhere && window.location.pathname === "/add")
+      )
         goBack(router, container, edit);
       after?.();
     });
@@ -1615,10 +1625,12 @@ function AddDialog({
   // unmounted. A modal <dialog> left open there would keep the page it went
   // to inert, so it closes as Activity hides it (Next's guide § Preserving
   // UI state, Dialog; `useModalDialog`'s cleanup). That `close` is not the
-  // person leaving: ignored. A layout cleanup runs before that one.
+  // person leaving: ignored. A layout cleanup runs before that one, while the
+  // dialog is still as it was painted: its exit plays on a copy.
   useLayoutEffect(() => {
     const dialog = ref.current;
     return () => {
+      if (dialog) leaveCopy(dialog);
       if (dialog?.open) ownClose.current = true;
     };
   }, [ref]);

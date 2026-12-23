@@ -73,9 +73,9 @@ export function reselectAction(at: {
   return { action: "none" };
 }
 
-/** Add shows beside the dock everywhere but where Add is already open. */
-export function showsAdd(pathname: string): boolean {
-  return pathname !== "/add";
+/** Add shows beside the dock everywhere but on its own page. */
+export function showsAdd(page: string): boolean {
+  return page !== "/add";
 }
 
 /** How long a sync runs before the range line says _envoi…_ (bars spec). */

@@ -194,6 +194,12 @@ describe("the close on the browser's store (local-first plan, Task WM1)", () => 
 });
 
 describe("closing novembre as locked", () => {
+  it("the leftover's pots draw today's level and the later one, ready for a choice", () => {
+    const html = render(<CloseScreen data={openData(true)} extras={extras} />);
+    expect(html).toMatch(/class="m-bar-plan obj-pot-later"/);
+    expect(html).toMatch(/class="m-bar-plan obj-pot-level"/);
+  });
+
   it("Électricité to confirm: its tall slip in front, the leftover's behind by name, no step count", () => {
     const html = render(<CloseScreen data={openData(false)} extras={extras} />);
     expect(html).toMatch(/<h1[^>]*>Clôturer novembre<\/h1>/);

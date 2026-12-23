@@ -1,4 +1,54 @@
+"use client";
+import { useLayoutEffect, useRef } from "react";
 import { cx } from "@/ui/system/cx";
+import { reducedMotion, webSpring } from "@/ui/system/web-motion";
+
+/**
+ * The highlighter's move in `progress` (a SetupProgress's element, at rest on
+ * step `to`): the lit segment comes from step `from`, the one it leaves takes
+ * its colour back, the label fades in. Reduced motion: both change colour in
+ * place. SetupProgress plays it when its `current` changes; Premiers pas,
+ * where each step is a page of its own, calls it with the step it left.
+ */
+export function moveSetupMark(
+  progress: Element | null | undefined,
+  from: number,
+  to: number,
+): Animation[] {
+  const [label, track] = progress?.children ?? [];
+  const mark = track?.children[to - 1];
+  const left = track?.children[from - 1];
+  if (!label || !mark || !left || from === to) return [];
+  const fade = webSpring("effects-default");
+  const away =
+    left.getBoundingClientRect().left - mark.getBoundingClientRect().left;
+  const was =
+    to > from ? "var(--color-surface-container-high)" : "var(--color-primary)";
+  const lit = { zIndex: 1, backgroundColor: "var(--color-highlight)" };
+  return [
+    label.animate([{ opacity: 0 }, {}], fade),
+    // A skipped step is drawn, not filled.
+    left.animate(
+      [
+        left instanceof SVGElement
+          ? { opacity: 0 }
+          : { backgroundColor: "var(--color-highlight)" },
+        {},
+      ],
+      fade,
+    ),
+    reducedMotion()
+      ? mark.animate([{ backgroundColor: was }, {}], fade)
+      : mark.animate(
+          [
+            // Lit all the way: its own fill cross-fades in CSS.
+            { translate: `${away}px`, ...lit },
+            { translate: "0px", ...lit },
+          ],
+          webSpring("spatial-default"),
+        ),
+  ];
+}
 
 /**
  * Where the owner is in _Premiers pas_ (pocket-components § Setup progress):
@@ -20,8 +70,27 @@ export function SetupProgress({
   skipped?: readonly number[];
   className?: string;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useRef(current);
+  // Back on screen (a page Next kept): at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    shown.current = current;
+  }, []);
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = current;
+    const plays = moveSetupMark(root.current, from, current);
+    return () => {
+      for (const play of plays) play.cancel();
+    };
+  }, [current]);
   return (
-    <div aria-hidden className={cx("flex flex-col gap-2", className)}>
+    <div
+      ref={root}
+      aria-hidden
+      className={cx("flex flex-col gap-2", className)}
+    >
       <p className="text-label-medium text-on-surface-variant">
         Étape {current} sur {total}
       </p>

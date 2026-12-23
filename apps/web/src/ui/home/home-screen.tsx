@@ -17,6 +17,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -48,6 +49,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import type { HomeMonth } from "./home-data";
 import { useHomeDevice } from "./home-device";
 import {
@@ -111,6 +113,19 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const month = info.month;
   const router = useRouter();
   const figure = useRef<HTMLButtonElement>(null);
+  // Another month comes in from its side; browser back shows it at once.
+  const content = useRef<HTMLDivElement>(null);
+  const last = useRef(month);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows, or shows again
+  useLayoutEffect(() => {
+    last.current = month;
+  }, []);
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = month;
+    if (content.current && before !== month)
+      sharedAxis(content.current, month > before ? 1 : -1);
+  }, [month]);
 
   // The figure says itself once, after the person's own change.
   const spoken = objects.figure.announced;
@@ -364,6 +379,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       />
 
       <div
+        ref={content}
         className={cx(
           // Below expanded the column's whole width, as the header (the
           // lock caps .one at 540px only in .wide); from expanded one column

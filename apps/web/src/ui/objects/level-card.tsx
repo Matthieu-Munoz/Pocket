@@ -1,6 +1,7 @@
 "use client";
 
 import type { Id, LevelCardView } from "@pocket/shared";
+import { BarFill } from "@/ui/system/bar-fill";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -47,8 +48,8 @@ export function LevelCard({
         <span aria-hidden className="obj-level-track mt-auto block w-full">
           {card.below ? (
             <span className="obj-hatch" data-whole="" />
-          ) : card.level !== null && card.level > 0 ? (
-            <span className="obj-level" {...levelFill(card.level)} />
+          ) : card.level !== null ? (
+            <BarFill className="obj-level" {...levelFill(card.level)} />
           ) : null}
         </span>
       </Spoken>

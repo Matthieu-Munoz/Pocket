@@ -148,7 +148,8 @@ describe("SlipStack", () => {
     expect(stack(data.manySlips)).toMatch(/et \d autres/);
   });
   it("nothing waiting, nothing drawn", () => {
-    expect(stack([])).toBe("");
+    // Its room stays, empty, so the pocket glides up to it (WR7).
+    expect(stack([])).toMatch(/^<div class="[^"]*"><\/div>$/);
   });
 });
 
@@ -260,7 +261,9 @@ it("FilledPockets: links, filled to their level; later and lid are options", () 
   const more = html(
     <FilledPocket pot={{ ...pot, laterLevel: 0.8 }} lid href="/" />,
   );
-  expect(more).toMatch(/obj-pot-later" style="block-size:80%/);
+  expect(more).toMatch(
+    /data-some="true" style="block-size:80%" class="m-bar obj-pot-later"/,
+  );
   expect(more).toContain("obj-pot-lid");
 });
 
@@ -307,20 +310,51 @@ describe("the sheets' insides", () => {
     expect(out).not.toContain("C’est déjà acheté");
   });
 });
+it("Clôture's pots keep both levels, moved by the choice (450 ms); other tiles don't", () => {
+  const [pot] = pots.pots;
+  if (!pot) throw Error("no pot");
+  const draw = (level: number, laterLevel: number) =>
+    html(
+      <PocketDrawing
+        pot={{ ...pot, level, laterLevel }}
+        size="tile"
+        choice="p"
+      />,
+    );
+  const still = draw(0.5, 0.5);
+  const at = (part: "later" | "level", height: string) =>
+    new RegExp(`block-size:${height}%"[^>]*class="m-bar-plan obj-pot-${part}"`);
+  // Nothing chosen: the later one waits, equal, under today's.
+  expect(still).toMatch(at("later", "50"));
+  expect(still).toMatch(at("level", "50"));
+  // A leftover: up to 80%; a shortfall: today's goes down to 20%.
+  expect(draw(0.5, 0.8)).toMatch(at("later", "80"));
+  expect(draw(0.2, 0.5)).toMatch(at("level", "20"));
+  // Emptied, it is still there to fill again.
+  expect(draw(0, 0.5)).toMatch(at("level", "0"));
+  const comptes = html(<PocketDrawing pot={pot} size="tile" />);
+  expect(comptes).not.toMatch(/obj-pot-later|m-bar-plan/);
+});
 it("shares pot artwork without putting another control inside the tile", () => {
   const [pot] = pots.pots;
   if (!pot) throw Error("no pot");
   const trial = { ...pot, level: 0.5, laterLevel: 0.8 };
-  const tile = html(<PocketDrawing pot={trial} size="tile" />);
+  const tile = html(<PocketDrawing pot={pot} size="tile" />);
   expect(tile).toContain('data-pot-size="tile"');
   expect(tile).not.toMatch(/<button|<a |obj-pot-(later|lid)/);
   const page = html(<PocketDrawing pot={trial} size="detail" />);
   expect(page).toContain('data-pot-size="detail"');
-  expect(page).toMatch(/obj-pot-later" style="block-size:80%/);
-  expect(page).toMatch(/obj-pot-level" style="block-size:50%/);
+  expect(page).toMatch(
+    /data-some="true" style="block-size:80%" class="m-bar obj-pot-later"/,
+  );
+  expect(page).toMatch(/style="block-size:50%" class="m-bar obj-pot-level"/);
   expect(
     html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
   ).not.toContain("block-size:40%");
+  // Nothing chosen yet (Clôture): there, but no higher than today's level.
+  expect(
+    html(<PocketDrawing pot={{ ...trial, laterLevel: 0.5 }} size="tile" />),
+  ).toMatch(/style="block-size:50%" class="m-bar obj-pot-later"/);
   expect(
     html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" />),
   ).not.toContain("obj-pot-lid");

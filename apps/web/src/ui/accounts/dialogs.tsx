@@ -42,6 +42,7 @@ import {
 } from "@/ui/system/form-feedback";
 import type { IconName } from "@/ui/system/icon-names";
 import { MoneyField } from "@/ui/system/money-field";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
@@ -381,7 +382,11 @@ export function AccountForm({
         void save();
       }}
     >
-      <FormError message={formError} onRetry={() => void save()} />
+      <FormError
+        message={formError}
+        onRetry={() => void save()}
+        className="[--reveal-gap:--spacing(4)]"
+      />
       {invalid.region}
       {account === null && !loan && preset === undefined ? (
         <Select
@@ -675,7 +680,11 @@ export function PotForm({
         void save();
       }}
     >
-      <FormError message={formError} onRetry={() => void save()} />
+      <FormError
+        message={formError}
+        onRetry={() => void save()}
+        className="[--reveal-gap:--spacing(4)]"
+      />
       {invalid.region}
       <TextField
         id={`${uid}-name`}
@@ -729,7 +738,7 @@ export function PotForm({
         readOnly={saving}
         errorText={submitted ? (goal.error ?? "") : null}
       />
-      {target !== null ? (
+      <Reveal show={target !== null} className="[--reveal-gap:--spacing(4)]">
         <Select
           label="Mois"
           value={targetMonth}
@@ -738,7 +747,7 @@ export function PotForm({
             if (!saving) setTargetMonth(event.target.value as MonthKey | "");
           }}
         />
-      ) : null}
+      </Reveal>
       <IconPicker
         legend="Icône"
         value={icon}

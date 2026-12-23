@@ -24,9 +24,7 @@ describe("SignInForm (sign-in.md § States)", () => {
       googleClientId: CLIENT,
       devSignIn: false,
     });
-    expect(html).toContain(
-      '<div role="status" class="mt-4 w-full empty:mt-0"></div>',
-    );
+    expect(html).toContain('<div role="status" class="w-full"></div>');
     expect(html).toContain("data-google-button");
     expect(html).not.toContain("E-mail de test");
   });

@@ -102,6 +102,7 @@ export function HomeHeader({
   showMonthNote = false,
   search,
   searching,
+  swaps,
 }: {
   nav: MonthNav;
   actions?: ReactNode;
@@ -109,10 +110,19 @@ export function HomeHeader({
   showMonthNote?: boolean;
   search?: ReactNode;
   searching?: boolean;
+  /**
+   * On a phone a search bar takes its place, and gives it back: under a
+   * `RowFades`, the two cross-fade.
+   */
+  swaps?: boolean;
 }) {
   return (
     <>
-      <header className={HEADER_ROW}>
+      <header
+        data-row-part={swaps === undefined ? undefined : ""}
+        data-row-swap={swaps ? "" : undefined}
+        className={HEADER_ROW}
+      >
         <ScrollFlags />
         <div className={HEADER_GRID}>
           <h1 className={HEADER_TITLE}>

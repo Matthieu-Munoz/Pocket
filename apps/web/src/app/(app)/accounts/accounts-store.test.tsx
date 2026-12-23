@@ -8,9 +8,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { AccountsFromStore } from "./accounts-store";
+import { AccountsFromStore, AccountsFromUrl } from "./accounts-store";
+
+const url = vi.hoisted(() => ({ id: undefined as string | undefined }));
 
 vi.mock("next/navigation", () => ({
+  useParams: () => ({ id: url.id }),
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
   usePathname: () => "/accounts",
   useRouter: () => ({ push() {}, replace() {} }),
   useSearchParams: () => new URLSearchParams(),
@@ -35,4 +41,20 @@ it("shows the live list and one projection on a savings detail", () => {
   expect(html.match(/obj-pot-later/g)).toHaveLength(1);
   expect(html).toContain("Chaque mois");
   expect(html).toContain("obj-pocket");
+});
+
+it("only an id that is there and malformed is a 404", () => {
+  const draw = (id: string | undefined) => {
+    url.id = id;
+    return renderToStaticMarkup(
+      <WithLocalStore>
+        <SnackbarProvider>
+          <AccountsFromUrl kind="pot" />
+        </SnackbarProvider>
+      </WithLocalStore>,
+    );
+  };
+  expect(() => draw("voyage")).toThrow("NOT_FOUND");
+  expect(() => draw(undefined)).not.toThrow();
+  expect(draw(X.pots.voyage)).toContain('data-pot-size="detail"');
 });

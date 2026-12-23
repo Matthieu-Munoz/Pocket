@@ -14,12 +14,28 @@ import { createViteServer } from "vitest/node";
 
 const web = fileURLToPath(new URL("../../../", import.meta.url));
 
-/** next/image and next/link, for a browser without Next. */
+/**
+ * next/image, next/link and next/navigation, for a browser without Next: the
+ * page's own address, and `window.routes`, where the router was sent.
+ */
 const stubs: Record<string, string> = {
   "next/image": `import { createElement } from "react";
     export default function Image({ src, alt, width, height, className }) {
       return createElement("img", { src: src.src || src, alt, width, height, className });
     }`,
+  "next/navigation": `
+    const router = Object.fromEntries(["push", "replace", "back", "forward", "refresh", "prefetch"]
+      .map((how) => [how, (to) => (window.routes ??= []).push([how, to])]));
+    const search = new URLSearchParams(location.search);
+    const stop = (why) => () => { throw new Error(why); };
+    export const useRouter = () => router;
+    export const usePathname = () => location.pathname;
+    export const useSearchParams = () => search;
+    export const useParams = () => ({});
+    export const useSelectedLayoutSegments = () => [];
+    export const useSelectedLayoutSegment = () => null;
+    export const notFound = stop("NEXT_NOT_FOUND");
+    export const redirect = stop("NEXT_REDIRECT");`,
   "next/link": `import { createElement } from "react";
     export default function Link({ href, prefetch, ...rest }) {
       return createElement("a", { href: String(href), ...rest });
@@ -27,8 +43,15 @@ const stubs: Record<string, string> = {
 };
 
 export type BrowserHarness = {
-  /** A fresh page on the harness, `?query`, at `width` (height 800). */
-  open: (query: string, width?: number) => Promise<Page>;
+  /**
+   * A fresh page on the harness, `?query`, at `width` (height 800); `before`
+   * it loads anything.
+   */
+  open: (
+    query: string,
+    width?: number,
+    before?: (page: Page) => Promise<unknown>,
+  ) => Promise<Page>;
   close: () => Promise<void>;
 };
 
@@ -46,6 +69,8 @@ export async function browserHarness({
   sources: readonly string[];
 }): Promise<BrowserHarness> {
   const require = createRequire(resolve(web, "package.json"));
+  /** In the page before its first render, as the app's is. */
+  let css = "";
   const server = await createViteServer({
     root: web,
     configFile: false,
@@ -82,7 +107,8 @@ export async function browserHarness({
             if (!req.url?.startsWith("/harness")) return next();
             res.setHeader("Content-Type", "text/html");
             res.end(
-              '<!doctype html><html lang="fr"><body><div id="root"></div>' +
+              `<!doctype html><html lang="fr"><head><style>${css}</style></head>` +
+                '<body><div id="root"></div>' +
                 '<script type="module" src="/@id/__x00__virtual:harness"></script></body></html>',
             );
           });
@@ -110,17 +136,17 @@ export async function browserHarness({
   const texts = await Promise.all(
     sources.map((file) => readFile(resolve(web, file), "utf8")),
   );
-  const css = compiler.build(texts.join(" ").split(/[\s"'`{}]+/));
+  css = compiler.build(texts.join(" ").split(/[\s"'`{}]+/));
 
   const browser: Browser = await chromium.launch();
   return {
-    async open(query, width = 375) {
+    async open(query, width = 375, before) {
       const page = await browser.newPage({
         viewport: { width, height: 800 },
         reducedMotion: "reduce",
       });
+      await before?.(page);
       await page.goto(`${origin}/harness?${query}`);
-      await page.addStyleTag({ content: css });
       await page.locator("#root > *").first().waitFor({ state: "attached" });
       return page;
     },

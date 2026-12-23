@@ -18,6 +18,7 @@ import { zeroLabel } from "@/ui/objects/account-path";
 import { wideSeparators } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import styles from "./account-day-reader.module.css";
 import {
   type DayLine,
@@ -178,6 +179,9 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
     }) as CSSProperties;
   const amount = reading?.amount ?? lead.amount;
   const split = amount.indexOf(",");
+  // Settles when the account's own balance changes, not as days are read.
+  const balance = useValueFade<HTMLSpanElement>(lead.amount);
+  const forecast = useValueFade<HTMLSpanElement>(line.axis.planned);
   const title = reading?.title ?? lead.name;
   const widest = line.readings.reduce(
     (longest, r) => (r.title.length > longest.length ? r.title : longest),
@@ -209,6 +213,7 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
         </span>
         <Icon name="chevron_right" size={20} className={styles.chevron} />
         <span
+          ref={balance}
           aria-hidden
           className={cx(
             styles.balance,
@@ -307,6 +312,7 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
         ) : null}
         {!reading ? (
           <span
+            ref={forecast}
             className={cx(styles.forecast, "num-pencil")}
             style={
               {

@@ -2,9 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Dock } from "./dock";
 
-const route = vi.hoisted(() => ({ pathname: "/activity" }));
+const route = vi.hoisted(() => ({ pathname: "/activity", page: "/activity" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
+  useSelectedLayoutSegments: () => route.page.split("/").filter(Boolean),
   useRouter: () => ({ push() {} }),
 }));
 
@@ -126,11 +127,18 @@ describe("Dock (bars spec § Dock)", () => {
     expect(links(html).filter((a) => a.includes("data-badge"))).toHaveLength(1);
   });
 
-  it("hides Add on /add, where Add is already open", () => {
+  it("stays as it is under Add's dialog: the page is still the one below (WR3)", () => {
+    const before = dock();
     route.pathname = "/add";
+    expect(dock()).toBe(before);
+    route.pathname = "/activity";
+  });
+
+  it("hides Add on /add's own page, where Add is already open", () => {
+    route.pathname = route.page = "/add";
     expect(dock(null as unknown as string)).not.toContain(
       "Ajouter une dépense",
     );
-    route.pathname = "/activity";
+    route.pathname = route.page = "/activity";
   });
 });
