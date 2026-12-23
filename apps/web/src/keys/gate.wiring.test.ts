@@ -71,12 +71,20 @@ afterAll(async () => {
 const cover = "div:has(> div > [role=progressbar])";
 
 /** Paired by a phone: the first sync covers the budget. Its exit takes `exit`. */
-async function firstSync(exit: string) {
+async function firstSync(exit: string, remember = true) {
   await page?.close();
   page = await harness.open("", 390, storeDouble);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addStyleTag({ content: `:root { --duration-exit: ${exit} }` });
   await page.locator("[data-pairing-code]").waitFor();
+  if (!remember) {
+    await page.evaluate(() =>
+      window.localStorage.setItem("pocket.settings.rows", `{"devices":3}`),
+    );
+    await page
+      .getByRole("checkbox", { name: "Se souvenir de ce navigateur" })
+      .uncheck();
+  }
   await page.evaluate("window.approve = true");
   await page.locator(cover).waitFor();
   return page;
@@ -95,6 +103,13 @@ describe("the first sync's cover (WR30)", () => {
     expect(await leaving.textContent()).toContain("42");
     expect(await p.locator("#budget").isVisible()).toBe(true);
     await expect.poll(() => p.locator(cover).count()).toBe(0);
+  });
+
+  it("_Se souvenir_ unticked: what Réglages had kept here is gone with it", async () => {
+    const p = await firstSync("1ms", false);
+    expect(
+      await p.evaluate(() => Object.keys(window.localStorage)),
+    ).not.toContain("pocket.settings.rows");
   });
 
   it("locked while it fades: gone at once, the page opaque, the budget hidden", async () => {

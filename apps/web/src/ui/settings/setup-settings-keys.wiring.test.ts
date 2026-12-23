@@ -425,9 +425,9 @@ const kept = (p: Page) =>
 async function secondVisit(
   state: string,
   width: number,
-  { zoom = false, store = false } = {},
+  { zoom = false } = {},
 ) {
-  const p = await at(store ? "settings&store" : "settings", { width });
+  const p = await at("settings&store", { width });
   if (zoom) await p.addStyleTag({ content: ":root { font-size: 200% }" });
   await p.getByText("Pixel 3", { exact: true }).waitFor();
   await p.evaluate(`load("${state}")`);
@@ -473,7 +473,7 @@ describe("Réglages while the store and the server answer (WR32, 4c8e2f1e)", () 
   );
 
   it("never seen here: two Budget rows and one device wait", async () => {
-    const p = await at("settings&hold=me,session");
+    const p = await at("settings&store&hold=me,session");
     const bones = (section: string) =>
       p
         .locator("section", { has: p.getByRole("heading", { name: section }) })
@@ -507,8 +507,35 @@ describe("Réglages while the store and the server answer (WR32, 4c8e2f1e)", () 
     }
   });
 
+  it("a browser that isn't remembered keeps it for the tab, and lets go of one it had", async () => {
+    const p = await secondVisit("restart", 390);
+    expect(await kept(p)).not.toBeNull();
+    await p.evaluate(`release("me"); release("session"); leave()`);
+    await p.evaluate(() =>
+      window.localStorage.setItem(
+        "pocket.keys.forgetful.01938a6e-7c1a-7d3e-9f00-123456789008",
+        "1",
+      ),
+    );
+    await p.evaluate(`open()`);
+    await p.getByText("Pixel 3", { exact: true }).waitFor();
+    await p.evaluate(`load("restart")`);
+    expect(await kept(p)).toBeNull();
+    const tab = await p.evaluate(
+      (item) => window.sessionStorage.getItem(item),
+      KEPT,
+    );
+    expect(JSON.parse(tab ?? "")).toEqual({
+      devices: 3,
+      budget: ["startDay", "account", "restart"],
+    });
+    // Still what the next visit in this tab waits with.
+    await p.evaluate(`leave(); hold("me"); open()`);
+    expect(await p.locator("#appareils [data-skeleton] > *").count()).toBe(3);
+  });
+
   it("signing out takes it away", async () => {
-    const p = await secondVisit("full", 390, { store: true });
+    const p = await secondVisit("full", 390);
     await p.evaluate(`release("me"); release("session")`);
     expect(await kept(p)).not.toBeNull();
     await p
@@ -528,7 +555,7 @@ describe("Réglages while the store and the server answer (WR32, 4c8e2f1e)", () 
   ])(
     "the account deleted, %s: gone is %s, as this browser's data",
     async (answer, gone) => {
-      const p = await secondVisit("full", 390, { store: true });
+      const p = await secondVisit("full", 390);
       await p.evaluate(`release("me"); release("session")`);
       await p.getByRole("button", { name: "Supprimer mon compte" }).click();
       await p.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
