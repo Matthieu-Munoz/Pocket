@@ -70,6 +70,7 @@ vi.mock("@/data/local-store/device", () => ({
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-13" }));
 vi.mock("@/ui/fonts", () => ({ textStyle: () => ({}) }));
 vi.mock("@/ui/theme", () => ({ useTheme: () => ({ colors: {} }) }));
+vi.mock("@/ui/system/haptics", () => ({ haptic: () => {} }));
 vi.mock("@/ui/settings/SettingsBlock", async () => {
   const { createElement, Fragment } = await import("react");
   const pass = (p: { children?: React.ReactNode }) =>
@@ -111,10 +112,11 @@ vi.mock("../parts", async () => {
   return {
     Page: (p: { children?: React.ReactNode }) =>
       createElement(Fragment, null, p.children),
-    Para: (p: { children: string }) => {
-      said.notes.push(p.children);
+    Note: (p: { text: string | null }) => {
+      if (p.text !== null) said.notes.push(p.text);
       return null;
     },
+    PAGE_GAP: 16,
   };
 });
 vi.mock("../rotation-refused", () => ({

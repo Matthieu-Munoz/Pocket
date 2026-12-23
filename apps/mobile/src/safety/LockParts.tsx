@@ -31,12 +31,14 @@ import {
   View,
 } from "react-native";
 import { usePairingLockNote } from "@/keys/pairing-lock-note";
+import { RowDivider } from "@/keys/RowDivider";
 import { textStyle } from "@/ui/fonts";
 import { PocketMark } from "@/ui/pocket/PocketMark";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
 import { Icon } from "@/ui/system/Icon";
+import { RowMotion } from "@/ui/system/RowMotion";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
 import { SAFETY_COPY as C } from "./copy";
@@ -185,36 +187,44 @@ export function SecurityContent({
   const missing = screenLock === false;
   return (
     <SettingsSection title={C.securityTitle}>
-      {missing ? (
-        <View style={styles.missing} testID="lock-no-screen-lock">
-          <View style={styles.missingLine}>
-            <Icon name="info" color={colors.onSurfaceVariant} />
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                styles.missingText,
-                { color: colors.onSurface },
-              ]}
-            >
-              {C.noScreenLock}
-            </Text>
-          </View>
-          <Button
-            variant="text"
-            label={C.openSettings}
-            onPress={onOpenSettings}
-            style={styles.missingAction}
-          />
-        </View>
-      ) : null}
-      <Switch
-        label={C.lockSwitch}
-        supportingText={C.lockHelp}
-        checked={enabled}
-        disabled={missing && !enabled}
-        onChange={onToggle}
-        testID="lock-switch"
-      />
+      {/* One child of the block: the note's line comes and goes with it. */}
+      <View>
+        <RowMotion scope={screenLock === null ? "reading" : "read"}>
+          {missing ? (
+            <View key="missing">
+              <View style={styles.missing} testID="lock-no-screen-lock">
+                <View style={styles.missingLine}>
+                  <Icon name="info" color={colors.onSurfaceVariant} />
+                  <Text
+                    style={[
+                      textStyle("bodyMedium"),
+                      styles.missingText,
+                      { color: colors.onSurface },
+                    ]}
+                  >
+                    {C.noScreenLock}
+                  </Text>
+                </View>
+                <Button
+                  variant="text"
+                  label={C.openSettings}
+                  onPress={onOpenSettings}
+                  style={styles.missingAction}
+                />
+              </View>
+              <RowDivider />
+            </View>
+          ) : null}
+        </RowMotion>
+        <Switch
+          label={C.lockSwitch}
+          supportingText={C.lockHelp}
+          checked={enabled}
+          disabled={missing && !enabled}
+          onChange={onToggle}
+          testID="lock-switch"
+        />
+      </View>
     </SettingsSection>
   );
 }

@@ -33,6 +33,7 @@ import { correctedNow } from "@/data/today";
 import { potChipLabel } from "../../add/pot-payment";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
+import { noteOwnChange } from "../../own-change";
 import { PLAN_COPY } from "../../plan/copy";
 import { localApi as api, useStoreView } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
@@ -41,8 +42,11 @@ import { ResultStrip } from "../../pocket/ResultStrip";
 import { settle } from "../../settle";
 import { AmountField } from "../../system/AmountField";
 import { Checkbox } from "../../system/Checkbox";
+import { CrossFade } from "../../system/CrossFade";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { haptic } from "../../system/haptics";
 import { IconButton } from "../../system/IconButton";
+import { RowMotion } from "../../system/RowMotion";
 import { useSnackbar } from "../../system/snackbar";
 import { useTheme } from "../../theme";
 import {
@@ -126,8 +130,13 @@ export function BeginStep() {
         onPress: () => settle(api.monthUndoRestart(), { failed }),
       },
     });
+  // Kept here until _Commencer_: no write says the change is their own.
+  const correct = (next: (now: BeginDraft) => BeginDraft) => {
+    noteOwnChange();
+    setKept((now) => next(now ?? emptyDraft));
+  };
   const change = (patch: Partial<BeginDraft>) =>
-    setKept((now) => ({ ...(now ?? emptyDraft), ...patch }));
+    correct((now) => ({ ...now, ...patch }));
 
   return (
     <StepLayout
@@ -164,92 +173,98 @@ export function BeginStep() {
     >
       <View style={styles.list}>
         <Figure name={F.balances} cents={beginTotal(step, draft)} heading />
-        {step.accounts.map((a) => (
-          <Figure
-            key={a.id}
-            name={a.name}
-            cents={balanceOf(a, draft)}
-            action={
-              <IconButton
-                icon="edit"
-                label={F.editBalance(a.name)}
-                disabled={saving}
-                onPress={() =>
-                  setEditing({
-                    title: a.name,
-                    label: C.balanceToday,
-                    value: balanceOf(a, draft),
-                    balance: true,
-                    allowZero: true,
-                    save: (cents) =>
-                      setKept((now) =>
-                        typeBalance(now ?? emptyDraft, a.id, cents),
-                      ),
-                  })
-                }
-              />
-            }
-          />
-        ))}
-        {step.alreadyCounted === 0 ? null : (
-          <Figure
-            name={F.alreadyCounted(step.nextMonth)}
-            cents={-step.alreadyCounted}
-            signed
-          />
-        )}
+        <RowMotion scope="accounts">
+          {step.accounts.map((a) => (
+            <Figure
+              key={a.id}
+              name={a.name}
+              cents={balanceOf(a, draft)}
+              action={
+                <IconButton
+                  icon="edit"
+                  label={F.editBalance(a.name)}
+                  disabled={saving}
+                  onPress={() =>
+                    setEditing({
+                      title: a.name,
+                      label: C.balanceToday,
+                      value: balanceOf(a, draft),
+                      balance: true,
+                      allowZero: true,
+                      save: (cents) =>
+                        correct((now) => typeBalance(now, a.id, cents)),
+                    })
+                  }
+                />
+              }
+            />
+          ))}
+          {step.alreadyCounted === 0 ? null : (
+            <Figure
+              key="counted"
+              name={F.alreadyCounted(step.nextMonth)}
+              cents={-step.alreadyCounted}
+              signed
+            />
+          )}
+        </RowMotion>
       </View>
       {step.lines.length > 0 || result.planned > 0 ? (
         <View style={styles.list}>
-          {step.lines.map((l) => {
-            const ticked = isTicked(l, draft);
-            const amount = amountOf(l, draft);
-            return (
-              <CheckRow
-                key={l.lineId}
-                label={lineText(l)}
-                cents={l.kind === "income" ? amount : -amount}
-                checked={ticked}
-                disabled={saving}
-                supportingText={l.dueToday && !ticked ? F.dueToday : undefined}
-                onChange={(on) =>
-                  change({ ticks: withEntry(draft.ticks, l.lineId, on) })
-                }
-                editLabel={F.editAmount(l.name)}
-                onEdit={() =>
-                  setEditing({
-                    title: F.amountTitle(l.name),
-                    label: PLAN_COPY.amount,
-                    value: amount,
-                    allowZero: true,
-                    save: (cents) =>
-                      change({
-                        amounts: withEntry(draft.amounts, l.lineId, cents),
-                      }),
-                  })
-                }
-              />
-            );
-          })}
-          {/* Not lines to tick: what Home counts too, so the rows add up to
+          <RowMotion scope="lines">
+            {step.lines.map((l) => {
+              const ticked = isTicked(l, draft);
+              const amount = amountOf(l, draft);
+              return (
+                <CheckRow
+                  key={l.lineId}
+                  label={lineText(l)}
+                  cents={l.kind === "income" ? amount : -amount}
+                  checked={ticked}
+                  disabled={saving}
+                  supportingText={
+                    l.dueToday && !ticked ? F.dueToday : undefined
+                  }
+                  onChange={(on) =>
+                    change({ ticks: withEntry(draft.ticks, l.lineId, on) })
+                  }
+                  editLabel={F.editAmount(l.name)}
+                  onEdit={() =>
+                    setEditing({
+                      title: F.amountTitle(l.name),
+                      label: PLAN_COPY.amount,
+                      value: amount,
+                      allowZero: true,
+                      save: (cents) =>
+                        change({
+                          amounts: withEntry(draft.amounts, l.lineId, cents),
+                        }),
+                    })
+                  }
+                />
+              );
+            })}
+            {/* Not lines to tick: what Home counts too, so the rows add up to
               the pinned figure. */}
-          {result.pots.map((pot) => (
-            <Figure
-              key={pot.id}
-              name={potChipLabel(pot.name)}
-              cents={pot.amount}
-              signed
-              planned
-            />
-          ))}
-          {result.planned > 0 ? (
-            <Figure
-              name={F.stillPlanned}
-              cents={-result.planned}
-              signed
-              planned
-            />
-          ) : null}
+            {result.pots.map((pot) => (
+              <Figure
+                key={pot.id}
+                name={potChipLabel(pot.name)}
+                cents={pot.amount}
+                signed
+                planned
+              />
+            ))}
+            {result.planned > 0 ? (
+              <Figure
+                key="planned"
+                name={F.stillPlanned}
+                cents={-result.planned}
+                signed
+                planned
+              />
+            ) : null}
+          </RowMotion>
         </View>
       ) : null}
       {step.early.length > 0 ? (
@@ -261,41 +276,43 @@ export function BeginStep() {
             {F.early(step.nextMonth)}
           </Text>
           <View style={styles.list}>
-            {step.early.map((e) => {
-              const received = isReceived(e, draft);
-              const amount = receivedAmount(e, draft);
-              return (
-                <CheckRow
-                  key={e.lineId}
-                  label={lineText(e)}
-                  cents={amount}
-                  unsigned
-                  real={received}
-                  checked={received}
-                  disabled={saving}
-                  onChange={(on) =>
-                    change({ early: withEntry(draft.early, e.lineId, on) })
-                  }
-                  editLabel={F.editAmount(e.name)}
-                  onEdit={() =>
-                    setEditing({
-                      title: e.name,
-                      label: PLAN_COPY.amount,
-                      value: amount,
-                      allowZero: false,
-                      save: (cents) =>
-                        change({
-                          earlyAmounts: withEntry(
-                            draft.earlyAmounts,
-                            e.lineId,
-                            cents,
-                          ),
-                        }),
-                    })
-                  }
-                />
-              );
-            })}
+            <RowMotion scope="early">
+              {step.early.map((e) => {
+                const received = isReceived(e, draft);
+                const amount = receivedAmount(e, draft);
+                return (
+                  <CheckRow
+                    key={e.lineId}
+                    label={lineText(e)}
+                    cents={amount}
+                    unsigned
+                    real={received}
+                    checked={received}
+                    disabled={saving}
+                    onChange={(on) =>
+                      change({ early: withEntry(draft.early, e.lineId, on) })
+                    }
+                    editLabel={F.editAmount(e.name)}
+                    onEdit={() =>
+                      setEditing({
+                        title: e.name,
+                        label: PLAN_COPY.amount,
+                        value: amount,
+                        allowZero: false,
+                        save: (cents) =>
+                          change({
+                            earlyAmounts: withEntry(
+                              draft.earlyAmounts,
+                              e.lineId,
+                              cents,
+                            ),
+                          }),
+                      })
+                    }
+                  />
+                );
+              })}
+            </RowMotion>
           </View>
         </View>
       ) : null}
@@ -343,12 +360,14 @@ function Figure({
         >
           {name}
         </Text>
-        <MoneyText
-          cents={cents}
-          kind={planned ? "planned" : "real"}
-          sign={sign}
-          strong={heading}
-        />
+        <CrossFade value={cents} align={stacked ? "start" : "end"}>
+          <MoneyText
+            cents={cents}
+            kind={planned ? "planned" : "real"}
+            sign={sign}
+            strong={heading}
+          />
+        </CrossFade>
       </View>
       {action ?? <View style={styles.noAction} />}
     </View>
@@ -383,12 +402,14 @@ function CheckRow({
   const stacked = stacksAt(useWindowDimensions().fontScale);
   const figure = (
     // Not a stop of its own: the checkbox's label says it (MP-A3).
-    <MoneyText
-      cents={cents}
-      kind={real ? "real" : "planned"}
-      sign={unsigned ? "none" : "ledger"}
-      importantForAccessibility="no"
-    />
+    <CrossFade value={cents} align={stacked ? "start" : "end"}>
+      <MoneyText
+        cents={cents}
+        kind={real ? "real" : "planned"}
+        sign={unsigned ? "none" : "ledger"}
+        importantForAccessibility="no"
+      />
+    </CrossFade>
   );
   return (
     <Checkbox
@@ -427,6 +448,7 @@ function AmountSheet({
   const [error, setError] = useState<string | null>(null);
   const save = (close: () => void) => {
     if (cents === null) {
+      haptic("reject");
       setError(typing ?? SCHEMA_MESSAGES.amountMissing);
       return;
     }

@@ -52,7 +52,7 @@ import { FieldRow } from "../system/FieldRow";
 import { RadioGroup } from "../system/RadioGroup";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
-import { revealBy } from "../system/reveal";
+import { revealBy } from "../system/reveal-by";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { ScreenScrollContext } from "../system/screen-scroll";
@@ -518,7 +518,7 @@ export function LineFields({
               onChange={(v) => set({ automatic: v === "auto" })}
             />
           </Reveal>
-          <RowMotion scope="place" own={false}>
+          <RowMotion scope="pot-or-group" own={false}>
             {savings ? potField : groupField}
           </RowMotion>
           <View ref={more.row} testID="line-more" collapsable={false}>

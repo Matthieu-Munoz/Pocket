@@ -4,6 +4,7 @@
 import { PLAN_COPY } from "../plan/copy";
 import { writeErrorMessage } from "../plan/useOnline";
 import { Button } from "../system/Button";
+import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
 
 export function RemoveButton({
@@ -31,8 +32,10 @@ export function RemoveButton({
  */
 export function useRemoval() {
   const snackbar = useSnackbar();
-  const fail = (error: unknown) =>
+  const fail = (error: unknown) => {
+    haptic("reject");
     snackbar.show({ message: writeErrorMessage(error) });
+  };
   return async (
     done: string,
     remove: () => Promise<() => Promise<unknown>>,
@@ -40,7 +43,10 @@ export function useRemoval() {
   ): Promise<void> => {
     try {
       const undo = await remove();
-      if (asked) return snackbar.show({ message: done });
+      if (asked) {
+        haptic("confirm");
+        return snackbar.show({ message: done });
+      }
       snackbar.show({
         message: done,
         action: {

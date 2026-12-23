@@ -28,10 +28,13 @@ vi.mock("@/ui/account/SignOutButton", async () => {
   return { SignOutButton: () => <Pressable label="Se déconnecter" /> };
 });
 vi.mock("@/ui/plan/useOnline", () => ({ useOnline: () => true }));
+vi.mock("@/ui/theme", () => ({ useTheme: () => ({ pocket: {} }) }));
 vi.mock("../first-sync", () => ({ firstSyncShows: () => false }));
 vi.mock("../parts", async () => {
   const { Text, View } = await import("@/test/native-host");
   return {
+    Appear: ({ children }: { children: React.ReactNode }) => children,
+    PAGE_GAP: 16,
     FirstSyncProgress: () => null,
     Page: (p: { children: React.ReactNode; footer: React.ReactNode }) => (
       <View>

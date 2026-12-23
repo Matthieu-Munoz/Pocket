@@ -23,14 +23,19 @@ import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "@/ui/fonts";
+import { noteOwnChange } from "@/ui/own-change";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
+import { haptic } from "@/ui/system/haptics";
 import { InfoSheet } from "@/ui/system/InfoSheet";
 import { ProgressFill } from "@/ui/system/ProgressFill";
+import { Reveal } from "@/ui/system/Reveal";
+import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
-import { Page, Para } from "../parts";
+import { Note, PAGE_GAP, Page } from "../parts";
+import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
 import { keysApi, rotateFromPhone, rotations } from "../services";
 
@@ -98,7 +103,10 @@ export function DevicesScreen() {
       rotateFromPhone((f) => setProgress(f)).then(
         ({ newWords }) => {
           setProgress(null);
-          if (label) snackbar.show({ message: deviceRevoked(label, true) });
+          if (label) {
+            haptic("confirm");
+            snackbar.show({ message: deviceRevoked(label, true) });
+          }
           load();
           if (newWords) router.push("/phrase");
         },
@@ -109,6 +117,7 @@ export function DevicesScreen() {
             router.replace("/pair");
             return;
           }
+          if (label) haptic("reject");
           setNote(C.online);
         },
       );
@@ -140,6 +149,7 @@ export function DevicesScreen() {
         // Caught up first: the store is emptied when the new key comes.
         await syncLocalNow();
         if ((await localController().unsentCount()) > 0) {
+          haptic("reject");
           setNote(C.online);
           return;
         }
@@ -151,12 +161,18 @@ export function DevicesScreen() {
           ...me,
           devices: me.devices.filter((d) => d.id !== row.id),
         };
+        noteOwnChange();
         setMe(left);
         keepList(left);
       }
+      // Lost: done once its key is changed.
       if (lost) rotate(row.label);
-      else snackbar.show({ message: deviceRevoked(row.label, false) });
+      else {
+        haptic("confirm");
+        snackbar.show({ message: deviceRevoked(row.label, false) });
+      }
     } catch {
+      haptic("reject");
       setNote(C.online);
     }
   };
@@ -170,30 +186,39 @@ export function DevicesScreen() {
 
   return (
     <Page title={C.devicesTitle} onBack={goBack}>
-      {progress !== null ? <RotationProgress fraction={progress} /> : null}
+      <Reveal open={progress !== null} gap={PAGE_GAP}>
+        <RotationProgress fraction={progress ?? 1} />
+      </Reveal>
       {/* The section is the block: no second one inside (AM3), 16 dp from
           the edges as in Réglages (the page pads its content). */}
       <View testID="devices" style={styles.list}>
         <SettingsSection>
-          {rows.map((row) => (
+          {/* One child of the block: a device's line leaves with its row. */}
+          <View>
+            <RowMotion scope={me ? "devices" : "reading"}>
+              {rows.map((row) => (
+                <View key={row.id}>
+                  <SettingsRow
+                    icon={row.icon}
+                    label={row.label}
+                    value={row.meta}
+                    spoken={row.spoken}
+                    onPress={() => setOpen({ kind: "sheet", row })}
+                  />
+                  <RowDivider />
+                </View>
+              ))}
+            </RowMotion>
             <SettingsRow
-              key={row.id}
-              icon={row.icon}
-              label={row.label}
-              value={row.meta}
-              spoken={row.spoken}
-              onPress={() => setOpen({ kind: "sheet", row })}
+              icon="add"
+              label={C.addDevice}
+              disabled={progress !== null}
+              onPress={() => router.push("/pair/scan")}
             />
-          ))}
-          <SettingsRow
-            icon="add"
-            label={C.addDevice}
-            disabled={progress !== null}
-            onPress={() => router.push("/pair/scan")}
-          />
+          </View>
         </SettingsSection>
       </View>
-      {note ? <Para live>{note}</Para> : null}
+      <Note text={note} />
       {open?.kind === "sheet" ? (
         <RowSheet
           row={open.row}

@@ -32,6 +32,9 @@ import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { haptic } from "../../system/haptics";
+import { Reveal } from "../../system/Reveal";
+import { RowMotion } from "../../system/RowMotion";
 import { SelectField } from "../../system/SelectField";
 import { TextField } from "../../system/TextField";
 import { useTheme } from "../../theme";
@@ -102,37 +105,41 @@ export function PotsStep() {
         />
       }
     >
-      {rows.map((item) => {
-        const unassigned = item.inAccount?.unassigned ?? null;
-        return (
-          <View key={item.id} style={styles.section}>
-            <View style={styles.list}>
-              {/* The header its pots sit under (setup.md § Step 3). */}
-              <AccountRowItem item={item} header />
-              {item.inAccount ? (
-                <View accessibilityRole="list">
-                  {item.inAccount.pots.map((pot) => (
-                    <PotRowItem
-                      key={pot.id}
-                      item={pot}
-                      hint={C.editPot}
-                      onPress={() => setSheet({ pot: pot.pot })}
-                    />
-                  ))}
-                  {/* Read the excess once when pockets exceed the balance. */}
-                  {/* A live region (MP-P4): a pot saved over the balance is said at once. */}
-                  {unassigned ? (
-                    <UnassignedRowItem
-                      row={unassigned}
-                      live={unassigned.balance === null}
-                    />
-                  ) : null}
+      <RowMotion scope="accounts" gap={space[4]}>
+        {rows.map((item) => {
+          const unassigned = item.inAccount?.unassigned ?? null;
+          return (
+            <View key={item.id} style={styles.section}>
+              <View style={styles.list}>
+                {/* The header its pots sit under (setup.md § Step 3). */}
+                <AccountRowItem item={item} header />
+                {/* Kept with no pocket in it: the first one opens there. */}
+                <View accessibilityRole={item.inAccount ? "list" : undefined}>
+                  <RowMotion scope={item.id}>
+                    {item.inAccount?.pots.map((pot) => (
+                      <PotRowItem
+                        key={pot.id}
+                        item={pot}
+                        hint={C.editPot}
+                        onPress={() => setSheet({ pot: pot.pot })}
+                      />
+                    ))}
+                    {/* Read the excess once when pockets exceed the balance. */}
+                    {/* A live region (MP-P4): a pot saved over the balance is said at once. */}
+                    {unassigned ? (
+                      <UnassignedRowItem
+                        key="unassigned"
+                        row={unassigned}
+                        live={unassigned.balance === null}
+                      />
+                    ) : null}
+                  </RowMotion>
                 </View>
-              ) : null}
+              </View>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </RowMotion>
       <View style={styles.textButton}>
         <Button
           variant="text"
@@ -206,7 +213,10 @@ function NewPotSheet({
     lastClose.current = close;
     setSubmitted(true);
     setFormError(null);
-    if (name.trim() === "" || balance === null) return;
+    if (name.trim() === "" || balance === null) {
+      haptic("reject");
+      return;
+    }
     setSaving(true);
     const fields = {
       name: name.trim(),
@@ -227,8 +237,10 @@ function NewPotSheet({
           patch: () => api.potsPatch({ params: { id }, body: fields }),
         });
       }
+      haptic("confirm");
       close();
     } catch (error) {
+      haptic("reject");
       setFormError(writeErrorMessage(error));
     } finally {
       setSaving(false);
@@ -260,6 +272,7 @@ function NewPotSheet({
       )}
     >
       <FormError
+        gap={space[4]}
         message={formError}
         icon="error"
         onRetry={() => void save(lastClose.current)}
@@ -301,7 +314,7 @@ function NewPotSheet({
         disabled={saving}
         onChange={(cents) => setTarget(cents)}
       />
-      {target !== null ? (
+      <Reveal open={target !== null} gap={space[4]}>
         <SelectField<MonthKey>
           monthAnchor={current}
           label={C.month}
@@ -311,7 +324,7 @@ function NewPotSheet({
           disabled={saving}
           onChange={setTargetMonth}
         />
-      ) : null}
+      </Reveal>
       <IconGrid legend={C.icon} value={icon} onChange={setIcon} />
     </FormSheet>
   );

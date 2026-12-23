@@ -109,11 +109,12 @@ it("Commencer and Réessayer share one save and confirm only after success", asy
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValue(true);
   await nav.advance("continue", save);
-  expect(haptic).not.toHaveBeenCalled();
+  // A refused save says so (motion round, M8); it never confirms.
+  expect(vi.mocked(haptic).mock.calls).toEqual([["reject"]]);
   expect(router.replace).not.toHaveBeenCalled();
   nav.errorBox.props.onRetry();
   await nav.advance("continue", save);
   expect(save).toHaveBeenCalledTimes(2);
-  expect(haptic).toHaveBeenCalledExactlyOnceWith("confirm");
+  expect(vi.mocked(haptic).mock.calls).toEqual([["reject"], ["confirm"]]);
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/");
 });

@@ -63,6 +63,7 @@ vi.mock("../parts", () => ({
     return [children, footer];
   },
   Para: () => null,
+  PAGE_GAP: 16,
   WordGrid: ({ words }: { words: readonly string[] }) => {
     seen.grid = words;
     return null;

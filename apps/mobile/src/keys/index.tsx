@@ -5,16 +5,18 @@ import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { useOnline } from "@/ui/plan/useOnline";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
+import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
+import { RowDivider } from "./RowDivider";
 import {
   changePhoneWords,
   keysApi,
@@ -145,20 +147,28 @@ export function SyncSection(): ReactNode {
         note={status.quarantine > 0 ? quarantineLine(status.quarantine) : null}
       />
       <DevicesSection />
-      {kept ? (
+      {/* One child of the block: the row's line comes and goes with it. */}
+      <View>
+        <RowMotion scope={kept === undefined ? "reading" : "read"}>
+          {kept ? (
+            <View key="words">
+              <SettingsRow
+                label={C.wordsRow}
+                value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
+                onPress={() => router.push("/phrase")}
+              />
+              <RowDivider />
+            </View>
+          ) : null}
+        </RowMotion>
         <SettingsRow
-          label={C.wordsRow}
-          value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
-          onPress={() => router.push("/phrase")}
+          label={C.changeWords}
+          busy={words.busy}
+          disabled={!online}
+          disabledNote={C.online}
+          onPress={words.ask}
         />
-      ) : null}
-      <SettingsRow
-        label={C.changeWords}
-        busy={words.busy}
-        disabled={!online}
-        disabledNote={C.online}
-        onPress={words.ask}
-      />
+      </View>
       {words.asking ? (
         <ChangeWordsDialog onChange={words.change} onClose={words.close} />
       ) : null}
