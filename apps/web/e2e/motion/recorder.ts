@@ -322,6 +322,9 @@ export function installRecorder() {
     const vh = window.innerHeight;
     type Ctx = { o: number; clip: Box | null; fixedClip: null };
     const visit = (el: Element, ctx: Ctx) => {
+      // A closed <details> keeps its content's boxes, but nobody sees them.
+      if (el.parentElement?.tagName === "DETAILS" && !el.checkVisibility())
+        return;
       if (
         el.tagName === "SCRIPT" ||
         el.tagName === "STYLE" ||

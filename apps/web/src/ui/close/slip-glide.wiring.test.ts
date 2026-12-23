@@ -354,6 +354,17 @@ describe("the detail's rows once their bills are paid (M4)", () => {
       return document.querySelector("#pocket").getBoundingClientRect().top;
     })()`);
     expect(Math.abs(Number(now) - was)).toBeLessThan(1);
+    // The group is open: they are seen closing, on the exit.
+    expect(
+      await p.evaluate(() =>
+        [...document.querySelectorAll("details .m-reveal")].map((el) =>
+          el.getAnimations().map((a) => a.effect?.getTiming().duration),
+        ),
+      ),
+    ).toEqual([
+      [150, 150],
+      [150, 150],
+    ]);
     await p.getByText("à confirmer").first().waitFor({ state: "detached" });
     expect(was - ((await top()) ?? 0)).toBeGreaterThan(20);
   });
