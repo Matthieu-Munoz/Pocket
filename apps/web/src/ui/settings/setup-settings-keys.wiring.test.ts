@@ -377,6 +377,23 @@ describe("what depends on a choice (WB15, WB37)", () => {
     expect(await p.getByRole("combobox").count()).toBe(0);
   });
 
+  it("Réglages' form opens the room of a longer sentence, its buttons with it", async () => {
+    const p = await at("start");
+    await p.evaluate("open(true)");
+    await rest(p);
+    const buttons = "dialog [type=submit]";
+    const was = await top(p, buttons);
+    const press = `document.querySelectorAll("dialog [type=radio]")[0].click()`;
+    const first = await act(p, press, buttons);
+    expect(Math.abs((first.top ?? 0) - was)).toBeLessThan(1);
+    await rest(p);
+    expect(Math.abs((await top(p, buttons)) - was)).toBeGreaterThan(6);
+    const calm = await at("start", { reduced: true });
+    await calm.evaluate("open(true)");
+    await rest(calm);
+    expect((await act(calm, press, "dialog")).plays).not.toContain("height");
+  });
+
   it("what is missing above Continuer opens with its gap, not before", async () => {
     const p = await at("missing");
     const was = await top(p, "#under");

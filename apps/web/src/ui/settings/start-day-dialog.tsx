@@ -6,6 +6,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { GlideBox } from "@/ui/system/glide-box";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
@@ -116,13 +117,15 @@ export function StartDayDialog({
           </Reveal>
           {/* The result strip (pocket-components § Result strip): a sentence
               in pencil, above the dialog's buttons. */}
-          <p
-            ref={sentence}
-            aria-live="polite"
-            className="mt-6 text-body-medium text-pencil"
-          >
-            {preview.sentence}
-          </p>
+          <GlideBox is={preview.sentence} className="mt-6">
+            <p
+              ref={sentence}
+              aria-live="polite"
+              className="text-body-medium text-pencil"
+            >
+              {preview.sentence}
+            </p>
+          </GlideBox>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <Button variant="text" onClick={onClose}>
               {C.cancel}
