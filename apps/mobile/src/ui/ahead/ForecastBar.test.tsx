@@ -14,6 +14,7 @@ vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
   return {
     default: { View },
+    ReduceMotion: { Never: "never" },
     Easing: { bezier: () => () => 0 },
     useSharedValue: (value: number) => ({ value }),
     useAnimatedStyle: (fn: () => unknown) => fn(),
@@ -22,6 +23,10 @@ vi.mock("react-native-reanimated", async () => {
   };
 });
 vi.mock("@/data/local-store/device", () => ({ localController: {} }));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+}));
 vi.mock("../plan/local-api", () => ({ runOn: () => undefined }));
 vi.mock("../objects/FadedHatch", () => ({ FadedHatch: () => null }));
 vi.mock("../objects/Pocket", () => ({ Pocket: () => null }));

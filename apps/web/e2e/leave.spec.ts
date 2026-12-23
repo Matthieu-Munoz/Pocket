@@ -4,7 +4,7 @@
 // deletion brings on itself doesn't skip _Supprimer aussi les données de ce
 // navigateur ?_ for /connexion. On the example world, its store unlocked.
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, openSettings, test } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
 import { quietWorld, relayState, unlockStore, unsent } from "./store";
 import { E2E_DATA_KEY, seedEncrypted } from "./world";
@@ -274,7 +274,7 @@ for (const everywhere of [false, true]) {
         await route.continue();
       },
     );
-    await page.goto("/settings");
+    await openSettings(page);
     const open = page.getByRole("button", { name, exact: true });
     const dialog = page.getByRole("alertdialog");
     await open.click();
@@ -420,7 +420,7 @@ test("failed logout can be retried", async ({ page, account }) => {
       ? route.fulfill({ status: 503, body: "{}" })
       : route.continue(),
   );
-  await page.goto("/settings");
+  await openSettings(page);
   const open = page.getByRole("button", {
     name: "Se déconnecter",
     exact: true,
@@ -493,7 +493,7 @@ test("choosing Supprimer keeps Garder unavailable until the local wipe finishes"
   page,
   account,
 }) => {
-  await page.goto("/settings");
+  await openSettings(page);
   await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");

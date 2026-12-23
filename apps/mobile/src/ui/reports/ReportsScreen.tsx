@@ -8,8 +8,9 @@
 // Motion (docs/design/motion/references/reports-close-redesign.md):
 // `reports.chart.open-the-report` (at rest), `reports.chart.select-a-month`
 // (ReportsPocket), `reports.month.change-the-breakdown-month` and
-// `reports.detail.choose-a-group-bar-or-hors-plan` (ReportsBars). Reduced
-// motion: every change at once.
+// `reports.detail.choose-a-group-bar-or-hors-plan` (ReportsBars). What wasn't
+// planned over the months and in the one read take each other's place with a
+// fade. Reduced motion: fades alone.
 import {
   REPORTS_COPY as C,
   euroAverage,
@@ -33,6 +34,7 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SharedAxis } from "../system/SharedAxis";
 import { StoreGate } from "../system/StoreGate";
 import { useTheme } from "../theme";
 import { PanelRows, ReportsBar, useOneOpen } from "./ReportsBars";
@@ -62,6 +64,9 @@ import {
 export function backToPlan(): void {
   router.setParams({ view: "lines" });
 }
+
+/** The habits and one month's purchases swap where they are. */
+const inPlace = () => 0 as const;
 
 /** The store's read, wrapped so "no rules yet" isn't "still opening". */
 const read = (state: LocalState, today: IsoDate) => ({
@@ -205,13 +210,15 @@ export function Reports({
             {footText(view)}
           </MoneyInText>
         </View>
-        {unplanned ? (
-          <UnplannedSection
-            text={unplanned}
-            onPlan={(h) => setSheet(h.habit)}
-          />
-        ) : null}
-        {month ? <MonthUnplannedSection text={month} /> : null}
+        <SharedAxis at={reading ? "one" : "all"} direction={inPlace}>
+          {unplanned ? (
+            <UnplannedSection
+              text={unplanned}
+              onPlan={(h) => setSheet(h.habit)}
+            />
+          ) : null}
+          {month ? <MonthUnplannedSection text={month} /> : null}
+        </SharedAxis>
         {sheet ? (
           <PrevoirSheet
             habit={sheet}

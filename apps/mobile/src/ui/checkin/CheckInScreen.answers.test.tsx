@@ -8,6 +8,7 @@
 // keeps the slip. Sunday 13 December 2026 on the example world.
 import type { Id, PointBundle, Transaction } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month, tid } from "@/data/test-fixtures";
@@ -25,6 +26,7 @@ const local = vi.hoisted(() => ({
   shows: [] as Snack[],
   moves: [] as { to: unknown; duration?: number; delay?: number }[],
   ends: [] as ((finished: boolean) => void)[],
+  felt: [] as string[],
   sheet: null as Props | null,
 }));
 
@@ -104,7 +106,13 @@ vi.mock("@/data/today", async (actual) => ({
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: (s: Snack) => local.shows.push(s) }),
 }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => local.felt.push(kind),
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => local.reduced,
 }));
@@ -196,9 +204,10 @@ vi.mock("../theme", async () => {
 
 const { PointPage } = await import("./CheckInScreen");
 const { writes } = await import("../home/writes");
-const { DROP_MS, LIFT_MS, STROKE_DELAY_MS, STROKE_MS } = await import(
-  "../close/PocketSlips"
-);
+const DROP_MS = motion.budget.slipFall;
+const LIFT_MS = motion.budget.slipLift;
+const STROKE_MS = motion.budget.pending;
+const STROKE_DELAY_MS = motion.duration.potProjection;
 
 globalThis.requestAnimationFrame ??= ((cb: () => void) =>
   setTimeout(cb, 0)) as unknown as typeof requestAnimationFrame;
@@ -376,6 +385,7 @@ beforeEach(() => {
   local.shows.length = 0;
   local.moves.length = 0;
   local.ends.length = 0;
+  local.felt.length = 0;
   local.sheet = null;
   vi.clearAllMocks();
 });
@@ -410,6 +420,7 @@ describe("a purchase", () => {
     const p = await page(bundle([PURCHASE, BALANCE]));
     await p.press("point-keep");
     expect(snack()?.message).toBe("Error: refusé");
+    expect(local.felt).toEqual(["reject"]);
     expect(timed(DROP_MS)).toHaveLength(0);
     expect(await p.front()).toContain("Pharmacie");
     await p.unmount();
@@ -465,7 +476,9 @@ describe("the balance, last", () => {
     await p.press("slip-primary");
     await p.becomes(bundle([], true));
     expect(await p.byId("pocket-stroke")).toBeDefined();
-    expect(local.moves.filter((m) => m.duration !== undefined)).toEqual([]);
+    expect(
+      [DROP_MS, LIFT_MS, STROKE_MS, motion.budget.plan].flatMap(timed),
+    ).toEqual([]);
     await p.unmount();
   });
 });
