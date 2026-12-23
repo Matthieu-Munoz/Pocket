@@ -2503,9 +2503,12 @@
     "baseline": true
   },
   "apps/web/src/sync-mode/turn-off.tsx": {
+    "decision": "unchanged",
+    "ids": ["sync.step.begin-switching-synchronization-off"],
+    "reason": "Only the content of the downloaded backup file changes, to the format Android restores. No motion, layout or copy change.",
+    "evidence": "Web sync-mode unit tests, shared crypto/backup tests and Android restore tests pass. No visual change, so no new captures.",
     "area": "sync",
-    "digest": "3524668bc94c33286b864dd438406b937967e8d5e41dee6e4ec43f02c6fd1098",
-    "baseline": true
+    "digest": "0a4d967744a773f25f118e6f5c217c32d6d287c3ef58dd230d64862cf4fc7890"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",

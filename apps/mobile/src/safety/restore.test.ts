@@ -5,6 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import {
   ApiError,
+  deriveKeys,
   envelopeForWords,
   type Id,
   type IsoDate,
@@ -12,6 +13,8 @@ import {
   type LocalStore,
   newPhrase,
   RECORD_KINDS,
+  sealBackup,
+  sealFile,
 } from "@pocket/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -29,7 +32,7 @@ import {
   TEST_POCKET_ID,
   testDb,
 } from "@/data/local-store/test-support";
-import { BackupError, sealBackup } from "./backup-file";
+import { BackupError } from "./backup-file";
 import { type RestoreDeps, restoreBackup } from "./restore";
 import { memorySecure } from "./test-secure";
 
@@ -136,7 +139,64 @@ function depsFor(
   };
 }
 
+/** The file the first web builds saved: the records themselves inside the seal (crypto/backup.ts). */
+async function oldWebFile(records: readonly unknown[]) {
+  const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
+  return sealFile(
+    provider,
+    await deriveKeys(provider, TEST_DATA_KEY, 1),
+    { pocketId: TEST_POCKET_ID, envelope },
+    new TextEncoder().encode(
+      JSON.stringify({
+        format: "pocket-backup",
+        v: 1,
+        pocketId: TEST_POCKET_ID,
+        madeAt: "2026-12-13T10:00:00.000Z",
+        records,
+      }),
+    ),
+  );
+}
+
 describe("restoring a backup", () => {
+  it("saved by the first web builds: the same budget, archived rows too", async () => {
+    const { store: before } = await backupOfAPhone();
+    const p = phone();
+    await restoreBackup(
+      depsFor(p),
+      await oldWebFile(recordsOf(before)),
+      WORDS,
+      () => {},
+    );
+    const after = (p.c.getPhase() as { store: LocalStore }).store;
+    expect(recordsOf(after)).toEqual(recordsOf(before));
+  });
+
+  it("saved by the first web builds under words changed since: sealed again under this phone's key", async () => {
+    const { store: before } = await backupOfAPhone();
+    const p = phone();
+    await p.c.open();
+    await p.c.startWithKey({ ...entry, epoch: 2, dataKey: NEW_KEY });
+    await restoreBackup(
+      depsFor(p),
+      await oldWebFile(recordsOf(before)),
+      WORDS,
+      () => {},
+    );
+    const after = (p.c.getPhase() as { store: LocalStore }).store;
+    expect(recordsOf(after)).toEqual(recordsOf(before));
+  });
+
+  it("refuses an old web file whose records can't be ones, and saves nothing", async () => {
+    for (const bad of [null, {}, { kind: "account", id: "x" }]) {
+      const p = phone();
+      await expect(
+        restoreBackup(depsFor(p), await oldWebFile([bad]), WORDS, () => {}),
+      ).rejects.toMatchObject({ kind: "notBackup" });
+      expect(await p.keys.read()).toBeNull();
+    }
+  });
+
   it("on a phone with nothing: the store opens with the file's key and holds its budget", async () => {
     const { file, store: before } = await backupOfAPhone();
     const p = phone();
