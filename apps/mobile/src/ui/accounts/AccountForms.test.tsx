@@ -17,6 +17,7 @@ const seen = vi.hoisted(() => ({
   byLabel: {} as Record<string, Props>,
   error: null as string | null,
   left: 0,
+  haptics: [] as string[],
   title: "",
   back: () => {},
   retry: () => {},
@@ -28,6 +29,19 @@ const record = (p: Props) => {
   return null;
 };
 
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => seen.haptics.push(kind),
+}));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => {
     if (!seen.world) throw new Error("no store");
@@ -137,6 +151,7 @@ beforeEach(async () => {
   seen.byLabel = {};
   seen.error = null;
   seen.left = 0;
+  seen.haptics.length = 0;
   seen.title = "";
   seen.discard = null;
   seen.prevent = null;
@@ -470,6 +485,18 @@ describe("creating a pot with no active savings", () => {
     expect(seen.left).toBe(1);
     expect(create).not.toHaveBeenCalled();
     await form.unmount();
+  });
+});
+
+describe("what the phone answers to _Enregistrer_ (AS40)", () => {
+  it("a missing balance is refused, then the account is saved: one cue each", async () => {
+    const root = await mount(<AccountFormScreen mode="new" kind="cash" />);
+    await call("Enregistrer", "onPress");
+    expect(seen.haptics).toEqual(["reject"]);
+    await call("Solde aujourd’hui", "onChange", 1200, null);
+    await save();
+    expect(seen.haptics).toEqual(["reject", "confirm"]);
+    await root.unmount();
   });
 });
 

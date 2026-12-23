@@ -75,7 +75,6 @@ export async function saveDetail(
       {
         message: ACCOUNTS_COPY.accountArchived,
         undo: { type: "account.unarchive", id },
-        quiet: true,
       },
     );
   }
@@ -85,7 +84,6 @@ export async function saveDetail(
     {
       message: copy.potArchived,
       undo: { type: "pot.unarchive", id },
-      quiet: true,
     },
   );
 }

@@ -20,8 +20,10 @@ import {
 } from "@/data/auth";
 import { textStyle } from "../fonts";
 import { PocketMark } from "../pocket/PocketMark";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
+import { Reveal } from "../system/Reveal";
 import { useSnackbar } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
 import { TextField } from "../system/TextField";
@@ -70,72 +72,84 @@ export function SignInScreen() {
   return (
     <View style={[styles.page, { backgroundColor: pocket.brand }]}>
       <StatusBar style="light" />
-      <View style={[styles.brand, { paddingTop: insets.top }]}>
-        <PocketMark size={64} body={pocket.onBrand} bar={pocket.highlight} />
-        <View accessible accessibilityRole="header" accessibilityLabel="Pocket">
-          <Svg
-            width={WORDMARK_WIDTH}
-            height={(WORDMARK_WIDTH * (WORDMARK_H ?? 1)) / (WORDMARK_W ?? 1)}
-            viewBox={WORDMARK.viewBox}
-          >
-            <Path d={WORDMARK.d} fill={pocket.onBrand} />
-          </Svg>
-        </View>
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            styles.center,
-            { color: pocket.brandPencil },
-          ]}
-        >
-          {C.tagline}
-        </Text>
-      </View>
-      <View
-        onLayout={onPanelLayout}
-        style={[styles.actions, { paddingBottom: insets.bottom + space[8] }]}
-      >
-        {note ? (
+      <Arrival>
+        <Arrive index={0} style={[styles.brand, { paddingTop: insets.top }]}>
+          <PocketMark size={64} body={pocket.onBrand} bar={pocket.highlight} />
           <View
-            accessibilityLiveRegion="polite"
-            testID="sign-in-note"
-            style={[styles.note, { borderColor: pocket.brandPencil }]}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel="Pocket"
           >
-            <Icon name="info" color={pocket.onBrand} />
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                styles.noteText,
-                { color: pocket.onBrand },
-              ]}
+            <Svg
+              width={WORDMARK_WIDTH}
+              height={(WORDMARK_WIDTH * (WORDMARK_H ?? 1)) / (WORDMARK_W ?? 1)}
+              viewBox={WORDMARK.viewBox}
             >
-              {note}
-            </Text>
+              <Path d={WORDMARK.d} fill={pocket.onBrand} />
+            </Svg>
           </View>
-        ) : null}
-        {dev ? (
-          <View style={styles.full}>
-            <TextField
-              label={C.devEmail}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              inputProps={{ autoCapitalize: "none", autoCorrect: false }}
-              testID="sign-in-dev-email"
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.center,
+              { color: pocket.brandPencil },
+            ]}
+          >
+            {C.tagline}
+          </Text>
+        </Arrive>
+        <View
+          onLayout={onPanelLayout}
+          style={{ paddingBottom: insets.bottom + space[8] }}
+        >
+          <Arrive index={1} style={styles.actions}>
+            <Reveal open={Boolean(note)} gap={space[3]}>
+              <View
+                accessibilityLiveRegion="polite"
+                testID="sign-in-note"
+                style={[styles.note, { borderColor: pocket.brandPencil }]}
+              >
+                <Icon name="info" color={pocket.onBrand} />
+                <Text
+                  style={[
+                    textStyle("bodyMedium"),
+                    styles.noteText,
+                    { color: pocket.onBrand },
+                  ]}
+                >
+                  {note}
+                </Text>
+              </View>
+            </Reveal>
+            {dev ? (
+              <View style={styles.full}>
+                <TextField
+                  label={C.devEmail}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  inputProps={{ autoCapitalize: "none", autoCorrect: false }}
+                  testID="sign-in-dev-email"
+                />
+              </View>
+            ) : null}
+            <GoogleButton
+              testID="sign-in-google"
+              busy={busy}
+              onPress={signIn}
             />
-          </View>
-        ) : null}
-        <GoogleButton testID="sign-in-google" busy={busy} onPress={signIn} />
-        <Button
-          variant="text"
-          tone="onBrand"
-          label={C.privacy}
-          style={styles.privacy}
-          onPress={() => {
-            void Linking.openURL(`${API_URL}/confidentialite`);
-          }}
-        />
-      </View>
+            <Button
+              variant="text"
+              tone="onBrand"
+              label={C.privacy}
+              style={styles.privacy}
+              onPress={() => {
+                void Linking.openURL(`${API_URL}/confidentialite`);
+              }}
+            />
+          </Arrive>
+        </View>
+      </Arrival>
     </View>
   );
 }
@@ -150,8 +164,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[8],
   },
   center: { textAlign: "center" },
+  // Each part says its own place across it (`alignSelf`).
   actions: {
-    alignItems: "center",
     gap: space[3],
     paddingHorizontal: space[4],
   },

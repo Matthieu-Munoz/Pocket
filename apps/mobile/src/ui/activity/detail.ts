@@ -98,17 +98,6 @@ export function swipeCrossing(
   return null;
 }
 
-/**
- * A token's CSS `cubic-bezier(…)` as the four numbers Reanimated's
- * `Easing.bezier` takes (the `exit` token of the row's delete).
- */
-export function cubicBezier(css: string): [number, number, number, number] {
-  const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = (css.match(/-?[\d.]+/g) ?? []).map(
-    Number,
-  );
-  return [x1, y1, x2, y2];
-}
-
 export type DetailRow = {
   key: string;
   icon:

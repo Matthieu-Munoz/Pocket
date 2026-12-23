@@ -41,7 +41,8 @@ vi.mock("../system/SelectField", () => ({}));
 vi.mock("./board-data", () => ({
   euros: (cents: Cents) => formatMoney(cents),
 }));
-vi.mock("./Chevron", () => ({}));
+vi.mock("../system/Chevron", () => ({}));
+vi.mock("../system/Reveal", () => ({ Reveal: () => null }));
 
 function Editor() {
   const [value, setValue] = useState<Cents | null>(78000 as Cents);

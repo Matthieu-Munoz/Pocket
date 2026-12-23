@@ -101,7 +101,11 @@ const ALLOWED: Record<string, string> = {
   "activity/ActivityAvatar.tsx: width={42}": "the avatar's slanted card",
   "activity/ActivityAvatar.tsx: height={40}": "the avatar's slanted card",
   "activity/ActivityAvatar.tsx: borderRadius: 7": "the avatar's slanted card",
-  "activity/ReturnTint.tsx: borderRadius: 10": "the tint on a row saved",
+  "activity/ActivityChoices.tsx: borderWidth: 3": "the chosen tile's border",
+  "activity/ActivityPocketView.tsx: const DIMMED = 0.32":
+    "the lock's bar parts beside the one read",
+  "activity/list-motion.tsx: zIndex: 11":
+    "over a scroll view's pinned headers, at 10",
   "activity/ActivitySkeleton.tsx: width={120}": "a skeleton's text bar",
   "activity/ActivitySkeleton.tsx: width={56}": "a skeleton's text bar",
   "activity/ActivitySkeleton.tsx: height={16}": "a skeleton's text bar",

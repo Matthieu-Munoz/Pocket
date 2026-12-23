@@ -10,49 +10,42 @@ import {
   planBoard,
   planPocket,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
-import { router, useIsFocused } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { size, space } from "@pocket/tokens";
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
-import Animated, {
-  type EntryAnimationsValues,
-  type ExitAnimationsValues,
-  ReduceMotion,
-  type SharedValue,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { runOnUISync } from "react-native-worklets";
 import { lateChangeOf } from "@/data/close";
 import { deviceToday } from "@/data/today";
 import { openAfterClose } from "../activity/routes";
-import { takeViewSwitch, viewEntering } from "../ahead/view-switch";
+import { takeViewSwitch } from "../ahead/view-switch";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { springFor } from "../motion";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
-import { sharedMonth, useSharedMonth } from "../shared-month";
+import { useSharedMonth } from "../shared-month";
+import { Arrival } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { ConfirmDialog } from "../system/ConfirmDialog";
+import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView, useScreenScrollY } from "../system/Screen";
-import { Delayed, StoreFailed } from "../system/StoreGate";
+import { SharedAxis } from "../system/SharedAxis";
+import { StoreGate } from "../system/StoreGate";
+import { useScreenShown } from "../system/screen-shown";
 import { useSnackbar } from "../system/snackbar";
-import { useReducedMotion } from "../system/useReducedMotion";
 import { planAddMenu } from "./add-menu";
-import { takeSaved, usePlanInput } from "./board-data";
-import { monthDirection } from "./choreography";
+import { usePlanInput } from "./board-data";
+import { firstArrival, monthDirection } from "./choreography";
 import { PLAN_COPY, PLAN_SCREENS_COPY as PS } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
-import { followMonthAxis, planMonth } from "./month-axis";
+import { planMonth } from "./month-axis";
 import { Board } from "./PlanBoard";
 import { PlanSkeleton } from "./PlanSkeleton";
 import {
@@ -70,6 +63,7 @@ import {
 } from "./plan-data";
 import { type PlanPosition, usePlanScroll } from "./plan-scroll";
 import { localApi as api, usePocketData } from "./pocket-store";
+import { useShownBoard } from "./shown-board";
 import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
 
@@ -160,21 +154,21 @@ export function PlanScreen({ position }: { position?: PlanPosition }) {
           ) : undefined
         }
       >
-        {state.status === "loading" ? (
-          <Delayed>
-            <PlanSkeleton />
-          </Delayed>
-        ) : state.status === "error" ? (
-          <StoreFailed />
-        ) : bounds && month ? (
-          <PlanContent
-            position={position}
-            source={state.source}
-            today={state.today}
-            bounds={bounds}
-            month={month}
-          />
-        ) : null}
+        <StoreGate
+          data={ready && bounds && month ? { ...ready, bounds, month } : null}
+          failed={state.status === "error"}
+          skeleton={<PlanSkeleton />}
+        >
+          {(shown) => (
+            <PlanContent
+              position={position}
+              source={shown.source}
+              today={shown.today}
+              bounds={shown.bounds}
+              month={shown.month}
+            />
+          )}
+        </StoreGate>
       </Screen>
       <OverflowMenu
         open={menuOpen}
@@ -190,73 +184,6 @@ export function PlanScreen({ position }: { position?: PlanPosition }) {
     </View>
   );
 }
-const SPATIAL = springFor(motion.expressive.spatialDefault);
-const EFFECTS = springFor(motion.expressive.effectsDefault);
-/** Reduced forms are fades, which run whatever the system setting. */
-const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
-/**
- * Shared axis X (06 § Transitions, Month switching): the new month's content
- * comes in from `offset-shared-axis` on the side time moves to, the old one
- * leaves the other way, both fading. `axis` is +1 / −1 for the change being
- * made, 0 before any (the first content doesn't slide in). Reduced motion:
- * the fade alone.
- */
-function sharedAxis(
-  axis: SharedValue<number>,
-  direction: number,
-  reduced: boolean,
-) {
-  const distance = motion.offset.sharedAxis;
-  const entering = (_values: EntryAnimationsValues) => {
-    "worklet";
-    if (direction === 0) return { initialValues: {}, animations: {} };
-    if (reduced)
-      return {
-        initialValues: { opacity: 0 },
-        animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
-      };
-    return {
-      initialValues: {
-        opacity: 0,
-        transform: [{ translateX: direction * distance }],
-      },
-      animations: {
-        opacity: withSpring(1, EFFECTS),
-        transform: [{ translateX: withSpring(0, SPATIAL) }],
-      },
-    };
-  };
-  const exiting = (_values: ExitAnimationsValues) => {
-    "worklet";
-    if (axis.value === 0) return { initialValues: {}, animations: {} };
-    if (reduced)
-      return {
-        initialValues: { opacity: 1 },
-        animations: { opacity: withSpring(0, REDUCED_EFFECTS) },
-      };
-    return {
-      initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
-      animations: {
-        opacity: withSpring(0, EFFECTS),
-        transform: [
-          { translateX: withSpring(-axis.value * distance, SPATIAL) },
-        ],
-      },
-    };
-  };
-  return { entering, exiting };
-}
-
-/**
- * Sets the slide's direction on the UI runtime now, not at the next flush of
- * the JS queue: React renders the pick in the same task, and the removed
- * content's exit runs on its commit, ahead of a queued write.
- */
-function writeAxis(axis: SharedValue<number>, step: number) {
-  "worklet";
-  axis.value = step;
-}
-
 function PlanContent({
   position,
   source: ctx,
@@ -270,32 +197,28 @@ function PlanContent({
   bounds: MonthBounds;
   month: MonthKey;
 }) {
-  const reduced = useReducedMotion();
   const [switched] = useState(takeViewSwitch);
-  const [viewEnter] = useState(() => viewEntering(switched, reduced));
+  const shown = useScreenShown();
+  const { focused } = shown;
+  // Come back from another view of the tab, or slid in by its switch, the
+  // lines don't arrive too; they do once another tab was chosen meanwhile.
+  const [still, setStill] = useState(
+    () => !firstArrival(switched) || !!position?.current,
+  );
+  if (still && !shown.chosen) setStill(false);
   const { data } = usePocketData(today);
   const input = usePlanInput(ctx.rules, today, month);
-  const focused = useIsFocused();
   const board = useMemo(
     () => (input ? planBoard(input, today) : null),
     [input, today],
   );
-  // A return commits the fresh board and the local save cue together.
-  const [{ shownBoard, saved, shownMonth }, setDisplay] = useState<{
-    shownBoard: typeof board;
-    shownMonth: MonthKey;
-    saved: { id: string } | null;
-  }>({ shownBoard: board, shownMonth: month, saved: null });
-  useEffect(() => {
-    if (!focused) return;
-    const id = takeSaved();
-    setDisplay({
-      shownBoard: board,
-      shownMonth: month,
-      saved: id ? { id } : null,
-    });
-  }, [board, focused, month]);
-  const display = shownMonth === month ? shownBoard : board;
+  // A return shows the fresh board and the local save's cue together.
+  const {
+    board: display,
+    saved,
+    saves,
+    own,
+  } = useShownBoard(board, month, shown);
   const snackbar = useSnackbar();
   const scroll = usePlanScroll(month, position, useScreenScrollY());
   const [, setMonth] = useSharedMonth();
@@ -308,42 +231,11 @@ function PlanContent({
     line: Line;
     count: number;
   } | null>(null);
-  const axis = useSharedValue(0);
-  // The first content mounts with no entering animation at all: an empty
-  // custom one left Plan's first content laid out but invisible on Android.
-  // A month change while Plan shows (the header, the accessory) slides.
-  const shown = useRef(month);
-  const slides = useRef(false);
-  const direction = useRef(0);
-  if (shown.current !== month) {
-    direction.current = monthDirection(shown.current, month);
-    slides.current = true;
-    shown.current = month;
-  }
-  // The new content's entrance takes the direction with it; the leaving
-  // content's exit reads it from the shared value. That value is written at
-  // the pick, in the shared month's listener, synchronously on the UI
-  // runtime, before React renders the change: the exit runs when Fabric
-  // commits the removal, ahead of any effect or queued `set` (never during
-  // the render either: Reanimated's warning, AS-16). Checked on the
-  // emulator: the exit read 0, then the previous side, with a queued write.
-  const slide = sharedAxis(axis, direction.current, reduced);
-  const where = useRef(bounds);
-  where.current = bounds;
-  useEffect(
-    () =>
-      followMonthAxis(
-        sharedMonth,
-        () => shown.current,
-        (picked) => planMonth(where.current, picked),
-        (step) => runOnUISync(writeAxis, axis, step),
-      ),
-    [axis],
-  );
   // A one-line group's long-press: the editor's menu, run from the list.
-  const archiveLine = async (line: Line) => {
+  const archiveLine = async (line: Line, asked = false) => {
     try {
       await api.linesArchive({ params: { id: line.id } });
+      if (asked) haptic("confirm");
       snackbar.show({
         message: PLAN_COPY.lineArchived,
         action: {
@@ -356,6 +248,7 @@ function PlanContent({
         },
       });
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
@@ -364,7 +257,10 @@ function PlanContent({
     const saved = ctx.overrides.filter((o) => o.lineId === line.id);
     try {
       await api.linesDelete({ params: { id: line.id } });
-      if (!withUndo) return;
+      if (!withUndo) {
+        haptic("confirm");
+        return;
+      }
       snackbar.show({
         message: PLAN_COPY.lineDeleted,
         action: {
@@ -387,6 +283,7 @@ function PlanContent({
         },
       });
     } catch (error) {
+      haptic("reject");
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
@@ -446,7 +343,7 @@ function PlanContent({
               onPress: () => {
                 const { line } = deleteAsk;
                 setDeleteAsk(null);
-                void archiveLine(line);
+                void archiveLine(line, true);
               },
             }}
             confirm={PLAN_COPY.remove}
@@ -460,18 +357,16 @@ function PlanContent({
             }}
           />
         ) : null}
-        <Animated.View entering={viewEnter}>
-          <Animated.View
-            key={month}
-            entering={!reduced && slides.current ? slide.entering : undefined}
-            exiting={reduced ? undefined : slide.exiting}
-          >
+        <Arrival ready={!!display && !still}>
+          <SharedAxis at={month} direction={monthDirection} enters={switched}>
             {display ? (
               <Board
                 board={display}
                 month={month}
                 current={bounds.current}
-                saved={focused && shownMonth === month ? saved : null}
+                saved={focused ? saved : null}
+                saves={saves}
+                own={own}
                 groups={ctx.groups}
                 pots={input?.pots}
                 scroll={scroll.ref}
@@ -502,8 +397,8 @@ function PlanContent({
                 ) : null}
               </Board>
             ) : null}
-          </Animated.View>
-        </Animated.View>
+          </SharedAxis>
+        </Arrival>
       </ScreenScrollView>
     </Refreshable>
   );

@@ -5,7 +5,11 @@ import {
   exampleIds,
   exampleWorld as W,
 } from "@pocket/shared/fixtures/example-world";
+import { motion, size } from "@pocket/tokens";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { moves, phone, reset } from "@/test/motion-host";
 import { render, type Tree } from "@/test/native-host";
 
 type Pan = {
@@ -15,6 +19,9 @@ type Pan = {
 };
 /** Each row's drag, in the order the rows are drawn. */
 const pans = vi.hoisted(() => [] as Pan[]);
+type MenuRow = { label: string; onPress: () => void };
+/** Each row's menu, in the order the rows are drawn. */
+const menus = vi.hoisted(() => [] as MenuRow[][]);
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -23,17 +30,37 @@ vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
+  const { reanimated } = await import("@/test/motion-host");
   return {
-    default: { View },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown, _: unknown, landed?: () => void) => {
+    ...reanimated,
+    // The recorder's are numbers; a row's `lifted` and its heights aren't.
+    useSharedValue: (value: unknown) => {
+      const plain = useRef({ value, get: () => plain.current.value });
+      const number = reanimated.useSharedValue(0);
+      const [first] = useState(() => {
+        if (typeof value === "number") number.value = value;
+        return typeof value === "number";
+      });
+      if (!first) return plain.current;
+      return Object.assign(number, { get: () => number.value });
+    },
+    withSpring: (
+      value: number,
+      config: Record<string, unknown>,
+      landed?: () => void,
+    ) => {
       landed?.();
-      return value;
+      return reanimated.withSpring(value, config);
     },
   };
 });
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => phone.reduced,
+}));
+vi.mock("../system/Arrive", () => ({
+  Arrival: ({ children }: { children: unknown }) => children,
+  Arrive: ({ children }: { children: unknown }) => children,
+}));
 vi.mock("react-native-gesture-handler", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -64,7 +91,8 @@ vi.mock("../system/Screen", async () => {
   return { Screen: View, ScreenScrollView: View };
 });
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock("../system/haptics", () => ({ haptic }));
 vi.mock("../system/Icon", async () => {
   const { View } = await import("@/test/native-host");
   return { Icon: (p: { name: string }) => <View testID={`icon-${p.name}`} /> };
@@ -73,13 +101,16 @@ vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../system/OverflowMenu", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
-    OverflowMenu: (p: { groups: { label: string }[][] }) => (
-      <View testID="menu">
-        {p.groups.flat().map((i) => (
-          <Text key={i.label}>{i.label}</Text>
-        ))}
-      </View>
-    ),
+    OverflowMenu: (p: { groups: MenuRow[][] }) => {
+      menus.push(p.groups.flat());
+      return (
+        <View testID="menu">
+          {p.groups.flat().map((i) => (
+            <Text key={i.label}>{i.label}</Text>
+          ))}
+        </View>
+      );
+    },
   };
 });
 vi.mock("../theme", async () => {
@@ -178,6 +209,66 @@ describe("Réorganiser les groupes", () => {
     onOrder.mock.calls[0]?.[1]();
     drop();
     expect(onOrder).toHaveBeenCalledTimes(2);
+  });
+
+  /** The bill band in this order of its groups, by their first letter. */
+  const ordered = (ids: string) =>
+    bands.map((b) => ({
+      ...b,
+      groups: b.groups.length === 1 ? b.groups : [...ids].map(inBill),
+    }));
+  const inBill = (id: string) => {
+    const found = bands[1]?.groups.find((g) => g.id === id);
+    if (!found) throw new Error(`no group ${id}`);
+    return found;
+  };
+  const list = (ids: string) => (
+    <GroupOrderList bands={ordered(ids)} onOrder={() => {}} />
+  );
+  const press = (row: number, label: string) =>
+    live(() => menus[row]?.find((i) => i.label === label)?.onPress());
+  /** How far each row starts from its place, before it springs there. */
+  const starts = () =>
+    moves.flatMap((m, i) =>
+      m.how === "spring" && m.to === 0 ? [moves[i - 1]?.to] : [],
+    );
+  const ROW = size.listOneLine;
+
+  it("Monter ticks, then both rows go from their old places to the new ones", async () => {
+    menus.length = 0;
+    reset();
+    haptic.mockClear();
+    const root = await mount(list("las"));
+    await press(2, "Monter");
+    expect(haptic.mock.calls).toEqual([["segmentTick"]]);
+    moves.length = 0;
+    await root.rerender(list("lsa"));
+    expect(starts().sort()).toEqual([-ROW, ROW].sort());
+    expect(moves.find((m) => m.how === "spring")?.config.stiffness).toBe(
+      motion.expressive.spatialDefault.stiffness,
+    );
+    // The next order comes from a sync: it is just there.
+    moves.length = 0;
+    await root.rerender(list("asl"));
+    expect(starts()).toEqual([]);
+    await root.unmount();
+  });
+
+  it("an order the person didn't ask for doesn't move; reduced motion neither", async () => {
+    menus.length = 0;
+    reset();
+    const root = await mount(list("las"));
+    moves.length = 0;
+    await root.rerender(list("als"));
+    expect(starts()).toEqual([]);
+    phone.reduced = true;
+    menus.length = 0;
+    await root.rerender(list("als"));
+    await press(0, "Descendre");
+    moves.length = 0;
+    await root.rerender(list("las"));
+    expect(starts()).toEqual([]);
+    await root.unmount();
   });
 
   // _Déplacer_ opens it from any month: a group whose only line isn't due in

@@ -12,6 +12,9 @@ vi.mock("react-native-svg", () => {
   const Nothing = () => null;
   return { default: Nothing, Defs: Nothing, Pattern: Nothing, Rect: Nothing };
 });
+vi.mock("../system/CrossFade", () => ({
+  CrossFade: (p: { children: ReactNode }) => p.children,
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };

@@ -12,7 +12,19 @@ const local = vi.hoisted(() => ({
   replace: vi.fn(),
   canGoBack: vi.fn(),
   show: vi.fn(),
+  haptic: vi.fn(),
 }));
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
+vi.mock("../system/haptics", () => ({ haptic: local.haptic }));
 vi.mock(
   "react-native",
   async () => (await import("@/test/native-host")).reactNative,
@@ -96,6 +108,20 @@ it("restores the parent before the archived pot", async () => {
   expect(local.potsUnarchive).toHaveBeenCalledWith({
     params: { id: ids.pots.voyage },
   });
+});
+it("says what came of it: a tick once restored, a refusal with its reason", async () => {
+  const view = archive(false);
+  view.restore();
+  await vi.waitFor(() =>
+    expect(local.haptic.mock.calls).toEqual([["confirm"]]),
+  );
+  local.potsUnarchive.mockRejectedValueOnce(new Error("non"));
+  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  view.restore();
+  await vi.waitFor(() =>
+    expect(local.haptic.mock.calls).toEqual([["confirm"], ["reject"]]),
+  );
+  expect(local.show).toHaveBeenCalledExactlyOnceWith({ message: "Erreur" });
 });
 it("goes back to its source or replaces a direct visit with Comptes", () => {
   const view = archive(false);

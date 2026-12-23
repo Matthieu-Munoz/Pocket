@@ -11,12 +11,13 @@ import { corner, lock, motion, size, space, type } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { amountFamily, textStyle } from "../fonts";
+import { fadeFor, timingFor } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
@@ -26,6 +27,8 @@ import { spokenSentence } from "../pocket/spoken";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
+import { SharedAxis } from "../system/SharedAxis";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -49,6 +52,13 @@ type Props = {
    */
   week?: HeaderProgress | null;
 };
+/** A part's new share of the bar (`activity.pocket.filter`). */
+const SHARE = timingFor(motion.budget.plan);
+/** The parts that aren't the one read. */
+const DIMMED = 0.32;
+const DIM = fadeFor(motion.expressive.effectsDefault);
+/** What takes another's place in the pocket fades there. */
+const inPlace = () => 0 as const;
 const ring = { radius: corner.small, inside: true };
 const flowIcons = {
   income: "payments",
@@ -100,12 +110,7 @@ function Segment({
     const changed = previous.current !== animate;
     previous.current = animate;
     share.value =
-      animate && changed
-        ? withTiming(part.share, {
-            duration: motion.budget.plan,
-            easing: Easing.bezier(0.2, 0, 0, 1),
-          })
-        : part.share;
+      animate && changed ? withTiming(part.share, SHARE) : part.share;
   }, [share, part.share, animate]);
   // Yoga distributes only the remaining space after applying minWidth.
   // Reserve it once, so an already wide segment keeps its true proportion.
@@ -117,6 +122,15 @@ function Segment({
   const [measured, measure] = useState<number | null>(null);
   const width = measured ?? Math.max(minimum, part.share * barWidth);
   const selected = filter === part.key;
+  const level = !filter || selected ? 1 : DIMMED;
+  const opacity = useSharedValue(level);
+  const seen = useRef(level);
+  useEffect(() => {
+    if (seen.current === level) return;
+    seen.current = level;
+    opacity.value = withSpring(level, DIM);
+  }, [opacity, level]);
+  const dimming = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const first = index === 0;
   const last = index === count - 1;
   const inset = partInsets(index, count, beforeRest);
@@ -132,11 +146,7 @@ function Segment({
   return (
     <Animated.View
       onLayout={(e) => measure(e.nativeEvent.layout.width)}
-      style={[
-        styles.segment,
-        style,
-        { minWidth: minimum, opacity: !filter || selected ? 1 : 0.32 },
-      ]}
+      style={[styles.segment, style, { minWidth: minimum }, dimming]}
     >
       <RingPressable
         ring={{ ...ring, color: ink.content }}
@@ -299,43 +309,47 @@ function Spending({
             </Text>
           ) : null}
         </View>
-        {filter ? (
-          <PocketClose
-            label={C.showAll}
-            color={ink.content}
-            onPress={() => onFilter(null)}
-          />
-        ) : null}
-      </View>
-      {flow ? (
-        <Text style={[textStyle("bodyLarge"), { color: ink.pencil }]}>
-          {board.hint}
-        </Text>
-      ) : bar ? (
-        <View
-          style={styles.bar}
-          onLayout={(e) => measure(e.nativeEvent.layout.width)}
-        >
-          {segments.map((part, i) => (
-            <Segment
-              key={part.key}
-              part={part}
-              index={i}
-              count={segments.length}
-              beforeRest={segments[i + 1]?.group === null}
-              barWidth={barWidth}
-              minimum={
-                barWidth
-                  ? Math.min(barCut.least, barWidth / segments.length)
-                  : 0
-              }
-              animate={animate}
-              filter={filter}
-              onFilter={onFilter}
+        <SharedAxis at={filter ? "filtered" : "all"} direction={inPlace}>
+          {filter ? (
+            <PocketClose
+              label={C.showAll}
+              color={ink.content}
+              onPress={() => onFilter(null)}
             />
-          ))}
-        </View>
-      ) : null}
+          ) : null}
+        </SharedAxis>
+      </View>
+      <SharedAxis at={flow ? "flow" : bar ? "bar" : "none"} direction={inPlace}>
+        {flow ? (
+          <Text style={[textStyle("bodyLarge"), { color: ink.pencil }]}>
+            {board.hint}
+          </Text>
+        ) : bar ? (
+          <View
+            style={styles.bar}
+            onLayout={(e) => measure(e.nativeEvent.layout.width)}
+          >
+            {segments.map((part, i) => (
+              <Segment
+                key={part.key}
+                part={part}
+                index={i}
+                count={segments.length}
+                beforeRest={segments[i + 1]?.group === null}
+                barWidth={barWidth}
+                minimum={
+                  barWidth
+                    ? Math.min(barCut.least, barWidth / segments.length)
+                    : 0
+                }
+                animate={animate}
+                filter={filter}
+                onFilter={onFilter}
+              />
+            ))}
+          </View>
+        ) : null}
+      </SharedAxis>
     </View>
   );
 }
@@ -418,7 +432,10 @@ export function ActivityPocketView({
     });
   const slip =
     duplicate && compare && !filter ? (
-      <View style={[styles.slip, { backgroundColor: pocket.slip }]}>
+      <View
+        key={duplicate.key}
+        style={[styles.slip, { backgroundColor: pocket.slip }]}
+      >
         <View style={styles.flex}>
           <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
             {SHARED.duplicate.title}
@@ -440,7 +457,17 @@ export function ActivityPocketView({
     ) : null;
   return (
     <View style={styles.wrap}>
-      <Pocket pages={pages} month={month} slips={slip} />
+      {/* Put away or filtered out here, the slip fades and its room closes;
+          back (_Annuler_), it is at its place, under the pocket's edge. */}
+      <Pocket
+        pages={pages}
+        month={month}
+        slips={
+          <RowMotion scope="duplicate" own={slip ? false : undefined}>
+            {slip}
+          </RowMotion>
+        }
+      />
     </View>
   );
 }

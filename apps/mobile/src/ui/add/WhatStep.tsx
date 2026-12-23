@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
+import { SelectedLayer } from "../activity/SelectedLayer";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -28,6 +29,7 @@ import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { Pressable, ScrollPress } from "../system/Pressable";
+import { RowMotion } from "../system/RowMotion";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -127,9 +129,12 @@ export function WhatStep(p: WhatStepProps) {
           contentContainerStyle={{ paddingBottom: room }}
           keyboardShouldPersistTaps="handled"
         >
-          {p.transfer
-            ? null
-            : p.rows.map((row) => (
+          {/* Each letter only fades rows in and out, those that stay taking
+              their place at once: a tap here saves, so no row moves under
+              the thumb. */}
+          {p.transfer ? null : (
+            <RowMotion scope="what" own={false}>
+              {p.rows.map((row) => (
                 <Row
                   key={row.key}
                   row={row}
@@ -143,6 +148,8 @@ export function WhatStep(p: WhatStepProps) {
                   onLine={row.key === "create" ? p.onCreateLine : undefined}
                 />
               ))}
+            </RowMotion>
+          )}
           {p.transfer || p.onAllLines === null ? null : (
             <View style={styles.allLines}>
               <Button
@@ -228,12 +235,11 @@ function Row({
     </Text>
   ) : null;
   return (
-    <View
-      style={[
-        styles.row,
-        row.selected ? { backgroundColor: colors.secondaryContainer } : null,
-      ]}
-    >
+    <View style={styles.row}>
+      <SelectedLayer
+        on={row.selected}
+        style={{ backgroundColor: colors.secondaryContainer }}
+      />
       {avatarButton ? (
         <Pressable
           onPress={disabled ? undefined : avatarButton}

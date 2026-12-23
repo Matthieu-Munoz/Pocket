@@ -12,6 +12,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Emoji } from "../emoji/Emoji";
 import { textStyle } from "../fonts";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
@@ -154,7 +155,10 @@ export function EmojiPicker({
         accessibilityLabel={emoji}
         accessibilityState={{ checked: on }}
         android_ripple={{ ...ripple, borderless: true }}
-        onPress={() => onPick(emoji)}
+        onPress={() => {
+          if (emoji !== selected) haptic("segmentTick");
+          onPick(emoji);
+        }}
         style={styles.cell}
       >
         {/* The chosen one's circle sits inside: on Android the borderless
@@ -190,7 +194,10 @@ export function EmojiPicker({
           accessibilityLabel={ADD_COPY.noEmoji}
           accessibilityState={{ checked: none }}
           android_ripple={ripple}
-          onPress={() => onPick(null)}
+          onPress={() => {
+            if (!none) haptic("segmentTick");
+            onPick(null);
+          }}
           style={[
             styles.none,
             none ? { backgroundColor: colors.secondaryContainer } : null,

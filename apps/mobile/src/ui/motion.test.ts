@@ -152,14 +152,9 @@ function withSpringCalls(code: string): string[][] {
 
 /** Curves still written in a screen; the round's second task empties this. */
 const OWN_CURVES: string[] = [
-  "ui/activity/ActivityPocketView.tsx",
-  "ui/activity/SwipeRow.tsx",
-  "ui/add/AmountEntry.tsx",
   "ui/ahead/Forecast.tsx",
   "ui/close/CloseParts.tsx",
   "ui/close/PocketSlips.tsx",
-  "ui/plan/PlanBoard.tsx",
-  "ui/plan/PlanSplit.tsx",
 ];
 /** Lengths still written in a screen; the same. */
 const OWN_LENGTHS: string[] = [

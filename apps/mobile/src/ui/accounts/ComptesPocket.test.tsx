@@ -36,6 +36,10 @@ const ui = vi.hoisted(() => ({
     message: string;
   } | null,
 }));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("react-native", () =>
   import("../objects/testing").then((m) => m.reactNative),
 );

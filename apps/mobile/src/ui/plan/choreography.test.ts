@@ -2,6 +2,7 @@ import type { MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   arrivalDelay,
+  bandPlaces,
   firstArrival,
   monthDirection,
   SKELETON_AFTER_MS,
@@ -22,6 +23,13 @@ describe("firstArrival (ahead.md § Motion: a view switch slides, alone)", () =>
     expect(firstArrival(0)).toBe(true);
     expect(firstArrival(-1)).toBe(false);
     expect(firstArrival(1)).toBe(false);
+  });
+});
+
+describe("bandPlaces", () => {
+  it("counts each band's title and rows, an empty band's Ajouter as one", () => {
+    expect(bandPlaces([1, 3, 0])).toEqual([2, 4, 8, 10]);
+    expect(bandPlaces([])).toEqual([2]);
   });
 });
 

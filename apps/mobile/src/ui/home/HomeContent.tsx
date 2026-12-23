@@ -34,7 +34,10 @@ import {
   Tickets,
 } from "../objects";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
+import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
@@ -127,75 +130,96 @@ export function HomeContent({
     tickets && (tickets.days.length > 0 || tickets.nothing) ? tickets : null;
   return (
     <View style={styles.page}>
-      <Pocket
-        month={POCKET_MONTH[kind]}
-        bodyRef={body}
-        pages={pages}
-        slips={
-          <SlipStack
-            slips={slips}
-            onAct={(slip) => actions.onSlip(slip as HomeSlip)}
-            onChoice={(slip, choice) =>
-              actions.onSlipChoice(slip as HomeSlip, choice)
-            }
-            asks={asks}
-            onMore={(slip) => actions.onSlipMore(slip as HomeSlip)}
-            onAll={actions.onAllSlips}
-            figure={figureButton}
-          />
-        }
-      />
-      <Section title={OBJECTS_COPY.lines}>
-        {lines.bars.length > 0 || lines.unplanned.visible ? (
-          <SpendingBars
-            // An opened line clears the dock (home.lines.reveal-above-the-dock).
-            reveal
-            bars={lines.bars}
-            unplanned={lines.unplanned}
-            onAction={actions.onBar}
-          />
-        ) : null}
-        {lines.bars.length === 0 ? <NoLines onAdd={actions.onAddLine} /> : null}
-      </Section>
-      {coming ? (
-        <Section title={OBJECTS_COPY.upcoming}>
-          <Tickets
-            view={coming}
-            onTicket={actions.onTicket}
-            onChoice={actions.onTicketChoice}
-            onAll={actions.onAhead}
-            bleed={space[4]}
-          />
-        </Section>
-      ) : null}
-      {accounts || pots ? (
-        <Section
-          title={OBJECTS_COPY.accounts}
-          note={accounts?.sectionNote ?? null}
-        >
-          {accounts ? (
-            <View style={styles.accounts}>
-              <AccountPath
-                view={accounts.path}
-                onPress={() => actions.onAccount(accounts.mainId)}
-              />
-              {accounts.cards.length > 0 ? (
-                <LevelCards cards={accounts.cards} onCard={actions.onAccount} />
+      <Arrive index={0} style={styles.gutters}>
+        <Pocket
+          month={POCKET_MONTH[kind]}
+          bodyRef={body}
+          pages={pages}
+          slips={
+            <SlipStack
+              slips={slips}
+              onAct={(slip) => actions.onSlip(slip as HomeSlip)}
+              onChoice={(slip, choice) =>
+                actions.onSlipChoice(slip as HomeSlip, choice)
+              }
+              asks={asks}
+              onMore={(slip) => actions.onSlipMore(slip as HomeSlip)}
+              onAll={actions.onAllSlips}
+              figure={figureButton}
+            />
+          }
+        />
+      </Arrive>
+      <RowMotion scope={month}>
+        <Arrive key="lines" index={1} style={styles.gutters}>
+          <Section title={OBJECTS_COPY.lines}>
+            <RowMotion scope={month}>
+              {lines.bars.length > 0 || lines.unplanned.visible ? (
+                <SpendingBars
+                  key="bars"
+                  // An opened line clears the dock (home.lines.reveal-above-the-dock).
+                  reveal
+                  bars={lines.bars}
+                  unplanned={lines.unplanned}
+                  onAction={actions.onBar}
+                />
               ) : null}
-            </View>
-          ) : null}
-          {pots ? (
-            <View style={styles.pots}>
-              <FilledPockets
-                pots={pots.pots}
-                all={pots.all}
-                onPot={actions.onPot}
-                onAll={actions.onAllPots}
+              {lines.bars.length === 0 ? (
+                <NoLines key="none" onAdd={actions.onAddLine} />
+              ) : null}
+            </RowMotion>
+          </Section>
+        </Arrive>
+        {coming ? (
+          <Arrive key="upcoming" index={2} style={styles.gutters}>
+            <Section title={OBJECTS_COPY.upcoming}>
+              <Tickets
+                view={coming}
+                onTicket={actions.onTicket}
+                onChoice={actions.onTicketChoice}
+                onAll={actions.onAhead}
+                bleed={space[4]}
               />
-            </View>
-          ) : null}
-        </Section>
-      ) : null}
+            </Section>
+          </Arrive>
+        ) : null}
+        {accounts || pots ? (
+          <Arrive key="accounts" index={3} style={styles.gutters}>
+            <Section
+              title={OBJECTS_COPY.accounts}
+              note={accounts?.sectionNote ?? null}
+              month={month}
+            >
+              <RowMotion scope={month}>
+                {accounts ? (
+                  <View key="accounts" style={styles.accounts}>
+                    <AccountPath
+                      view={accounts.path}
+                      onPress={() => actions.onAccount(accounts.mainId)}
+                    />
+                    {accounts.cards.length > 0 ? (
+                      <LevelCards
+                        cards={accounts.cards}
+                        onCard={actions.onAccount}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+                {pots ? (
+                  <View key="pots" style={styles.pots}>
+                    <FilledPockets
+                      pots={pots.pots}
+                      all={pots.all}
+                      onPot={actions.onPot}
+                      onAll={actions.onAllPots}
+                    />
+                  </View>
+                ) : null}
+              </RowMotion>
+            </Section>
+          </Arrive>
+        ) : null}
+      </RowMotion>
     </View>
   );
 }
@@ -204,10 +228,13 @@ export function HomeContent({
 function Section({
   title,
   note = null,
+  month,
   children,
 }: {
   title: string;
   note?: string | null;
+  /** What the note is of: another month's doesn't fade in its place. */
+  month?: MonthKey;
   children: ReactNode;
 }) {
   const { colors, pocket } = useTheme();
@@ -221,11 +248,13 @@ function Section({
           {title}
         </Text>
         {note ? (
-          <Text
-            style={[pencilTextStyle("bodyMedium"), { color: pocket.pencil }]}
-          >
-            {note}
-          </Text>
+          <CrossFade value={note} scope={month} align="end">
+            <Text
+              style={[pencilTextStyle("bodyMedium"), { color: pocket.pencil }]}
+            >
+              {note}
+            </Text>
+          </CrossFade>
         ) : null}
       </View>
       {children}
@@ -254,7 +283,7 @@ export function HomeLoading() {
     <View
       testID="home-loading"
       importantForAccessibility="no-hide-descendants"
-      style={styles.page}
+      style={[styles.page, styles.gutters]}
     >
       <Pocket loading pages={[]} />
       <View style={[styles.section, styles.tracks]}>
@@ -273,7 +302,10 @@ export function HomeLoading() {
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: space[4], paddingTop: space[2] },
+  page: { paddingTop: space[2] },
+  // On each part, not around them: a part that opens clips what it holds,
+  // and the tickets scroll to the screen's edges.
+  gutters: { paddingHorizontal: space[4] },
   section: { marginTop: space[5] + space.half },
   header: {
     flexDirection: "row",

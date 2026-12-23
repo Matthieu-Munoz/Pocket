@@ -64,6 +64,7 @@ vi.mock("../emoji/Emoji", async () => {
     },
   };
 });
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");

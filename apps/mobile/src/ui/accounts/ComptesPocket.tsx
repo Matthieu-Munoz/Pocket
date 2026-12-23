@@ -15,6 +15,7 @@ import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { AccountDayReader, type ReaderRef } from "./AccountDayReader";
 import { usePendingTransfer } from "./account-sheet-save";
@@ -167,41 +168,48 @@ function WaitingList({
   const leaving = useRef(false);
   return (
     <InfoSheet title={copy.todo} closeLabel={copy.close} onClose={onClose}>
-      {(close) =>
-        all.map((slip) => (
-          <RingPressable
-            key={slip.id}
-            ring={{ radius: corner.medium, inside: true }}
-            accessibilityRole="button"
-            accessibilityLabel={`${slip.title}, ${slip.detail}`}
-            onPress={() => {
-              if (leaving.current) return;
-              leaving.current = true;
-              close(() => {
-                onClose();
-                onOpen(slip);
-              });
-            }}
-            style={styles.row}
-          >
-            <View style={styles.words}>
-              <Text
-                style={[textStyle("titleMedium"), { color: colors.onSurface }]}
-              >
-                {slip.title}
-              </Text>
-              <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-                {slip.detail}
-              </Text>
-            </View>
-            <Icon
-              name="chevron_right"
-              size={size.iconDense}
-              color={pocket.pencil}
-            />
-          </RingPressable>
-        ))
-      }
+      {(close) => (
+        <RowMotion scope="waiting">
+          {all.map((slip) => (
+            <RingPressable
+              key={slip.id}
+              ring={{ radius: corner.medium, inside: true }}
+              accessibilityRole="button"
+              accessibilityLabel={`${slip.title}, ${slip.detail}`}
+              onPress={() => {
+                if (leaving.current) return;
+                leaving.current = true;
+                close(() => {
+                  onClose();
+                  onOpen(slip);
+                });
+              }}
+              style={styles.row}
+            >
+              <View style={styles.words}>
+                <Text
+                  style={[
+                    textStyle("titleMedium"),
+                    { color: colors.onSurface },
+                  ]}
+                >
+                  {slip.title}
+                </Text>
+                <Text
+                  style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+                >
+                  {slip.detail}
+                </Text>
+              </View>
+              <Icon
+                name="chevron_right"
+                size={size.iconDense}
+                color={pocket.pencil}
+              />
+            </RingPressable>
+          ))}
+        </RowMotion>
+      )}
     </InfoSheet>
   );
 }

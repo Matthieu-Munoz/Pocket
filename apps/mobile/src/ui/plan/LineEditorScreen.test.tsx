@@ -30,6 +30,7 @@ const at = vi.hoisted(() => ({
   back: vi.fn(),
   onBack: () => {},
   prompt: vi.fn(),
+  haptic: vi.fn(),
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -50,6 +51,16 @@ vi.mock("@/data/today", async (real) => ({
   deviceToday: () => "2026-12-10",
 }));
 const nothing = () => null;
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: nothing }));
 vi.mock("../system/BottomBar", () => ({
   BottomBar: (p: { children: ReactNode }) => p.children,
@@ -60,7 +71,7 @@ vi.mock("../system/Button", () => ({
     return null;
   },
 }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/haptics", () => ({ haptic: at.haptic }));
 vi.mock("../system/IconButton", () => ({
   IconButton: (p: Props) => {
     if (p.icon === "delete" && !p.disabled)
@@ -136,6 +147,7 @@ const { LineEditorScreen } = await import("./LineEditorScreen");
 const { openPrefilled } = await import("./purchase-prefill");
 
 it("names the month chosen in the form", async () => {
+  at.haptic.mockClear();
   at.world = await worldStore("2026-12-10" as IsoDate);
   openPrefilled({
     kind: "once",
@@ -157,6 +169,7 @@ it("names the month chosen in the form", async () => {
   // machine took longer than 40 ms).
   await live(() => vi.waitFor(() => expect(at.said).not.toEqual([])));
   expect(at.said).toEqual(["Ajouté au plan de janvier"]);
+  expect(at.haptic.mock.calls).toEqual([["confirm"]]);
   await root.unmount();
 });
 

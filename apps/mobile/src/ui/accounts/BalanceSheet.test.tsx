@@ -15,6 +15,7 @@ import {
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
 import { TestStore } from "@pocket/shared/views/testing";
+import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -58,6 +59,7 @@ const ui = vi.hoisted(() => {
     run: vi.fn(),
     show: vi.fn(),
     cue: vi.fn(),
+    own: vi.fn(),
     close: vi.fn(),
     saved: vi.fn(),
     corrected: vi.fn(),
@@ -69,6 +71,16 @@ const ui = vi.hoisted(() => {
     },
   };
 });
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
@@ -124,6 +136,10 @@ vi.mock("../system/SelectField", () => ({ SelectField: ui.record() }));
 vi.mock("../system/IconButton", () => ({ IconButton: ui.record() }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/haptics", () => ({ haptic: ui.cue }));
+vi.mock("../own-change", () => ({
+  noteOwnChange: ui.own,
+  ownChangeNow: () => false,
+}));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
@@ -246,8 +262,10 @@ it.each<[AccountSheetRequest, string, string, string]>([
       expect(ui.close).not.toHaveBeenCalled();
       expect(ui.saved).not.toHaveBeenCalled();
       expect(ui.corrected).not.toHaveBeenCalled();
-      expect(ui.cue).not.toHaveBeenCalledWith("confirm");
+      expect(ui.cue.mock.calls).toEqual([["reject"]]);
+      expect(ui.own).not.toHaveBeenCalled();
       await live(() => control("error").onRetry());
+      expect(ui.own).toHaveBeenCalledOnce();
       if (first.body && command !== "transfer.done")
         expect(ui.run.mock.calls[1]?.[0].body).toMatchObject(first.body);
       expect(ui.close).toHaveBeenCalledOnce();
@@ -274,6 +292,7 @@ it.each<[AccountSheetRequest, string, string, string]>([
       ui.run.mockResolvedValueOnce({ result: {} });
       await live(() => snackbar.action.onPress());
       expect(ui.run.mock.calls[2]?.[0]).toMatchObject({ type: undo });
+      expect(ui.run.mock.calls[2]?.[1]).toEqual({ beforeEmit: ui.own });
     } finally {
       await view.unmount();
     }
@@ -300,7 +319,7 @@ it.each(["C’est fait", "Ignorer"])(
       });
       expect(ui.saved).not.toHaveBeenCalled();
       expect(ui.close).not.toHaveBeenCalled();
-      expect(ui.cue).not.toHaveBeenCalled();
+      expect(ui.cue.mock.calls).toEqual([["reject"]]);
       expect(ui.words.has("90 €")).toBe(true);
       expect(control("error").message).toBe(copy.changedTransfer);
       expect(control("error").onRetry).toBeUndefined();
@@ -329,7 +348,16 @@ it.each(["C’est fait", "Ignorer"])(
       ui.state = ledger.state;
       await screen.rerender(sheet(request));
       expect(ui.words.has("90 €")).toBe(true);
-      expect(control("error").message).toBeNull();
+      // The line leaves, out of reach, then is gone.
+      await live(
+        () =>
+          new Promise((gone) =>
+            setTimeout(gone, motion.web.exit.duration + 20),
+          ),
+      );
+      ui.controls.delete("error");
+      await screen.rerender(sheet(request));
+      expect(ui.controls.has("error")).toBe(false);
       await live(() => retry());
       expect(ui.run).toHaveBeenCalledOnce();
       expect(ui.saved).not.toHaveBeenCalled();

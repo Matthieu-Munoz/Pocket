@@ -28,6 +28,7 @@ import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
 import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { Screen } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { TextField } from "../system/TextField";
@@ -35,6 +36,7 @@ import { useTheme } from "../theme";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
+import { onceDrawn } from "./field-anchors";
 import { invalidAnnouncement } from "./form-errors";
 import { groupBands } from "./group-order";
 import {
@@ -146,11 +148,12 @@ function SetAsideEditor({
     if (!result.ok) {
       haptic("reject");
       setErrors(result.errors);
-      if (result.errors.monthly) setMore(true);
+      const opens = !more && !!result.errors.monthly;
+      if (opens) setMore(true);
       const said = invalidAnnouncement(result.fields.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
       const first = result.fields[0];
-      if (first) requestAnimationFrame(() => anchors.reveal(first));
+      if (first) onceDrawn(() => anchors.reveal(first), opens);
       return;
     }
     setErrors({});
@@ -278,7 +281,7 @@ function SetAsideEditor({
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
-            {more ? (
+            <Reveal open={more}>
               <View>
                 <SelectField<SetAsideFrequency>
                   label={C.frequency}
@@ -316,35 +319,37 @@ function SetAsideEditor({
                     update(setSetAsideBill(form, { fromMonth }))
                   }
                 />
-                {summary ? (
-                  <View
-                    accessible
-                    accessibilityLiveRegion="polite"
-                    style={styles.summary}
-                  >
-                    <Text
-                      style={[
-                        textStyle("bodyMedium"),
-                        { color: colors.onSurface },
-                      ]}
+                <Reveal open={summary !== null}>
+                  {summary ? (
+                    <View
+                      accessible
+                      accessibilityLiveRegion="polite"
+                      style={styles.summary}
                     >
-                      {summary.title}
-                    </Text>
-                    {summary.lines.map((line) => (
                       <Text
-                        key={line}
                         style={[
                           textStyle("bodyMedium"),
-                          { color: colors.onSurfaceVariant },
+                          { color: colors.onSurface },
                         ]}
                       >
-                        {line}
+                        {summary.title}
                       </Text>
-                    ))}
-                  </View>
-                ) : null}
+                      {summary.lines.map((line) => (
+                        <Text
+                          key={line}
+                          style={[
+                            textStyle("bodyMedium"),
+                            { color: colors.onSurfaceVariant },
+                          ]}
+                        >
+                          {line}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                </Reveal>
               </View>
-            ) : null}
+            </Reveal>
           </InlineFields>
         </View>
       </FieldAnchors>

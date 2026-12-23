@@ -4,7 +4,6 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { rowContext } from "./days";
 import {
   canEditDetail,
-  cubicBezier,
   deletedMessage,
   detailShown,
   findDetail,
@@ -42,14 +41,6 @@ describe("swipe to delete", () => {
     expect(swipeCrossing(-150, -100, 360)).toBe("deactivate");
     expect(swipeCrossing(-150, -160, 360)).toBe(null);
     expect(swipeCrossing(0, 200, 360)).toBe(null);
-  });
-});
-
-describe("cubicBezier", () => {
-  it("reads a token's CSS easing as Reanimated's four control points", () => {
-    expect(cubicBezier("cubic-bezier(0.3, 0, 0.8, 0.15)")).toEqual([
-      0.3, 0, 0.8, 0.15,
-    ]);
   });
 });
 

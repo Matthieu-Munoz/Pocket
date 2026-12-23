@@ -20,6 +20,18 @@ export function firstArrival(direction: number): boolean {
   return direction === 0;
 }
 
+/**
+ * Where each of Plan's bands starts in the arrival, after the notes and the
+ * pocket: its title, then its groups or, with none, its _Ajouter_. The last
+ * one is what follows the bands.
+ */
+export function bandPlaces(groups: readonly number[]): number[] {
+  const places = [2];
+  for (const count of groups)
+    places.push((places.at(-1) ?? 0) + 1 + Math.max(1, count));
+  return places;
+}
+
 /** +1 when `to` is later than `from` (content slides in from the end), −1 earlier, 0 same. */
 export function monthDirection(from: MonthKey, to: MonthKey): 1 | -1 | 0 {
   return to > from ? 1 : to < from ? -1 : 0;

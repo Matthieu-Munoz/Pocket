@@ -23,12 +23,17 @@ import {
   type MonthKey,
   type ResultOf,
 } from "@pocket/shared";
+import { noteOwnChange } from "../own-change";
 
 /** What the local API needs of the store (`LocalStore`; tests pass a fake). */
 export type CommandRunner = {
   readonly state: LocalState;
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
+    options?: {
+      /** Just before the screens are told of the write; never when refused. */
+      beforeEmit?: () => void;
+    },
   ): Promise<CommandOutcome<ResultOf<T>>>;
 };
 
@@ -39,14 +44,19 @@ const STATUS: Record<CommandErrorCode, number> = {
   conflict: 409,
 };
 
-/** Runs a command; its result, or the refusal as the route's `ApiError`. */
+/**
+ * Runs a command the person asked for (its change is their own, so the
+ * screens may move it); its result, or the refusal as the route's `ApiError`.
+ */
 export async function runOn<T extends CommandType>(
   runner: CommandRunner | null,
   command: Extract<CommandInput, { type: T }>,
 ): Promise<ResultOf<T>> {
   // The screens that write show only once the store is open.
   if (!runner) throw new ApiError(400, "invalid", ERROR_MESSAGES.invalid);
-  const outcome = await runner.run<T>(command);
+  const outcome = await runner.run<T>(command, {
+    beforeEmit: noteOwnChange,
+  });
   if ("error" in outcome)
     throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
   return outcome.result;
