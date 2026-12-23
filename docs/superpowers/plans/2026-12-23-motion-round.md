@@ -2,7 +2,7 @@
 
 The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
 
-Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. Ship order, relayed by the coordinating session as the owner's answer of 23 December: Keel, then motion, then actions. That is an order, not an approval to push, merge into main or deploy. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
 
 ## Decisions
 

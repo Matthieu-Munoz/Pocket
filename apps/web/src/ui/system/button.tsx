@@ -7,10 +7,10 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
-import { clockValue } from "./motion-clock";
 import { pressClasses } from "./press";
 import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
+import { webSpring } from "./web-motion";
 
 /** The saving state's announcement (09-content § Forms). */
 export const SAVING = "Enregistrement…";
@@ -170,6 +170,8 @@ export function buttonClasses({
           ),
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
+    // Coming alive, or not: the colours fade; the travel is the press's.
+    !press.includes("press-animate") && "become",
     fullWidth && "w-full",
     flush && flushClasses(flush, size, variant),
     className,
@@ -289,7 +291,7 @@ export function Button({
             },
             {
               pseudoElement: "::after",
-              duration: clockValue("--duration-effects-default"),
+              ...webSpring("effects-default"),
             },
           );
         }

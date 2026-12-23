@@ -5,6 +5,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
 import { nextIndex } from "./segmented-logic";
+import { useSlidingMarker } from "./use-sliding-marker";
 
 export type SegmentedOption<V extends string> = {
   value: V;
@@ -34,6 +35,14 @@ export type SegmentedButtonsProps<V extends string> = {
   className?: string;
 };
 
+/**
+ * The selected fill. P13: dark's primaryContainer is a saturated brand blue,
+ * the loudest thing on Plan; dark draws the selection tonal, as Android does
+ * (selection-look). High contrast keeps it.
+ */
+const TINT = "bg-primary-container";
+const TINT_DARK = "dark:not-contrast-more:bg-secondary-container";
+
 /** Whether a row `width` px wide sticks out of what holds it. */
 function sticksOut(width: number, holder: HTMLElement): boolean {
   const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(holder);
@@ -52,7 +61,8 @@ function sticksOut(width: number, holder: HTMLElement): boolean {
  * selection. No base. Segments are as wide as their content (96px minimum);
  * where they don't fit side by side (a dialog in a 320px window), they close
  * up to their words, then stack;
- * the fill fades with effects-fast (06-motion § Selected segment).
+ * the tint slides to the new segment on spatial-fast (M11), its words fade
+ * with effects-fast; reduced motion, the two fills cross-fade.
  */
 export function SegmentedButtons<V extends string>({
   label,
@@ -67,6 +77,10 @@ export function SegmentedButtons<V extends string>({
   const tabStop = selected === -1 ? 0 : selected;
 
   const group = useRef<HTMLDivElement>(null);
+  const marker = useSlidingMarker<HTMLSpanElement>(
+    selected === -1 ? null : value,
+    '[aria-checked="true"]',
+  );
   // The widths of the rows that didn't fit, the full one then the close one:
   // the next layout stands until there is room for an earlier one.
   const [tooWide, setTooWide] = useState<readonly number[]>([]);
@@ -96,6 +110,7 @@ export function SegmentedButtons<V extends string>({
       role="radiogroup"
       aria-label={label}
       className={cx(
+        "relative",
         // No overflow clip: it would cut each segment's 48px touch target.
         plain
           ? "grid auto-cols-fr grid-flow-col ring-(length:--spacing-stroke-object) ring-outline-variant ring-inset"
@@ -105,6 +120,11 @@ export function SegmentedButtons<V extends string>({
         className,
       )}
     >
+      <span
+        ref={marker}
+        aria-hidden
+        className={cx("m-marker", TINT, !plain && TINT_DARK)}
+      />
       {options.map((option, i) => {
         const checked = i === selected;
         return (
@@ -133,7 +153,7 @@ export function SegmentedButtons<V extends string>({
                 ? "min-h-11 px-2 py-1 text-center text-object-label"
                 : "text-label-large font-medium whitespace-nowrap",
               plain && (checked ? "font-semibold" : "font-medium"),
-              "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              "m-segment",
               !plain && (close ? "min-w-touch-target px-2" : "min-w-24 px-4"),
               stacked && "min-h-touch-target",
               i === 0 && (stacked ? "rounded-t-large" : "rounded-s-full"),
@@ -147,14 +167,17 @@ export function SegmentedButtons<V extends string>({
                   : "border-s-(length:--spacing-field-border)"),
               // R18: an inset ring on the selected fill takes its content colour.
               checked
-                ? "bg-primary-container text-on-primary-container focus-visible:outline-on-primary-container"
+                ? cx(
+                    TINT,
+                    "text-on-primary-container focus-visible:outline-on-primary-container",
+                  )
                 : "text-on-surface",
-              // P13: dark's primaryContainer is a saturated brand blue, the
-              // loudest thing on Plan; dark draws the selection tonal, as
-              // Android does (selection-look). High contrast keeps it.
               checked &&
                 !plain &&
-                "dark:not-contrast-more:bg-secondary-container dark:not-contrast-more:text-on-secondary-container dark:not-contrast-more:focus-visible:outline-on-secondary-container",
+                cx(
+                  TINT_DARK,
+                  "dark:not-contrast-more:text-on-secondary-container dark:not-contrast-more:focus-visible:outline-on-secondary-container",
+                ),
             )}
           >
             {/* Tint only, no check (D16.9, the locks). */}

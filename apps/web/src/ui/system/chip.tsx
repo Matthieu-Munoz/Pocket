@@ -78,9 +78,15 @@ export function Chip({
         )}
       />
     </span>
-  ) : selected ? (
-    <Icon name="check" size={18} filled />
-  ) : null;
+  ) : selected === undefined ? null : (
+    // Its room opens beside the words; closed, they start at 16px.
+    <span
+      data-on={selected || undefined}
+      className="m-chip-check inline-flex overflow-hidden"
+    >
+      <Icon name="check" size={18} filled />
+    </span>
+  );
   const main = (
     <button
       type={type}

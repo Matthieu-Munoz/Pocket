@@ -11,6 +11,7 @@ import {
 } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
+import { Reveal } from "./reveal";
 import { TOOLTIPS_END } from "./tooltip";
 
 const BORDER: Record<FieldLook["border"], string> = {
@@ -229,18 +230,23 @@ export function FieldFrame({
           </span>
         ) : null}
         {children}
-        {error && errorIcon && !disabled ? (
-          <Icon
-            name="error"
-            className={cx("shrink-0 text-error", trailing ? "me-1" : "me-3")}
-          />
-        ) : null}
-        {trailing ? (
-          // The trailing button's tooltip opens end-aligned, inside the field's width.
-          <span className={cx("me-1 flex shrink-0", TOOLTIPS_END)}>
-            {trailing}
-          </span>
-        ) : null}
+        <Reveal
+          as="span"
+          fade
+          show={error && errorIcon && !disabled}
+          className={cx("flex shrink-0", trailing ? "me-1" : "me-3")}
+        >
+          <Icon name="error" className="text-error" />
+        </Reveal>
+        {/* The trailing button's tooltip opens end-aligned, inside the field's width. */}
+        <Reveal
+          as="span"
+          fade
+          show={Boolean(trailing)}
+          className={cx("me-1 flex shrink-0", TOOLTIPS_END)}
+        >
+          {trailing}
+        </Reveal>
       </div>
       {hideSupporting ? null : (
         <div className="mt-1 flex min-h-4 gap-4 text-body-small">
@@ -252,7 +258,13 @@ export function FieldFrame({
               error ? "text-error" : "text-on-surface-variant",
             )}
           >
-            {below}
+            <Reveal
+              as="span"
+              show={Boolean(below)}
+              swap={error ? "error" : "help"}
+            >
+              {below}
+            </Reveal>
           </p>
           {belowEnd}
         </div>
