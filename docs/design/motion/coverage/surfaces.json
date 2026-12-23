@@ -965,10 +965,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A tag's native menu and form sheet; the search's ⋮ fades in the field's row with the shared Fade",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
+    "reason": "No new movement: a rename's Annuler puts the old name back in the search, through the same list fade",
+    "evidence": "TagMenu.test and SearchView.test pass (8). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
     "area": "activity",
-    "digest": "c4f2518becbbd7d0d2f389eba78e7f4a5bb67dd86d30ae1a7932215fe38dd8d3"
+    "digest": "cad892afe6ea14a08dfbf459a9b4effca5ff5ccf46355b22912ad9a9bcbb3177"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -3028,12 +3028,15 @@
       "controls.state.layer",
       "activity.search.suggest",
       "activity.duplicate.compare",
-      "activity.search.open-search-and-enter-a-query"
+      "activity.search.open-search-and-enter-a-query",
+      "controls.menu.open-more-actions",
+      "controls.dialog.close-an-edited-form",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Same pocket, list and headings: menus open over them, the filter follows the month, a year heading is a keyed child of the list",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
+    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
     "area": "activity",
-    "digest": "7ae036c5de7d1e22543a02ba2d4e80b072a19c44d4903a092bd176d59c8f69a5"
+    "digest": "5a68fb7778cba853c71c26e9723567a42a3f1417ca052baf8900615eeecebf6c"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -5902,10 +5905,10 @@
       "activity.search.suggest",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A tag's native menu and form sheet; the search's ⋮ fades in the field's row with the shared Fade",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
+    "reason": "No new movement: a rename's Annuler puts the old name back in the search, through the same list fade",
+    "evidence": "TagMenu.test and SearchView.test pass (8). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
     "area": "activity",
-    "digest": "4b91b36c77cf5deede42250d2c686ac164f64088e0dd871ba642faeb17c73d9e"
+    "digest": "ecf4c281b5eb5a7da3acaa5616cadf2ca7aea6dca95955f3f81ab909a7cf1bd6"
   },
   "apps/web/src/ui/activity/line-choices.tsx": {
     "decision": "reuse",
@@ -5990,10 +5993,10 @@
       "activity.search.suggest",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A tag's menu and rename form are the shared Menu and Dialog, loaded on press",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
+    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
     "area": "activity",
-    "digest": "7164540d5b19fd0e68681012146ecd997bd507e4f23e8cb7997398b2cc29e8b1"
+    "digest": "b2fb8dbba4a5fbab5f2dfce0719d86ff247919c9662f023a18b03d2963e2c48a"
   },
   "apps/web/src/ui/activity/tag-menu.tsx": {
     "decision": "reuse",
@@ -6003,10 +6006,10 @@
       "activity.search.suggest",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A tag's menu and rename form are the shared Menu and Dialog, loaded on press",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
+    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
     "area": "activity",
-    "digest": "c121cb6c7295d3a5dffe8d9eb7eb88d16306562e7cc4031bb44ac23c548b5fc0"
+    "digest": "56066cb1697d4a1a3961514b352b94eca95e764621234cb2e42b63ac9006b8f6"
   },
   "apps/web/src/ui/activity/pending-transfer.tsx": {
     "decision": "reuse",

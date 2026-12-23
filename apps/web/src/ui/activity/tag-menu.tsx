@@ -28,15 +28,24 @@ const items = (choose: (action: TagAction) => void) =>
   }));
 
 export type TagAsk = { tag: Tag; action: TagAction };
+/**
+ * The name the tag had, and the one it has now: null once deleted. An
+ * _Annuler_ says it too, the other way round.
+ */
+export type TagChanged = (was: string, name: string | null) => void;
 
 /**
  * `open` on a tag's `onContextMenu`, `trigger` its ⋮, `menu` once on the
- * screen. `onChanged`: the tag renamed (its new name), deleted (null), or
- * either undone (the name it has again).
+ * screen. `leave` asks before a delete, which closes what is open beside the
+ * search; a rename keeps it.
  */
-export function useTagMenu(
-  onChanged: (tag: Tag, name: string | null) => void,
-): {
+export function useTagMenu({
+  onChanged,
+  leave,
+}: {
+  onChanged: TagChanged;
+  leave: (proceed: () => void) => void;
+}): {
   open: (tag: Tag, event: MouseEvent<HTMLElement>) => void;
   trigger: (tag: Tag) => ReactNode;
   menu: ReactNode;
@@ -47,14 +56,17 @@ export function useTagMenu(
   const handle = useRef<MenuHandle>(null);
   const pointed = useRef<Tag | null>(null);
   const [ask, setAsk] = useState<TagAsk | null>(null);
+  const choose = (tag: Tag, action: TagAction) => {
+    const go = () => setAsk({ tag, action });
+    if (action === "delete") leave(go);
+    else go();
+  };
   return {
     open: (tag, event) => {
       pointed.current = tag;
       handle.current?.openAt(event);
     },
-    trigger: (tag) => (
-      <Menu items={items((action) => setAsk({ tag, action }))} />
-    ),
+    trigger: (tag) => <Menu items={items((action) => choose(tag, action))} />,
     menu: (
       <>
         <Menu
@@ -62,14 +74,14 @@ export function useTagMenu(
           ref={handle}
           label="Plus d’actions"
           items={items((action) => {
-            if (pointed.current) setAsk({ tag: pointed.current, action });
+            if (pointed.current) choose(pointed.current, action);
           })}
         />
         {ask ? (
           <Suspense fallback={null}>
             <TagActions
               ask={ask}
-              onChanged={(tag, name) => latest.current(tag, name)}
+              onChanged={(was, name) => latest.current(was, name)}
             />
           </Suspense>
         ) : null}

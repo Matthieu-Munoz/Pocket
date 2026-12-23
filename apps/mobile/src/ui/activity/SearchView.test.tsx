@@ -3,7 +3,7 @@
 // (LG-50), a tag it names has its menu (LG-69), and the history of one line
 // leads its rows' menus elsewhere.
 import type { Id, IsoDate, Tag } from "@pocket/shared";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ids } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
@@ -11,7 +11,10 @@ import { localDataOf } from "../home/local-data";
 import { type WorldStore, worldStore } from "../home/test-store";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
 
-type Tagged = { tag: Tag; onChanged: (t: Tag, name: string | null) => void };
+type Tagged = {
+  tag: Tag;
+  onChanged: (was: string, name: string | null) => void;
+};
 const seen = vi.hoisted(() => ({
   world: null as WorldStore | null,
   back: () => {},
@@ -128,6 +131,27 @@ const search = (filters: Partial<ActivityFilters>) =>
     />,
   );
 
+/** The search in a screen that keeps its filters, as Activité does. */
+const searches: string[] = [];
+function Host() {
+  const [filters, set] = useState({
+    ...NO_FILTERS,
+    query: "Anniversaire Léa",
+  });
+  return (
+    <SearchView
+      data={localDataOf(state(), TODAY, `${TODAY}T12:00:00.000Z`)}
+      today={TODAY}
+      filters={filters}
+      onFilters={(next) => {
+        searches.push(next.query);
+        set(next);
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
 beforeEach(async () => {
   seen.world = await worldStore(TODAY);
   seen.buttons.clear();
@@ -167,13 +191,27 @@ it("a search that names a tag has the tag's menu; its rename follows into it", a
   await live(() => seen.buttons.get("Plus d’actions")?.());
   const { tag, onChanged } = seen.tagMenu as Tagged;
   expect(tag.name).toBe("Anniversaire Léa");
-  await live(() => onChanged(tag, "Fête"));
+  await live(() => onChanged(tag.name, "Fête"));
   expect(onFilters.mock.calls.at(-1)?.[0]).toMatchObject({ query: "Fête" });
   await root.unmount();
   seen.buttons.clear();
   const other = await search({ query: "courses" });
   expect(seen.buttons.has("Plus d’actions")).toBe(false);
   await other.unmount();
+});
+
+it("a rename undone brings the search back to the tag's name, but never a search left since", async () => {
+  searches.length = 0;
+  const root = await mount(<Host />);
+  await live(() => seen.buttons.get("Plus d’actions")?.());
+  const { onChanged } = seen.tagMenu as Tagged;
+  await live(() => onChanged("Anniversaire Léa", "Travaux"));
+  await live(() => onChanged("Travaux", "Anniversaire Léa"));
+  expect(searches).toEqual(["Travaux", "Anniversaire Léa"]);
+  await live(() => onChanged("Anniversaire Léa", "Travaux"));
+  await root.unmount();
+  onChanged("Travaux", "Anniversaire Léa");
+  expect(searches.at(-1)).toBe("Travaux");
 });
 
 it("the tags among the ideas open it held; the lines and accounts don't", async () => {

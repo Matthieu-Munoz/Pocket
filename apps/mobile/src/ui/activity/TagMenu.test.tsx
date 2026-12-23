@@ -119,13 +119,13 @@ it("renames, tells the screen, and takes it back", async () => {
   await live(() => seen.save());
   await landed();
   expect(tags().map((t) => t.name)).toEqual(["Travaux"]);
-  expect(onChanged).toHaveBeenLastCalledWith(tag, "Travaux");
+  expect(onChanged).toHaveBeenLastCalledWith("Anniversaire Léa", "Travaux");
   expect(onClose).toHaveBeenCalled();
   expect(seen.snacks[0]?.message).toBe("Étiquette renommée");
   await live(() => seen.snacks[0]?.action?.onPress());
   await landed();
   expect(tags().map((t) => t.name)).toEqual(["Anniversaire Léa"]);
-  expect(onChanged.mock.calls.at(-1)?.[1]).toBe("Anniversaire Léa");
+  expect(onChanged).toHaveBeenLastCalledWith("Travaux", "Anniversaire Léa");
   await root.unmount();
 });
 
@@ -135,7 +135,7 @@ it("deletes at once, and Annuler brings it back", async () => {
   await press(1);
   await landed();
   expect(tags().some((t) => t.id === tag.id)).toBe(false);
-  expect(onChanged).toHaveBeenLastCalledWith(tag, null);
+  expect(onChanged).toHaveBeenLastCalledWith("Anniversaire Léa", null);
   expect(seen.snacks[0]?.message).toBe("Étiquette supprimée");
   await live(() => seen.snacks[0]?.action?.onPress());
   await landed();

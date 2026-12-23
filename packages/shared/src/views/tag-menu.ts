@@ -25,3 +25,18 @@ export function searchedTag(tags: readonly Tag[], query: string): Tag | null {
   const key = searchKey(query.trim());
   return (key && tags.find((t) => searchKey(t.name.trim()) === key)) || null;
 }
+
+/**
+ * The search once the tag called `was` is called `name`: that name when the
+ * search was for the tag, "" when the tag is deleted (`name` null). Null when
+ * the search is for something else and stays. An undo passes the name it
+ * takes away as `was`.
+ */
+export function searchWithTag(
+  query: string,
+  was: string,
+  name: string | null,
+): string | null {
+  const key = searchKey(query.trim());
+  return key && key === searchKey(was.trim()) ? (name ?? "") : null;
+}

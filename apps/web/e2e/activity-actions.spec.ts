@@ -324,6 +324,95 @@ test("a tag is renamed and deleted from the search, each undone", async ({
   await expect(tag).toBeVisible();
 });
 
+/** The search on a tag, an operation open beside it with 14,50 typed, unsaved. */
+async function typeBesideTag(page: Page) {
+  await page.goto("/activity?q=Anniversaire%20L%C3%A9a");
+  const search = page.getByRole("searchbox").filter({ visible: true });
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await rows.first().click();
+  const form = page.getByRole("article");
+  const amount = form.getByRole("textbox", { name: /^Montant/ });
+  await amount.fill("14,50");
+  // The search's own ⋮ comes before the form's.
+  const more = page
+    .getByRole("button", { name: "Plus d’actions" })
+    .filter({ visible: true })
+    .first();
+  return { search, rows, form, amount, more };
+}
+
+test("a tag's rename beside an open form keeps the typing; Annuler brings the name back to the search", async ({
+  page,
+}) => {
+  const { search, rows, amount, more } = await typeBesideTag(page);
+  await more.click();
+  await pick(page, "Renommer l’étiquette");
+  const dialog = page.getByRole("dialog", { name: "Renommer l’étiquette" });
+  await dialog.getByRole("textbox", { name: "Nom" }).fill("Travaux");
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(search).toHaveValue("Travaux");
+  await expect(page).toHaveURL(/q=Travaux.*tx=|tx=.*q=Travaux/);
+  await expect(rows.first()).toBeVisible();
+  await expect(amount).toHaveValue("14,50");
+  await undo(page, "Étiquette renommée");
+  await expect(search).toHaveValue("Anniversaire Léa");
+  await expect(page).toHaveURL(/q=Anniversaire/);
+  await expect(rows.first()).toBeVisible();
+  await expect(amount).toHaveValue("14,50");
+});
+
+test("a tag's delete beside an open form asks before it drops the typing", async ({
+  page,
+  account,
+}) => {
+  const { search, form, amount, more } = await typeBesideTag(page);
+  const names = async () =>
+    (await relayState(account.pocketId)).all("tag").map((t) => t.name);
+  const leave = page.getByRole("alertdialog", {
+    name: /Abandonner les modifications/,
+  });
+  await more.click();
+  await pick(page, "Supprimer l’étiquette");
+  await expect(leave).toBeVisible();
+  await expectAccessible(page, "Activity, leaving a form for a tag's delete");
+  await shoot(page, "tag-delete-asks-large");
+  await leave.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(amount).toHaveValue("14,50");
+  await expect(search).toHaveValue("Anniversaire Léa");
+  expect(await names()).toContain("Anniversaire Léa");
+
+  await more.click();
+  await pick(page, "Supprimer l’étiquette");
+  await leave.getByRole("button", { name: "Abandonner" }).click();
+  await expect(search).toHaveValue("");
+  await expect(form).toHaveCount(0);
+  await expect.poll(names).not.toContain("Anniversaire Léa");
+});
+
+test("Annuler after a rename: the search names the tag again", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/activity?q=Anniversaire%20L%C3%A9a");
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await expect(rows.first()).toBeVisible();
+  const count = await rows.count();
+  await page
+    .getByRole("button", { name: "Plus d’actions" })
+    .filter({ visible: true })
+    .click();
+  await pick(page, "Renommer l’étiquette");
+  const dialog = page.getByRole("dialog", { name: "Renommer l’étiquette" });
+  await dialog.getByRole("textbox", { name: "Nom" }).fill("Travaux");
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  const search = page.getByRole("searchbox").filter({ visible: true });
+  await expect(search).toHaveValue("Travaux");
+  await undo(page, "Étiquette renommée");
+  await expect(search).toHaveValue("Anniversaire Léa");
+  await expect(page).toHaveURL(/q=Anniversaire/);
+  await expect(rows).toHaveCount(count);
+});
+
 test("Noté deux fois: an entry opens its operation", async ({
   page,
   account,

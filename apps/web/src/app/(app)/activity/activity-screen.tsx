@@ -7,6 +7,7 @@ import {
   monthName,
   parseMonthKey,
   searchedTag,
+  searchWithTag,
   type Transaction,
 } from "@pocket/shared";
 import {
@@ -386,25 +387,40 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     setWritten(null);
     setEdition(edition + 1);
   }
+  // The form starts clean again if what asked to leave it is then refused.
+  const leaveForm = (proceed: () => void) =>
+    confirmLeave(() => {
+      setEdition((n) => n + 1);
+      proceed();
+    });
   const operationMenu = useOperationMenu({
     hide: query.focus as Id | undefined,
     // Only the open operation's own form can hold changes to it.
     leave: (id, proceed) => {
       if (id !== selectedId) proceed();
-      else
-        confirmLeave(() => {
-          setEdition((n) => n + 1);
-          proceed();
-        });
+      else leaveForm(proceed);
     },
     onDelete: remove,
     onWritten: setWritten,
   });
-  const tagMenu = useTagMenu((tag, name) => {
-    // The search follows the tag it named.
-    if (searchedTag([tag], typed) === null) return;
-    if (name === null) clear();
-    else setTyped(name);
+  // The search follows the tag it named, with the open operation kept.
+  // Waits here while another screen hides this one (_Annuler_ pressed there).
+  const [renamed, setRenamed] = useState<string | null>(null);
+  useEffect(() => {
+    if (renamed === null) return;
+    setRenamed(null);
+    applied.current = renamed;
+    setTyped(renamed);
+    go({ ...latest, q: renamed }, true);
+  }, [renamed, latest, go]);
+  const tagMenu = useTagMenu({
+    leave: leaveForm,
+    onChanged: (was, name) => {
+      const q = searchWithTag(typed, was, name);
+      if (q === null) return;
+      if (q) setRenamed(q);
+      else clear();
+    },
   });
   const searched = data.searching ? searchedTag(data.tags, query.q) : null;
   const focusLine = data.searching

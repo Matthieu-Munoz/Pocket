@@ -3,7 +3,6 @@
 import {
   type CommandInput,
   TAG_MENU_COPY,
-  type Tag,
   tagNameSchema,
 } from "@pocket/shared";
 import { useEffect, useId, useRef, useState } from "react";
@@ -19,7 +18,7 @@ import {
 } from "@/ui/system/form-feedback";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
-import type { TagAsk } from "./tag-menu";
+import type { TagAsk, TagChanged } from "./tag-menu";
 
 type Undo = Omit<Extract<CommandInput, { type: "tag.undo" }>, "type">;
 
@@ -29,12 +28,12 @@ export function TagActions({
   onChanged,
 }: {
   ask: TagAsk;
-  onChanged: (tag: Tag, name: string | null) => void;
+  onChanged: TagChanged;
 }) {
   const { run } = useStoreWriter();
   const snackbar = useSnackbar();
   const [renaming, setRenaming] = useState<TagAsk | null>(null);
-  const said = (message: string, undo: Undo | null) =>
+  const said = (message: string, undo: Undo | null, now: string) =>
     snackbar.show(
       message,
       undo
@@ -42,7 +41,7 @@ export function TagActions({
             label: "Annuler",
             onAction: () =>
               void run<"tag.undo">({ type: "tag.undo", ...undo }).then(
-                (back) => onChanged(back, back.name),
+                (back) => onChanged(now, back.name),
                 (error: unknown) => snackbar.show(apiErrorMessage(error)),
               ),
           }
@@ -56,8 +55,8 @@ export function TagActions({
     }
     run<"tag.delete">({ type: "tag.delete", id: ask.tag.id }).then(
       ({ undo }) => {
-        onChanged(ask.tag, null);
-        said(TAG_MENU_COPY.deleted, undo);
+        onChanged(ask.tag.name, null);
+        said(TAG_MENU_COPY.deleted, undo, ask.tag.name);
       },
       (error: unknown) => snackbar.show(apiErrorMessage(error)),
     );
@@ -82,8 +81,8 @@ export function TagActions({
               body: { name },
             });
             close();
-            onChanged(renaming.tag, tag.name);
-            said(TAG_MENU_COPY.renamed, undo);
+            onChanged(renaming.tag.name, tag.name);
+            said(TAG_MENU_COPY.renamed, undo, tag.name);
           }}
         />
       ) : null}

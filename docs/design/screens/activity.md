@@ -33,7 +33,7 @@ Before typing on a phone, choose an existing tag, everyday line or account. A qu
 
 Group results by budget month and day. Count and total all matches, including rows beyond the first page. When some matches are spending, sum just those and indicate the subset. Otherwise show the matching operations’ total. The split bar still represents everyday spending. Yellow marks matched text only. Clearing or returning restores the month view. There are no filter chips, multi-line selector or date-range picker. Results that span two years or more head each year with its total; those headings are not sticky.
 
-A tag’s menu offers _Renommer l’étiquette_ and _Supprimer l’étiquette_ (`TAG_MENU`): hold or right click the tag among the ideas, or press the ⋮ beside a search that names it. Deleting is immediate. Both answer with _Annuler_. The search follows a rename and is cleared by a delete.
+A tag’s menu offers _Renommer l’étiquette_ and _Supprimer l’étiquette_ (`TAG_MENU`): hold or right click the tag among the ideas, or press the ⋮ beside a search that names it. Deleting is immediate. Both answer with _Annuler_. The search follows a rename, and its _Annuler_, with the open operation and its typing kept. A delete clears the search and closes the operation beside it, so it asks _Abandonner les modifications ?_ first when that form has changes.
 
 ## Transaction detail
 

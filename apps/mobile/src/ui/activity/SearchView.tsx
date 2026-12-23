@@ -11,6 +11,7 @@ import {
   REPORTS_COPY,
   searchAllTransactions,
   searchedTag,
+  searchWithTag,
   type Tag,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -171,19 +172,28 @@ export function SearchView({
     [model, today, ctx],
   );
   // A tag's rename follows into the search that names it; its delete clears
-  // it. Read as they are then: _Annuler_ may come much later.
+  // it. Read as they are then: _Annuler_ may come much later, even once this
+  // search is closed (then it stays closed).
   const named = searchedTag(data.tags, typed);
   const [tagMenu, showTagMenu] = useState<Tag | null>(null);
   const closeTagMenu = useCallback(() => showTagMenu(null), []);
-  const now = useRef({ filters, onFilters });
+  const now = useRef<{
+    filters: ActivityFilters;
+    onFilters: (f: ActivityFilters) => void;
+  } | null>(null);
   useEffect(() => {
     now.current = { filters, onFilters };
+    return () => {
+      now.current = null;
+    };
   }, [filters, onFilters]);
-  const tagChanged = useCallback((tag: Tag, name: string | null) => {
+  const tagChanged = useCallback((was: string, name: string | null) => {
+    if (!now.current) return;
     const { filters: at, onFilters: change } = now.current;
-    if (!searchedTag([tag], at.query)) return;
-    setTyped(name ?? "");
-    change({ ...at, query: name ?? "" });
+    const query = searchWithTag(at.query, was, name);
+    if (query === null) return;
+    setTyped(query);
+    change({ ...at, query });
   }, []);
   const { page, count } = searchPage(months, pages * PAGE);
   // What stays above the list whatever is typed, and the list.

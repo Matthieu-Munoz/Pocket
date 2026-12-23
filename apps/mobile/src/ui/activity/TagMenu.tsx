@@ -45,11 +45,11 @@ export function TagMenu({
   tag: Tag;
   anchor: StyleProp<ViewStyle>;
   /**
-   * The tag renamed (its new name), deleted (null), or either undone (the
-   * name it has again). _Annuler_ may come once this menu is gone: it must
-   * read the screen as it is then.
+   * The name the tag had, and the one it has now: null once deleted. An
+   * _Annuler_ calls it too, the other way round. It may come once this menu
+   * is gone: it must read the screen as it is then.
    */
-  onChanged: (tag: Tag, name: string | null) => void;
+  onChanged: (was: string, name: string | null) => void;
   onClose: () => void;
 }) {
   const snackbar = useSnackbar();
@@ -62,7 +62,7 @@ export function TagMenu({
     haptic("reject");
     snackbar.show({ message: reason(error) });
   };
-  const said = (message: string, undo: Undo | null) => {
+  const said = (message: string, undo: Undo | null, now: string) => {
     haptic("confirm");
     snackbar.show({
       message,
@@ -72,7 +72,7 @@ export function TagMenu({
             onPress: () =>
               settle(writes.run<"tag.undo">({ type: "tag.undo", ...undo }), {
                 failed,
-                done: ({ result }) => onChanged(result, result.name),
+                done: ({ result }) => onChanged(now, result.name),
               }),
           }
         : undefined,
@@ -90,8 +90,8 @@ export function TagMenu({
             id: tag.id,
             body: { name },
           });
-          onChanged(tag, result.tag.name);
-          said(TAG_MENU_COPY.renamed, result.undo);
+          onChanged(tag.name, result.tag.name);
+          said(TAG_MENU_COPY.renamed, result.undo, result.tag.name);
         }}
       />
     );
@@ -115,8 +115,8 @@ export function TagMenu({
               {
                 failed,
                 done: ({ result }) => {
-                  onChanged(tag, null);
-                  said(TAG_MENU_COPY.deleted, result.undo);
+                  onChanged(tag.name, null);
+                  said(TAG_MENU_COPY.deleted, result.undo, tag.name);
                 },
               },
             );
