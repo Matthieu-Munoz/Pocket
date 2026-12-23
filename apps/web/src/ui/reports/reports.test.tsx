@@ -68,11 +68,14 @@ describe("the pocket", () => {
     expect(html).toContain('href="/close/2026-11"');
   });
 
-  it("lengths ease only where motion is allowed (reduced: at once)", () => {
+  it("lengths ease by the shared bar class, dimming fades in both modes", () => {
     const html = pocket(rapportsView(months, null));
-    expect(html).toContain("motion-safe:transition-[height]");
-    expect(html).toContain("motion-safe:duration-(--budget-plan)");
-    expect(html).not.toMatch(/ transition-\[height\]/);
+    // globals.css: `.m-bar-plan` moves only without reduced motion (M12).
+    expect(html).toContain("m-bar-plan");
+    expect(html).toContain(
+      "transition-opacity duration-(--duration-effects-fast)",
+    );
+    expect(html).not.toMatch(/transition-\[height\]|motion-safe:/);
   });
 });
 

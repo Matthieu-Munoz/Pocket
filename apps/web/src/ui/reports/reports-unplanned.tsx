@@ -1,10 +1,13 @@
 "use client";
 import { REPORTS_COPY as C, type RapportsView } from "@pocket/shared";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
+import { useBarHold } from "@/ui/system/use-bar-hold";
+import { useSheet } from "@/ui/system/use-sheet";
 import { ReportBar, SectionHead } from "./reports-bars";
 import {
+  type HabitRow,
   monthUnplannedRows,
   type ReportsData,
   unplannedRows,
@@ -31,15 +34,16 @@ export function Unplanned({
   open: string | null;
   onToggle: (key: string) => void;
 }) {
-  const [selected, setSheet] = useState<string | null>(null);
   const all = unplannedRows(view, data);
-  // A sync can schedule this habit while its sheet is open. Forget that
-  // selection so a later deletion cannot reopen an obsolete draft.
-  const sheet =
-    selected === null
-      ? null
-      : all?.rows.find((h) => h.key === selected && h.plan);
-  if (selected !== null && !sheet) setSheet(null);
+  const sheet = useSheet<HabitRow>();
+  const { list, still, press } = useBarHold<HTMLUListElement>(open);
+  // A sync can schedule this habit while its sheet is open. It closes, so a
+  // later deletion cannot reopen an obsolete draft.
+  const habit = all?.rows.find((h) => h.key === sheet.shown?.key && h.plan);
+  const gone = sheet.open && !habit;
+  useEffect(() => {
+    if (gone) sheet.close();
+  }, [gone, sheet.close]);
   const month = monthUnplannedRows(view);
   if (month)
     return (
@@ -74,7 +78,7 @@ export function Unplanned({
           <MoneyInText text={all.share.rest} />
         </p>
       ) : null}
-      <ul className="flex flex-col gap-(--spacing-spending-bar-gap)">
+      <ul ref={list} className="flex flex-col gap-(--spacing-spending-bar-gap)">
         {all.rows.map((h) => (
           <ReportBar
             key={h.key}
@@ -85,7 +89,11 @@ export function Unplanned({
             level={h.level}
             amount={h.amount}
             open={open === h.key}
-            onToggle={() => onToggle(h.key)}
+            still={still === h.key}
+            onToggle={() => {
+              press(h.key);
+              onToggle(h.key);
+            }}
           >
             <ul>
               {h.purchases.map((p) => (
@@ -109,7 +117,7 @@ export function Unplanned({
                   variant="tonal"
                   size="object"
                   aria-haspopup="dialog"
-                  onClick={() => setSheet(h.key)}
+                  onClick={() => sheet.show(h)}
                 >
                   {h.plan}
                 </Button>
@@ -122,13 +130,14 @@ export function Unplanned({
           </ReportBar>
         ))}
       </ul>
-      {sheet ? (
+      {sheet.shown ? (
         <Suspense fallback={null}>
           <Prevoir
-            key={sheet.key}
-            habit={sheet}
+            key={sheet.round}
+            open={sheet.open && !gone}
+            habit={habit ?? sheet.shown}
             data={data}
-            close={() => setSheet(null)}
+            close={sheet.close}
           />
         </Suspense>
       ) : null}

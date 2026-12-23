@@ -14,6 +14,16 @@
   .report-columns {
     @apply flex h-7.5 items-end max-narrow:order-last max-narrow:col-span-2;
   }
+  /* Dimmed as the pocket's columns are. */
+  .report-column {
+    transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--duration-effects-fast) var(--easing-effects-fast),
+        block-size var(--budget-plan) var(--easing-budget-plan);
+    }
+  }
   .report-numbers {
     @apply text-end whitespace-nowrap;
   }
