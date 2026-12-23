@@ -36,6 +36,7 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { DialogSelect } from "@/ui/system/dialog-select";
@@ -48,6 +49,7 @@ import {
 } from "@/ui/system/form-feedback";
 import type { IconName } from "@/ui/system/icon-names";
 import type { MenuSection } from "@/ui/system/menu";
+import { Reveal } from "@/ui/system/reveal";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
 import { type Creations, NEW_LABELS, pickOrCreate, withNew } from "./creations";
@@ -114,6 +116,13 @@ export type LineEditorProps = Omit<EditorPreviewProps, "input" | "today"> & {
   prefillAmount?: number;
   /** Editing a stored line; creating when absent. */
   lineId?: Id;
+  /**
+   * What the stored line is at: another one starts the form again, in
+   * place, so what it shows and what is open over it keeps its motion.
+   */
+  version?: string;
+  /** The host's _Abandonner les modifications ?_, which outlives the pane. */
+  ask?: (leave: () => void) => void;
   initial: LineForm;
   /** The pane's title: the line's name, or _Nouvelle ligne_. */
   title?: string;
@@ -219,6 +228,8 @@ const MORE_FIELDS: readonly LineField[] = ["endMonth"];
  */
 export function LineEditor({
   lineId,
+  version,
+  ask,
   initial,
   title,
   groups,
@@ -251,7 +262,7 @@ export function LineEditor({
   const override = input.overrides.find(
     (o) => o.lineId === lineId && o.month === input.month,
   );
-  const [start, setStart] = useState<LineForm>(() => ({
+  const begin = (): LineForm => ({
     ...initial,
     amount:
       initial.frequency === "monthly" && !initial.instalmentCount && override
@@ -268,10 +279,11 @@ export function LineEditor({
               : null,
         }
       : {}),
-  }));
-  const [form, setForm] = useState<LineForm>(() =>
-    prefillAmount === undefined ? start : { ...start, amount: prefillAmount },
-  );
+  });
+  const prefilled = (from: LineForm): LineForm =>
+    prefillAmount === undefined ? from : { ...from, amount: prefillAmount };
+  const [start, setStart] = useState(begin);
+  const [form, setForm] = useState(() => prefilled(start));
   const [only, setOnly] = useState(false);
   const amountChanged = start.amount !== form.amount;
   const { recurring, scoped, skip } = lineScope({
@@ -328,6 +340,31 @@ export function LineEditor({
       stored,
     ],
   );
+  // Saved here or changed elsewhere: the form starts again from what is
+  // stored. A sync's fields are simply there: `round` draws them anew.
+  const [drawn, setDrawn] = useState({ version, round: 0 });
+  if (drawn.version !== version) {
+    setDrawn({ version, round: drawn.round + (ownChangeNow() ? 0 : 1) });
+    const next = begin();
+    setStart(next);
+    setForm(prefilled(next));
+    setOnly(false);
+    setErrors({});
+    setSubmitted(false);
+    setFormError(null);
+    setMoreOptions(renaming);
+    setIconOpen((was) => (was === null ? null : false));
+    setConfirmLeave(null);
+  }
+  const latest = useRef(version);
+  useEffect(() => {
+    latest.current = version;
+  });
+  /** What was sent is what is stored, unless the store already said so. */
+  const stay = () => {
+    if (latest.current === version) setStart(form);
+  };
+
   const dirty = formChanged(start, form);
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -448,7 +485,7 @@ export function LineEditor({
           month: input.month,
           body: { amount: planOverrideAmount(input, preview.draft) },
         });
-        setStart(form);
+        stay();
         onSaved(stored, false);
         return;
       }
@@ -458,7 +495,7 @@ export function LineEditor({
         id: lineId ?? newLineId,
         body,
       });
-      setStart(form);
+      stay();
       setOnly(false);
       onSaved(line, again);
     } catch (error) {
@@ -556,6 +593,12 @@ export function LineEditor({
     </>
   );
 
+  const anchor =
+    form.frequency === "monthly" || form.frequency === "weekly"
+      ? null
+      : form.frequency === "yearly" || form.frequency === "once"
+        ? form.frequency
+        : "first";
   const scheduleFields = (
     <>
       <Select
@@ -575,7 +618,7 @@ export function LineEditor({
         }
       />
 
-      {form.frequency === "weekly" ? (
+      <Reveal show={form.frequency === "weekly"}>
         <Select
           id={fieldId("weekDay")}
           label="Jour"
@@ -590,47 +633,46 @@ export function LineEditor({
             })
           }
         />
-      ) : null}
+      </Reveal>
 
-      {form.frequency === "yearly" ? (
-        <Select
-          id={fieldId("anchorMonth")}
-          label="Mois"
-          options={MONTH_OF_YEAR_OPTIONS}
-          value={String(form.yearMonth)}
-          onChange={(event) =>
-            update({ yearMonth: Number(event.target.value) })
-          }
-        />
-      ) : null}
-      {form.frequency === "every2" ||
-      form.frequency === "every3" ||
-      form.frequency === "every6" ? (
-        <Select
-          id={fieldId("anchorMonth")}
-          label="Premier mois"
-          options={months}
-          value={form.firstMonth}
-          errorText={errors.anchorMonth}
-          onChange={(event) =>
-            update({ firstMonth: event.target.value as MonthKey })
-          }
-        />
-      ) : null}
-      {form.frequency === "once" ? (
-        <Select
-          id={fieldId("anchorMonth")}
-          label="Mois"
-          options={months}
-          value={form.onceMonth}
-          errorText={errors.anchorMonth}
-          onChange={(event) =>
-            update({ onceMonth: event.target.value as MonthKey })
-          }
-        />
-      ) : null}
+      {/* One field at a time: its label and its months change in place. */}
+      <Reveal show={anchor !== null} swap={anchor ?? undefined}>
+        {anchor === "yearly" ? (
+          <Select
+            id={fieldId("anchorMonth")}
+            label="Mois"
+            options={MONTH_OF_YEAR_OPTIONS}
+            value={String(form.yearMonth)}
+            onChange={(event) =>
+              update({ yearMonth: Number(event.target.value) })
+            }
+          />
+        ) : anchor === "first" ? (
+          <Select
+            id={fieldId("anchorMonth")}
+            label="Premier mois"
+            options={months}
+            value={form.firstMonth}
+            errorText={errors.anchorMonth}
+            onChange={(event) =>
+              update({ firstMonth: event.target.value as MonthKey })
+            }
+          />
+        ) : anchor === "once" ? (
+          <Select
+            id={fieldId("anchorMonth")}
+            label="Mois"
+            options={months}
+            value={form.onceMonth}
+            errorText={errors.anchorMonth}
+            onChange={(event) =>
+              update({ onceMonth: event.target.value as MonthKey })
+            }
+          />
+        ) : null}
+      </Reveal>
 
-      {dated ? (
+      <Reveal show={dated}>
         <Select
           id={fieldId("dueDay")}
           label={DAY_LABELS[form.kind] ?? "Prélevé le"}
@@ -641,23 +683,29 @@ export function LineEditor({
           errorText={errors.dueDay}
           onChange={(e) => update({ dueDay: e.target.value })}
         />
-      ) : null}
+      </Reveal>
     </>
   );
 
-  const close = () => {
-    if (dirty) setConfirmLeave("close");
+  const leave = (how: "close" | "escape") => {
+    if (how === "escape" && onEscape) onEscape();
     else onClose();
   };
-  const leaveByEscape = () => {
-    if (dirty) setConfirmLeave("escape");
-    else (onEscape ?? onClose)();
+  const leaveOrAsk = (how: "close" | "escape") => {
+    if (!dirty) leave(how);
+    else if (ask)
+      ask(() => {
+        discardChanges();
+        leave(how);
+      });
+    else setConfirmLeave(how);
   };
+  const close = () => leaveOrAsk("close");
 
   const period = (
     <>
       {" "}
-      {form.frequency !== "once" ? (
+      <Reveal show={form.frequency !== "once"}>
         <div className="flex flex-col">
           <Select
             label="À partir de"
@@ -680,7 +728,7 @@ export function LineEditor({
             }
           />
         </div>
-      ) : null}
+      </Reveal>
     </>
   );
   const showTray = hosted || !lineId || dirty;
@@ -737,13 +785,13 @@ export function LineEditor({
         onKeyDown={(event) => {
           if (event.key === "Escape" && !event.defaultPrevented) {
             event.preventDefault();
-            leaveByEscape();
+            leaveOrAsk("escape");
           }
         }}
       >
         <FormError message={formError} onRetry={() => void save(false)} />
         {invalid.region}
-        <fieldset disabled={saving} className="min-w-0">
+        <fieldset key={drawn.round} disabled={saving} className="min-w-0">
           <EditorAmount
             id={fieldId("amount")}
             label="Montant"
@@ -777,7 +825,7 @@ export function LineEditor({
           <div className={styles.fields}>
             {!lineId ? nameField : null}
             {scheduleFields}
-            {dated ? (
+            <Reveal show={dated}>
               <Select
                 label="Noté"
                 value={form.automatic ? "auto" : "manual"}
@@ -789,13 +837,15 @@ export function LineEditor({
                   update({ automatic: e.target.value === "auto" })
                 }
               />
-            ) : null}
-            {potField ?? groupField}
+            </Reveal>
+            <Reveal show swap={potField ? "pot" : "group"}>
+              {potField ?? groupField}
+            </Reveal>
           </div>
           <EditorMore open={moreOptions} setOpen={setMoreOptions}>
             <div className={styles.fields}>
               {lineId ? nameField : null}
-              {potField ? groupField : null}
+              <Reveal show={potField !== null}>{groupField}</Reveal>
               {iconField}
               {payingAccounts.length > 0 || create?.account ? (
                 <Select
@@ -820,52 +870,50 @@ export function LineEditor({
                 />
               ) : null}
               {period}
-              {form.kind === "bill" ? (
-                <>
-                  <Select
-                    label="Abonnement"
-                    value={form.subscription ? "yes" : "no"}
-                    options={[
-                      { value: "no", label: "Non" },
-                      { value: "yes", label: "Oui" },
-                    ]}
-                    onChange={(e) =>
-                      update({ subscription: e.target.value === "yes" })
-                    }
-                  />
-                  {setup ? null : (
-                    <Button
-                      flush="start"
-                      variant="text"
-                      href="/subscriptions"
-                      disabled={saving}
-                    >
-                      Voir tous les abonnements
-                    </Button>
+              <Reveal show={form.kind === "bill"}>
+                <Select
+                  label="Abonnement"
+                  value={form.subscription ? "yes" : "no"}
+                  options={[
+                    { value: "no", label: "Non" },
+                    { value: "yes", label: "Oui" },
+                  ]}
+                  onChange={(e) =>
+                    update({ subscription: e.target.value === "yes" })
+                  }
+                />
+                {setup ? null : (
+                  <Button
+                    flush="start"
+                    variant="text"
+                    href="/subscriptions"
+                    disabled={saving}
+                  >
+                    Voir tous les abonnements
+                  </Button>
+                )}
+                <Select
+                  label="Payé avec une poche"
+                  value={form.paidFromPotId ?? ""}
+                  options={withNew(
+                    [
+                      { value: "", label: "Aucune" },
+                      ...usablePots.map((p) => ({
+                        value: p.id,
+                        label: p.name,
+                      })),
+                    ],
+                    NEW_LABELS.pot,
+                    create?.pot,
                   )}
-                  <Select
-                    label="Payé avec une poche"
-                    value={form.paidFromPotId ?? ""}
-                    options={withNew(
-                      [
-                        { value: "", label: "Aucune" },
-                        ...usablePots.map((p) => ({
-                          value: p.id,
-                          label: p.name,
-                        })),
-                      ],
-                      NEW_LABELS.pot,
-                      create?.pot,
-                    )}
-                    onChange={(e) =>
-                      pickOrCreate(e.target.value, create?.pot, (id) =>
-                        update({ paidFromPotId: id || null }),
-                      )
-                    }
-                  />
-                </>
-              ) : null}
-              {form.kind === "spending" ? (
+                  onChange={(e) =>
+                    pickOrCreate(e.target.value, create?.pot, (id) =>
+                      update({ paidFromPotId: id || null }),
+                    )
+                  }
+                />
+              </Reveal>
+              <Reveal show={form.kind === "spending"}>
                 <Select
                   label="Reporter le reste au mois suivant"
                   value={form.rollover ? "yes" : "no"}
@@ -877,7 +925,7 @@ export function LineEditor({
                     update({ rollover: e.target.value === "yes" })
                   }
                 />
-              ) : null}
+              </Reveal>
               <Select
                 label="Genre"
                 options={Object.entries(LINE_KIND_LABELS).map(
@@ -915,11 +963,10 @@ export function LineEditor({
         open={confirmLeave !== null}
         onContinue={() => setConfirmLeave(null)}
         onDiscard={() => {
-          const leave = confirmLeave;
+          const how = confirmLeave ?? "close";
           setConfirmLeave(null);
           discardChanges();
-          if (leave === "escape" && onEscape) onEscape();
-          else onClose();
+          leave(how);
         }}
       />
     </div>

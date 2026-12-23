@@ -24,6 +24,7 @@ import {
   useInvalidSubmit,
 } from "@/ui/system/form-feedback";
 import { MoneyField } from "@/ui/system/money-field";
+import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
@@ -73,6 +74,8 @@ export type InstalmentDialogProps = EditorPreviewProps & {
   /** What _Tester un achat_ already knows of it. */
   prefill?: InstalmentPrefill;
   onClose: () => void;
+  /** The host's _Abandonner les modifications ?_, which outlives the pane. */
+  ask?: (leave: () => void) => void;
   /** The line made: the screen refreshes and selects it. */
   onSaved: (line: Line) => void;
 };
@@ -91,6 +94,7 @@ export function InstalmentDialog({
   defaultAccountId,
   prefill,
   hosted = false,
+  ask,
   onClose,
   onSaved,
   input,
@@ -125,7 +129,11 @@ export function InstalmentDialog({
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
   useLeaveGuard(dirty && !saving);
-  const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  const close = () => {
+    if (!dirty) onClose();
+    else if (ask) ask(onClose);
+    else setConfirmLeave(true);
+  };
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
   const update = (next: InstalmentForm, cleared: InstalmentField[]) => {
@@ -185,8 +193,11 @@ export function InstalmentDialog({
       className="self-start"
     />
   );
-  const paymentFields =
-    form.mode === "payments" && form.payments.length > 0 ? (
+  // One field per payment; those past a smaller count leave from their place.
+  const most = useRef(0);
+  most.current = Math.max(most.current, form.payments.length);
+  const paymentFields = (
+    <Reveal show={form.mode === "payments" && form.payments.length > 0}>
       <fieldset
         id={fieldId("payments")}
         tabIndex={-1}
@@ -195,29 +206,36 @@ export function InstalmentDialog({
         <legend className="mb-2 text-title-small text-on-surface-variant">
           Chaque paiement
         </legend>
-        {form.payments.map((amount, i) => {
+        {Array.from({ length: most.current }, (_, i) => {
+          const amount = form.payments[i] ?? null;
           const month = paymentMonths[i] ?? addMonths(form.firstMonth, i);
           return (
-            <MoneyField
+            <Reveal
               // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, in order
               key={i}
-              label={capitalize(formatMonth(month, "long"))}
-              value={amount}
-              readOnly={saving}
-              errorText={
-                amount === null && errors.payments ? errors.payments : null
-              }
-              onValueChange={(cents) =>
-                update(setInstalmentPayment(form, i, cents), [
-                  "payments",
-                  "total",
-                ])
-              }
-            />
+              show={i < form.payments.length}
+              className="[--reveal-gap:--spacing(3)]"
+            >
+              <MoneyField
+                label={capitalize(formatMonth(month, "long"))}
+                value={amount}
+                readOnly={saving}
+                errorText={
+                  amount === null && errors.payments ? errors.payments : null
+                }
+                onValueChange={(cents) =>
+                  update(setInstalmentPayment(form, i, cents), [
+                    "payments",
+                    "total",
+                  ])
+                }
+              />
+            </Reveal>
           );
         })}
       </fieldset>
-    ) : null;
+    </Reveal>
+  );
   const accountField =
     payingAccounts.length > 0 ? (
       <Select
