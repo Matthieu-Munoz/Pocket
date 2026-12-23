@@ -7,7 +7,7 @@ import {
   exampleIds as X,
 } from "../../fixtures/example-world";
 import { waitsToday } from "./slips";
-import { type TicketsInput, ticketsView } from "./tickets";
+import { type TicketsInput, ticketChoices, ticketsView } from "./tickets";
 
 const d = (s: string) => s as IsoDate;
 const L = X.lines;
@@ -169,6 +169,18 @@ describe("tickets", () => {
       item(L.electricite, "2026-12-20", 6800, { automatic: false }),
     ).ticket.sheet;
     expect(waits.choices[0]).toEqual({ kind: "validate", label: "Valider" });
+  });
+
+  it("an automatic payment can change for its month first; one to confirm is typed as it is confirmed", () => {
+    const automatic = single(item(L.netflix, "2026-12-15", 1349)).ticket;
+    expect(ticketChoices(automatic)).toEqual([
+      { kind: "thisMonth", label: "Changer pour ce mois seulement" },
+      ...automatic.sheet.choices,
+    ]);
+    const waits = single(
+      item(L.electricite, "2026-12-20", 6800, { automatic: false }),
+    ).ticket;
+    expect(ticketChoices(waits)).toEqual(waits.sheet.choices);
   });
 
   it("a line with no account is paid by the main one", () => {

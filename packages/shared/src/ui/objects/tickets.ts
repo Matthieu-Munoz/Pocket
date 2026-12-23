@@ -20,6 +20,9 @@ export type TicketChoice = {
   label: string;
 };
 
+/** What a payment's sheet offers: `ticketChoices`. */
+export type TicketAction = TicketChoice | { kind: "thisMonth"; label: string };
+
 export type TicketView = {
   id: string;
   lineId: Id;
@@ -148,6 +151,23 @@ function ticketOf(item: DueItem, line: Line, input: TicketsInput): TicketView {
       ],
     },
   };
+}
+
+/**
+ * What a payment's sheet offers, in order. An automatic one has no _Valider_
+ * to type another amount in: _Changer pour ce mois seulement_ comes first,
+ * before _Modifier_, whose change is for every month. Kept out of
+ * `sheet.choices`: Android takes a choice it doesn't know for _Pas ce
+ * mois-ci_.
+ */
+export function ticketChoices(ticket: TicketView): TicketAction[] {
+  const { choices } = ticket.sheet;
+  return choices.some((c) => c.kind === "validate")
+    ? choices
+    : [
+        { kind: "thisMonth", label: "Changer pour ce mois seulement" },
+        ...choices,
+      ];
 }
 
 /**
