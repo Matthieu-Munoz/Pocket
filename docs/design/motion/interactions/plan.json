@@ -494,6 +494,8 @@
     "android": "custom",
     "origin": "own",
     "context": "It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.",
+    "components": ["MouthSlip"],
+    "reduced": "The slip only fades, in its place.",
     "haptic": "none",
     "implementation": {
       "web": "partial",

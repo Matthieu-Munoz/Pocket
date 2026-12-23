@@ -530,6 +530,13 @@
     },
     "rules": "[Signature](#the-signature-moment-the-number-settles)"
   },
+  "MouthSlip": {
+    "guide": "components/pocket-objects.md#slip",
+    "owners": {
+      "android": "apps/mobile/src/ui/objects/MouthSlip.tsx"
+    },
+    "rules": "The one slip a pocket's own figures ask for; what waits to be done is SlipStack's"
+  },
   "SlipStack": {
     "guide": "components/pocket-objects.md#slip",
     "owners": {

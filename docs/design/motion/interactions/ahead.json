@@ -364,6 +364,8 @@
     "android": "custom",
     "origin": "own",
     "context": "One slip at most. Another month's slip, or none, on arrival is at rest.",
+    "components": ["MouthSlip"],
+    "reduced": "The slip only fades, in its place.",
     "haptic": "none",
     "implementation": {
       "web": "unverified",

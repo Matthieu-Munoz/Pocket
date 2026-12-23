@@ -18,6 +18,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Reader } from "../ahead/Forecast";
 import { textStyle } from "../fonts";
 import { LegendLine } from "../objects/LegendLine";
+import { MouthSlip } from "../objects/MouthSlip";
 import { textCut } from "../objects/object-type";
 import { Pocket } from "../objects/Pocket";
 import { PocketClose } from "../objects/PocketClose";
@@ -28,7 +29,6 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount } from "../pocket/spoken";
 import { Button } from "../system/Button";
 import { FadeTo } from "../system/FadeTo";
-import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -65,14 +65,10 @@ export function ReportsPocket({
   const h = (cents: Cents) => (COLUMN * Math.max(0, cents)) / max;
   return (
     <Pocket
-      // Its month closed, the slip fades and its room closes.
       slips={
-        <RowMotion scope="slip" own={slip ? false : undefined}>
+        <MouthSlip scope="slip">
           {slip ? (
-            <View
-              key="slip"
-              style={[boardStyle.slip, { backgroundColor: pocket.slip }]}
-            >
+            <View style={[boardStyle.slip, { backgroundColor: pocket.slip }]}>
               <View style={styles.slipText}>
                 <Text style={[boardStyle.label, { color: pocket.ink }]}>
                   {slip.title}
@@ -90,7 +86,7 @@ export function ReportsPocket({
               />
             </View>
           ) : null}
-        </RowMotion>
+        </MouthSlip>
       }
       pages={[
         {
