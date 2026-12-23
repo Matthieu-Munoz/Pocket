@@ -6,6 +6,7 @@ import {
   type ComptesPot,
   COMPTES_COPY as copy,
   type LocalState,
+  type MonthKey,
   newId,
   runCommand,
   spokenMoney,
@@ -27,10 +28,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
+import { newDraft } from "../add/draft";
 import { drawn, last, motionOff, reactNative } from "../objects/testing";
 import { noteOwnChange } from "../own-change";
+import { sharedMonth } from "../shared-month";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
+import { HOLD_REPEAT_MS } from "./PotEditor";
 
 // Use the shared ledger and local commands, replacing the native controls only.
 type Control = {
@@ -247,6 +251,7 @@ beforeEach(() => {
   ui.controls.clear();
   ui.pot = null;
   ui.focused = true;
+  sharedMonth.set(null);
   ledger = new TestStore(W);
   ui.state = ledger.state;
   ui.run.mockImplementation(
@@ -295,7 +300,10 @@ it("links past and planned rows, keeps the full history and starts both account 
   await live(() => press("Plus d’actions"));
   expect(ui.controls.has("Visible à l’accueil")).toBe(false);
   const bill = [...ui.controls.keys()].find((k) => k.includes("Électricité"));
+  // Plan or Activité was left on another month: the bill opens on its own.
+  sharedMonth.set("2027-02" as MonthKey);
   await live(() => press(required(bill)));
+  expect(sharedMonth.get()).toBe("2026-12");
   expect(ui.push).toHaveBeenLastCalledWith({
     pathname: "/plan/line/[id]",
     params: { id: X.lines.electricite },
@@ -510,7 +518,10 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     params: { pot: voyage },
   });
   await live(() => press("Plus d’actions"));
+  // Comptes reads today: its editors open on the current month.
+  sharedMonth.set("2027-02" as MonthKey);
   await live(() => press("Modifier la ligne"));
+  expect(sharedMonth.get()).toBeNull();
   expect(ui.push).toHaveBeenLastCalledWith({
     pathname: "/plan/line/[id]",
     params: { id: line },
@@ -926,23 +937,43 @@ it("corrects the balance from the figure itself (AC-36)", async () => {
   expect(control("sheet").request).toEqual({ kind: "correct", id: main });
 });
 
-it("copies the balance as a bank's field takes it, and adds on this account", async () => {
+it("copies the balance as a bank's field takes it, and says why the main account stays", async () => {
   view = await mount(<AccountRoute />);
   await live(() => press("Plus d’actions"));
   await live(() => press("Copier le solde"));
   expect(ui.copy).toHaveBeenCalledWith("1482,35");
   expect(ui.haptic).toHaveBeenLastCalledWith("confirm");
   expect(ui.show).not.toHaveBeenCalled();
-  await live(() => press("Ajouter un revenu"));
-  expect(ui.push).toHaveBeenLastCalledWith({
-    pathname: "/add",
-    params: { type: "income", from: main },
-  });
   // The main account holds operations: the press says why it stays.
   await live(() => press("Supprimer"));
   expect(words()).toBe(ACCOUNT_IN_USE);
   expect(ui.controls.has("confirm")).toBe(false);
   expect(ui.run).not.toHaveBeenCalled();
+});
+
+// Fails the day Add opens on `from`: take the filter out of subject-menu.tsx.
+it("offers an expense or an income only if Add opens on this account (AC-45)", async () => {
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  await live(() => press("Plus d’actions"));
+  expect(ui.controls.has("Copier le solde")).toBe(true);
+  for (const [label, type] of [
+    [copy.addExpense, "expense"],
+    [copy.addIncome, "income"],
+  ] as const) {
+    const draft = newDraft({
+      today: W.today,
+      ctx: {
+        lines: W.lines,
+        accounts: W.accounts,
+        pots: W.pots,
+        rules: W.rules,
+        defaultAccountId: main,
+      },
+      type,
+      from: bank,
+    });
+    expect(ui.controls.has(label)).toBe(draft.accountId === bank);
+  }
 });
 
 it("fills a pot or takes from it, each the right way round", async () => {
@@ -1030,17 +1061,17 @@ it("goes on stepping while − or + is held, and stops with the finger (AC-58)",
   const amount = () => required(ui.pot).editor?.amount;
   await live(() => control("pot-increase").onLongPress());
   expect(amount()).toBe(21000);
-  await live(() => vi.advanceTimersByTime(motion.web.exit.duration * 3));
+  await live(() => vi.advanceTimersByTime(HOLD_REPEAT_MS * 3));
   expect(amount()).toBe(24000);
   await live(() => {
     (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)();
-    vi.advanceTimersByTime(motion.web.exit.duration * 5);
+    vi.advanceTimersByTime(HOLD_REPEAT_MS * 5);
   });
   expect(amount()).toBe(24000);
   // Down to ten euros, and no further.
   await live(() => control("pot-decrease").onLongPress());
   for (let i = 0; i < 40; i++)
-    await live(() => vi.advanceTimersByTime(motion.web.exit.duration));
+    await live(() => vi.advanceTimersByTime(HOLD_REPEAT_MS));
   expect(amount()).toBe(1000);
   expect(control("pot-decrease").disabled).toBe(true);
 });

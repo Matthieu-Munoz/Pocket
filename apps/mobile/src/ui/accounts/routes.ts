@@ -1,8 +1,9 @@
 // Where Comptes and its details navigate to (accounts.md § Routes, Android).
-import type { AccountKind, Id } from "@pocket/shared";
+import type { AccountKind, Id, MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
 import type { HistoryTarget } from "../activity/HistoryScreen";
 import { sessionStore } from "../session-store";
+import { sharedMonth } from "../shared-month";
 
 /**
  * Set by Home's banner _Voir_ (and a pot tile's _Voir le virement à faire_):
@@ -58,8 +59,16 @@ export function openArchived(): void {
   router.push("/accounts/archived");
 }
 
-/** A savings line's or a loan's bill line editor (_Changer l’épargne_, _Modifier la mensualité_). */
-export function openLineEditor(lineId: Id): void {
+/**
+ * A line's editor, on `month` or on the current one: Comptes reads today. The
+ * editor takes the month Plan and Activité share, which may have been left on
+ * another.
+ */
+export function openLineEditor(
+  lineId: Id,
+  month: MonthKey | null = null,
+): void {
+  sharedMonth.set(month);
   router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
 }
 

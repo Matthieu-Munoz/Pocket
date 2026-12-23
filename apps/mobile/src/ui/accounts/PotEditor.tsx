@@ -17,7 +17,6 @@ import {
 import { useLatestState } from "../add/useLatestState";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
-import { EXIT } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { SETTLE_MS } from "../pocket/result-strip";
 import { Arrive } from "../system/Arrive";
@@ -119,6 +118,9 @@ type Props = {
   error: ReactNode;
 };
 
+/** Between two steps while − or + is held: a rate of input, not a movement. */
+export const HOLD_REPEAT_MS = 150;
+
 /** One step at each beat while the finger stays down, until the limit. */
 function useHeldSteps(step: () => void, can: boolean) {
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -141,7 +143,7 @@ function useHeldSteps(step: () => void, can: boolean) {
         latest.current();
       };
       next();
-      beat.current = setInterval(next, EXIT.duration);
+      beat.current = setInterval(next, HOLD_REPEAT_MS);
     },
   };
 }

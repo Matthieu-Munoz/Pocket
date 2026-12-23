@@ -200,7 +200,7 @@ export function DatedRows({
   const remove = useDelete();
   const opens = (row: NonNullable<Account["upcoming"]>["rows"][number]) => {
     const { opens: to } = row;
-    if (to?.kind === "line") return () => openLineEditor(to.id);
+    if (to?.kind === "line") return () => openLineEditor(to.id, to.month);
     return to && onPending ? () => onPending(to.id) : undefined;
   };
   const past = from + (upcoming ? 1 + upcoming.rows.length : 0);

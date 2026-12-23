@@ -721,18 +721,22 @@
       "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
       "controls.menu.open-more-actions"
     ],
-    "reason": "Native pull to refresh through the shared Refreshable, as patterns.md asks on Comptes; menus are native. Gap: home.refresh and activity.refresh don't list Comptes, so no accounts entry covers the pull yet.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "The menus are native. NOT APPROVED YET: pull to refresh through the shared Refreshable, asked by patterns.md. home.refresh and activity.refresh don't list Comptes; the motion session or the owner must add an entry before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
     "digest": "d6d00f0dd588c59b82071dd9014744b8f8e1b3ac21a460e2595e3e6d6e61bf4e"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "AS-01b: foot spoken label from cents; no motion touched",
-    "evidence": "ComptesPocket.test spoken foot",
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "168e0796 (motion round) put the A faire sheet's rows in the shared RowMotion: a transfer done or ignored leaves its row as the approved remove entry says; the sheet stays native. Diff read by this lane, source unchanged by it.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. ComptesPocket.test covers the sheet and its rows, not a row leaving it.",
     "area": "accounts",
-    "digest": "6900c53add77a384b815290924f67d0bfceaedc45db1a803819100966068a75a"
+    "digest": "a39eaae33deef420abf149ed5d9994aec21dd7e24b59be5f40b5a658b29c77d5"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",
@@ -783,10 +787,10 @@
       "accounts.detail.open-a-payment-or-history-row",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Planned rows open their line; past rows use Activite's own SwipeAction and delete with undo. Gap: the catalogue's swipe entries (activity.swipe.*, activity.activityflow.*) don't list Comptes, so no accounts entry approves the swipe here yet.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "Planned rows open their line on the month they fall in, no motion touched. NOT APPROVED YET: the swipe to delete on past rows (Activite's own SwipeAction). No catalogue entry covers it on Comptes; the motion session or the owner must add one before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "ac188a8fcc37742bc47fd6c8d9ffced8d15edb08c5a1416eb0a536908b80f141"
+    "digest": "16733371ec384d0e0c2a7f847f327d7798a6fe7ad17f40c0a2f8cbc1d27c567f"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
     "decision": "reuse",
@@ -799,10 +803,10 @@
       "controls.result.update",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A typed amount and held steps retarget the same level as a press. Gap: no catalogue entry names holding a stepper; it repeats the approved press step.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "A held step retargets the level as a press does; the repeat is a rate of input with its own constant, no longer the exit token. NOT APPROVED YET: holding - or + has no catalogue entry; the motion session or the owner must add one before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "de276c446b87124421c1eebcb99ca324380e6ca39f8c45bf3b55af82d745a0b7"
+    "digest": "69e1082816e419146186db0791ebfa1846bed0d8d5ca7369d6c16ebeec4a0de6"
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",
@@ -5858,9 +5862,9 @@
       "controls.menu.open-more-actions",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "The shared Comptes menu is the native OverflowMenu, opened by its button or a hold on the object; its own motion is untouched. The hold's haptic is the app's long press.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "The shared Comptes menu is the native OverflowMenu; two items are left out until Add takes the account. Its motion is untouched.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "3603bfb6dc2d36835beedd2f7c8b33c0a3742afde5dea1189d0d4d61142c06cc"
+    "digest": "16bdd278259bf7857c3c2e6bab13bbd060834185c9fb015c3bcc7b303ebffdea"
   }
 }

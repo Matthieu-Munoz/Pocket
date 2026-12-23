@@ -1,4 +1,4 @@
-import { comptesPage, formatMoney } from "@pocket/shared";
+import { comptesPage, formatMoney, type MonthKey } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -99,7 +99,19 @@ it("renders each day once, planned amounts in pencil and ten linked past operati
   } = comptesPage(state, W.today, subject);
   if (detail?.kind !== "account" || !detail.upcoming)
     throw Error("Missing sample forecast");
-  const { upcoming, history } = detail;
+  const { history } = detail;
+  // The last bill, due in the next budget month.
+  const lastBill = detail.upcoming.rows.findLastIndex(
+    (r) => r.opens?.kind === "line",
+  );
+  const upcoming = {
+    ...detail.upcoming,
+    rows: detail.upcoming.rows.map((r, i) =>
+      i === lastBill && r.opens?.kind === "line"
+        ? { ...r, opens: { ...r.opens, month: "2027-01" as MonthKey } }
+        : r,
+    ),
+  };
   const tree = render(
     <DatedRows
       subject={subject}
@@ -123,7 +135,15 @@ it("renders each day once, planned amounts in pencil and ten linked past operati
   const first = planned[0];
   if (first?.opens?.kind !== "line") throw Error("no planned line");
   tapped(bill, "onPress");
-  expect(ui.line).toHaveBeenCalledWith(first.opens.id);
+  expect(ui.line).toHaveBeenLastCalledWith(first.opens.id, first.opens.month);
+  // Each on the month it falls in.
+  const months = planned.flatMap((r, i) => {
+    if (r.opens?.kind !== "line") return [];
+    tapped(buttons[i]);
+    expect(ui.line).toHaveBeenLastCalledWith(r.opens.id, r.opens.month);
+    return [r.opens.month];
+  });
+  expect(new Set(months)).toEqual(new Set(["2026-12", "2027-01"]));
   expect(bill?.style.minHeight).toBe(size.datedRow);
   tapped(buttons[planned.findIndex((r) => r.opens?.kind === "pending")]);
   expect(ui.pending).toHaveBeenCalledWith(

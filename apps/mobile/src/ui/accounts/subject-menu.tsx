@@ -121,6 +121,10 @@ export function useSubjectMenu({
     }
   }
 
+  // Add reads the account it is given for a transfer only (`newDraft`): until
+  // it does for an expense and an income, they would go to the default account.
+  const opens = ({ action }: ComptesMenuItem) => action.kind !== "add";
+
   const toItem =
     (subject: ComptesSubject) =>
     ({ label, action, checked, danger, blocked }: ComptesMenuItem) => ({
@@ -138,7 +142,9 @@ export function useSubjectMenu({
   const items: SubjectMenu = (subject) => {
     if (!store) return [];
     const menu = comptesMenu(store.state, subjectPage(store, subject), subject);
-    return (menu ?? []).map((group) => group.map(toItem(subject)));
+    return (menu ?? [])
+      .map((group) => group.filter(opens).map(toItem(subject)))
+      .filter((group) => group.length > 0);
   };
 
   return {
