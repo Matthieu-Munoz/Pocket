@@ -29,15 +29,25 @@ export async function thisBrowser(
   items: Pick<Storage, "getItem"> = localStorage,
   idb: Pick<IDBFactory, "databases"> = indexedDB,
 ): Promise<ThisBrowser | null> {
+  const prefix = storeDatabaseName("" as Id);
+  // Null where the browser can't list them: the note alone counts.
+  const names = await idb.databases().then(
+    (all) => all.flatMap(({ name }) => (name ? [name] : [])),
+    () => null,
+  );
   try {
     const { pocketId, deviceId } = JSON.parse(items.getItem(ITEM) ?? "null");
-    if (typeof pocketId === "string" && typeof deviceId === "string") {
+    if (
+      typeof pocketId === "string" &&
+      typeof deviceId === "string" &&
+      // A note that outlived its copy (signed out since) names nothing.
+      (!names || names.includes(storeDatabaseName(pocketId as Id)))
+    ) {
       return { pocketId: pocketId as Id, deviceId: deviceId as Id };
     }
   } catch {}
-  const prefix = storeDatabaseName("" as Id);
-  const stores = (await idb.databases().catch(() => [])).flatMap(({ name }) =>
-    name?.startsWith(prefix) ? [name.slice(prefix.length)] : [],
+  const stores = (names ?? []).flatMap((name) =>
+    name.startsWith(prefix) ? [name.slice(prefix.length)] : [],
   );
   const only = stores.length === 1 ? stores[0] : undefined;
   return only ? { pocketId: only as Id, deviceId: null } : null;

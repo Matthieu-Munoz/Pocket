@@ -123,12 +123,14 @@ const signOutDialog = (page: Page) =>
   page.getByRole("alertdialog", { name: `Se déconnecter${NNB}?` });
 
 /** The dialog counts the unsent change, waits for SUPPRIMER, then deletes the copy. */
-async function signOutLosingOne(page: Page, pocketId: string) {
+async function signOutLosingOne(page: Page, pocketId: string, shot: string) {
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   const dialog = signOutDialog(page);
   await expect(dialog.getByText(UNSENT_ONE)).toBeVisible({ timeout: 30_000 });
   const confirm = dialog.getByRole("button", { name: "Se déconnecter" });
   await expect(confirm).toBeDisabled();
+  await expectAccessible(page, `signing out, ${shot}`);
+  await shoot(page, `sign-out-${shot}`);
   expect(await storeKept(page, pocketId)).toBe(true);
   await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
   await confirm.click();
@@ -147,7 +149,7 @@ test.describe("signing out without the key (design §8.5)", () => {
     await expect(
       page.getByRole("heading", { name: "Ce navigateur ne garde pas ta clé" }),
     ).toBeVisible();
-    await signOutLosingOne(page, account.pocketId);
+    await signOutLosingOne(page, account.pocketId, "locked");
   });
 
   test("the removed browser's page does the same, whichever way it got there", async ({
@@ -177,7 +179,7 @@ test.describe("signing out without the key (design §8.5)", () => {
         name: "Ce navigateur a été retiré de ton Pocket.",
       }),
     ).toBeVisible();
-    await signOutLosingOne(page, account.pocketId);
+    await signOutLosingOne(page, account.pocketId, "revoked");
   });
 
   test("the code and the 12 words offer it too (the wrong Google account)", async ({

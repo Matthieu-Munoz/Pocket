@@ -22,10 +22,27 @@ describe("thisBrowser", () => {
   it("is the Pocket and the device the gate noted last", async () => {
     const kept = items();
     noteThisBrowser({ pocketId: POCKET, deviceId: DEVICE }, kept);
-    expect(await thisBrowser(kept, stores())).toEqual({
-      pocketId: POCKET,
-      deviceId: DEVICE,
-    });
+    const here = { pocketId: POCKET, deviceId: DEVICE };
+    expect(
+      await thisBrowser(
+        kept,
+        stores(`pocket-store-${POCKET}`, "pocket-store-b"),
+      ),
+    ).toEqual(here);
+    // A browser that can't list its databases: the note alone.
+    expect(
+      await thisBrowser(kept, {
+        databases: async () => {
+          throw new Error("unsupported");
+        },
+      }),
+    ).toEqual(here);
+  });
+
+  it("a note whose copy is gone (signed out since) names nothing", async () => {
+    const kept = items();
+    noteThisBrowser({ pocketId: POCKET, deviceId: DEVICE }, kept);
+    expect(await thisBrowser(kept, stores("pocket-keys"))).toBeNull();
   });
 
   it("never noted: the browser's only store names its Pocket", async () => {
