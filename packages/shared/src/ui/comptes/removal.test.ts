@@ -31,7 +31,7 @@ it("asks before deleting an unused account, then gives it back whole", () => {
   const before = store.get("account", id);
   const choice = deleteChoice(store.state, read(store), "account", id);
   expect(choice).toMatchObject({
-    question: "Supprimer « Doublon » ?",
+    question: "Supprimer « Doublon » ?",
     confirm: "Supprimer",
     blocked: null,
     saved: "Compte supprimé",

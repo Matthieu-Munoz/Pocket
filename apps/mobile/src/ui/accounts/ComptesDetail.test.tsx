@@ -980,7 +980,7 @@ it("deletes an account made by mistake after its question, and gives it back (AC
   await live(() => press("Plus d’actions"));
   await live(() => press("Supprimer"));
   expect(control("confirm")).toMatchObject({
-    title: "Supprimer « Doublon » ?",
+    title: "Supprimer « Doublon » ?",
     confirm: "Supprimer",
   });
   expect(ui.run).not.toHaveBeenCalled();

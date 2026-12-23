@@ -53,7 +53,7 @@ export const COMPTES_COPY = {
   accountDeleted: "Compte supprimé",
   potDeleted: "Poche supprimée",
   accountRestored: "Compte désarchivé",
-  deleteAccount: (name: string) => `Supprimer « ${name} » ?`,
+  deleteAccount: (name: string) => `Supprimer « ${name} » ?`,
   deleteLoan: (name: string) => `Supprimer le prêt ${name} ?`,
   archiveAccount: (name: string) => `Archiver le compte ${name} ?`,
   archivePot: (name: string) => `Archiver la poche ${name} ?`,

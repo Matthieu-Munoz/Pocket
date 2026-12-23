@@ -340,30 +340,30 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 
 **Épargne and Prêts**
 
-| Where                  | Copy                                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Under a pot            | _sur 3 000 €_, _objectif atteint_, _+100 € par mois_, _sans objectif_                                                                                   |
-| Loose money            | _203,32 € sans poche_, _Répartir_; _Les poches dépassent le solde de 20 €._                                                                             |
-| No pot                 | _Créer une poche_, _Mets de côté, projet par projet._                                                                                                   |
-| A loan, closed         | _mars 2028_, _remboursé_                                                                                                                                |
-| A loan, open           | _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_; _Fini en mars 2028_; _Fini vers déc. 2027, 3 mois plus tôt_; _Calcul sans les intérêts_ |
-| Its plan disagrees     | _Dans ton plan, il s’arrête en mai 2028._                                                                                                               |
+| Where                  | Copy                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Under a pot            | _sur 3 000 €_, _objectif atteint_, _+100 € par mois_, _sans objectif_                                                                                               |
+| Loose money            | _203,32 € sans poche_, _Répartir_; _Les poches dépassent le solde de 20 €._                                                                                         |
+| No pot                 | _Créer une poche_, _Mets de côté, projet par projet._                                                                                                               |
+| A loan, closed         | _mars 2028_, _remboursé_                                                                                                                                            |
+| A loan, open           | _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_; _Fini en mars 2028_; _Fini vers déc. 2027, 3 mois plus tôt_; _Calcul sans les intérêts_             |
+| Its plan disagrees     | _Dans ton plan, il s’arrête en mai 2028._                                                                                                                           |
 | Its actions            | _Corriger le reste_, _Paiements_, _Modifier la mensualité_, _Modifier_, _Supprimer_; _Ajouter la mensualité_, _Garder 266 €_, then _266 € par mois_ (actions round) |
-| A split purchase, open | _Il reste 600 € à payer_, _2 paiements sur 4_, _Voir la ligne_                                                                                          |
-| The end of the page    | _Comptes archivés_                                                                                                                                      |
+| A split purchase, open | _Il reste 600 € à payer_, _2 paiements sur 4_, _Voir la ligne_                                                                                                      |
+| The end of the page    | _Comptes archivés_                                                                                                                                                  |
 
 **Pages**
 
-| Where                    | Copy                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| An account               | _vérifié aujourd’hui_, _vérifié hier_, _vérifié le 29 nov._; _Corriger le solde_, _Virement_; _Dans ce compte_, _Sans poche_    |
+| Where                    | Copy                                                                                                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An account               | _vérifié aujourd’hui_, _vérifié hier_, _vérifié le 29 nov._; _Corriger le solde_, _Virement_; _Dans ce compte_, _Sans poche_                                                                                    |
 | Its menu                 | _Visible à l’accueil_, _Modifier_, _Archiver_; _Mettre de l’argent_, _Reprendre de l’argent_, _Ajouter une dépense_, _Ajouter un revenu_, _Copier le solde_, _Monter_, _Descendre_, _Supprimer_ (actions round) |
-| Its rows                 | _D’ici au 4 janvier_, _Dépenses du plan_; _Passé_, _Tes opérations s’afficheront ici._, _Voir tout_                             |
-| A pot                    | _sur 3 000 €_, _dont 180 € à reprendre_, _pour Assurance auto, 350 € en juillet_; _Payer avec cette poche_, _La poche est vide_ |
-| Its monthly amount       | _Chaque mois_; _2 820 € en juin_, _3 000 € en juin, objectif atteint_, _Objectif atteint_; _Viser 3 000 €_; _Mettre de côté_    |
-| While it changes         | _30 € de moins à dépenser par mois, dès janvier_, _20 € de plus à dépenser par mois, dès décembre_; _Garder 230 €_, _Annuler_   |
-| A goal month that passed | _Il manquait 300 € en juin_, _Objectif de juin dépassé de 120 €_                                                                |
-| Gone elsewhere           | _Ce compte n’existe plus_, _Cette poche n’existe plus_, _Ce virement n’est plus à faire_                                        |
+| Its rows                 | _D’ici au 4 janvier_, _Dépenses du plan_; _Passé_, _Tes opérations s’afficheront ici._, _Voir tout_                                                                                                             |
+| A pot                    | _sur 3 000 €_, _dont 180 € à reprendre_, _pour Assurance auto, 350 € en juillet_; _Payer avec cette poche_, _La poche est vide_                                                                                 |
+| Its monthly amount       | _Chaque mois_; _2 820 € en juin_, _3 000 € en juin, objectif atteint_, _Objectif atteint_; _Viser 3 000 €_; _Mettre de côté_                                                                                    |
+| While it changes         | _30 € de moins à dépenser par mois, dès janvier_, _20 € de plus à dépenser par mois, dès décembre_; _Garder 230 €_, _Annuler_                                                                                   |
+| A goal month that passed | _Il manquait 300 € en juin_, _Objectif de juin dépassé de 120 €_                                                                                                                                                |
+| Gone elsewhere           | _Ce compte n’existe plus_, _Cette poche n’existe plus_, _Ce virement n’est plus à faire_                                                                                                                        |
 
 For a loan, _Supprimer le prêt [nom] ?_, _Le prêt sera archivé._ and, with a live payment line, _Sa mensualité reste dans ton plan._ The action archives the loan and preserves its history and payment schedule.
 
@@ -572,9 +572,9 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 | Where                  | French                                                                                                                                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Account form saved     | _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte modifié_; a pot or a loan edited: _Modification enregistrée_ (actions round) |
-| Account deleted        | _Supprimer « [nom] » ?_; _Compte supprimé_ (actions round) |
-| Account restored       | _Compte désarchivé_; a pot alone: _Modification enregistrée_ (actions round) |
+| Account form saved     | _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte modifié_; a pot or a loan edited: _Modification enregistrée_ (actions round)                                                      |
+| Account deleted        | _Supprimer « [nom] » ?_; _Compte supprimé_ (actions round)                                                                                                                                 |
+| Account restored       | _Compte désarchivé_; a pot alone: _Modification enregistrée_ (actions round)                                                                                                               |
 | Account archived       | _Compte archivé_                                                                                                                                                                           |
 | Line restored          | _Ligne désarchivée_ (actions round)                                                                                                                                                        |
 | Group archived         | _Groupe archivé_; the list of them, from a group's menu: _Groupes archivés_ (actions round)                                                                                                |
