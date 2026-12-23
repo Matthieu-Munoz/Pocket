@@ -20,7 +20,7 @@ Counts, 92 rows: 34 build, 31 there, 16 rejected, 6 no, 3 keel, 2 owner, 0 nativ
 | LG-03 | Keypad | A `+` key | None, `add/keypad.tsx` | None, `m-add/Keypad.tsx` | Adds amounts | owner: a new key changes the locked keypad | M | M |
 | LG-04 | Amount | Correct a digit in the middle | Caret jumps after grouping, `add/amount.ts` | Keypad has no caret | Caret stays in place | keel (`editedAmount`); Android `no`: a calculator display has no caret | M | - |
 | LG-05 | Amount | Paste `€12`, `12 5`, several lines | `12 5` becomes 125, `add/amount.ts:97` | `parseMoney`, `m-add/AmountEntry.tsx:215` | Read right or refused | keel (`moneyDigits`, `preventJoinedAmounts`) | M | - |
-| LG-06 | Amount | Paste something that is not an amount | Nothing happens, nothing is said, `add/add-screen.tsx:485-490` | Reject haptic only, `m-add/AddScreen.tsx:1081` | A short helper line, as for the maximum | build | L | S |
+| LG-06 | Amount | Paste something that is not an amount | Nothing happens, nothing is said, `add/add-screen.tsx:485-490` | Reject haptic only, `m-add/AddScreen.tsx:1081` | A short helper line, as for the maximum | build: Android only, Keel did web | L | S |
 | LG-07 | Amount | Clear all at once | Hold ⌫, `add/keypad.tsx:101`; select all in the field | Hold ⌫, `m-add/Keypad.tsx:146` | Clears | there | M | - |
 | LG-08 | Amount | Long press to paste | System menu | `m-add/AmountEntry.tsx:213` | Pastes | there | M | - |
 | LG-09 | Amount | Copy it | System selection | Hold only pastes, `m-add/AmountEntry.tsx:213` | Copy | no: nothing to copy while typing it | L | - |

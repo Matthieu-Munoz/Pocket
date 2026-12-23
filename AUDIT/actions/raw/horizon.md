@@ -45,7 +45,7 @@ Short names. Web: **AC** `apps/web/src/ui/ahead/ahead-content.tsx`, **RB** `ui/r
 | HZ-30 | First month | Next step | *Voir le mois en cours* or *Clôturer* | *Voir le mois en cours* RS:114-127 | - | `there` | M | - |
 | HZ-31 | *Prévoir 440 € par mois* | Add, then *Annuler* | `prevoir.tsx:97-104` | RUm:197-235 | - | `there` | H | - |
 | HZ-32 | Header Back, Android Back | Go back | Browser | Plan's lines RS:63-82 | - | `there` | M | - |
-| HZ-33 | *Voir les opérations*, all months read | See the bar's operations | Opens only the last closed month RB:212-219,235-237 | Opens the current month, ignores the bar RS:141-144 | The bar's lines, over the months shown | `keel` | H | - |
+| HZ-33 | *Voir les opérations*, all months read | See the bar's operations | Opens only the last closed month RB:212-219,235-237 | Opens the current month, ignores the bar RS:141-144 | The bar's lines, over the months shown | build: Keel opens the bar's lines but, with all months read, not bounded to the months shown | L | S |
 | HZ-34 | *Voir octobre dans Activité*, a bar open | See only that bar's operations | Scoped RB:259-265 | Whole month, not the bar RS:141-144,184-191 | Scoped to the bar | `keel` | H | - |
 | HZ-35 | A line in an opened bar | Press *Courses* | Plain row RB:165-210 | Plain `View` RBm:149-200 | That line's operations, on the month read | `build`: the name and amount lead nowhere | H | S |
 | HZ-36 | *Restes du mois* row under *Épargné* | Press | Plain RB:165-210 | Plain RBm:149-200 | The closed month's page (month read) | `build` with HZ-35 | L | S |

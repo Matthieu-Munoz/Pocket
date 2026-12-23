@@ -113,7 +113,7 @@ Short paths. Web: `W/` = `apps/web/src/ui/plan/`, `WP` = `apps/web/src/app/(app)
 | PL-78 | A price that went up | Say it was only once | — | — | *Juste cette fois* | `build`: until then the slip stays. S/views/renewals.ts:175-186 already drops it when the month has that amount of its own, so no new data | H | S |
 | PL-79 | Stopped subscription | *Reprendre* | :302-325 | MS:303-325 | Works | `there` | | |
 | PL-80 | Stopped subscription | See payments, delete | — | — | Press opens the same detail | `build` | M | S |
-| PL-81 | Earlier unpaid payment | See and count it | not shown | not shown | Shown, read-only | `keel`: `earlier` rows and the due total in `renewals.ts` | M | M |
+| PL-81 | Earlier unpaid payment | See and count it | not shown | not shown | Shown, read-only | `keel`: `earlier` rows and the due total in `renewals.ts`; one dated before the current budget month is left out on purpose | M | M |
 | PL-82 | Android Back with a month chosen during a trial | Back one step | n/a | ends the trial first (MS:89-93) | Clears the month, then the trial | `keel` | L | S |
 | PL-83 | *Nouveau*, *Autre prix* sheets | Enter to save | nothing: no `<form>` and no key handler (WS/subscription-form.tsx:103-200) | keyboard Done only closes | Enter saves | `build`: every other form does it | M | S |
 | PL-84 | *Nouveau* | Choose an account, 3 or 6 months | — | — | More rows in the sheet | `owner`: locked sheet; *Modifier* does it afterwards | L | S |
