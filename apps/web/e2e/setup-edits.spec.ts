@@ -70,6 +70,29 @@ test("an account's row opens its sheet, by press and by keyboard", async ({
   await shoot(page, "accounts");
 });
 
+test("an account made by mistake goes and comes back; one in use says why (SY-32)", async ({
+  page,
+}) => {
+  await page.goto("/setup/accounts");
+  const sheet = page.getByRole("dialog");
+  await button(main(page), /^Livret A .*euros/).click();
+  await button(sheet, "Supprimer").click();
+  await expect(sheet.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+  await expectAccessible(page, "setup step 2, an account that stays");
+  await shoot(page, "account-stays");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  const row = button(main(page), /^Espèces .*euros$/);
+  await row.click();
+  await button(sheet, "Supprimer").click();
+  await expect(sheet).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await expect(said(page, "Compte supprimé")).toBeVisible();
+  await button(page, "Annuler").click();
+  await expect(row).toBeVisible();
+});
+
 test("a pot removed from its sheet comes back with Annuler", async ({
   page,
 }) => {

@@ -5,18 +5,23 @@ import {
   type AccountKind,
   type AccountWithBalance,
   accountRowView,
+  COMPTES_COPY,
   type Id,
+  setupAccountRemoval,
 } from "@pocket/shared";
 import { useId, useState } from "react";
 import { AccountForm, type AccountWrite } from "@/ui/accounts/dialogs";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
+import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
-import { saveAccount } from "../setup-writes";
+import { removeAccount, saveAccount } from "../setup-writes";
+import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 /** Account types (09-content § Accounts), their icons (07-iconography) and add chips. */
@@ -145,6 +150,17 @@ export function AccountsStep(props: StepData) {
   const { accounts, defaultAccountId } = props;
   const { busy, advance, errorBox } = useSetupNav("accounts");
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const store = useStoreWriter();
+  const removal = useRemoval();
+  const addId = useId();
+  const remove = (id: Id) => {
+    setSheet(null);
+    void removal(
+      COMPTES_COPY.accountDeleted,
+      () => removeAccount(store, id),
+      addId,
+    );
+  };
   return (
     <>
       {errorBox}
@@ -156,9 +172,10 @@ export function AccountsStep(props: StepData) {
 
       {/* Assist chips, one per account type (setup.md § Step 2). */}
       <div className="mt-4 flex flex-wrap gap-2">
-        {KIND_ORDER.map((kind) => (
+        {KIND_ORDER.map((kind, i) => (
           <Button
             key={kind}
+            id={i === 0 ? addId : undefined}
             variant="tonal"
             icon="add"
             aria-haspopup="dialog"
@@ -169,7 +186,12 @@ export function AccountsStep(props: StepData) {
         ))}
       </div>
 
-      <AccountSheet sheet={sheet} data={props} onClose={() => setSheet(null)} />
+      <AccountSheet
+        sheet={sheet}
+        data={props}
+        onClose={() => setSheet(null)}
+        onRemove={remove}
+      />
 
       <StepButtons
         step="accounts"
@@ -196,10 +218,12 @@ function AccountSheet({
   sheet,
   data,
   onClose,
+  onRemove,
 }: {
   sheet: Sheet | null;
   data: StepData;
   onClose: () => void;
+  onRemove: (id: Id) => void;
 }) {
   const title =
     sheet === null
@@ -223,8 +247,40 @@ function AccountSheet({
           write={saveSetupAccount}
           data={data}
           onDone={onClose}
-        />
+        >
+          {sheet.mode === "edit" ? (
+            <RemoveAccount id={sheet.account.id} onRemove={onRemove} />
+          ) : null}
+        </AccountForm>
       ) : null}
     </Dialog>
+  );
+}
+
+/** _Supprimer_ (SY-32), or why it stays: a pot, a line or the default account. */
+function RemoveAccount({
+  id,
+  onRemove,
+}: {
+  id: Id;
+  onRemove: (id: Id) => void;
+}) {
+  const { state } = useStoreWriter();
+  const [refused, setRefused] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col">
+      <RemoveButton
+        onClick={() => {
+          const blocked = setupAccountRemoval(state(), id)?.blocked ?? null;
+          setRefused(blocked);
+          if (blocked === null) onRemove(id);
+        }}
+      />
+      <Reveal show={refused !== null}>
+        <p role="alert" className="text-body-medium text-on-surface-variant">
+          {refused}
+        </p>
+      </Reveal>
+    </div>
   );
 }

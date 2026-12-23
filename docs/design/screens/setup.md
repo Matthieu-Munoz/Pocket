@@ -307,7 +307,7 @@ One step, one question, one title. The live preview of steps 1, 5 and 6 (month r
 | _Passer_             | Tap     | Next step without saving anything for this one.                                                                                                                                                                                        |
 | Back arrow / gesture |         | Previous step; values already saved stay.                                                                                                                                                                                              |
 | _Commencer_          | Tap     | Finishes setup, `CONFIRM`, Home (screen arrival).                                                                                                                                                                                      |
-| Added row or its `✎` | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet for a pot and a line. It closes the sheet and removes the row, with a snackbar and _Annuler_ (_Poche archivée_, _Ligne supprimée_); a line that already has operations asks first. |
+| Added row or its `✎` | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet for an account or a loan (web), a pot and a line. It closes the sheet and removes the row, with a snackbar and _Annuler_ (_Compte supprimé_, _Poche archivée_, _Ligne supprimée_); a line that already has operations asks first. A loan takes its bill line with it, the default passes to the next account; an account that a pot or a line still uses, or the only default one, stays and the sheet says why. |
 
 **Web keyboard:** standard form order; `Enter` in the last field of a sheet saves it.
 
