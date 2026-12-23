@@ -229,6 +229,8 @@ describe("the row a link opens", () => {
   it("is named by Accueil's renewal slip", () => {
     const item = { id: ids.lines.netflix, name: "Netflix", detail: "" };
     const { front } = slipsView({
+      kind: "current",
+      monthToClose: null,
       due: [],
       lines: [],
       tipsSeen: [],

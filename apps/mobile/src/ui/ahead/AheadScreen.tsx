@@ -857,6 +857,7 @@ export function Project({
           <AmountEntry
             label={OUTLOOK_COPY.price}
             text={keys.text}
+            filled={keys.filled}
             supportingText={keys.helper}
           />
         ) : null}

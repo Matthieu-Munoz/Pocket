@@ -1208,7 +1208,7 @@
     "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does.",
     "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
     "area": "ahead",
-    "digest": "8952ed9ee1da0ddb12c67cbad391ac4afed1b41c260a329fb6df0a2934d5cd48"
+    "digest": "8e0c0e8af04cee87a0ed83690f5c1d9dea66c4cd179a011cb6f25fbab3e8f19a"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
