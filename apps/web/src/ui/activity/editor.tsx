@@ -73,6 +73,7 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useSheet } from "@/ui/system/use-sheet";
 import type { ActivityData } from "./activity-local";
 import { DatePickRow } from "./date-pick-row";
 import { monthTitle } from "./days";
@@ -194,14 +195,14 @@ export function Editor({
             }),
       [typedName, draft.type, draft.refund, data.today],
     ) ?? [];
-  const [picking, setPicking] = useState(false);
+  const picker = useSheet<true>();
   const planned =
     useBundle(
       (state) =>
-        picking
+        picker.open
           ? plannedByLine(addDataFrom(addBundle(state, { today: data.today })))
           : null,
-      [picking, data.today],
+      [picker.open, data.today],
     ) ?? NO_PLAN;
   const valid = validateDraft(draft, ctx, { original: tx, pendingTransferId });
   if (valid.ok && legacy && draft.name === start.name && !draft.description) {
@@ -387,7 +388,7 @@ export function Editor({
     },
     // A link: leaving with changes asks, as any other does.
     refund: { icon: "undo", href: addPath({ refund: tx.id }) },
-    line: { icon: "edit_note", onSelect: () => setPicking(true) },
+    line: { icon: "edit_note", onSelect: () => picker.show(true) },
   };
   const menu: MenuItem[] = editorActions({
     tx,
@@ -851,18 +852,20 @@ export function Editor({
         ) : null}
       </form>
       <LinePickerDialog
-        open={picking}
+        // A new one each time: it opens on the line chosen now.
+        key={picker.round}
+        open={picker.open}
         data={data}
         mode={modeOf(draft)}
         planned={planned}
         current={draft.lineId}
-        onClose={() => setPicking(false)}
+        onClose={picker.close}
         onPick={(lineId) => {
-          setPicking(false);
+          picker.close();
           pickLine(lineId);
         }}
         onNew={(name) => {
-          setPicking(false);
+          picker.close();
           makeLine(name);
         }}
       />

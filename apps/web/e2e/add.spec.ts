@@ -1645,4 +1645,44 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
       })
       .toBe(lineId("Cadeaux"));
   });
+
+  test("LG-18, LG-19: the line list opens again on the line chosen since", async ({
+    page,
+    account,
+  }) => {
+    // The list scrolls: Cadeaux is under its fold.
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await page.goto("/activity");
+    await page.locator(`#operation-${LOOSE}`).click();
+    const change = async () => {
+      await page.getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Changer de ligne" }).click();
+      await expect(lines(page)).toBeVisible();
+    };
+    await change();
+    await lineSearch(page).fill("cadeaux");
+    await page.keyboard.press("Enter");
+    await expect(lines(page)).toBeHidden();
+    await change();
+    const chosen = lines(page).getByRole("option", { name: /^Cadeaux/ });
+    await expect(chosen).toHaveAttribute("aria-selected", "true");
+    await expect(lineSearch(page)).toHaveAttribute(
+      "aria-activedescendant",
+      (await chosen.getAttribute("id")) ?? "",
+    );
+    await expect(chosen).toBeInViewport({ ratio: 1 });
+    // Enter keeps it: it isn't Hors plan that is highlighted.
+    await page.keyboard.press("Enter");
+    await expect(lines(page)).toBeHidden();
+    await page
+      .getByRole("article")
+      .getByRole("button", { name: /^Enregistrer/ })
+      .click();
+    await expect
+      .poll(async () => {
+        const state = await relayState(account.pocketId);
+        return state.get("transaction", LOOSE as never)?.lineId;
+      })
+      .toBe(lineId("Cadeaux"));
+  });
 });
