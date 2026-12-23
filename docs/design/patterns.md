@@ -550,6 +550,7 @@ Each word must match somewhere in the same operation. Ignore case and accents. A
 | Line name, group name | Same                                                                                                                                                                                                              |
 | Tag name              | Same                                                                                                                                                                                                              |
 | Account and pot name  | Same                                                                                                                                                                                                              |
+| Day                   | The date written whole: _12 décembre_, _8 déc. 2025_, _12/12_, _hier_, _aujourd’hui_. With no year, that day in any year                                                                                          |
 | Amount                | If the query parses as an amount with the [French parser](#parsing-french-numbers): `12,40` or `12.40` matches exactly 12,40 €; `12` matches every amount from 12,00 € to 12,99 €; `12,4` matches exactly 12,40 € |
 
 Search runs as you type, 250 ms after the last keystroke, from the first character.

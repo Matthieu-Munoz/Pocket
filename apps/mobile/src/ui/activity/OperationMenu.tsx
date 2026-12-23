@@ -23,10 +23,11 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { useCallback, useEffect, useState } from "react";
-import { type StyleProp, Text, View, type ViewStyle } from "react-native";
+import { type StyleProp, View, type ViewStyle } from "react-native";
 import { textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import type { SymbolName } from "../system/Icon";
@@ -98,6 +99,7 @@ export function OperationMenu({
   if (!view || open === null) return null;
   const { tx, line, lines, groups } = view;
   const title = operationTitle(tx, line?.name ?? null);
+  const about = `${title}, ${formatMoney(tx.amount)}`;
 
   const run = (transaction: Transaction, action: Action) =>
     writes.run<"transaction.activity">({
@@ -191,9 +193,11 @@ export function OperationMenu({
       <InfoSheet title={OPERATION_MENU_COPY.changeLine} cross onClose={onClose}>
         {(close) => (
           <View style={{ paddingHorizontal: space[4], gap: space[3] }}>
-            <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
-              {`${title}, ${formatMoney(tx.amount)}`}
-            </Text>
+            <MoneyInText
+              style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
+            >
+              {about}
+            </MoneyInText>
             <Choices
               items={[...choicesOf(lines, groups), ...outside]}
               onPick={(item) =>

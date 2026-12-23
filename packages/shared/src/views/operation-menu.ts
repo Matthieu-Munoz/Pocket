@@ -53,8 +53,8 @@ export function operationTitle(
 }
 
 /**
- * The menu of operation `id`; null when it is deleted or gone. `hide`: the
- * line, account or pot whose page this is, which leads nowhere new.
+ * The menu of operation `id`; null when it is deleted or gone. The option
+ * hides the line, account or pot whose page this is, which leads nowhere new.
  */
 export function operationMenu(
   state: LocalState,

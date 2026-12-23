@@ -40,7 +40,7 @@ export function Choices({
   single?: boolean;
   /**
    * What holding an item opens (a tag's menu), with TalkBack's _Plus
-   * d’actions_ for the same. `anchor` is under the item's end; `close` puts
+   * d’actions_ for the same. It opens under the item's end; `close` puts
    * it away.
    */
   menu?: (item: Choice, anchor: ViewStyle, close: () => void) => ReactNode;
