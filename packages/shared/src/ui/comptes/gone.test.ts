@@ -9,7 +9,7 @@ import { TestStore } from "../../views/testing";
 
 it("says where a loan's or an archived account's address leads instead", () => {
   const store = new TestStore(W, W.today);
-  const detail = (kind: "account" | "pot", id: Id | "") =>
+  const detail = (kind: "account" | "pot", id: Id) =>
     comptesPage(store.state, W.today, { kind, id }).view.detail;
   const { especes, pretAuto } = X.accounts;
   store.ok({
@@ -22,7 +22,8 @@ it("says where a loan's or an archived account's address leads instead", () => {
       startingBalance: 0,
     },
   });
-  const pot = store.state.all("pot").find((p) => p.name === "Vélo")?.id ?? "";
+  const pot = store.state.all("pot").find((p) => p.name === "Vélo")?.id;
+  if (!pot) throw Error("no pot");
 
   expect(detail("account", pretAuto)).toMatchObject({
     kind: "gone",

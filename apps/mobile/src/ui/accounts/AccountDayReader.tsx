@@ -57,6 +57,7 @@ import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
+import { useHoldMenu } from "./hold-menu";
 
 type Timeline = NonNullable<ComptesView["line"]>;
 type Lead = NonNullable<ComptesView["everyday"]["lead"]>;
@@ -226,45 +227,52 @@ function Balance({
     color: reading?.planned ? ink.pencil : ink.content,
     fontFamily: reading?.planned ? "PocketHero-Pencil" : "PocketHero-SemiBold",
   };
+  const { hold, menu } = useHoldMenu({ kind: "account", id: lead.id });
   return (
-    <RingPressable
-      ref={figure}
-      ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
-      accessibilityRole="button"
-      accessibilityLabel={lead.spoken}
-      onPress={onPress}
-      android_ripple={rowRipple(ink)}
-      style={styles.button}
-    >
-      <View
-        style={[
-          styles.name,
-          {
-            minHeight: Math.ceil(title.lineHeight * fontScale * (tall ? 2 : 1)),
-          },
-        ]}
+    <View>
+      <RingPressable
+        ref={figure}
+        {...hold}
+        ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={lead.spoken}
+        onPress={onPress}
+        android_ripple={rowRipple(ink)}
+        style={styles.button}
       >
-        <Text
-          accessibilityRole="header"
-          numberOfLines={tall ? 2 : 1}
-          style={[title, styles.title, { color: ink.content }]}
+        <View
+          style={[
+            styles.name,
+            {
+              minHeight: Math.ceil(
+                title.lineHeight * fontScale * (tall ? 2 : 1),
+              ),
+            },
+          ]}
         >
-          {reading?.title ?? lead.name}
-        </Text>
-        <Icon name="chevron_right" size={size.iconDense} color={ink.pencil} />
-      </View>
-      <View
-        style={{ minHeight: Math.ceil(styles.amount.lineHeight * fontScale) }}
-      >
-        {/* A day read follows the finger at once: only today's amount fades. */}
-        <CrossFade value={lead.amount} quiet>
-          <Text style={amount} numberOfLines={1} adjustsFontSizeToFit>
-            {widenSeparators(euros, amount)}
-            <Text style={styles.cents}>{cents}</Text>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={tall ? 2 : 1}
+            style={[title, styles.title, { color: ink.content }]}
+          >
+            {reading?.title ?? lead.name}
           </Text>
-        </CrossFade>
-      </View>
-    </RingPressable>
+          <Icon name="chevron_right" size={size.iconDense} color={ink.pencil} />
+        </View>
+        <View
+          style={{ minHeight: Math.ceil(styles.amount.lineHeight * fontScale) }}
+        >
+          {/* A day read follows the finger at once: only today's amount fades. */}
+          <CrossFade value={lead.amount} quiet>
+            <Text style={amount} numberOfLines={1} adjustsFontSizeToFit>
+              {widenSeparators(euros, amount)}
+              <Text style={styles.cents}>{cents}</Text>
+            </Text>
+          </CrossFade>
+        </View>
+      </RingPressable>
+      {menu}
+    </View>
   );
 }
 

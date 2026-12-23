@@ -5,10 +5,9 @@ import {
   comptesPage,
   COMPTES_COPY as copy,
   formatMoney,
-  HOME_COPY,
   type Id,
   type LocalState,
-  transferStart,
+  transferStarts,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
@@ -23,15 +22,13 @@ import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useBundle, useLocalPhase } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
-import { openProjection } from "../ahead/open-month";
 import { textStyle } from "../fonts";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
-import { ConfirmDialog } from "../system/ConfirmDialog";
 import { CrossFade } from "../system/CrossFade";
 import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
-import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
+import { OverflowMenu } from "../system/OverflowMenu";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -44,13 +41,8 @@ import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { type DetailAction, saveDetail } from "./comptes-detail-save";
 import { DatedRows, DetailHeading, DetailRow } from "./DatedRows";
 import { PotEditor, usePotTrial } from "./PotEditor";
-import {
-  openEditAccount,
-  openEditPot,
-  openLineEditor,
-  openNewPot,
-  openPot,
-} from "./routes";
+import { loanRoute, openNewPot, openPot } from "./routes";
+import { useSubjectMenu } from "./subject-menu";
 
 type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 type Props =
@@ -80,7 +72,6 @@ function Page(props: Props) {
   const page = useBundle(read);
   const detail = page?.view.detail;
   const [menu, setMenu] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [correction, setCorrection] = useState<AccountCorrectResponse | null>(
     null,
   );
@@ -90,23 +81,35 @@ function Page(props: Props) {
   const save = useAccountSave<DetailAction>(
     (store, action) => saveDetail(store, { kind, id }, action),
     (action) => {
-      if (action.kind === "archive") {
+      if (action.kind === "archive" || action.kind === "delete") {
         leaving.current = true;
         back();
       }
       if (action.kind === "monthly") cancel();
     },
   );
+  const subjectMenu = useSubjectMenu({
+    onSheet: setRequest,
+    submit: (_, action) => void save.submit(action),
+  });
   const busy = save.busy !== null;
-  const gone = detail?.kind === "gone" ? detail.message : null;
+  const missing = detail?.kind === "gone" ? detail : null;
+  const gone = missing?.message ?? null;
+  const instead = missing?.instead;
+  // An address opened on a loan or an archive never showed a detail: it
+  // leads to where that one lives. A detail that goes while it is open says so.
+  const shown = useRef(false);
+  if (detail && detail.kind !== "gone") shown.current = true;
   useEffect(() => {
     // Local archiving can notify subscribers before the write resolves.
     // A background refresh must never pop a different page off the stack.
     if (!focused || !gone || busy || leaving.current) return;
     leaving.current = true;
+    if (instead?.kind === "loan") return router.replace(loanRoute(instead.id));
+    if (instead && !shown.current) return router.replace("/accounts/archived");
     back();
     snackbar.show({ message: gone });
-  }, [focused, gone, busy, snackbar]);
+  }, [focused, gone, instead, busy, snackbar]);
 
   const consumeBack = () => {
     if (leaving.current || save.isBusy()) return true;
@@ -114,8 +117,8 @@ function Page(props: Props) {
       setMenu(false);
       return true;
     }
-    if (asking) {
-      setAsking(false);
+    if (subjectMenu.asking) {
+      subjectMenu.stopAsking();
       return true;
     }
     if (latest()) {
@@ -151,41 +154,7 @@ function Page(props: Props) {
       </Screen>
     );
   }
-  const transfer = transferStart(page.bundle, { kind, id });
-  const send = () => {
-    if (transfer) setRequest({ kind: "transfer", draft: transfer });
-  };
-  const items: MenuItem[] = [];
-  if (detail.kind === "account" && detail.visibility) {
-    const { label, checked } = detail.visibility;
-    items.push({
-      label,
-      checked,
-      onPress: () =>
-        void save.submit({ kind: "visibility", starred: !checked }),
-    });
-  }
-  if (detail.kind === "pot") {
-    if (transfer) items.push({ label: copy.transfer, onPress: send });
-    const editor = detail.pot.editor;
-    if (editor)
-      items.push({
-        label: HOME_COPY.editLine,
-        onPress: () => openLineEditor(editor.lineId),
-      });
-    items.push({
-      label: copy.monthsAhead,
-      onPress: () => openProjection(id),
-    });
-  }
-  items.push(
-    {
-      label: copy.edit,
-      onPress: () =>
-        kind === "account" ? openEditAccount(id) : openEditPot(id),
-    },
-    { label: copy.archive, onPress: () => setAsking(true) },
-  );
+  const { transfer } = transferStarts(page.bundle, { kind, id });
   const name =
     detail.kind === "account" ? detail.account.name : detail.pot.name;
   const failed = save.error;
@@ -216,7 +185,7 @@ function Page(props: Props) {
             <OverflowMenu
               open={menu}
               onClose={() => setMenu(false)}
-              groups={[items]}
+              groups={menu ? subjectMenu.items({ kind, id }) : []}
               anchor={styles.menuAnchor}
             />
           </View>
@@ -240,11 +209,20 @@ function Page(props: Props) {
                       focused={focused}
                       covered={request?.kind === "correct"}
                       correction={correction}
+                      onPress={
+                        busy
+                          ? undefined
+                          : () => setRequest({ kind: "correct", id })
+                      }
                     />
                   }
                   onAllocate={() => setRequest({ kind: "allocate", id })}
                   onCorrect={() => setRequest({ kind: "correct", id })}
-                  onTransfer={transfer ? send : undefined}
+                  onTransfer={
+                    transfer
+                      ? () => setRequest({ kind: "transfer", draft: transfer })
+                      : undefined
+                  }
                   busy={busy}
                 />
               ) : null}
@@ -293,20 +271,7 @@ function Page(props: Props) {
           </Arrival>
         </ScreenScrollView>
       </Screen>
-      {asking ? (
-        <ConfirmDialog
-          title={
-            kind === "pot" ? copy.archivePot(name) : copy.archiveAccount(name)
-          }
-          confirm={copy.archive}
-          cancel={copy.undo}
-          onClose={() => setAsking(false)}
-          onConfirm={() => {
-            setAsking(false);
-            void save.submit({ kind: "archive" });
-          }}
-        />
-      ) : null}
+      {subjectMenu.dialog}
       {request ? (
         <BalanceSheet
           request={request}

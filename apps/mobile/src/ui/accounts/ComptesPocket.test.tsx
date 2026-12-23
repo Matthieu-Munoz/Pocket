@@ -55,6 +55,8 @@ vi.mock("react-native-svg", async () => {
   return { ...svg, Circle: reactNative.View };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/OverflowMenu", () => ({ OverflowMenu: () => null }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("../system/Button", async () => {
   const { reactNative } = await import("../objects/testing");
   return {

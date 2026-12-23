@@ -24,11 +24,15 @@ import {
   type Tree,
 } from "@/test/native-host";
 import { type ComptesBar, ComptesSections } from "./ComptesSections";
+import { type SubjectMenu, SubjectMenuProvider } from "./hold-menu";
 
 type Button = {
   label?: string;
   accessibilityLabel?: string;
   onPress: () => void;
+  onLongPress?: () => void;
+  accessibilityActions?: { name: string; label: string }[];
+  onAccessibilityAction?: (e: { nativeEvent: { actionName: string } }) => void;
   children?: ReactNode;
 };
 type Menu = {
@@ -56,16 +60,16 @@ const ui = vi.hoisted(() => {
     layout: null as
       | ((e: { nativeEvent: { layout: { height: number } } }) => void)
       | null,
+    haptic: vi.fn(),
     account: vi.fn(),
     pot: vi.fn(),
     activity: vi.fn(),
-    ahead: vi.fn(),
+    chosen: vi.fn(),
     line: vi.fn(),
     toggle: vi.fn(),
     sheet: vi.fn(),
     create: vi.fn(),
-    edit: vi.fn(),
-    remove: vi.fn(),
+    keep: vi.fn(),
   };
 });
 vi.mock("react-native-reanimated", () =>
@@ -78,7 +82,7 @@ vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
   useBackNow: () => () => false,
 }));
-vi.mock("../ahead/open-month", () => ({ openProjection: ui.ahead }));
+vi.mock("../system/haptics", () => ({ haptic: ui.haptic }));
 vi.mock("react-native", async () => {
   const { flatten, reactNative } = await import("@/test/native-host");
   return {
@@ -127,6 +131,10 @@ const first = view.savings.accounts[0];
 if (!first) throw Error("missing savings");
 const pot = first.pots[0];
 if (!pot) throw Error("missing pot");
+/** Each row's menu says whose it is. */
+const items: SubjectMenu = ({ kind, id }) => [
+  [{ label: `${kind} ${id}`, onPress: ui.chosen }],
+];
 const bars: ComptesBar[] = [];
 const pots: ComptesPot[] = [];
 function sections(
@@ -138,24 +146,26 @@ function sections(
   bars.length = 0;
   pots.length = 0;
   return (
-    <ComptesSections
-      view={state}
-      openLoan={openLoan}
-      focusLoan={focusLoan}
-      onToggleLoan={ui.toggle}
-      onCreatePot={ui.create}
-      onEditLoan={ui.edit}
-      onDeleteLoan={ui.remove}
-      onSheet={ui.sheet}
-      renderBar={(bar) => {
-        bars.push(bar);
-        return bar.open || keepMounted === bar.row.id ? bar.children : null;
-      }}
-      renderPot={(p) => {
-        pots.push(p);
-        return null;
-      }}
-    />
+    <SubjectMenuProvider value={items}>
+      <ComptesSections
+        view={state}
+        openLoan={openLoan}
+        focusLoan={focusLoan}
+        onToggleLoan={ui.toggle}
+        onCreatePot={ui.create}
+        onKeepPayment={ui.keep}
+        keeping={false}
+        onSheet={ui.sheet}
+        renderBar={(bar) => {
+          bars.push(bar);
+          return bar.open || keepMounted === bar.row.id ? bar.children : null;
+        }}
+        renderPot={(p) => {
+          pots.push(p);
+          return null;
+        }}
+      />
+    </SubjectMenuProvider>
   );
 }
 function press(label: string) {
@@ -299,7 +309,7 @@ it("passes the deep link to one bar and only shows the interest note for an acti
   await app.unmount();
 });
 
-it("links payments and the three menu actions to the correct account or line", async () => {
+it("links payments and opens the loan's own menu (AC-18)", async () => {
   const app = await mount(sections(car));
   press("Corriger le reste");
   expect(ui.sheet).toHaveBeenCalledWith({ kind: "correct", id: car });
@@ -310,22 +320,7 @@ it("links payments and the three menu actions to the correct account or line", a
   });
   await live(() => press("Plus d’actions pour Prêt auto"));
   expect(ui.menu?.open).toBe(true);
-  const actions = ui.menu?.groups.flat() ?? [];
-  expect(actions.map((a) => a.label)).toEqual([
-    "Les mois à venir",
-    "Modifier la mensualité",
-    "Modifier",
-    "Supprimer",
-  ]);
-  // Only _Supprimer_ destroys: in error, after the menu's divider.
-  expect(actions.filter((a) => a.danger).map((a) => a.label)).toEqual([
-    "Supprimer",
-  ]);
-  for (const action of actions) action.onPress();
-  expect(ui.line).toHaveBeenCalledWith(X.lines.pretAuto);
-  expect(ui.ahead).toHaveBeenCalledWith(car);
-  expect(ui.edit).toHaveBeenCalledWith(car);
-  expect(ui.remove).toHaveBeenCalledWith(car);
+  expect(ui.menu?.groups).toEqual(items({ kind: "loan", id: car }));
   await app.unmount();
 });
 
@@ -496,4 +491,44 @@ it("gives a two-line account name 12 over and under, 16 to the dashed pot (FX-03
   await laidOut(48);
   expect(row()).toMatchObject({ paddingVertical: 12, marginBottom: 4 });
   await root.unmount();
+});
+
+it("opens a pot's and the savings account's menu on a hold, and in TalkBack (AC-18)", async () => {
+  const app = await mount(sections());
+  const heading = `Épargne, ${first.spoken}`;
+  for (const [label, menu] of [
+    [pot.spoken, items({ kind: "pot", id: pot.id })],
+    [heading, items({ kind: "account", id: bank })],
+  ] as const) {
+    ui.menu = null;
+    await live(() => ui.buttons.get(label)?.onLongPress?.());
+    expect(ui.haptic).toHaveBeenLastCalledWith("longPress");
+    expect(ui.menu).toMatchObject({ open: true, groups: menu });
+    await live(() => (ui.menu as Menu | null)?.onClose());
+    ui.menu = null;
+    expect(ui.buttons.get(label)?.accessibilityActions).toEqual([
+      { name: "menu", label: "Plus d’actions" },
+    ]);
+    await live(() =>
+      ui.buttons
+        .get(label)
+        ?.onAccessibilityAction?.({ nativeEvent: { actionName: "menu" } }),
+    );
+    expect(ui.menu).toMatchObject({ open: true, groups: menu });
+  }
+  // A hold never opens the page too.
+  expect(ui.pot).not.toHaveBeenCalled();
+  await app.unmount();
+});
+
+it("offers to keep a tried payment, only while it differs (AC-29)", async () => {
+  const app = await mount(sections(car));
+  const keep = () => [...ui.buttons.keys()].find((k) => k.startsWith("Garder"));
+  expect(keep()).toBeUndefined();
+  const tried = view.debts?.rows.find((r) => r.id === car)?.trials[0];
+  await live(() => ui.choices?.onChange(String(tried?.extra)));
+  expect(keep()).toBe("Garder 266 euros");
+  await live(() => press("Garder 266 euros"));
+  expect(ui.keep).toHaveBeenCalledWith(car, X.lines.pretAuto, 26600);
+  await app.unmount();
 });

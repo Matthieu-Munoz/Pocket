@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_IN_USE,
   ACCOUNTS_COPY,
   type AccountCorrectResponse,
   type CommandInput,
@@ -50,6 +51,9 @@ type Control = {
   onClose: () => void;
   onCorrected: (result: AccountCorrectResponse) => void;
   checked?: boolean;
+  title?: string;
+  confirm?: string;
+  accessibilityHint?: string;
 };
 const ui = vi.hoisted(() => {
   const controls = new Map<string, Control>();
@@ -75,6 +79,7 @@ const ui = vi.hoisted(() => {
     focused: true,
     onBack: null as (() => boolean) | null,
     say: vi.fn(),
+    copy: vi.fn(async (_: string) => true),
     roll: vi.fn(),
     state: null as LocalState | null,
     pot: null as ComptesPot | null,
@@ -82,6 +87,7 @@ const ui = vi.hoisted(() => {
 });
 /** How a write of the person's runs: its rows move (own-change). */
 const OWN = { beforeEmit: noteOwnChange };
+vi.mock("expo-clipboard", () => ({ setStringAsync: ui.copy }));
 vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
   useBackNow: () => () => false,
@@ -892,4 +898,99 @@ it.each([
   } finally {
     device.width = previous;
   }
+});
+
+/** Everything said and saved, with the store as it stands now. */
+const words = () => ui.show.mock.calls.at(-1)?.[0].message;
+const undoLast = () =>
+  live(() => ui.show.mock.calls.at(-1)?.[0].action.onPress());
+
+it("corrects the balance from the figure itself (AC-36)", async () => {
+  view = await mount(<AccountRoute />);
+  const figure = control(spokenMoney(148235));
+  expect(figure).toMatchObject({ accessibilityHint: "Corriger le solde" });
+  await live(() => figure.onPress());
+  expect(control("sheet").request).toEqual({ kind: "correct", id: main });
+});
+
+it("copies the balance as a bank's field takes it, and adds on this account", async () => {
+  view = await mount(<AccountRoute />);
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Copier le solde"));
+  expect(ui.copy).toHaveBeenCalledWith("1482,35");
+  expect(ui.haptic).toHaveBeenLastCalledWith("confirm");
+  expect(ui.show).not.toHaveBeenCalled();
+  await live(() => press("Ajouter un revenu"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/add",
+    params: { type: "income", from: main },
+  });
+  // The main account holds operations: the press says why it stays.
+  await live(() => press("Supprimer"));
+  expect(words()).toBe(ACCOUNT_IN_USE);
+  expect(ui.controls.has("confirm")).toBe(false);
+  expect(ui.run).not.toHaveBeenCalled();
+});
+
+it("fills a pot or takes from it, each the right way round", async () => {
+  view = await mount(potPage());
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Mettre de l’argent"));
+  expect(control("sheet").request).toMatchObject({
+    draft: { accountId: main, toAccountId: bank, toPotId: voyage },
+  });
+  await live(() => press("Reprendre de l’argent"));
+  expect(control("sheet").request).toMatchObject({
+    draft: { accountId: bank, potId: voyage, toAccountId: main },
+  });
+  await live(() => press("Voir le virement à faire"));
+  expect(control("sheet").request).toEqual({
+    kind: "pending",
+    id: X.pendingTransfers.voyageBilletsDeTrain,
+  });
+});
+
+it("deletes an account made by mistake after its question, and gives it back (AC-78)", async () => {
+  const id = ledger.ctx.newId();
+  ledger.ok({
+    type: "account.create",
+    body: {
+      id,
+      name: "Doublon",
+      kind: "cash",
+      startingBalance: 0,
+      startingDate: W.today,
+    },
+  });
+  ui.state = ledger.state;
+  view = await mount(<ComptesDetail kind="account" id={id} />);
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Supprimer"));
+  expect(control("confirm")).toMatchObject({
+    title: "Supprimer « Doublon » ?",
+    confirm: "Supprimer",
+  });
+  expect(ui.run).not.toHaveBeenCalled();
+  await live(() => control("confirm").onConfirm());
+  expect(ui.state?.get("account", id)).toBeFalsy();
+  expect(ui.back).toHaveBeenCalledOnce();
+  expect(words()).toBe("Compte supprimé");
+  await undoLast();
+  expect(ui.state?.get("account", id)).toMatchObject({ name: "Doublon" });
+});
+
+it("leads a loan's address to its place on Comptes, and an archive's to the archives", async () => {
+  const { pretAuto, especes } = X.accounts;
+  view = await mount(<ComptesDetail kind="account" id={pretAuto} />);
+  expect(ui.replace).toHaveBeenLastCalledWith({
+    pathname: "/accounts",
+    params: { loan: pretAuto },
+  });
+  await view.unmount();
+  ledger.ok({ type: "account.archive", id: especes });
+  ui.state = ledger.state;
+  view = await mount(<ComptesDetail kind="account" id={especes} />);
+  expect(ui.replace).toHaveBeenLastCalledWith("/accounts/archived");
+  expect(ui.back).not.toHaveBeenCalled();
+  expect(ui.show).not.toHaveBeenCalled();
 });

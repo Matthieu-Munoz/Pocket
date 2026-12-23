@@ -1,7 +1,10 @@
 import {
   type CommandInput,
+  comptesPage,
   COMPTES_COPY as copy,
+  type Id,
   type LocalState,
+  NBSP,
 } from "@pocket/shared";
 import {
   exampleWorld as W,
@@ -15,6 +18,7 @@ import { type Live, live, mount } from "@/test/live-render";
 import { flatten } from "@/test/native-host";
 import { ComptesList, type ListPocketProps } from "./ComptesList";
 import type { ComptesSectionsProps } from "./ComptesSections";
+import type { SubjectMenu } from "./hold-menu";
 import type { ComptesRequest } from "./useComptesRequest";
 
 let state = stateFromWorld(W);
@@ -23,6 +27,8 @@ const host = vi.hoisted(() => ({
   pick: null as null | ((request: ComptesRequest) => void),
   close: null as null | (() => void),
   view: null as null | ComptesSectionsProps,
+  items: null as null | SubjectMenu,
+  refreshable: vi.fn(),
   menu: [] as { label: string; onPress: () => void }[],
   buttons: new Map<string, () => void>(),
   menus: new Map<string, { expanded: boolean } | undefined>(),
@@ -151,15 +157,28 @@ vi.mock("../system/Screen", () => ({
   }: {
     children: ReactNode;
     contentContainerStyle: unknown;
+    nestedScrollEnabled?: boolean;
   }) => {
     host.content(contentContainerStyle);
     return children;
   },
 }));
-vi.mock("./ComptesSections", () => ({
-  ComptesSections: (props: ComptesSectionsProps) => {
-    host.view = props;
-    return null;
+vi.mock("./ComptesSections", async () => {
+  const { useSubjectItems } = await import("./hold-menu");
+  return {
+    ComptesSections: (props: ComptesSectionsProps) => {
+      host.view = props;
+      host.items = useSubjectItems();
+      return null;
+    },
+  };
+});
+vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
+vi.mock("../ahead/open-month", () => ({ openProjection: vi.fn() }));
+vi.mock("../system/Refreshable", () => ({
+  Refreshable: ({ children }: { children: ReactNode }) => {
+    host.refreshable(children);
+    return children;
   },
 }));
 vi.mock("./BalanceSheet", () => ({
@@ -230,6 +249,15 @@ beforeEach(() => {
   host.failed = false;
 });
 afterEach(async () => root?.unmount());
+/** Presses an item of a row's own menu, as its ⋮ or its hold opens it. */
+function choose(kind: "account" | "pot" | "loan", id: Id, label: string) {
+  const item = host
+    .items?.({ kind, id })
+    .flat()
+    .find((i) => i.label === label);
+  if (!item) throw Error(`no ${label}`);
+  item.onPress();
+}
 async function render() {
   root = await mount(
     <ComptesList
@@ -357,7 +385,7 @@ it("keeps _Ajouter_ collapsed when the account kinds open from the pocket's empt
 });
 it("asks before removing a loan, and uses the same sheets from the list", async () => {
   await render();
-  await live(() => host.view?.onDeleteLoan(X.accounts.pretAuto));
+  await live(() => choose("loan", X.accounts.pretAuto, "Supprimer"));
   expect(host.confirm).toHaveBeenCalledWith(
     expect.objectContaining({
       title: expect.stringContaining("reste dans ton plan"),
@@ -373,7 +401,7 @@ it("asks before removing a loan, and uses the same sheets from the list", async 
 it("doesn’t undo a loan archive over a newer edit", async () => {
   await render();
   const id = X.accounts.pretAuto;
-  await live(() => host.view?.onDeleteLoan(id));
+  await live(() => choose("loan", id, "Supprimer"));
   await live(() => host.confirm.mock.calls.at(-1)?.[0].onConfirm());
   ledger.put("account", ledger.get("account", id));
   state = ledger.state;
@@ -453,4 +481,79 @@ it("releases Back when sync removes the expanded loan", async () => {
   );
   expect(host.close).toBeNull();
   expect(host.view?.openLoan).toBeNull();
+});
+
+it("pulls to sync, the scroll view right inside (AC-23)", async () => {
+  await render();
+  const inside = host.refreshable.mock.calls.at(-1)?.[0];
+  expect(
+    isValidElement<{ nestedScrollEnabled: boolean }>(inside) &&
+      inside.props.nestedScrollEnabled,
+  ).toBe(true);
+});
+
+it("moves a loan one place without a word, and never past the end (AC-19)", async () => {
+  await render();
+  const loans = () =>
+    comptesPage(state, W.today).view.debts?.rows.map((d) => d.id);
+  const [first, second] = loans() ?? [];
+  if (!first || !second) throw Error("two loans");
+  expect(
+    host
+      .items?.({ kind: "loan", id: first })
+      .flat()
+      .map((i) => i.label),
+  ).not.toContain("Monter");
+  await live(() => choose("loan", first, "Descendre"));
+  expect(loans()?.slice(0, 2)).toEqual([second, first]);
+  expect(host.show).not.toHaveBeenCalled();
+  await live(() => choose("loan", first, "Monter"));
+  expect(loans()?.slice(0, 2)).toEqual([first, second]);
+});
+
+it("deletes an empty pot at once from its row, and says why a full one stays (AC-78)", async () => {
+  const id = ledger.ctx.newId();
+  ledger.ok({
+    type: "pot.create",
+    body: {
+      id,
+      accountId: X.accounts.livretA,
+      name: "Vélo",
+      icon: "savings",
+      startingBalance: 0,
+    },
+  });
+  state = ledger.state;
+  await render();
+  await live(() => choose("pot", X.pots.voyage, "Supprimer"));
+  expect(host.show).toHaveBeenLastCalledWith({
+    message: "Vide la poche d’abord.",
+  });
+  expect(host.saved).not.toHaveBeenCalled();
+  await live(() => choose("pot", id, "Supprimer"));
+  expect(host.confirm).not.toHaveBeenCalled();
+  expect(state.get("pot", id)).toBeFalsy();
+  const { message, action } = host.show.mock.calls.at(-1)?.[0] ?? {};
+  expect(message).toBe("Poche supprimée");
+  await live(() => action.onPress());
+  expect(state.get("pot", id)).toMatchObject({ name: "Vélo" });
+});
+
+it("keeps the payment tried on a loan's line, with its undo (AC-29)", async () => {
+  await render();
+  const line = () => state.get("line", X.lines.pretAuto)?.amount;
+  const before = line();
+  await live(() =>
+    host.view?.onKeepPayment(X.accounts.pretAuto, X.lines.pretAuto, 26600),
+  );
+  expect(line()).toBe(26600);
+  const { message, action } = host.show.mock.calls.at(-1)?.[0] ?? {};
+  expect(message).toBe(`266${NBSP}€ par mois`);
+  await live(() => action.onPress());
+  expect(line()).toBe(before);
+  // Only an amount the panel offers: an old press changes nothing.
+  await live(() =>
+    host.view?.onKeepPayment(X.accounts.pretAuto, X.lines.pretAuto, 12300),
+  );
+  expect(line()).toBe(before);
 });

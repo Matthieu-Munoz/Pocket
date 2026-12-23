@@ -63,6 +63,12 @@ export function openLineEditor(lineId: Id): void {
   router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
 }
 
+/** _Ajouter une dépense_ and _Ajouter un revenu_ in an account's menu: Add on
+ * that account. */
+export function openAddOn(accountId: Id, type: "expense" | "income"): void {
+  router.push({ pathname: "/add", params: { type, from: accountId } });
+}
+
 /** _Virement_ on an account's detail: Add in _Virement_ mode with _De_ set. */
 export function openTransferFrom(accountId: Id): void {
   router.push({

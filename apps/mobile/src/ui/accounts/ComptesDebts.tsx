@@ -1,24 +1,25 @@
-import { COMPTES_COPY as copy, formatMoney, formatMonth } from "@pocket/shared";
+import { formatMoney, formatMonth } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { Fragment, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { openProjection } from "../ahead/open-month";
 import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { IconButton } from "../system/IconButton";
 import { OverflowMenu } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { useTheme } from "../theme";
 import type { ComptesBar, ComptesSectionsProps } from "./ComptesSections";
+import { useSubjectItems } from "./hold-menu";
 import { openActivityHistory, openLineEditor } from "./routes";
 
 type Debt = ComptesBar["row"];
 type Actions = Pick<
   ComptesSectionsProps,
-  "onSheet" | "onDeleteLoan" | "onEditLoan"
+  "onSheet" | "onKeepPayment" | "keeping"
 >;
 type Props = Actions &
   Pick<
@@ -67,11 +68,12 @@ export function ComptesDebts({
 function PaymentPanel({
   row,
   onSheet,
-  onDeleteLoan,
-  onEditLoan,
+  onKeepPayment,
+  keeping,
 }: Actions & { row: Debt }) {
   const { pocket } = useTheme();
   const [menu, setMenu] = useState(false);
+  const items = useSubjectItems();
   const act = ({ kind, id }: Debt["actions"][number]) => {
     switch (kind) {
       case "correct":
@@ -79,12 +81,7 @@ function PaymentPanel({
       case "payments":
         return openActivityHistory({ kind: "line", id });
       case "line":
-      case "editPayment":
         return openLineEditor(id);
-      case "edit":
-        return onEditLoan(id);
-      case "delete":
-        return onDeleteLoan(id);
     }
   };
   const words = [styles.words, { color: pocket.pencil }];
@@ -109,7 +106,12 @@ function PaymentPanel({
           <Text style={words}>{row.countLabel}</Text>
         </CrossFade>
       ) : null}
-      <Trial key={row.payment} row={row} />
+      <Trial
+        key={row.payment}
+        row={row}
+        keeping={keeping}
+        onKeep={onKeepPayment}
+      />
       {row.discrepancyLabel ? (
         <Text style={words}>{row.discrepancyLabel}</Text>
       ) : null}
@@ -122,7 +124,7 @@ function PaymentPanel({
             onPress={() => act(action)}
           />
         ))}
-        {row.menuLabel && row.menu.length ? (
+        {row.menuLabel && items ? (
           <View style={styles.menu}>
             <IconButton
               icon="more_vert"
@@ -134,20 +136,7 @@ function PaymentPanel({
                 open={menu}
                 onClose={() => setMenu(false)}
                 anchor={styles.anchor}
-                groups={[
-                  [
-                    {
-                      label: copy.monthsAhead,
-                      onPress: () => openProjection(row.id),
-                    },
-                    ...row.menu.map((action) => ({
-                      label: action.label,
-                      onPress: () => act(action),
-                      // In error, after a divider, as every menu's delete.
-                      danger: action.kind === "delete",
-                    })),
-                  ],
-                ]}
+                groups={items({ kind: "loan", id: row.id })}
               />
             ) : null}
           </View>
@@ -159,10 +148,19 @@ function PaymentPanel({
 
 /** The engine owns the dates, payments already made and plan overrides.
  * A trial is local to the panel. It cannot change the real bar or the plan. */
-function Trial({ row }: { row: Debt }) {
+function Trial({
+  row,
+  keeping,
+  onKeep,
+}: {
+  row: Debt;
+  keeping: boolean;
+  onKeep: Actions["onKeepPayment"];
+}) {
   const { pocket } = useTheme();
   const [extra, setExtra] = useState("0");
   const trial = row.trials.find((t) => String(t.extra) === extra);
+  const keep = trial?.keep;
   const [first, second] = row.trials;
   const result = trial?.result ?? row.result;
   const month = trial?.end ?? row.end;
@@ -222,6 +220,21 @@ function Trial({ row }: { row: Debt }) {
           </CrossFade>
         </View>
       ) : null}
+      <Reveal open={Boolean(keep)}>
+        {keep ? (
+          <View style={styles.keep}>
+            <Button
+              variant="tonal"
+              label={keep.label}
+              accessibilityLabel={keep.spoken}
+              loading={keeping}
+              onPress={() =>
+                onKeep(row.id, keep.save.id, keep.save.body.amount)
+              }
+            />
+          </View>
+        ) : null}
+      </Reveal>
     </>
   );
 }
@@ -239,5 +252,6 @@ const styles = StyleSheet.create({
     columnGap: space[1],
   },
   menu: { marginStart: "auto" },
+  keep: { flexDirection: "row" },
   anchor: { top: size.touchTarget, right: 0, width: size.touchTarget },
 });

@@ -1,4 +1,5 @@
 import {
+  type Cents,
   type ComptesPot,
   type ComptesView,
   COMPTES_COPY as copy,
@@ -20,6 +21,7 @@ import { withOpacity } from "../theme-map";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDebts } from "./ComptesDebts";
 import { ComptesSavings } from "./ComptesSavings";
+import { useHoldMenu } from "./hold-menu";
 import { openAccount } from "./routes";
 
 export type ComptesBar = {
@@ -36,8 +38,9 @@ export type ComptesSectionsProps = {
   focusLoan?: Id | null;
   onToggleLoan: (id: Id) => void;
   onCreatePot: (accountId?: Id) => void;
-  onEditLoan: (id: Id) => void;
-  onDeleteLoan: (id: Id) => void;
+  /** Keeps the payment just tried on a loan's line. */
+  onKeepPayment: (loan: Id, lineId: Id, amount: Cents) => void;
+  keeping: boolean;
   onSheet: (request: AccountSheetRequest) => void;
   renderPot: (pot: ComptesPot) => ReactNode;
   renderBar: (props: ComptesBar) => ReactNode;
@@ -79,6 +82,9 @@ function TotalHeading({
     </>
   );
   const style = [styles.heading, stacked && styles.stacked];
+  const { hold, menu } = useHoldMenu(
+    account ? { kind: "account", id: account.id } : null,
+  );
   if (!account)
     return (
       <View
@@ -91,26 +97,30 @@ function TotalHeading({
       </View>
     );
   return (
-    <RingPressable
-      accessibilityLabel={`${title}, ${account.spoken}`}
-      accessibilityRole="button"
-      ring={{ radius: corner.medium }}
-      android_ripple={{
-        color: withOpacity(pocket.ink, motion.stateLayer.pressed),
-      }}
-      onPress={() => openAccount(account.id)}
-      style={styles.link}
-    >
-      <View style={[style, styles.grow]}>{content}</View>
-      {/* On the total's line: both centred in the 48 dp (AM12). */}
-      <View testID="heading-chevron" style={styles.chevron}>
-        <Icon
-          name="chevron_right"
-          size={size.iconDense}
-          color={pocket.pencil}
-        />
-      </View>
-    </RingPressable>
+    <View>
+      <RingPressable
+        {...hold}
+        accessibilityLabel={`${title}, ${account.spoken}`}
+        accessibilityRole="button"
+        ring={{ radius: corner.medium }}
+        android_ripple={{
+          color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+        }}
+        onPress={() => openAccount(account.id)}
+        style={styles.link}
+      >
+        <View style={[style, styles.grow]}>{content}</View>
+        {/* On the total's line: both centred in the 48 dp (AM12). */}
+        <View testID="heading-chevron" style={styles.chevron}>
+          <Icon
+            name="chevron_right"
+            size={size.iconDense}
+            color={pocket.pencil}
+          />
+        </View>
+      </RingPressable>
+      {menu}
+    </View>
   );
 }
 
