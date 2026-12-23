@@ -3,7 +3,6 @@
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
 import { usePathname } from "@/lib/route";
 import { AddButton } from "@/ui/system/add-button";
 import type { AddOffer } from "@/ui/system/add-button-second";
@@ -11,84 +10,10 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
-import { webSpring } from "@/ui/system/web-motion";
+import { useSlidingMarker } from "@/ui/system/use-sliding-marker";
+import { reducedMotion } from "@/ui/system/web-motion";
 import { reselectAction, showsAdd } from "./bars-logic";
 import { BadgeSuffix, NavBadge, ON_ICON } from "./pending-badge";
-
-// Only the decorative fill travels. The links, tooltips and focus rings
-// remain in the layout chosen by the current route at every frame.
-function useDockMarker(active: string | null) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const running = useRef<Animation | null>(null);
-  const previous = useRef(active);
-  useLayoutEffect(() => {
-    const mark = ref.current;
-    const nav = mark?.parentElement;
-    if (!mark || !nav) return;
-    const target = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const stop = () => {
-      running.current?.cancel();
-      running.current = null;
-      nav.removeAttribute("data-moving");
-    };
-    const place = (move: boolean) => {
-      // Read before cancelling so another tap can reverse midway.
-      const from = mark.getBoundingClientRect();
-      const to = target?.getBoundingClientRect();
-      const base = nav.getBoundingClientRect();
-      if (!to?.width) {
-        stop();
-        mark.style.width = "0px";
-        return;
-      }
-      const left = to.left - base.left;
-      const width = to.width;
-      if (
-        !move &&
-        Math.abs(parseFloat(mark.style.left) - left) < 0.1 &&
-        Math.abs(parseFloat(mark.style.width) - width) < 0.1
-      )
-        return;
-      stop();
-      mark.style.left = `${left}px`;
-      mark.style.width = `${width}px`;
-      if (!move || preference.matches || !from.width) return;
-      nav.setAttribute("data-moving", "");
-      const { duration, easing } = webSpring("spatial-fast");
-      const play = mark.animate(
-        [
-          {
-            transform: `translateX(${from.left - to.left}px) scaleX(${from.width / width})`,
-          },
-          { transform: "none" },
-        ],
-        { duration, easing },
-      );
-      running.current = play;
-      play.onfinish = () => {
-        if (running.current === play) stop();
-      };
-    };
-    place(previous.current !== active);
-    previous.current = active;
-    const observer = new ResizeObserver(() => place(false));
-    observer.observe(nav);
-    if (target) observer.observe(target);
-    preference.addEventListener("change", stop);
-    return () => {
-      observer.disconnect();
-      preference.removeEventListener("change", stop);
-    };
-  }, [active]);
-  useLayoutEffect(
-    () => () => {
-      running.current?.cancel();
-    },
-    [],
-  );
-  return ref;
-}
 
 export const DOCK_LABEL = "Navigation principale";
 
@@ -99,10 +24,6 @@ export type DockAdd = {
   /** What a hold on it offers. */
   offers?: readonly AddOffer[];
 };
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Below 600px (bars spec § Dock, § Add, § Scroll-edge fade): the floating
@@ -130,7 +51,11 @@ export function Dock({
     active === "/ahead" || active === "/subscriptions" || active === "/reports"
       ? "/plan"
       : active;
-  const marker = useDockMarker(selectedTab);
+  const marker = useSlidingMarker<HTMLSpanElement>(
+    selectedTab,
+    '[aria-current="page"]',
+    true,
+  );
   const pathname = usePathname();
   const items = NAV_ITEMS.filter((i) => i.primary);
   return (
@@ -150,7 +75,7 @@ export function Dock({
             ref={marker}
             aria-hidden
             data-dock-marker=""
-            className="pointer-events-none absolute top-1/2 h-dock-indicator origin-left -translate-y-1/2 rounded-full bg-nav-indicator"
+            className="m-marker bg-nav-indicator"
           />
           <ul className="flex h-full items-center">
             {items.map((item, index) => {

@@ -13,7 +13,6 @@ import {
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { useCallback, useRef, useState } from "react";
 import {
   AccountSheet,
   ObjectSheet,
@@ -24,46 +23,14 @@ import {
   SlipDetail,
   SlipList,
 } from "@/ui/objects";
+import type { Sheet } from "@/ui/system/use-sheet";
 import { BillSheet } from "./bill-sheet";
 import { CoverSheet } from "./cover-sheet";
 import type { HomeMonth } from "./home-data";
 import type { CoverView } from "./home-view";
 import type { useHomeWrites } from "./use-home-writes";
 
-/** A sheet that keeps what it shows until it has left. */
-export function useSheet<T>() {
-  const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState<{ what: T; round: number } | null>(null);
-  // The round open now, or null. Read in handlers: a second tap while it
-  // leaves finds it closed.
-  const live = useRef<number | null>(null);
-  const rounds = useRef(0);
-  const show = useCallback((what: T) => {
-    rounds.current += 1;
-    live.current = rounds.current;
-    setShown({ what, round: rounds.current });
-    setOpen(true);
-  }, []);
-  /** Whether it was open. */
-  const close = useCallback(() => {
-    const was = live.current !== null;
-    live.current = null;
-    setOpen(false);
-    return was;
-  }, []);
-  /** Whether that opening is still the one on screen. */
-  const isOpen = useCallback((round: number) => live.current === round, []);
-  return {
-    open,
-    shown: shown?.what ?? null,
-    /** New at each opening: a form starts again. */
-    round: shown?.round ?? 0,
-    show,
-    close,
-    isOpen,
-  };
-}
-export type Sheet<T> = ReturnType<typeof useSheet<T>>;
+export { type Sheet, useSheet } from "@/ui/system/use-sheet";
 
 /** What a press opens to read: its name is the thing pressed. */
 export type ReadSheet =

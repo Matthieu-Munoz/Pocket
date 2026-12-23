@@ -121,10 +121,8 @@ export function AddButton({
         aria-hidden
         className={cx(
           "pointer-events-none absolute inset-x-[6%] -top-3 h-2 rounded-full",
-          !flat &&
-            "motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-fast) motion-safe:ease-(--easing-standard-spatial-fast) motion-safe:group-active/add:-translate-y-press-depth motion-safe:group-[.press-down]/add:-translate-y-press-depth",
-          // It lifts while the shortcuts show.
-          "motion-safe:in-data-second-open:-translate-y-1",
+          // It rises as the pocket goes down, and while the shortcuts show.
+          !flat && "add-bar",
           fab ? "-rotate-4" : "-rotate-1",
           flat ? "bg-on-surface/12" : "bg-hero-swipe",
         )}
@@ -132,11 +130,7 @@ export function AddButton({
       <Icon
         name="add"
         weight="navigation"
-        className={
-          flat
-            ? undefined
-            : "motion-safe:rotate-0 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast) motion-safe:group-active/add:rotate-12 motion-safe:group-[.press-down]/add:rotate-12"
-        }
+        className={flat ? undefined : "add-plus"}
       />
       {fab && extended ? (
         // The label folds away with the width (spatial-default) and fades

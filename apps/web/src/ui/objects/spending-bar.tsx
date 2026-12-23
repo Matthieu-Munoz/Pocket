@@ -17,9 +17,13 @@ import {
   useState,
 } from "react";
 import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { DisclosurePanel } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
+import { useBarHold } from "@/ui/system/use-bar-hold";
+import { reducedMotion } from "@/ui/system/web-motion";
 import { groupVars, iconOf, levelFill, PENCIL } from "./look";
 import { dockClearance, revealBy, revealMargin } from "./spending-bar-reveal";
 import { Spoken } from "./spoken";
@@ -79,9 +83,10 @@ export function SpendingBar({
         onClick={onToggle}
       >
         <Spoken name={bar.spoken}>
-          {over ? <span className="obj-hatch" /> : null}
-          {level !== null && level > 0 ? (
-            <span
+          {/* Mounted at zero, so the first euro and the stripes move. */}
+          <BarFill data-off={!over || undefined} className="obj-hatch" />
+          {level !== null ? (
+            <BarFill
               data-bar-level=""
               {...levelFill(level)}
               className={cx("obj-level", planned && "opacity-50")}
@@ -124,20 +129,12 @@ export function SpendingBar({
           </span>
         </Spoken>
       </button>
-      <div
-        id={id}
-        className="obj-panel"
-        data-open={open || undefined}
-        data-still={still || undefined}
-        inert={!open}
-      >
-        <div>
-          {/* biome-ignore lint/a11y/useSemanticElements: not a group of fields */}
-          <div role="group" aria-label={bar.name} className="p-3.5 ps-3 pb-4">
-            {children}
-          </div>
+      <DisclosurePanel id={id} open={open} still={still}>
+        {/* biome-ignore lint/a11y/useSemanticElements: not a group of fields */}
+        <div role="group" aria-label={bar.name} className="p-3.5 ps-3 pb-4">
+          {children}
         </div>
-      </div>
+      </DisclosurePanel>
     </div>
   );
 }
@@ -260,8 +257,6 @@ const UNPLANNED = "unplanned";
 /** The panel's opening (standard spatial default) and a frame, at most. */
 const REVEAL_FALLBACK_MS = 400;
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /**
  * The budget's lines in plan order, then _Hors plan_. One is open at a
  * time (`home.lines.open`). Pressed under an open one, a bar holds its place
@@ -285,49 +280,16 @@ export function SpendingBars({
   reveal?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [still, setStill] = useState<string | null>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const hold = useRef<{ id: string; top: number } | null>(null);
+  const { list, still, press, barOf } = useBarHold<HTMLUListElement>(open);
   const opening = useRef<string | null>(null);
-  const barOf = (id: string) =>
-    list.current?.querySelector<HTMLElement>(`[data-bar="${id}"]`) ?? null;
 
   const toggle = (id: string) => {
-    const bar = barOf(id);
-    const above = open !== null && open !== id ? barOf(open) : null;
-    hold.current = null;
-    setStill(null);
-    if (bar && above) {
-      const top = bar.getBoundingClientRect().top;
-      const panel = above.querySelector<HTMLElement>(".obj-panel");
-      const height = panel?.offsetHeight ?? 0;
-      // Only where the page can scroll back by that much; else it glides.
-      if (
-        above.getBoundingClientRect().top < top &&
-        document.documentElement.scrollTop >= height
-      ) {
-        hold.current = { id, top };
-        setStill(open);
-      }
-    }
+    press(id);
     opening.current = reveal && open !== id ? id : null;
     setOpen(open === id ? null : id);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per opening
   useLayoutEffect(() => {
-    const undo: (() => void)[] = [];
-    const held = hold.current;
-    if (held && open === held.id) {
-      // Measured, so a browser that anchors its scroll isn't corrected twice.
-      const keep = () => {
-        const now = barOf(held.id)?.getBoundingClientRect().top ?? held.top;
-        if (Math.abs(now - held.top) > 0.5)
-          window.scrollBy({ top: now - held.top, behavior: "instant" });
-      };
-      keep();
-      const frame = requestAnimationFrame(keep);
-      undo.push(() => cancelAnimationFrame(frame));
-    }
     const id = opening.current;
     opening.current = null;
     const item = id !== null && open === id ? barOf(id) : null;
@@ -347,7 +309,7 @@ export function SpendingBars({
         if (by > 0)
           window.scrollBy({
             top: by,
-            behavior: reduced() ? "instant" : "smooth",
+            behavior: reducedMotion() ? "instant" : "smooth",
           });
       };
       const onEnd = (event: TransitionEvent) => {
@@ -364,17 +326,14 @@ export function SpendingBars({
         clearTimeout(timer);
         panel.removeEventListener("transitionend", onEnd);
       };
-      if (reduced()) frame = requestAnimationFrame(show);
+      if (reducedMotion()) frame = requestAnimationFrame(show);
       else {
         panel.addEventListener("transitionend", onEnd);
         // No transition ran (it was open already): measure soon anyway.
         timer = window.setTimeout(show, REVEAL_FALLBACK_MS);
       }
-      undo.push(stop);
+      return stop;
     }
-    return () => {
-      for (const u of undo) u();
-    };
   }, [open]);
 
   return (
