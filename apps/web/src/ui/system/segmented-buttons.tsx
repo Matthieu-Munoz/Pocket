@@ -153,8 +153,7 @@ export function SegmentedButtons<V extends string>({
                 ? "min-h-11 px-2 py-1 text-center text-object-label"
                 : "text-label-large font-medium whitespace-nowrap",
               plain && (checked ? "font-semibold" : "font-medium"),
-              // The fill moves (the marker); it fades only where nothing moves.
-              "transition-[color,font-weight] motion-reduce:transition-[color,font-weight,background-color] duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              "m-segment",
               !plain && (close ? "min-w-touch-target px-2" : "min-w-24 px-4"),
               stacked && "min-h-touch-target",
               i === 0 && (stacked ? "rounded-t-large" : "rounded-s-full"),

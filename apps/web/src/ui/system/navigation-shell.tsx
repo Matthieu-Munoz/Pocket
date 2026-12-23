@@ -233,10 +233,8 @@ function Sidebar({
     <div
       id="barre-laterale"
       className={cx(
-        "sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-surface-container-low motion-safe:transition-[width] expanded:block",
-        collapsed
-          ? "w-0 motion-safe:duration-(--duration-exit) motion-safe:ease-(--easing-exit)"
-          : "w-web-sidebar motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-(--easing-standard-spatial-default)",
+        "pocket-sidebar sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-surface-container-low expanded:block",
+        collapsed ? "w-0" : "w-web-sidebar",
       )}
       inert={collapsed}
     >

@@ -455,6 +455,39 @@
   }
 }
 
+/* The Add button's own parts (ui/system/add-button): pressed, its bar rises
+   by what the pocket goes down and its plus turns; the bar lifts while the
+   shortcuts show. */
+@media (prefers-reduced-motion: no-preference) {
+  .add-bar {
+    transition: translate var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast);
+  }
+  .add-plus {
+    transition: rotate var(--duration-spatial-fast) var(--easing-spatial-fast);
+  }
+  [data-second-open] .add-bar {
+    translate: 0 -0.25rem;
+  }
+  .group\/add:is(:active, .press-down) {
+    & .add-bar {
+      translate: 0 calc(-1 * var(--spacing-press-depth));
+    }
+    & .add-plus {
+      rotate: 12deg;
+    }
+  }
+}
+
+/* The same colours on a button with no base to travel onto. */
+@utility become {
+  transition:
+    background-color var(--duration-effects-fast) var(--easing-effects-fast),
+    border-color var(--duration-effects-fast) var(--easing-effects-fast),
+    color var(--duration-effects-fast) var(--easing-effects-fast),
+    opacity var(--duration-effects-fast) var(--easing-effects-fast);
+}
+
 /*
  * The switch thumb (06-motion § Touch reactions, Switch): it slides and
  * grows with the fast spatial spring while its colours cross-fade with
@@ -866,6 +899,29 @@ dialog::backdrop {
   }
 }
 
+/* It rides over the back-to-now accessory while that shows. */
+@variant max-medium {
+  :root:has([data-back-to-now]) .pocket-snacks {
+    translate: 0 calc(-0.75rem - var(--spacing-month-capsule));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pocket-snacks {
+    transition: translate var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default);
+  }
+
+  /* The sidebar's edge: over its content, never past its place. */
+  .pocket-sidebar {
+    transition: width var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default);
+
+    &[inert] {
+      transition: width var(--duration-exit) var(--easing-exit);
+    }
+  }
+}
+
 .pocket-snackbar[data-leaving] {
   opacity: 0;
   transition: opacity var(--duration-exit) var(--easing-exit);
@@ -1158,6 +1214,20 @@ dialog::backdrop {
 }
 [data-moving] :is([aria-current="page"], [aria-checked="true"]) {
   background-color: transparent;
+}
+
+/* A segment's words fade; its fill moves (the marker), and fades only where
+   nothing moves. */
+.m-segment {
+  transition:
+    color var(--duration-effects-fast) var(--easing-effects-fast),
+    font-weight var(--duration-effects-fast) var(--easing-effects-fast);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition:
+      color var(--duration-effects-fast) var(--easing-effects-fast),
+      background-color var(--duration-effects-fast) var(--easing-effects-fast);
+  }
 }
 
 /* A chip's check (ui/system/chip): it fades as its room opens beside the

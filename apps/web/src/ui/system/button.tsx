@@ -44,10 +44,6 @@ export type ButtonTone = "default" | "onBrand" | "muted";
 const ON_BRAND =
   "text-on-brand focus-visible:outline-on-brand disabled:text-on-brand/38";
 
-/** The colours of a button without a press base, as `press-animate` fades its own. */
-const BECOMES =
-  "transition-[background-color,border-color,color,opacity] duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
-
 /** `muted`: a secondary text button in `onSurfaceVariant` (a pending row's _Ignorer_). */
 const MUTED = "text-on-surface-variant disabled:text-on-surface/38";
 
@@ -175,7 +171,7 @@ export function buttonClasses({
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
     // Coming alive, or not: the colours fade; the travel is the press's.
-    !press.includes("press-animate") && BECOMES,
+    !press.includes("press-animate") && "become",
     fullWidth && "w-full",
     flush && flushClasses(flush, size, variant),
     className,

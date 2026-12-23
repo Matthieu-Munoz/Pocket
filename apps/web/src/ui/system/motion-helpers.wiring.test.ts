@@ -20,7 +20,7 @@ const entry = `
   import { SegmentedButtons } from "@/ui/system/segmented-buttons";
   import { TextField } from "@/ui/system/text-field";
   import { useBarHold } from "@/ui/system/use-bar-hold";
-  import { sharedAxis } from "@/ui/system/web-motion";
+  import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 
   const set = (name, fn) => { window[name] = (v) => flushSync(() => fn(v)); };
   const button = (id, onClick) => h("button", { type: "button", id, onClick }, id);

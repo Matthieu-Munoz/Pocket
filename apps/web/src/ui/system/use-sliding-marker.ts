@@ -1,6 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
-import { reducedMotion, webSpring } from "./web-motion";
+import { preference, reducedMotion, webSpring } from "./web-motion";
 
 /**
  * The selected fill that travels (06-motion § Touch reactions, Selected
@@ -81,11 +81,11 @@ export function useSlidingMarker<T extends HTMLElement>(
     });
     observer.observe(row);
     if (item) observer.observe(item);
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    preference.addEventListener("change", stop);
+    const media = preference();
+    media.addEventListener("change", stop);
     return () => {
       observer.disconnect();
-      preference.removeEventListener("change", stop);
+      media.removeEventListener("change", stop);
     };
   }, [active, marked, round]);
   useLayoutEffect(
