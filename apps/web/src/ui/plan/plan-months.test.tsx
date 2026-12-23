@@ -25,7 +25,6 @@ describe("PlanMonths", () => {
       board={board}
       empty={false}
       onMonth={() => {}}
-      changeHref={(id, month) => `/plan?month=${month}&line=${id}`}
       onOpen={() => {}}
       archivesHref="/plan?archived=1"
       compact={false}
@@ -35,13 +34,5 @@ describe("PlanMonths", () => {
   it("links Abonnements and Lignes archivées", () => {
     expect(html).toMatch(/<a[^>]*href="\/subscriptions"[^>]*>/);
     expect(html).toMatch(/<a[^>]*href="\/plan\?archived=1"[^>]*>/);
-  });
-
-  it("a change opens its line on the month it changes (PL-11)", () => {
-    const change = board.changes[0];
-    if (!change) throw new Error("the example has changes");
-    expect(html).toContain(
-      `href="/plan?month=${change.month}&line=${change.line.id}"`,
-    );
   });
 });

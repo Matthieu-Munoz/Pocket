@@ -300,6 +300,22 @@ test("a line's menu moves money to it, and gives it back with Annuler", async ({
   await expect(rowOf(page, "Carburant")).toHaveText(before ?? "");
 });
 
+test("a change to come opens its line on the month it changes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await page
+    .getByRole("region", { name: "Détail" })
+    .getByRole("button", { name: /Assurance auto/ })
+    .click();
+  await expect(page).toHaveURL(/month=2027-07/);
+  await expect(page).toHaveURL(/line=/);
+  await expect(
+    page.getByRole("heading", { name: "Assurance auto" }),
+  ).toBeVisible();
+});
+
 test("Pas ce mois-ci plans nothing for the line that month, and Annuler plans it again", async ({
   page,
 }) => {

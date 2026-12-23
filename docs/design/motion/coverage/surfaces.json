@@ -2117,9 +2117,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "More items in the approved menu, a folded group opens it too; rows keep their press, pane and snackbar",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "evidence": "plan-rollover.spec.ts in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "947f414aa4f6475c0b60d9aa7e79f1c85f56a43950e5fd737175598a7409be31"
+    "digest": "26787f79b29b41d2e88b55892cc7a021ac4299e70b6df96585707b33b79fb0a9"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4553,10 +4553,10 @@
       "plan.detail.open-abonnements",
       "plan.detail.view-archived-lines"
     ],
-    "reason": "Buttons became links, same rows and same arrival",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Two rows became links, same drawing and same arrival",
+    "evidence": "plan-rollover.spec.ts in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "f918221d5f379664cc0e3cd2115f2b392f5b6681661c1fa956444917c7ffc1d0"
+    "digest": "c0b18f22a8241752bd3e4b3b32b80be821f8f01bf0088558a7aa8f52db4ec2de"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
     "decision": "reuse",

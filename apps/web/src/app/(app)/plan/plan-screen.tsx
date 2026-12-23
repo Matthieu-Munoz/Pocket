@@ -639,9 +639,6 @@ export function PlanScreen(props: PlanScreenProps) {
       />
     );
   };
-  /** _Ce qui change_: the line on the month it changes, not the one shown. */
-  const changeHref = (id: Id, when: MonthKey) =>
-    href({ line: id, month: when === current ? undefined : when });
   const horizon = (
     <PlanMonths
       key={month}
@@ -649,8 +646,9 @@ export function PlanScreen(props: PlanScreenProps) {
       board={board}
       empty={empty}
       onMonth={onMonth}
-      changeHref={changeHref}
-      onOpen={(id, when) => navigate(changeHref(id, when))}
+      onOpen={(id, when) =>
+        navigate(href({ line: id, month: when === current ? undefined : when }))
+      }
       archivesHref={href({ archived: "1" })}
       compact={compact}
     />

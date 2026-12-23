@@ -12,14 +12,12 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/ui/system/icon";
-import { plainClick } from "./plan-bars";
 
 export function PlanMonths({
   month,
   board,
   empty,
   onMonth,
-  changeHref,
   onOpen,
   archivesHref,
   compact,
@@ -29,7 +27,6 @@ export function PlanMonths({
   empty: boolean;
   onMonth: (m: MonthKey) => void;
   /** A change's line, on the month it changes. */
-  changeHref: (id: Id, month: MonthKey) => string;
   onOpen: (id: Id, month: MonthKey) => void;
   archivesHref: string;
   compact: boolean;
@@ -110,15 +107,10 @@ export function PlanMonths({
                   {changes.map(
                     ({ month: when, line, hint, amountLabel }, index) => (
                       <li key={[when, line.id, hint].join("-")}>
-                        <Link
-                          href={changeHref(line.id, when)}
-                          prefetch={false}
+                        <button
+                          type="button"
                           className="plan-change"
-                          onClick={(event) => {
-                            if (!plainClick(event)) return;
-                            event.preventDefault();
-                            onOpen(line.id, when);
-                          }}
+                          onClick={() => onOpen(line.id, when)}
                         >
                           <time dateTime={when}>
                             <span className="sr-only">
@@ -137,7 +129,7 @@ export function PlanMonths({
                           <b className="num-pencil text-pencil">
                             {amountLabel}
                           </b>
-                        </Link>
+                        </button>
                       </li>
                     ),
                   )}
