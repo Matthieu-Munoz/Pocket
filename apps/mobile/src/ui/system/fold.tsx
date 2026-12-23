@@ -236,9 +236,8 @@ export function FoldView({
     const next = across ? layout.width : layout.height;
     if (!open || next === tall.current) return;
     tall.current = next;
-    if (plays === "later") return;
     if (played.current !== true) {
-      enter();
+      if (plays !== "later") enter();
       return;
     }
     tell();
@@ -246,8 +245,9 @@ export function FoldView({
     full.value = next;
     // Still opening, it goes to the new height; open, its place just follows.
     const opening = performance.now() - openedAt.current < HEIGHT_MS;
+    // Under another screen it is simply that tall when it shows again.
     height.value =
-      !reduced && (how.relayoutSprings || opening)
+      plays !== "later" && !reduced && (how.relayoutSprings || opening)
         ? withSpring(next, HEIGHT)
         : next;
   };
@@ -310,7 +310,7 @@ export function FoldView({
       <View
         style={
           across
-            ? [styles.across, place.at === "fold" && styles.beside]
+            ? styles.across
             : place.at === "fold"
               ? styles.behind
               : cell
@@ -348,9 +348,8 @@ const styles = StyleSheet.create({
   folded: { overflow: "hidden" },
   behind: { position: "absolute", top: 0, left: 0, right: 0 },
   filling: { flexGrow: 1 },
-  // A row: its content keeps its own width however narrow the frame is, and
-  // is as tall as the strip.
+  // A row: its content keeps its own width however narrow the frame is, is
+  // as tall as the strip, and makes the strip as tall as it needs.
   across: { flexDirection: "row" },
-  beside: { position: "absolute", top: 0, bottom: 0, left: 0 },
   over: { position: "absolute" },
 });

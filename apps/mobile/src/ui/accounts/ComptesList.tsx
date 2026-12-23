@@ -194,14 +194,15 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
       onStartShouldSetResponderCapture={onStartShouldSetResponderCapture}
     >
       <Screen header={header} tab="accounts">
-        <Arrival ready={!!view}>
-          {/* The skeleton dissolves into the arrival. */}
-          <SharedAxis
-            at={view ? "page" : failed ? "failed" : "loading"}
-            direction={inPlace}
-            style={styles.screen}
-          >
-            {page && view ? (
+        {/* The skeleton dissolves into the arrival, which mounts with the page:
+              around the swap, it was over before the page came. */}
+        <SharedAxis
+          at={view ? "page" : failed ? "failed" : "loading"}
+          direction={inPlace}
+          style={styles.screen}
+        >
+          {page && view ? (
+            <Arrival>
               <ScreenScrollView
                 ref={(node) => {
                   scroll.current = node;
@@ -263,13 +264,13 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                   ) : null}
                 </RowMotion>
               </ScreenScrollView>
-            ) : failed ? (
-              <StoreFailed />
-            ) : (
-              <View style={styles.column}>{loading}</View>
-            )}
-          </SharedAxis>
-        </Arrival>
+            </Arrival>
+          ) : failed ? (
+            <StoreFailed />
+          ) : (
+            <View style={styles.column}>{loading}</View>
+          )}
+        </SharedAxis>
       </Screen>
       <OverflowMenu
         key={menu}
