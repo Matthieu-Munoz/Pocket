@@ -82,6 +82,7 @@ vi.mock("@/ui/system/BottomBar", async () => {
     ),
   };
 });
+vi.mock("@/ui/system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
 vi.mock("@/ui/system/TextField", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -166,20 +167,27 @@ describe("the close's backup block", () => {
   });
 });
 
-const EMPTY = Array.from({ length: 12 }, () => "");
+const WORDS: RestoreProps["words"] = {
+  typed: Array.from({ length: 12 }, () => ""),
+  errors: Array.from({ length: 12 }, () => null),
+  any: false,
+  field: () => () => {},
+  change() {},
+  leave() {},
+  next() {},
+  check: () => null,
+};
 
 function restore(over: Partial<RestoreProps> = {}): Tree {
   return render(
     <RestoreContent
       fileName={null}
       fileNote={null}
-      typed={EMPTY}
-      errors={EMPTY.map(() => null)}
+      words={WORDS}
       wordsNote={null}
       pageNote={null}
       progress={null}
       onPick={() => {}}
-      onWord={() => {}}
       onRestore={() => {}}
       onClose={() => {}}
       restored={false}

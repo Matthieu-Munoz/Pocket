@@ -52,6 +52,7 @@ Outside the app shell, on the page background: the wordmark top left, the signed
 │      Décoche-le sur un ordinateur partagé : il faudra ajouter ce     │ bodySmall, pencil
 │      navigateur à chaque visite.                                     │
 │  Je n’ai pas mon téléphone                                           │ text button
+│  Se déconnecter                                                      │ text button, logout
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -59,6 +60,7 @@ Outside the app shell, on the page background: the wordmark top left, the signed
 - The code always sits on a light tile, dark theme included, so a camera can read it ([Calls the owner approved](local-first/README.md#calls-the-owner-approved)); _Valable 5 minutes_ with `timer` under it.
 - _Se souvenir de ce navigateur_ is checked by default: the key is kept in this browser. Unchecked, the key lives in memory only, and a reload shows the locked page. There is no other control for "don't remember".
 - _Je n’ai pas mon téléphone_ opens _J’ai mes 12 mots_.
+- _Se déconnecter_ (`logout`), here and under the 12 words, is the way out when the Google account is the wrong one: the same dialog as the locked page's ([below](#web-unlocking-a-browser)).
 - Compact: one column, the code under the steps.
 
 The code's states replace the tile in place, so nothing moves:
@@ -73,7 +75,7 @@ The code's states replace the tile in place, so nothing moves:
 
 ## Android layout: a new phone
 
-The same page on a phone, dark theme on the board: title, the numbered steps (the first one _Ouvre Pocket sur ton autre téléphone._: the one in hand is the new one), the code on its white tile with _Valable 5 minutes_, and the text button _J’ai mes 12 mots_ (a phone has no "remember" choice: its key is kept in the Keystore). States as on the web.
+The same page on a phone, dark theme on the board: title, the numbered steps (the first one _Ouvre Pocket sur ton autre téléphone._: the one in hand is the new one), the code on its white tile with _Valable 5 minutes_, and the text button _J’ai mes 12 mots_ (a phone has no "remember" choice: its key is kept in the Keystore), then _Se déconnecter_ (Réglages' sign-out dialog). When the key went missing ([backup.md](backup.md#store-present-key-missing)), _Restaurer une sauvegarde_ comes between the two. States as on the web.
 
 ## Android layout: the approving phone
 
@@ -127,8 +129,10 @@ On a new phone, a new browser, the web's locked page and the restore flow ([back
 └──────────────────────────────────────────┘
 ```
 
-- Twelve numbered fields, read in order (row by row); a field completes its word from four letters and accepts missing accents.
-- An unknown word: the field in error and _« abeil » n’est pas dans la liste._ under its row.
+- Twelve numbered fields, read in order (row by row); a field accepts missing accents and four letters, and completes its word when it is left. _Suivant_ on the phone's keyboard goes to the next field.
+- Several words pasted at once fill the fields from that one on. Pocket never offers to copy the words, and doesn't suggest keeping them on the phone.
+- An unknown word: the field in error and _« abeil » n’est pas dans la liste._ under it. A field left blank: _Les 4 premières lettres suffisent._ The first field in error takes the focus.
+- Leaving: on the web, _Retour_ and the browser's Back go to the page it was opened from, the words kept while that page is open. On a phone, back with words typed asks _Abandonner les modifications ?_, in the restore too.
 - _Ouvrir mon budget_ checks the words against the server's envelope. Wrong: _Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre._ as a neutral note above the button, fields kept. Right: the first sync, then Home.
 - Web: the same in a 720px column, three fields a row.
 
@@ -140,6 +144,10 @@ A browser that has no key gets a page outside the app shell, with nothing of the
 | ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | **Not remembered, after a reload** (`/unlock`) | `key_off`  | _Ce navigateur ne garde pas ta clé_ / _Tu as choisi de ne pas t’en souvenir. Ajoute-le à nouveau avec ton téléphone, ou tape tes 12 mots._ | _Scanner avec mon téléphone_ (`qr_code_2`, shows the code), _J’ai mes 12 mots_, _Se déconnecter_ |
 | **Revoked from a phone**                       | `link_off` | _Ce navigateur a été retiré de ton Pocket._                                                                                                | _L’ajouter à nouveau_ (the code page), _Se déconnecter_                                          |
+
+_Se déconnecter_ on each of these pages follows [design § 8.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md): Réglages' dialog sends or lists the unsent changes, offers their export, asks for _SUPPRIMER_ when some would be lost, then deletes this browser's copy and key. On the revoked page there is no session to say whose copy it is: the gate notes the Pocket and the device in this browser (`this-browser.ts`), and the browser's only store names it otherwise.
+
+A browser the server couldn't register says why above _Réessayer_.
 
 The web also locks itself after a long idle time when it isn't remembered (web-store's idle lock); it then shows the first state.
 

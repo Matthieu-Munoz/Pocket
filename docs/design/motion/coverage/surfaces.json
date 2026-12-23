@@ -280,20 +280,24 @@
     "baseline": true
   },
   "apps/mobile/src/keys/dialogs.tsx": {
-    "decision": "native",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
-    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.dialog.close-an-edited-form",
+      "devices.field.rename-the-selected-device"
+    ],
+    "reason": "The rename dialog stays native; a refusal shows under its field with Compose own transition",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "devices",
-    "digest": "6bde8565c3131ec9b2afdf940352dd4b2378b01369c0c6cf5bf4cd3559bfba7f"
+    "digest": "d7e933c6ea5a4744ea582ad2ea665b6d596ec72bcd590b591c5a602e1eec1869"
   },
   "apps/mobile/src/keys/index.tsx": {
-    "decision": "unchanged",
-    "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour", "controls.button.press"],
+    "reason": "The words row is still and disabled offline with its note; no motion added",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "controls",
-    "digest": "c5f2968f86617769cdfd351edc6d4fd376cf7947dfefe133f797e495fc15a9c9"
+    "digest": "ab1983c0966f5b563e15b374a29838e08fc3469170fabdb62f172a4d610df098"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -309,12 +313,16 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/DevicesScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["devices.progress.rotate-keys-after-removal"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "devices.progress.rotate-keys-after-removal",
+      "devices.detail.open-appareils-or-device-settings",
+      "devices.sheet.tap-a-device"
+    ],
+    "reason": "The list is read again on focus, rows replaced in place; the native sheet and dialog unchanged",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "devices",
-    "digest": "144577a8df2e5877d88231c7bdba8b856090321ceb4730d8f953b10722ca8a4f"
+    "digest": "7f058d32e33e7fb47014d0b511c03dec88a2656b0bc91a32d61602100df2e741"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
     "area": "devices",
@@ -330,9 +338,12 @@
     "digest": "c634b68d1601eb94426cac8a76949f86a66a375bce6276dfaac1854457cc3772"
   },
   "apps/mobile/src/keys/screens/PairScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "Text buttons added under the 12 words; the sign-out sheet and dialog are the account's, unchanged",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "devices",
-    "digest": "5e45670d2a44817c3d4f9e2718aea237b126479cde5d3c9ade145db40937c3e6",
-    "baseline": true
+    "digest": "6cb2e63c55e122b4ded74b74ac238a7ec16690010d4f40f9b0b0355cbf2bca1a"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
     "decision": "unchanged",
@@ -355,12 +366,17 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/WordsEntryScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["recovery.next.cest-note"],
-    "reason": "A redirect route's comment, and a mock import path; nothing drawn changes",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "recovery.next.cest-note",
+      "recovery.field.choose-jai-mes-12-mots-and-enter-words",
+      "recovery.validate.correct-a-rejected-phrase",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "The fields and the discard dialog come from WordFields, unchanged",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "recovery",
-    "digest": "8ed5590ef0ae034ef085686d921b23d5273b0c379f780e99fc786a7ebc26dc56"
+    "digest": "40213f33eaee3070926fd58461a045f4bf227a709deeabe4c2df80b8f4e23934"
   },
   "apps/mobile/src/notifications/PermissionDialog.tsx": {
     "decision": "native",
@@ -410,12 +426,16 @@
     "digest": "12c0ac4cd56b495d4880f5f8769f65ef022879d89a0fa4701e870daf4d8534ea"
   },
   "apps/mobile/src/safety/RestoreScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["safety.progress.restore-with-the-recovery-phrase"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "safety.progress.restore-with-the-recovery-phrase",
+      "safety.dialog.close-the-restore-flow",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Back with words typed opens the native discard dialog, as the 12-word entry does; the restore bar unchanged",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "safety",
-    "digest": "f433bbdcc94883e90fe7e9df5638636cbb87a60e92480607d055d96270c4c056"
+    "digest": "ca114ae52c9836c048674a6fc79e5c11300061b1dac396f274dc36c0c3edd900"
   },
   "apps/mobile/src/safety/index.tsx": {
     "area": "safety",
@@ -487,9 +507,12 @@
     "digest": "543013b38aaf0033a94a58d70ece2d27fe90ca0d4c2435b063fc84ac041bdcc5"
   },
   "apps/mobile/src/ui/account/RevokedScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "Text buttons added under the 12 words; the sign-out sheet and dialog are the account's, unchanged",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "sign-in",
-    "digest": "088200c2034530fbe24b671157b9072a931687c058238bcd5fffaf939aabf457",
-    "baseline": true
+    "digest": "ab813ba8e6bcfd7b0794f3ddbf040dc0e9bfa5e46d15ff25cd9293eae8bfdfe1"
   },
   "apps/mobile/src/ui/account/SignInScreen.tsx": {
     "decision": "unchanged",
@@ -2396,17 +2419,26 @@
     "baseline": true
   },
   "apps/web/src/keys/devices-section.tsx": {
-    "decision": "extend",
-    "ids": ["devices.progress.rotate-keys-after-removal"],
-    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
-    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "decision": "reuse",
+    "ids": [
+      "devices.progress.rotate-keys-after-removal",
+      "devices.detail.open-appareils-or-device-settings",
+      "controls.dialog.close-an-edited-form",
+      "controls.button.press",
+      "devices.field.rename-the-selected-device"
+    ],
+    "reason": "The rename dialog becomes a form with a note under its field; dialog and field motion unchanged",
+    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
     "area": "devices",
-    "digest": "05bae76c83b9077c648fe0dce214b29ce2c8c3b6bf959f536881390200efc520"
+    "digest": "5ade5ac5cbde3ee0d9c33d96a242cc85243c32e0691fe619a446fb540d8f4481"
   },
   "apps/web/src/keys/gate.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "A sentence above Reessayer, shown at once; the button keeps its press",
+    "evidence": "unlock.test.tsx (RetryRegister) and typecheck; the failed registration was not captured in a browser",
     "area": "devices",
-    "digest": "65e61c28373e5b1d6cdc404d67fa2f8c439f0b79e497d48e9b3cb0e32b84dbb4",
-    "baseline": true
+    "digest": "6ac60cbf6f317c44b72adb89caa12c880f9ef292378c79d68c013fa2f4f9c83f"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
@@ -2433,9 +2465,15 @@
     "baseline": true
   },
   "apps/web/src/keys/revoked.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "devices.detail.reconnect-after-device-removal",
+      "controls.button.press"
+    ],
+    "reason": "Only wrapped in the snackbar provider; its sign-out button is sign-out.tsx",
+    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
     "area": "devices",
-    "digest": "258b360f49bbd35e3d823ccf22fe27821a44f8937a3299f1e0f3093a234d6295",
-    "baseline": true
+    "digest": "2d8d332f2f540601a1951b821b47503786d9201636045c603311f607d5013b36"
   },
   "apps/web/src/keys/root.tsx": {
     "area": "devices",
@@ -2443,17 +2481,26 @@
     "baseline": true
   },
   "apps/web/src/keys/sync-section.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press"],
+    "reason": "Offline, a still line under the disabled button",
+    "evidence": "sync-section.test.tsx and unlock.spec.ts offline test passed; screenshots at rest",
     "area": "sync",
-    "digest": "f7079268a79f0dc3aa51a4ab85668b099aa5300fb03ae3633f0e225605c26778",
-    "baseline": true
+    "digest": "da7649b3fd1fcded9cf85ca43b440db8fe1b2324a470320e1db147f615bc6d30"
   },
   "apps/web/src/keys/unlock.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "devices.next.ouvrir-mon-budget",
+      "devices.check.se-souvenir-de-ce-navigateur",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "The 12 words move to their own file and history entry; panels still replace each other at once, buttons keep their press",
+    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
     "area": "devices",
-    "digest": "9e807c9f9059380750972467e7c37122441dd1c70e6dedc15b7b0008c22b1837"
+    "digest": "f89d4c045251c20dff0340e3d7427bf2d1fc0ff8cea4e91c788c70afc9c22e7e"
   },
   "apps/web/src/local/gate.tsx": {
     "decision": "unchanged",
@@ -5281,5 +5328,55 @@
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
     "digest": "94d84f4db6f5764f27ab336dcfbceb1e0690278d087353e00d4469f67bc9a1be"
+  },
+  "apps/mobile/src/ui/account/SignOutButton.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "settings.download.preserve-unsent-changes-before-sign-out"
+    ],
+    "reason": "Moved from RevokedScreen; the sheet and dialog are the account section ones",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "area": "settings",
+    "digest": "362f0d4b94133ab467ff17d93a15ac55e116d34ade27cbdb2fd4bdd864d70a2b"
+  },
+  "apps/web/src/keys/words-panel.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.field.choose-jai-mes-12-mots-and-enter-words",
+      "recovery.validate.correct-a-rejected-phrase",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "The 12 fields keep the shared text field and button motion; paste, completion and focus add none",
+    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
+    "area": "recovery",
+    "digest": "c6bd60fcbb8d769f8e7dcf2f71ec8f79ea469bf1e4a57ec70d1457ea5b67c592"
+  },
+  "apps/web/src/keys/sign-out.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "settings.dialog.sign-out-here-or-everywhere",
+      "settings.download.preserve-unsent-changes-before-sign-out",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "The unlock pages open Reglages own sign-out dialog, its motion unchanged",
+    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
+    "area": "settings",
+    "digest": "5e823224a9d76af7a20f0dc144ea80c768c29b3648995c86dad92b73bdd258e9"
+  },
+  "apps/mobile/src/keys/WordFields.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.field.choose-jai-mes-12-mots-and-enter-words",
+      "recovery.validate.correct-a-rejected-phrase"
+    ],
+    "reason": "The fields move to a shared file and keep TextField motion; paste, completion and focus add none",
+    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "area": "recovery",
+    "digest": "1890ffcb63b5e89da720fba27fe8ac20faae30d4c73b91032a9c8dd3e449759c"
   }
 }

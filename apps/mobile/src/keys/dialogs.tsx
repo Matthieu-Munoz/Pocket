@@ -12,10 +12,17 @@ import {
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import { toggleable } from "@expo/ui/jetpack-compose/modifiers";
-import { approveTitle, KEYS_COPY as C, revokeTitle } from "@pocket/shared";
+import {
+  approveTitle,
+  KEYS_COPY as C,
+  DEVICE_LABEL_MAX,
+  revokeTitle,
+} from "@pocket/shared";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { useTheme } from "@/ui/theme";
+import { keysErrorNote } from "./error-note";
 
 export function ApproveDialog({
   label,
@@ -45,13 +52,28 @@ export function RenameDialog({
   onClose,
 }: {
   label: string;
-  onSave: (label: string) => void;
+  /** Rejects with what the dialog says, the name kept. */
+  onSave: (label: string) => Promise<void>;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
   const [text, setText] = useState(label);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const initial = useNativeState(label);
   const trimmed = text.trim();
+  const valid = trimmed.length > 0 && trimmed.length <= DEVICE_LABEL_MAX;
+  const save = () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    setNote(null);
+    onSave(trimmed).catch((error: unknown) => {
+      const said = keysErrorNote(error);
+      setBusy(false);
+      setNote(said);
+      AccessibilityInfo.announceForAccessibility(said);
+    });
+  };
   return (
     <ConfirmDialog
       title={C.rename}
@@ -60,9 +82,15 @@ export function RenameDialog({
           singleLine
           value={initial}
           onValueChange={setText}
+          isError={note !== null}
           colors={{
             focusedIndicatorColor: colors.primary,
             unfocusedIndicatorColor: colors.outline,
+            errorIndicatorColor: colors.error,
+            errorLabelColor: colors.error,
+            errorSupportingTextColor: colors.error,
+            errorCursorColor: colors.primary,
+            errorTextColor: colors.onSurface,
             focusedLabelColor: colors.primary,
             unfocusedLabelColor: colors.onSurfaceVariant,
             cursorColor: colors.primary,
@@ -73,12 +101,17 @@ export function RenameDialog({
           <OutlinedTextField.Label>
             <ComposeText>{C.deviceName}</ComposeText>
           </OutlinedTextField.Label>
+          {note ? (
+            <OutlinedTextField.SupportingText>
+              <ComposeText>{note}</ComposeText>
+            </OutlinedTextField.SupportingText>
+          ) : null}
         </OutlinedTextField>
       }
       confirm={C.save}
-      confirmEnabled={trimmed.length > 0 && trimmed.length <= 40}
+      confirmEnabled={valid && !busy}
       cancel={C.cancel}
-      onConfirm={() => onSave(trimmed)}
+      onConfirm={save}
       onClose={onClose}
     />
   );
