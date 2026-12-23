@@ -1,12 +1,16 @@
 // This phone being added to a Pocket (pairing.md: the new device's side;
 // sign-in.md § Key missing with `?etat=cle`): its code as a QR, read by a
-// phone already in the Pocket, polled every 2 s; _J’ai mes 12 mots_ instead.
+// phone already in the Pocket, polled every 2 s; _J’ai mes 12 mots_ instead,
+// or a backup when the key went missing, or _Se déconnecter_.
 // Once the key came: _Récupération de tes données…_ with the first pull's
 // progress, then Home (`first-sync.ts`).
 import { KEYS_COPY as C, CryptoError, type OpenPairing } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useRelaySync } from "@/data/local-store";
+import { SAFETY_COPY } from "@/safety/copy";
+import { SignOutButton } from "@/ui/account/SignOutButton";
+import { useOnline } from "@/ui/plan/useOnline";
 import { Button } from "@/ui/system/Button";
 import { firstSyncShows } from "../first-sync";
 import { FirstSyncProgress, Page, Para, QrImage } from "../parts";
@@ -34,6 +38,7 @@ type CodeState =
 export function PairScreen() {
   const { etat } = useLocalSearchParams<{ etat?: string }>();
   const keyMissing = etat === "cle";
+  const online = useOnline();
   const [state, setState] = useState<CodeState>({ kind: "loading" });
   const sync = useRelaySync();
   const syncing = state.kind === "syncing";
@@ -104,12 +109,24 @@ export function PairScreen() {
     <Page
       heading={keyMissing ? C.keyMissingTitle : C.addTitle}
       footer={
-        <Button
-          variant="secondary"
-          label={C.haveWords}
-          onPress={() => router.push("/pair/words")}
-          fullWidth
-        />
+        <>
+          <Button
+            variant="secondary"
+            label={C.haveWords}
+            onPress={() => router.push("/pair/words")}
+            fullWidth
+          />
+          {keyMissing ? (
+            <Button
+              variant="text"
+              label={SAFETY_COPY.restoreRow}
+              onPress={() => router.push("/restore")}
+              fullWidth
+            />
+          ) : null}
+          {/* Signed in with the wrong Google account: the way out. */}
+          <SignOutButton canPush={online} />
+        </>
       }
     >
       {keyMissing ? <Para>{C.keyMissingBody}</Para> : null}

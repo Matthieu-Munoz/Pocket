@@ -16,6 +16,11 @@ import {
 export type BeginDraft = {
   /** Balances corrected in place. */
   balances: ReadonlyMap<Id, Cents>;
+  /**
+   * The accounts' balances when the step was left (`leaveDraft`), for those
+   * typed before: what was typed holds as long as its account hasn't moved.
+   */
+  leftAt: ReadonlyMap<Id, Cents>;
   /** Lines ticked or unticked by hand. */
   ticks: ReadonlyMap<Id, boolean>;
   /** Amounts changed, for this month only. */
@@ -28,6 +33,7 @@ export type BeginDraft = {
 
 export const emptyDraft: BeginDraft = {
   balances: new Map(),
+  leftAt: new Map(),
   ticks: new Map(),
   amounts: new Map(),
   early: new Map(),
@@ -38,8 +44,43 @@ type Line = BeginStep["lines"][number];
 type Early = BeginStep["early"][number];
 type Account = BeginStep["accounts"][number];
 
+/** What was typed for a balance, while it still holds. */
+function typedBalance(a: Account, draft: BeginDraft): Cents | undefined {
+  const leftAt = draft.leftAt.get(a.id);
+  return leftAt === undefined || leftAt === a.balance
+    ? draft.balances.get(a.id)
+    : undefined;
+}
+
 export const balanceOf = (a: Account, draft: BeginDraft): Cents =>
-  draft.balances.get(a.id) ?? a.balance;
+  typedBalance(a, draft) ?? a.balance;
+
+export function typeBalance(
+  draft: BeginDraft,
+  id: Id,
+  cents: Cents,
+): BeginDraft {
+  const leftAt = new Map(draft.leftAt);
+  leftAt.delete(id);
+  return { ...draft, balances: withEntry(draft.balances, id, cents), leftAt };
+}
+
+/**
+ * The draft of a step that is left and may be opened again: its ticks and
+ * amounts stay, a balance typed only until its account moves (corrected at
+ * step 2, an expense added meanwhile).
+ */
+export function leaveDraft(step: BeginStep, draft: BeginDraft): BeginDraft {
+  const balances = new Map<Id, Cents>();
+  const leftAt = new Map<Id, Cents>();
+  for (const account of step.accounts) {
+    const typed = typedBalance(account, draft);
+    if (typed === undefined) continue;
+    balances.set(account.id, typed);
+    leftAt.set(account.id, account.balance);
+  }
+  return { ...draft, balances, leftAt };
+}
 export const isTicked = (l: Line, draft: BeginDraft): boolean =>
   draft.ticks.get(l.lineId) ?? l.ticked;
 export const amountOf = (l: Line, draft: BeginDraft): Cents =>

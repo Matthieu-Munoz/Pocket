@@ -43,8 +43,6 @@ const ALLOWED: Record<string, string[]> = {
     "cubic-bezier(.2,0,0,1)",
     'easing: "cubic-bezier(.2',
   ],
-  // `ease-out` makes no CSS (WF15): m-bar-plan.
-  "ui/activity/activity-pocket.tsx": ["ease-out"],
   // m-bar-plan; the saved mark's fade.
   "ui/plan/plan.css": ["cubic-bezier(0.2, 0, 0, 1)", "ease-in"],
 };

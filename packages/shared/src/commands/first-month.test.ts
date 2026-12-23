@@ -238,6 +238,91 @@ describe("month.begin at the end of setup", () => {
     expect(s.state.all("transaction")).toEqual([]);
   });
 
+  it("an account typed twice, deleted: its money leaves the opening, and comes back with it", () => {
+    const s = inSetup();
+    begin(s);
+    const forecast = () =>
+      monthSummaryOf(s.state, DEC, s.today)?.figures.forecast;
+    s.ok({ type: "account.delete", id: ID.especes });
+    expect(firstMonthRecord(s.state)?.opening).toBe(115000);
+    expect(left(s)).toBe(103400);
+    expect(forecast()).toBe(83100);
+    s.ok({ type: "account.restore", id: ID.especes });
+    expect(firstMonthRecord(s.state)?.opening).toBe(120000);
+    expect(left(s)).toBe(108400);
+    // Archived since, it is in the opening all the same.
+    s.ok({ type: "account.archive", id: ID.especes });
+    s.ok({ type: "account.delete", id: ID.especes });
+    expect(left(s)).toBe(103400);
+    s.ok({ type: "account.restore", id: ID.especes });
+    // Restored twice, it counts once.
+    s.ok({ type: "account.restore", id: ID.especes });
+    expect(left(s)).toBe(108400);
+  });
+
+  it("deleted once the first month is closed, its money leaves the budget too", () => {
+    const opening = (s: Ledger) => firstMonthRecord(s.state)?.opening;
+    const january = (s: Ledger) =>
+      monthSummaryOf(s.state, JAN, s.today)?.figures.leftToSpend ?? 0;
+    const closed = () => {
+      const s = inSetup();
+      begin(s);
+      s.at(d("2027-01-05"));
+      const { close } = s.ok({
+        type: "month.close",
+        month: DEC,
+        body: { leftoverChoice: { kind: "carry" } },
+      });
+      return { s, close };
+    };
+    const { s, close } = closed();
+    const before = january(s);
+    s.ok({ type: "account.delete", id: ID.especes });
+    expect(january(s)).toBe(before - 5000);
+    // What the close wrote stays as it was.
+    expect(s.state.get("monthClose", close.id)?.snapshot).toEqual(
+      close.snapshot,
+    );
+    s.ok({ type: "account.restore", id: ID.especes });
+    expect(january(s)).toBe(before);
+    // Reopened in between, either way round.
+    s.ok({ type: "account.delete", id: ID.especes });
+    s.ok({ type: "month.reopen", month: DEC });
+    expect(opening(s)).toBe(115000);
+    s.ok({ type: "account.restore", id: ID.especes });
+    expect(opening(s)).toBe(120000);
+  });
+
+  it("deleted before the start, its undo adds nothing the opening never held", () => {
+    const s = inSetup();
+    s.ok({ type: "account.delete", id: ID.especes });
+    begin(s, { balances: [{ accountId: ID.courant, balance: 115000 }] });
+    expect(firstMonthRecord(s.state)?.opening).toBe(115000);
+    s.ok({ type: "account.restore", id: ID.especes });
+    expect(firstMonthRecord(s.state)?.opening).toBe(115000);
+  });
+
+  it("an account the opening never held leaves it as it is", () => {
+    const s = inSetup();
+    begin(s);
+    const add = (kind: "cash" | "savings") =>
+      s.ok({
+        type: "account.create",
+        body: {
+          name: "En double",
+          kind,
+          startingBalance: 7000,
+          startingDate: s.today,
+        },
+      }).id;
+    for (const id of [add("cash"), add("savings")]) {
+      s.ok({ type: "account.delete", id });
+      expect(firstMonthRecord(s.state)?.opening).toBe(120000);
+      s.ok({ type: "account.restore", id });
+      expect(firstMonthRecord(s.state)?.opening).toBe(120000);
+    }
+  });
+
   it("a balance corrected in the step is the account's, from today", () => {
     const s = inSetup("2026-12-18");
     expect(begin(s, typed(90000, 0)).left).toBe(90000 - 11600);

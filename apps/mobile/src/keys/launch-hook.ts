@@ -52,6 +52,7 @@ export function useKeysRedirect(signedIn: boolean): void {
   // anywhere until it has gone: a redirect made meanwhile would be undone by
   // that leave, or land while the routes change (ROUTE_NAMES_CHANGED).
   const signingIn = pathname === "/sign-in";
+  const restoring = pathname === "/restore";
   // Each redirect once: not again to the screen already shown.
   const go = (to: string) => {
     if (pathname !== to.split("?")[0]) router.replace(to as never);
@@ -109,6 +110,7 @@ export function useKeysRedirect(signedIn: boolean): void {
       migration,
       busy,
       firstEnvelope,
+      restoring,
     });
     if (action === "resumeRotation") {
       if (resuming.current) return;
@@ -155,5 +157,6 @@ export function useKeysRedirect(signedIn: boolean): void {
     refused,
     busy,
     firstEnvelope,
+    restoring,
   ]);
 }

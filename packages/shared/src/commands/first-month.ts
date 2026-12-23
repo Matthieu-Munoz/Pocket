@@ -73,7 +73,7 @@ import {
 import type { CommandContext, CommandHandlers, RecordWrite } from "./types";
 
 /** The accounts whose money can be spent: the opening's. */
-const OPENING_KINDS: readonly AccountKind[] = [
+export const OPENING_KINDS: readonly AccountKind[] = [
   "current",
   "cash",
   "mealVoucher",

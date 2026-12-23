@@ -19,7 +19,9 @@ import {
   spokenMoney,
   withDe,
 } from "@pocket/shared";
+import Link from "next/link";
 import { useMemo } from "react";
+import { Spoken } from "@/ui/objects/spoken";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -95,6 +97,8 @@ type Props = {
   isNew: boolean;
   apply: (value: number) => void;
   disabled: boolean;
+  /** A month's operations: its column opens them. */
+  operationsHref?: (month: MonthKey) => string;
 };
 
 const monthLabel = (m: MonthKey) => monthName(parseMonthKey(m)[1], "short");
@@ -145,6 +149,7 @@ export function LinePreview(props: Props) {
     apply,
     disabled,
     accounts,
+    operationsHref,
   } = props;
   const history = useMemo(
     () =>
@@ -179,9 +184,15 @@ export function LinePreview(props: Props) {
           ...history.months.map((m) => ({
             label: monthLabel(m.month),
             value: m.spent,
-            key: m.month,
+            key: m.month as string,
+            href: operationsHref?.(m.month),
           })),
-          { label: "prévu", value: preview.amount, key: "plan" },
+          {
+            label: "prévu",
+            value: preview.amount,
+            key: "plan",
+            href: undefined,
+          },
         ]
       : [];
   const height = Math.max(1, ...columns.map((item) => item.value));
@@ -202,39 +213,62 @@ export function LinePreview(props: Props) {
       ) : null}
       {columns.length > 1 ? (
         <div
-          role="img"
-          aria-label={`Dépensé, ${columns.map((m) => `${m.label} ${spokenMoney(m.value)}`).join(", ")}`}
+          // Read as one picture, or, when its months open, month by month.
+          {...(operationsHref
+            ? { role: "group", "aria-label": "Dépensé" }
+            : {
+                role: "img",
+                "aria-label": `Dépensé, ${columns.map((m) => `${m.label} ${spokenMoney(m.value)}`).join(", ")}`,
+              })}
           className="mt-4 flex flex-wrap items-end gap-x-1 gap-y-3 text-center text-body-small text-on-surface-variant"
         >
-          {columns.map((item) => (
-            <div
-              key={item.key}
-              // Equal columns (the lock's `1fr`), whatever their label.
-              className="min-w-min flex-1 basis-0 wrap-break-word"
-              title={formatMoney(item.value)}
-            >
-              <span
-                className={cx(
-                  "block tabular",
-                  item.key === "plan" && "num-pencil",
-                )}
-              >
-                {formatMoney(item.value, { centsMode: "euro" })}
-              </span>
-              <div
-                className={cx(
-                  "mt-1 mb-0.5 rounded-t-extra-small",
-                  item.key === "plan"
-                    ? "border border-pencil-line border-b-0 border-dashed"
-                    : GROUP_COLOR_CLASSES[group?.color ?? "ardoise"].fill,
-                )}
-                style={{
-                  height: `${Math.max(1, (Math.max(item.value, 0) / height) * 54)}px`,
-                }}
-              />
-              {item.label}
-            </div>
-          ))}
+          {columns.map(({ key, value, label, href }) => {
+            const content = (
+              <>
+                <span
+                  className={cx(
+                    "block tabular",
+                    key === "plan" && "num-pencil",
+                  )}
+                >
+                  {formatMoney(value, { centsMode: "euro" })}
+                </span>
+                <span
+                  className={cx(
+                    "mt-1 mb-0.5 block rounded-t-extra-small",
+                    key === "plan"
+                      ? "border border-pencil-line border-b-0 border-dashed"
+                      : GROUP_COLOR_CLASSES[group?.color ?? "ardoise"].fill,
+                  )}
+                  style={{
+                    height: `${Math.max(1, (Math.max(value, 0) / height) * 54)}px`,
+                  }}
+                />
+                {label}
+              </>
+            );
+            // Equal columns (the lock's `1fr`), whatever their label.
+            const column = {
+              className: "min-w-min flex-1 basis-0 wrap-break-word",
+              title: formatMoney(value),
+            };
+            const spoken = `${label} ${spokenMoney(value)}`;
+            if (!operationsHref)
+              return (
+                <div key={key} {...column}>
+                  {content}
+                </div>
+              );
+            return href ? (
+              <Link key={key} href={href} prefetch={false} {...column}>
+                <Spoken name={spoken}>{content}</Spoken>
+              </Link>
+            ) : (
+              <div key={key} {...column}>
+                <Spoken name={spoken}>{content}</Spoken>
+              </div>
+            );
+          })}
         </div>
       ) : null}
       {history || goal ? (

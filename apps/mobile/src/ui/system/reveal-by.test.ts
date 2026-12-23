@@ -6,7 +6,7 @@
 // still closing.
 import { space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { revealBy } from "./reveal";
+import { revealBy } from "./reveal-by";
 
 const VIEW = { viewTop: 100, viewHeight: 700, clearance: 120 };
 

@@ -12,8 +12,10 @@
 // on that visible face, no ripple, which would fill the whole target (R20,
 // `target-layout.ts`).
 //
-// Selecting (R21, 06-motion § Selected segment): the fill and the label's
-// colour change on `effects.fast`. Keyboard focus (R18): an inset 2dp ring,
+// Selecting (R21, 06-motion § Selected segment; M11): the fill slides to the
+// new segment as the dock's pill does (`SlidingTint`), while the label's and
+// the icon's colours change on `effects.fast`. Reduced motion: the fills
+// cross-fade in place. Keyboard focus (R18): an inset 2dp ring,
 // `primary`, or `onPrimaryContainer` on the selected fill, over a 10% focus
 // layer.
 //
@@ -30,32 +32,36 @@
 // row at 200 %); below, they stay a row until measured not to.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   interpolateColor,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor } from "../motion";
 import { useTheme } from "../theme";
-import { type Theme, withOpacity } from "../theme-map";
+import type { Theme } from "../theme-map";
 import { NO_FOCUS_HIGHLIGHT } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { Pressable } from "./Pressable";
+import { SlidingTint, useChosenBox } from "./SlidingTint";
+import { StateLayer } from "./StateLayer";
 import { contentFits, segmentsFit } from "./segment-fit";
 import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";
 import { useSegmentWidths } from "./useSegmentWidths";
 
-const FILL_SPRING = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+const FILL_FADE = fadeFor(motion.expressive.effectsFast);
 /** Stacked, the group's ends keep the pill's rounding: half a segment's height. */
 const STACKED_END = size.touchTarget / 2;
 
@@ -109,6 +115,7 @@ export function SegmentedButtons<V extends string>({
   const fit = sized || segmentsFit(row, widths, icons);
   const stacked = stacksAt(fontScale) ? fit !== true : fit === false;
   const labelStyle = textStyle("labelLarge");
+  const { rect, onBox } = useChosenBox(value);
   return (
     <View
       accessibilityRole="radiogroup"
@@ -131,6 +138,17 @@ export function SegmentedButtons<V extends string>({
           </Text>
         ))}
       </View>
+      <SlidingTint
+        rect={rect}
+        at={value}
+        color={segmentLook(true, disabled, theme).fill ?? "transparent"}
+        inset={stacked ? 0 : SEGMENT_INSET}
+        style={{
+          borderRadius: stacked ? STACKED_END : corner.full,
+          backgroundColor:
+            segmentLook(false, disabled, theme).fill ?? undefined,
+        }}
+      />
       {options.map((option, i) => (
         <Segment
           key={option.value}
@@ -142,6 +160,8 @@ export function SegmentedButtons<V extends string>({
           sized={sized}
           disabled={disabled}
           theme={theme}
+          fills={rect === null}
+          onLayout={onBox(option.value)}
           onSelect={() => onChange(option.value)}
         />
       ))}
@@ -158,6 +178,8 @@ function Segment<V extends string>({
   sized,
   disabled,
   theme,
+  fills,
+  onLayout,
   onSelect,
 }: {
   option: SegmentOption<V>;
@@ -170,6 +192,9 @@ function Segment<V extends string>({
   sized: boolean;
   disabled: boolean;
   theme: Theme;
+  /** It draws its own fill: nothing slides under it. */
+  fills: boolean;
+  onLayout: (e: LayoutChangeEvent) => void;
   onSelect: () => void;
 }) {
   const [focused, setFocused] = useState(false);
@@ -180,16 +205,20 @@ function Segment<V extends string>({
 
   const fill = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
-    fill.value = withSpring(selected ? 1 : 0, FILL_SPRING);
+    fill.value = withSpring(selected ? 1 : 0, FILL_FADE);
   }, [selected, fill]);
 
   const faceColor = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      fill.value,
-      [0, 1],
-      [rest.fill ?? "transparent", chosen.fill ?? "transparent"],
-    ),
+    backgroundColor: fills
+      ? interpolateColor(
+          fill.value,
+          [0, 1],
+          [rest.fill ?? "transparent", chosen.fill ?? "transparent"],
+        )
+      : "transparent",
   }));
+  const chosenIcon = useAnimatedStyle(() => ({ opacity: fill.value }));
+  const restIcon = useAnimatedStyle(() => ({ opacity: 1 - fill.value }));
   const labelColor = useAnimatedStyle(() => ({
     color: interpolateColor(fill.value, [0, 1], [rest.content, chosen.content]),
   }));
@@ -199,6 +228,7 @@ function Segment<V extends string>({
 
   return (
     <Pressable
+      onLayout={onLayout}
       onPress={() => {
         if (selected) return;
         haptic("segmentTick");
@@ -240,11 +270,20 @@ function Segment<V extends string>({
         >
           {option.icon ? (
             <View style={styles.slot}>
-              <Icon
-                name={option.icon}
-                size={size.iconInline}
-                color={look.content}
-              />
+              <Animated.View style={[StyleSheet.absoluteFill, restIcon]}>
+                <Icon
+                  name={option.icon}
+                  size={size.iconInline}
+                  color={rest.content}
+                />
+              </Animated.View>
+              <Animated.View style={[StyleSheet.absoluteFill, chosenIcon]}>
+                <Icon
+                  name={option.icon}
+                  size={size.iconInline}
+                  color={chosen.content}
+                />
+              </Animated.View>
             </View>
           ) : null}
           <Animated.Text
@@ -254,22 +293,11 @@ function Segment<V extends string>({
           >
             {option.label}
           </Animated.Text>
-          {(pressed || focused) && !disabled ? (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  backgroundColor: withOpacity(
-                    look.content,
-                    pressed
-                      ? motion.stateLayer.pressed
-                      : motion.stateLayer.focus,
-                  ),
-                },
-              ]}
-            />
-          ) : null}
+          <StateLayer
+            color={look.content}
+            pressed={pressed && !disabled}
+            focused={focused && !disabled}
+          />
           {focused && !disabled ? (
             <View
               pointerEvents="none"

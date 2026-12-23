@@ -99,8 +99,13 @@ export function allocationSheet(
 }
 
 /** Both pickers use the same order. Keep the two ids together, including
- * when two savings accounts have identically named pots. */
-export function transferPlaces(b: AccountsBundle) {
+ * when two savings accounts have identically named pots. _De_ offers a
+ * savings account's loose money only when it has some. _Vers_ (`"to"`)
+ * always offers the account, at zero or with every euro in its pots. */
+export function transferPlaces(
+  b: AccountsBundle,
+  side: "from" | "to" = "from",
+) {
   const savings = savingsGroups(b);
   const counts = new Map<string, number>();
   for (const { pots } of savings)
@@ -119,7 +124,7 @@ export function transferPlaces(b: AccountsBundle) {
             ? `Poche ${p.name}, ${account.name}`
             : `Poche ${p.name}`,
       })),
-      ...(loose > 0
+      ...(loose > 0 || side === "to"
         ? [
             {
               accountId: account.id,
@@ -133,32 +138,49 @@ export function transferPlaces(b: AccountsBundle) {
 }
 
 /** Start on the chosen account's loose money or on the chosen pot.
- * A transfer from the main account goes to the first pot in plan order. */
+ * A transfer from the main account goes to the first pot in plan order.
+ * `side: "to"` starts towards the choice instead (_Mettre de l’argent_), with
+ * the same other end: the default account, or a pot when that is the choice. */
 export function transferStart(
   b: AccountsBundle,
   choice: Selection,
+  side: "from" | "to" = "from",
 ): TransferDraft | null {
-  const places = transferPlaces(b);
-  const from = places.find((p) =>
+  const places = transferPlaces(b, "from");
+  type Place = (typeof places)[number];
+  const start = transferPlaces(b, side).find((p) =>
     choice.kind === "pot"
       ? p.potId === choice.id
       : p.accountId === choice.id && p.potId === null,
   );
-  if (!from) return null;
-  const others = places.filter((p) => p !== from);
+  if (!start) return null;
   const current = b.accounts.find(
     (a) => !a.archivedAt && a.kind === "current",
   )?.id;
-  const to =
-    others.find(
-      (p) => p.accountId === b.defaultAccountId && p.potId === null,
-    ) ??
-    (from.accountId === b.defaultAccountId
-      ? others.find((p) => p.potId !== null)
-      : undefined) ??
-    others.find((p) => p.accountId === current && p.potId === null) ??
-    others[0];
-  return to
+  const otherEnd = (among: Place[]) => {
+    const others = among.filter(
+      (p) => p.accountId !== start.accountId || p.potId !== start.potId,
+    );
+    return (
+      others.find(
+        (p) => p.accountId === b.defaultAccountId && p.potId === null,
+      ) ??
+      (start.accountId === b.defaultAccountId
+        ? others.find((p) => p.potId !== null)
+        : undefined) ??
+      others.find((p) => p.accountId === current && p.potId === null) ??
+      others[0]
+    );
+  };
+  // Nowhere with money to send it: a savings account at zero will do. From a
+  // pot nothing changes (an open owner question).
+  const other =
+    otherEnd(places) ??
+    (side === "from" && choice.kind === "account"
+      ? otherEnd(transferPlaces(b, "to"))
+      : undefined);
+  const [from, to] = side === "to" ? [other, start] : [start, other];
+  return from && to
     ? {
         origin: "ordinary",
         accountId: from.accountId,

@@ -282,7 +282,12 @@ describe("the level cards", () => {
     wide: false,
     spoken: "Titres-resto, 52 euros 80 prévus au 30 décembre",
   } satisfies LevelCardView;
-  const basis = () => flatten(named(card.spoken).style).flexBasis;
+  /** The place `LevelCards` gives the card, which fills it. */
+  const basis = () =>
+    drawn
+      .map((d) => flatten(d.props.style).flexBasis)
+      .filter((b) => b !== undefined)
+      .at(-1);
 
   it("are buttons, two a row, one from 130 % text", () => {
     const onCard = vi.fn();
@@ -342,7 +347,11 @@ describe("the filled pockets", () => {
     const dashed = () =>
       drawn.some((d) => d.type === "Path" && d.props.strokeDasharray);
     const lid = () =>
-      drawn.some((d) => flatten(d.props.style).transform !== undefined);
+      drawn.some((d) =>
+        JSON.stringify(flatten(d.props.style).transform ?? null).includes(
+          "-2deg",
+        ),
+      );
     pots({ ...pot, level: 1 });
     expect(dashed()).toBe(false);
     expect(lid()).toBe(false);

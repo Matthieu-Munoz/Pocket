@@ -34,6 +34,8 @@ describe("Reported progress", () => {
       );
       state.spring.mockClear();
       await tree.rerender(at(100));
+      expect(state.spring).toHaveBeenLastCalledWith(100, expect.anything());
+      state.spring.mockClear();
       await tree.rerender(at(0));
       state.reduced = true;
       await tree.rerender(at(60));

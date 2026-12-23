@@ -20,7 +20,6 @@ import {
   View,
 } from "react-native";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
-import { SelectedLayer } from "../activity/SelectedLayer";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -31,6 +30,7 @@ import { IconButton } from "../system/IconButton";
 import { Pressable, ScrollPress } from "../system/Pressable";
 import { RowMotion } from "../system/RowMotion";
 import { SearchField } from "../system/SearchField";
+import { SelectedLayer } from "../system/SelectedLayer";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ADD_COPY } from "./copy";

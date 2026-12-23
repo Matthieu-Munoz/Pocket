@@ -248,3 +248,255 @@ test("Carburant takes the train, shows it in Plan and on Home, then its group's 
   await editor.getByRole("button", { name: "Enregistrer" }).click();
   await expect(rowOf(page, "Carburant")).toContainText("directions_car");
 });
+
+// ---- the actions round: menus, moves, pickers that create, archives ----
+
+async function shoot(page: Page, name: string) {
+  const dir = shotsDir("act-plan");
+  if (!dir) return;
+  await page.evaluate(() => document.fonts.ready);
+  const size = page.viewportSize();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${dir}/${name}-${width}-${scheme}.png` });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: null });
+  if (size) await page.setViewportSize(size);
+}
+
+const menuItems = (page: Page) =>
+  page.locator('[role="menu"]:popover-open').getByRole("menuitem");
+const pick = (page: Page, name: string) =>
+  menuItems(page)
+    .filter({ hasText: new RegExp(`${name}$`) })
+    .click();
+
+test("a line's menu moves money to it, and gives it back with Annuler", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  const before = await rowOf(page, "Carburant").textContent();
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await expect(menuItems(page).first()).toContainText("Voir les opérations");
+  await shoot(page, "line-menu");
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await pick(page, "Prendre sur une autre ligne");
+  const sheet = page.getByRole("dialog", {
+    name: "Prendre sur une autre ligne",
+  });
+  await sheet.getByLabel("Montant", { exact: true }).fill("10");
+  await sheet.getByRole("radio").first().click();
+  await expectAccessible(page, "Plan, moving money to a line");
+  await shoot(page, "move-sheet");
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(rowOf(page, "Carburant")).not.toHaveText(before ?? "");
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(rowOf(page, "Carburant")).toHaveText(before ?? "");
+});
+
+test("a write that touches the open line asks about its draft first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  const ask = page.getByRole("alertdialog", {
+    name: /Abandonner les modifications/,
+  });
+  const sheet = page.getByRole("dialog", {
+    name: "Prendre sur une autre ligne",
+  });
+  await rowOf(page, "Cadeaux").click();
+  await amount.fill("90");
+
+  // Another line's menu: Cadeaux is among those that can give.
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await pick(page, "Prendre sur une autre ligne");
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(amount).toHaveValue("90");
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await pick(page, "Prendre sur une autre ligne");
+  await ask.getByRole("button", { name: "Abandonner" }).click();
+  await expect(amount).toHaveValue("120");
+  await sheet.getByLabel("Montant", { exact: true }).fill("10");
+  await sheet.getByRole("radio", { name: /^Cadeaux/ }).click();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+
+  // The snackbar's Annuler writes on Cadeaux again.
+  await amount.fill("95");
+  await page
+    .getByRole("status")
+    .getByRole("button", { name: "Annuler", exact: true })
+    .click();
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(amount).toHaveValue("95");
+
+  // A move in the list writes on both lines.
+  await page.goto("/plan");
+  await rowOf(page, "Netflix").click();
+  await amount.fill("19");
+  await editor.getByRole("button", { name: "Plus d’actions" }).click();
+  await pick(page, "Monter");
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(amount).toHaveValue("19");
+});
+
+test("a change to come opens its line on the month it changes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await page
+    .getByRole("region", { name: "Détail" })
+    .getByRole("button", { name: /Assurance auto/ })
+    .click();
+  await expect(page).toHaveURL(/month=2027-07/);
+  await expect(page).toHaveURL(/line=/);
+  await expect(
+    page.getByRole("heading", { name: "Assurance auto" }),
+  ).toBeVisible();
+});
+
+test("Pas ce mois-ci plans nothing for the line that month, and Annuler plans it again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan?month=2027-01");
+  const figure = page.locator(".plan-pocket .obj-total > [aria-hidden]");
+  const before = await figure.textContent();
+  await rowOf(page, "Loyer").click({ button: "right" });
+  await pick(page, "Pas ce mois-ci");
+  await expect(figure).not.toHaveText(before ?? "");
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(figure).toHaveText(before ?? "");
+  await expect(rowOf(page, "Loyer")).toContainText("780 €");
+});
+
+test("a group made from the picker comes back chosen, the draft kept; then Dupliquer, Renommer and Suppr", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Ajouter une ligne au plan" }).click();
+  await pick(page, "Dépense à date fixe");
+  const pane = page.getByRole("region", { name: "Détail" });
+  await pane.getByLabel("Montant", { exact: true }).fill("12");
+  await pane.getByLabel("Nom", { exact: true }).fill("Box");
+  await pane.getByLabel("Prélevé le").selectOption("5");
+  const groups = pane.getByLabel("Groupe", { exact: true });
+  await groups.selectOption({ label: "Nouveau groupe" });
+  const editor = page.getByRole("dialog", { name: "Nouveau groupe" });
+  await shoot(page, "new-group-over-the-draft");
+  await editor.getByRole("button", { name: "Annuler" }).click();
+  await expect(groups).not.toHaveValue("new-item");
+  await groups.selectOption({ label: "Nouveau groupe" });
+  await editor.getByLabel("Nom", { exact: true }).fill("Maison");
+  await editor.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(editor).toBeHidden();
+  await expect(groups.locator("option:checked")).toContainText("Maison");
+  await expect(pane.getByLabel("Montant", { exact: true })).toHaveValue("12");
+  await expect(pane.getByLabel("Nom", { exact: true })).toHaveValue("Box");
+  await pane.getByRole("button", { name: "Ajouter au plan" }).click();
+  await expect(rowOf(page, "Box")).toBeVisible();
+
+  await rowOf(page, "Box").click({ button: "right" });
+  await pick(page, "Dupliquer");
+  await expect(page).toHaveURL(/from=/);
+  await expect(pane.getByLabel("Montant", { exact: true })).toHaveValue("12");
+  await expect(groups.locator("option:checked")).toContainText("Maison");
+  await pane.getByLabel("Nom", { exact: true }).fill("Box bis");
+  await pane.getByRole("button", { name: "Ajouter au plan" }).click();
+  await expect(rowOf(page, "Box bis")).toBeVisible();
+
+  await rowOf(page, "Box bis").click({ button: "right" });
+  await pick(page, "Renommer");
+  await expect(pane.getByLabel("Nom", { exact: true })).toBeFocused();
+  await page.keyboard.type("Alarme");
+  await page.keyboard.press("Enter");
+  await expect(rowOf(page, "Alarme")).toBeVisible();
+
+  await rowOf(page, "Alarme").focus();
+  await page.keyboard.press("Delete");
+  await expect(rowOf(page, "Alarme")).toBeHidden();
+  await expect(
+    page.getByRole("option").and(page.locator(":focus")),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(rowOf(page, "Alarme")).toBeVisible();
+});
+
+test("an archived line comes back from its page, or goes for good; a row of Groupes opens its editor", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Past eight bills, a group of three or more folds: its own row has its menu.
+  await page.goto("/plan?month=2027-03");
+  const pane = page.getByRole("region", { name: "Détail" });
+  for (const name of ["Téléphone", "Stockage en ligne"]) {
+    await rowOf(page, name).click({ button: "right" });
+    await pick(page, "Dupliquer");
+    await pane.getByLabel("Nom", { exact: true }).fill(`Autre ${name}`);
+    await pane.getByRole("button", { name: "Ajouter au plan" }).click();
+    await expect(pane.getByLabel("Nom", { exact: true })).toBeHidden();
+  }
+  const folded = page
+    .getByRole("region", { name: "Dépenses à date fixe" })
+    .getByRole("button", { name: /Abonnements/ });
+  await folded.click({ button: "right" });
+  await expect(menuItems(page).nth(1)).toContainText("Ajouter une ligne");
+  await page.keyboard.press("Escape");
+  await page.goto("/plan");
+  await rowOf(page, "Netflix").click({ button: "right" });
+  await pick(page, "Archiver la ligne");
+  // The month it was archived in still shows it, for what is due.
+  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
+  await page.goto("/plan?archived=1");
+  const restore = page.getByRole("button", { name: "Désarchiver Netflix" });
+  await restore.click();
+  await expect(restore).toBeHidden();
+  await expect(page.getByText("Ligne désarchivée")).toBeVisible();
+  // Archiving again would date it today: no Annuler for it.
+  await expect(
+    page.getByRole("button", { name: "Annuler", exact: true }),
+  ).toBeHidden();
+  await page.goto("/plan");
+  await rowOf(page, "Netflix").click({ button: "right" });
+  await pick(page, "Archiver la ligne");
+  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
+  await page.goto("/plan?archived=1");
+  await expect(restore).toBeVisible();
+  await expectAccessible(page, "Lignes archivées");
+  await shoot(page, "archived");
+  await page
+    .getByRole("button", { name: "Plus d’actions pour Netflix" })
+    .click();
+  await pick(page, "Supprimer");
+  // Asked, with no undo after it.
+  const ask = page.getByRole("alertdialog", { name: /Supprimer «.Netflix.»/ });
+  await expect(ask.getByRole("button", { name: "Archiver" })).toBeHidden();
+  await expectAccessible(page, "Supprimer une ligne archivée");
+  await shoot(page, "archived-delete");
+  await ask.getByRole("button", { name: "Annuler" }).click();
+  await expect(restore).toBeVisible();
+  await page
+    .getByRole("button", { name: "Plus d’actions pour Netflix" })
+    .click();
+  await pick(page, "Supprimer");
+  await ask.getByRole("button", { name: "Supprimer" }).click();
+  await expect(restore).toBeHidden();
+
+  await page.goto("/plan?panel=groups");
+  await pane.getByRole("button", { name: "Abonnements", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Modifier le groupe" }),
+  ).toBeVisible();
+});

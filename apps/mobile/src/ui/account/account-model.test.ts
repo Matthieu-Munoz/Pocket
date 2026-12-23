@@ -170,9 +170,14 @@ describe("_Se déconnecter_'s dialog", () => {
       backup: "Enregistrer une sauvegarde",
       exportData: null,
     });
-    expect(
-      signOutDialog({ kind: "dataHome", canBackUp: false }).backup,
-    ).toBeNull();
+    expect(signOutDialog({ kind: "dataHome", canBackUp: false })).toMatchObject(
+      {
+        // No backup to save first when none can be made.
+        body: ["Ce téléphone en est la seule copie."],
+        typed: true,
+        backup: null,
+      },
+    );
   });
 });
 

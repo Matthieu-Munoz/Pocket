@@ -8,6 +8,7 @@ import {
   parseStep,
   potsCheck,
   previousStep,
+  resumeGroupItems,
   resumeStep,
   SETUP_PHASE_STEPS,
   STEP_NAMES,
@@ -157,6 +158,55 @@ describe("initialGroupItems (setup.md § Step 4)", () => {
     expect(items.find((i) => i.look.name === "Logement")?.checked).toBe(false);
     expect(items.at(-1)?.look.name).toBe("Voyage");
     expect(items.at(-1)?.usedBy).toBe(0);
+  });
+
+  // SY-39: Back, then back on the step.
+  describe("edits kept while in setup", () => {
+    const courses = group("Courses", 0);
+    const edited = initialGroupItems([courses], []).map((i) =>
+      i.look.name === "Santé"
+        ? { ...i, checked: true, look: { ...i.look, name: "Forme" } }
+        : i.look.name === "Courses"
+          ? { ...i, checked: false }
+          : i,
+    );
+    const byName = (items: ReturnType<typeof initialGroupItems>, n: string) =>
+      items.find((i) => i.look.name === n);
+
+    it("keeps the ticks and the names", () => {
+      const items = resumeGroupItems(edited, [courses], []);
+      expect(byName(items, "Forme")?.checked).toBe(true);
+      expect(byName(items, "Courses")?.checked).toBe(false);
+    });
+
+    it("a group that got a line since is ticked again, and locked", () => {
+      const items = resumeGroupItems(
+        edited,
+        [courses],
+        [{ groupId: courses.id }],
+      );
+      expect(byName(items, "Courses")).toMatchObject({
+        checked: true,
+        usedBy: 1,
+      });
+    });
+
+    it("adds a group made since (Prêts, with a loan at step 2)", () => {
+      const items = resumeGroupItems(edited, [courses, group("Prêts", 1)], []);
+      expect(items.at(-1)).toMatchObject({ checked: true, id: "g-Prêts" });
+      expect(items).toHaveLength(edited.length + 1);
+    });
+
+    it("a stored group gone since: its unticked box stays, unstored", () => {
+      const items = resumeGroupItems(edited, [], []);
+      expect(byName(items, "Courses")).toMatchObject({
+        checked: false,
+        id: null,
+        existing: null,
+      });
+      const kept = edited.map((i) => ({ ...i, checked: true }));
+      expect(byName(resumeGroupItems(kept, [], []), "Courses")).toBe(undefined);
+    });
   });
 });
 

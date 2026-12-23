@@ -8,6 +8,22 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { FirstSync } = await import("./unlock");
+const { RetryRegister } = await import("./gate");
+
+describe("a browser that can't be registered (SY-58)", () => {
+  it("says why above _Réessayer_", () => {
+    const html = renderToStaticMarkup(
+      <RetryRegister
+        message="Le serveur ne répond pas. Réessaie dans un moment."
+        onRetry={() => {}}
+      />,
+    );
+    expect(html).toMatch(/role="alert"[^>]*>Le serveur ne répond pas\./);
+    expect(html.indexOf("Le serveur")).toBeLessThan(
+      html.indexOf(">Réessayer<"),
+    );
+  });
+});
 
 describe("FirstSync (pairing.md § Added: first sync)", () => {
   it("a determinate bar with the percentage: Récupération de tes données… 42 %", () => {

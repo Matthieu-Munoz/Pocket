@@ -195,6 +195,21 @@ describe("useKeysRedirect", () => {
     hook.unmount();
   });
 
+  it("the restore opened with the key gone: it stays, through its own key work; left, the phone pairs", async () => {
+    world.phase = "keyMissing";
+    world.pathname = "/restore";
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    await keyWork.run(async () => {}).catch(() => {});
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+    world.pathname = "/";
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual(["/pair?etat=cle"]);
+    hook.unmount();
+  });
+
   it("a link opened signed out: once signed in and on the linked screen, a phone with its key gone goes to the restore", async () => {
     world.phase = "keyMissing";
     world.pathname = "/sign-in";

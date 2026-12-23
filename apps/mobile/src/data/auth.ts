@@ -71,11 +71,13 @@ export type LocalDataPort = {
   /**
    * The Pocket's mode, and whether this phone is its data home; `keptOn`:
    * with sync off and the home elsewhere, the phone that keeps the budget.
+   * `locked`: its key is missing, so no file can be made from it.
    */
   mode(): Promise<{
     syncMode: "cloud" | "local";
     dataHome: boolean;
     keptOn?: string;
+    locked?: boolean;
   }>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
@@ -545,7 +547,10 @@ export async function planSignOut(
 ): Promise<SignOutPlan> {
   const mode = await port.mode();
   if (mode.syncMode === "local" && mode.dataHome)
-    return { kind: "dataHome", canBackUp: port.saveBackup !== undefined };
+    return {
+      kind: "dataHome",
+      canBackUp: port.saveBackup !== undefined && !mode.locked,
+    };
   let unsent = await port.unsent();
   if (unsent > 0 && options.canPush) {
     await port.push().catch(() => {});
@@ -554,7 +559,7 @@ export async function planSignOut(
   return {
     kind: "cloud",
     unsent,
-    canExport: port.exportPlain !== undefined,
+    canExport: port.exportPlain !== undefined && !mode.locked,
     ...(mode.syncMode === "local" && mode.keptOn
       ? { keptOn: mode.keptOn }
       : {}),

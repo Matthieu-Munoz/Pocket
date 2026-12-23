@@ -23,13 +23,16 @@ import { textStyle } from "@/ui/fonts";
 import { useStoreData } from "@/ui/home/store-data";
 import { writes } from "@/ui/home/writes";
 import { PLAN_COPY } from "@/ui/plan/copy";
+import { writeErrorMessage } from "@/ui/plan/useOnline";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
+import { settle } from "@/ui/settle";
 import { Button } from "@/ui/system/Button";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
 import { FormSheet, SheetButton } from "@/ui/system/FormSheet";
 import { RingPressable } from "@/ui/system/RingPressable";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { withOpacity } from "@/ui/theme-map";
 import {
@@ -183,6 +186,7 @@ function WeeklySheet({
 /** The section, wired: the phone's reminders and permission; renders nothing before the first data. */
 export function RemindersSection() {
   const { data } = useStoreData();
+  const snackbar = useSnackbar();
   const permission = useSyncExternalStore(
     permissionStore.subscribe,
     permissionStore.get,
@@ -193,7 +197,9 @@ export function RemindersSection() {
   if (!reminders) return null;
   const save = (patch: Partial<Reminders>) => {
     // A command on the local store (offline too); the store merges it.
-    writes.patchSettings({ reminders: patch }).catch(() => {});
+    settle(writes.patchSettings({ reminders: patch }), {
+      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+    });
   };
   const known = permission ?? "undetermined";
   const open = (does: "ask" | "settings") => {

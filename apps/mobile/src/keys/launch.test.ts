@@ -54,6 +54,20 @@ describe("the keys at launch", () => {
     ).toBe("wait");
   });
 
+  it("leaves the restore alone while it has no key: a refused file must not lose the words (SY-55)", () => {
+    const at = { signedIn: true, rotation: null, restoring: true } as const;
+    for (const phase of ["noKey", "keyMissing"] as const) {
+      expect(launchAction({ ...at, phase, migration: "no" })).toBe("none");
+    }
+    // Never over the owner's data, and the store open as anywhere else.
+    expect(launchAction({ ...at, phase: "noKey", migration: "due" })).toBe(
+      "migrate",
+    );
+    expect(launchAction({ ...at, phase: "ready", migration: "no" })).toBe(
+      "checkStale",
+    );
+  });
+
   it("waits for the saved rotation to be read", () => {
     expect(
       launchAction({

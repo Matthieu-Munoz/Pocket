@@ -144,7 +144,14 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
 vi.mock("../pocket/ResultStrip", () => ({ ResultStrip: ui.record("result") }));
-vi.mock("../system/FormError", () => ({ FormError: ui.record("error") }));
+// Mounted all along, it draws only its message.
+vi.mock("../system/FormError", () => {
+  const shown = ui.record("error");
+  return {
+    FormError: (p: Parameters<typeof shown>[0] & { message: string | null }) =>
+      p.message ? shown(p) : null,
+  };
+});
 vi.mock("../system/ConfirmDialog", () => ({
   DiscardDialog: ui.record("discard"),
 }));

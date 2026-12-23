@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext } from "react";
 import type { ScrollViewInstance } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
-import { revealBy } from "./reveal";
+import { revealBy } from "./reveal-by";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type ScreenScroll = {

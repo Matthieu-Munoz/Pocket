@@ -1,13 +1,14 @@
 // The editors' text value in a form row (audit RC9, AS-09; the locks'
 // `.pick` input, in a `FieldRow`): `bodyLarge` ink with no box, the
 // placeholder in pencil, a 2 dp action line under it while it has the
-// focus (`.pick:focus-within`), several lines for _Note_. The row's label
+// focus (`.pick:focus-within`; `FocusLine`), several lines for _Note_. The row's label
 // names it for TalkBack.
 import { size, space } from "@pocket/tokens";
 import { useState } from "react";
-import { StyleSheet, TextInput } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
+import { FocusLine } from "./FocusLine";
 import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
 
@@ -39,44 +40,45 @@ export function InlineTextField({
   const control = useFieldFocus();
   const [focused, setFocused] = useState(false);
   return (
-    <TextInput
-      ref={control}
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      value={value}
-      onChangeText={onChangeText}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      editable={!disabled}
-      placeholder={placeholder}
-      placeholderTextColor={pocket.pencil}
-      maxLength={maxLength}
-      multiline={multiline}
-      cursorColor={theme.colors.primary}
-      selectionColor={selectionColor(theme)}
-      selectionHandleColor={theme.colors.primary}
-      underlineColorAndroid="transparent"
-      testID={testID}
-      style={[
-        fieldValueStyle(value === ""),
-        styles.input,
-        multiline && styles.multiline,
-        {
-          color: pocket.ink,
-          borderTopColor: "transparent",
-          borderBottomColor: focused ? pocket.action : "transparent",
-        },
-      ]}
-    />
+    <View style={styles.room}>
+      <TextInput
+        ref={control}
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        editable={!disabled}
+        placeholder={placeholder}
+        placeholderTextColor={pocket.pencil}
+        maxLength={maxLength}
+        multiline={multiline}
+        cursorColor={theme.colors.primary}
+        selectionColor={selectionColor(theme)}
+        selectionHandleColor={theme.colors.primary}
+        underlineColorAndroid="transparent"
+        testID={testID}
+        style={[
+          fieldValueStyle(value === ""),
+          styles.input,
+          multiline && styles.multiline,
+          {
+            color: pocket.ink,
+            borderColor: "transparent",
+          },
+        ]}
+      />
+      <FocusLine color={focused ? pocket.action : null} height={space.half} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   // Grows across the row; stacked (from 130 %) it keeps its own height.
+  room: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   input: {
     flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 0,
     minHeight: size.touchTarget,
     padding: 0,
     margin: 0,

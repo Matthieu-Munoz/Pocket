@@ -41,3 +41,6 @@ Nothing is merged into main, pushed or deployed without the owner's word.
 ## Found while building
 
 - **Réglages, web (`ui/settings`, after actions-round merges):** the Budget rows come with the first sync and push _Compte Google_ down, so a tap can miss its button (keel-landing, 4c8e2f1e). Reserve their height with a skeleton, then cross-fade; nothing below may move.
+- **For the owner, Clôture:** if a sync changes the leftover while _Clôturer_ is being pressed, the close still sends the choice as it was pressed. Lower than the share: refused with an error. Higher: the rest goes to next month. It was so before this round, and motion doesn't change it. The alternative is to stop and show the new amount first.
+- **Point, _Plus tard_:** keeps its `confirm`; the principles list finishing the weekly check-in as a CONFIRM moment.
+- **Later, `packages/shared`:** Clôture's pot levels (solid, lighter, no goal) are computed twice, in `sharePots` (Android) and `potTileView` (web). One helper beside `pocketLevel` would do.

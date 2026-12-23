@@ -12,11 +12,14 @@ import {
   type Cents,
   type Id,
   type IsoDate,
+  type Line,
+  type LineOverride,
   newId,
 } from "@pocket/shared";
 import { createOrPatch } from "../plan/create-or-patch";
 import { LOANS_GROUP } from "../plan/group-style";
 import type { LineBody } from "../plan/line-form";
+import { recreateLineBody } from "../plan/plan-actions";
 import type { GroupItem } from "./steps";
 
 export type GroupsApi = Pick<
@@ -168,4 +171,38 @@ async function loansGroupId(api: AccountsApi, id: Id): Promise<Id> {
     groups.find((g) => g.name === LOANS_GROUP.name) ??
     (await api.groupsCreate({ body: { id, ...LOANS_GROUP } }));
   return group.id;
+}
+
+// ---- steps 3 and 5: a row added by mistake ----
+
+/**
+ * _Supprimer_ on a line: gone with its months. The answer is its undo, the
+ * same line back in its place. `overrides`: every line's, as stored now.
+ */
+export async function removeLine(
+  api: Pick<ApiClient, "linesDelete" | "linesCreate" | "lineOverridesPut">,
+  line: Line,
+  overrides: readonly LineOverride[],
+): Promise<() => Promise<void>> {
+  const params = { id: line.id };
+  const months = overrides.filter((o) => o.lineId === line.id);
+  await api.linesDelete({ params });
+  return async () => {
+    await api.linesCreate({ body: recreateLineBody(line) });
+    for (const { month, amount } of months) {
+      await api.lineOverridesPut({
+        params: { id: line.id, month },
+        body: { amount },
+      });
+    }
+  };
+}
+
+/** _Supprimer_ on a pot: archived, its money back in _Sans poche_. The answer is its undo. */
+export async function removePot(
+  api: Pick<ApiClient, "potsArchive" | "potsUnarchive">,
+  id: Id,
+): Promise<() => Promise<unknown>> {
+  await api.potsArchive({ params: { id } });
+  return () => api.potsUnarchive({ params: { id } });
 }

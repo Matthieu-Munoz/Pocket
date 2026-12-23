@@ -33,7 +33,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Counted } from "../ahead/Counted";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { timingFor } from "../motion";
@@ -51,6 +50,7 @@ import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
 import { Chevron } from "../system/Chevron";
 import { ChoiceCard } from "../system/ChoiceParts";
+import { Counted, useJustChanged } from "../system/Counted";
 import { CrossFade } from "../system/CrossFade";
 import { IconButton } from "../system/IconButton";
 import { Reveal } from "../system/Reveal";
@@ -383,6 +383,7 @@ export function ShareChoice({
   nextNote,
   error,
   firstRef,
+  choice,
   onChoose,
   onStep,
 }: {
@@ -395,6 +396,8 @@ export function ShareChoice({
   error: string | null;
   /** The first choice, where TalkBack goes on _Choisis d’abord…_. */
   firstRef?: Ref<HostInstance | null>;
+  /** What the person chose, as one word: another is their own change. */
+  choice: string;
   onChoose: (to: string) => void;
   onStep: (direction: "less" | "more") => void;
 }) {
@@ -403,6 +406,8 @@ export function ShareChoice({
   const columns =
     Math.round(fontScale * 100) >= lock.ratio.twoARowAt * 100 ? 2 : 3;
   const chosen = pots.find((p) => p.selected);
+  const chose = useJustChanged(choice);
+  const own = chose || ownChangeNow();
   const name = textStyle("bodyMedium");
   const money = amountTextStyle("pot", "real");
   const caption = objectTextStyle("captionLoose");
@@ -431,14 +436,15 @@ export function ShareChoice({
                   variant="detail"
                   view={p.view}
                   laterLevel={p.view.laterLevel ?? null}
+                  trial={{ ms: motion.budget.plan, own }}
                 />
                 <Text
                   style={[name, styles.center, { color: colors.onSurface }]}
                 >
                   {p.name}
                 </Text>
-                {/* The share is chosen here: its balance counts with the level. */}
-                <Counted cents={p.after} counts style={styles.potAmount}>
+                {/* Its balance goes with its levels. */}
+                <Counted cents={p.after} counts={own} style={styles.potAmount}>
                   {(shown) => (
                     <MoneyInText
                       numberOfLines={1}

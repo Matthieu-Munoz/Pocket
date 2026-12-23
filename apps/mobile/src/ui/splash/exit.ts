@@ -13,10 +13,10 @@
 //   frame while Home draws for the first time: few frames made it to the
 //   screen. It moves by transform now; each edge follows the same line.
 import { motion } from "@pocket/tokens";
-import { springFor } from "../motion";
+import { fadeFor, springFor } from "../motion";
 
 export const SHRINK = springFor(motion.expressive.spatialDefault);
-export const FADE = springFor(motion.standard.effectsDefault);
+export const FADE = fadeFor(motion.standard.effectsDefault);
 
 /** Where in the flight the splash starts fading into the surface. */
 export const EXIT_FADE_FROM = 0.95;

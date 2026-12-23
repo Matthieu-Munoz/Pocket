@@ -57,6 +57,8 @@ export function localDataPortOf(
       // stopped when sync went off elsewhere keeps `local` too, but only
       // holds an old copy: its unsent changes still ask for SUPPRIMER.
       const c = controller();
+      const locked = await c.lockedMode();
+      if (locked) return { ...locked, locked: true };
       const syncMode = await c.syncMode();
       const stopped = (await c.pocketPref(SYNC_STOPPED_PREF)) !== null;
       const dataHome = syncMode === "local" && !stopped;

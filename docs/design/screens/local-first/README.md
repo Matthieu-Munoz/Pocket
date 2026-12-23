@@ -30,5 +30,5 @@ Decided on the boards, each following an existing rule, and approved by the owne
 - _Retirer cet appareil_ is neutral in menus; only the dialog's _Retirer_ uses the error color.
 - The web _Appareils_ has no _Ajouter un appareil_: a browser can't scan; a new device starts from the device being added.
 - Turning sync off from the web starts with no phone preselected, so _Continuer_ waits for a choice.
-- Synchronisation sits between _Rappels_ and _Mes données_ in _Réglages_; _Repartir de zéro_ is the page's last item.
+- Synchronisation sits between _Rappels_ and _Mes données_ in _Réglages_; _Repartir de zéro_, drawn as the page's last item, was dropped by the owner on 23 December 2026.
 - The Google "G" on the boards is drawn with Pocket's colors; the build uses Google's official asset.

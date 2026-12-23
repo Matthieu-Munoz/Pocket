@@ -20,6 +20,7 @@ import { amountFamily } from "../fonts";
 import { useTheme } from "../theme";
 import { groupedAmountText } from "./amount";
 import { ENTRY_ROW, entryFigure, entryInput } from "./entry-amount";
+import { FocusLine } from "./FocusLine";
 import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
 
@@ -68,7 +69,7 @@ export function EntryAmountField({
         styles.row,
         {
           maxWidth,
-          borderBottomColor: focused ? pocket.action : "transparent",
+          borderBottomColor: "transparent",
         },
       ]}
     >
@@ -111,6 +112,12 @@ export function EntryAmountField({
       >
         €
       </Text>
+      {/* Over the row's own transparent border. */}
+      <FocusLine
+        color={focused ? pocket.action : null}
+        height={FOCUS_LINE}
+        bottom={-FOCUS_LINE}
+      />
     </View>
   );
 }

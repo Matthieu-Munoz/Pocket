@@ -9,16 +9,6 @@ import { device, render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    ReduceMotion: { Never: "never" },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("@/data/local-store", () => ({ useBundle: () => [] }));
 vi.mock("@pocket/shared", async (original) => ({
   ...(await original<typeof import("@pocket/shared")>()),
@@ -44,7 +34,8 @@ describe("the dock's count badge", () => {
     const tree = render(<Dock selected="index" onPress={() => true} />);
     const figure = tree.text("1");
     expect(figure.props.allowFontScaling).toBe(false);
-    const circle = tree.parentOf(figure);
+    let circle = tree.parentOf(figure);
+    while (circle.style.height === undefined) circle = tree.parentOf(circle);
     expect(circle.style.height).toBe(size.badge);
     expect(Number(figure.style.lineHeight)).toBeLessThanOrEqual(size.badge);
   });

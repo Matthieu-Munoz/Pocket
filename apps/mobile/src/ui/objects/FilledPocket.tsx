@@ -4,31 +4,34 @@
 import type { FilledPocketView, Id } from "@pocket/shared";
 import { pocketPath } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedProps,
-  useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { ClipPath, Defs, G, Path, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor, timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
-import { useReducedMotion } from "../system/useReducedMotion";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { useLevel, useLevelGone } from "./level-motion";
 import { objectTextStyle } from "./object-type";
 
 const W = size.potPocketWidth;
 const H = size.potPocketHeight;
+const AnimatedG = Animated.createAnimatedComponent(G);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const PROJECTION = {
-  duration: motion.duration.potProjection,
-  easing: Easing.bezier(0.2, 0, 0, 1),
+const LEVEL = {
+  ...springFor(motion.standard.spatialDefault),
+  overshootClamping: true,
 };
 const TWO_A_ROW_AT = lock.ratio.twoARowAt;
 
@@ -54,11 +57,16 @@ export function FilledPockets({
   return (
     <View style={styles.pots}>
       <View style={styles.grid}>
-        {pots.map((pot) => (
-          <View key={pot.id} style={{ width: `${100 / columns}%` }}>
-            <FilledPocket view={pot} lid={lids} onPress={() => onPot(pot.id)} />
-          </View>
-        ))}
+        <RowMotion scope="" cell={() => ({ width: `${100 / columns}%` })}>
+          {pots.map((pot) => (
+            <FilledPocket
+              key={pot.id}
+              view={pot}
+              lid={lids}
+              onPress={() => onPot(pot.id)}
+            />
+          ))}
+        </RowMotion>
       </View>
       {all && onAll ? (
         <Button variant="text" flush="start" label={all} onPress={onAll} />
@@ -108,12 +116,16 @@ export function FilledPocket({
           {view.name}
         </Text>
       </View>
-      <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
-        {widenSeparators(view.amount, amount)}
-      </Text>
-      <Text style={[GOAL, { color: pocket.pencil }]}>
-        {widenSeparators(view.goal, GOAL)}
-      </Text>
+      <CrossFade value={view.amount} align="center">
+        <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
+          {widenSeparators(view.amount, amount)}
+        </Text>
+      </CrossFade>
+      <CrossFade value={view.goal} align="center">
+        <Text style={[GOAL, { color: pocket.pencil }]}>
+          {widenSeparators(view.goal, GOAL)}
+        </Text>
+      </CrossFade>
     </RingPressable>
   );
 }
@@ -124,6 +136,11 @@ type ArtProps = {
   /** A full pot may have no goal. Comptes supplies its actual reached flag. */
   lid?: boolean;
   laterLevel?: number | null;
+  /**
+   * Both levels are what the person's choice makes of the pot (Clôture's
+   * share, AS31): they move together, this long, when the change is `own`.
+   */
+  trial?: { ms: number; own: boolean };
 };
 
 const shapes = {
@@ -150,6 +167,7 @@ export function FilledPocketArt({
   variant,
   lid = false,
   laterLevel,
+  trial,
 }: ArtProps) {
   const theme = useTheme();
   const { pocket, highContrast } = theme;
@@ -196,25 +214,26 @@ export function FilledPocketArt({
           {/* A new real balance starts a new baseline. A sync is never a trial. */}
           {variant === "detail" && (
             <Projection
-              key={`${view.id}:${view.level}`}
+              key={trial ? view.id : `${view.id}:${view.level}`}
               width={width}
-              actual={top}
+              // Down to the pocket's foot when the solid level moves too:
+              // it hides what it covers, all the way.
+              actual={trial ? height : top}
               target={height * (1 - (laterLevel ?? view.level))}
               fill={group.fill}
               edge={highContrast ? pocket.ink : undefined}
+              ms={trial?.ms}
+              own={trial?.own}
             />
           )}
-          {view.level > 0 ? (
-            <Rect y={top} width={width} height={height} fill={group.fill} />
-          ) : null}
-          {home && view.level > 0 ? (
-            <Rect
-              y={top - space.half}
-              width={width}
-              height={space.half}
-              fill={group.edge}
-            />
-          ) : null}
+          <Level
+            top={top}
+            width={width}
+            height={height}
+            fill={group.fill}
+            edge={home ? group.edge : undefined}
+            trial={trial}
+          />
           {home && view.laterLevel !== undefined ? (
             <Path
               d={`M0 ${height * (1 - view.laterLevel)}H${width}`}
@@ -260,6 +279,79 @@ export function FilledPocketArt({
   );
 }
 
+/** What the pot holds: still on arrival, then up or down to its new level. */
+function Level({
+  top,
+  width,
+  height,
+  fill,
+  edge,
+  trial,
+}: {
+  top: number;
+  width: number;
+  height: number;
+  fill: string;
+  edge?: string;
+  trial?: ArtProps["trial"];
+}) {
+  const { painted, shown, old, onGone } = useLevel(top, {
+    track: height,
+    own: trial?.own,
+    slide: (to) =>
+      trial ? withTiming(to, timingFor(trial.ms)) : withSpring(to, LEVEL),
+  });
+  const area = useAnimatedProps(() => ({
+    y: painted.value ?? top,
+    opacity: shown.value,
+  }));
+  // Empty, it has no edge left at its foot.
+  const rim = useAnimatedProps(() => ({
+    y: (painted.value ?? top) - space.half,
+    height: (painted.value ?? top) < height ? space.half : 0,
+    opacity: shown.value,
+  }));
+  return (
+    <>
+      {old ? (
+        <LeavingLevel key={old.id} onGone={onGone}>
+          <Rect y={old.at} width={width} height={height} fill={fill} />
+          {edge && old.at < height ? (
+            <Rect
+              y={old.at - space.half}
+              width={width}
+              height={space.half}
+              fill={edge}
+            />
+          ) : null}
+        </LeavingLevel>
+      ) : null}
+      <AnimatedRect
+        testID="pot-level"
+        width={width}
+        height={height}
+        fill={fill}
+        animatedProps={area}
+      />
+      {edge ? (
+        <AnimatedRect width={width} fill={edge} animatedProps={rim} />
+      ) : null}
+    </>
+  );
+}
+
+function LeavingLevel({
+  onGone,
+  children,
+}: {
+  onGone: () => void;
+  children: ReactNode;
+}) {
+  const opacity = useLevelGone(onGone);
+  const fading = useAnimatedProps(() => ({ opacity: opacity.value }));
+  return <AnimatedG animatedProps={fading}>{children}</AnimatedG>;
+}
+
 /** accounts.pot.change-the-monthly-amount. Retarget the same painted top even
  * when a new trial lands mid-flight. Only the area above the real fill shows. */
 function Projection({
@@ -268,33 +360,49 @@ function Projection({
   target,
   fill,
   edge,
+  ms = motion.duration.potProjection,
+  own = true,
 }: {
   width: number;
   actual: number;
   target: number;
   fill: string;
   edge?: string;
+  ms?: number;
+  /** Not a trial but what a sync brought: it only fades. */
+  own?: boolean;
 }) {
-  const reduced = useReducedMotion();
-  const top = Math.min(actual, target);
-  const previous = useRef(top);
-  const painted = useSharedValue(top);
-  useEffect(() => {
-    if (reduced) painted.value = top;
-    else if (previous.current !== top)
-      painted.value = withTiming(top, PROJECTION);
-    previous.current = top;
-  }, [painted, reduced, top]);
+  const { painted, shown, old, onGone } = useLevel(Math.min(actual, target), {
+    track: actual,
+    own,
+    slide: (to) => withTiming(to, timingFor(ms)),
+  });
   const area = useAnimatedProps(() => ({
-    y: painted.value,
-    height: Math.max(0, actual - painted.value),
+    y: painted.value ?? actual,
+    height: Math.max(0, actual - (painted.value ?? actual)),
+    opacity: shown.value,
   }));
   const rule = useAnimatedProps(() => ({
-    y: painted.value,
-    height: Math.min(size.fieldBorder, Math.max(0, actual - painted.value)),
+    y: painted.value ?? actual,
+    height: Math.min(
+      size.fieldBorder,
+      Math.max(0, actual - (painted.value ?? actual)),
+    ),
+    opacity: shown.value,
   }));
   return (
     <>
+      {old ? (
+        <LeavingLevel key={old.id} onGone={onGone}>
+          <Rect
+            y={old.at}
+            width={width}
+            height={Math.max(0, actual - old.at)}
+            fill={fill}
+            fillOpacity={0.45}
+          />
+        </LeavingLevel>
+      ) : null}
       <AnimatedRect
         width={width}
         fill={fill}

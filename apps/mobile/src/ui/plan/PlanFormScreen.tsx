@@ -14,7 +14,6 @@ import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
-import { Reveal } from "../system/Reveal";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { PLAN_COPY as C } from "./copy";
 import { writeThenLeave } from "./editor-writes";
@@ -102,9 +101,11 @@ export function PlanFormScreen({
           contentContainerStyle={styles.content}
           onScrollY={onScrollY}
         >
-          <Reveal open={form.formError !== null} gap={styles.content.gap}>
-            <FormError message={form.formError} onRetry={onSave} />
-          </Reveal>
+          <FormError
+            message={form.formError}
+            gap={styles.content.gap}
+            onRetry={onSave}
+          />
           <Arrival>
             <Arrive index={0} style={styles.fields}>
               {children}

@@ -205,6 +205,12 @@ export type LocalController = {
   /** Keeps it; null removes it. */
   setPocketPref(name: string, value: string | null): Promise<void>;
   /**
+   * With its key missing no store is open, and `syncMode` says nothing: the
+   * mode of the budget this phone still holds, moved aside or not yet, for
+   * the sign-out that would remove it (design §8.5). Null in any other phase.
+   */
+  lockedMode(): Promise<LockedMode | null>;
+  /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
    * the asides, the snapshot, the outbox and the prefs go, then the data
@@ -212,6 +218,13 @@ export type LocalController = {
    * the store opens again.
    */
   wipe(): Promise<void>;
+};
+
+/** As `LocalDataPort.mode`, for a budget whose key is missing. */
+export type LockedMode = {
+  syncMode: SyncMode;
+  dataHome: boolean;
+  keptOn?: string;
 };
 
 export function createLocalController(deps: ControllerDeps): LocalController {
@@ -626,6 +639,35 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         emit();
         if (state === null) void runner?.syncNow();
       });
+    },
+
+    async lockedMode() {
+      await launched();
+      if (phase.phase !== "keyMissing") return null;
+      const a = await getAdapter();
+      const held = new Set<Id>();
+      for (const x of await a.asides())
+        if (
+          x.pocketId !== null &&
+          x.restoredAt === null &&
+          x.reason !== "stopped"
+        )
+          held.add(x.pocketId);
+      const meta = await a.readMeta();
+      if (meta) held.add(meta.pocketId);
+      let found: LockedMode = { syncMode: "cloud", dataHome: false };
+      for (const id of held) {
+        if ((await a.readPref(syncModePref(id))) !== "local") continue;
+        if (!(await a.readPref(markKey(SYNC_STOPPED_PREF, id))))
+          return { syncMode: "local", dataHome: true };
+        const keptOn = await a.readPref(markKey(HOME_LABEL_PREF, id));
+        found = {
+          syncMode: "local",
+          dataHome: false,
+          ...(keptOn ? { keptOn } : {}),
+        };
+      }
+      return found;
     },
 
     async unsentCount() {

@@ -41,7 +41,8 @@ export type StepData = {
  * (`month.begin`) finishes setup, and the page then leaves for Home by
  * itself (`SetupStepPage`). A failed save keeps the step and its values, and its message
  * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
- * above the step's fields.
+ * above the step's fields. `done` runs once the next step is stored too, before
+ * it opens: what a retry of `save` needs is let go there, not in `save`.
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
@@ -57,10 +58,14 @@ export function useSetupNav(step: SetupPhaseStep) {
   }, []);
 
   const advance = useCallback(
-    async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
+    async (
+      kind: "continue" | "skip",
+      save?: () => Promise<unknown>,
+      done?: () => void,
+    ) => {
       if (advancing.current) return;
       advancing.current = true;
-      last.current = () => void advance(kind, save);
+      last.current = () => void advance(kind, save, done);
       setBusy(kind);
       setError(null);
       try {
@@ -68,6 +73,7 @@ export function useSetupNav(step: SetupPhaseStep) {
         const next = nextStep(step);
         if (next) {
           await run({ type: "setup.patch", body: { step: next } });
+          done?.();
           router.push(`/setup/${next}`);
         }
       } catch (error) {
@@ -86,6 +92,19 @@ export function useSetupNav(step: SetupPhaseStep) {
 }
 
 /**
+ * _Continuer_ pressed: with something `missing` the step stays and says what
+ * (patterns § The save button); otherwise it goes on.
+ */
+export function pressContinue(
+  missing: string | null,
+  go: () => void,
+  tell: (told: true) => void,
+): void {
+  if (missing === null) go();
+  else tell(true);
+}
+
+/**
  * The buttons at the bottom of a step (setup.md § Web layout): _Retour_ from
  * step 2, _Passer_ where the step is optional, _Continuer_ (on the last step,
  * `continueLabel`). At the bottom of the content, not sticky, except with
@@ -98,7 +117,7 @@ export function StepButtons({
   busy,
   onContinue,
   onSkip,
-  continueDisabled = false,
+  missing = null,
   continueLabel = "Continuer",
   backHref,
   before,
@@ -108,7 +127,8 @@ export function StepButtons({
   busy: "continue" | "skip" | null;
   onContinue: () => void;
   onSkip?: () => void;
-  continueDisabled?: boolean;
+  /** What the step still needs; said above the buttons once _Continuer_ is pressed. */
+  missing?: string | null;
   /** The last step's: _Commencer_, _Repartir d’aujourd’hui_. */
   continueLabel?: string;
   /** _Retour_'s page, when it isn't the step before (the restart). */
@@ -122,6 +142,7 @@ export function StepButtons({
   const back = backHref ?? (previous ? `/setup/${previous}` : null);
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref, pinned);
+  const [told, setTold] = useState(false);
   return (
     <div
       ref={ref}
@@ -133,6 +154,7 @@ export function StepButtons({
       }
     >
       {before}
+      <FormError message={told ? missing : null} />
       <div
         className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
       >
@@ -152,8 +174,7 @@ export function StepButtons({
         ) : null}
         <Button
           loading={busy === "continue"}
-          disabled={continueDisabled}
-          onClick={onContinue}
+          onClick={() => pressContinue(missing, onContinue, setTold)}
         >
           {continueLabel}
         </Button>

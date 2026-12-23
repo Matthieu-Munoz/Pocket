@@ -29,12 +29,16 @@ const seen = vi.hoisted(() => ({
   expand: () => {},
   confirmation: {} as Props,
   error: {} as Props,
+  felt: [] as string[],
 }));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return reactNative;
 });
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: () => null }));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => seen.felt.push(kind),
+}));
 vi.mock("../system/FormError", () => ({
   FormError: (p: Props) => {
     seen.error = p;
@@ -360,4 +364,23 @@ it("ignores a delayed archive refusal after restoration without losing the draft
   expect(seen.date?.value).toBe("2026-12-10");
   expect(seen.confirmation.disabled).toBeFalsy();
   await root.unmount();
+});
+
+it("a refused save is felt as well as read; a saved one is its caller's", async () => {
+  const { sheet } = await decemberDeposit();
+  seen.felt = [];
+  const refused = await mount(
+    sheet(async () => {
+      throw new Error("Hors ligne");
+    }),
+  );
+  await live(() => (seen.confirmation.onPress as () => void)());
+  expect(seen.error.message).toBe("Hors ligne");
+  expect(seen.felt).toEqual(["reject"]);
+  await refused.unmount();
+
+  const saved = await mount(sheet(async () => {}));
+  await live(() => (seen.confirmation.onPress as () => void)());
+  expect(seen.felt).toEqual(["reject"]);
+  await saved.unmount();
 });

@@ -33,6 +33,7 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { AmountField } from "../system/AmountField";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
 import { InfoSheet } from "../system/InfoSheet";
 import { RadioGroup } from "../system/RadioGroup";
 import { useTheme } from "../theme";
@@ -128,6 +129,7 @@ function TakeSheet({
       }
       busy.current = false;
       setSaving(false);
+      haptic("reject");
       setError(writeErrorMessage(e));
       return;
     }
@@ -156,7 +158,7 @@ function TakeSheet({
     <InfoSheet cross title={view.title} onClose={onClose}>
       {(close) => (
         <View style={styles.take}>
-          <FormError message={error} />
+          <FormError message={error} gap={space[3]} />
           {view.note ? (
             <Subtitle text={view.note} />
           ) : (
@@ -231,6 +233,7 @@ function AskSheet({
     if (saving) return;
     setFormError(null);
     if (view.amount === null) {
+      haptic("reject");
       setError(parseError ?? HOME_COPY.amountRequired);
       return;
     }
@@ -248,7 +251,10 @@ function AskSheet({
       if (mayHaveLanded(e)) {
         close();
         onUncertain(writeErrorMessage(e));
-      } else setFormError(writeErrorMessage(e));
+      } else {
+        haptic("reject");
+        setFormError(writeErrorMessage(e));
+      }
     } finally {
       setSaving(false);
     }
@@ -272,7 +278,7 @@ function AskSheet({
       }
     >
       <Subtitle text={view.subtitle} />
-      <FormError message={formError} />
+      <FormError message={formError} gap={space[3]} />
       <AmountField
         label={HOME_COPY.amount}
         value={view.amount}

@@ -3,7 +3,8 @@
 // the new one fading in, on `effectsDefault`. The layout takes the new
 // value's size at once and nothing moves. After the person's own change
 // (own-change) the new one also comes `offset.change` from the side it
-// changed from: up when it grew. Reduced motion: the fade alone.
+// changed from: up when it grew, on a highlighter mark that fades once it has
+// settled. Reduced motion: the fades alone.
 //
 //   <CrossFade value={cents} scope={month} align="end">
 //     <MoneyText cents={cents} kind="real" />
@@ -15,23 +16,27 @@
 // the new one is a new view, so wrap words and figures, never a control.
 // `useValueFade` is for a text being edited: one copy, which dips and
 // comes back.
-import { motion } from "@pocket/tokens";
+import { motion, space } from "@pocket/tokens";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSequence,
   withSpring,
 } from "react-native-reanimated";
 import { fadeFor, springFor } from "../motion";
 import { ownChangeNow } from "../own-change";
+import { useTheme } from "../theme";
 import { changeDirection } from "./cross-fade-logic";
 import { useLastShown } from "./last-shown";
 import { useReducedMotion } from "./useReducedMotion";
 
 const FADE = fadeFor(motion.expressive.effectsDefault);
 const FADE_MS = motion.web.effectsDefault.duration;
+const MARK_OUT = fadeFor(motion.expressive.effectsSlow);
 const MOVE = springFor(motion.standard.spatialFast);
 const DIP = fadeFor(motion.expressive.effectsFast);
 
@@ -42,6 +47,8 @@ type Shown = {
   value: Value;
   /** Null at rest; else the way it comes in (0: in place). */
   enters: -1 | 0 | 1 | null;
+  /** An amount the person just changed: on the highlighter. */
+  marked: boolean;
 };
 
 export type CrossFadeProps = {
@@ -72,15 +79,27 @@ export function CrossFade({
   const [{ of, layers }, setShown] = useState<{
     of: Value | undefined;
     layers: readonly Shown[];
-  }>(() => ({ of: scope, layers: [{ id: 0, value, enters: null }] }));
+  }>(() => ({
+    of: scope,
+    layers: [{ id: 0, value, enters: null, marked: false }],
+  }));
   const top = layers.at(-1) as Shown;
   // Decided while rendering: the new value never shows ahead of its fade.
   if (of !== scope) {
-    setShown({ of: scope, layers: [{ id: top.id + 1, value, enters: null }] });
+    setShown({
+      of: scope,
+      layers: [{ id: top.id + 1, value, enters: null, marked: false }],
+    });
   } else if (top.value !== value) {
     const moves = !quiet && (own ?? ownChangeNow());
     const enters = moves ? changeDirection(top.value, value) : 0;
-    setShown({ of, layers: [...layers, { id: top.id + 1, value, enters }] });
+    setShown({
+      of,
+      layers: [
+        ...layers,
+        { id: top.id + 1, value, enters, marked: enters !== 0 },
+      ],
+    });
   }
   return (
     <View style={style}>
@@ -89,6 +108,7 @@ export function CrossFade({
           key={layer.id}
           live={layer.id === top.id}
           enters={layer.enters}
+          marked={layer.marked}
           align={align}
           onGone={() =>
             setShown((s) => ({
@@ -107,12 +127,14 @@ export function CrossFade({
 function Layer({
   live,
   enters,
+  marked,
   align,
   onGone,
   children,
 }: {
   live: boolean;
   enters: Shown["enters"];
+  marked: boolean;
   align: Align;
   onGone: () => void;
   children: ReactNode;
@@ -149,10 +171,47 @@ function Layer({
       onLayout={(e) => {
         if (live) width.current = e.nativeEvent.layout.width;
       }}
-      style={[live ? null : leavingAt(align, width.current), fading]}
+      style={[
+        // The mark is as wide as the value, not as its column.
+        marked ? { alignSelf: SIDE[align] } : null,
+        live ? null : leavingAt(align, width.current),
+        fading,
+      ]}
     >
+      {marked && live ? <Mark /> : null}
       {content}
     </Animated.View>
+  );
+}
+
+const SIDE = {
+  start: "flex-start",
+  end: "flex-end",
+  center: "center",
+} as const;
+
+/** The highlighter behind an amount as it moves in, then gone. */
+function Mark() {
+  const { pocket } = useTheme();
+  const opacity = useSharedValue(1);
+  useLayoutEffect(() => {
+    opacity.value = withDelay(
+      FADE_MS,
+      withSpring(0, MARK_OUT),
+      ReduceMotion.Never,
+    );
+  }, [opacity]);
+  const fading = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View
+      testID="amount-mark"
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: pocket.highlight, borderRadius: space.half },
+        fading,
+      ]}
+    />
   );
 }
 

@@ -67,8 +67,9 @@ export function SelectMenu<V extends string>({
               const selected = option.value === value;
               const choose = () => {
                 onClose();
+                if (option.value === value) return;
                 haptic("segmentTick");
-                if (option.value !== value) onChange(option.value);
+                onChange(option.value);
               };
               return (
                 <SelectableDropdownMenuItem

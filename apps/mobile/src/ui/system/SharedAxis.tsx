@@ -20,7 +20,7 @@
 // change takes two commits before one paint: the old content first gets its
 // exit, then the new one takes its place. The entrance is an inner view's,
 // on shared values: an `entering` builder drops a layout move that comes
-// while it plays (home/MonthFade), and an empty one hid Plan's first content.
+// while it plays, and an empty one hid Plan's first content.
 import { motion } from "@pocket/tokens";
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";

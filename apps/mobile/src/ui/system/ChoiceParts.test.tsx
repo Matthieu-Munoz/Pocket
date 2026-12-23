@@ -19,8 +19,16 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock("./haptics", () => ({ haptic }));
+
 const { ToneTile, ChoiceCard } = await import("./ChoiceParts");
 const theme = themeFor("light");
+const part = (tree: ReturnType<typeof render>, id: string) => {
+  const found = tree.nodes.find((n) => n.props.testID === id);
+  if (!found) throw new Error(`no ${id}`);
+  return found.style;
+};
 
 describe("ToneTile", () => {
   it("is a button in its tone, with a ripple of its own content colour", () => {
@@ -66,10 +74,15 @@ describe("ChoiceCard", () => {
     if (!card) throw new Error("no card");
     expect(card.props.accessibilityRole).toBe("radio");
     expect(card.props.accessibilityState).toEqual({ checked: true });
-    const style = card?.style ?? {};
-    expect(style.borderColor).toBe(theme.colors.primary);
-    expect(style.borderWidth).toBe(size.fieldBorderFocus);
-    expect(style.borderRadius).toBe(corner.slip);
+    expect(card.style.borderWidth).toBe(size.fieldBorderFocus);
+    expect(card.style.borderRadius).toBe(corner.slip);
+    expect(part(tree, "choice-ring")).toMatchObject({
+      opacity: 1,
+      borderColor: theme.colors.primary,
+      borderWidth: size.fieldBorderFocus,
+      borderRadius: corner.slip,
+    });
+    expect(part(tree, "choice-border").opacity).toBe(0);
   });
 
   it("not chosen: its resting border, still a radio", () => {
@@ -88,8 +101,36 @@ describe("ChoiceCard", () => {
     const card = tree.nodes.find((n) => n.props.testID === "close-next-month");
     if (!card) throw new Error("no card");
     expect(card.props.accessibilityState).toEqual({ checked: false });
-    const style = card?.style ?? {};
-    expect(style.borderColor).toBe(theme.pocket.pencilLine);
-    expect(style.borderWidth).toBe(size.fieldBorder);
+    expect(card.style.borderWidth).toBe(size.fieldBorder);
+    expect(part(tree, "choice-border")).toMatchObject({
+      opacity: 1,
+      borderColor: theme.pocket.pencilLine,
+      borderWidth: size.fieldBorder,
+    });
+    expect(part(tree, "choice-ring").opacity).toBe(0);
+  });
+
+  it("ticks when it is chosen, not when it already was (AF24)", () => {
+    for (const selected of [false, true]) {
+      haptic.mockClear();
+      const onPress = vi.fn();
+      const tree = render(
+        <ChoiceCard
+          selected={selected}
+          label="Voyage"
+          radius={8}
+          onPress={onPress}
+        >
+          {null}
+        </ChoiceCard>,
+      );
+      const card = tree.nodes.find(
+        (n) => n.props.accessibilityRole === "radio",
+      );
+      if (!card) throw new Error("no card");
+      (card.props.onPress as () => void)();
+      expect(onPress).toHaveBeenCalledOnce();
+      expect(haptic.mock.calls).toEqual(selected ? [] : [["segmentTick"]]);
+    }
   });
 });

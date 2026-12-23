@@ -23,6 +23,7 @@ import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
@@ -156,66 +157,75 @@ function Detail({
 
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
-      <Reveal open={failure !== undefined}>
-        {failure ? (
-          <FailedNote reason={failure.reason} onDelete={onDelete} />
-        ) : null}
-      </Reveal>
-      <View style={styles.head}>
-        <ActivityAvatar avatar={detail.avatar} />
-        <Text
-          accessibilityRole="header"
-          style={[
-            textStyle("titleLarge"),
-            styles.title,
-            { color: colors.onSurface },
-          ]}
-        >
-          {detail.title}
-        </Text>
-      </View>
-      <View style={styles.amount}>
-        {/* FA-13: the pocket's figure, big euros and small ",cents €". */}
-        <PocketFigure
-          cents={detail.amount.cents}
-          kind="real"
-          sign={detail.amount.sign}
-          color={
-            detail.amount.neutral ? colors.onSurfaceVariant : colors.onSurface
-          }
-        />
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {detail.kind}
-        </Text>
-      </View>
-      {detail.rows.map((row) => (
-        <ReadRow key={row.key} row={row} />
-      ))}
-      <Reveal open={Boolean(detail.pending)}>
-        {detail.pending ? <PendingNote pending={detail.pending} /> : null}
-      </Reveal>
-      {detail.note ? (
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            styles.note,
-            { color: colors.onSurfaceVariant },
-          ]}
-        >
-          {detail.note}
-        </Text>
-      ) : null}
-      <Text
-        style={[
-          textStyle("bodySmall"),
-          styles.footer,
-          { color: pocket.pencil },
-        ]}
-      >
-        {detail.footer}
-      </Text>
+      <Arrival>
+        <Reveal open={failure !== undefined}>
+          {failure ? (
+            <FailedNote reason={failure.reason} onDelete={onDelete} />
+          ) : null}
+        </Reveal>
+        <Arrive index={0} style={styles.head}>
+          <ActivityAvatar avatar={detail.avatar} />
+          <Text
+            accessibilityRole="header"
+            style={[
+              textStyle("titleLarge"),
+              styles.title,
+              { color: colors.onSurface },
+            ]}
+          >
+            {detail.title}
+          </Text>
+        </Arrive>
+        <Arrive index={1} style={styles.amount}>
+          {/* FA-13: the pocket's figure, big euros and small ",cents €". */}
+          <PocketFigure
+            cents={detail.amount.cents}
+            kind="real"
+            sign={detail.amount.sign}
+            color={
+              detail.amount.neutral ? colors.onSurfaceVariant : colors.onSurface
+            }
+          />
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {detail.kind}
+          </Text>
+        </Arrive>
+        {detail.rows.map((row, i) => (
+          <Arrive key={row.key} index={2 + i}>
+            <ReadRow row={row} />
+          </Arrive>
+        ))}
+        <Arrive index={2 + detail.rows.length}>
+          <Reveal open={Boolean(detail.pending)}>
+            {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+          </Reveal>
+          {detail.note ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.note,
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {detail.note}
+            </Text>
+          ) : null}
+          <Text
+            style={[
+              textStyle("bodySmall"),
+              styles.footer,
+              { color: pocket.pencil },
+            ]}
+          >
+            {detail.footer}
+          </Text>
+        </Arrive>
+      </Arrival>
     </ScreenScrollView>
   );
 }

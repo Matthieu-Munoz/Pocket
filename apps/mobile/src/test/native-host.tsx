@@ -124,6 +124,7 @@ export const reactNative = {
   Keyboard: { dismiss: () => {} },
   useColorScheme: () => "light",
   AccessibilityInfo: {
+    isReduceMotionEnabled: () => Promise.resolve(false),
     announceForAccessibility: () => {},
     isScreenReaderEnabled: () => Promise.resolve(device.reader),
     addEventListener: () => ({ remove() {} }),

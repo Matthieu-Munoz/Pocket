@@ -188,10 +188,8 @@ function Page(props: Props) {
   );
   const name =
     detail.kind === "account" ? detail.account.name : detail.pot.name;
-  const elsewhere = save.error !== null && save.error.action.kind !== "monthly";
-  const error = save.error ? (
-    <FormError message={save.error.message} onRetry={save.retry} />
-  ) : null;
+  const failed = save.error;
+  const elsewhere = failed?.action.kind === "monthly" ? null : failed;
   return (
     <GestureHandlerRootView style={styles.screen}>
       <Screen
@@ -227,9 +225,11 @@ function Page(props: Props) {
         <ScreenScrollView>
           <Arrival>
             <View style={styles.body}>
-              <Reveal open={elsewhere} gap={size.sectionGap}>
-                {elsewhere ? error : null}
-              </Reveal>
+              <FormError
+                message={elsewhere?.message ?? null}
+                gap={size.sectionGap}
+                onRetry={save.retry}
+              />
               {detail.kind === "account" ? (
                 <AccountContent
                   detail={detail}
@@ -269,12 +269,17 @@ function Page(props: Props) {
                     }
                   }}
                   error={
-                    save.error?.action.kind === "monthly" &&
-                    pot.editor?.change &&
-                    pot.editor.lineId === save.error.action.lineId &&
-                    pot.editor.amount === save.error.action.amount
-                      ? error
-                      : null
+                    <FormError
+                      message={
+                        failed?.action.kind === "monthly" &&
+                        pot.editor?.change &&
+                        pot.editor.lineId === failed.action.lineId &&
+                        pot.editor.amount === failed.action.amount
+                          ? failed.message
+                          : null
+                      }
+                      onRetry={save.retry}
+                    />
                   }
                 />
               ) : null}

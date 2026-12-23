@@ -13,7 +13,8 @@
 //    the legacy data behind;
 // 3. no key: the first run (`/first-run`, which sends a Pocket that
 //    already exists to `/pair`); the store present but its key gone: the
-//    restore (`/pair?etat=cle`);
+//    restore (`/pair?etat=cle`). Not from under `/restore`, which makes the
+//    key itself: a refused file or wrong words leave it on its screen;
 // 4. the store open under a new Pocket's key whose first envelope isn't on
 //    the relay: back to the first run (`/first-run`), which sends it; refused
 //    there because another device made the Pocket's key at the same moment:
@@ -50,6 +51,8 @@ export function launchAction(s: {
   busy?: boolean;
   /** The open store's first envelope while it isn't on the relay. */
   firstEnvelope?: FirstEnvelope | null;
+  /** On `/restore`, which brings a key of its own. */
+  restoring?: boolean;
 }): LaunchAction {
   if (!s.signedIn) return "none";
   if (s.busy) return "wait";
@@ -59,9 +62,9 @@ export function launchAction(s: {
     return "resumeRotation";
   }
   if (s.migration === "begun") return "migrate";
-  if (s.phase === "noKey")
-    return s.migration === "due" ? "migrate" : "firstRun";
-  if (s.phase === "keyMissing") return "restoreKey";
+  if (s.phase === "noKey" && s.migration === "due") return "migrate";
+  if (s.phase === "noKey") return s.restoring ? "none" : "firstRun";
+  if (s.phase === "keyMissing") return s.restoring ? "none" : "restoreKey";
   if (open && s.firstEnvelope === "pending") return "firstRun";
   if (open && s.firstEnvelope === "refused") return "pair";
   if (open) return "checkStale";

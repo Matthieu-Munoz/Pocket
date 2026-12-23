@@ -21,6 +21,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -75,9 +76,16 @@ export function DevicesSection() {
   const load = useCallback(() => {
     api.me().then(setMe, () => {});
   }, []);
-  // Again when the connection comes back.
+  // Again when the connection comes back, and each time the page does: a
+  // phone may have added or removed a device meanwhile (B1).
   useEffect(() => {
-    if (online) load();
+    if (!online) return;
+    load();
+    const again = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
   }, [load, online]);
 
   // After a switch that reloaded: _Pixel 6 retiré, nouvelle clé en place_.
@@ -236,6 +244,9 @@ export function DevicesSection() {
   );
 }
 
+/** 09-content § Abonnements: a name left out (a device has no sentence of its own). */
+const NAME_MISSING = "Il manque le nom";
+
 function RenameDialog({
   row,
   onClose,
@@ -248,6 +259,9 @@ function RenameDialog({
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
+  const formId = useId();
+  const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (row) {
       setLabel(row.label);
@@ -255,11 +269,21 @@ function RenameDialog({
     }
   }, [row]);
   const save = async () => {
-    if (!row) return;
+    if (!row || busy) return;
+    const name = label.trim();
+    if (name === "") {
+      setError(NAME_MISSING);
+      field.current?.focus();
+      return;
+    }
+    setError(null);
     setBusy(true);
     try {
-      await api.devicesUpdate({ params: { id: row.id }, body: { label } });
-      onSaved(label);
+      await api.devicesUpdate({
+        params: { id: row.id },
+        body: { label: name },
+      });
+      onSaved(name);
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -280,20 +304,32 @@ function RenameDialog({
           <Button
             variant="text"
             writes
+            type="submit"
+            form={formId}
             loading={busy}
-            onClick={() => void save()}
           >
             {C.save}
           </Button>
         </>
       }
     >
-      <TextField
-        label={C.deviceName}
-        value={label}
-        errorText={error}
-        onChange={(event) => setLabel(event.target.value)}
-      />
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <TextField
+          ref={field}
+          label={C.deviceName}
+          value={label}
+          errorText={error}
+          supportingText={online ? undefined : C.online}
+          onChange={(event) => setLabel(event.target.value)}
+        />
+      </form>
     </Dialog>
   );
 }

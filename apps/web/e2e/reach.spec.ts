@@ -91,7 +91,7 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
     // needs to show the same upcoming payments in the same order.
     if (url === "/plan") {
       await page
-        .getByRole("button", { name: "Abonnements", exact: true })
+        .getByRole("link", { name: "Abonnements", exact: true })
         .click();
       await expect(page).toHaveURL(/\/subscriptions$/);
       const payments = page

@@ -36,7 +36,9 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { DateField } from "../system/DateField";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
@@ -108,10 +110,12 @@ export function ValidateSheet({
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
+      haptic("reject");
       setError(SCHEMA_MESSAGES.amountMissing);
       return;
     }
     if (accountId === null) {
+      haptic("reject");
       setFormError(open.length ? HOME_COPY.choosePayer : HOME_COPY.noPayer);
       return;
     }
@@ -122,6 +126,7 @@ export function ValidateSheet({
     } catch (e) {
       busy.current = false;
       setSaving(false);
+      haptic("reject");
       setFormError(writeErrorMessage(e));
       return;
     }
@@ -157,6 +162,7 @@ export function ValidateSheet({
     >
       <FormError
         message={blocked ?? formError}
+        gap={FIELDS_GAP}
         onRetry={blocked ? undefined : () => void save(lastClose.current)}
       />
       <AmountEntry
@@ -175,7 +181,7 @@ export function ValidateSheet({
           line={potPayment}
         />
       ) : null}
-      {details ? null : (
+      <Reveal open={!details} gap={FIELDS_GAP}>
         <Details
           text={dateAndAccount(
             date,
@@ -183,9 +189,9 @@ export function ValidateSheet({
           )}
           onPress={() => setDetails(true)}
         />
-      )}
-      {details ? (
-        <>
+      </Reveal>
+      <Reveal open={details} gap={FIELDS_GAP}>
+        <View style={styles.fields}>
           <DateField
             label={HOME_COPY.date}
             value={date}
@@ -202,11 +208,14 @@ export function ValidateSheet({
               setFormError(null);
             }}
           />
-        </>
-      ) : null}
+        </View>
+      </Reveal>
     </FormSheet>
   );
 }
+
+/** The sheet's own gap between its fields. */
+const FIELDS_GAP = space[3];
 
 /** _Date et compte_: opens the two fields. TalkBack says what they hold. */
 function Details({ text, onPress }: { text: string; onPress: () => void }) {
@@ -297,6 +306,7 @@ function PotNote({
 }
 
 const styles = StyleSheet.create({
+  fields: { gap: FIELDS_GAP },
   details: {
     flexDirection: "row",
     alignItems: "center",

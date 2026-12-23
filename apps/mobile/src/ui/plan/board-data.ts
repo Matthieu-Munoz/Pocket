@@ -61,7 +61,10 @@ let saved: string | null = null;
 export function noteSaved(id: string) {
   saved = id;
 }
-/** Whether one waits for Plan to show it. */
+/**
+ * Whether one waits for Plan to show it. A line saved from outside Plan is
+ * simply there on the next visit, with its outline: nothing moves for it.
+ */
 export const savedWaits = () => saved !== null;
 export function takeSaved() {
   const id = saved;

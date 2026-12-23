@@ -260,6 +260,40 @@ describe("sharePots", () => {
     expect(pots[0]?.view.laterLevel).toBeCloseTo(179360 / 300000, 5);
     expect(pots[0]?.spoken).toBe("Voyage, 1793 euros 60");
   });
+
+  // The lock's `share()`: solid to the lower of now and after, light to the
+  // higher; without a goal, the higher is the full pot.
+  const levels = (after: number, goal: number | null) => {
+    const view = sharePots(
+      [{ id: id("v"), selected: after !== 100000, after, max: 50000 }],
+      [
+        {
+          id: id("v"),
+          name: "Voyage",
+          icon: "flight",
+          color: "mimosa",
+          balance: 100000,
+          goal,
+        },
+      ],
+    )[0]?.view;
+    return [view?.level, view?.laterLevel];
+  };
+  it.each([
+    [
+      "taken out, the solid level goes down, the light one stays",
+      60000,
+      200000,
+      [0.3, 0.5],
+    ],
+    ["put in, the light level goes up", 150000, 200000, [0.5, 0.75]],
+    ["no goal, put in", 125000, null, [0.8, 1]],
+    ["no goal, taken out", 60000, null, [0.6, 1]],
+    ["not chosen", 100000, 200000, [0.5, 0.5]],
+    ["not chosen, no goal: full, as before", 100000, null, [1, 1]],
+  ])("%s", (_, after, goal, want) => {
+    expect(levels(after, goal)).toEqual(want);
+  });
 });
 
 describe("closeDetailView", () => {

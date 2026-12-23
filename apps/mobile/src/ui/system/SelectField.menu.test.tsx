@@ -70,7 +70,8 @@ vi.mock("./PocketHost", async () => {
   };
 });
 vi.mock("./Icon", () => ({ Icon: () => null, useSymbolSource: () => null }));
-vi.mock("./haptics", () => ({ haptic: () => {} }));
+const felt = vi.hoisted(() => [] as string[]);
+vi.mock("./haptics", () => ({ haptic: (kind: string) => felt.push(kind) }));
 vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -100,6 +101,11 @@ describe("the select field's menu (MP-P3)", () => {
     expect(items.props).toHaveLength(31);
     (items.props[30].onClick as () => void)();
     expect(change.mock.calls).toEqual([["31"]]);
+    expect(felt).toEqual(["segmentTick"]);
+    // The one chosen already: the menu closes, nothing is told (AF36).
+    (items.props[4].onClick as () => void)();
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(felt).toHaveLength(1);
   });
 
   it("marks the chosen month selected for TalkBack, the others not", () => {

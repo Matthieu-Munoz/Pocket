@@ -49,10 +49,12 @@ import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
+import { Chevron } from "@/ui/system/disclosure";
 import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
 import { DatePickRow } from "./date-pick-row";
@@ -209,6 +211,18 @@ export function Editor({
     (l) => !l.archivedAt && l.kind === "spending" && l.id !== tx.lineId,
   );
   const month = countsForOf(draft, ctx);
+  const closed = data.closedMonths.includes(month);
+  // What the line would have left, or which line to choose.
+  const note =
+    draft.paidFromPotId || closed
+      ? null
+      : line
+        ? preview?.line
+          ? "left"
+          : null
+        : suggest
+          ? "which"
+          : null;
   const pending = pendingNote(tx, data.pendingTransfers, data);
   const accounts = usableAccounts(data);
   const accountOptions = data.accounts
@@ -334,7 +348,10 @@ export function Editor({
       >
         {rowView(tx, data).primary}
       </h2>
-      {!busy ? <Menu items={menu} className={ICON_END_BELOW_LARGE} /> : null}
+      {/* Nothing to choose while it saves: it stays in its place. */}
+      <span inert={busy} className="contents">
+        <Menu items={menu} className={ICON_END_BELOW_LARGE} />
+      </span>
       <span className={cx(ICON_END, "hidden large:block")}>
         <IconButton icon="close" label="Fermer" onClick={onClose} />
       </span>
@@ -361,7 +378,7 @@ export function Editor({
     <article
       tabIndex={-1}
       aria-labelledby={id}
-      className="outline-none transition-opacity duration-(--duration-effects-default) starting:opacity-0"
+      className="outline-none"
       onKeyDown={(e) => {
         if (
           e.key === "Escape" &&
@@ -417,20 +434,20 @@ export function Editor({
               €
             </span>
           </label>
-          {stale && !busy ? (
+          <Reveal show={stale && !busy}>
             <div role="alert">
               Cette opération a changé.{" "}
               <Button variant="text" onClick={reset}>
                 Actualiser
               </Button>
             </div>
-          ) : null}
-          {data.closedMonths.includes(month) ? (
+          </Reveal>
+          <Reveal show={closed} swap={month}>
             <p className="mt-3 text-pencil">
               {monthTitle(month, data.today)} est clôturé. La différence sera
               reportée sur {monthTitle(data.current, data.today).toLowerCase()}.
             </p>
-          ) : null}
+          </Reveal>
           {limited ? <p className="mt-3 text-pencil">Avant Pocket</p> : null}
           {transfer ? (
             <p className="mt-3 text-pencil">
@@ -439,29 +456,25 @@ export function Editor({
                 : "D’un compte à l’autre, ce n’est pas une dépense."}
             </p>
           ) : null}
-          {line &&
-          preview?.line &&
-          !draft.paidFromPotId &&
-          !data.closedMonths.includes(month) ? (
-            <p className="mt-3 text-pencil">
-              {line.name} : {preview.line.remaining < 0 ? "" : "il reste "}
-              <b className="num-ink text-on-surface">
-                <CrossFade
-                  text={formatMoney(Math.abs(preview.line.remaining))}
-                  quiet
-                />
-              </b>
-              {preview.line.remaining < 0 ? " de trop" : ""} sur{" "}
-              {formatMoney(preview.line.planned)}
-            </p>
-          ) : !line &&
-            suggest &&
-            !draft.paidFromPotId &&
-            !data.closedMonths.includes(month) ? (
-            <p className="mt-3 text-pencil">
-              Hors plan. Dans quelle ligne la ranger ?
-            </p>
-          ) : null}
+          <Reveal show={note !== null} swap={note ?? undefined}>
+            {note === "left" && line && preview?.line ? (
+              <p className="mt-3 text-pencil">
+                {line.name} : {preview.line.remaining < 0 ? "" : "il reste "}
+                <b className="num-ink text-on-surface">
+                  <CrossFade
+                    text={formatMoney(Math.abs(preview.line.remaining))}
+                    quiet
+                  />
+                </b>
+                {preview.line.remaining < 0 ? " de trop" : ""} sur{" "}
+                {formatMoney(preview.line.planned)}
+              </p>
+            ) : note === "which" ? (
+              <p className="mt-3 text-pencil">
+                Hors plan. Dans quelle ligne la ranger ?
+              </p>
+            ) : null}
+          </Reveal>
           {suggest ? (
             <LineChoices
               lines={spending}
@@ -555,7 +568,7 @@ export function Editor({
                 ) : null}
                 {/* The summary is the row and draws its own rule; its tags
                     wrap whole, the row as tall as they need (FY-01). */}
-                <details>
+                <details className="m-details">
                   <summary
                     className={cx(
                       "obj-pick h-auto min-h-12.5 cursor-pointer list-none py-1 [&::-webkit-details-marker]:hidden",
@@ -568,105 +581,109 @@ export function Editor({
                     <span className="font-medium wrap-anywhere">
                       {draft.tags.join(", ") || "Aucune"}
                     </span>
-                    <Icon
-                      name="expand_more"
-                      size={20}
-                      className="obj-pick-icon"
-                    />
+                    <Chevron className="obj-pick-icon" />
                   </summary>
-                  <TagsField
-                    id={`${id}tags`}
-                    recent={data.tags}
-                    tags={draft.tags}
-                    onChange={(tags) => update({ tags })}
-                  />
+                  <div>
+                    <TagsField
+                      id={`${id}tags`}
+                      recent={data.tags}
+                      tags={draft.tags}
+                      onChange={(tags) => update({ tags })}
+                    />
+                  </div>
                 </details>
-                <details className="border-t border-rule">
+                <details className="m-details border-t border-rule">
                   <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold text-primary">
                     Plus d’options
-                    <Icon name="expand_more" size={20} />
+                    <Chevron />
                   </summary>
-                  {!transfer && !locked ? (
-                    <PickRow label="Type" className={STACK}>
-                      <select
-                        value={modeOf(draft)}
-                        onChange={(e) => {
-                          const type = e.target.value;
-                          setDraft(
-                            setRefund(
-                              setType(
-                                draft,
-                                type === "income" ? "income" : "expense",
+                  <div>
+                    {!transfer && !locked ? (
+                      <PickRow label="Type" className={STACK}>
+                        <select
+                          value={modeOf(draft)}
+                          onChange={(e) => {
+                            const type = e.target.value;
+                            setDraft(
+                              setRefund(
+                                setType(
+                                  draft,
+                                  type === "income" ? "income" : "expense",
+                                  data,
+                                ),
+                                type === "refund",
                                 data,
                               ),
-                              type === "refund",
-                              data,
-                            ),
-                          );
-                        }}
-                      >
-                        <option value="expense">Dépense</option>
-                        <option value="refund">Remboursement</option>
-                        <option value="income">Revenu</option>
-                      </select>
-                    </PickRow>
-                  ) : null}
-                  <PickRow label="Compte pour" className={STACK}>
-                    <select
-                      value={month}
-                      onChange={(e) =>
-                        update({ countsFor: e.target.value as MonthKey })
-                      }
-                    >
-                      {countsForChoices(draft, ctx).map((m) => (
-                        <option value={m} key={m}>
-                          {monthTitle(m, data.today)}
-                        </option>
-                      ))}
-                    </select>
-                  </PickRow>
-                  {draft.type === "expense" && !draft.refund ? (
-                    <PickRow label="Payée avec" className={STACK}>
+                            );
+                          }}
+                        >
+                          <option value="expense">Dépense</option>
+                          <option value="refund">Remboursement</option>
+                          <option value="income">Revenu</option>
+                        </select>
+                      </PickRow>
+                    ) : null}
+                    <PickRow label="Compte pour" className={STACK}>
                       <select
-                        disabled={locked}
-                        value={draft.paidFromPotId ?? ""}
+                        value={month}
                         onChange={(e) =>
-                          update({
-                            paidFromPotId: (e.target.value ||
-                              null) as Id | null,
-                          })
+                          update({ countsFor: e.target.value as MonthKey })
                         }
                       >
-                        <option value="">Le compte</option>
-                        {potChoices(data, tx).map((p) => (
-                          <option
-                            key={p.pot.id}
-                            value={p.pot.id}
-                            disabled={p.empty && p.pot.id !== tx.paidFromPotId}
-                          >
-                            {p.label}
+                        {countsForChoices(draft, ctx).map((m) => (
+                          <option value={m} key={m}>
+                            {monthTitle(m, data.today)}
                           </option>
                         ))}
                       </select>
                     </PickRow>
-                  ) : null}
-                  <PickRow label="Description" className={STACK}>
-                    <input
-                      type="text"
-                      maxLength={DESCRIPTION_MAX}
-                      value={draft.description}
-                      onChange={(e) => update({ description: e.target.value })}
-                    />
-                  </PickRow>
-                  {!transfer ? (
-                    <div className="flex min-h-12 items-center justify-between text-pencil">
-                      Émoji
-                      <EmojiPicker
-                        value={draft.emoji}
-                        onChange={(emoji) => update({ emoji })}
+                    <Reveal show={draft.type === "expense" && !draft.refund}>
+                      <PickRow label="Payée avec" className={STACK}>
+                        <select
+                          disabled={locked}
+                          value={draft.paidFromPotId ?? ""}
+                          onChange={(e) =>
+                            update({
+                              paidFromPotId: (e.target.value ||
+                                null) as Id | null,
+                            })
+                          }
+                        >
+                          <option value="">Le compte</option>
+                          {potChoices(data, tx).map((p) => (
+                            <option
+                              key={p.pot.id}
+                              value={p.pot.id}
+                              disabled={
+                                p.empty && p.pot.id !== tx.paidFromPotId
+                              }
+                            >
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </PickRow>
+                    </Reveal>
+                    <PickRow label="Description" className={STACK}>
+                      <input
+                        type="text"
+                        maxLength={DESCRIPTION_MAX}
+                        value={draft.description}
+                        onChange={(e) =>
+                          update({ description: e.target.value })
+                        }
                       />
-                    </div>
-                  ) : null}
+                    </PickRow>
+                    {!transfer ? (
+                      <div className="flex min-h-12 items-center justify-between text-pencil">
+                        Émoji
+                        <EmojiPicker
+                          value={draft.emoji}
+                          onChange={(emoji) => update({ emoji })}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </details>
               </>
             ) : null}
@@ -683,9 +700,11 @@ export function Editor({
         </fieldset>
         {changed ? (
           <div className="sticky bottom-0 z-(--z-dock) -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray large:mx-0">
-            {!valid.ok ? (
-              <p role="alert">{Object.values(valid.errors)[0]}</p>
-            ) : null}
+            <Reveal show={!valid.ok}>
+              {valid.ok ? null : (
+                <p role="alert">{Object.values(valid.errors)[0]}</p>
+              )}
+            </Reveal>
             {preview && preview.forecast !== preview.previous ? (
               <p
                 role="status"
@@ -706,7 +725,8 @@ export function Editor({
               <Button
                 type="submit"
                 className="flex-1 large:flex-none"
-                disabled={!valid.ok || busy || stale}
+                loading={busy}
+                disabled={!valid.ok || (stale && !busy)}
               >
                 Enregistrer
               </Button>

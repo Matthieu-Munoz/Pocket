@@ -5,6 +5,7 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
+import { SETTINGS_COPY } from "./settings-copy";
 
 const ROW =
   "state-layer flex min-h-14 w-full items-center gap-4 px-4 text-left text-body-large text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:text-on-surface/38";
@@ -12,7 +13,8 @@ const ROW =
 /**
  * A row of a Réglages card, as Android's settings rows: the icon, the label,
  * one left edge. A button, or a download link with `download` (the APK).
- * `writes`: disabled while the browser is offline, as the kit's buttons.
+ * `writes`: disabled while the browser is offline, as the kit's buttons,
+ * with the reason under the label (patterns § The save button).
  */
 export function ListRow({
   icon,
@@ -30,10 +32,18 @@ export function ListRow({
   loading?: boolean;
 }) {
   const online = useOnline();
+  const offline = Boolean(writes) && !online;
   const body = (
     <>
       <Icon name={icon} size={24} className="text-on-surface-variant" />
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1">
+        {children}
+        {offline ? (
+          <span className="block text-body-medium text-on-surface-variant">
+            {SETTINGS_COPY.onlineOnly}
+          </span>
+        ) : null}
+      </span>
     </>
   );
   if (href) {
@@ -49,7 +59,7 @@ export function ListRow({
       {...rest}
       data-writes={writes || undefined}
       aria-busy={loading || undefined}
-      disabled={rest.disabled || loading || (writes && !online)}
+      disabled={rest.disabled || loading || offline}
       className={cx(ROW, className)}
     >
       {body}

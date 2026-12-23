@@ -24,6 +24,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
   type SyntheticEvent,
   useEffect,
   useId,
@@ -46,10 +47,13 @@ import { cx } from "@/ui/system/cx";
 import { DateField, stepDate } from "@/ui/system/date-field";
 import { useModalDialog, useShortDialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { Chevron, DisclosurePanel } from "@/ui/system/disclosure";
 import { FormError } from "@/ui/system/form-feedback";
 import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { Reveal } from "@/ui/system/reveal";
+import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import {
   SegmentedButtons,
   type SegmentedOptions,
@@ -58,6 +62,9 @@ import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { useKept } from "@/ui/system/use-kept";
+import { useSheet } from "@/ui/system/use-sheet";
+import { settled } from "@/ui/system/web-motion";
 import { leaveCopy } from "../system/leave-copy";
 import { useValueFade } from "../system/use-value-motion";
 import {
@@ -249,6 +256,10 @@ function AddForm({
   const fieldId = (field: AddField) => `${uid}-${field}`;
   const amountRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  // The keypad's two steps, one leaving as the other comes in.
+  const amountPane = useRef<HTMLDivElement>(null);
+  const whatPane = useRef<HTMLDivElement>(null);
 
   const edit: Transaction | null = data.edit ?? null;
   const ctx = useMemo(() => addContext(data), [data]);
@@ -314,7 +325,6 @@ function AddForm({
   const selecting = edit !== null || known;
   const twoStep = keypad;
   const [step, setStep] = useState<Step>(edit ? "what" : "amount");
-  const [stepDir, setStepDir] = useState<"forward" | "back">("forward");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   // Emojis chosen before saving, by row key.
@@ -329,9 +339,7 @@ function AddForm({
     selecting ? keyOf(editRowFor(start)) : null,
   );
   /** The line sheet: _Toutes les lignes_, or _Ligne…_ for a new name. */
-  const [picker, setPicker] = useState<
-    null | { kind: "all" } | { kind: "create"; row: WhatRow }
-  >(null);
+  const picker = useSheet<{ kind: "all" } | { kind: "create"; row: WhatRow }>();
 
   const amountOnly = limits?.fields === "amountAndLine";
   const dirty =
@@ -348,9 +356,17 @@ function AddForm({
   const [ink, setInk] = useState<ReturnType<typeof amountEdit>>(null);
   const goTo = (next: Step) => {
     setInk(null);
-    setStepDir(next === "what" ? "forward" : "back");
     setStep(next);
   };
+  // The new step slides in from the side it lies on; not on opening, which is
+  // the dialog's.
+  const drawn = useRef(step);
+  useLayoutEffect(() => {
+    if (drawn.current === step) return;
+    drawn.current = step;
+    const pane = step === "what" ? whatPane.current : amountPane.current;
+    if (pane) return sharedAxis(pane, step === "what" ? 1 : -1, false);
+  }, [step]);
   // Focus follows the step (not on opening: the dialog focuses its own):
   // the amount on screen 1, the back button on screen 2 (its search is not
   // focused on arrival, quick add § Screen 2).
@@ -436,8 +452,15 @@ function AddForm({
   useEffect(() => {
     if (!closing || left.current) return;
     left.current = true;
-    closing();
-  }, [closing]);
+    // Over a page, Add leaves whole before the page takes its URL back.
+    const dialog = container === "dialog" ? dialogRef.current : null;
+    if (!dialog) {
+      closing();
+      return;
+    }
+    dialog.close();
+    void settled(dialog).then(closing);
+  }, [closing, container]);
   const stale = useRef(onStale);
   stale.current = onStale;
   // Runs on mount and each time <Activity> shows Add again.
@@ -447,7 +470,9 @@ function AddForm({
 
   const leave = (after?: () => void) => {
     setClosing(() => () => {
-      goBack(router, container, edit);
+      // Gone already (browser Back as it left): one step back, not two.
+      if (container === "page" || window.location.pathname === "/add")
+        goBack(router, container, edit);
       after?.();
     });
   };
@@ -830,7 +855,9 @@ function AddForm({
             : "text-on-surface-variant",
         )}
       >
-        {pencilLine?.text}
+        <Reveal as="span" show={pencilLine !== null}>
+          {pencilLine?.text}
+        </Reveal>
       </p>
     </div>
   );
@@ -846,8 +873,12 @@ function AddForm({
       />
     ) : null;
 
-  const transferFields =
-    draft.type === "transfer" && !amountOnly ? (
+  // What the type changes under the switch: one part closes as the other opens.
+  const transferFields = (
+    <Reveal
+      show={draft.type === "transfer" && !amountOnly}
+      className="[--reveal-gap:--spacing(4)]"
+    >
       <div className="flex flex-col gap-2">
         <Select
           label="De"
@@ -879,33 +910,39 @@ function AddForm({
               );
           }}
         />
-        {transferLine ? (
-          // The pot's savings line, pre-selected: the transfer settles it
-          // (add.md § Virement).
-          <Chip
-            selected={draft.lineId === transferLine.line.id}
-            disabled={saving}
-            className="self-start"
-            onClick={() =>
-              update(
-                selectLine(
-                  draft,
-                  draft.lineId === transferLine.line.id
-                    ? null
-                    : transferLine.line.id,
-                  ctx,
-                ),
-              )
-            }
-          >
-            {transferLine.line.name}
-          </Chip>
-        ) : null}
+        <Reveal
+          show={transferLine !== null}
+          className="[--reveal-gap:--spacing(2)]"
+        >
+          {transferLine ? (
+            // The pot's savings line, pre-selected: the transfer settles it
+            // (add.md § Virement).
+            <Chip
+              selected={draft.lineId === transferLine.line.id}
+              disabled={saving}
+              className="self-start"
+              onClick={() =>
+                update(
+                  selectLine(
+                    draft,
+                    draft.lineId === transferLine.line.id
+                      ? null
+                      : transferLine.line.id,
+                    ctx,
+                  ),
+                )
+              }
+            >
+              {transferLine.line.name}
+            </Chip>
+          ) : null}
+        </Reveal>
       </div>
-    ) : null;
+    </Reveal>
+  );
 
-  const whatList =
-    mode !== "transfer" ? (
+  const whatList = (
+    <Reveal show={mode !== "transfer"} className="[--reveal-gap:--spacing(4)]">
       <WhatList
         id={`${uid}-what`}
         rows={rows}
@@ -920,13 +957,14 @@ function AddForm({
         onPick={(row) => choose(row.pick, row.key)}
         onEmoji={onEmoji}
         recentEmojis={recent}
-        onLine={(row) => setPicker({ kind: "create", row })}
-        onAllLines={() => setPicker({ kind: "all" })}
+        onLine={(row) => picker.show({ kind: "create", row })}
+        onAllLines={() => picker.show({ kind: "all" })}
         showAllLines={anyLine}
         disabled={saving}
         inputRef={searchRef}
       />
-    ) : null;
+    </Reveal>
+  );
 
   // The account and the date as Pocket fields: in a phone's sheets.
   const accountField =
@@ -977,26 +1015,31 @@ function AddForm({
     />
   );
   // The start note takes precedence over a later close.
+  const dateNote =
+    startNote ??
+    addClosedNote(
+      data.closes,
+      countsForOf(draft, ctx),
+      budgetMonthOf(data.today, ctx.rules),
+      draft.type !== "transfer" && !draft.paidFromPotId,
+    );
+  // Its column's gap is inside it, so it opens and closes with the words.
   const startLine = (
-    <p
-      aria-live="polite"
-      className="text-body-small text-on-surface-variant empty:hidden"
-    >
-      {startNote ??
-        addClosedNote(
-          data.closes,
-          countsForOf(draft, ctx),
-          budgetMonthOf(data.today, ctx.rules),
-          draft.type !== "transfer" && !draft.paidFromPotId,
-        )}
-    </p>
+    <div aria-live="polite" className="-mt-2">
+      <Reveal show={Boolean(dateNote)}>
+        <p className="pt-2 text-body-small text-on-surface-variant">
+          {dateNote}
+        </p>
+      </Reveal>
+    </div>
   );
-  const rowError = (field: AddField, text: string | null | undefined) =>
-    text ? (
+  const rowError = (field: AddField, text: string | null | undefined) => (
+    <Reveal show={Boolean(text)} className="[--reveal-gap:--spacing(2)]">
       <p id={`${fieldId(field)}-error`} className="text-body-small text-error">
         {text}
       </p>
-    ) : null;
+    </Reveal>
+  );
   const invalid = (field: AddField, text: string | null | undefined) =>
     text
       ? {
@@ -1004,21 +1047,35 @@ function AddForm({
           "aria-describedby": `${fieldId(field)}-error`,
         }
       : {};
-  const refundSwitch =
-    draft.type === "expense" ? (
+  const refundSwitch = (
+    <Reveal
+      show={draft.type === "expense"}
+      className="[--reveal-gap:--spacing(2)]"
+    >
       <Switch
         label="Remboursement"
         checked={draft.refund}
         onChange={(on) => update(setRefund(draft, on, ctx))}
       />
-    ) : null;
+    </Reveal>
+  );
+  const potReveal = (
+    <Reveal show={potSelect !== null} className="[--reveal-gap:--spacing(2)]">
+      {potSelect}
+    </Reveal>
+  );
+  const countsForReveal = (show: boolean) => (
+    <Reveal show={show} className="[--reveal-gap:--spacing(2)]">
+      {countsForSelect}
+    </Reveal>
+  );
 
   // From medium (add.md § Web layout): labelled one-line rows, the locks'
   // pick rows, then _Plus d’options_ (WT3).
   const optionRows = (
     <div className="flex flex-col gap-2">
       <PickRows>
-        {draft.type !== "transfer" ? (
+        <Reveal show={draft.type !== "transfer"}>
           <PickRow label="Compte">
             <select
               // Its name alone, not the chosen option with it.
@@ -1037,7 +1094,7 @@ function AddForm({
               ))}
             </select>
           </PickRow>
-        ) : null}
+        </Reveal>
         {customDate ? (
           <PickRow label="Date">
             <input
@@ -1116,27 +1173,31 @@ function AddForm({
       {rowError("date", errors.date ?? (customDate ? dateError : null))}
       {rowError("description", errors.description)}
       {startLine}
-      {countsForShown(draft, ctx) ? countsForSelect : null}
-      {potInline ? potSelect : null}
+      {countsForReveal(countsForShown(draft, ctx))}
+      {potInline ? potReveal : null}
       <Button
         flush="start"
         variant="text"
-        icon={moreOptions ? "expand_less" : "expand_more"}
         aria-expanded={moreOptions}
         aria-controls={`${uid}-more`}
         className="self-start"
         onClick={() => setMoreOptions((open) => !open)}
       >
+        <Chevron open={moreOptions} />
         Plus d’options
       </Button>
-      <div
+      {/* The column's gap is inside it, and room for a field's halo. */}
+      <DisclosurePanel
         id={`${uid}-more`}
-        className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
+        open={moreOptions}
+        className="-mx-1 -mt-2"
       >
-        {refundSwitch}
-        {potInline ? null : potSelect}
-        {countsForShown(draft, ctx) ? null : countsForSelect}
-      </div>
+        <div className="flex flex-col gap-2 px-1 pt-2">
+          {refundSwitch}
+          {potInline ? null : potReveal}
+          {countsForReveal(!countsForShown(draft, ctx))}
+        </div>
+      </DisclosurePanel>
     </div>
   );
 
@@ -1183,11 +1244,11 @@ function AddForm({
         ))}
       </div>
       {startLine}
-      {sheet !== null && typeof document !== "undefined"
+      {typeof document !== "undefined"
         ? createPortal(
             <div className="contents" {...stopClose}>
               <ObjectSheet
-                open
+                open={sheet !== null}
                 title={
                   sheet === "account"
                     ? "Compte"
@@ -1357,7 +1418,7 @@ function AddForm({
             {options}
           </>,
         )}
-        {selecting || mode === "transfer" ? (
+        <Reveal show={selecting || mode === "transfer"}>
           <div className="flex flex-wrap justify-end gap-2 pt-4">
             <Button variant="text" onClick={askToLeave}>
               Annuler
@@ -1366,17 +1427,12 @@ function AddForm({
               {saveLabel}
             </Button>
           </div>
-        ) : null}
+        </Reveal>
       </form>
     );
   } else if (step === "amount") {
     body = (
-      <form
-        key="amount"
-        {...formProps}
-        data-dir={stepDir}
-        className={cx(formProps.className, "pocket-step")}
-      >
+      <form {...formProps}>
         {titleRow}
         {scroll(
           <>
@@ -1391,21 +1447,19 @@ function AddForm({
     );
   } else {
     body = (
-      <form
-        key="what"
-        {...formProps}
-        data-dir={stepDir}
-        className={cx(formProps.className, "pocket-step")}
-      >
+      <form {...formProps}>
         {whatTop}
         {scroll(
           <>
             <FormError message={formError} onRetry={save} />
-            {pencilLine ? (
+            <Reveal
+              show={pencilLine !== null}
+              className="[--reveal-gap:--spacing(4)]"
+            >
               <p className="text-body-medium text-on-surface-variant">
-                {pencilLine.text}
+                {pencilLine?.text}
               </p>
-            ) : null}
+            </Reveal>
             {transferFields}
             {whatList}
             {options}
@@ -1422,19 +1476,20 @@ function AddForm({
     );
   }
 
-  const lineSheet = picker ? (
+  const asked = picker.shown;
+  const lineSheet = asked ? (
     <LinePickerDialog
-      open
+      key={picker.round}
+      open={picker.open}
       data={data}
       mode={mode}
       planned={frozen.planned}
-      offerUnplanned={picker.kind === "all"}
-      onClose={() => setPicker(null)}
+      offerUnplanned={asked.kind === "all"}
+      onClose={picker.close}
       onPick={(lineId) => {
-        const from = picker;
-        setPicker(null);
-        if (from.kind === "create" && from.row.pick.kind === "create") {
-          const pick: WhatPick = { ...from.row.pick, lineId };
+        picker.close();
+        if (asked.kind === "create" && asked.row.pick.kind === "create") {
+          const pick: WhatPick = { ...asked.row.pick, lineId };
           choose(pick, "create");
           return;
         }
@@ -1452,7 +1507,7 @@ function AddForm({
     />
   ) : null;
 
-  const content = (
+  const column = (
     <>
       <div
         className={cx(
@@ -1472,6 +1527,38 @@ function AddForm({
           saving={saving}
         />
       ) : null}
+    </>
+  );
+  const onAmount = twoStep && step === "amount";
+  const onWhat = twoStep && step === "what";
+  const amountStep = useKept(amountPane, onAmount, onAmount ? column : null);
+  const whatStep = useKept(whatPane, onWhat, onWhat ? column : null);
+  const pane = (
+    ref: RefObject<HTMLDivElement | null>,
+    { shown, leaving }: typeof amountStep,
+  ) =>
+    shown && (
+      <div
+        ref={ref}
+        data-out={leaving || undefined}
+        className={cx(
+          "flex min-h-0 flex-1 flex-col",
+          leaving && "m-fade absolute inset-0",
+        )}
+      >
+        {shown}
+      </div>
+    );
+  const content = (
+    <>
+      {twoStep ? (
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {pane(amountPane, amountStep)}
+          {pane(whatPane, whatStep)}
+        </div>
+      ) : (
+        column
+      )}
       {lineSheet}
       <DiscardDialog
         open={confirmLeave}
@@ -1495,6 +1582,7 @@ function AddForm({
   }
   return (
     <AddDialog
+      dialog={dialogRef}
       titleId={`${uid}-title`}
       onCancel={onCancel}
       // Escape with nothing to lose closes the dialog itself; Add then
@@ -1510,17 +1598,18 @@ function AddForm({
 
 /** Add's container over the page: a native modal dialog, full screen below 600px. */
 function AddDialog({
+  dialog: ref,
   titleId,
   onCancel,
   onClose,
   children,
 }: {
+  dialog: RefObject<HTMLDialogElement | null>;
   titleId: string;
   onCancel: (event: SyntheticEvent<HTMLDialogElement>) => void;
   onClose: () => void;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   // Set while a `close` event Add caused itself is on its way.
   const ownClose = useRef(false);
   // Leaving keeps Add's route in an <Activity> (cacheComponents): hidden, not
@@ -1535,7 +1624,7 @@ function AddDialog({
       if (dialog) leaveCopy(dialog);
       if (dialog?.open) ownClose.current = true;
     };
-  }, []);
+  }, [ref]);
   useModalDialog(ref, true, {
     // `close` arrives a task later: the dialog may be open again by then
     // (Strict Mode's second mount, Activity showing Add again); the hook
@@ -1572,7 +1661,7 @@ function AddDialog({
     };
     page.addEventListener("keydown", onKey, true);
     return () => page.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [ref]);
   const short = useShortDialog(ref, true);
   return (
     <dialog

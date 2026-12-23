@@ -63,6 +63,7 @@ import { rulesOrDefault } from "../plan/plan-data";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
+import { Arrival, Arrive } from "../system/Arrive";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
@@ -333,224 +334,237 @@ export function TransactionEditor({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          <View style={styles.amount}>
-            <EntryAmountField
-              label={E.amount}
-              text={draft.amount}
-              onChangeText={(amount) => update({ amount })}
-              disabled={busy}
-            />
-          </View>
-          <Reveal open={closed}>
-            <Text style={sub}>
-              {closedMonthNote(
-                capitalize(monthWords(month, current)),
-                monthWords(current, current),
-              )}
-            </Text>
-          </Reveal>
-          {limited ? <Text style={sub}>{C.beforePocket}</Text> : null}
-          <Reveal open={Boolean(remains)}>
-            {remains ? (
-              <Edited value={`${selected.id} ${next.remaining}`}>
-                <Text style={[sub, styles.note]}>
-                  {lineLead(selected.name)}
-                  {next.remaining < 0 ? "" : E.remains}
-                  <MoneyInText
-                    style={[textStyle("titleMedium"), { color: pocket.ink }]}
-                  >
-                    {formatMoney(Math.abs(next.remaining))}
-                  </MoneyInText>
-                  {next.remaining < 0 ? E.tooMuch : ""}
-                  {E.on}
-                  <MoneyInText widenWith={sub}>
-                    {formatMoney(next.planned)}
-                  </MoneyInText>
+          <Arrival>
+            <Arrive index={0} style={styles.amount}>
+              <EntryAmountField
+                label={E.amount}
+                text={draft.amount}
+                onChangeText={(amount) => update({ amount })}
+                disabled={busy}
+              />
+            </Arrive>
+            <Arrive index={1}>
+              <Reveal open={closed}>
+                <Text style={sub}>
+                  {closedMonthNote(
+                    capitalize(monthWords(month, current)),
+                    monthWords(current, current),
+                  )}
                 </Text>
-              </Edited>
-            ) : null}
-          </Reveal>
-          {offer ? (
-            <View style={styles.offer}>
-              <Reveal open={!selected}>
-                <Text style={[sub, styles.note]}>{E.whichLine}</Text>
               </Reveal>
-              <LineChoices
-                lines={data.lines}
-                ctx={rows}
-                selected={draft.lineId}
-                disabled={busy}
-                onPick={pickLine}
-              />
-            </View>
-          ) : null}
-          {transfer ? (
-            <Text style={[sub, styles.note]}>{E.transferNote}</Text>
-          ) : null}
-          {!limited && !transfer ? (
-            <FieldRow label={E.name}>
-              <InlineTextField
-                label={E.name}
-                disabled={busy}
-                placeholder={E.optional}
-                value={draft.name}
-                onChangeText={(name) => update({ name })}
-                maxLength={EXPENSE_NAME_MAX}
-              />
-            </FieldRow>
-          ) : null}
-          {!offer && (!transfer || choices.length || selected) ? (
-            <FieldRow
-              label={C.line}
-              value={selected?.name ?? C.unplanned}
-              disabled={busy}
-              onPress={() => open("line")}
-            />
-          ) : null}
-          {!limited ? (
-            <>
-              <FieldRow
-                label={E.date}
-                value={dateChoice(draft.date, today).label}
-                onPress={() => open("date")}
-              />
-              {transfer ? (
-                (["from", "to"] as const).map((end) => {
-                  const from = end === "from";
-                  const account = from ? draft.accountId : draft.toAccountId;
-                  const pot = from ? draft.fromPotId : draft.toPotId;
-                  return (
-                    <ChoiceRow
-                      key={end}
-                      label={from ? E.from : C.to}
-                      value={account ? endValue(account, pot) : null}
-                      options={ends}
-                      disabled={busy}
-                      onChange={(id) =>
-                        update(
-                          setTransferEnd(
-                            { ...draft, lineId: from ? draft.lineId : null },
-                            end,
-                            readEndValue(id),
-                          ),
-                        )
-                      }
-                    />
-                  );
-                })
-              ) : (
-                <ChoiceRow
-                  label={E.account}
-                  value={draft.accountId}
-                  options={accountOptions(data.accounts).map((a) => ({
-                    value: a.id,
-                    label: a.name,
-                  }))}
-                  disabled={busy}
-                  onChange={(id) => update({ accountId: id })}
-                />
-              )}
-              <FieldRow
-                label={E.tag}
-                value={draft.tags.join(", ") || E.noTag}
-                onPress={() => open("tags")}
-              />
-              <MoreOptions open={more} onOpen={setMore} />
-              <Unfold open={more}>
-                <ChoiceRow
-                  label={E.countsFor}
-                  value={month}
-                  options={countsForChoices(draft, ctx).map((id) => ({
-                    value: id,
-                    label: capitalize(monthWords(id, current)),
-                  }))}
-                  disabled={busy}
-                  onChange={(v) => update({ countsFor: v })}
-                />
-                <Reveal
-                  open={
-                    !transfer &&
-                    draft.type === "expense" &&
-                    !draft.refund &&
-                    Boolean(pots.length || draft.paidFromPotId)
-                  }
-                >
-                  <ChoiceRow
-                    label={E.paidWith}
-                    value={draft.paidFromPotId ?? ""}
-                    options={[
-                      { value: "", label: E.theAccount },
-                      ...pots
-                        .filter(
-                          (p) => !p.disabled || p.id === draft.paidFromPotId,
-                        )
-                        .map((p) => ({ value: p.id, label: p.name })),
-                    ]}
-                    disabled={busy || locked}
-                    onChange={(id) =>
-                      update({ paidFromPotId: id ? (id as Id) : null })
-                    }
-                  />
-                </Reveal>
-                {!transfer ? (
-                  <>
-                    <ChoiceRow
-                      label={E.type}
-                      value={
-                        draft.type === "income"
-                          ? "income"
-                          : draft.refund
-                            ? "refund"
-                            : "expense"
-                      }
-                      options={TYPES}
-                      disabled={busy || locked}
-                      onChange={(t) =>
-                        update(
-                          setRefund(
-                            setType(
-                              draft,
-                              t === "income" ? "income" : "expense",
-                              ctx,
-                            ),
-                            t === "refund",
-                          ),
-                        )
-                      }
-                    />
-                    <FieldRow
-                      label={E.emoji}
-                      value={draft.emoji ?? E.noEmoji}
-                      onPress={() => open("emoji")}
-                    />
-                  </>
+              {limited ? <Text style={sub}>{C.beforePocket}</Text> : null}
+              <Reveal open={Boolean(remains)}>
+                {remains ? (
+                  <Edited value={`${selected.id} ${next.remaining}`}>
+                    <Text style={[sub, styles.note]}>
+                      {lineLead(selected.name)}
+                      {next.remaining < 0 ? "" : E.remains}
+                      <MoneyInText
+                        style={[
+                          textStyle("titleMedium"),
+                          { color: pocket.ink },
+                        ]}
+                      >
+                        {formatMoney(Math.abs(next.remaining))}
+                      </MoneyInText>
+                      {next.remaining < 0 ? E.tooMuch : ""}
+                      {E.on}
+                      <MoneyInText widenWith={sub}>
+                        {formatMoney(next.planned)}
+                      </MoneyInText>
+                    </Text>
+                  </Edited>
                 ) : null}
-                <FieldRow label={E.note}>
-                  <InlineTextField
-                    multiline
-                    label={E.note}
+              </Reveal>
+              {offer ? (
+                <View style={styles.offer}>
+                  <Reveal open={!selected}>
+                    <Text style={[sub, styles.note]}>{E.whichLine}</Text>
+                  </Reveal>
+                  <LineChoices
+                    lines={data.lines}
+                    ctx={rows}
+                    selected={draft.lineId}
                     disabled={busy}
-                    value={draft.description}
-                    onChangeText={(description) => update({ description })}
+                    onPick={pickLine}
+                  />
+                </View>
+              ) : null}
+              {transfer ? (
+                <Text style={[sub, styles.note]}>{E.transferNote}</Text>
+              ) : null}
+              {!limited && !transfer ? (
+                <FieldRow label={E.name}>
+                  <InlineTextField
+                    label={E.name}
+                    disabled={busy}
+                    placeholder={E.optional}
+                    value={draft.name}
+                    onChangeText={(name) => update({ name })}
+                    maxLength={EXPENSE_NAME_MAX}
                   />
                 </FieldRow>
-              </Unfold>
-            </>
-          ) : null}
-          <Text
-            style={[
-              textStyle("bodySmall"),
-              { color: pocket.pencil, marginVertical: space[4] },
-            ]}
-          >
-            {transactionDetail(tx, rows).footer}
-          </Text>
-          {children}
-          <Reveal open={!dirty && error !== null}>
-            <Text accessibilityLiveRegion="polite" style={body}>
-              {error}
-            </Text>
-          </Reveal>
+              ) : null}
+              {!offer && (!transfer || choices.length || selected) ? (
+                <FieldRow
+                  label={C.line}
+                  value={selected?.name ?? C.unplanned}
+                  disabled={busy}
+                  onPress={() => open("line")}
+                />
+              ) : null}
+              {!limited ? (
+                <>
+                  <FieldRow
+                    label={E.date}
+                    value={dateChoice(draft.date, today).label}
+                    onPress={() => open("date")}
+                  />
+                  {transfer ? (
+                    (["from", "to"] as const).map((end) => {
+                      const from = end === "from";
+                      const account = from
+                        ? draft.accountId
+                        : draft.toAccountId;
+                      const pot = from ? draft.fromPotId : draft.toPotId;
+                      return (
+                        <ChoiceRow
+                          key={end}
+                          label={from ? E.from : C.to}
+                          value={account ? endValue(account, pot) : null}
+                          options={ends}
+                          disabled={busy}
+                          onChange={(id) =>
+                            update(
+                              setTransferEnd(
+                                {
+                                  ...draft,
+                                  lineId: from ? draft.lineId : null,
+                                },
+                                end,
+                                readEndValue(id),
+                              ),
+                            )
+                          }
+                        />
+                      );
+                    })
+                  ) : (
+                    <ChoiceRow
+                      label={E.account}
+                      value={draft.accountId}
+                      options={accountOptions(data.accounts).map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      }))}
+                      disabled={busy}
+                      onChange={(id) => update({ accountId: id })}
+                    />
+                  )}
+                  <FieldRow
+                    label={E.tag}
+                    value={draft.tags.join(", ") || E.noTag}
+                    onPress={() => open("tags")}
+                  />
+                  <MoreOptions open={more} onOpen={setMore} />
+                  <Unfold open={more}>
+                    <ChoiceRow
+                      label={E.countsFor}
+                      value={month}
+                      options={countsForChoices(draft, ctx).map((id) => ({
+                        value: id,
+                        label: capitalize(monthWords(id, current)),
+                      }))}
+                      disabled={busy}
+                      onChange={(v) => update({ countsFor: v })}
+                    />
+                    <Reveal
+                      open={
+                        !transfer &&
+                        draft.type === "expense" &&
+                        !draft.refund &&
+                        Boolean(pots.length || draft.paidFromPotId)
+                      }
+                    >
+                      <ChoiceRow
+                        label={E.paidWith}
+                        value={draft.paidFromPotId ?? ""}
+                        options={[
+                          { value: "", label: E.theAccount },
+                          ...pots
+                            .filter(
+                              (p) =>
+                                !p.disabled || p.id === draft.paidFromPotId,
+                            )
+                            .map((p) => ({ value: p.id, label: p.name })),
+                        ]}
+                        disabled={busy || locked}
+                        onChange={(id) =>
+                          update({ paidFromPotId: id ? (id as Id) : null })
+                        }
+                      />
+                    </Reveal>
+                    {!transfer ? (
+                      <>
+                        <ChoiceRow
+                          label={E.type}
+                          value={
+                            draft.type === "income"
+                              ? "income"
+                              : draft.refund
+                                ? "refund"
+                                : "expense"
+                          }
+                          options={TYPES}
+                          disabled={busy || locked}
+                          onChange={(t) =>
+                            update(
+                              setRefund(
+                                setType(
+                                  draft,
+                                  t === "income" ? "income" : "expense",
+                                  ctx,
+                                ),
+                                t === "refund",
+                              ),
+                            )
+                          }
+                        />
+                        <FieldRow
+                          label={E.emoji}
+                          value={draft.emoji ?? E.noEmoji}
+                          onPress={() => open("emoji")}
+                        />
+                      </>
+                    ) : null}
+                    <FieldRow label={E.note}>
+                      <InlineTextField
+                        multiline
+                        label={E.note}
+                        disabled={busy}
+                        value={draft.description}
+                        onChangeText={(description) => update({ description })}
+                      />
+                    </FieldRow>
+                  </Unfold>
+                </>
+              ) : null}
+              <Text
+                style={[
+                  textStyle("bodySmall"),
+                  { color: pocket.pencil, marginVertical: space[4] },
+                ]}
+              >
+                {transactionDetail(tx, rows).footer}
+              </Text>
+              {children}
+              <Reveal open={!dirty && error !== null}>
+                <Text accessibilityLiveRegion="polite" style={body}>
+                  {error}
+                </Text>
+              </Reveal>
+            </Arrive>
+          </Arrival>
         </ScreenScrollView>
         {dirty ? (
           <BottomBar tray>

@@ -216,7 +216,7 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 1. The sentence: _Il reste **13 €** jusqu’à dimanche_ and under it _et 90,70 € jusqu’au 4 janvier_; or _Il reste **105 €** sur 150 €_; or _**20 €** de trop, 80 € sur 60 €_. A weekly line over its week only: _**8 €** de trop cette semaine_, _et 40 € jusqu’au 4 janvier_, and no _Rattraper_: the month still holds. The amount is 26/30, the plan in pencil.
 2. Six months of what was spent, this one outlined, with its amount above each column and _D’habitude 64 € par mois_. Months Pocket doesn't know aren't drawn, and the sentence waits for three complete months.
-3. Actions: _Rattraper_ first when overspent, then _Ajouter_ (opens Add on this line) and _Opérations_. The current month only, as is the chart.
+3. Actions: _Rattraper_ first when overspent, then _Ajouter_ (opens Add on this line) and _Opérations_. The current month only, as is the chart; _Opérations_ also shows on a past month not closed yet (owner, 23 December 2026).
 
 _Hors plan_ opens on its total and its expenses.
 

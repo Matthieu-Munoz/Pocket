@@ -7,6 +7,7 @@ import {
   type MonthKey,
   newId,
 } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
@@ -15,6 +16,8 @@ import { commandResult, type Run } from "@/ui/plan/local-data";
 import { initialGroupItems } from "./setup-steps";
 import {
   type AccountSave,
+  removeLine,
+  removePot,
   type SetupStore,
   saveAccount,
   saveGroupItems,
@@ -457,5 +460,59 @@ describe("a single create retried after a lost response (review: duplicate rows)
     server.heal();
     await press();
     expect(server.groups.map((g) => g.id)).toEqual([id]);
+  });
+});
+
+// SY-33, SY-34: added by mistake, removed from its own sheet.
+describe("a line or a pot removed in setup", () => {
+  const world = () => {
+    const local = new TestStore(exampleWorld, "2026-12-08" as IsoDate);
+    const store: SetupStore = {
+      run: (async (command: CommandInput) =>
+        commandResult(local.run(command))) as Run,
+      state: () => local.state,
+    };
+    return { local, store };
+  };
+
+  it("deletes the line, and Annuler puts it back with its months", async () => {
+    const { local, store } = world();
+    const line = local.all("line").find((l) => l.name === "Loyer");
+    if (!line) throw new Error("no Loyer");
+    await store.run({
+      type: "lineOverride.put",
+      lineId: line.id,
+      month: "2027-02" as MonthKey,
+      body: { amount: 80000 },
+    });
+    const amounts = () =>
+      local
+        .all("lineOverride")
+        .filter((o) => o.lineId === line.id)
+        .map((o) => [o.month, o.amount]);
+    const before = amounts();
+    expect(before).toEqual([["2027-02", 80000]]);
+    const undo = await removeLine(store, line);
+    expect(local.all("line").some((l) => l.id === line.id)).toBe(false);
+    expect(amounts()).toEqual([]);
+    await undo();
+    expect(local.all("line").find((l) => l.id === line.id)).toMatchObject({
+      name: line.name,
+      amount: line.amount,
+      sortOrder: line.sortOrder,
+    });
+    expect(amounts()).toEqual(before);
+  });
+
+  it("takes the pot away, and Annuler brings it back", async () => {
+    const { local, store } = world();
+    const pot = local.all("pot").find((p) => p.archivedAt === null);
+    if (!pot) throw new Error("no pot");
+    const archived = () =>
+      local.all("pot").find((p) => p.id === pot.id)?.archivedAt;
+    const undo = await removePot(store, pot.id);
+    expect(archived()).not.toBeNull();
+    await undo();
+    expect(archived()).toBeNull();
   });
 });

@@ -75,15 +75,15 @@ describe("Unfold.onOpened", () => {
     await root.unmount();
   });
 
-  it("drawn open, closed, then opened by a tap: told", async () => {
+  it("reduced: drawn open, closed, then opened by a tap: told", async () => {
     motionOff.current = true;
     const opened = vi.fn<(h: number) => void>();
     const root = await mount(unfold(true, opened));
     await laysOut(120);
     await root.rerender(unfold(false, opened));
     await root.rerender(unfold(true, opened));
-    await laysOut(90);
-    expect(opened).toHaveBeenCalledExactlyOnceWith(90);
+    // Still fading out, it turns round at the height it had.
+    expect(opened).toHaveBeenCalledExactlyOnceWith(120);
     await root.unmount();
   });
 });

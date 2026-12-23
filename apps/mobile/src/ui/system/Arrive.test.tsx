@@ -1,7 +1,14 @@
 import { motion } from "@pocket/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
-import { animatedView, moves, phone, played, reset } from "@/test/motion-host";
+import {
+  animatedView,
+  drawn,
+  moves,
+  phone,
+  played,
+  reset,
+} from "@/test/motion-host";
 
 const screen = vi.hoisted(() => ({ focused: true, chosen: true }));
 vi.mock("react-native", () =>
@@ -52,6 +59,47 @@ describe("Arrive", () => {
   it("the ninth row and the next arrive with the eighth", async () => {
     const root = await mount(page(10));
     expect(Math.max(...moves.map((m) => m.after))).toBe(140);
+    await root.unmount();
+  });
+
+  it("two hundred rows start what eight do: those after the eighth share its motion", async () => {
+    const root = await mount(page(200));
+    expect(moves).toHaveLength(16);
+    played();
+    Object.assign(screen, { focused: false, chosen: false });
+    await root.rerender(page(200));
+    Object.assign(screen, { focused: true, chosen: true });
+    await root.rerender(page(200));
+    expect(moves.filter((m) => m.how === "spring")).toHaveLength(16);
+    await root.unmount();
+  });
+
+  it("a late row past the eighth is at its place, then arrives with the tab", async () => {
+    const root = await mount(page(20));
+    played();
+    drawn.length = 0;
+    await root.rerender(page(21));
+    expect(moves).toEqual([]);
+    expect(animatedView().style).toMatchObject({
+      opacity: 1,
+      transform: [{ translateY: 0 }],
+    });
+    Object.assign(screen, { focused: false, chosen: false });
+    await root.rerender(page(21));
+    Object.assign(screen, { focused: true, chosen: true });
+    await root.rerender(page(21));
+    expect(moves.filter((m) => m.how === "spring")).toHaveLength(16);
+    await root.unmount();
+  });
+
+  it("reduced: rows past the eighth share one fade, still", async () => {
+    phone.reduced = true;
+    const root = await mount(page(30));
+    expect(moves.filter((m) => m.how !== "set")).toHaveLength(8);
+    expect(moves.every((m) => m.to === 1 || m.how === "set")).toBe(true);
+    expect(animatedView().style).toMatchObject({
+      transform: [{ translateY: 0 }],
+    });
     await root.unmount();
   });
 

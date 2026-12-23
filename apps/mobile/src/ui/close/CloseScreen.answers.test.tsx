@@ -29,6 +29,7 @@ const local = vi.hoisted(() => ({
   /** The moves' end callbacks, run by `land()`. */
   ends: [] as ((finished: boolean) => void)[],
   felt: [] as string[],
+  trials: [] as ({ ms: number; own: boolean } | undefined)[],
   sheet: null as Props | null,
 }));
 
@@ -219,7 +220,12 @@ vi.mock("../objects/Pocket", async () => {
     ),
   };
 });
-vi.mock("../objects/FilledPocket", () => ({ FilledPocketArt: () => null }));
+vi.mock("../objects/FilledPocket", () => ({
+  FilledPocketArt: (p: { trial?: { ms: number; own: boolean } }) => {
+    local.trials.push(p.trial);
+    return null;
+  },
+}));
 vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
 vi.mock("./AmountSheet", () => ({
   AmountSheet: (p: Props) => {
@@ -238,7 +244,7 @@ vi.mock("../theme", async () => {
 
 const { CloseStateView } = await import("./CloseScreen");
 const { writes } = await import("../home/writes");
-const { noteOwnChange } = await import("../own-change");
+const { noteOwnChange, ownChangeNow } = await import("../own-change");
 const DROP_MS = motion.budget.slipFall;
 const LIFT_MS = motion.budget.slipLift;
 const RISE_MS = motion.budget.pending;
@@ -464,6 +470,8 @@ describe("one bill", () => {
       previous: null,
       override: { lineId: bill.id, month: NOV, amount: 0 },
     });
+    // No money moved: nothing to confirm in the hand.
+    expect(local.felt).toEqual([]);
     await p.unmount();
   });
 
@@ -724,6 +732,26 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 
+  it("a pot moves and counts for the person's choice, over 450 ms; a sync only fades it", async () => {
+    // The last test's own change is over.
+    await vi.waitFor(() => expect(ownChangeNow()).toBe(false));
+    const p = await page(open());
+    local.trials.length = 0;
+    await p.press("close-pot", 0);
+    expect(local.trials).toContainEqual({
+      ms: motion.budget.plan,
+      own: true,
+    });
+    const next = open();
+    const [pot] = next.pots;
+    if (!pot) throw new Error("no pot");
+    local.trials.length = 0;
+    await p.becomes({ ...next, pots: [{ ...pot, balance: 200000 }] });
+    expect(local.trials.length).toBeGreaterThan(0);
+    expect(local.trials.every((t) => t?.own === false)).toBe(true);
+    await p.unmount();
+  });
+
   it("_En décembre_'s name and note sit on the card's middle line, not its top (seen on the emulator)", async () => {
     const p = await page(open());
     const flat = flatStyle(await p.byId("close-next-month"));
@@ -752,7 +780,8 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.press("close-next-month");
     await p.press("close-submit");
     expect(writes.closeMonth).toHaveBeenCalledWith(NOV, { kind: "carry" });
-    expect(local.felt).toEqual(["confirm"]);
+    // The choice ticks, the close confirms.
+    expect(local.felt).toEqual(["segmentTick", "confirm"]);
     await p.becomes(closed());
     await land();
     // Nothing left to answer: the stroke in the slips' place.

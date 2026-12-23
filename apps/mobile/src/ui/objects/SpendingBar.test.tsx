@@ -202,16 +202,18 @@ describe("the spending bars", () => {
         .map((d) => flatten(d.props.style));
     const closed = bars()[0];
     expect(closed?.borderRadius).toBe(8);
-    expect(closed?.borderBottomLeftRadius).toBeUndefined();
+    expect(closed?.borderBottomLeftRadius).toBe(8);
     const from = drawn.length;
     await live(() => press(named(/^Courses, reste/)));
+    // The corners move on a shared value: the next drawing has them.
+    await root.rerender(list());
     const [courses, cadeaux] = bars(from).slice(-3);
     expect(courses).toMatchObject({
       borderRadius: 8,
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
     });
-    expect(cadeaux?.borderBottomLeftRadius).toBeUndefined();
+    expect(cadeaux?.borderBottomLeftRadius).toBe(8);
     await root.unmount();
   });
 
@@ -333,7 +335,8 @@ describe("a source bar's amount", () => {
         onPress={() => {}}
       />,
     );
-    const amount = tree.text("1\u202f240,00\u00a0€");
-    expect(amount.style.flexShrink).toBe(0);
+    // Its place in the row is the cross-fade's, around it.
+    const layer = tree.parentOf(tree.text("1\u202f240,00\u00a0€"));
+    expect(tree.parentOf(layer).style.flexShrink).toBe(0);
   });
 });

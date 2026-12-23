@@ -9,30 +9,30 @@
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
 // parent's box (and outside any `overflow: "hidden"` one) before it reads a
 // child's hitSlop. So each pressable is 48dp tall and draws its part of the
-// chip 8dp in; pressed is a 10% layer on that visible face, no ripple, which
+// chip 8dp in; pressed is a 10% layer (`StateLayer`) on that visible face, no ripple, which
 // would fill the whole target (R20, `target-layout.ts`).
 //
 // Selecting fills the chip and cross-fades its leading icon to the check on
 // `effects.fast` (06-motion § Chip select); colour and opacity only, so
-// Remove animations keeps it. Haptic `SEGMENT_TICK`.
+// Remove animations keeps it. A chip with no icon opens the check's room on
+// `spatial.fast`, at once with Remove animations. Haptic `SEGMENT_TICK`.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   interpolateColor,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor, springFor } from "../motion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import { Pressable } from "./Pressable";
+import { StateLayer } from "./StateLayer";
 import {
   chipLabel,
   chipLeading,
@@ -46,10 +46,12 @@ import {
   CHIP_INSET,
   CHIP_MIN_WIDTH,
 } from "./target-layout";
+import { useReducedMotion } from "./useReducedMotion";
 
-const SELECT_SPRING = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
+const SELECT_FADE = fadeFor(motion.expressive.effectsFast);
+const ROOM = {
+  ...springFor(motion.standard.spatialFast),
+  overshootClamping: true,
 };
 
 export type ChipProps = {
@@ -105,12 +107,27 @@ export function Chip({
   const bare = iconOnly && kind === "icon" && onRemove === undefined;
   const start = chipLeading(kind, on);
   const removable = onRemove !== undefined;
-  const layer = withOpacity(look.content, motion.stateLayer.pressed);
 
   const progress = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    progress.value = withSpring(on ? 1 : 0, SELECT_SPRING);
+    progress.value = withSpring(on ? 1 : 0, SELECT_FADE);
   }, [on, progress]);
+  // With no icon of its own, the check needs room: it opens beside the label.
+  const opens = kind === "none" && selected !== undefined;
+  const reduced = useReducedMotion();
+  const room = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    const to = on ? 1 : 0;
+    room.value = reduced ? to : withSpring(to, ROOM);
+  }, [on, reduced, room]);
+  const roomPadding = useAnimatedStyle(() => ({
+    paddingLeft: space[4] - (space[4] - space[2]) * room.value,
+  }));
+  const checkRoom = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    width: size.iconInline * room.value,
+    marginRight: -space[1] * (1 - room.value),
+  }));
   // Selected chips have no border: it takes the fill's colour, so the face
   // keeps its size.
   const restBorder = rest.border ?? rest.fill ?? theme.pocket.field;
@@ -152,19 +169,25 @@ export function Chip({
           {check}
         </Animated.View>
       </View>
-    ) : start === "check" ? (
-      <Animated.View style={[styles.slot, fadeIn]}>{check}</Animated.View>
+    ) : opens ? (
+      <Animated.View
+        testID="chip-check"
+        style={[
+          styles.slot,
+          styles.checkRoom,
+          on ? null : styles.noCheck,
+          checkRoom,
+        ]}
+      >
+        {check}
+      </Animated.View>
     ) : null;
 
   const main = useKeyboardFocus();
   const close = useKeyboardFocus();
-  const pressedLayer = (pressed: boolean) =>
-    pressed && !disabled ? (
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: layer }]}
-      />
-    ) : null;
+  const pressedLayer = (pressed: boolean) => (
+    <StateLayer color={look.content} pressed={pressed && !disabled} />
+  );
   return (
     <View style={styles.chip}>
       <Pressable
@@ -196,6 +219,7 @@ export function Chip({
                 bare ? styles.faceSquare : null,
                 wrap ? styles.faceWrap : null,
                 faceColors,
+                opens ? roomPadding : null,
                 removable ? styles.faceStart : null,
               ]}
             >
@@ -275,6 +299,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   slot: { width: size.iconInline, height: size.iconInline },
+  checkRoom: { overflow: "hidden" },
+  noCheck: { width: 0, marginRight: -space[1], opacity: 0 },
   label: { flexShrink: 1 },
   // Icon only: a square as tall as the chip, the icon centred.
   faceSquare: { minWidth: size.chip, justifyContent: "center", flexGrow: 0 },
