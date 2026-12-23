@@ -18,7 +18,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { ObjectSheet, useSheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { countsForNote } from "@/ui/pocket/budget-rows";
 import { wideSeparators } from "@/ui/pocket/money-text";
@@ -268,6 +268,7 @@ function PaidForm({
         const diff = cents ? cents - target.planned : 0;
         return diff ? C.diffPlanned(formatMoney(Math.abs(diff)), diff > 0) : "";
       }}
+      moreChanged={date !== target.date || accountId !== target.accountId}
       onAmount={(amount) => onPaid({ amount, date, accountId })}
     >
       <Disclosure
@@ -329,21 +330,28 @@ export function ShareSheet({
   );
 }
 
-/** The amount, a line under it, what more it takes, then _Valider_ and the keys. */
+/**
+ * The amount, a line under it, what more it takes, then _Valider_ and the
+ * keys. Leaving with something changed asks first (`useSheetDraft`).
+ */
 function AmountForm({
   start,
   hint,
+  moreChanged = false,
   onAmount,
   children,
 }: {
   start: Cents;
   hint: (cents: Cents | null) => string;
+  /** What `children` ask was changed. */
+  moreChanged?: boolean;
   onAmount: (cents: Cents) => void;
   children?: ReactNode;
 }) {
   const { raw, entry, onKey } = useSheetAmount(rawFromCents(start));
   const cents = rawCents(raw);
   const [sent, setSent] = useState(false);
+  useSheetDraft((cents !== start || moreChanged) && !sent);
   return (
     <form
       noValidate

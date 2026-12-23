@@ -2328,10 +2328,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.state.layer"
     ],
-    "reason": "The page can open on a month asked by the close; reading months is unchanged",
-    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
+    "reason": "A second request for the same month opens the page afresh, as the first one did; reading months is unchanged",
+    "evidence": "reports-asked.test (live) and ui/reports, ui/close vitest, 178 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "reports",
-    "digest": "8b49a9bb5f0dcd503e1fd52a1b64c6a0568d70a5a0a5d58175d4b6a6adfccefe"
+    "digest": "e22e654f252825bf87932e0372958e70326211727d996726f15cca7782d3f6b7"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
@@ -4513,12 +4513,14 @@
       "controls.button.press",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.state.layer",
-      "controls.details.open"
+      "controls.details.open",
+      "controls.dialog.close-an-edited-form",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Date et compte opens as a disclosure in the amount sheet; the share is typed in the same sheet",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
+    "reason": "A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
+    "evidence": "typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
     "area": "close",
-    "digest": "796cdf4351be8d16ce3ba090cf5a01811be566f18a95b4d224dd3118048cc5ee"
+    "digest": "291aaeffc1603f1ecf157a2070bb736191e1d63291f2134ab73f71a0961a4d14"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -4935,12 +4937,13 @@
     "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Account for the sticky keypad during browser focus scrolling. Keep native dialog focus, select, dismissal and focus outline unchanged.",
-    "evidence": "Keel K48. Offline normal and reduced focus and sheet previews. counter/retest5/typeahead.json hid focus at 320x480, focus-scroll/keys2 and typeahead check tab, select and submit from root sizes 16 to 32. Screen reader and physical keyboard on phone remain open.",
+    "reason": "A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
+    "evidence": "typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "885b65dae3683bb2be577a93ecc1032cd6ad2f7950cd27c8d3b1841f3dd198e2"
+    "digest": "ae9114e80569f207e0736e453af57d7ce4de7c05862ded7845e35e4ffd4121f6"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
@@ -5415,12 +5418,13 @@
       "controls.tooltip.hover-or-focus-an-icon-button",
       "controls.state.layer",
       "controls.button.press",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "The figure pressed is typed in the sheet's own amount field with Pocket's keys; the margin sentence updates as before",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
+    "reason": "A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
+    "evidence": "typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
     "area": "reports",
-    "digest": "395d56a1d79fa038fa23f94788b220c60d8c47c50abf1b12af4a15c936186256"
+    "digest": "eea3f8ed7202694fa8ad84f3d0459a3a2df289e00596694d1111244f05f6000b"
   },
   "apps/web/src/ui/reports/range-buttons.tsx": {
     "decision": "reuse",

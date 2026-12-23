@@ -8,10 +8,16 @@ export const REPORTS_ROUTE = {
   params: { view: "reports" },
 } as const;
 
-/** Rapports on a month, from its close (HZ-76). */
+let asked = 0;
+
+/**
+ * Rapports on a month, from its close (HZ-76). `asked` tells two requests
+ * for the same month apart: the tab keeps its parameters while another shows.
+ */
 export function openReports(month: MonthKey): void {
+  asked += 1;
   router.navigate({
     ...REPORTS_ROUTE,
-    params: { ...REPORTS_ROUTE.params, month },
+    params: { ...REPORTS_ROUTE.params, month, asked: String(asked) },
   });
 }

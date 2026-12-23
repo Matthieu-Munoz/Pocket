@@ -117,7 +117,7 @@ Not drawn by the lock: more than twelve months, a partial first month, loading a
 | _[n] autres_                | Tap                       | That month's _Hors plan_ operations                                        |
 | _Dont … après la clôture._  | Tap                       | The operations added after that close                                      |
 | _… dans ton plan dès …_     | Tap                       | The line, in the month it starts                                           |
-| _Prévoir_'s amount          | Tap                       | It is typed, to the cent; − and + stay                                     |
+| _Prévoir_'s amount          | Tap                       | It is typed, to the cent; − and + stay; leaving it changed asks first      |
 | The slip's _Clôturer_       | Tap                       | [Clôture](month-close.md) for that month                                   |
 
 ## Motion

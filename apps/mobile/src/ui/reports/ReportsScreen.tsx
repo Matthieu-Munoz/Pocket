@@ -70,7 +70,7 @@ import {
 /** The header arrow and Android Back: Plan's lines. */
 export function backToPlan(): void {
   // The month another screen asked for (`openReports`) goes with it.
-  router.setParams({ view: "lines", month: undefined });
+  router.setParams({ view: "lines", month: undefined, asked: undefined });
 }
 
 const openClose = (month: MonthKey) =>
@@ -86,8 +86,12 @@ const read = (state: LocalState, today: IsoDate) => ({
 
 export function ReportsScreen() {
   const { data, failed } = useTodayStore(read);
-  // A closed month's _Voir dans les rapports_ asks for that month (HZ-76).
-  const { month } = useLocalSearchParams<{ month?: string }>();
+  // A closed month's _Voir dans les rapports_ asks for that month (HZ-76),
+  // each time anew: the page may have been left on another.
+  const { month, asked: request } = useLocalSearchParams<{
+    month?: string;
+    asked?: string;
+  }>();
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -105,7 +109,7 @@ export function ReportsScreen() {
           const asked = read.bundle.months.findIndex((m) => m.month === month);
           return (
             <Reports
-              key={month ?? "all"}
+              key={`${month ?? "all"}:${request ?? ""}`}
               read={read}
               initial={asked < 0 ? null : asked}
             />

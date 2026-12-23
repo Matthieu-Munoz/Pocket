@@ -18,7 +18,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { useMonthsBundle, useRun } from "@/ui/close/months-store";
 import { AmountEntry } from "@/ui/objects/amount-entry";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { ObjectSheet, useSheetDraft } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 // _Prévoir_'s sheet, loaded when it is first opened: the plan's margin, the
@@ -183,6 +183,9 @@ function PrevoirSheet({
       onClose={close}
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
+      <Draft
+        typed={typing && rawCents(raw) !== habit.habit.suggested && !busy}
+      />
       <div className="grid gap-3">
         {/* Both hints sit before the stepper. The header clips them above
             and the projected margin is immediately below. */}
@@ -258,6 +261,12 @@ function PrevoirSheet({
       ) : null}
     </ObjectSheet>
   );
+}
+
+/** Leaving a typed figure asks first: said from inside the sheet. */
+function Draft({ typed }: { typed: boolean }) {
+  useSheetDraft(typed);
+  return null;
 }
 
 /** _Ta marge prévue passe de 582,35 € à **142,35 €**._ */
