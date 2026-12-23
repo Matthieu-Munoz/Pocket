@@ -283,6 +283,42 @@ describe("the rows", () => {
   });
 });
 
+describe("the dialogs a press needs", () => {
+  it("arrive with their menu, or say so and try again", async () => {
+    await plan("month=2026-12", 1280);
+    let offline = true;
+    await page.route(/ui\/plan\/move-sheet/, (route) =>
+      offline ? route.abort() : route.continue(),
+    );
+    await page.getByRole("option", { name: /^Courses/ }).click({
+      button: "right",
+    });
+    await page.getByRole("menuitem", { name: /Prendre sur/ }).click();
+    const retry = page.getByRole("button", { name: "Réessayer" });
+    await retry.waitFor();
+    offline = false;
+    // Chromium keeps a failed module for the document: Next's own loader
+    // fetches a chunk again, so only the question asked again is seen here.
+    await retry.click();
+    await retry.waitFor();
+  });
+
+  it("open once their menu was", async () => {
+    await plan("month=2026-12", 1280);
+    await page.getByRole("option", { name: /^Courses/ }).click({
+      button: "right",
+    });
+    await page.getByRole("menuitem", { name: /Prendre sur/ }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.waitFor();
+    await rest(500);
+    const all = await plays(click("dialog button", "Annuler"), 20);
+    expect(all.filter((p) => p.on.startsWith("DIALOG"))).not.toEqual([]);
+    await rest();
+    expect(await sheet.count()).toBe(0);
+  });
+});
+
 describe("the archives", () => {
   it("a line taken out closes its row and leaves the focus on the next", async () => {
     await plan("month=2026-12", 390);
