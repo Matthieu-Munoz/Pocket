@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  bezierPoints,
   dismissOnScreenChange,
   INITIAL_SNACKBAR,
   SCREEN_SETTLE_MS,
@@ -334,15 +333,6 @@ describe("snackbarPlace (a screen coming in over the dock)", () => {
     const i = { ...add, target: 24, panel: null, ended: none };
     const leaving = snackbarPlace(atRest, i);
     expect(snackbarPlace(leaving, i)).toBe(leaving);
-  });
-});
-
-describe("bezierPoints", () => {
-  it("reads the exit token's curve", () => {
-    expect(bezierPoints("cubic-bezier(0.3, 0, 0.8, 0.15)")).toEqual([
-      0.3, 0, 0.8, 0.15,
-    ]);
-    expect(() => bezierPoints("linear(0, 1)")).toThrow();
   });
 });
 

@@ -18,7 +18,6 @@ import { setBackgroundColorAsync } from "expo-system-ui";
 import { type ComponentProps, useEffect, useState } from "react";
 import { AppState, Platform, StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { useReducedMotion as useInitialReducedMotion } from "react-native-reanimated";
 import { hasSession, routeFor, useSession } from "@/data/auth";
 import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
@@ -94,9 +93,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const theme = useTheme();
-  // Reanimated supplies the first frame. Android preference changes must
-  // also reach the stack while the app stays open.
-  const reducedMotion = useReducedMotion(useInitialReducedMotion());
+  const reducedMotion = useReducedMotion();
   // Decided once, on the first render: the animated splash, the still mark
   // (reduced motion), or none when the Add shortcut opened the app.
   const [mode] = useState(() =>
@@ -167,11 +164,13 @@ function RootNavigator() {
       <StatusBar style={theme.dark ? "light" : "dark"} />
       {/* One snackbar host for every screen (system-components § Snackbars). */}
       <SnackbarHost>
-        {/* Android's default stack transitions for pushed routes (11-platforms § Navigation). */}
+        {/* One way in for every pushed route: Android's own push, or a fade
+            with _Remove animations_ (11-platforms § Navigation; M6). */}
         <Stack
           screenListeners={transitionListeners}
           screenOptions={{
             headerShown: false,
+            animation: reducedMotion ? "fade" : "default",
             contentStyle: { backgroundColor: theme.colors.surface },
           }}
         >
@@ -185,14 +184,7 @@ function RootNavigator() {
               <Stack.Screen
                 key={name}
                 name={name}
-                options={
-                  name === "plan/line/[id]" ||
-                  name === "plan/instalment/new" ||
-                  name === "plan/set-aside/new" ||
-                  name === "subscriptions"
-                    ? { animation: reducedMotion ? "none" : "slide_from_right" }
-                    : SCREEN_OPTIONS[name]
-                }
+                options={SCREEN_OPTIONS[name]}
               />
             ))}
           </Stack.Protected>

@@ -19,6 +19,8 @@ const layer = vi.hoisted(() => ({
 const native = vi.hoisted(() => ({
   shown: [] as { message: string; answer: (result: string) => void }[],
 }));
+/** The end of each fade out, called by hand. */
+const fades = vi.hoisted(() => [] as ((done: boolean) => void)[]);
 const route = vi.hoisted(() => ({ path: "/add", segments: ["add"] }));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
@@ -54,7 +56,14 @@ vi.mock("react-native-reanimated", async () => {
     useAnimatedStyle: (style: () => unknown) => style(),
     // The same object from render to render, as the real one.
     useSharedValue: (value: unknown) => useState(() => ({ value }))[0],
-    withTiming: (value: unknown) => value,
+    withTiming: (
+      value: unknown,
+      _: unknown,
+      ended: (done: boolean) => void,
+    ) => {
+      fades.push(ended);
+      return value;
+    },
   };
 });
 vi.mock("react-native-keyboard-controller", () => ({
@@ -349,6 +358,53 @@ describe("a tap on _Annuler_ as a screen comes in", () => {
     await answer();
     expect(undo).toHaveBeenCalledTimes(1);
     expect(native.shown).toHaveLength(1);
+    await root.unmount();
+  });
+});
+
+// AF29: a new one replaced the current one in a single frame.
+describe("a snackbar asked for while another is up", () => {
+  const messages = () => native.shown.map((s) => s.message);
+  async function first() {
+    native.shown = [];
+    fades.length = 0;
+    const undo = vi.fn();
+    const root = await mount(
+      <SnackbarHost>
+        <Screen />
+      </SnackbarHost>,
+    );
+    await live(() =>
+      seen.show({
+        message: "Première",
+        action: { label: "Annuler", onPress: undo },
+      }),
+    );
+    return { root, undo };
+  }
+
+  it("shows once the first has faded out, whose undo is never called", async () => {
+    const { root, undo } = await first();
+    expect(fades).toHaveLength(0);
+    await live(() => seen.show({ message: "Deuxième" }));
+    expect(messages()).toEqual(["Première"]);
+    // A third one meanwhile takes the second's turn.
+    await live(() => seen.show({ message: "Troisième" }));
+    await live(() => fades.at(-1)?.(true));
+    expect(messages()).toEqual(["Première", "Troisième"]);
+    expect(undo).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
+  it("an action pressed meanwhile still runs, and the next one shows", async () => {
+    const { root, undo } = await first();
+    await live(() => seen.show({ message: "Deuxième" }));
+    await live(async () => {
+      native.shown[0]?.answer("actionPerformed");
+      await new Promise((resolve) => setTimeout(resolve, TOUCH_LAG_MS + 20));
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(messages()).toEqual(["Première", "Deuxième"]);
     await root.unmount();
   });
 });

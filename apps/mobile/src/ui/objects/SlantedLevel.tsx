@@ -7,24 +7,25 @@ import { corner, motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { springFor } from "../motion";
+import { springFor, timingFor } from "../motion";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 
 /** From here a level reads as full. */
 const flushAt = 0.97;
 
+// Money never overshoots: the standard scheme, clamped (M12).
 const SHORTEN = {
-  ...springFor(motion.expressive.spatialDefault),
+  ...springFor(motion.standard.spatialDefault),
   overshootClamping: true,
 };
+const PLAN = timingFor(motion.budget.plan);
 
 /**
  * How far the drawing sits from its place: 0 is a full, square level (D16.3).
@@ -68,6 +69,7 @@ export function SlantedLevel({
   radius?: number;
   /** A split's part: whole, its end is still at a slant. */
   cut?: boolean;
+  /** The pocket's big level: 450 ms, with Plan's split (M12). */
   plan?: boolean;
 }) {
   const { colors, highContrast } = useTheme();
@@ -83,10 +85,7 @@ export function SlantedLevel({
       reduced || x.get() === null
         ? to
         : plan
-          ? withTiming(to, {
-              duration: motion.budget.plan,
-              easing: Easing.bezier(0.2, 0, 0, 1),
-            })
+          ? withTiming(to, PLAN)
           : withSpring(to, SHORTEN);
   }, [to, width, reduced, x, plan]);
   const slide = useAnimatedStyle(() => ({

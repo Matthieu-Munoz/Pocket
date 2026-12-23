@@ -158,13 +158,8 @@ const OWN_CURVES: string[] = [
   "ui/ahead/Forecast.tsx",
   "ui/close/CloseParts.tsx",
   "ui/close/PocketSlips.tsx",
-  "ui/objects/FilledPocket.tsx",
-  "ui/objects/SlantedLevel.tsx",
-  "ui/objects/SlipStack.tsx",
   "ui/plan/PlanBoard.tsx",
   "ui/plan/PlanSplit.tsx",
-  "ui/system/AddButtonSecond.tsx",
-  "ui/system/snackbar/SnackbarHost.tsx",
 ];
 /** Lengths still written in a screen; the same. */
 const OWN_LENGTHS: string[] = [

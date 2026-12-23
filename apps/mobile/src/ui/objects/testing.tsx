@@ -74,6 +74,10 @@ export async function reanimated() {
       return ref.current;
     },
     useAnimatedStyle: (style: () => unknown) => style(),
+    useAnimatedProps: (props: () => unknown) => props(),
+    interpolateColor: (at: number, from: number[], to: string[]) =>
+      to[at >= (from.at(-1) ?? 1) ? to.length - 1 : 0],
+    withSequence: (...to: unknown[]) => to.at(-1),
     withSpring: settled,
     withTiming: (to: unknown) => {
       timed.push(to);

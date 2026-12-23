@@ -23,14 +23,13 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { textFamily, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { EXIT, EXIT_FADE, fadeFor, springFor } from "../motion";
 import { sessionStore } from "../session-store";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -170,11 +169,7 @@ export function useSecondAction(
 }
 
 const RISE = springFor(motion.expressive.spatialFast);
-const FADE = springFor(motion.expressive.effectsFast);
-const LEAVE = {
-  duration: motion.web.exit.duration,
-  easing: Easing.bezier(0.3, 0, 0.8, 0.15),
-};
+const FADE = fadeFor(motion.expressive.effectsFast);
 
 /** 0 to 1 as the pills are offered, and whether anything of them still shows. */
 function useOffer(up: boolean) {
@@ -186,15 +181,12 @@ function useOffer(up: boolean) {
     if (up) {
       setDrawn(true);
       rise.value = reduced ? 1 : withSpring(1, RISE);
-      fade.value = reduced ? 1 : withSpring(1, FADE);
+      fade.value = withSpring(1, FADE);
       return;
     }
-    rise.value = reduced ? 0 : withTiming(0, LEAVE);
-    fade.value = reduced ? 0 : withTiming(0, LEAVE);
-    const timer = setTimeout(
-      () => setDrawn(false),
-      reduced ? 0 : LEAVE.duration,
-    );
+    if (!reduced) rise.value = withTiming(0, EXIT);
+    fade.value = withTiming(0, EXIT_FADE);
+    const timer = setTimeout(() => setDrawn(false), EXIT.duration);
     return () => clearTimeout(timer);
   }, [up, reduced, rise, fade]);
   return { drawn: up || drawn, rise, fade };

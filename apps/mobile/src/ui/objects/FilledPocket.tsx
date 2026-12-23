@@ -7,13 +7,14 @@ import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useEffect, useId, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedProps,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { ClipPath, Defs, G, Path, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor, timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -26,9 +27,10 @@ import { objectTextStyle } from "./object-type";
 const W = size.potPocketWidth;
 const H = size.potPocketHeight;
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const PROJECTION = {
-  duration: motion.duration.potProjection,
-  easing: Easing.bezier(0.2, 0, 0, 1),
+const PROJECTION = timingFor(motion.duration.potProjection);
+const LEVEL = {
+  ...springFor(motion.standard.spatialDefault),
+  overshootClamping: true,
 };
 const TWO_A_ROW_AT = lock.ratio.twoARowAt;
 
@@ -204,17 +206,13 @@ export function FilledPocketArt({
               edge={highContrast ? pocket.ink : undefined}
             />
           )}
-          {view.level > 0 ? (
-            <Rect y={top} width={width} height={height} fill={group.fill} />
-          ) : null}
-          {home && view.level > 0 ? (
-            <Rect
-              y={top - space.half}
-              width={width}
-              height={space.half}
-              fill={group.edge}
-            />
-          ) : null}
+          <Level
+            top={top}
+            width={width}
+            height={height}
+            fill={group.fill}
+            edge={home ? group.edge : undefined}
+          />
           {home && view.laterLevel !== undefined ? (
             <Path
               d={`M0 ${height * (1 - view.laterLevel)}H${width}`}
@@ -257,6 +255,50 @@ export function FilledPocketArt({
         </View>
       )}
     </View>
+  );
+}
+
+/** What the pot holds: still on arrival, then up or down to its new level. */
+function Level({
+  top,
+  width,
+  height,
+  fill,
+  edge,
+}: {
+  top: number;
+  width: number;
+  height: number;
+  fill: string;
+  edge?: string;
+}) {
+  const reduced = useReducedMotion();
+  const previous = useRef(top);
+  const painted = useSharedValue(top);
+  useEffect(() => {
+    if (previous.current === top) return;
+    previous.current = top;
+    painted.value = reduced ? top : withSpring(top, LEVEL);
+  }, [painted, reduced, top]);
+  const area = useAnimatedProps(() => ({ y: painted.value }));
+  // Empty, it has no edge left at its foot.
+  const rim = useAnimatedProps(() => ({
+    y: painted.value - space.half,
+    height: painted.value < height ? space.half : 0,
+  }));
+  return (
+    <>
+      <AnimatedRect
+        testID="pot-level"
+        width={width}
+        height={height}
+        fill={fill}
+        animatedProps={area}
+      />
+      {edge ? (
+        <AnimatedRect width={width} fill={edge} animatedProps={rim} />
+      ) : null}
+    </>
   );
 }
 
