@@ -77,12 +77,12 @@ export function AccountList({
             potCount: 0,
           }).meta;
     return (
-      <li key={account.id} className="relative flex items-center gap-3 pe-1">
+      <li key={account.id} className="relative flex items-center pe-1">
         {/* The row opens its sheet, as the pots' and the lines' do (SY-37). */}
         <button
           type="button"
           aria-haspopup="dialog"
-          className="state-layer flex min-h-list-two-line min-w-0 flex-1 items-center gap-3 rounded-medium ps-4 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
+          className="state-layer flex min-h-list-two-line min-w-0 flex-1 items-center gap-3 rounded-medium ps-4 pe-3 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
           onClick={() => onEdit(account)}
         >
           {/* The Account avatar (pocket-components § Avatars). */}

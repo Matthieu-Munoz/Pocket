@@ -148,7 +148,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 ```
 
 - Starter groups and colors from [Group colors](../02-color.md#group-colors). Only groups: lines are always created by hand (spec). The example keeps all ten starter groups plus Prêts, the eleventh, which shares Ardoise with Logement (its `request_quote` icon tells it apart).
-- On a return to this step, a group that already holds lines can't be unchecked: its box is disabled and _Utilisé par 2 lignes_ under its name says why (audit S10). Every other box is enabled.
+- On a return to this step, a group that already holds lines can't be unchecked: its box is disabled and _Utilisé par 2 lignes_ under its name says why, on both platforms (audit S10). Every other box is enabled.
 - Tapping a group's name (not the checkbox) opens the group editor to rename it or change icon and color.
 
 ### Step 5: lines
@@ -292,6 +292,7 @@ One step, one question, one title. The live preview of steps 1, 5 and 6 (month r
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Resume**                   | Opens at the first unfinished step; done segments are ink, skipped ones dashed; done steps can be revisited with back.                                                                                                                                                                                                         |
 | **No income line at step 5** | _Continuer_ still works, with a note: _Sans revenu prévu, le reste à dépenser sera négatif._ The pinned margin says it in words, not as a signed figure: _Marge prévue pour un mois complet_ over _311 € de plus que les revenus prévus_ (pencil; visual hierarchy audit S4, audit round).                                     |
+| **Left before saving** | What was changed on step 4 (groups) and step 6 (ticks, amounts, balances) is kept while the app is open: back, another step or `close` loses nothing, and it is dropped once saved. A balance typed at step 6 holds until its account moves. On the web, reloading the page asks first when something is unsaved. The restart keeps nothing. |
 | **Validation**               | Inline errors from [Forms and validation](../patterns.md#forms-and-validation): _Donne un nom à cette ligne_ (or _à ce compte_, _à cette poche_, _à ce groupe_ in those sheets), _Indique un montant_. An invalid _Continuer_ moves focus to the first invalid field and announces _[n] champs à corriger_ when more than one. |
 | **First day of the month**   | Step 6 shows as on any other day, with today's lines unticked; six steps.                                                                                                                                                                                                                                                      |
 | **Offline (Android)**        | Works: each step is saved in the phone's own store and sent later ([Offline and sync](../patterns.md#offline-and-sync)).                                                                                                                                                                                                       |
@@ -302,11 +303,11 @@ One step, one question, one title. The live preview of steps 1, 5 and 6 (month r
 
 | Target               | Gesture | Result                                                                                                        |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| _Continuer_          | Tap     | Saves the step, next step (shared axis X). `REJECT` with the field error if the step's requirement isn't met. |
+| _Continuer_          | Tap     | Saves the step, next step (shared axis X). Never greyed out for something missing: `REJECT` with the field error, or with what the step still needs above the buttons (_Ajouter un compte_, _Coche ceux qui te servent._). |
 | _Passer_             | Tap     | Next step without saving anything for this one.                                                               |
 | Back arrow / gesture |         | Previous step; values already saved stay.                                                                     |
 | _Commencer_          | Tap     | Finishes setup, `CONFIRM`, Home (screen arrival).                                                             |
-| Added row `✎`        | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet.                                                          |
+| Added row or its `✎` | Tap     | Its sheet, pre-filled; _Supprimer_ inside the sheet for a pot and a line. It closes the sheet and removes the row, with a snackbar and _Annuler_ (_Poche archivée_, _Ligne supprimée_); a line that already has operations asks first. |
 
 **Web keyboard:** standard form order; `Enter` in the last field of a sheet saves it.
 

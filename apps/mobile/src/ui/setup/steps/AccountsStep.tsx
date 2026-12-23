@@ -405,7 +405,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: size.listTwoLine,
     paddingEnd: space[1],
-    gap: space[3],
   },
   avatar: {
     width: size.avatar,
@@ -419,6 +418,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     minWidth: 0,
     paddingStart: space[4],
+    paddingEnd: space[3],
     flexDirection: "row",
     alignItems: "center",
     gap: space[3],
