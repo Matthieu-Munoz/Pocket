@@ -168,7 +168,9 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       <Dialog
         open={pending !== null}
         alert
-        onClose={() => setPending(null)}
+        // The browser says it closed a moment later: a question asked since
+        // (Back at once after _Continuer_) stays.
+        onClose={() => setPending((now) => (now === pending ? null : now))}
         title={LEAVE_TITLE}
         actions={
           <>
