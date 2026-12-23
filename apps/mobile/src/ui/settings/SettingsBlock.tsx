@@ -53,6 +53,20 @@ export function SettingsSection({
   );
 }
 
+/**
+ * The inset hairline between two rows. The block draws it with each row and
+ * takes it away with it; for a group of rows given to it as one child.
+ */
+export function SettingsDivider() {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID="settings-divider"
+      style={[styles.divider, { backgroundColor: colors.outlineVariant }]}
+    />
+  );
+}
+
 /** A dialog or a sheet a section holds beside its rows. */
 const isDialog = (child: ReactNode) =>
   isValidElement<{ onClose?: unknown }>(child) &&
@@ -77,15 +91,7 @@ export function SettingsBlock({
         {rows.map((row, i) => (
           // Children.toArray gives every element its own key.
           <View key={isValidElement(row) ? row.key : String(row)}>
-            {i > 0 ? (
-              <View
-                testID="settings-divider"
-                style={[
-                  styles.divider,
-                  { backgroundColor: colors.outlineVariant },
-                ]}
-              />
-            ) : null}
+            {i > 0 ? <SettingsDivider /> : null}
             {row}
           </View>
         ))}

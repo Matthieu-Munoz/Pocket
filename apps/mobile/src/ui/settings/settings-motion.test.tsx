@@ -16,6 +16,7 @@ import {
 } from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 
+const seen = vi.hoisted(() => ({ label: "" }));
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
 );
@@ -34,7 +35,12 @@ vi.mock("../system/Icon", async () => {
 });
 vi.mock("../system/Pressable", async () => {
   const { Pressable } = await import("@/test/native-host");
-  return { Pressable };
+  return {
+    Pressable: (p: { accessibilityLabel?: string }) => {
+      seen.label = p.accessibilityLabel ?? "";
+      return <Pressable {...p} />;
+    },
+  };
 });
 vi.mock("../system/RadioGroup", () => ({ RadioGroup: () => null }));
 vi.mock("../system/SelectField", async () => {
@@ -146,6 +152,27 @@ describe("SettingsRow", () => {
     await root.rerender(row({ note: null }));
     expect(exits()).toEqual([0, 0, 0, 0]);
     expect(shownTexts()).toContain("Préparation");
+    await root.unmount();
+  });
+
+  it("another icon cross-fades; the same one, redrawn, is still", async () => {
+    const root = await mount(row({ icon: "upload_file" }));
+    await root.rerender(row({ icon: "upload_file" }));
+    expect(moves).toEqual([]);
+    await root.rerender(row({ icon: "check_circle" }));
+    expect(played()).toEqual([
+      ["spring", 0],
+      ["spring", 1],
+    ]);
+    await root.unmount();
+  });
+
+  it("TalkBack hears the new value alone, from the first frame", async () => {
+    const root = await mount(row({ value: "Vu hier" }));
+    expect(moves).toEqual([]);
+    seen.label = "";
+    await root.rerender(row({ value: "Vu aujourd’hui" }));
+    expect(seen.label).toBe("Exporter en CSV, Vu aujourd’hui");
     await root.unmount();
   });
 
