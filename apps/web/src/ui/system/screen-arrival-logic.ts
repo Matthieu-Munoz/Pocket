@@ -19,13 +19,18 @@ export class ArrivalTracker {
 }
 
 type Navigation = EventTarget & {
-  readonly currentEntry: { readonly key: string } | null;
+  readonly currentEntry: {
+    readonly key: string;
+    readonly url?: string | null;
+  } | null;
 };
 
 /**
  * Whether the current history entry was reached by back or forward: the
  * Navigation API's `navigate` event names a traversal's destination before
- * the router (or anything else) renders it. Without the API (`win`), a
+ * the router (or anything else) renders it. A `replace` by another address
+ * (arrow keys in a list) is a step forward on that entry; the router's own,
+ * by the same address, isn't. Without the API (`win`), a
  * `popstate` marks the URL it lands on as reached by back, until the URL
  * changes again (WF-1).
  */
@@ -50,10 +55,15 @@ export function watchTraversals(
   nav?.addEventListener("navigate", (e) => {
     const event = e as Event & {
       navigationType?: string;
-      destination?: { key: string };
+      destination?: { key: string; url?: string };
     };
     if (event.navigationType === "traverse" && event.destination) {
       traversedTo = event.destination.key;
+    } else if (
+      event.navigationType === "replace" &&
+      event.destination?.url !== nav.currentEntry?.url
+    ) {
+      traversedTo = null;
     }
   });
   return () => traversedTo !== null && nav?.currentEntry?.key === traversedTo;

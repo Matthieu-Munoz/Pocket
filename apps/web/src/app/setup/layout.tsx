@@ -6,6 +6,7 @@ import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { FinishLaterButton } from "./finish-later";
+import { SetupVisit } from "./step-motion";
 
 export const metadata: Metadata = { title: "Premiers pas" };
 
@@ -31,7 +32,9 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
 
 function SetupPage({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-surface">
+    // A step slides in from past the edge: the page doesn't scroll sideways.
+    <div className="min-h-dvh overflow-x-clip bg-surface">
+      <SetupVisit />
       <a
         href="#contenu"
         className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"

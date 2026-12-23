@@ -585,5 +585,19 @@
     "access": "Focus stays on the bar; nothing is announced for the scroll.",
     "interrupt": "Opening another line while one above is still closing measures the settled layout, not the collapsing one.",
     "gap": "Approved on 18 December 2026 (D14). Web built in x-web-misc (SpendingBars `reveal`, measured once the panel has settled; e2e home.spec.ts at 375 in both motion modes), not yet reviewed by the owner. Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc."
+  },
+  {
+    "id": "home.upcoming.show-all",
+    "preview": "expand",
+    "action": "Show every upcoming day",
+    "outcome": "The strip opens to all its days, and the button leaves",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "components": ["Ticket"],
+    "context": "The row's height goes from what was painted to the whole; the days that were cut fade in. Android's strip scrolls sideways and has no such button.",
+    "implementation": {
+      "web": "unverified"
+    }
   }
 ]

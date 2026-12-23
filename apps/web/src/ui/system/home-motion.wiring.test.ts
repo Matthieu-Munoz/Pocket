@@ -28,6 +28,7 @@ const entry = `
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
   import { AccountAmount } from "@/ui/accounts/account-balance";
+  import { MonthHeading } from "@/ui/bars/month-heading";
   import { ScrollFlags } from "@/ui/bars/scroll-flags";
   import { SetupProgress } from "@/ui/plan/setup-progress";
   import { TextField } from "@/ui/system/text-field";
@@ -44,6 +45,7 @@ const entry = `
   import { Dialog } from "@/ui/system/dialog";
   import { Disclosure, DisclosurePanel } from "@/ui/system/disclosure";
   import { leaveCopy } from "@/ui/system/leave-copy";
+  import { Menu } from "@/ui/system/menu";
   import { Reveal } from "@/ui/system/reveal";
   import { RowFades } from "@/ui/system/row-fades";
   import { replayArrival } from "@/ui/system/screen-arrival-logic";
@@ -123,6 +125,17 @@ const entry = `
           h("p", { className: "month-name" }, "Décembre"), h("p", { className: "month-range" }, "5 déc.")),
         h("p", { id: "end", style: { marginTop: 100 } }, "Courses")),
       h("div", { style: { height: 3000 } }));
+  }
+  function Months() {
+    const [{ month, away }, setAt] = useState({ month: "2026-12", away: false });
+    set("month", setAt);
+    return h(Activity, { mode: away ? "hidden" : "visible" }, h("div", { style: { padding: 60 } }, h(MonthHeading, { variant: "home", nav: { month, current: "2026-12", today: "2026-12-10",
+      rules: [{ fromMonth: "2026-07", startDay: 5 }], min: "2026-07", max: "2027-12", hrefFor: (m) => "/?month=" + m } })));
+  }
+  function Owner() {
+    const [on, setOn] = useState(true);
+    set("show", setOn);
+    return h("div", { style: { padding: 200 } }, on ? h(Menu, { items: [{ label: "Modifier" }, { label: "Supprimer", destructive: true, onSelect: () => window.gone && window.show(false) }] }) : null);
   }
   function Steps() {
     const [step, setStep] = useState(1);
@@ -208,7 +221,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { header: Header, steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { header: Header, months: Months, owner: Owner, steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -222,6 +235,8 @@ beforeAll(async () => {
     sources: [
       "src/ui/system/leave-copy.ts",
       "src/ui/bars/back-to-now.tsx",
+      "src/ui/bars/month-heading.tsx",
+      "src/ui/system/menu.tsx",
       "src/ui/objects/filled-pocket.tsx",
       "src/ui/objects/slip-stack.tsx",
       "src/ui/objects/ticket.tsx",
@@ -693,6 +708,102 @@ describe("the month's header", () => {
     expect(new Set(top).size).toBe(1);
     expect(top[0]).toBeGreaterThan(compact);
   });
+});
+
+describe("the month's name changes with its month (navigation.month)", () => {
+  const words = `[".month-name", ".month-range"].map((s) => { const el = document.querySelector(s); const look = getComputedStyle(el); return [el.textContent, Number(look.opacity), parseFloat(look.translate) || 0]; })`;
+  type Look = [string, number, number][];
+  it.each([
+    ["2027-01", 1],
+    ["2026-11", -1],
+  ])("%s comes in from its side", async (month, side) => {
+    const p = await at("months");
+    const seen = await film<Look>(
+      p,
+      `window.month({ month: "${month}" })`,
+      words,
+    );
+    for (const i of [0, 1]) {
+      expect(seen[0]?.[i]?.[1]).toBeLessThan(0.1);
+      expect((seen[0]?.[i]?.[2] ?? 0) * Number(side)).toBeGreaterThan(8);
+      expect(seen.at(-1)?.[i]?.slice(1)).toEqual([1, 0]);
+    }
+  });
+  it("fades in place under reduced motion", async () => {
+    const p = await at("months", true);
+    const seen = await film<Look>(
+      p,
+      `window.month({ month: "2027-01" })`,
+      words,
+    );
+    expect(seen[0]?.[0]?.[1]).toBeLessThan(0.1);
+    expect(new Set(seen.map((s) => s[0]?.[2]))).toEqual(new Set([0]));
+  });
+  it("is at rest on arrival, and when it changed while its page was hidden", async () => {
+    const p = await at("months");
+    await p.evaluate(`window.month({ month: "2026-12", away: true })`);
+    await p.evaluate(`window.month({ month: "2027-01", away: true })`);
+    const seen = await film<Look>(
+      p,
+      `window.month({ month: "2027-01" })`,
+      words,
+    );
+    expect(new Set(seen.map((s) => s[0]?.[1]))).toEqual(new Set([1]));
+  });
+});
+
+describe("a menu whose owner goes as it closes", () => {
+  const copy = `document.querySelector("body > .pocket-menu[inert]")`;
+  const open = async (reduced = false) => {
+    const p = await at("owner", reduced);
+    await p.click("[aria-haspopup=menu]");
+    await p.waitForTimeout(500);
+    return p;
+  };
+  it.each([false, true])("still fades out, reduced: %s", async (reduced) => {
+    const p = await open(reduced);
+    const box = await p.evaluate(
+      `document.querySelector(".pocket-menu").getBoundingClientRect().toJSON()`,
+    );
+    const seen = await film<[number, unknown, number] | null>(
+      p,
+      `(window.gone = true, document.querySelector(".pocket-menu .text-error").click())`,
+      `${copy} && [Number(getComputedStyle(${copy}).opacity), ${copy}.getBoundingClientRect().toJSON(), ${copy}.querySelectorAll("[id]").length]`,
+    );
+    expect(seen[0]?.slice(1)).toEqual([box, 0]);
+    expect(seen[0]?.[0]).toBeGreaterThan(0.95);
+    expect(
+      strictly(
+        seen.map((s) => (s?.[0] ?? 0) * 100),
+        0,
+        100,
+      ),
+    ).toBe(true);
+    expect(seen.at(-1)).toBeNull();
+  });
+  it("leaves nothing once it has closed, or was never open", async () => {
+    const p = await open();
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(400);
+    await p.evaluate("window.show(false)");
+    expect(await p.evaluate(`${copy} === null`)).toBe(true);
+    await p.evaluate("window.show(true)");
+    await p.evaluate("window.show(false)");
+    expect(await p.evaluate(`${copy} === null`)).toBe(true);
+  });
+});
+
+it("a panel clips what it holds only while it moves: a focus ring isn't cut", async () => {
+  const p = await at("panel");
+  const clip = `getComputedStyle(document.querySelector("#panel > div")).overflowY`;
+  expect(await p.evaluate(clip)).toBe("visible");
+  await p.evaluate("window.open(false)");
+  await p.waitForTimeout(400);
+  expect(await p.evaluate(clip)).not.toBe("visible");
+  const seen = await film<string>(p, "window.open(true)", clip);
+  expect(seen[0]).not.toBe("visible");
+  expect(seen[4]).not.toBe("visible");
+  expect(seen.at(-1)).toBe("visible");
 });
 
 it("a write that changes the filter too brings other rows: none opens", async () => {

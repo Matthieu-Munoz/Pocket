@@ -357,6 +357,7 @@
     transition: none;
 
     & > * {
+      overflow: visible;
       opacity: 1;
       transition: opacity var(--duration-effects-default)
         var(--easing-effects-default);
@@ -780,8 +781,11 @@
         var(--easing-standard-spatial-default);
 
       & > * {
-        transition: opacity var(--duration-effects-default)
-          var(--easing-effects-default) var(--duration-exit);
+        transition:
+          opacity var(--duration-effects-default) var(--easing-effects-default)
+          var(--duration-exit),
+          /* Clipped while it opens only: a focus ring in it isn't cut. */
+          overflow 0s var(--duration-standard-spatial-default) allow-discrete;
       }
     }
 

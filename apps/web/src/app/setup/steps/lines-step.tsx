@@ -23,10 +23,15 @@ import { useStoreWriter } from "@/ui/plan/local-data";
 import { BudgetBar } from "@/ui/plan/plan-bars";
 import { deleteLineBody, deleteLineTitle, NEW_LINE } from "@/ui/plan/plan-copy";
 import { buildPlanView, type PlanRow, planContext } from "@/ui/plan/plan-view";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
 import { removeLine } from "../setup-writes";
+import { useOwnFlip } from "../step-motion";
 import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
@@ -190,7 +195,12 @@ export function LinesStep(props: LinesData) {
   const store = useStoreWriter();
   const removal = useRemoval();
   const remove = (line: Line, asked = false) =>
-    void removal("Ligne supprimée", () => removeLine(store, line), asked);
+    void removal(
+      "Ligne supprimée",
+      () => removeLine(store, line),
+      `add-${line.groupId}`,
+      asked,
+    );
   const askRemove = (line: Line) => {
     setEditing(null);
     const count = store
@@ -219,6 +229,7 @@ export function LinesStep(props: LinesData) {
     [current, groups, lines, props.rules, props.overrides, props.accounts],
   );
   const hasIncome = lines.some((l) => l.kind === "income");
+  const ownIncome = useOwnFlip(hasIncome);
 
   const bars = useMemo(() => {
     const board = planBoard(props.input, props.today);
@@ -251,47 +262,62 @@ export function LinesStep(props: LinesData) {
   return (
     <>
       {errorBox}
-      <div className="flex flex-col gap-6">
-        {stepGroups(view).map(({ group, rows }) => (
-          <section key={group.id} aria-labelledby={`group-${group.id}`}>
-            <h2
-              id={`group-${group.id}`}
-              className="flex min-h-12 items-center gap-2 px-4 text-title-small text-on-surface"
-            >
-              <GroupAvatar color={group.color} icon={group.icon} size="chip" />
-              {group.name}
-            </h2>
-            {rows.length > 0 ? (
-              <ul className="grid gap-spending-bar-gap">
-                {rows.map((row) => (
-                  <li key={row.line.id}>
-                    <BudgetBar
-                      group={group}
-                      name={row.line.name}
-                      {...setupBar(row, bars.get(row.line.id), current)}
-                      onClick={() =>
-                        setEditing({ kind: "line", line: row.line })
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <Button
-              variant="text"
-              tone="muted"
-              icon="add"
-              // The icon on the line names (16 + 32 + 12), or on the group
-              // name (16 + 24 + 8) with no lines; 12px padding before it.
-              className={rows.length > 0 ? "ms-12" : "ms-9"}
-              aria-label={`Ajouter une ligne dans ${group.name}`}
-              onClick={() => setEditing({ kind: "new", group, round: 0 })}
-            >
-              Ajouter une ligne
-            </Button>
-          </section>
-        ))}
-      </div>
+      <RowFades scope="lines" rows="[data-row]" own>
+        <div className="flex flex-col gap-6">
+          {stepGroups(view).map(({ group, rows }) => (
+            <section key={group.id} aria-labelledby={`group-${group.id}`}>
+              <h2
+                id={`group-${group.id}`}
+                className="flex min-h-12 items-center gap-2 px-4 text-title-small text-on-surface"
+              >
+                <GroupAvatar
+                  color={group.color}
+                  icon={group.icon}
+                  size="chip"
+                />
+                {group.name}
+              </h2>
+              {rows.length > 0 ? (
+                <ul className="grid gap-spending-bar-gap">
+                  {rows.map((row) => (
+                    <li key={row.line.id} data-row="">
+                      <BudgetBar
+                        group={group}
+                        name={row.line.name}
+                        {...setupBar(row, bars.get(row.line.id), current)}
+                        onClick={() =>
+                          setEditing({ kind: "line", line: row.line })
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {/* The icon on the line names (16 + 32 + 12), or on the group
+                name (16 + 24 + 8) with no lines; 12px padding before it. It
+                moves there with the person's own first or last line. */}
+              <div
+                className={cx(
+                  rows.length > 0 ? "ms-12" : "ms-9",
+                  ownChangeNow() &&
+                    "motion-safe:transition-[margin] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
+                )}
+              >
+                <Button
+                  id={`add-${group.id}`}
+                  variant="text"
+                  tone="muted"
+                  icon="add"
+                  aria-label={`Ajouter une ligne dans ${group.name}`}
+                  onClick={() => setEditing({ kind: "new", group, round: 0 })}
+                >
+                  Ajouter une ligne
+                </Button>
+              </div>
+            </section>
+          ))}
+        </div>
+      </RowFades>
 
       <Dialog
         open={editing !== null}
@@ -343,11 +369,11 @@ export function LinesStep(props: LinesData) {
         before={
           <>
             <ResultStrip {...marginStrip(view.summary.margin)} kind="planned" />
-            {hasIncome ? null : (
+            <Reveal show={!hasIncome} fade={!ownIncome}>
               <p className="pb-1 text-body-medium text-on-surface-variant">
                 Sans revenu prévu, le reste à dépenser sera négatif.
               </p>
-            )}
+            </Reveal>
           </>
         }
       />

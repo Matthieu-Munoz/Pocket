@@ -48,6 +48,7 @@ import {
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useKept } from "@/ui/system/use-kept";
 import { type DeviceKeyPair, ensureDevice } from "./device";
 import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
@@ -437,6 +438,10 @@ function Lock({
   // Sync off with the home elsewhere: the mode's gate shows the data-home
   // screen above (`SyncModeGate`), whether this browser holds a key or not.
   const showLock = (locked && view.kind === "pair") || stale;
+  // The first sync fades out over the budget it brought; under a lock it is
+  // gone at once.
+  const coverRef = useRef<HTMLDivElement>(null);
+  const cover = useKept(coverRef, syncing, progress);
   return (
     <>
       {showLock ? (
@@ -447,7 +452,13 @@ function Lock({
           onKey={onKey}
         />
       ) : null}
-      {syncing ? <FirstSync progress={progress} /> : null}
+      {syncing || (cover.leaving && !showLock) ? (
+        <FirstSync
+          ref={coverRef}
+          progress={cover.shown}
+          leaving={cover.leaving}
+        />
+      ) : null}
       <div hidden={showLock || undefined} className="contents">
         {children}
       </div>
