@@ -4,6 +4,7 @@ import { type Cents, formatMoney, type Id, NARROW_NBSP } from "@pocket/shared";
 import { type HTMLAttributes, type SyntheticEvent, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Dialog } from "@/ui/system/dialog";
+import { RowFades } from "@/ui/system/row-fades";
 import { SearchField } from "@/ui/system/search-field";
 import type { AddData, PickerGroup } from "./add-view";
 import { linesFound, pickerGroups } from "./add-view";
@@ -67,41 +68,51 @@ export function LinePickerDialog({
           <p className="sr-only" aria-live="polite">
             {query.trim() === "" ? "" : linesFound(count)}
           </p>
-          <ul className="flex max-h-[60dvh] flex-col overflow-y-auto [@media(max-height:30rem)]:max-h-none">
-            {query.trim() === "" && offerUnplanned ? (
-              <li>
-                <PickRow label="Hors plan" onClick={() => pick(null)} />
-              </li>
+          {/* Each letter fades lines in and out; those that stay take their
+              place at once: a press here saves. */}
+          <RowFades scope="" rows="[data-row-part]">
+            <ul className="flex max-h-[60dvh] flex-col overflow-y-auto [@media(max-height:30rem)]:max-h-none">
+              {query.trim() === "" && offerUnplanned ? (
+                <li data-row-part="">
+                  <PickRow label="Hors plan" onClick={() => pick(null)} />
+                </li>
+              ) : null}
+              {groups.map(({ group, lines }) => (
+                <li key={group.id}>
+                  <p
+                    data-row-part=""
+                    className="flex items-center gap-2 pt-3 pb-1 text-title-small text-on-surface"
+                  >
+                    <GroupAvatar
+                      color={group.color}
+                      icon={group.icon}
+                      size="chip"
+                    />
+                    {group.name}
+                  </p>
+                  <ul>
+                    {lines.map((line) => (
+                      <li key={line.id} data-row-part="">
+                        <PickRow
+                          label={line.name}
+                          planned={planned.get(line.id) ?? null}
+                          onClick={() => pick(line.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+            {count === 0 && query.trim() !== "" ? (
+              <p
+                data-row-part=""
+                className="py-4 text-body-medium text-on-surface-variant"
+              >
+                {`Aucune ligne pour «${NARROW_NBSP}${query.trim()}${NARROW_NBSP}»`}
+              </p>
             ) : null}
-            {groups.map(({ group, lines }) => (
-              <li key={group.id}>
-                <p className="flex items-center gap-2 pt-3 pb-1 text-title-small text-on-surface">
-                  <GroupAvatar
-                    color={group.color}
-                    icon={group.icon}
-                    size="chip"
-                  />
-                  {group.name}
-                </p>
-                <ul>
-                  {lines.map((line) => (
-                    <li key={line.id}>
-                      <PickRow
-                        label={line.name}
-                        planned={planned.get(line.id) ?? null}
-                        onClick={() => pick(line.id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-          {count === 0 && query.trim() !== "" ? (
-            <p className="py-4 text-body-medium text-on-surface-variant">
-              {`Aucune ligne pour «${NARROW_NBSP}${query.trim()}${NARROW_NBSP}»`}
-            </p>
-          ) : null}
+          </RowFades>
         </div>
       </Dialog>
     </div>
