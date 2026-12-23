@@ -31,6 +31,7 @@ import { ConfirmDialog } from "../system/ConfirmDialog";
 import { CrossFade } from "../system/CrossFade";
 import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
+import { useLastShown } from "../system/last-shown";
 import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
@@ -77,7 +78,11 @@ function Page(props: Props) {
     (state: LocalState) => comptesPage(state, today, { kind, id }),
     [today, kind, id],
   );
-  const page = useBundle(read);
+  const now = useBundle(read);
+  const current = now?.view.detail;
+  const gone = current?.kind === "gone" ? current.message : null;
+  // Archived or removed, the page leaves with its last content (M5).
+  const page = useLastShown(now, gone === null);
   const detail = page?.view.detail;
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -98,7 +103,8 @@ function Page(props: Props) {
     },
   );
   const busy = save.busy !== null;
-  const gone = detail?.kind === "gone" ? detail.message : null;
+  /** Nothing to press any more: a save runs, or the page is on its way out. */
+  const off = busy || gone !== null;
   useEffect(() => {
     // Local archiving can notify subscribers before the write resolves.
     // A background refresh must never pop a different page off the stack.
@@ -210,11 +216,11 @@ function Page(props: Props) {
             <IconButton
               icon="more_vert"
               label={copy.actions}
-              disabled={busy}
+              disabled={off}
               onPress={() => setMenu(true)}
             />
             <OverflowMenu
-              open={menu}
+              open={menu && gone === null}
               onClose={() => setMenu(false)}
               groups={[items]}
               anchor={styles.menuAnchor}
@@ -224,7 +230,10 @@ function Page(props: Props) {
       >
         <ScreenScrollView>
           <Arrival>
-            <View style={styles.body}>
+            <View
+              style={styles.body}
+              pointerEvents={gone === null ? "auto" : "none"}
+            >
               <FormError
                 message={elsewhere?.message ?? null}
                 gap={size.sectionGap}
@@ -245,14 +254,14 @@ function Page(props: Props) {
                   onAllocate={() => setRequest({ kind: "allocate", id })}
                   onCorrect={() => setRequest({ kind: "correct", id })}
                   onTransfer={transfer ? send : undefined}
-                  busy={busy}
+                  busy={off}
                 />
               ) : null}
               {pot && props.kind === "pot" ? (
                 <PotEditor
                   pot={pot}
                   renderPot={props.renderPot}
-                  busy={busy}
+                  busy={off}
                   onStep={(direction) => {
                     if (save.isBusy()) return;
                     save.clearError();
@@ -293,7 +302,7 @@ function Page(props: Props) {
           </Arrival>
         </ScreenScrollView>
       </Screen>
-      {asking ? (
+      {asking && gone === null ? (
         <ConfirmDialog
           title={
             kind === "pot" ? copy.archivePot(name) : copy.archiveAccount(name)
@@ -307,7 +316,7 @@ function Page(props: Props) {
           }}
         />
       ) : null}
-      {request ? (
+      {request && gone === null ? (
         <BalanceSheet
           request={request}
           onCorrected={setCorrection}
