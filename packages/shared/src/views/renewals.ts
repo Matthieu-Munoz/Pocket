@@ -170,19 +170,25 @@ export function renewals(state: LocalState, today: IsoDate) {
       );
       const annual = subscriptionTotals([line], month, input).yearly;
       const perYear = line.amount * periods[line.frequency];
+      // A debit its month was given as its own amount (_Juste cette fois_, an
+      // exception in Plan) says nothing about the price.
+      const exception = (t: (typeof debits)[number]) =>
+        input.overrides.some(
+          (o) =>
+            o.lineId === line.id &&
+            o.month === countedMonthOf(t, input) &&
+            o.amount === t.amount,
+        );
       const previous =
         line.previousPrice ??
-        debits.findLast((t) => t.amount !== line.amount && t !== last)?.amount;
+        debits.findLast(
+          (t) => t.amount !== line.amount && t !== last && !exception(t),
+        )?.amount;
       const corrected =
         last &&
         last.amount !== line.amount &&
         (!line.priceChangedOn || last.date > line.priceChangedOn) &&
-        !input.overrides.some(
-          (o) =>
-            o.lineId === line.id &&
-            o.month === countedMonthOf(last, input) &&
-            o.amount === last.amount,
-        )
+        !exception(last)
           ? last
           : null;
       const correctedIn = corrected && countedMonthOf(corrected, input);

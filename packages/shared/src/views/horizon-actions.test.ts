@@ -183,6 +183,41 @@ describe("Juste cette fois", () => {
       next: { month: "2027-01", amount: 1349 },
     });
   });
+  it("claims no price change once the next payment is back at the price", () => {
+    const s = paid(1499);
+    const once = row(s)?.once;
+    if (!once) throw Error("no slip");
+    s.ok({
+      type: "lineOverride.put",
+      lineId: once.lineId,
+      month: once.month,
+      body: { amount: once.amount },
+      requireOpen: true,
+    });
+    const later = "2027-01-16" as IsoDate;
+    logAutomaticForTest(s.at(later), later);
+    expect(
+      s
+        .all("transaction")
+        .filter((t) => t.lineId === id && t.date >= "2026-12-15")
+        .map((t) => [t.date, t.amount])
+        .sort(),
+    ).toEqual([
+      ["2026-12-15", 1499],
+      ["2027-01-15", 1349],
+    ]);
+    const paidRow = subs(s, later).rows.find((r) => r.line.id === id);
+    expect(paidRow).toMatchObject({ corrected: null, line: { amount: 1349 } });
+    expect(paidRow?.previous).toBeUndefined();
+  });
+  it("still names the price before, when a payment differs with no amount of its own", () => {
+    const s = paid(1499);
+    const later = "2027-01-16" as IsoDate;
+    logAutomaticForTest(s.at(later), later);
+    expect(subs(s, later).rows.find((r) => r.line.id === id)?.previous).toBe(
+      1499,
+    );
+  });
   it("is only for a price that went up", () => {
     const fell = row(paid(1199));
     expect(fell?.corrected?.amount).toBe(1199);
