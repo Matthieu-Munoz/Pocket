@@ -1,0 +1,57 @@
+"use client";
+import { type ReactNode, type Ref, useLayoutEffect, useRef } from "react";
+import { cx } from "./cx";
+import { useKept } from "./use-kept";
+import { webSpring } from "./web-motion";
+
+/**
+ * What comes and goes in the flow (06-motion § Other changes): an error, a
+ * helper line, a banner, a clear button. It opens its height and fades in,
+ * and leaves within 150ms; reduced motion, the fade alone. There from the
+ * start, it is at rest. Nothing is in the page while it is hidden, so a live
+ * region announces it as it always did, and what leaves is inert.
+ *
+ * `fade`: no height, for something beside a control (an icon, a button).
+ * `swap`: when it changes while shown, the new content fades in (an error in
+ * the place of a helper line). In a column with a `gap`, give it that gap:
+ * `className="[--reveal-gap:--spacing(3)]"`.
+ */
+export function Reveal({
+  show,
+  fade = false,
+  swap,
+  as: Tag = "div",
+  className,
+  children,
+}: {
+  show: boolean;
+  fade?: boolean;
+  swap?: string;
+  as?: "div" | "span";
+  className?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const { shown, leaving } = useKept(ref, show, children);
+  // Moves only once it has been away.
+  const away = useRef(!show);
+  if (!show) away.current = true;
+  const was = useRef(show ? swap : undefined);
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = show ? swap : undefined;
+    if (before !== undefined && show && before !== swap)
+      ref.current?.animate([{ opacity: 0 }, {}], webSpring("effects-default"));
+  }, [show, swap]);
+  if (!show && !leaving) return null;
+  return (
+    <Tag
+      ref={ref as Ref<never>}
+      data-in={(show && away.current) || undefined}
+      data-out={leaving || undefined}
+      className={cx(fade ? "m-fade" : "m-reveal", className)}
+    >
+      {fade ? shown : <Tag>{shown}</Tag>}
+    </Tag>
+  );
+}

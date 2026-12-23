@@ -199,6 +199,10 @@
   user-select: none;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "liga";
+  /* Outlined to filled through the FILL axis (M14); its colour is its
+     control's, which fades it. */
+  transition: font-variation-settings var(--duration-effects-default)
+    var(--easing-effects-default);
   font-variation-settings:
     "FILL" var(--icon-fill, var(--icon-fill-default)),
     "wght" var(--icon-weight, var(--icon-weight-default)),
@@ -412,28 +416,42 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .badge-arriving {
-    animation: pocket-badge-in var(--duration-spatial-fast)
-      var(--easing-spatial-fast);
+    animation:
+      pocket-badge-in var(--duration-effects-default)
+      var(--easing-effects-default),
+      pocket-badge-pop var(--duration-spatial-fast) var(--easing-spatial-fast);
   }
-  @keyframes pocket-badge-in {
+  @keyframes pocket-badge-pop {
     from {
-      opacity: 0;
-      scale: 0.75;
+      scale: 0;
     }
   }
 }
 
 /* Down and back up with the fast spatial spring, standard scheme (no overshoot). */
 @utility press-animate {
+  /* Coming alive (`disabled` lifted): the colours fade, reduced motion too. */
+  transition:
+    background-color var(--duration-effects-fast) var(--easing-effects-fast),
+    border-color var(--duration-effects-fast) var(--easing-effects-fast),
+    color var(--duration-effects-fast) var(--easing-effects-fast),
+    opacity var(--duration-effects-fast) var(--easing-effects-fast);
+
   @media (prefers-reduced-motion: no-preference) {
     &::after {
       /* Counter the face continuously, including on an interrupted release. */
       transition: translate var(--duration-standard-spatial-fast)
         var(--easing-standard-spatial-fast);
     }
-    transition-property: translate, box-shadow;
-    transition-duration: var(--duration-standard-spatial-fast);
-    transition-timing-function: var(--easing-standard-spatial-fast);
+    transition:
+      translate var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast),
+      box-shadow var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast),
+      background-color var(--duration-effects-fast) var(--easing-effects-fast),
+      border-color var(--duration-effects-fast) var(--easing-effects-fast),
+      color var(--duration-effects-fast) var(--easing-effects-fast),
+      opacity var(--duration-effects-fast) var(--easing-effects-fast);
   }
 }
 
@@ -744,8 +762,6 @@ dialog::backdrop {
   opacity: 0;
   transition:
     opacity var(--duration-exit) var(--easing-exit),
-    translate var(--duration-exit) var(--easing-exit),
-    scale var(--duration-exit) var(--easing-exit),
     display var(--duration-exit) allow-discrete,
     overlay var(--duration-exit) allow-discrete;
 
@@ -995,6 +1011,177 @@ dialog::backdrop {
   }
 }
 
+/* What comes and goes in the flow (ui/system/reveal): it opens its height and
+   fades in, and leaves within the exit; reduced motion, the fade alone. The
+   part drawn from the start has no `data-in`: it is at rest. `--reveal-gap`:
+   its column's gap, closed with it. */
+@layer base {
+  .m-reveal {
+    --reveal-gap: 0px;
+  }
+}
+.m-reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+
+  > * {
+    min-block-size: 0;
+  }
+}
+.m-reveal[data-in],
+.m-fade[data-in] {
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+.m-reveal[data-out],
+.m-fade[data-out] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-exit) var(--easing-exit);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-reveal[data-in] {
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      grid-template-rows var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default),
+      margin-block-end var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default);
+
+    /* Clipped while it opens only: a focus ring in it isn't cut at rest. */
+    > * {
+      transition: overflow 0s var(--duration-standard-spatial-default)
+        allow-discrete;
+
+      @starting-style {
+        overflow: clip;
+      }
+    }
+
+    @starting-style {
+      grid-template-rows: 0fr;
+      margin-block-end: calc(-1 * var(--reveal-gap));
+    }
+  }
+  .m-reveal[data-out] {
+    grid-template-rows: 0fr;
+    margin-block-end: calc(-1 * var(--reveal-gap));
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      grid-template-rows var(--duration-exit) var(--easing-exit),
+      margin-block-end var(--duration-exit) var(--easing-exit);
+
+    > * {
+      overflow: clip;
+    }
+  }
+}
+
+/* A native `<details>` that opens as `.obj-panel` does (ui/system/disclosure):
+   its height, then its words. Without `::details-content` it opens at once;
+   the grid, not `interpolate-size`, so Safari and Firefox move too. */
+.m-details::details-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.m-details > div {
+  min-block-size: 0;
+  overflow: clip;
+}
+.m-details[open]::details-content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+}
+.m-details[open] > summary .m-chevron {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-chevron {
+    transition: rotate var(--duration-spatial-fast) var(--easing-spatial-fast);
+  }
+  .m-details::details-content {
+    transition:
+      grid-template-rows var(--duration-exit) var(--easing-exit),
+      opacity var(--duration-exit) var(--easing-exit),
+      content-visibility var(--duration-exit) allow-discrete;
+  }
+  .m-details[open]::details-content {
+    transition:
+      grid-template-rows var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default),
+      opacity var(--duration-effects-default) var(--easing-effects-default)
+      var(--duration-exit),
+      content-visibility var(--duration-standard-spatial-default) allow-discrete;
+  }
+}
+
+/* A bar's length (ui/system/bar-fill, M12): never past its value, at rest on
+   arrival, at once under reduced motion. `.m-bar-plan`, a pocket's big split
+   and level, keeps the locks' 450ms on one curve. */
+:root {
+  --easing-budget-plan: var(--easing-standard-spatial-slow-fallback);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-bar,
+  .m-bar-plan {
+    transition-property:
+      inline-size, min-inline-size, block-size, inset-inline-start, clip-path;
+    transition-duration: var(--duration-standard-spatial-default);
+    transition-timing-function: var(--easing-standard-spatial-default);
+  }
+  .m-bar-plan {
+    transition-duration: var(--budget-plan);
+    transition-timing-function: var(--easing-budget-plan);
+  }
+}
+
+/* The fill that travels to the selected item (ui/system/use-sliding-marker,
+   M11): only while it moves, the item's own fill stepping aside. */
+.m-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-moving] > .m-marker {
+  visibility: visible;
+}
+[data-moving] :is([aria-current="page"], [aria-checked="true"]) {
+  background-color: transparent;
+}
+
+/* A chip's check (ui/system/chip): it fades as its room opens beside the
+   words, which start at 16px without it. */
+.m-chip-check {
+  inline-size: 1.125rem;
+  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+
+  &:not([data-on]) {
+    inline-size: 0;
+    margin-inline: 0.5rem -0.25rem;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity var(--duration-effects-fast) var(--easing-effects-fast),
+      inline-size var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast),
+      margin-inline var(--duration-standard-spatial-fast)
+      var(--easing-standard-spatial-fast);
+  }
+}
+
 /* The number settles (06-motion § The signature moment): a hero digit's 0-9
    strip rolls from its old digit (--from) to the new one (--to), rightmost
    first (--i), the swipe following a number that gets narrower. Only drawn
@@ -1072,7 +1259,7 @@ dialog::backdrop {
         scale: 1 var(--scale-menu-enter);
       }
 
-      & [role="menuitem"] {
+      & [role^="menuitem"] {
         transition: opacity var(--duration-effects-default)
           var(--easing-effects-default);
         transition-delay: calc(
@@ -1085,6 +1272,15 @@ dialog::backdrop {
         }
       }
     }
+  }
+
+  /* Closed while it opens, it fades on from the scale it had reached. */
+  .pocket-dialog {
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      scale var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit) allow-discrete,
+      overlay var(--duration-exit) allow-discrete;
   }
 
   .pocket-dialog[open] {
@@ -1100,7 +1296,33 @@ dialog::backdrop {
     }
   }
 
-  .pocket-picker[open] {
+  /* The sheets: an object's (`.obj-sheet`, a `.pocket-dialog` too) and the
+     picker. A phone's slides up from the bottom edge and back down under it;
+     from medium it scales from what it is, centred or under its trigger, and
+     back. Here, out of any layer: `.pocket-dialog` above is unlayered, so a
+     rule in objects.css's layer would lose to it, whatever its weight. */
+  .pocket-picker,
+  .obj-sheet {
+    --sheet-enter: 1 var(--scale-menu-enter);
+    translate: 0 100%;
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      translate var(--duration-exit) var(--easing-exit),
+      scale var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit) allow-discrete,
+      overlay var(--duration-exit) allow-discrete;
+
+    @variant medium {
+      translate: 0;
+      scale: var(--sheet-enter);
+    }
+  }
+  .obj-sheet {
+    --sheet-enter: var(--scale-dialog-enter);
+  }
+
+  .pocket-picker[open],
+  .obj-sheet[open] {
     translate: 0;
     scale: 1;
     transition:
@@ -1113,10 +1335,11 @@ dialog::backdrop {
 
     @starting-style {
       translate: 0 100%;
+      scale: 1;
 
       @variant medium {
         translate: 0;
-        scale: 1 var(--scale-menu-enter);
+        scale: var(--sheet-enter);
       }
     }
   }
@@ -1295,14 +1518,16 @@ dialog::backdrop {
    10 % dark. */
 .pocket-dock {
   position: relative;
-  & [data-dock-marker] {
-    visibility: hidden;
-  }
-  &[data-moving] [data-dock-marker] {
-    visibility: visible;
-  }
-  &[data-moving] [aria-current="page"] {
-    background-color: transparent;
+  & a {
+    transition: color var(--duration-effects-default)
+      var(--easing-effects-default);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition:
+        color var(--duration-effects-default) var(--easing-effects-default),
+        background-color var(--duration-effects-default)
+        var(--easing-effects-default);
+    }
   }
   &[data-moving] .state-layer:hover:not(:focus-visible):not(:active)::before {
     opacity: 0;
@@ -1334,25 +1559,39 @@ dialog::backdrop {
   white-space: nowrap;
 }
 
-/* The back-to-now accessory rises in and goes back the same way: a fade and
-   10px on spatial-fast. On the current month it stays mounted, hidden. */
+/* A new tab's name fades in with its icon; at rest on arrival. */
+.pocket-dock[data-changed] .pocket-dock-label {
+  animation: pocket-fade-in var(--duration-effects-default)
+    var(--easing-effects-default);
+}
+
+/* The back-to-now accessory rises 10px on spatial-fast as it fades in, and
+   leaves on the exit curve; reduced motion, the fade alone. On the current
+   month it stays mounted, hidden. */
+.pocket-accessory {
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+}
 .pocket-accessory:not([data-back-to-now]) {
   opacity: 0;
-  translate: 0 0.625rem;
   visibility: hidden;
   pointer-events: none;
+  transition:
+    opacity var(--duration-exit) var(--easing-exit),
+    visibility 0s var(--duration-exit);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pocket-accessory {
     transition:
-      opacity var(--duration-spatial-fast) var(--easing-spatial-fast),
-      translate var(--duration-spatial-fast) var(--easing-spatial-fast),
-      visibility var(--duration-spatial-fast) allow-discrete;
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.625rem;
-    }
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      translate var(--duration-spatial-fast) var(--easing-spatial-fast);
+  }
+  .pocket-accessory:not([data-back-to-now]) {
+    translate: 0 0.625rem;
+    transition:
+      opacity var(--duration-exit) var(--easing-exit),
+      translate var(--duration-exit) var(--easing-exit),
+      visibility 0s var(--duration-exit);
   }
 }
 
@@ -1364,16 +1603,6 @@ dialog::backdrop {
     .month-header {
       transition: min-height var(--duration-standard-spatial-default)
         var(--easing-standard-spatial-default);
-    }
-  }
-
-  /* Activité's and Plan's title row fades as it scrolls away (offset > 24px). */
-  .title-row {
-    transition: opacity var(--duration-effects-default)
-      var(--easing-effects-default);
-
-    &[data-collapsed] {
-      opacity: 0;
     }
   }
 }

@@ -3,6 +3,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { Button } from "./button";
 import { focusField, invalidAnnouncement } from "./form-errors";
+import { Reveal } from "./reveal";
 
 /**
  * A server save that failed (patterns § Saving states, R13): the message at
@@ -16,19 +17,20 @@ export function FormError({
   message: string | null;
   onRetry?: () => void;
 }) {
-  if (!message) return null;
   return (
-    <div
-      role="alert"
-      className="mb-2 flex flex-wrap items-center gap-2 rounded-medium bg-surface-container-high px-4 py-2 text-body-medium text-on-surface"
-    >
-      <span className="flex-1">{message}</span>
-      {onRetry ? (
-        <Button variant="text" onClick={onRetry}>
-          Réessayer
-        </Button>
-      ) : null}
-    </div>
+    <Reveal show={Boolean(message)}>
+      <div
+        role="alert"
+        className="mb-2 flex flex-wrap items-center gap-2 rounded-medium bg-surface-container-high px-4 py-2 text-body-medium text-on-surface"
+      >
+        <span className="flex-1">{message}</span>
+        {onRetry ? (
+          <Button variant="text" onClick={onRetry}>
+            Réessayer
+          </Button>
+        ) : null}
+      </div>
+    </Reveal>
   );
 }
 

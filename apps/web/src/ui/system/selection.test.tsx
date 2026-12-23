@@ -145,9 +145,14 @@ describe("SegmentedButtons", () => {
     }
   });
 
-  it("fades the fill; the selected segment is tinted only, no check (D16.9, FC-11)", () => {
+  it("slides the tint, its words fading (M11); tinted only, no check (D16.9, FC-11)", () => {
+    expect(html).toMatch(/class="m-marker bg-primary-container[^"]*"/);
     expect(segment(true)).toMatch(
-      /transition-colors duration-\(--duration-effects-fast\)/,
+      /transition-\[color,font-weight\][^"]* duration-\(--duration-effects-fast\)/,
+    );
+    // Where nothing moves, the fills cross-fade.
+    expect(segment(true)).toContain(
+      "motion-reduce:transition-[color,font-weight,background-color]",
     );
     expect(html).not.toContain("data-check");
     expect(html).not.toContain(">check<");

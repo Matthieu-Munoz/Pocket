@@ -37,6 +37,7 @@ import {
   navSyncView,
   SENDING_SHOWN_AFTER_MS,
 } from "./nav-sync";
+import { Reveal } from "./reveal";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "./tooltip";
 import { PocketGlyph, Wordmark } from "./wordmark";
 
@@ -119,7 +120,7 @@ export function NavigationShell({
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {collapsed ? (
+          <Reveal show={collapsed}>
             <div className="hidden px-8 pt-4 expanded:block">
               <IconButton
                 ref={openRef}
@@ -130,7 +131,7 @@ export function NavigationShell({
                 onClick={() => toggle(false)}
               />
             </div>
-          ) : null}
+          </Reveal>
           {banner}
           {/* Below 600px the last line clears the dock by 24px: the bottom
             inset + 16 + the dock + 24, and 12 + 40 more while the
@@ -232,71 +233,75 @@ function Sidebar({
     <div
       id="barre-laterale"
       className={cx(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-surface-container-low expanded:flex",
-        collapsed ? "w-0" : "w-web-sidebar px-3 pt-4 pb-3",
-        "motion-safe:transition-[width] motion-safe:duration-(--duration-spatial-default) motion-safe:ease-(--easing-spatial-default)",
+        "sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-surface-container-low motion-safe:transition-[width] expanded:block",
+        collapsed
+          ? "w-0 motion-safe:duration-(--duration-exit) motion-safe:ease-(--easing-exit)"
+          : "w-web-sidebar motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-(--easing-standard-spatial-default)",
       )}
       inert={collapsed}
     >
-      <div className="flex h-10 items-center justify-between ps-2">
-        {/* The pocket mark with its Surligneur bar, then the wordmark, both
+      {/* Its own width at every frame: only the edge moves over it. */}
+      <div className="flex h-full w-web-sidebar flex-col px-3 pt-4 pb-3">
+        <div className="flex h-10 items-center justify-between ps-2">
+          {/* The pocket mark with its Surligneur bar, then the wordmark, both
             Encre and 20px (07-iconography § Wordmark). */}
-        <span className="flex items-center gap-2">
-          <PocketGlyph bar className="size-wordmark-sidebar" />
-          <Wordmark tone="primary" />
-        </span>
-        <IconButton
-          ref={collapseRef}
-          icon="left_panel_close"
-          label="Masquer la barre latérale"
-          aria-expanded
-          aria-controls="barre-laterale"
-          onClick={onCollapse}
-        />
-      </div>
-      {/* The landmark opens on the Add button, as drawn (R19). */}
-      <nav aria-label={NAV_LABEL} className="flex min-h-0 flex-1 flex-col">
-        {/* space.4 from the wordmark row to the bar on top of the pocket (the
+          <span className="flex items-center gap-2">
+            <PocketGlyph bar className="size-wordmark-sidebar" />
+            <Wordmark tone="primary" />
+          </span>
+          <IconButton
+            ref={collapseRef}
+            icon="left_panel_close"
+            label="Masquer la barre latérale"
+            aria-expanded
+            aria-controls="barre-laterale"
+            onClick={onCollapse}
+          />
+        </div>
+        {/* The landmark opens on the Add button, as drawn (R19). */}
+        <nav aria-label={NAV_LABEL} className="flex min-h-0 flex-1 flex-col">
+          {/* space.4 from the wordmark row to the bar on top of the pocket (the
             bar sits 12px above the button), and from its base to the items. */}
-        <AddButton
-          placement="sidebar"
-          label="Ajouter"
-          href={add.addHref}
-          onClick={add.onAdd}
-          offers={add.offers}
-          className="mt-7 mb-[calc(--spacing(4)+var(--spacing-press-depth))]"
-        />
-        <ul className="flex flex-col gap-0.5">
-          {main.map((item) => (
-            <li key={item.href}>
-              <SidebarLink
-                item={item}
-                selected={active === item.href}
-                badge={badgeOf(item, badge)}
-              />
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-auto flex flex-col gap-0.5">
-          {sync ? (
-            <li>
-              <p
-                role="img"
-                aria-label={sync.label}
-                className="flex h-web-sidebar-item items-center gap-2 ps-3 text-label-large text-on-surface"
-              >
-                <SyncIcon view={sync} size={20} />
-                {SYNC_NAME}
-              </p>
-            </li>
-          ) : null}
-          {[APP_DOWNLOAD, ...bottom].map((item) => (
-            <li key={item.href}>
-              <SidebarLink item={item} selected={active === item.href} />
-            </li>
-          ))}
-        </ul>
-      </nav>
+          <AddButton
+            placement="sidebar"
+            label="Ajouter"
+            href={add.addHref}
+            onClick={add.onAdd}
+            offers={add.offers}
+            className="mt-7 mb-[calc(--spacing(4)+var(--spacing-press-depth))]"
+          />
+          <ul className="flex flex-col gap-0.5">
+            {main.map((item) => (
+              <li key={item.href}>
+                <SidebarLink
+                  item={item}
+                  selected={active === item.href}
+                  badge={badgeOf(item, badge)}
+                />
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-auto flex flex-col gap-0.5">
+            {sync ? (
+              <li>
+                <p
+                  role="img"
+                  aria-label={sync.label}
+                  className="flex h-web-sidebar-item items-center gap-2 ps-3 text-label-large text-on-surface"
+                >
+                  <SyncIcon view={sync} size={20} />
+                  {SYNC_NAME}
+                </p>
+              </li>
+            ) : null}
+            {[APP_DOWNLOAD, ...bottom].map((item) => (
+              <li key={item.href}>
+                <SidebarLink item={item} selected={active === item.href} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
     </div>
   );
 }
