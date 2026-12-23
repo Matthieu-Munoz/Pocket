@@ -155,6 +155,7 @@ const cases: [string, () => ReactNode, string, string][] = [
     "archived pot row",
     () => (
       <ArchivedPotRow
+        onPress={() => {}}
         pot={
           {
             id: "pot-9",
@@ -379,6 +380,7 @@ describe("an archived row's _Désarchiver_", () => {
       "a pot",
       () => (
         <ArchivedPotRow
+          onPress={() => {}}
           pot={{ name: "Voyage", balance: 0, available: 0 } as never}
           look={{ kind: "pot", icon: "savings", color: null } as never}
           action={<Text>Désarchiver</Text>}

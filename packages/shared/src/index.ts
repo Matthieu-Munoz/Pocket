@@ -33,6 +33,7 @@ export {
 } from "./ui/comptes/account-kind";
 export { archiveChoice } from "./ui/comptes/archive";
 export { COMPTES_COPY } from "./ui/comptes/copy";
+export { formSaved } from "./ui/comptes/form-saved";
 export {
   type ComptesAction,
   type ComptesMenuItem,

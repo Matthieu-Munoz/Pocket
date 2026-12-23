@@ -107,7 +107,7 @@ type Show = ReturnType<typeof useSnackbar>["show"];
 export function undoAction(
   store: LocalStore,
   show: Show,
-  commands: readonly CommandInput[],
+  commands: () => readonly CommandInput[],
   problem?: () => string | null,
 ) {
   let undoing = false;
@@ -122,7 +122,8 @@ export function undoAction(
           show({ message: refused });
           return;
         }
-        for (const command of commands) await runOn(ownWrites(store), command);
+        for (const command of commands())
+          await runOn(ownWrites(store), command);
       } catch (e) {
         show({ message: writeErrorMessage(e) });
       }
@@ -177,7 +178,7 @@ export function useAccountSave<K extends NonNullable<unknown>>(
       snackbar.show({
         message,
         action: undo
-          ? undoAction(store, snackbar.show, [undo], receipt.undoProblem)
+          ? undoAction(store, snackbar.show, () => [undo], receipt.undoProblem)
           : undefined,
       });
     return true;

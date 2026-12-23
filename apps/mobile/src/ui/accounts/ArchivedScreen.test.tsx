@@ -1,3 +1,5 @@
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids } from "@/data/test-fixtures";
@@ -13,6 +15,10 @@ const local = vi.hoisted(() => ({
   canGoBack: vi.fn(),
   show: vi.fn(),
   haptic: vi.fn(),
+  push: vi.fn(),
+  /** Each row's own press, in order. */
+  rows: [] as ((() => void) | undefined)[],
+  store: null as TestStore | null,
 }));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
@@ -52,15 +58,25 @@ vi.mock("../theme", async () => {
 vi.mock("../system/PocketShape", () => ({ PocketShape: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 // The archive owns the actions. The shared rows own their layout.
+type Row = { action?: ReactNode; onPress?: () => void };
 vi.mock("./parts", () => ({
-  AccountRowItem: ({ action }: { action?: ReactNode }) => action ?? null,
+  AccountRowItem: ({ action, onPress }: Row) => {
+    local.rows.push(onPress);
+    return action ?? null;
+  },
 }));
 vi.mock("./ArchivedPots", () => ({
-  ArchivedPotRow: ({ action }: { action: ReactNode }) => action,
+  ArchivedPotRow: ({ action, onPress }: Row) => {
+    local.rows.push(onPress);
+    return action;
+  },
 }));
+vi.mock("@/data/local-store", () => ({ useLocalStore: () => local.store }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  local.rows = [];
+  local.store = null;
 });
 function archive(archived: boolean) {
   const data = bootstrapFixture();
@@ -146,4 +162,49 @@ it("says there is nothing archived once the last item is back (AM9)", () => {
   expect(loading.nodes.some((n) => n.text === "Aucun compte archivé.")).toBe(
     false,
   );
+});
+
+it("says what came back, and archives it again, the pot first (AC-81)", async () => {
+  const store = new TestStore(W);
+  local.store = store;
+  const { livretA } = ids.accounts;
+  const { voyage } = ids.pots;
+  store.ok({ type: "pot.archive", id: voyage });
+  store.ok({ type: "account.archive", id: livretA });
+  local.accountsUnarchive.mockImplementation(async () =>
+    store.ok({ type: "account.unarchive", id: livretA }),
+  );
+  local.potsUnarchive.mockImplementation(async () =>
+    store.ok({ type: "pot.unarchive", id: voyage }),
+  );
+  const run = vi.spyOn(store, "run");
+  archive(true).restore();
+  await vi.waitFor(() => expect(local.show).toHaveBeenCalledOnce());
+  const { message, action } = local.show.mock.calls[0]?.[0] ?? {};
+  expect(message).toBe("Compte désarchivé");
+  await action.onPress();
+  expect(run.mock.calls.slice(-2).map(([c]) => c.type)).toEqual([
+    "pot.archive",
+    "account.archive",
+  ]);
+  expect(store.get("account", livretA)?.archivedAt).not.toBeNull();
+});
+
+it("opens an archived account's operations, and an archived pot's (AC-83)", () => {
+  archive(true);
+  const [account, pot] = local.rows.filter(Boolean);
+  account?.();
+  expect(local.push).toHaveBeenLastCalledWith({
+    pathname: "/activity/history",
+    params: { account: ids.accounts.livretA },
+  });
+  pot?.();
+  expect(local.push).toHaveBeenLastCalledWith({
+    pathname: "/activity/history",
+    params: { pot: ids.pots.voyage },
+  });
+  // An active account listed for its pot has its own page already.
+  local.rows = [];
+  archive(false);
+  expect(local.rows[0]).toBeUndefined();
 });

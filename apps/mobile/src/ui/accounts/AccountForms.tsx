@@ -17,12 +17,15 @@ import {
   type AccountWithBalance,
   ApiError,
   accountFormTitle,
+  accountKindOptions,
+  accountKindProblem,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
   budgetMonthOf,
   type Cents,
   COMPTES_COPY,
+  formSaved,
   type Id,
   liveClosedMonths,
   type MonthClose,
@@ -36,6 +39,7 @@ import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useLocalStore } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
@@ -68,8 +72,11 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { SharedAxis } from "../system/SharedAxis";
 import { Switch } from "../system/Switch";
+import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
+import { undoAction } from "./account-sheet-save";
+import { saveLoanLine } from "./loan-line";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -192,6 +199,27 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 }));
 const NO_END = "none";
 
+/** Says what a form saved, once it has left, with _Annuler_ to take it back. */
+function useFormSaved() {
+  const store = useLocalStore();
+  const snackbar = useSnackbar();
+  return (save: Parameters<typeof formSaved>[1], undo = true) => {
+    if (!store) return;
+    const { message, problem, commands } = formSaved(store.state, save);
+    snackbar.show({
+      message,
+      action: undo
+        ? undoAction(
+            store,
+            snackbar.show,
+            () => commands(store.state),
+            () => problem(store.state),
+          )
+        : undefined,
+    });
+  };
+}
+
 /** `/accounts/new?type=…` and `/accounts/[id]/edit`. */
 export function AccountFormScreen(
   props: { mode: "new"; kind: AccountKind } | { mode: "edit"; id: Id },
@@ -209,6 +237,15 @@ export function AccountFormScreen(
     <Arrival>
       <AccountForm
         account={account}
+        asksPayment={
+          account === null ||
+          // A loan made without its payment takes it later (AC-31).
+          (account.balance > 0 &&
+            !data.lines.some(
+              (l) => l.kind === "bill" && l.loanAccountId === account.id,
+            ))
+        }
+        pots={data.pots}
         kind={account?.kind ?? (props.mode === "new" ? props.kind : "current")}
         defaultAccountId={data.settings.defaultAccountId}
         firstGroupId={data.groups[0]?.id ?? null}
@@ -238,6 +275,8 @@ async function saveAccountStart(id: Id, choice: string): Promise<void> {
 
 function AccountForm({
   account,
+  asksPayment = true,
+  pots = [],
   kind,
   defaultAccountId,
   firstGroupId,
@@ -247,6 +286,10 @@ function AccountForm({
   onCreated,
 }: {
   account: AccountWithBalance | null;
+  /** A loan's _Mensualité_, _Prélevé le_ and _Jusqu’à_. */
+  asksPayment?: boolean;
+  /** Every stored pot: a savings account with some keeps its type. */
+  pots?: readonly { accountId: Id }[];
   kind: AccountKind;
   defaultAccountId: Id | null;
   firstGroupId: Id | null;
@@ -257,10 +300,12 @@ function AccountForm({
 }) {
   const { colors } = useTheme();
   const loan = kind === "loan";
+  const announce = useFormSaved();
   // A failed month-start write does not invalidate the account already
   // stored. Changed fields still take the normal createOrPatch path.
   const savedAccount = useRef<{
     name: string;
+    type: AccountKind;
     balance: Cents | null;
     isDefault: boolean;
   } | null>(null);
@@ -270,6 +315,9 @@ function AccountForm({
       ? account.id === defaultAccountId
       : defaultAccountId === null && !loan;
   const [name, setName] = useState(startName);
+  // A made account's type can be put right; a loan stays one.
+  const [type, setType] = useState(kind);
+  const typeProblem = account ? accountKindProblem(account, type, pots) : null;
   const [balance, setBalance] = useState<Cents | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [monthly, setMonthly] = useState<Cents | null>(null);
@@ -293,6 +341,7 @@ function AccountForm({
   }));
   const dirty =
     name !== startName ||
+    type !== kind ||
     balance !== null ||
     monthly !== null ||
     monthlyError !== null ||
@@ -324,7 +373,8 @@ function AccountForm({
     if (!account && balance === null)
       next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
     if (monthlyError) next.monthly = monthlyError;
-    if (loan && !account && monthly !== null) {
+    if (typeProblem) return false;
+    if (loan && asksPayment && monthly !== null) {
       const check = loanLine(firstGroupId ?? ids.group);
       if (!check.ok) {
         if (check.errors.dueDay) next.dueDay = check.errors.dueDay;
@@ -334,20 +384,37 @@ function AccountForm({
     setErrors(next);
     if (Object.keys(next).length > 0) return false;
     setSaving(true);
+    const loanLineBody =
+      loan && monthly !== null
+        ? (groupId: Id) => {
+            const line = loanLine(groupId);
+            return line.ok ? line.body : null;
+          }
+        : null;
     try {
       const previous = savedAccount.current;
       if (
         loan ||
         !previous ||
         previous.name !== name.trim() ||
+        previous.type !== type ||
         previous.balance !== balance ||
         previous.isDefault !== isDefault
       ) {
         if (account) {
           await api.accountsPatch({
             params: { id: account.id },
-            body: { name: name.trim() },
+            body: {
+              name: name.trim(),
+              ...(type === kind ? null : { kind: type }),
+            },
           });
+          if (loan && asksPayment)
+            await saveLoanLine(api, {
+              loan: account.id,
+              ids,
+              line: loanLineBody,
+            });
           if (!loan && isDefault && account.id !== defaultAccountId)
             await api.settingsPatch({ body: { defaultAccountId: account.id } });
         } else if (balance !== null) {
@@ -360,19 +427,31 @@ function AccountForm({
             today: deviceToday(),
             isDefault,
             defaultAccountId,
-            loanLine:
-              loan && monthly !== null
-                ? (groupId) => {
-                    const line = loanLine(groupId);
-                    return line.ok ? line.body : null;
-                  }
-                : null,
+            loanLine: loanLineBody,
           });
         }
-        savedAccount.current = { name: name.trim(), balance, isDefault };
+        savedAccount.current = {
+          name: name.trim(),
+          type,
+          balance,
+          isDefault,
+        };
       }
       if (!loan && picked !== null)
         await saveAccountStart(account?.id ?? ids.account, picked);
+      // The first step of a pot is said with the pot.
+      if ((dirty || !account) && !onCreated)
+        announce(
+          {
+            kind: loan ? "loan" : "account",
+            id: account?.id ?? ids.account,
+            before: account && { name: account.name, kind: account.kind },
+            previousDefault: defaultAccountId,
+            ...(loanLineBody && { made: ids }),
+          },
+          // _Début du mois_ keeps its history: no way back to offer (AC-75).
+          account === null || start === storedStart,
+        );
       return true;
     } catch (error) {
       setFormError(writeErrorMessage(error));
@@ -407,6 +486,16 @@ function AccountForm({
         errorText={errors.name ?? null}
         onChangeText={setName}
       />
+      {account && !loan ? (
+        <SelectField<AccountKind>
+          label={COMPTES_COPY.kind}
+          value={type}
+          options={accountKindOptions}
+          errorText={typeProblem}
+          disabled={readOnly}
+          onChange={setType}
+        />
+      ) : null}
       {!account ? (
         <AmountField
           label={loan ? C.leftToPay : C.balanceToday}
@@ -421,7 +510,7 @@ function AccountForm({
           }}
         />
       ) : null}
-      {loan && !account ? (
+      {loan && asksPayment ? (
         <>
           <AmountField
             label={C.monthly}
@@ -598,6 +687,7 @@ function PotForm({
   current: MonthKey;
 }) {
   const { colors } = useTheme();
+  const announce = useFormSaved();
   const [name, setName] = useState(pot?.name ?? "");
   const [accountId, setAccountId] = useState<Id | null>(startAccount);
   const [balance, setBalance] = useState<Cents | null>(null);
@@ -672,6 +762,18 @@ function PotForm({
           patch: () => api.potsPatch({ params: { id }, body: fields }),
         });
       }
+      if (dirty || !pot)
+        announce({
+          kind: "pot",
+          id: pot?.id ?? newPotId,
+          before: pot && {
+            name: pot.name,
+            icon: pot.icon,
+            targetAmount: pot.targetAmount,
+            targetMonth: pot.targetMonth,
+          },
+          previousDefault: null,
+        });
       return true;
     } catch (error) {
       setFormError(writeErrorMessage(error));
