@@ -1,6 +1,7 @@
 import { useRouter } from "next/navigation";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
-import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 
 type Entry = {
   from: string;

@@ -58,6 +58,12 @@ export function AccountPath({
   const line = useRef<SVGSVGElement>(null);
   const was = useRef<{ drawn: string; copy: Element } | null>(null);
   const drawn = `${steps} ${zero}`;
+  // On screen, or back on it: the path as it is now, at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    if (line.current)
+      was.current = { drawn, copy: line.current.cloneNode(true) as Element };
+  }, []);
   useLayoutEffect(() => {
     const el = line.current;
     const before = was.current;

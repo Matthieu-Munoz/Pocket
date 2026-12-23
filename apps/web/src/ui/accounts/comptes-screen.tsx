@@ -55,7 +55,7 @@ export type ComptesPocketProps = {
 type Props = {
   request: ComptesRequest;
   renderPocket: (props: ComptesPocketProps) => ReactNode;
-  drawPot: (pot: ComptesPot, detail: boolean) => ReactNode;
+  drawPot: (pot: ComptesPot, detail: boolean, trial?: string) => ReactNode;
 };
 
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
@@ -250,7 +250,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
               onCreateLine={(id) =>
                 router.push(`/plan?line=new&kind=savings&pot=${id}`)
               }
-              drawPot={(p) => drawPot(p, true)}
+              drawPot={(p, trial) => drawPot(p, true, trial)}
             />
           </div>
         ) : null}

@@ -1,23 +1,46 @@
-"use client";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { webSpring } from "./web-motion";
 
-const MODAL = "dialog.pocket-dialog";
 /** What a copy must not keep: it would take the page's name, id or focus. */
 const OWN = ["id", "name", "autofocus", "aria-labelledby"];
 
-/** Leaves a picture of `dialog` in its place, fading out on the exit. */
-function leaveCopy(dialog: HTMLElement) {
+/**
+ * For a modal whose route goes with it (Add): the URL changes and React takes
+ * the dialog away at once, so its exit (06-motion § Containers) plays on a
+ * picture of it, inert and unread, as it was painted: nothing in it arrives
+ * again. Called from a layout cleanup, before the dialog's own closes it. One
+ * already leaving ends when its own exit would have; one that has left makes
+ * no picture.
+ */
+export function leaveCopy(dialog: HTMLDialogElement) {
   const { opacity } = getComputedStyle(dialog);
   const box = dialog.getBoundingClientRect();
   // Closed and faded already: it had its exit.
   if (!box.width || opacity === "0") return;
+  const moving = new Set<Element | null>();
+  const exit = webSpring("exit");
+  let duration = exit.duration * Number(opacity);
+  for (const { effect, currentTime } of dialog.getAnimations({
+    subtree: true,
+  })) {
+    if (!(effect instanceof KeyframeEffect) || effect.pseudoElement) continue;
+    moving.add(effect.target);
+    if (effect.target === dialog && !dialog.open)
+      duration = Math.min(
+        duration,
+        Number(effect.getComputedTiming().endTime) - Number(currentTime),
+      );
+  }
   const copy = dialog.cloneNode(true) as HTMLElement;
   const from = dialog.querySelectorAll<HTMLElement>("*");
   copy.querySelectorAll<HTMLElement>("*").forEach((el, i) => {
     const was = from[i];
     for (const name of OWN) el.removeAttribute(name);
     if (was && "value" in was && "value" in el) el.value = was.value;
+    if (was && moving.has(was)) {
+      const { opacity, translate, scale } = getComputedStyle(was);
+      Object.assign(el.style, { opacity, translate, scale });
+    }
+    el.style.animation = el.style.transition = "none";
     if (was?.scrollTop) el.dataset.top = String(was.scrollTop);
   });
   for (const name of OWN) copy.removeAttribute(name);
@@ -38,28 +61,6 @@ function leaveCopy(dialog: HTMLElement) {
   copy.scrollTop = dialog.scrollTop;
   const done = () => layer.remove();
   layer
-    .animate([{ opacity }, { opacity: 0 }], webSpring("exit"))
+    .animate([{ opacity }, { opacity: 0 }], { ...exit, duration })
     .finished.then(done, done);
-}
-
-/**
- * Around a modal whose route goes with it (Add): the URL changes and React
- * takes the dialog away at once, so its exit (06-motion § Containers) plays
- * on a copy, inert and unread. A dialog that already closed leaves none.
- */
-export function LeavingDialog({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    // Runs before the dialog's own cleanup closes it, and before it goes.
-    return () => {
-      const dialog = el?.querySelector<HTMLElement>(MODAL);
-      if (dialog) leaveCopy(dialog);
-    };
-  }, []);
-  return (
-    <div ref={ref} className="contents">
-      {children}
-    </div>
-  );
 }

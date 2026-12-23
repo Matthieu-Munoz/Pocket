@@ -99,6 +99,12 @@ export function AccountAmount({
     media.addEventListener("change", stop);
     return () => media.removeEventListener("change", stop);
   }, []);
+  // On screen, or back on it (Next keeps a page it leaves): at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    if (!editing) previous.current = { text, month, editing };
+    setEffect(null);
+  }, []);
   useLayoutEffect(() => {
     const before = previous.current;
     if (editing) {

@@ -1,5 +1,5 @@
 "use client";
-import { type ComptesPot, idSchema } from "@pocket/shared";
+import type { ComptesPot } from "@pocket/shared";
 import { notFound, useParams, useSearchParams } from "next/navigation";
 import type { Selection } from "@/ui/accounts/accounts-view";
 import { requestedPending } from "@/ui/accounts/comptes-links";
@@ -11,8 +11,9 @@ import { SettlingAmounts } from "@/ui/system/cross-fade";
 import { RowFades } from "@/ui/system/row-fades";
 import { AccountsSkeleton } from "./accounts-skeleton";
 import { readComptes } from "./comptes-request";
+import { MALFORMED, useRouteId } from "./route-id";
 
-function drawPot(pot: ComptesPot, detail: boolean) {
+function drawPot(pot: ComptesPot, detail: boolean, trial?: string) {
   return (
     <PocketDrawing
       pot={
@@ -22,22 +23,25 @@ function drawPot(pot: ComptesPot, detail: boolean) {
       }
       size={detail ? "detail" : "tile"}
       lid={pot.reached}
+      trial={trial}
     />
   );
 }
 
 /**
  * The detail the URL names. A malformed id is a 404. A valid id that has gone
- * from the local store returns to the list with the relevant message.
+ * from the local store returns to the list with the relevant message. Left,
+ * but kept by Next, it stays the detail it was (`useRouteId`).
  */
 export function AccountsFromUrl({
   kind,
 }: {
   kind: NonNullable<Selection>["kind"];
 }) {
-  const id = idSchema.safeParse(useParams<{ id: string }>()?.id);
-  if (!id.success) notFound();
-  return <AccountsFromStore selection={{ kind, id: id.data }} />;
+  const id = useRouteId(useParams<{ id: string }>()?.id);
+  if (id === MALFORMED) notFound();
+  if (id === null) return <AccountsSkeleton />;
+  return <AccountsFromStore selection={{ kind, id }} />;
 }
 
 /** One store snapshot drives the list and the detail at every width. */

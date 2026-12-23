@@ -41,7 +41,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
-import { sharedAxis } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { allRecords, sealBackup } from "./backup";

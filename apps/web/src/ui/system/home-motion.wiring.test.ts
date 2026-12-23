@@ -2,18 +2,39 @@
 // round): skeletons, Add's exit, the slips' room, rows in and under a dialog.
 import type { Page } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { objectsData } from "@/app/kit/objects-data";
 import { type BrowserHarness, browserHarness } from "./browser-harness.testing";
 
+const { accounts, below, tickets } = objectsData();
+if (!accounts || !below || !tickets) throw new Error("kit data");
+/** Plenty of days, to wrap past two rows at 1280. */
+const days = Array.from({ length: 6 }, (_, i) =>
+  tickets.days.map((day) => ({
+    ...day,
+    day: `${day.day}-${i}`,
+    tickets: day.tickets.map((t) => ({ ...t, id: `${t.id}-${i}` })),
+  })),
+).flat();
+
 const entry = `
-  import { createElement as h, Fragment, useLayoutEffect, useRef, useState } from "react";
+  const TICKETS = ${JSON.stringify({ ...tickets, days })};
+  const PATHS = ${JSON.stringify([accounts.path, below])};
+  import { Activity, createElement as h, Fragment, useLayoutEffect, useRef, useState } from "react";
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
+  import { AccountAmount } from "@/ui/accounts/account-balance";
+  import digits from "@/ui/add/amount-motion.module.css";
+  import { AccountPath } from "@/ui/objects/account-path";
+  import { Tickets } from "@/ui/objects/ticket";
+  import { BarFill } from "@/ui/system/bar-fill";
+  import { CrossFade, SettlingAmounts } from "@/ui/system/cross-fade";
+  import { useValueFade } from "@/ui/system/use-value-motion";
   import { PocketDrawing } from "@/ui/objects/filled-pocket";
   import { SlipStack } from "@/ui/objects/slip-stack";
   import { ownChange } from "@/ui/pocket/own-change";
   import { Dialog } from "@/ui/system/dialog";
-  import { DisclosurePanel } from "@/ui/system/disclosure";
-  import { LeavingDialog } from "@/ui/system/leaving-dialog";
+  import { Disclosure, DisclosurePanel } from "@/ui/system/disclosure";
+  import { leaveCopy } from "@/ui/system/leave-copy";
   import { Reveal } from "@/ui/system/reveal";
   import { RowFades } from "@/ui/system/row-fades";
   import { replayArrival } from "@/ui/system/screen-arrival-logic";
@@ -21,11 +42,65 @@ const entry = `
   const set = (name, fn) => { window[name] = (v) => flushSync(() => fn(v)); };
   const own = (name, fn) => { window[name] = (v) => ownChange(async () => flushSync(() => fn(v))); };
 
+  // As AddDialog does.
+  function Leaving({ children }) {
+    const ref = useRef(null);
+    useLayoutEffect(() => {
+      const dialog = ref.current.querySelector("dialog");
+      return () => leaveCopy(dialog);
+    }, []);
+    return h("div", { ref }, children);
+  }
   function Leaves() {
     const [on, setOn] = useState(true);
     set("show", setOn);
-    return h("div", null, on ? h(LeavingDialog, null, h(Dialog, { open: true, onClose() {}, title: "Ajouter" },
+    return h("div", null, on ? h(Leaving, null, h(Dialog, { open: true, onClose() {}, title: "Ajouter" },
       h("input", { id: "amount", name: "amount", defaultValue: "" }))) : null);
+  }
+  function Adding() {
+    const [on, setOn] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [typed, setTyped] = useState(false);
+    set("show", setOn); set("fail", setFailed); set("type", setTyped);
+    return h("div", null, on ? h(Leaving, null, h(Dialog, { open: true, onClose() {}, title: "Ajouter" },
+      h("div", { className: "pocket-step", "data-look": "step" }, "Formulaire",
+        h(Reveal, { show: failed }, h("p", { "data-look": "error", style: { height: 40 } }, "Erreur")),
+        typed ? h("span", { className: digits.enter, "data-look": "digit" }, "5") : null,
+        typed ? h("span", { className: digits.leave, "data-look": "gone" }, "4") : null))) : null);
+  }
+  function Strips() {
+    const [on, setOn] = useState(false);
+    set("show", setOn);
+    return h("div", null, on ? h("div", null, h(Tickets, { view: TICKETS, onOpen() {} }), h("p", { id: "after" }, "Après")) : null);
+  }
+  function Page({ v, open }) {
+    const fade = useValueFade(v);
+    return h("div", { id: "page" },
+      h(Reveal, { show: open, swap: "s" + v }, h("p", { style: { height: 88 } }, "Erreur")),
+      h(Reveal, { show: true, swap: "s" + v }, h("p", null, "Aide " + v)),
+      h("div", { style: { position: "relative", height: 10 } }, h(BarFill, { className: "obj-level", style: { "--level": v / 10, inlineSize: v * 10 + "%" } })),
+      h(AccountPath, { view: PATHS[v % 2] }),
+      h("p", null, h("span", { ref: fade }, v)),
+      h(SettlingAmounts, { scope: "" }, h("p", null, h(CrossFade, { text: v + " €" }))),
+      h("p", null, h(AccountAmount, { text: v + ",00 €", month: "2026-12", editing: false, confirmed: null })),
+      h(RowFades, { scope: "", rows: "li", own: true }, h("ul", null, Array.from({ length: v }, (_, i) => h("li", { key: i }, "Ligne " + i)))),
+      h(Disclosure, { open: true, summary: "Détails" }, h("p", null, "Dedans")),
+      h("p", { id: "end" }, "Fin"));
+  }
+  function Kept() {
+    const [away, setAway] = useState(false);
+    const [v, setV] = useState(3);
+    const [open, setOpen] = useState(false);
+    set("away", setAway); set("value", setV); set("open", setOpen);
+    return h("div", null, h(Activity, { mode: away ? "hidden" : "visible" }, h(Page, { v, open })));
+  }
+  function Trial() {
+    const [{ level, later, trial }, setPot] = useState({ level: 0.4, later: 0.6 });
+    set("pot", setPot);
+    return h("div", { style: { width: 100 } }, h(PocketDrawing, { size: "detail", trial, pot: { id: "p", name: "P", icon: "savings", color: "mimosa", amount: "", goal: "", spoken: "", level, laterLevel: later } }));
+  }
+  function Details() {
+    return h("div", null, h(Disclosure, { id: "details", summary: "Date et compte" }, h("div", { id: "inside", style: { height: 100 } }, "Champ")));
   }
   const slip = (id) => ({ id, key: id, title: id, detail: "Détail", button: "Fait", spoken: id });
   function Slips() {
@@ -81,7 +156,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -93,10 +168,13 @@ beforeAll(async () => {
     name: "home-motion",
     entry,
     sources: [
+      "src/ui/system/leave-copy.ts",
       "src/ui/bars/back-to-now.tsx",
       "src/ui/objects/filled-pocket.tsx",
       "src/ui/objects/slip-stack.tsx",
-      ...["button", "dialog", "leaving-dialog", "reveal"].map(
+      "src/ui/objects/ticket.tsx",
+      "src/ui/objects/account-path.tsx",
+      ...["button", "dialog", "disclosure", "reveal"].map(
         (f) => `src/ui/system/${f}.tsx`,
       ),
     ],
@@ -108,9 +186,9 @@ afterAll(async () => {
   await harness?.close();
 });
 
-async function at(mode: string, reduced = false) {
+async function at(mode: string, reduced = false, width = 390) {
   await page?.close();
-  page = await harness.open(`mode=${mode}`, 390);
+  page = await harness.open(`mode=${mode}`, width);
   await page.emulateMedia({
     reducedMotion: reduced ? "reduce" : "no-preference",
   });
@@ -195,6 +273,149 @@ describe("Add leaves when its route goes first (WR9)", () => {
     await p.evaluate("window.show(false)");
     expect(await p.evaluate(`${copy} === null`)).toBe(true);
   });
+});
+
+describe("Add's copy is a picture, not a second arrival", () => {
+  const look = (name: string) =>
+    `(() => { const el = document.querySelector("body > [inert] [data-look=${name}]"); if (!el) return null; const s = getComputedStyle(el); return [s.opacity, s.translate, Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().height)]; })()`;
+  const here = (name: string) =>
+    look(name).replace("body > [inert] ", "dialog[open] ");
+  it("its step, a shown error and the digits stay as they were", async () => {
+    const p = await at("adding");
+    await p.evaluate("window.fail(true)");
+    await p.evaluate("window.type(true)");
+    await p.waitForTimeout(500);
+    const names = ["step", "error", "digit", "gone"];
+    const all = (f: typeof look) => `[${names.map(f).join()}]`;
+    const before = await p.evaluate(all(here));
+    const seen = await film<unknown[]>(p, "window.show(false)", all(look));
+    const during = seen.filter((s) => s[0] !== null);
+    expect(during.length).toBeGreaterThan(3);
+    for (const frame of during) expect(frame).toEqual(before);
+  });
+  it("caught midway, it keeps what was painted", async () => {
+    const p = await at("adding");
+    const [painted, copied] = (await p.evaluate(`(() => {
+      window.type(true);
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 40; }
+      const before = ${here("gone")};
+      window.show(false);
+      return [before, ${look("gone")}];
+    })()`)) as [string[], string[]];
+    expect(Number(painted[0])).toBeLessThan(1);
+    expect(Number(copied[0])).toBeCloseTo(Number(painted[0]), 2);
+  });
+  it("one that has begun to leave ends when its own exit would have", async () => {
+    const p = await at("leaves");
+    const [at50, left] = (await p.evaluate(`(() => {
+      document.querySelector("dialog").close();
+      const exit = document.querySelector("dialog").getAnimations().find((a) => a.transitionProperty === "opacity");
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 50; }
+      window.show(false);
+      const copy = document.querySelector("body > [inert]").getAnimations()[0];
+      return [50, copy.effect.getComputedTiming().endTime];
+    })()`)) as [number, number];
+    expect(at50 + left).toBeLessThanOrEqual(150);
+    expect(left).toBeGreaterThan(20);
+  });
+});
+
+describe("the tickets' two rows", () => {
+  it("are at rest from the first frame at 1280; _Tout afficher_ then leaves", async () => {
+    const p = await at("strips", false, 1280);
+    const top = `document.getElementById("after")?.getBoundingClientRect().top`;
+    const seen = await film<number>(p, "window.show(true)", top);
+    expect(
+      await p.getByRole("button", { name: tickets.all ?? "" }).count(),
+    ).toBe(1);
+    expect(new Set(seen).size).toBe(1);
+  });
+});
+
+describe("a page Next kept comes back at rest", () => {
+  const playing = `[document.getAnimations().filter((a) => a.playState === "running" || a.playState === "paused").map((a) => a.animationName ?? a.transitionProperty ?? a.id ?? "js").join(), document.querySelectorAll("[data-row-out]").length, document.getElementById("end").getBoundingClientRect().top]`;
+  it.each([false, true])("as it was left, reduced: %s", async (reduced) => {
+    const p = await at("kept", reduced);
+    await p.evaluate("window.open(true)");
+    await p.waitForTimeout(400);
+    const [, , end] = await p.evaluate<[string, number, number]>(playing);
+    await p.evaluate("window.away(true)");
+    await p.waitForTimeout(50);
+    const seen = await film(p, "window.away(false)", playing);
+    for (const frame of seen) expect(frame).toEqual(["", 0, end]);
+  });
+  it.each([false, true])(
+    "with what changed meanwhile, reduced: %s",
+    async (reduced) => {
+      const p = await at("kept", reduced);
+      await p.evaluate("window.open(true)");
+      // Left before its entrance has settled, too.
+      await p.evaluate("window.away(true)");
+      await p.evaluate("window.value(6)");
+      await p.waitForTimeout(400);
+      const seen = await film(p, "window.away(false)", playing);
+      const end = seen.at(-1)?.[2 as never];
+      for (const frame of seen) expect(frame).toEqual(["", 0, end]);
+    },
+  );
+  it("and what opens after it still moves", async () => {
+    const p = await at("kept");
+    await p.evaluate("window.away(true)");
+    await p.evaluate("window.away(false)");
+    const top = `document.getElementById("end").getBoundingClientRect().top`;
+    const before = await p.evaluate<number>(top);
+    for (const [open, from, to] of [
+      [true, before, before + 88],
+      [false, before + 88, before],
+      [true, before, before + 88],
+    ] as const) {
+      const seen = await film<number>(p, `window.open(${open})`, top);
+      expect(seen[0]).toBeCloseTo(from, 0);
+      expect(seen.at(-1)).toBeCloseTo(to, 0);
+      expect(strictly(seen, from, to)).toBe(true);
+    }
+  });
+});
+
+describe("a pot's page (M4)", () => {
+  const sizes = `["later", "level"].map((k) => document.querySelector(".obj-pot-" + k + ":not([data-row-out])").getBoundingClientRect().height)`;
+  it("a sync takes its new levels at once", async () => {
+    const p = await at("trial");
+    const seen = await film<number[]>(
+      p,
+      "window.pot({ level: 0.5, later: 0.9 })",
+      sizes,
+    );
+    expect(new Set(seen.map(String)).size).toBe(1);
+  });
+  it("a trial moves the later one alone, over 250ms", async () => {
+    const p = await at("trial");
+    const seen = await film<number[]>(
+      p,
+      `window.pot({ level: 0.4, later: 0.9, trial: "100" })`,
+      sizes,
+    );
+    const later = seen.map(([l]) => l as number);
+    expect(strictly(later, later[0] as number, later.at(-1) as number)).toBe(
+      true,
+    );
+    expect(later[9]).toBeLessThan(later.at(-1) as number);
+    expect(new Set(seen.map(([, l]) => l)).size).toBe(1);
+  });
+});
+
+it("a disclosure clips only while it moves, so a halo in it is whole", async () => {
+  const p = await at("details");
+  const clip = `[getComputedStyle(document.querySelector("#details"), "::details-content").overflowX, getComputedStyle(document.querySelector("#details > div")).overflowX]`;
+  // In real time: `getAnimations` doesn't list a `::details-content`'s.
+  const after = (open: boolean) =>
+    p.evaluate<string[]>(
+      `(document.querySelector("#details").open = ${open}, ${clip})`,
+    );
+  expect(await after(true)).toEqual(["clip", "visible"]);
+  await p.waitForTimeout(500);
+  expect(await p.evaluate(clip)).toEqual(["visible", "visible"]);
+  expect(await after(false)).toEqual(["clip", "visible"]);
 });
 
 describe("the pocket glides with its slips (WR7)", () => {

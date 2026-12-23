@@ -17,12 +17,16 @@ export function PocketDrawing({
   lid = false,
   size = "home",
   choice,
+  trial,
 }: {
   pot: FilledPocketView;
   lid?: boolean;
   size?: "home" | "tile" | "detail";
   /** Clôture's share: what is chosen. Another one moves both levels (450 ms). */
   choice?: string;
+  /** Comptes' trial of another monthly amount: the later level follows it. A
+   * change from elsewhere moves neither (M4). */
+  trial?: string;
 }) {
   // Kept behind today's level, unseen, while they are the same: a later one
   // grows out of it, and goes back to it.
@@ -43,24 +47,17 @@ export function PocketDrawing({
       data-lid={lid || undefined}
     >
       {laterLevel !== undefined || size === "detail" ? (
-        choice === undefined ? (
-          <span
-            className="obj-pot-later"
-            data-some={later > level || undefined}
-            style={{ blockSize: percent(later) }}
-          />
-        ) : (
-          <BarFill
-            big
-            scope={choice}
-            className="obj-pot-later"
-            style={{ blockSize: percent(later) }}
-          />
-        )
+        <BarFill
+          big={choice !== undefined}
+          scope={choice ?? trial}
+          className="obj-pot-later"
+          data-some={later > level || undefined}
+          style={{ blockSize: percent(later) }}
+        />
       ) : null}
       <BarFill
         big={choice !== undefined}
-        scope={choice ?? String(laterLevel)}
+        scope={choice}
         className="obj-pot-level"
         data-some={level > 0 || undefined}
         data-full={level >= 1 || undefined}

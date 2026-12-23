@@ -2,7 +2,7 @@
 import { type ReactNode, type Ref, useLayoutEffect, useRef } from "react";
 import { cx } from "./cx";
 import { useKept } from "./use-kept";
-import { webSpring } from "./web-motion";
+import { settled, webSpring } from "./web-motion";
 
 /**
  * What comes and goes in the flow (06-motion § Other changes): an error, a
@@ -40,7 +40,24 @@ export function Reveal({
   // Moves only once it has been away.
   const away = useRef(!show);
   if (!show) away.current = true;
+  // Its entrance is over once it has settled, or its page is left: shown
+  // again by Next, a page it kept is at rest.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!show || !el) return;
+    let live = true;
+    const rest = () => live && el.removeAttribute("data-in");
+    settled(el).then(rest);
+    return () => {
+      rest();
+      live = false;
+    };
+  }, [show]);
   const was = useRef(show ? swap : undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as it shows, what it says is no change
+  useLayoutEffect(() => {
+    was.current = show ? swap : undefined;
+  }, []);
   useLayoutEffect(() => {
     const before = was.current;
     was.current = show ? swap : undefined;

@@ -118,8 +118,8 @@ export function Tickets({
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [everything, setEverything] = useState(false);
-  // The days two rows hold; null: all of them.
-  const [fits, setFits] = useState<number | null>(null);
+  // The days two rows hold; null: all of them. Undefined until measured.
+  const [fits, setFits] = useState<number | null>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new tickets are measured again
   useLayoutEffect(() => {
@@ -174,7 +174,7 @@ export function Tickets({
       day.animate([{ opacity: 0 }, {}], webSpring("effects-default"));
   }, [everything]);
 
-  const clipped = !everything && fits !== null;
+  const clipped = !everything && typeof fits === "number";
   return (
     <div>
       {view.nothing ? (
@@ -216,11 +216,14 @@ export function Tickets({
           </li>
         ) : null}
       </ul>
-      <Reveal show={clipped}>
-        <Button variant="text" className="-ms-4 mt-2" onClick={showAll}>
-          {view.all}
-        </Button>
-      </Reveal>
+      {/* There from the first frame when it is needed; it moves after. */}
+      {fits === undefined ? null : (
+        <Reveal show={clipped}>
+          <Button variant="text" className="-ms-4 mt-2" onClick={showAll}>
+            {view.all}
+          </Button>
+        </Reveal>
+      )}
     </div>
   );
 }

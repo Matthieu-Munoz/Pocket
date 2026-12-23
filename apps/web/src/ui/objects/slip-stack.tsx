@@ -125,6 +125,11 @@ function useSlipRoom(slips: string) {
     };
   }, []);
   const last = useRef(slips);
+  // Back on screen: what changed meanwhile has its room already.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    last.current = slips;
+  }, []);
   useLayoutEffect(() => {
     if (last.current === slips) return;
     last.current = slips;

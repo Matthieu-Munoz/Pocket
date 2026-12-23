@@ -49,7 +49,8 @@ type Props = {
   onArchive: (choice: ComptesSelection) => void;
   onSheet: (sheet: AccountSheetRequest) => void;
   onCreateLine: (id: Id) => void;
-  drawPot: (pot: Pot) => ReactNode;
+  /** `trial`: the monthly amount being tried. */
+  drawPot: (pot: Pot, trial?: string) => ReactNode;
 };
 
 type Dated =
@@ -369,7 +370,7 @@ function PotBody({
   return (
     <>
       <div className={styles.pot}>
-        <div aria-hidden>{drawPot(pot)}</div>
+        <div aria-hidden>{drawPot(pot, draft?.toString())}</div>
         <div>
           <b className="num-ink">
             <CrossFade text={pot.balance} align="start" draw={wideSeparators} />

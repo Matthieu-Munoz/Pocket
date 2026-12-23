@@ -261,7 +261,9 @@ it("FilledPockets: links, filled to their level; later and lid are options", () 
   const more = html(
     <FilledPocket pot={{ ...pot, laterLevel: 0.8 }} lid href="/" />,
   );
-  expect(more).toMatch(/obj-pot-later" data-some="true" style="block-size:80%/);
+  expect(more).toMatch(
+    /data-some="true" style="block-size:80%" class="m-bar obj-pot-later"/,
+  );
   expect(more).toContain("obj-pot-lid");
 });
 
@@ -342,7 +344,9 @@ it("shares pot artwork without putting another control inside the tile", () => {
   expect(tile).not.toMatch(/<button|<a |obj-pot-(later|lid)/);
   const page = html(<PocketDrawing pot={trial} size="detail" />);
   expect(page).toContain('data-pot-size="detail"');
-  expect(page).toMatch(/obj-pot-later" data-some="true" style="block-size:80%/);
+  expect(page).toMatch(
+    /data-some="true" style="block-size:80%" class="m-bar obj-pot-later"/,
+  );
   expect(page).toMatch(/style="block-size:50%" class="m-bar obj-pot-level"/);
   expect(
     html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
@@ -350,7 +354,7 @@ it("shares pot artwork without putting another control inside the tile", () => {
   // Nothing chosen yet (Clôture): there, but no higher than today's level.
   expect(
     html(<PocketDrawing pot={{ ...trial, laterLevel: 0.5 }} size="tile" />),
-  ).toMatch(/obj-pot-later" style="block-size:50%/);
+  ).toMatch(/style="block-size:50%" class="m-bar obj-pot-later"/);
   expect(
     html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" />),
   ).not.toContain("obj-pot-lid");

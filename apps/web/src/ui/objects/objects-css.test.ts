@@ -40,9 +40,13 @@ it("every var is a token or one the parts set", () => {
 });
 
 it("animates only the projected level when motion is allowed", () => {
-  expect(css).toContain("var(--duration-pot-projection)");
-  expect(css.indexOf("var(--duration-pot-projection)")).toBeGreaterThan(
-    css.indexOf("@media (prefers-reduced-motion: no-preference)"),
+  // The fill's own rules are BarFill's, out of any layer (globals.css).
+  const bars = readFileSync(
+    new URL("../../app/globals.css", import.meta.url),
+    "utf8",
+  );
+  expect(bars).toMatch(
+    /no-preference\) \{\s*\.m-bar,(?:(?!\n\}\n)[\s\S])*\[data-pot-size="detail"\] > \.obj-pot-later \{\s*transition-duration: var\(--duration-pot-projection\)/,
   );
   expect(css).toContain("var(--spacing-pot-page)");
   expect(css).toContain("var(--spacing-pot-lid)");

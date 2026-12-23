@@ -4,7 +4,6 @@ import { OBJECTS_COPY } from "@pocket/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { LeavingDialog } from "@/ui/system/leaving-dialog";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { useSnackbar } from "@/ui/system/snackbar";
 
@@ -133,14 +132,12 @@ export function AppNavigation({
     >
       {children}
       {entry && localAdd ? (
-        <LeavingDialog>
-          <entry.Add
-            editId={undefined}
-            params={{}}
-            container="dialog"
-            formKey="offline"
-          />
-        </LeavingDialog>
+        <entry.Add
+          editId={undefined}
+          params={{}}
+          container="dialog"
+          formKey="offline"
+        />
       ) : null}
       {loaded && opening > 0 ? <loaded.Test opening={opening} /> : null}
     </NavigationShell>

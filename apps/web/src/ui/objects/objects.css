@@ -764,12 +764,6 @@
       translate: 0 0;
     }
 
-    /* accounts.pot.change-the-monthly-amount. Retarget from the current fill. */
-    .obj-pot[data-pot-size="detail"] > .obj-pot-later {
-      transition: block-size var(--duration-pot-projection)
-        var(--easing-standard-spatial-default);
-    }
-
     /* home.lines.open: the height, then the words; both leave together. */
     .obj-panel {
       transition:

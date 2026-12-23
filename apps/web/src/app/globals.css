@@ -1174,14 +1174,15 @@ dialog::backdrop {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   opacity: 0;
+  overflow: clip;
 }
 .m-details > div {
   min-block-size: 0;
-  overflow: clip;
 }
 .m-details[open]::details-content {
   grid-template-rows: 1fr;
   opacity: 1;
+  overflow: visible;
   transition: opacity var(--duration-effects-default)
     var(--easing-effects-default);
 }
@@ -1204,7 +1205,9 @@ dialog::backdrop {
       var(--easing-standard-spatial-default),
       opacity var(--duration-effects-default) var(--easing-effects-default)
       var(--duration-exit),
-      content-visibility var(--duration-standard-spatial-default) allow-discrete;
+      content-visibility var(--duration-standard-spatial-default) allow-discrete,
+      /* Clipped while it opens only: a halo in it isn't cut at rest. */
+      overflow 0s var(--duration-standard-spatial-default) allow-discrete;
   }
 }
 
@@ -1226,6 +1229,10 @@ dialog::backdrop {
   .cl-pots .m-bar {
     transition-duration: var(--budget-plan);
     transition-timing-function: var(--easing-budget-plan);
+  }
+  /* accounts.pot.change-the-monthly-amount */
+  .obj-pot[data-pot-size="detail"] > .obj-pot-later {
+    transition-duration: var(--duration-pot-projection);
   }
 }
 

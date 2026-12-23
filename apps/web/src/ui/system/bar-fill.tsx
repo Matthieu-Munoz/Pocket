@@ -23,6 +23,11 @@ export function BarFill({
   const plays = useRef<Animation[]>([]);
   // What it draws: its lengths and its flags (data-some, data-off…).
   const at = JSON.stringify(rest);
+  // On screen, or back on it (a page Next kept): what it draws now, at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    if (ref.current) was.current = { at, scope, copy: ref.current.cloneNode() };
+  }, []);
   useLayoutEffect(() => {
     const el = ref.current;
     const before = was.current;
@@ -30,7 +35,7 @@ export function BarFill({
     was.current = { at, scope, copy: el.cloneNode() };
     for (const play of plays.current) play.finish();
     plays.current = [];
-    if (!before || before.scope !== scope || ownChangeNow()) return;
+    if (before?.scope !== scope || ownChangeNow()) return;
     el.style.transition = "none";
     void el.offsetWidth;
     el.style.removeProperty("transition");
