@@ -48,10 +48,12 @@ export type TextFieldProps = {
   /** `polite` by default; `assertive` only where an error must interrupt. */
   errorLiveRegion?: "polite" | "assertive";
   keyboardType?: KeyboardTypeOptions;
-  /** The IME action key (_Terminé_, _OK_…). Default `done`. */
+  /** The IME action key (_Terminé_, _OK_…). Default `done`, `next` with `onNext`. */
   returnKeyType?: ReturnKeyTypeOptions;
   /** The IME action key was pressed. */
   onSubmit?: (text: string) => void;
+  /** Goes to the next field: the action key is _Suivant_ and the keyboard stays. */
+  onNext?: () => void;
   readOnly?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
@@ -96,7 +98,8 @@ export function TextField({
   errorText,
   errorLiveRegion,
   keyboardType,
-  returnKeyType = "done",
+  onNext,
+  returnKeyType = onNext ? "next" : "done",
   onSubmit,
   readOnly = false,
   disabled = false,
@@ -181,8 +184,13 @@ export function TextField({
               setFocused(false);
               onBlur?.();
             }}
-            onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
-            submitBehavior={multiline ? "newline" : "blurAndSubmit"}
+            onSubmitEditing={(e) => {
+              onSubmit?.(e.nativeEvent.text);
+              onNext?.();
+            }}
+            submitBehavior={
+              multiline ? "newline" : onNext ? "submit" : "blurAndSubmit"
+            }
             keyboardType={keyboardType}
             returnKeyType={multiline ? undefined : returnKeyType}
             editable={!readOnly && !disabled}

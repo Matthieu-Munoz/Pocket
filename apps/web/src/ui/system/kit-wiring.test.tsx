@@ -194,4 +194,28 @@ describe("MoneyField, wired (AS-25 web side)", () => {
     await p.getByRole("button", { name: "Ailleurs" }).focus();
     expect(await field.inputValue()).toBe(resting);
   });
+
+  it.each(["a click", "the keyboard"])(
+    "is all selected on %s, so typing replaces the amount",
+    async (way) => {
+      const p = await at("mode=money");
+      const field = p.getByRole("textbox", { name: "Montant" });
+      if (way === "a click") await field.click();
+      else await p.keyboard.press("Tab");
+      await p.keyboard.type("98");
+      expect(await field.inputValue()).toBe("98");
+    },
+  );
+
+  it("puts the caret where a second click lands", async () => {
+    const p = await at("mode=money");
+    const field = p.getByRole("textbox", { name: "Montant" });
+    await field.click();
+    await field.click();
+    const caret = await field.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]);
+    expect(caret[0]).toBe(caret[1]);
+  });
 });
