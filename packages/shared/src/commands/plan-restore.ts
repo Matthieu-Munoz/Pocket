@@ -72,6 +72,7 @@ function leavesAGap(after: LocalState, rows: readonly Row[]): boolean {
     ids.some((id) => id !== null && gone.has(id as Row["id"]));
   return (
     after.all("line").some((l) => uses(l.groupId, l.potId, l.paidFromPotId)) ||
+    after.all("lineOverride").some((o) => uses(o.lineId)) ||
     after.records("transaction").some((r) => {
       const t = transactionRowOf(r);
       return t && uses(t.lineId, t.potId, t.toPotId, t.paidFromPotId);

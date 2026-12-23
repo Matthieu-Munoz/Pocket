@@ -1,6 +1,7 @@
 // account.delete, pot.delete and their undo: something made by mistake.
 import { beforeEach, describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../api/errors";
+import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { TransactionUpsert } from "../domain/transactions";
 import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
@@ -12,6 +13,7 @@ import { ledgerPendingTransfers } from "./late-changes";
 import {
   ACCOUNT_IN_USE,
   accountDeletion,
+  POT_CLOSED_A_MONTH,
   POT_NOT_EMPTY,
   potDeletion,
 } from "./removals";
@@ -224,6 +226,32 @@ describe("pot.delete", () => {
       message: POT_NOT_EMPTY,
     });
     s.put("pendingTransfer", { ...pending, doneAt: s.ctx.now });
+    expect(potDeletion(s.state, velo)).toEqual({ allowed: true });
+  });
+
+  it("refuses a pot a closed month used: its split names it", () => {
+    expect(POT_CLOSED_A_MONTH).toBe(
+      "Elle a servi à clôturer un mois. Archive-la plutôt.",
+    );
+    const close = s
+      .all("monthClose")
+      .find((c) => c.reopenedAt === null) as MonthClose;
+    const used = {
+      ...close,
+      leftoverChoice: { kind: "pot", potId: velo },
+    };
+    s.put("monthClose", used);
+    expect(potDeletion(s.state, velo)).toEqual({
+      allowed: false,
+      reason: "closed",
+      message: POT_CLOSED_A_MONTH,
+    });
+    expect(s.run({ type: "pot.delete", id: velo })).toEqual({
+      error: "conflict",
+      message: POT_CLOSED_A_MONTH,
+    });
+    // Reopened, the close shows no split any more.
+    s.put("monthClose", { ...used, reopenedAt: s.ctx.now });
     expect(potDeletion(s.state, velo)).toEqual({ allowed: true });
   });
 

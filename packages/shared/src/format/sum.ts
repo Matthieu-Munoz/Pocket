@@ -9,7 +9,8 @@ import { type Cents, MINUS, parseMoney } from "./money";
  * - `unfinished`: more keys can still make it one, so the field keeps it as
  *   typed. `cents` is what it is worth if left there (`12+3,` is 15 €), or
  *   null while it is worth nothing yet (`12+`, `1.234`, `12 5`);
- * - `refused`: no further key can make it one. Keep the text and say so, or
+ * - `refused`: no further key can make it one, bar an amount in the English
+ *   way (`1,234.56`), read whole when pasted but not key by key. Keep the text and say so, or
  *   refuse the edit, but never drop the key and join what is left.
  *
  * A single amount may be negative, as `parseMoney` reads it: a field that

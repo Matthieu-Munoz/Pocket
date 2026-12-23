@@ -4,21 +4,33 @@
 // (design §7.3). An account that was used is archived instead. A pot needs
 // only to be empty, with nothing to give back and no line on it: its past
 // transfers stay, read as their accounts' own, and stay editable
-// (`checkPots`, transactions.ts).
+// (`checkPots`, transactions.ts). One a closed month's split names is archived
+// too: the close would no longer say where its leftover went.
+//
+// An account typed twice at setup is in the first month's opening
+// (`month.begin`). Its deletion takes its balance out while that month is
+// open, or _Reste à dépenser_ would count money that never was; its undo puts
+// it back.
 //
 // The deletion is an ordinary tombstone, which every shipped app merges; it
 // keeps the row for 30 days, which is what the undo writes back.
-import { ERROR_MESSAGES } from "../api/errors";
+import type { Account } from "../domain/accounts";
 import type { Id } from "../domain/primitives";
-import type { LocalState } from "../local/types";
+import type { IsoDateTime, LocalState } from "../local/types";
 import { balanceInputs, balanceOfPot } from "../views/rows";
 import { conflict, done, notFound, settingsOf } from "../views/support";
+import { OPENING_KINDS } from "./first-month";
+import { firstMonthRecord, isMonthClosedIn } from "./late-changes";
 import { potWrite } from "./pots";
-import type { CommandHandlers, Ok } from "./types";
+import type { CommandHandlers, Ok, RecordWrite } from "./types";
 
 export const ACCOUNT_IN_USE =
   "Possible seulement s’il n’a aucune opération. Sinon, archive-le.";
 export const POT_NOT_EMPTY = "Vide la poche d’abord.";
+export const POT_HAS_LINES =
+  "Des lignes l’utilisent encore. Archive-la plutôt.";
+export const POT_CLOSED_A_MONTH =
+  "Elle a servi à clôturer un mois. Archive-la plutôt.";
 
 /** Whether _Supprimer_ is possible, or what stands in its way. */
 export type Deletion<R extends string> =
@@ -27,7 +39,7 @@ export type Deletion<R extends string> =
 export type AccountDeletion = Deletion<
   "default" | "operations" | "pots" | "lines"
 >;
-export type PotDeletion = Deletion<"balance" | "owed" | "lines">;
+export type PotDeletion = Deletion<"balance" | "owed" | "lines" | "closed">;
 
 /** For a menu to offer _Supprimer_ or say why not; null for an unknown account. */
 export function accountDeletion(
@@ -84,25 +96,74 @@ export function potDeletion(state: LocalState, id: Id): PotDeletion | null {
       )
   )
     return { allowed: false, reason: "owed", message: POT_NOT_EMPTY };
-  // Its lines would go on saving into nothing. 09-content has no words for
-  // this yet: the generic refusal, as `pot.unarchive`'s.
+  if (
+    state
+      .all("monthClose")
+      .some(
+        ({ reopenedAt, leftoverChoice }) =>
+          reopenedAt === null &&
+          leftoverChoice?.kind === "pot" &&
+          leftoverChoice.potId === id,
+      )
+  )
+    return { allowed: false, reason: "closed", message: POT_CLOSED_A_MONTH };
+  // Its lines would go on saving into nothing.
   if (state.all("line").some((l) => l.potId === id || l.paidFromPotId === id))
     return {
       allowed: false,
       reason: "lines",
-      message: ERROR_MESSAGES.invalid,
+      message: POT_HAS_LINES,
     };
   return { allowed: true };
+}
+
+/**
+ * The first month's opening less the account's balance, or with it again: one
+ * the opening holds, which an account with no operation gave its starting
+ * balance. Nothing once that month is closed, its figures being frozen.
+ */
+function openingWrite(
+  state: LocalState,
+  account: Account,
+  sign: 1 | -1,
+  now: IsoDateTime,
+): RecordWrite[] {
+  const first = firstMonthRecord(state);
+  if (
+    !first ||
+    account.startingBalance === 0 ||
+    account.createdAt > first.at ||
+    // Archived before the start, it wasn't in it.
+    (account.archivedAt !== null && account.archivedAt <= first.at) ||
+    !OPENING_KINDS.includes(account.kind) ||
+    isMonthClosedIn(state, first.month)
+  )
+    return [];
+  const opening = first.opening + sign * account.startingBalance;
+  return [
+    {
+      kind: "firstMonth",
+      id: first.id,
+      data: { ...first, opening, updatedAt: now },
+    },
+  ];
 }
 
 export const removalCommands: CommandHandlers<
   "account.delete" | "account.restore" | "pot.delete" | "pot.restore"
 > = {
-  "account.delete": (state, { id }) => {
+  "account.delete": (state, { id }, ctx) => {
+    const account = state.get("account", id);
     const deletion = accountDeletion(state, id);
-    if (!deletion) return notFound();
+    if (!account || !deletion) return notFound();
     if (!deletion.allowed) return conflict(deletion.message);
-    return done<Ok>([{ kind: "account", id, data: null }], { ok: true });
+    return done<Ok>(
+      [
+        { kind: "account", id, data: null },
+        ...openingWrite(state, account, -1, ctx.now),
+      ],
+      { ok: true },
+    );
   },
 
   /** The row its tombstone kept; 404 once wiped. Not deleted, it writes nothing. */
@@ -111,7 +172,13 @@ export const removalCommands: CommandHandlers<
     if (!stored?.data) return notFound();
     if (stored.deletedAt === null) return done([], stored.data);
     const row = { ...stored.data, updatedAt: ctx.now };
-    return done([{ kind: "account", id, data: row }], row);
+    return done(
+      [
+        { kind: "account", id, data: row },
+        ...openingWrite(state, stored.data, 1, ctx.now),
+      ],
+      row,
+    );
   },
 
   "pot.delete": (state, { id }) => {

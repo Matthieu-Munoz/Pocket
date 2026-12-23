@@ -570,18 +570,18 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 #### Confirmations and snackbars
 
-| Where                  | French                                                                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account archived       | _Compte archivé_                                                                                                                                                       |
-| Line deleted           | _Ligne supprimée_                                                                                                                                                      |
-| Group deleted          | _Groupe supprimé_                                                                                                                                                      |
-| Group can't be deleted | _Déplace ou supprime ses lignes d’abord._                                                                                                                              |
-| Pot deleted            | _Poche supprimée_                                                                                                                                                      |
-| Pot can't be deleted   | _Vide la poche d’abord._                                                                                                                                               |
-| Tag deleted            | _Étiquette supprimée_                                                                                                                                                  |
-| Override removed       | _Montant de [mois] retiré_                                                                                                                                             |
-| Start day dialog       | _Changer le début du mois ?_ / _[mois courant] garde ses dates. [mois suivant] ira du [date] au [date], puis chaque mois commencera le [jour]._ / _Changer_, _Annuler_ |
-| Archived sections      | Open _Lignes archivées_ from the Plan menu and _Comptes archivés_ at the end of Comptes. Each row says _Archivée_ / _Archivé_ and offers _Désarchiver_.                |
+| Where                  | French                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account archived       | _Compte archivé_                                                                                                                                                                           |
+| Line deleted           | _Ligne supprimée_                                                                                                                                                                          |
+| Group deleted          | _Groupe supprimé_                                                                                                                                                                          |
+| Group can't be deleted | _Déplace ou supprime ses lignes d’abord._                                                                                                                                                  |
+| Pot deleted            | _Poche supprimée_                                                                                                                                                                          |
+| Pot can't be deleted   | _Vide la poche d’abord._ Used by lines: _Des lignes l’utilisent encore. Archive-la plutôt._ Named by a closed month: _Elle a servi à clôturer un mois. Archive-la plutôt._ (actions round) |
+| Tag deleted            | _Étiquette supprimée_                                                                                                                                                                      |
+| Override removed       | _Montant de [mois] retiré_                                                                                                                                                                 |
+| Start day dialog       | _Changer le début du mois ?_ / _[mois courant] garde ses dates. [mois suivant] ira du [date] au [date], puis chaque mois commencera le [jour]._ / _Changer_, _Annuler_                     |
+| Archived sections      | Open _Lignes archivées_ from the Plan menu and _Comptes archivés_ at the end of Comptes. Each row says _Archivée_ / _Archivé_ and offers _Désarchiver_.                                    |
 
 #### Search
 

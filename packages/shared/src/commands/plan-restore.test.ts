@@ -192,6 +192,20 @@ describe("plan.restore", () => {
     expect(s.get("pot", pot.id as Id)).toBeNull();
   });
 
+  it("refuses to take away a line whose month was given an amount since", () => {
+    const undo = save(setAside);
+    const line = undo.rows.find((r) => r.kind === "line" && !r.before);
+    if (!line) throw new Error("no line");
+    s.ok({
+      type: "lineOverride.put",
+      lineId: line.id as Id,
+      month: FEB,
+      body: { amount: 7_700 },
+    });
+    expect(s.run(undo)).toEqual(changed);
+    expect(s.get("line", line.id as Id)).not.toBeNull();
+  });
+
   it("refuses a line whose group is gone since", () => {
     const { id } = s.ok({
       type: "group.create",

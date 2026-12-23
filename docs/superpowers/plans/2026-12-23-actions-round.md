@@ -10,11 +10,11 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 ## Decisions
 
 1. **What is built.** Every `build` row. A gap in the raw tables is a claim read in the code: the lane confirms it on the current code before building, and reports a row that turns out to be there already.
-2. **What stays out.** 03-features' *Never* and *Later* rows, app-wide web shortcuts, sums from a `+` key, swipes on content, and anything that changes a locked screen's resting look, the meaning of a figure, or data an older install can't read. Those with a real need are under [Questions for the owner](#questions-for-the-owner).
+2. **What stays out.** 03-features' _Never_ and _Later_ rows, app-wide web shortcuts, sums from a `+` key, swipes on content, and anything that changes a locked screen's resting look, the meaning of a figure, or data an older install can't read. Those with a real need are under [Questions for the owner](#questions-for-the-owner).
 3. **One gesture, one wording.** Hold (Android) and right click or the context-menu key (web) open the same menu as the object's own ⋮. Every item in such a menu is also reachable without the gesture (the object's page, its ⋮, or a TalkBack custom action). The menu's items come from one list per object, shared by the hold menu and the ⋮.
 4. **Rows that name a thing open it.** A purchase opens its operation, a line opens its operations or its editor as Home's bars do, a pot, account or loan opens its page. Back returns to the same place, with the same day, bar or month open.
-5. **Undo.** A change that rewrites several months, or that creates or archives something, shows its snackbar with *Annuler*. Single-field edits stay silent, as patterns § Undo says. patterns.md is updated where a row changes it.
-6. **Leave guard.** Every sheet with a typed value asks *Abandonner les modifications ?* on Escape, ×, Back and an outside press, with the parts that exist (`useDialogGuard`, `DiscardDialog`).
+5. **Undo.** A change that rewrites several months, or that creates or archives something, shows its snackbar with _Annuler_. Single-field edits stay silent, as patterns § Undo says. patterns.md is updated where a row changes it.
+6. **Leave guard.** Every sheet with a typed value asks _Abandonner les modifications ?_ on Escape, ×, Back and an outside press, with the parts that exist (`useDialogGuard`, `DiscardDialog`).
 7. **Copy.** Existing words first ([09-content](../../design/09-content.md)). New strings are the ones in [Copy](#copy) below, added to 09-content and the shared copy objects by the lane that needs them. A lane that needs another string reports it instead of inventing one.
 8. **Motion.** No new interaction designs. Menus, sheets, rows and snackbars reuse their approved IDs; new applications are recorded as `reuse`, `native` or still. The motion session (`motion-round`) owns `docs/design/motion/**`, `packages/tokens`, `ui/system`, `ui/objects`, `ui/bars`, `ui/pocket` and Android's `ui/motion.ts`: a lane adds a file beside a shared component, or reports the change it needs. Receipts are re-recorded on the merged tree.
 9. **Keel ships first** (owner, 23 December: "Yes, Keel first"). `keel-landing` (`905479d4`, then `4c8e2f1e`, its gate's first test fix) is merged into `actions-round`, and this round ships after it and after `motion-round`. `motion:impact` and review diffs use what is merged below this round (`keel-landing`, then `motion-round`) as the base, not `main`. Rows Keel closes were checked again on the merged code (`AUDIT/actions/keel-check.md`, which later lanes read before the raw evidence) and are not rebuilt. Fixes from Keel's gate are merged in later and listed under Outcome. Wave A was cut from `main` before the answer; its lanes touch no Keel file. Lanes are marked below: **free** touches no file Keel changes, **keel** does.
@@ -23,45 +23,45 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 
 ## Copy
 
-| Where | String |
-| --- | --- |
-| Operation menu | *Rembourser*, *Changer de ligne*, *Voir [ligne ou compte]* |
-| Account and pot menus | *Ajouter une dépense*, *Ajouter un revenu*, *Mettre de l’argent*, *Reprendre de l’argent*, *Copier le solde*, *Ajouter la mensualité*, *Monter*, *Descendre* |
-| Pickers | *Nouveau groupe*, *Nouvelle ligne…*, *Créer la ligne « [nom] »*, *Nouvelle poche*, *Nouveau compte* |
-| Plan menus | *Voir les opérations*, *Dupliquer*, *Renommer*, *Pas ce mois-ci*, *Prendre sur une autre ligne*, *Groupes archivés* |
-| Tags | *Renommer l’étiquette*, *Supprimer l’étiquette*; snackbars *Étiquette renommée*, *Étiquette supprimée* |
-| Snackbars | *Compte modifié*, *Compte ajouté*, *Poche ajoutée*, *Prêt ajouté*, *Compte supprimé*, *Poche supprimée*, *Compte désarchivé*, *Ligne désarchivée*, *Groupe archivé*, *Plan modifié* |
-| Clôture, Rapports | *Montant pour la poche*, *Voir dans les rapports*, *Voir le mois en cours* |
+| Where                 | String                                                                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Operation menu        | _Rembourser_, _Changer de ligne_, _Voir [ligne ou compte]_                                                                                                                          |
+| Account and pot menus | _Ajouter une dépense_, _Ajouter un revenu_, _Mettre de l’argent_, _Reprendre de l’argent_, _Copier le solde_, _Ajouter la mensualité_, _Monter_, _Descendre_                        |
+| Pickers               | _Nouveau groupe_, _Nouvelle ligne…_, _Créer la ligne « [nom] »_, _Nouvelle poche_, _Nouveau compte_                                                                                 |
+| Plan menus            | _Voir les opérations_, _Dupliquer_, _Renommer_, _Pas ce mois-ci_, _Prendre sur une autre ligne_, _Groupes archivés_                                                                 |
+| Tags                  | _Renommer l’étiquette_, _Supprimer l’étiquette_; snackbars _Étiquette renommée_, _Étiquette supprimée_                                                                              |
+| Snackbars             | _Compte modifié_, _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte supprimé_, _Poche supprimée_, _Compte désarchivé_, _Ligne désarchivée_, _Groupe archivé_, _Plan modifié_ |
+| Clôture, Rapports     | _Montant pour la poche_, _Voir dans les rapports_, _Voir le mois en cours_                                                                                                          |
 
 ## Lanes
 
 Each lane owns the files its rows name in `raw/`, plus their tests, the screen docs it makes true again, and its motion receipts. Shared contracts belong to `contracts`.
 
-| Lane | Rows | Keel | Owns |
-| --- | --- | --- | --- |
-| `keys` | the 12 words, unlock, pairing, devices, restore | free | web `src/keys/{unlock,devices*}`, Android `src/keys/screens`, `src/safety` screens Keel leaves alone, `packages/shared/src/keys/words.ts` |
-| `setup` | setup steps, Réglages parity | free | web `src/app/setup`, `ui/settings` (not `account-section.tsx`), Android `ui/setup`, `ui/settings` |
-| `plan-web` | Plan, groups, archived lines on both apps, where the file is free | free | web `ui/plan` (not `instalment-dialog`, `overrides-section`), `app/(app)/plan`; Android `ArchivedLinesScreen`, `GroupActions`, `LineFields`, `plan-actions.ts` |
-| `contracts` | new commands and helpers | keel (3 registry files, additive) | new files in `packages/shared/src/commands`, `views`, `format` |
-| `comptes` | accounts, pots, loans | free but `account-sheet.tsx` | `ui/accounts` on both apps, `packages/shared/src/ui/comptes` |
-| `point` | Point de la semaine | web keel, Android free | `ui/checkin` on both apps |
-| `home` | Home's sheets, *Hors plan* | keel | `ui/home` on both apps |
-| `shell` | sync status, navigation, manifest, sharing | keel | web navigation, `sync-section`; Android `sync-mode`, `deep-link`, config plugins |
-| `fields` | amount and text fields | keel | needs the motion session for `ui/system` |
-| `ledger-rows` | rows, search, tags | keel | `ui/activity` on both apps |
-| `ledger-add` | Add and the editor's choices | keel | `ui/add` on both apps, the operation editor |
-| `plan-android` | the Android editor and Plan screen, undo after a save | keel | Android `ui/plan` |
-| `horizon` | À venir, Abonnements | keel | `ui/ahead`, `ui/subscriptions` on both apps |
-| `lookback` | Rapports, Clôture | keel | `ui/reports`, `ui/close` on both apps |
-| `gaps` | What the hands-on passes added, after the lanes it follows | keel | web Plan's editor and group panel, focus after an answer; the Android pass adds to it |
+| Lane           | Rows                                                              | Keel                              | Owns                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keys`         | the 12 words, unlock, pairing, devices, restore                   | free                              | web `src/keys/{unlock,devices*}`, Android `src/keys/screens`, `src/safety` screens Keel leaves alone, `packages/shared/src/keys/words.ts`                      |
+| `setup`        | setup steps, Réglages parity                                      | free                              | web `src/app/setup`, `ui/settings` (not `account-section.tsx`), Android `ui/setup`, `ui/settings`                                                              |
+| `plan-web`     | Plan, groups, archived lines on both apps, where the file is free | free                              | web `ui/plan` (not `instalment-dialog`, `overrides-section`), `app/(app)/plan`; Android `ArchivedLinesScreen`, `GroupActions`, `LineFields`, `plan-actions.ts` |
+| `contracts`    | new commands and helpers                                          | keel (3 registry files, additive) | new files in `packages/shared/src/commands`, `views`, `format`                                                                                                 |
+| `comptes`      | accounts, pots, loans                                             | free but `account-sheet.tsx`      | `ui/accounts` on both apps, `packages/shared/src/ui/comptes`                                                                                                   |
+| `point`        | Point de la semaine                                               | web keel, Android free            | `ui/checkin` on both apps                                                                                                                                      |
+| `home`         | Home's sheets, _Hors plan_                                        | keel                              | `ui/home` on both apps                                                                                                                                         |
+| `shell`        | sync status, navigation, manifest, sharing                        | keel                              | web navigation, `sync-section`; Android `sync-mode`, `deep-link`, config plugins                                                                               |
+| `fields`       | amount and text fields                                            | keel                              | needs the motion session for `ui/system`                                                                                                                       |
+| `ledger-rows`  | rows, search, tags                                                | keel                              | `ui/activity` on both apps                                                                                                                                     |
+| `ledger-add`   | Add and the editor's choices                                      | keel                              | `ui/add` on both apps, the operation editor                                                                                                                    |
+| `plan-android` | the Android editor and Plan screen, undo after a save             | keel                              | Android `ui/plan`                                                                                                                                              |
+| `horizon`      | À venir, Abonnements                                              | keel                              | `ui/ahead`, `ui/subscriptions` on both apps                                                                                                                    |
+| `lookback`     | Rapports, Clôture                                                 | keel                              | `ui/reports`, `ui/close` on both apps                                                                                                                          |
+| `gaps`         | What the hands-on passes added, after the lanes it follows        | keel                              | web Plan's editor and group panel, focus after an answer; the Android pass adds to it                                                                          |
 
 ### `contracts`: the shared pieces, test first
 
 - `tag.rename`, `tag.delete`, and their undo. A name that exists merges into it. Deleting takes the tag off every operation.
-- `account.delete` (no operation, no line, no pot, not the default) and `pot.delete` (balance zero, nothing *à reprendre*), with undo; refusals use the words in 09-content.
+- `account.delete` (no operation, no line, no pot, not the default) and `pot.delete` (balance zero, nothing _à reprendre_), with undo; refusals use the words in 09-content.
 - `group.unarchive` that can restore one line without the lines archived with it (plan B2).
 - `plan.restore`: takes the previous records a line save returned and puts them back, refused when one has changed since.
-- `transferPlaces`: a savings account is always offered as *Vers* (accounts bug 1), and a start "towards" a place.
+- `transferPlaces`: a savings account is always offered as _Vers_ (accounts bug 1), and a start "towards" a place.
 - `closeShareSet` beside `closeShareStep`; a set beside `prevoirStep`.
 - `sumAmounts(text)`: `12+3,50` → 1550 cents, each term read by the French parser, no other operator.
 - `pasteWords(text, from)` and a blank word reported as such (system B3).
@@ -70,26 +70,26 @@ Each lane owns the files its rows name in `raw/`, plus their tests, the screen d
 
 Each starts with a failing test that reproduces it; one that doesn't reproduce is dropped with a note.
 
-| Bug | Lane |
-| --- | --- |
-| Android *Modifier* from a slip or ticket opens the line on another screen's month | `home` |
-| *Annuler* hidden behind *À faire* after *C’est fait* | `home` |
-| Android Point: undoing the last answer leaves the week done | `point` |
-| Savings at 0 € can't receive a transfer | `contracts`, `comptes` |
-| *Corriger le solde* on a loan's adjustment, and an archived account's address, say *Ce compte n’existe plus* | `comptes`, `ledger-rows` |
-| Android: refund kept on a bill line; blank month; blank archived account in the editor | `ledger-add` |
-| Android: account field shows the first account for a line on the default one (B1); *Archiver* offered on an archived line (B7) | `plan-web` (`LineFields`), `plan-android` |
-| Restoring one line restores its whole group (B2); *Monter* / *Descendre* no-ops (B3) | `contracts`, `plan-web` |
-| **Wrong amount, silently:** in Add, the Activité editor and *Nouvel abonnement* on web, typing `12+3,50` gives 123,50 € and `1.234,56` gives 1,23 € (still so on the Keel base) | `fields`, first |
-| Dialogs lose typed text on browser Back, some on Escape; a double click opens a sheet then closes it, or opens another À venir month | `shell`, `comptes`, `horizon` |
-| Plan's leave question puts the focus on *Abandonner*; *Supprimer la ligne* is red in Plan's menu | `gaps` |
-| A purchase with a description and no name (seen on both apps) shows as *Dépense hors plan* in Comptes and *Sans nom* in Rapports (to reproduce: maybe older rows only) | `comptes`, `lookback` |
-| **Android: holding a line in *C’était quoi ?* saves the expense** on release (AN-36); add.md says a hold does nothing there | `ledger-add`, first |
-| Android: the launcher shortcut, or Android closing the app, drops a typed amount without asking (AN-39, AN-40) | `ledger-add` |
-| Android: from a pot, choosing the pot in *Vers* says *Choisis deux endroits différents* instead of swapping (AN-47) | `comptes` |
-| Subscription sheets drop typing (B4); *Netflix* refused beside *Netflix famille* (B5); reminder on a last payment (B6) | `horizon` |
-| Web sign-out from the locked and revoked pages leaves the local copy and says nothing of unsent changes (B4) | `keys` |
-| Stale device list (B1), *Suivant* in the 12 words (B2), blank word (B3), step 1 of sync off silent (B5), *à jour* after a failed pull (B6) | `keys`, `shell` |
+| Bug                                                                                                                                                                             | Lane                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Android _Modifier_ from a slip or ticket opens the line on another screen's month                                                                                               | `home`                                    |
+| _Annuler_ hidden behind _À faire_ after _C’est fait_                                                                                                                            | `home`                                    |
+| Android Point: undoing the last answer leaves the week done                                                                                                                     | `point`                                   |
+| Savings at 0 € can't receive a transfer                                                                                                                                         | `contracts`, `comptes`                    |
+| _Corriger le solde_ on a loan's adjustment, and an archived account's address, say _Ce compte n’existe plus_                                                                    | `comptes`, `ledger-rows`                  |
+| Android: refund kept on a bill line; blank month; blank archived account in the editor                                                                                          | `ledger-add`                              |
+| Android: account field shows the first account for a line on the default one (B1); _Archiver_ offered on an archived line (B7)                                                  | `plan-web` (`LineFields`), `plan-android` |
+| Restoring one line restores its whole group (B2); _Monter_ / _Descendre_ no-ops (B3)                                                                                            | `contracts`, `plan-web`                   |
+| **Wrong amount, silently:** in Add, the Activité editor and _Nouvel abonnement_ on web, typing `12+3,50` gives 123,50 € and `1.234,56` gives 1,23 € (still so on the Keel base) | `fields`, first                           |
+| Dialogs lose typed text on browser Back, some on Escape; a double click opens a sheet then closes it, or opens another À venir month                                            | `shell`, `comptes`, `horizon`             |
+| Plan's leave question puts the focus on _Abandonner_; _Supprimer la ligne_ is red in Plan's menu                                                                                | `gaps`                                    |
+| A purchase with a description and no name (seen on both apps) shows as _Dépense hors plan_ in Comptes and _Sans nom_ in Rapports (to reproduce: maybe older rows only)          | `comptes`, `lookback`                     |
+| **Android: holding a line in _C’était quoi ?_ saves the expense** on release (AN-36); add.md says a hold does nothing there                                                     | `ledger-add`, first                       |
+| Android: the launcher shortcut, or Android closing the app, drops a typed amount without asking (AN-39, AN-40)                                                                  | `ledger-add`                              |
+| Android: from a pot, choosing the pot in _Vers_ says _Choisis deux endroits différents_ instead of swapping (AN-47)                                                             | `comptes`                                 |
+| Subscription sheets drop typing (B4); _Netflix_ refused beside _Netflix famille_ (B5); reminder on a last payment (B6)                                                          | `horizon`                                 |
+| Web sign-out from the locked and revoked pages leaves the local copy and says nothing of unsent changes (B4)                                                                    | `keys`                                    |
+| Stale device list (B1), _Suivant_ in the 12 words (B2), blank word (B3), step 1 of sync off silent (B5), _à jour_ after a failed pull (B6)                                      | `keys`, `shell`                           |
 
 **Not taken:** an archived account still receiving automatic payments, Rapports' whole-month link and Point's overdraft are fixed on Keel. A web backup that Android can't restore is a data bug the to-do audit session is raising with the owner.
 
@@ -113,16 +113,16 @@ Waves B to D start from the merged base, and wait for the motion session's commi
 Relayed by the coordinating session. The owner's words: "Yes, Keel first", then "Proceed" to the ship order and to the recommendations below. The docs that said otherwise are updated ([prototypes](../../design/prototypes/README.md#actions-added-after-the-locks)).
 
 - **Ship order: Keel, motion, actions.** This round may build on `motion-round`, merging only the commits its session says are ready. Its branch and worktree are not edited. Merged so far: `2cea52bc` (Android Home, Comptes, Plan, Add, Activité, and the web's shared helpers; not checked on a device; one known red test, `ui/kit-literals`, fixed in its next hash). The web screens are not ready there yet.
-- **Build:** Point's *Nouvelle ligne* among the lines offered (HZ-87, `point`); Comptes' planned rows open their line (AC-46, `comptes`); keep the loan payment just tried, shown only once the amount changed (AC-29, `comptes`); a *Hors plan* purchase in Clôture's *en détail* opens its operation (HZ-65, `lookback`); Home's *Opérations* on the bars of a past month not closed yet (TD-28, `home`); Abonnements' *Juste cette fois* when a price went up (PL-78, `horizon`); launcher shortcuts for *Revenu* and *Virement* (LG-37, `shell`).
-- **Don't build:** a `+` key on the keypad (LG-03, TD-70); *Repartir de zéro* with sync on (SY-14), dropped from the docs; editing several operations at once, for later.
+- **Build:** Point's _Nouvelle ligne_ among the lines offered (HZ-87, `point`); Comptes' planned rows open their line (AC-46, `comptes`); keep the loan payment just tried, shown only once the amount changed (AC-29, `comptes`); a _Hors plan_ purchase in Clôture's _en détail_ opens its operation (HZ-65, `lookback`); Home's _Opérations_ on the bars of a past month not closed yet (TD-28, `home`); Abonnements' _Juste cette fois_ when a price went up (PL-78, `horizon`); launcher shortcuts for _Revenu_ and _Virement_ (LG-37, `shell`).
+- **Don't build:** a `+` key on the keypad (LG-03, TD-70); _Repartir de zéro_ with sync on (SY-14), dropped from the docs; editing several operations at once, for later.
 - **Leave as they are:** the matrix's other `owner` rows. One that turns out to matter comes back as a question.
 
 ## Questions for the owner
 
 Added after the hands-on web pass, not part of that answer. Nothing here is built.
 
-1. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps *De* and *Vers*.
-2. **Add: once a new name is typed, the lines leave the list** (WB-59) and only *Créer* and a small *Ligne…* stay. Recommended: keep the lines under *Créer*.
+1. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps _De_ and _Vers_.
+2. **Add: once a new name is typed, the lines leave the list** (WB-59) and only _Créer_ and a small _Ligne…_ stay. Recommended: keep the lines under _Créer_.
 3. **Escape with nothing changed** (WB-49) closes Activité's editor and not Plan's; the docs disagree. Recommended: it closes both.
 
 ## Motion report

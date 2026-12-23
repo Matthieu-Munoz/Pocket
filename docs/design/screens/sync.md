@@ -150,7 +150,7 @@ If the former data home comes back online after another phone started fresh, it 
 | **Off, the data home**             | _Ton budget est seulement sur ce téléphone._ and the backup tools.                   |
 | **Off, another device**            | The data-home screen (a new device) or the "after" screen (a phone that had a copy). |
 | **Off, the old home back online**  | The read-only screen.                                                                |
-| **Offline**                        | Turning sync on or off says _Disponible en ligne_.             |
+| **Offline**                        | Turning sync on or off says _Disponible en ligne_.                                   |
 
 ## Interactions
 
