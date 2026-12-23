@@ -44,6 +44,11 @@ export class RowFades extends Component<{
   rows: string;
   /** The person's own rows open and close (a list with no motion of its own). */
   own?: boolean;
+  /**
+   * What the list shows of its scope (a filter, a search). When it changes
+   * with the person's own write, the rows are another list's: none opens.
+   */
+  query?: string;
   /** Which rows there are: the same as before, nothing came or went. */
   keys?: string;
   children: ReactNode;
@@ -57,9 +62,10 @@ export class RowFades extends Component<{
 
   override getSnapshotBeforeUpdate(prev: {
     scope: string;
+    query?: string;
     keys?: string;
   }): Before | "same" | null {
-    const { scope, rows, own, keys } = this.props;
+    const { scope, rows, own, query, keys } = this.props;
     const root = this.root.current;
     const mine = ownChangeNow();
     if (!root || prev.scope !== scope || (mine && !own)) return null;
@@ -69,7 +75,7 @@ export class RowFades extends Component<{
       return null;
     }
     this.run ??= new Run(root, rows);
-    return this.run.before(mine);
+    return this.run.before(mine && query === prev.query);
   }
 
   override componentDidUpdate(

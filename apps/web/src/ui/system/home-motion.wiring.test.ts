@@ -28,6 +28,7 @@ const entry = `
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
   import { AccountAmount } from "@/ui/accounts/account-balance";
+  import { ScrollFlags } from "@/ui/bars/scroll-flags";
   import { SetupProgress } from "@/ui/plan/setup-progress";
   import { TextField } from "@/ui/system/text-field";
   import { LinePickerDialog } from "@/ui/add/line-picker";
@@ -111,6 +112,18 @@ const entry = `
   function Details() {
     return h("div", null, h(Disclosure, { id: "details", summary: "Date et compte" }, h("div", { id: "inside", style: { height: 100 } }, "Champ")));
   }
+  // A list, its month header, and a detail in its place on a phone.
+  function Header() {
+    const [{ page, y }, go] = useState({ page: false, y: null });
+    set("go", go);
+    useLayoutEffect(() => { if (y !== null) window.scrollTo(0, y); }, [page, y]);
+    return h("div", null,
+      h("div", { style: { display: page ? "none" : undefined } },
+        h("header", { id: "header", className: "month-header", style: { position: "sticky", top: 0 } }, h(ScrollFlags),
+          h("p", { className: "month-name" }, "Décembre"), h("p", { className: "month-range" }, "5 déc.")),
+        h("p", { id: "end", style: { marginTop: 100 } }, "Courses")),
+      h("div", { style: { height: 3000 } }));
+  }
   function Steps() {
     const [step, setStep] = useState(1);
     set("step", setStep);
@@ -122,9 +135,10 @@ const entry = `
     return h("div", null, h(TextField, { label: "Mot 1", errorAtOnce: true, errorText: wrong ? "« abeile » n’est pas dans la liste" : null }));
   }
   function Many() {
-    const [{ keys, n }, setRows] = useState({ keys: "a", n: 2 });
+    const [{ keys, n, query }, setRows] = useState({ keys: "a", n: 2, query: "" });
     set("rows", setRows);
-    return h(RowFades, { scope: "", rows: "li", keys }, h("ul", null, Array.from({ length: n }, (_, i) => h("li", { key: i }, "Ligne " + i))));
+    own("mine", setRows);
+    return h(RowFades, { scope: "", rows: "li", own: true, keys, query }, h("ul", null, Array.from({ length: n }, (_, i) => h("li", { key: i }, "Ligne " + i))));
   }
   function Picker() {
     return h(RowFades, { scope: "", rows: "li", own: true }, h(LinePickerDialog, { open: true, data: ADD, mode: "expense", planned: new Map(), onClose() {}, onPick() {} }));
@@ -194,7 +208,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { header: Header, steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -630,6 +644,72 @@ it("a chosen pot's later level goes back as it came (WR10)", async () => {
   expect(
     await p.evaluate(`document.querySelector(".obj-pot").ariaHidden`),
   ).toBe("true");
+});
+
+describe("the month's header", () => {
+  const tall = `document.getElementById("header").offsetHeight`;
+  const settle = (p: Page) => p.waitForTimeout(350);
+  const frames = (p: Page, act: string) =>
+    p.evaluate<number[]>(`(async () => {
+      ${act};
+      const seen = [];
+      for (let i = 0; i < 20; i++) { await new Promise((go) => requestAnimationFrame(() => setTimeout(go))); seen.push(${tall}); }
+      return seen;
+    })()`);
+  it("eases as the person scrolls", async () => {
+    const p = await at("header");
+    const full = await p.evaluate<number>(tall);
+    await p.mouse.move(100, 300);
+    await p.mouse.wheel(0, 1);
+    const seen = await frames(p, "window.scrollTo(0, 300)");
+    await settle(p);
+    expect(strictly(seen, full, await p.evaluate<number>(tall))).toBe(true);
+  });
+  it("is compact at once on a page restored where it was", async () => {
+    const p = await at("header");
+    const seen = await frames(p, "window.go({ page: false, y: 300 })");
+    await settle(p);
+    expect(new Set(seen)).toEqual(new Set([await p.evaluate<number>(tall)]));
+  });
+  it("and back from a detail, whose top was on screen; full again at the top", async () => {
+    const p = await at("header");
+    await p.mouse.move(100, 300);
+    await p.mouse.wheel(0, 300);
+    await settle(p);
+    const compact = await p.evaluate<number>(tall);
+    const row = `document.getElementById("end").getBoundingClientRect().top`;
+    const y = await p.evaluate<number>("scrollY");
+    const before = await p.evaluate<number>(row);
+    await p.evaluate("window.go({ page: true, y: 0 })");
+    await settle(p);
+    await p.mouse.down();
+    await p.mouse.up();
+    const back = await frames(p, `window.go({ page: false, y: ${y} })`);
+    expect(new Set(back)).toEqual(new Set([compact]));
+    expect(await p.evaluate<number>(row)).toBeCloseTo(before, 0);
+    await p.evaluate("window.go({ page: true, y: 0 })");
+    await settle(p);
+    const top = await frames(p, "window.go({ page: false, y: 0 })");
+    expect(new Set(top).size).toBe(1);
+    expect(top[0]).toBeGreaterThan(compact);
+  });
+});
+
+it("a write that changes the filter too brings other rows: none opens", async () => {
+  const p = await at("many");
+  const ids = `[...document.querySelectorAll("li")].flatMap((el) => el.getAnimations().map((a) => a.id)).join()`;
+  const own = await film<string>(
+    p,
+    `window.mine({ keys: "b", n: 3, query: "" })`,
+    ids,
+  );
+  expect(own[0]).toContain("row-open");
+  const other = await film<string>(
+    p,
+    `window.mine({ keys: "c", n: 4, query: "pain" })`,
+    ids,
+  );
+  expect(other[0]).toBe("row-in");
 });
 
 it("the setup's mark travels to the next step", async () => {

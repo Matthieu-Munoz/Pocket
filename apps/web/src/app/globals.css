@@ -1751,6 +1751,10 @@ body:has([data-plan-detail], [data-activity-full]) .pocket-dock-away {
     height: 0;
     opacity: 0;
   }
+  .month-header[data-still],
+  .month-header[data-still] * {
+    transition: none;
+  }
 }
 
 /*
