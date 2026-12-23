@@ -2345,9 +2345,9 @@
       "controls.result.update"
     ],
     "reason": "Rows lead to operations; Prevoir's figure leaves and the typed field opens in Reveal",
-    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
+    "evidence": "ui/reports and ui/close vitest pass. No device: visual and device checks pending.",
     "area": "reports",
-    "digest": "aa294e1649a9db6821fa3f9c1f331690585477c126c67f895f2af74da0494499"
+    "digest": "1f29e7396a455330720c3cb47525dcb76f02c09b363ee531745ab36fb15f8b35"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",

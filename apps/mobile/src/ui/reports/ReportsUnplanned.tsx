@@ -418,7 +418,8 @@ function TypedAmount({
   keys: RefObject<((key: KeypadKey) => void) | null>;
   onAmount: (cents: number | null) => void;
 }) {
-  const { text, cents, helper, press, filled } = useKeypadAmount(start);
+  const entry = useKeypadAmount(start);
+  const { cents, press } = entry;
   useEffect(() => {
     keys.current = press;
   });
@@ -428,9 +429,9 @@ function TypedAmount({
   return (
     <AmountEntry
       label={label}
-      text={text}
-      filled={filled}
-      supportingText={helper}
+      text={entry.text}
+      filled={entry.filled}
+      supportingText={entry.helper}
     />
   );
 }
