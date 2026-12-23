@@ -2,12 +2,12 @@
 // the first sync's cover leaves, and that a lock never waits for it. Only
 // the tab's store is a double: the test says what it holds.
 import type { Page } from "@playwright/test";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type BrowserHarness,
   browserHarness,
 } from "@/ui/system/browser-harness.testing";
-import { answerModules } from "./browser-modules.testing";
+import { storeDouble } from "./store-double.testing";
 
 const entry = `
   import { createElement as h } from "react";
@@ -39,8 +39,6 @@ const entry = `
     }
     return json({ error: { code: "not_found", message: path } }, 404);
   };
-  while (!getComputedStyle(document.documentElement).getPropertyValue("--duration-exit"))
-    await new Promise(requestAnimationFrame);
   createRoot(document.getElementById("root")).render(
     h("div", null, h(LocalStoreHost, null, h(SnackbarProvider, null,
       h(KeyGate, { known: { pocketId: ID(8), deviceId: ID(1) }, devKey: null, pinnedToday: "2026-12-10", testDoor: true, legacyOwner: false },
@@ -51,7 +49,6 @@ let harness: BrowserHarness;
 let page: Page;
 
 beforeAll(async () => {
-  answerModules();
   harness = await browserHarness({
     name: "keys-gate",
     entry,
@@ -67,7 +64,6 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  vi.restoreAllMocks();
   await page?.close();
   await harness?.close();
 });
@@ -77,7 +73,7 @@ const cover = "div:has(> div > [role=progressbar])";
 /** Paired by a phone: the first sync covers the budget. Its exit takes `exit`. */
 async function firstSync(exit: string) {
   await page?.close();
-  page = await harness.open("", 390);
+  page = await harness.open("", 390, storeDouble);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addStyleTag({ content: `:root { --duration-exit: ${exit} }` });
   await page.locator("[data-pairing-code]").waitFor();

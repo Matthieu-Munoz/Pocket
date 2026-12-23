@@ -5,13 +5,10 @@
 // step that was on screen to the one that is. Each step is a page of its own
 // that Next keeps mounted and hidden, so the move is read at each show.
 import { useLayoutEffect, useRef } from "react";
+import { moveSetupMark } from "@/ui/plan/setup-progress";
 import { ownChangeNow } from "@/ui/pocket/own-change";
-import {
-  cameBack,
-  replayArrival,
-  sharedAxis,
-} from "@/ui/system/screen-arrival-logic";
-import { reducedMotion, webSpring } from "@/ui/system/web-motion";
+import { cameBack, replayArrival } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 
 /** The step on screen last (its place, from 0) for as long as setup is. */
 let last: number | null = null;
@@ -25,58 +22,6 @@ export function SetupVisit() {
     [],
   );
   return null;
-}
-
-/**
- * The highlighter's move in `progress` (SetupProgress, at rest on `to`): the
- * lit segment comes from where it was, the one it leaves takes its colour
- * back, the label fades in. Reduced motion: both change colour in place.
- */
-function moveMark(
-  progress: HTMLElement | null,
-  from: number,
-  to: number,
-): Animation[] {
-  const [label, track] = progress?.firstElementChild?.children ?? [];
-  const mark = track?.children[to];
-  const left = track?.children[from];
-  if (!label || !mark || !left) return [];
-  const fade = webSpring("effects-default");
-  const away =
-    left.getBoundingClientRect().left - mark.getBoundingClientRect().left;
-  return [
-    label.animate([{ opacity: 0 }, {}], fade),
-    // A skipped step is drawn, not filled.
-    left.animate(
-      [
-        left instanceof SVGElement
-          ? { opacity: 0 }
-          : { backgroundColor: "var(--color-highlight)" },
-        {},
-      ],
-      fade,
-    ),
-    reducedMotion()
-      ? mark.animate(
-          [
-            {
-              backgroundColor:
-                to > from
-                  ? "var(--color-surface-container-high)"
-                  : "var(--color-primary)",
-            },
-            {},
-          ],
-          fade,
-        )
-      : mark.animate(
-          [
-            { translate: `${away}px`, zIndex: 1 },
-            { translate: "0px", zIndex: 1 },
-          ],
-          webSpring("spatial-default"),
-        ),
-  ];
 }
 
 /**
@@ -108,7 +53,12 @@ export function useStepMotion(step: number, showing: boolean) {
           row.classList.remove("pocket-arrive");
       };
     }
-    const marks = moveMark(progress.current, from, step);
+    // Steps count from 1 there.
+    const marks = moveSetupMark(
+      progress.current?.firstElementChild,
+      from + 1,
+      step + 1,
+    );
     const stop = sharedAxis(under, step > from ? 1 : -1);
     return () => {
       stop();

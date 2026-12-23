@@ -165,6 +165,8 @@ export function WordsPanel({
               autoCapitalize="none"
               spellCheck={false}
               errorText={errors[i]}
+              // It quotes the word: gone as soon as it is.
+              errorAtOnce
               // In error, the field is described by its error instead.
               {...(errors[i] ? null : { "aria-describedby": "words-hint" })}
               onChange={(event) => change(i, event.target.value)}

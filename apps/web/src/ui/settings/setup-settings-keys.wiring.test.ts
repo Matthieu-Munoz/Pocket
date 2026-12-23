@@ -2,8 +2,8 @@
 // Chromium with the app's CSS: what each change plays, what it never moves,
 // and that a word or a code is gone from the page with the frame it leaves.
 import type { Page } from "@playwright/test";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { answerModules } from "@/keys/browser-modules.testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { storeDouble } from "@/keys/store-double.testing";
 import {
   type BrowserHarness,
   browserHarness,
@@ -128,12 +128,11 @@ const entry = `
     unlock: () => h(UnlockPage, { route: "pair", me: null, onUnlocked() {}, onKey: async () => {} }),
     first: () => h(FirstSync, { progress: 0.42 }),
   }[query.get("mode")];
+  // What plays the rows is fetched apart: here before the first change.
+  await import("@/ui/system/row-fades-run");
   // With "store": open and settled, for what asks it (the unsent changes).
   const settled = query.has("store");
   if (settled) window.store({ phase: "ready", sync: { state: "idle", lastSyncedAt: at, lastPulledAt: at, pulled: true, quarantine: 0, unsent: 0, error: null, progress: null } });
-  // The harness adds the CSS after the page: what plays on arrival reads it.
-  while (!getComputedStyle(document.documentElement).getPropertyValue("--duration-exit"))
-    await new Promise(requestAnimationFrame);
   createRoot(document.getElementById("root")).render(
     h(LocalStoreProvider, { pocketId: settled ? ID(8) : null, deviceId: settled ? ID(1) : null, pinnedToday: "2026-12-10" },
       h(MonthsStore, null, h(SnackbarProvider, null, h("div", { id: "app" }, view())))));
@@ -143,7 +142,6 @@ let harness: BrowserHarness;
 let page: Page | undefined;
 
 beforeAll(async () => {
-  answerModules();
   harness = await browserHarness({
     name: "setup-settings-keys",
     entry,
@@ -174,14 +172,13 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  vi.restoreAllMocks();
   await page?.close();
   await harness?.close();
 });
 
 async function at(mode: string, { width = 390, reduced = false } = {}) {
   await page?.close();
-  page = await harness.open(`mode=${mode}`, width);
+  page = await harness.open(`mode=${mode}`, width, storeDouble);
   await page.emulateMedia({
     reducedMotion: reduced ? "reduce" : "no-preference",
   });
@@ -640,6 +637,23 @@ describe("a browser without its key (WB14, WB27, WB41, WR30)", () => {
     const left = watch("form input", "ol li");
     await p.getByRole("button", { name: "Retour" }).click();
     expect((await left).both).toBe(0);
+  });
+
+  it("a rejected word is gone as its corrected field is left", async () => {
+    const p = await at("unlock");
+    await p.getByRole("button", { name: "Je n’ai pas mon téléphone" }).click();
+    const field = p.getByLabel("Mot n° 1", { exact: true });
+    await field.fill("zzzz");
+    await field.press("Enter");
+    await p.getByText("« zzzz »").waitFor();
+    await rest(p);
+    await field.fill("abeille");
+    const left = await field.evaluate(async (el) => {
+      (el as HTMLInputElement).blur();
+      await new Promise((done) => queueMicrotask(() => done(null)));
+      return document.body.textContent?.includes("zzzz");
+    });
+    expect(left).toBe(false);
   });
 
   it("an expired code is gone at once, only what replaces it fades in", async () => {
