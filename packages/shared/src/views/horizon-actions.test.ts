@@ -66,7 +66,7 @@ describe("a coming month's figures", () => {
     });
     const line = s.state.get("line", ids.lines.assuranceAuto);
     s.put("line", { ...line, amount: 100000 });
-    expect(auto()?.value).toMatch(/^-/);
+    expect(auto()?.value).toMatch(/^−/);
     const sum = july().lines.bill.reduce((a, l) => a + (l.amount ?? 0), 0);
     expect(sum).toBe(july().bills);
   });
