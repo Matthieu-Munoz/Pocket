@@ -828,3 +828,123 @@ test("a short swipe cancels, a full swipe deletes and Annuler restores", async (
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(row).toBeVisible();
 });
+
+/** Every element.animate from now on: its id, its length, and the text it plays on. */
+async function watchPlays(page: Page) {
+  await page.evaluate(() => {
+    const plays: { id: string; ms: number; text: string; moves: boolean }[] =
+      [];
+    Object.assign(window, { plays });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const { id = "", duration = 0 } =
+        typeof options === "object" ? options : {};
+      plays.push({
+        id,
+        ms: Number(duration),
+        text: this.textContent ?? "",
+        moves: /height|translate/.test(JSON.stringify(frames)),
+      });
+      return animate.call(this, frames, options);
+    };
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            plays: { id: string; ms: number; text: string; moves: boolean }[];
+          }
+        ).plays,
+    );
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`a deleted row plays its whole exit and Annuler opens it again (WR8, ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/activity");
+    const row = page.locator(`#operation-${PHARMACIE}`);
+    await row.focus();
+    const plays = await watchPlays(page);
+    await page.keyboard.press("Delete");
+    await expect(row).toHaveCount(0);
+    await expect(page.locator("[data-row-out]")).toHaveCount(0);
+    const still = reducedMotion === "reduce";
+    const out = (await plays()).filter((p) =>
+      ["row-close", "row-out"].includes(p.id),
+    );
+    expect(out.map((p) => p.id)).toEqual([still ? "row-out" : "row-close"]);
+    expect(out[0]?.text).toContain("Pharmacie");
+    if (!still) expect(out[0]?.ms).toBe(150);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(row).toBeVisible();
+    const back = (await plays()).filter((p) =>
+      ["row-open", "row-in"].includes(p.id),
+    );
+    expect(back.map((p) => p.id)).toEqual(
+      still ? ["row-in"] : ["row-open", "row-in"],
+    );
+    expect(back.some((p) => p.moves)).toBe(!still);
+  });
+
+test.describe("another month and a detail", () => {
+  test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
+
+  test("the month slides on its side of time, its total still; Back plays nothing (WR6, WR19)", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const total = page.locator(".obj-total > [aria-hidden]").first();
+    await expect(total).toContainText("294,70");
+    await page.evaluate(() => {
+      const seen = new Set<string>();
+      new MutationObserver(() =>
+        seen.add(
+          document
+            .querySelector(".obj-total > [aria-hidden]")
+            ?.textContent?.replace(/\D/g, "") ?? "",
+        ),
+      ).observe(document.body, {
+        subtree: true,
+        characterData: true,
+        childList: true,
+      });
+      Object.assign(window, { seen });
+    });
+    const plays = await watchPlays(page);
+    await page.getByRole("link", { name: "Mois précédent" }).first().click();
+    await expect(page).toHaveURL(/month=2026-11/);
+    await expect(total).not.toContainText("294,70");
+    expect((await plays()).filter((p) => p.moves)).toHaveLength(1);
+    // December's total, then November's: nothing between them.
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { seen: Set<string> }).seen.size,
+      ),
+    ).toBeLessThanOrEqual(2);
+    const before = (await plays()).length;
+    await page.goBack();
+    await expect(total).toContainText("294,70");
+    expect((await plays()).slice(before).filter((p) => p.moves)).toEqual([]);
+  });
+
+  test("a detail slides in from the end; browser Back plays no entrance (WR33)", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const row = page.locator(
+      `#operation-${exampleIds.transactions.sortiesResto}`,
+    );
+    await expect(row).toBeVisible();
+    const plays = await watchPlays(page);
+    await row.click();
+    await expect(page.getByRole("article")).toBeVisible();
+    expect((await plays()).filter((p) => p.moves)).toHaveLength(1);
+    const before = (await plays()).length;
+    await page.goBack();
+    await expect(row).toBeVisible();
+    expect((await plays()).slice(before).filter((p) => p.moves)).toEqual([]);
+  });
+});
