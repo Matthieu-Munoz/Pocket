@@ -1234,28 +1234,32 @@
     "digest": "965e4674d0ce190f44b2973741964928243682904e2c172775e19c02dd864088"
   },
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
-      "check-in.finish.terminer-the-weekly-review"
+      "check-in.finish.terminer-the-weekly-review",
+      "check-in.detail.open-a-weekly-line-or-upcoming-bill",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Same slip drop and closing stroke; an undone last answer takes the stroke away and its slip returns by the existing arrival; the month-ended line opens in Reveal; new presses use RingPressable and ToneTile",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "check-in",
-    "digest": "b007c2dad7bc7ba6979155f3556c1c9f5ad4fe004cc21642d129708dae88e9a1"
+    "digest": "cad8fb79542b3c0f3f2b5b2308c10ba68e720e4e1245a570f8b430cdb29dee8a"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request",
-      "check-in.amount.corriger-the-bank-balance"
+      "check-in.amount.corriger-the-bank-balance",
+      "check-in.detail.open-a-weekly-line-or-upcoming-bill",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Same slip drop and closing stroke; an undone last answer takes the stroke away and its slip returns by the existing arrival; the month-ended line opens in Reveal; new presses use RingPressable and ToneTile",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "check-in",
-    "digest": "714b37595304cf8313c0abdcbfbdf2f00c4f67987ee2a0f27f15939a3bace518"
+    "digest": "74edbb023793bb31c7718459278c259565b74847d837b3524c874c84d96ce0e3"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
@@ -1326,7 +1330,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -1334,12 +1338,13 @@
       "home.slips.bring-forward",
       "home.lines.open",
       "home.objects.press",
-      "home.lines.reveal-above-the-dock"
+      "home.lines.reveal-above-the-dock",
+      "controls.result.update"
     ],
-    "reason": "D14.4 as built: SpendingBars reveal (Home only) asks useRevealAboveDock once per opening by a tap, when Unfold.onOpened gives the panel's laid-out height (never for a line drawn open, never on a relayout or a close); the scroll is revealBy: the line's top plus bar and panel past the room the dock leaves, plus space.4, never past space.4 under the view's top and never back up; a line still closing above is measured in the same pass and what its panel still shows is subtracted; reduced motion scrolls with animated false; off a tab nothing. The other IDs are composed here, unchanged.",
-    "evidence": "reveal.test.ts, screen-scroll.test.tsx, SpendingBar.test.tsx, Unfold.test.tsx (4, onOpened: once per tap opening, not drawn open, again on reopening); device (x-android-misc): /private/tmp/pocket-shots/x-android-misc/home-lines-reveal*.mp4; device (xv-android, emulator API 37, light 1.0, reduced motion via animator scales 0): /private/tmp/pocket-shots/xv-android/home-last-line-reveal-reduced.mp4, home-last-line-reveal-reduced-light-1x.png. TalkBack and a physical phone not checked.",
+    "reason": "The late-change sentence is pressed apart from the figure and looks the same: RingPressable's state layer and focus ring, the quiet CrossFade for its value",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "home",
-    "digest": "83c12dc8c709d57b78b3aa975565efbef9f687255e8d9881d701564b8c940286"
+    "digest": "34fa43c7147565579ac6adabb8cd05b4a3d0b40a53dd78652d9b90ef3a4eb063"
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
@@ -1358,12 +1363,18 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.subscription.slip", "home.slips.bring-forward"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "ahead.subscription.slip",
+      "home.slips.bring-forward",
+      "controls.snack.undo-a-recent-change",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "home.slips.put-away"
+    ],
+    "reason": "Plus tard gets the snackbar's undo, Autre montant opens the existing AmountSheet, Back uses the accessory's own return; no new motion",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "accounts",
-    "digest": "274d5e927741faace52534ce836dc5035032b657db6b26b2cc53c70db6360c8e"
+    "digest": "5c81f3d01b79c1a9a27ed907fded96b0d6843bc78b02603738ca26b1d1e051ba"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -1372,12 +1383,13 @@
       "controls.snack.undo-a-recent-change",
       "home.balance.local",
       "home.balance.zero",
-      "home.sheet.prendre-sur-une-autre-ligne"
+      "home.sheet.prendre-sur-une-autre-ligne",
+      "home.slips.put-away"
     ],
-    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "A transfer made in the list closes the sheet by its own exit so the snackbar is in reach; a row's words press with the shared state layer",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "home",
-    "digest": "02c6c8d1aadd47d91338aac17a080d4cbe290156510b3655ef5861cedf303e30"
+    "digest": "13568c9ccd6edbda9d997ee6e397a22051f31bb2f7cce2210909f32a5cef0d2a"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "area": "home",
@@ -1430,10 +1442,10 @@
       "home.slips.put-away",
       "home.remove.choose-pas-ce-mois-ci"
     ],
-    "reason": "Home checks that the original skip can still be undone. The existing removal and snackbar keep their timing, accessibility and reduced motion behavior.",
-    "evidence": "Inspected locked Home references and the motion library in both settings. Android and web hook tests exercise the snackbar action against local stores. Physical device and assistive technology checks remain open.",
+    "reason": "Adds the transfer's amount to the folder's save path; no motion of its own",
+    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "home",
-    "digest": "7a273c44e5f117bada7a3e075d1373a3389f8cbca0a8de10705edeb515c0545b"
+    "digest": "1bbf3708bebc300fd0342b44688321200ec633b13161c6e9b6d30e225a3a279b"
   },
   "apps/mobile/src/ui/motion.ts": {
     "area": "controls",
