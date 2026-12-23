@@ -1,0 +1,33 @@
+# Motion round
+
+The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
+
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+
+## Decisions
+
+- **M1. Fix it once, in the shared part.** A screen gets motion by using a shared helper. A screen never writes its own duration, curve, keyframes or height measurement.
+- **M2. The resting look is locked.** No layout, copy, size, colour or resting opacity changes. Nothing loops, no new gesture, no decoration.
+- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. Rows still rise. The principles get corrected.
+- **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
+- **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
+- **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.
+- **M7. The slip falls in 260 ms and lifts in 350 ms**, as the owner approved in the prototypes, as named tokens on both platforms.
+- **M8. A completed money move plays `confirm`**, like a validated bill and a finished transfer: it is the same kind of key action. A refused save plays `reject` everywhere.
+- **M9. Reduced motion keeps the fade and drops the movement**, from the first frame.
+- **M10. One author for the catalogue.** Lanes do not edit `docs/design/motion/**`, generated previews or receipts. Each lane reports its IDs, decisions and evidence per file; the integrator records them once on the merged tree. A trigger with no ID is reported as a proposed entry that names the approved pattern it applies.
+
+## Files shared with other work
+
+- `actions-round` (another session) goes first on web `ui/add`, `app/(app)/{add,activity}`, `ui/activity`, and Android `ui/add`, `ui/activity`. No lane edits those until it says they are committed. A shared change that needs an edit there keeps the old export working and is listed as a follow-up.
+- `keel-round` (unmerged) touches about 70 of the same screen files. Keep diffs small: wrap, don't rewrite or reformat.
+
+## Waves
+
+1. **Shared parts.** `android-base`, `web-base`.
+2. **Accueil and Comptes**, both apps.
+3. **Plan, Abonnements, À venir, Rapports, Clôture, Point, Réglages, setup, keys**, agreed with `actions-round` folder by folder.
+4. **Ajouter and Activité**, after `actions-round` commits them.
+5. **Integration.** Receipts, catalogue, principles, the web frame probe before and after, the emulator pass, independent review, then the full `pnpm verify`.
+
+Nothing is merged into main, pushed or deployed without the owner's word.
