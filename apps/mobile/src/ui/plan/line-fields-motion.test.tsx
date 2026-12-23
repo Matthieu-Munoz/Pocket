@@ -11,7 +11,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { drawn, moves, phone, played, reset } from "@/test/motion-host";
-import { ScreenScrollContext } from "../system/screen-scroll";
+import {
+  ScreenScrollContext,
+  SheetScrollContext,
+} from "../system/screen-scroll";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm } from "./line-form";
 
@@ -239,6 +242,33 @@ describe("_Plus d’options_ scrolls into view as it opens", () => {
       y: 372,
       animated: false,
     });
+  });
+
+  it("in a sheet, the sheet does", async () => {
+    const scrollTo = vi.fn();
+    const scroll = {
+      view: { current: { ...at(200, 500), scrollTo } },
+      offset: { current: 20 },
+      most: 500,
+    } as never;
+    const host = (more: boolean) => (
+      <SheetScrollContext value={scroll}>
+        {sheet({}, { moreOpen: more })}
+      </SheetScrollContext>
+    );
+    const root = await mount(host(false));
+    const row = drawn.findLast((d) => d.props.testID === "line-more")?.props;
+    (row?.ref as { current: unknown }).current = at(600, 48);
+    expect(given("Plus d’options")?.expanded).toBe(false);
+    await root.rerender(host(true));
+    expect(given("Plus d’options")?.expanded).toBe(true);
+    await layOutAll(300);
+    // 600 + 48 + 300 past 200 + 500 less 16.
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      y: 20 + 264,
+      animated: true,
+    });
+    await root.unmount();
   });
 
   it("not when a refused save opened it: that scrolls to the field", async () => {

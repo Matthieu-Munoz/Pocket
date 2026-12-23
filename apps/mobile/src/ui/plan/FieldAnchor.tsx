@@ -17,10 +17,36 @@ import {
 import { FieldFocus } from "../system/field-focus";
 import { focusOf, revealOffset } from "./field-anchors";
 
-type Registry = {
-  register: (name: string, view: HostInstance | null) => void;
-  registerControl: (name: string, control: HostInstance | null) => void;
-};
+/** Notes `view` under `name`, or, gone (null), forgets `was` if it is still the one noted. */
+type Register = (
+  name: string,
+  view: HostInstance | null,
+  was: HostInstance | null,
+) => void;
+type Registry = { register: Register; registerControl: Register };
+
+/** One field's ref for `register`: the same from render to render. */
+function useNoted(register: Register | undefined, name: string) {
+  const noted = useRef<HostInstance | null>(null);
+  return useCallback(
+    (view: HostInstance | null) => {
+      register?.(name, view, noted.current);
+      noted.current = view;
+    },
+    [register, name],
+  );
+}
+
+/**
+ * A field that leaves is still mounted as the one that replaces it comes in,
+ * under the same name: going, it takes only its own anchor.
+ */
+function noteIn(all: Map<string, HostInstance>): Register {
+  return (name, view, was) => {
+    if (view) all.set(name, view);
+    else if (all.get(name) === was) all.delete(name);
+  };
+}
 
 const Anchors = createContext<Registry | null>(null);
 
@@ -44,12 +70,10 @@ export function FieldAnchor({
   children: ReactNode;
 }) {
   const registry = useContext(Anchors);
-  const control = useCallback(
-    (el: HostInstance | null) => registry?.registerControl(name, el),
-    [registry, name],
-  );
+  const view = useNoted(registry?.register, name);
+  const control = useNoted(registry?.registerControl, name);
   return (
-    <View ref={(view) => registry?.register(name, view)} collapsable={false}>
+    <View ref={view} collapsable={false}>
       <FieldFocus.Provider value={control}>{children}</FieldFocus.Provider>
     </View>
   );
@@ -67,14 +91,8 @@ export function useFieldAnchors(scroll: RefObject<ScrollViewInstance | null>) {
   const scrolled = useRef(0);
   const registry = useMemo<Registry>(
     () => ({
-      register: (name, view) => {
-        if (view) views.current.set(name, view);
-        else views.current.delete(name);
-      },
-      registerControl: (name, control) => {
-        if (control) controls.current.set(name, control);
-        else controls.current.delete(name);
-      },
+      register: noteIn(views.current),
+      registerControl: noteIn(controls.current),
     }),
     [],
   );

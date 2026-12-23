@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { Unfold } from "../objects/Unfold";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
@@ -45,7 +46,6 @@ import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
-import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
@@ -730,7 +730,7 @@ function LineEditor({
               </Arrive>
             ) : null}
             {line ? (
-              <Reveal open={moreOpen} gap={styles.content.gap}>
+              <Unfold open={moreOpen} gap={styles.content.gap}>
                 <View style={styles.overrides}>
                   <RowMotion
                     scope={line.id}
@@ -788,7 +788,7 @@ function LineEditor({
                     </View>
                   ) : null}
                 </View>
-              </Reveal>
+              </Unfold>
             ) : null}
           </Arrival>
         </ScreenScrollView>

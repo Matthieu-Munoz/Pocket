@@ -46,3 +46,18 @@ it("no Reveal goes around a FormError", () => {
     [],
   );
 });
+
+it("_Plus d’options_ opens with Unfold, everywhere", () => {
+  expect(matching((code) => /<Reveal open=\{more(Open)?\}/.test(code))).toEqual(
+    [],
+  );
+  expect(
+    matching((code) => /<Unfold\s+open=\{more(Open)?\}/.test(code)),
+  ).toEqual([
+    "ui/activity/TransactionEditor.tsx",
+    "ui/plan/InstalmentScreen.tsx",
+    "ui/plan/LineEditorScreen.tsx",
+    "ui/plan/LineFields.tsx",
+    "ui/plan/SetAsideScreen.tsx",
+  ]);
+});
