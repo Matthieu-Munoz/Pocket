@@ -295,7 +295,11 @@ test("the final payment can be kept and a trial can never stop it twice", async 
     0,
   );
   await expect(page.getByRole("button", { name: "Autre prix" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Le garder" }).click();
+  // The row's: the trial's tray, inert, may still be leaving with its own.
+  await page
+    .getByRole("button", { name: "Le garder" })
+    .and(page.locator(":not([inert] *)"))
+    .click();
   await expect(row).not.toContainText("dernier paiement");
   await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
 });
