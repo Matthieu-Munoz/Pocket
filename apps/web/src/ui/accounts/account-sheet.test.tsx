@@ -18,11 +18,9 @@ import {
   type AccountSheetRequest,
   amountKey,
   readSheet,
-  type SheetWriter,
-  saveOnce,
-  savePending,
   saveSheet,
 } from "./account-sheet-model";
+import { type SheetWriter, saveOnce, savePending } from "./pending-write";
 
 let store: TestStore;
 const main = X.accounts.compteCourant;

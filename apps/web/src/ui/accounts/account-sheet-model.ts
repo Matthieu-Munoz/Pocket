@@ -1,7 +1,5 @@
 import {
-  ApiError,
   accountsBundle,
-  accountUndoCheck,
   allocationSheet,
   comptesPage,
   COMPTES_COPY as copy,
@@ -13,20 +11,22 @@ import {
   type LocalState,
   MINUS,
   monthlySheet,
-  type PendingShown,
-  pendingGuard,
   pendingReview,
   SCHEMA_MESSAGES,
-  settlementId,
   type TransferDraft,
   transferPlaces,
   transferPreview,
 } from "@pocket/shared";
-import type { Run } from "@/ui/plan/local-data";
 import {
   formatMoneyInput,
   readMoneyInput,
 } from "@/ui/system/money-field-logic";
+import {
+  conflict,
+  type PendingAction,
+  type SheetWriter,
+  saved,
+} from "./pending-write";
 import { saveTrial } from "./save-trial";
 
 export type AccountSheetRequest =
@@ -37,15 +37,6 @@ export type AccountSheetRequest =
   | { kind: "monthly"; id: Id; amount?: number }
   | { kind: "transfer"; draft: TransferDraft };
 
-export type SheetWriter = {
-  corrected?: (id: Id, balance: number) => void;
-  today: IsoDate;
-  latest: () => LocalState;
-  run: Run;
-  ignore: (command: { type: "transfer.delete"; id: Id }) => Promise<void>;
-  show: (message: string, undo?: () => Promise<void>) => void;
-};
-export type PendingAction = "done" | "ignore";
 /** What a sheet did before it closed, for who opened it. */
 export type SheetEnd = PendingAction | "kept";
 export type SheetAction = "submit" | Id | PendingAction;
@@ -64,7 +55,6 @@ export function amountKey(raw: string, key: string, fresh: boolean) {
 }
 
 const gone = (message: string) => ({ kind: "gone" as const, message });
-const conflict = (message: string) => new ApiError(409, "conflict", message);
 
 /** Keep the exact typed string, including a trailing comma. An untouched
  * amount follows the live balance until the first edit. */
@@ -189,39 +179,6 @@ export function readSheet(
 }
 export type SheetView = ReturnType<typeof readSheet>;
 
-/** One lifetime per open form, or one per pending id for the slip and
- * its detail. The second activation waits for the original outcome. */
-export function saveOnce() {
-  const pending = new Map<string, Promise<void>>();
-  return (key: string, save: () => Promise<void>) => {
-    const busy = pending.get(key);
-    if (busy) return busy;
-    const job = save().finally(() => pending.delete(key));
-    pending.set(key, job);
-    return job;
-  };
-}
-
-type Undo = { type: "transaction.delete" | "transfer.restore"; id: Id };
-function saved(
-  writer: SheetWriter,
-  message: string,
-  undo: Undo | null,
-  confirmedId?: Id,
-) {
-  const check = undo && accountUndoCheck(writer.latest(), undo, confirmedId);
-  writer.show(
-    message,
-    undo && check
-      ? async () => {
-          const problem = check(writer.latest());
-          if (problem) throw conflict(problem);
-          await writer.run({ ...undo, ...check.guard });
-        }
-      : undefined,
-  );
-}
-
 /** Reread the exact account and pot pair and the funds still available
  * immediately before dispatching. Only the result can authorize an undo. */
 export async function saveSheet(
@@ -271,41 +228,4 @@ export async function saveSheet(
   if (!preview?.ok) throw conflict(SCHEMA_MESSAGES.amountMissing);
   await writer.run(preview.command);
   saved(writer, preview.saved, preview.undo);
-}
-
-export async function savePending(
-  writer: SheetWriter,
-  id: Id,
-  action: PendingAction,
-  shown?: PendingShown,
-) {
-  const state = writer.latest();
-  const tx = settlementId(
-    id,
-    state.get("pendingTransfer", id)?.transferTransactionId,
-  );
-  const review = pendingReview(
-    accountsBundle(state, { today: writer.today }),
-    id,
-    tx,
-    shown,
-  );
-  if (!review) throw conflict(copy.goneTransfer);
-  const guard = pendingGuard(state, id);
-  if (action === "done") {
-    const done = await writer.run<"transfer.done">({
-      ...review.done.command,
-      ...guard,
-    });
-    // transfer.done also answers a confirmation made on another device.
-    if (done.transaction.id !== tx) throw conflict(copy.goneTransfer);
-  } else {
-    await writer.ignore({ ...review.ignore.command, ...guard });
-  }
-  saved(
-    writer,
-    review[action].saved,
-    review[action].undo,
-    action === "done" ? id : undefined,
-  );
 }

@@ -25,12 +25,7 @@ import { Button } from "@/ui/system/button";
 import { Menu, type MenuHandle, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
-import {
-  type AccountSheetRequest,
-  AccountSheets,
-  type SheetClose,
-  usePendingSave,
-} from "./account-sheet";
+import type { AccountSheetRequest, SheetClose } from "./account-sheet";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
 import { ComptesDialogs, type PotSheet } from "./comptes-dialogs";
@@ -38,8 +33,10 @@ import { ARCHIVES_HREF } from "./comptes-links";
 import { useComptesReturn } from "./comptes-return";
 import styles from "./comptes-screen.module.css";
 import { ComptesSections } from "./comptes-sections";
+import { ComptesSheets } from "./comptes-sheets";
 import { useLatestState, useSaid } from "./comptes-write";
 import type { AccountSheet } from "./dialogs";
+import { usePendingSave } from "./pending-save";
 import {
   type SubjectRun,
   subjectOf,
@@ -324,7 +321,7 @@ export function ComptesScreen({
           </div>
         ) : null}
       </div>
-      <AccountSheets
+      <ComptesSheets
         sheet={sheet}
         corrected={(id, amount) =>
           setAdjusted({

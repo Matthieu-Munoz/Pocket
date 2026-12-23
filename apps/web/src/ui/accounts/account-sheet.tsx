@@ -3,10 +3,8 @@
 import {
   chooseTransferEnd,
   COMPTES_COPY as copy,
-  type Id,
   MINUS,
   newId,
-  type PendingShown,
   pressLook,
   type TransferDraft,
 } from "@pocket/shared";
@@ -20,12 +18,10 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLatestStore } from "@/lib/latest-store";
-import { NoLeaderError } from "@/local";
 import { preventJoinedAmounts } from "@/ui/add/amount";
 import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
-import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
+import { useLoadedBundle } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -43,19 +39,16 @@ import styles from "./account-sheet.module.css";
 import {
   type AccountSheetRequest,
   amountKey,
-  type PendingAction,
   readSheet,
   type SheetAction,
   type SheetEnd,
   type SheetView,
-  type SheetWriter,
-  saveOnce,
-  savePending,
   saveSheet,
 } from "./account-sheet-model";
 import { transactionHref } from "./comptes-links";
-import { useRequiredWrite } from "./comptes-write";
 import { HoldRepeat } from "./hold-repeat";
+import { type SavePending, useSheetWriter } from "./pending-save";
+import { type SheetWriter, saveOnce } from "./pending-write";
 
 export type { AccountSheetRequest } from "./account-sheet-model";
 
@@ -64,61 +57,14 @@ export type SheetClose = (saved?: SheetEnd) => void;
 
 type Visible = Exclude<SheetView, { kind: "gone" }>;
 type Transfer = Extract<Visible, { kind: "transfer" }>;
-type Props = {
+export type AccountSheetsProps = {
   corrected?: SheetWriter["corrected"];
   sheet: AccountSheetRequest | null;
   onClose: SheetClose;
-  onPending: (
-    id: Id,
-    action: PendingAction,
-    shown?: PendingShown,
-  ) => Promise<void>;
+  onPending: SavePending;
 };
 
-function useSheetWriter(): SheetWriter {
-  const latest = useLatestStore();
-  const snackbar = useSnackbar();
-  const run = useRun();
-  const today = useLocalToday();
-  const write = useRequiredWrite();
-  return {
-    today,
-    run,
-    ignore: (cmd) => write(cmd, copy.goneTransfer),
-    latest: () => {
-      const state = latest().state;
-      if (!state) throw new NoLeaderError();
-      return state;
-    },
-    show: (message, undo) =>
-      snackbar.show(
-        message,
-        undo
-          ? {
-              label: copy.undo,
-              onAction: async () => {
-                try {
-                  await undo();
-                } catch (error) {
-                  snackbar.show(apiErrorMessage(error));
-                }
-              },
-            }
-          : undefined,
-      ),
-  };
-}
-
-/** The stack and its detail share this save. The stack owns its feedback
- * and only puts the slip away after the returned promise resolves. */
-export function usePendingSave(): Props["onPending"] {
-  const writer = useSheetWriter();
-  const [once] = useState(saveOnce);
-  return (id, action, shown) =>
-    once(id, () => savePending(writer, id, action, shown));
-}
-
-export function AccountSheets({ sheet, ...props }: Props) {
+export function AccountSheets({ sheet, ...props }: AccountSheetsProps) {
   // The last one stays until its exit has played; the next is a new one.
   const [last, setLast] = useState({ sheet, round: 0 });
   if (sheet && sheet !== last.sheet) setLast({ sheet, round: last.round + 1 });
@@ -141,7 +87,7 @@ function OpenSheet({
   corrected,
   onClose,
   onPending,
-}: Omit<Props, "sheet"> & {
+}: Omit<AccountSheetsProps, "sheet"> & {
   initial: AccountSheetRequest;
   open: boolean;
   /** Its exit has played. */

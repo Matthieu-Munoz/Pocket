@@ -18,10 +18,10 @@ import {
 } from "@/ui/objects";
 import { Button } from "@/ui/system/button";
 import { AccountDayReader } from "./account-day-reader";
-import type { PendingAction } from "./account-sheet-model";
 import { accountHref } from "./accounts-view";
 import styles from "./comptes-pocket.module.css";
 import type { ComptesPocketProps } from "./comptes-screen";
+import type { PendingAction } from "./pending-write";
 
 type Slip = ComptesView["slips"]["all"][number];
 

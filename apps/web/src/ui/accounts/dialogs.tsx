@@ -15,7 +15,6 @@ import {
   accountStartDayOf,
   type Cents,
   COMPTES_COPY,
-  formSaved,
   type Id,
   type MonthKey,
   newId,
@@ -58,12 +57,12 @@ import {
   saveAccountForm,
   savePotForm,
 } from "./account-save";
-import { saveOnce } from "./account-sheet-model";
 import { type AccountsData, potColor } from "./accounts-view";
 import { archivedList, restoreSteps } from "./archived";
 import { accountActivity } from "./comptes-links";
 import { useFormSaid, useRestored } from "./comptes-write";
 import { AccountAvatar, PotAvatar } from "./parts";
+import { saveOnce } from "./pending-write";
 
 /** The buttons at the end of a web form dialog: _Annuler_, then the filled save. */
 function FormButtons({
