@@ -28,6 +28,9 @@ if (typeof window !== "undefined") void load();
  * 150ms, with its section when it was the last; undone meanwhile, it opens
  * again from where it is. Reduced motion: they fade as a sync's do.
  *
+ * A row with `data-row-swap` that CSS hides and shows in place (Activité's
+ * header, under its search bar) fades too, while it has it.
+ *
  * What plays them is fetched as the page's code runs, before its store has
  * opened: no page waits for it, and a change that comes sooner is simply made.
  *

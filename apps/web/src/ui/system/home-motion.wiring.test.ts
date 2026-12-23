@@ -1,8 +1,12 @@
 // The app's surfaces in Chromium with its CSS, frame by frame (the motion
 // round): skeletons, Add's exit, the slips' room, rows in and under a dialog.
 import type { Page } from "@playwright/test";
+import { addBundle } from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { objectsData } from "@/app/kit/objects-data";
+import { addDataFrom } from "@/ui/add/add-local";
 import { type BrowserHarness, browserHarness } from "./browser-harness.testing";
 
 const { accounts, below, tickets } = objectsData();
@@ -17,12 +21,14 @@ const days = Array.from({ length: 6 }, (_, i) =>
 ).flat();
 
 const entry = `
+  const ADD = ${JSON.stringify(addDataFrom(addBundle(stateFromWorld(W), { today: W.today })))};
   const TICKETS = ${JSON.stringify({ ...tickets, days })};
   const PATHS = ${JSON.stringify([accounts.path, below])};
   import { Activity, createElement as h, Fragment, useLayoutEffect, useRef, useState } from "react";
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
   import { AccountAmount } from "@/ui/accounts/account-balance";
+  import { LinePickerDialog } from "@/ui/add/line-picker";
   import digits from "@/ui/add/amount-motion.module.css";
   import { AccountPath } from "@/ui/objects/account-path";
   import { Tickets } from "@/ui/objects/ticket";
@@ -77,6 +83,7 @@ const entry = `
     const fade = useValueFade(v);
     return h("div", { id: "page" },
       h(Reveal, { show: open, swap: "s" + v }, h("p", { style: { height: 88 } }, "Erreur")),
+      h("div", { style: { height: 24 } }, h(Reveal, { show: open, fade: true }, h("button", null, "Fermer"))),
       h(Reveal, { show: true, swap: "s" + v }, h("p", null, "Aide " + v)),
       h("div", { style: { position: "relative", height: 10 } }, h(BarFill, { className: "obj-level", style: { "--level": v / 10, inlineSize: v * 10 + "%" } })),
       h(AccountPath, { view: PATHS[v % 2] }),
@@ -101,6 +108,20 @@ const entry = `
   }
   function Details() {
     return h("div", null, h(Disclosure, { id: "details", summary: "Date et compte" }, h("div", { id: "inside", style: { height: 100 } }, "Champ")));
+  }
+  function Picker() {
+    return h(RowFades, { scope: "", rows: "li", own: true }, h(LinePickerDialog, { open: true, data: ADD, mode: "expense", planned: new Map(), onClose() {}, onPick() {} }));
+  }
+  // Activité's header and its search bar (WR13).
+  function Search() {
+    const [{ on, page }, setAt] = useState({ on: false, page: false });
+    set("at", setAt);
+    return h(RowFades, { scope: "", rows: "[data-row-part]", own: true },
+      h("div", { "data-activity-full": on || page ? "" : undefined, style: { height: 2000, position: "relative" } },
+        h("div", { className: "contents" }, h("div", { className: "contents", style: { display: on || page ? "none" : undefined } },
+          h("header", { id: "header", "data-row-part": "", "data-row-swap": page ? undefined : "", style: { position: "sticky", top: 0, height: 66 } }, "Décembre")),
+          on ? h("div", { "data-row-part": "", id: "bar", style: { height: 58 } }, h("input", { id: "field", autoFocus: true })) : null)),
+      h("nav", { id: "dock", className: "pocket-dock-away", style: { position: "fixed", bottom: 0 } }, h("button", null, "Plan")));
   }
   const slip = (id) => ({ id, key: id, title: id, detail: "Détail", button: "Fait", spoken: id });
   function Slips() {
@@ -156,7 +177,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -490,6 +511,71 @@ describe("rows of one surface (WA6)", () => {
     expect(under[0]).toBe(1);
     expect(under.at(-1)).toBe(0);
   });
+  it("Add's line picker fades the lines each letter brings and takes", async () => {
+    const p = await at("picker");
+    const field = p.getByRole("searchbox").or(p.getByRole("textbox")).first();
+    await field.waitFor();
+    const plays = `[...document.querySelectorAll("dialog [data-row-part]")].filter((el) => el.getAnimations().some((a) => a.id === "row-in")).length`;
+    const type = (word: string) =>
+      `(() => { const el = document.querySelector("dialog input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "${word}"); el.dispatchEvent(new Event("input", { bubbles: true })); })()`;
+    const both = `[document.querySelectorAll("dialog [data-row-out]").length, ${plays}]`;
+    const narrowed = await film<number[]>(p, type("cour"), both);
+    expect(narrowed[0]?.[0]).toBeGreaterThan(0);
+    expect(narrowed.at(-1)?.[0]).toBe(0);
+    const back = await film<number[]>(p, type(""), both);
+    expect(back[0]?.[1]).toBeGreaterThan(0);
+  });
+  it.each([false, true])(
+    "search and the header cross-fade, the dock with them, reduced: %s",
+    async (reduced) => {
+      const p = await at("search", reduced);
+      const look = `[
+      document.querySelector("[data-row-out]")?.textContent ?? "",
+      Number(getComputedStyle(document.querySelector("[data-row-out]") ?? document.body).opacity) * 100,
+      Number(getComputedStyle(document.getElementById(document.getElementById("bar") ? "bar" : "header")).opacity) * 100,
+      Number(getComputedStyle(document.getElementById("dock")).opacity) * 100,
+      document.querySelector("[data-row-out]")?.getBoundingClientRect().top ?? 0,
+      document.activeElement.id,
+    ]`;
+      const opening = await film<
+        [string, number, number, number, number, string]
+      >(p, "window.at({ on: true })", look);
+      expect(opening[0]?.[0]).toBe("Décembre");
+      for (const part of [1, 2, 3] as const)
+        expect(
+          strictly(
+            opening.map((f) => f[part]),
+            0,
+            100,
+          ),
+        ).toBe(true);
+      // Where it stood; and the field has the focus from the first frame.
+      for (const f of opening) expect([f[4], f[5]]).toEqual([0, "field"]);
+      expect(opening.at(-1)?.slice(0, 4)).toEqual(["", 100, 100, 0]);
+      const closing = await film<[string, number, number, number]>(
+        p,
+        "window.at({})",
+        look,
+      );
+      for (const part of [1, 2, 3] as const)
+        expect(
+          strictly(
+            closing.map((f) => f[part]),
+            0,
+            100,
+          ),
+        ).toBe(true);
+      // A detail has its own way in and out: the header isn't part of it.
+      const detail = await film<[string]>(p, "window.at({ page: true })", look);
+      const back = await film<[string, number, number]>(
+        p,
+        "window.at({})",
+        look,
+      );
+      expect([...detail, ...back].every((f) => f[0] === "")).toBe(true);
+      expect(back[0]?.[2]).toBe(100);
+    },
+  );
   it("a strip closes the row's width, and its gap", async () => {
     const p = await at("strip");
     const left = `document.getElementById("row-b").getBoundingClientRect().left`;

@@ -53,12 +53,12 @@ import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Reveal } from "@/ui/system/reveal";
-import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import {
   SegmentedButtons,
   type SegmentedOptions,
 } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";

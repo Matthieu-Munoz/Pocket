@@ -5,10 +5,15 @@ import { reducedMotion, webSpring } from "./web-motion";
 /** Where a row that comes back had got to. */
 type From = { height: number; width: number; opacity: string };
 type Was = { rect: DOMRect; parents: Element[] };
+/** A row that CSS hides and shows, while it says so (`data-row-swap`). */
+const swaps = (row: Element) => row.hasAttribute("data-row-swap");
+const hidden = (row: Element) => !row.getClientRects().length;
 /** The rows before a change; those out of the window have no place to fade from. */
 type Rows = Map<Element, Was | null>;
 export type Before = {
   rows: Rows;
+  /** Those that swap, and whether they were hidden. */
+  swaps: Map<Element, boolean>;
   /** The person's own change: every element there was, and in what order. */
   own: { all: Set<Element>; kids: Map<Element, Element[]> } | null;
 };
@@ -151,12 +156,13 @@ export class RowsRun {
     );
     return {
       rows,
+      swaps: new Map([...rows.keys()].filter(swaps).map((r) => [r, hidden(r)])),
       own: own ? { all: new Set(root.querySelectorAll("*")), kids } : null,
     };
   }
 
   /** What came fades in or opens, what went leaves. */
-  after({ rows, own }: Before) {
+  after({ rows, own, swaps: before }: Before) {
     const moves = own && !reducedMotion() ? own : null;
     /** Sections opened or closed as one, with the rows in them. */
     const whole = new Set<Element>();
@@ -176,6 +182,12 @@ export class RowsRun {
       if (!inWindow(row.getBoundingClientRect())) continue;
       if (moves) this.open(this.top(row, moves.all), whole, from);
       else fade(row, "row-in");
+    }
+    for (const [row, away] of before) {
+      const was = rows.get(row);
+      if (!row.isConnected || !swaps(row) || hidden(row) === away) continue;
+      if (away) fade(row, "row-in");
+      else if (was) this.leave(row, was);
     }
     for (const [row, was] of rows) {
       if (!was || row.isConnected) continue;
@@ -279,7 +291,10 @@ export class RowsRun {
   /** A copy of a removed row, out of the flow and of the tree, fading where it was. */
   private leave(row: Element, { rect, parents }: Was) {
     // What is left of its list: the copy keeps the styles it inherited.
-    const parent = parents.find((p) => p.isConnected);
+    const parent = parents.find(
+      // One hidden with it would hide its copy too.
+      (p) => p.isConnected && !(row.isConnected && hidden(p)),
+    );
     if (!parent) return;
     const copy = this.copy(row, row);
     copy.removeAttribute("style");
