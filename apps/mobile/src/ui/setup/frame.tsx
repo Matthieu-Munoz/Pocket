@@ -83,7 +83,9 @@ export type Busy = "continue" | "skip" | null;
  * _Continuer_ / _Passer_ / _Commencer_: commands on the local store, offline
  * too (local-first plan, Task RMP1). A failed save keeps the step and
  * its values, its message at the top with _Réessayer_ (R13). `save` may
- * return false to stay (a field to fix).
+ * return false to stay (a field to fix). `done` runs once the next step is
+ * stored too, before it opens: what a retry of `save` needs is let go there,
+ * not in `save`.
  */
 export function useSetupNav() {
   const { step, steps } = useSetup();
@@ -94,10 +96,14 @@ export function useSetupNav() {
   const advancing = useRef(false);
 
   const advance = useCallback(
-    async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
+    async (
+      kind: "continue" | "skip",
+      save?: () => Promise<unknown>,
+      done?: () => void,
+    ) => {
       if (advancing.current) return;
       advancing.current = true;
-      last.current = () => void advance(kind, save);
+      last.current = () => void advance(kind, save, done);
       setBusy(kind);
       setError(null);
       try {
@@ -105,6 +111,7 @@ export function useSetupNav() {
         const next = nextStep(step, steps);
         if (next) {
           await api.setupPatch({ body: { step: next } });
+          done?.();
           router.replace(`/setup/${next}`);
         } else {
           // The last step's own command finished setup (`month.begin`).
@@ -194,44 +201,58 @@ export function StepLayout({
   );
 }
 
-/** _Passer_ (where the step may be empty) beside _Continuer_ / _Commencer_. */
+/**
+ * _Passer_ (where the step may be empty) beside _Continuer_ / _Commencer_.
+ * With something `missing`, _Continuer_ stays enabled and a press says what,
+ * above the buttons (patterns § The save button).
+ */
 export function StepButtons({
   busy,
   onContinue,
   onSkip,
-  continueDisabled = false,
+  missing = null,
   label,
 }: {
   busy: Busy;
   onContinue: () => void;
   onSkip?: () => void;
-  continueDisabled?: boolean;
+  /** What the step still needs. */
+  missing?: string | null;
   /** In place of _Continuer_ / _Commencer_ (the restart). */
   label?: string;
 }) {
   const { step, steps } = useSetup();
   const last = nextStep(step, steps) === null;
+  const [told, setTold] = useState(false);
+  const go = () => {
+    if (missing === null) return onContinue();
+    haptic("reject");
+    setTold(true);
+  };
   return (
-    <View style={styles.buttons}>
-      {onSkip ? (
+    <>
+      <FormError message={told ? missing : null} icon="error" />
+      <View style={styles.buttons}>
+        {onSkip ? (
+          <Button
+            variant="text"
+            flush="start"
+            label={C.skip}
+            loading={busy === "skip"}
+            disabled={busy === "continue"}
+            onPress={onSkip}
+          />
+        ) : null}
+        <View style={styles.spacer} />
         <Button
-          variant="text"
-          flush="start"
-          label={C.skip}
-          loading={busy === "skip"}
-          disabled={busy === "continue"}
-          onPress={onSkip}
+          variant="primary"
+          label={label ?? (last ? C.start : C.continue)}
+          loading={busy === "continue"}
+          disabled={busy === "skip"}
+          onPress={go}
         />
-      ) : null}
-      <View style={styles.spacer} />
-      <Button
-        variant="primary"
-        label={label ?? (last ? C.start : C.continue)}
-        loading={busy === "continue"}
-        disabled={continueDisabled || busy === "skip"}
-        onPress={onContinue}
-      />
-    </View>
+      </View>
+    </>
   );
 }
 

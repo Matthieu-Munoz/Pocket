@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { StepButtons, useSetupNav } from "./step-frame";
+import { pressContinue, StepButtons, useSetupNav } from "./step-frame";
 
 vi.mock("@/ui/pocket/use-online", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/pocket/use-online")>()),
@@ -41,6 +41,28 @@ describe("StepButtons (setup.md § Web layout)", () => {
       /<p>Marge prévue en décembre<\/p><div class="mt-2 flex flex-wrap items-center gap-2">/,
     );
   });
+});
+
+// SY-38: patterns § The save button.
+it("Continuer stays enabled with something missing, and doesn't go on", () => {
+  const html = renderToStaticMarkup(
+    <StepButtons
+      step="accounts"
+      busy={null}
+      missing="Ajouter un compte"
+      onContinue={noop}
+    />,
+  );
+  expect(html).not.toContain('disabled=""');
+  // Said on a press, not before.
+  expect(html).not.toContain("Ajouter un compte");
+  const go = vi.fn();
+  const tell = vi.fn();
+  pressContinue("Ajouter un compte", go, tell);
+  expect(go).not.toHaveBeenCalled();
+  expect(tell).toHaveBeenCalledWith(true);
+  pressContinue(null, go, tell);
+  expect(go).toHaveBeenCalledOnce();
 });
 
 vi.mock("@/ui/plan/local-data", () => ({ useRun: () => vi.fn() }));

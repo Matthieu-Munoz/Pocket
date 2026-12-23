@@ -3,10 +3,16 @@ import { expect, it, vi } from "vitest";
 import { emptyQueue } from "@/data/storage";
 import { bootstrapFixture, date, month } from "@/data/test-fixtures";
 import { applyQueue } from "@/data/view";
+import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 import { buildPlanContext } from "../plan/plan-data";
 import { haptic } from "../system/haptics";
-import { type SetupContextValue, SetupProvider, useSetupNav } from "./frame";
+import {
+  type SetupContextValue,
+  SetupProvider,
+  StepButtons,
+  useSetupNav,
+} from "./frame";
 import { SETUP_PHASE_STEPS } from "./steps";
 
 vi.mock(
@@ -17,11 +23,27 @@ vi.mock("expo-router", () => ({
   router: { canDismiss: () => false, replace: vi.fn() },
 }));
 vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
-vi.mock("../system/FormError", () => ({ FormError: () => null }));
+const shown = vi.hoisted(() => ({
+  message: null as string | null,
+  press: () => {},
+  disabled: false,
+}));
+vi.mock("../system/FormError", () => ({
+  FormError: (p: { message: string | null }) => {
+    shown.message = p.message;
+    return null;
+  },
+}));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
 vi.mock("../system/BottomBar", () => ({ BottomBar: () => null }));
 vi.mock("../system/Screen", () => ({ ScreenScrollView: () => null }));
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/Button", () => ({
+  Button: (p: { onPress: () => void; disabled?: boolean }) => {
+    shown.press = p.onPress;
+    shown.disabled = p.disabled ?? false;
+    return null;
+  },
+}));
 vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("../theme", () => ({ useTheme: vi.fn() }));
 vi.mock("./SetupProgress", () => ({ SetupProgress: () => null }));
@@ -32,10 +54,10 @@ function Frame() {
   return null;
 }
 
-it("Commencer and Réessayer share one save and confirm only after success", async () => {
+function valueAt(step: SetupContextValue["step"]): SetupContextValue {
   const data = applyQueue(bootstrapFixture(), emptyQueue());
   const today = date("2026-12-10");
-  const value: SetupContextValue = {
+  return {
     data,
     today,
     rules: data.rules,
@@ -48,11 +70,37 @@ it("Commencer and Réessayer share one save and confirm only after success", asy
     restart: false,
     skipped: [],
     help: "",
-    step: "already",
+    step,
     steps: SETUP_PHASE_STEPS,
   };
+}
+
+// SY-38: patterns § The save button.
+it("Continuer stays enabled with something missing; a press says what", async () => {
+  const go = vi.fn();
+  const buttons = (missing: string | null) => (
+    <SetupProvider value={valueAt("accounts")}>
+      <StepButtons busy={null} missing={missing} onContinue={go} />
+    </SetupProvider>
+  );
+  const tree = await mount(buttons("Ajouter un compte"));
+  expect(shown.disabled).toBe(false);
+  expect(shown.message).toBeNull();
+  await live(() => shown.press());
+  expect(shown.message).toBe("Ajouter un compte");
+  expect(haptic).toHaveBeenCalledExactlyOnceWith("reject");
+  expect(go).not.toHaveBeenCalled();
+  await tree.rerender(buttons(null));
+  expect(shown.message).toBeNull();
+  await live(() => shown.press());
+  expect(go).toHaveBeenCalledOnce();
+  await tree.unmount();
+  vi.mocked(haptic).mockClear();
+});
+
+it("Commencer and Réessayer share one save and confirm only after success", async () => {
   render(
-    <SetupProvider value={value}>
+    <SetupProvider value={valueAt("already")}>
       <Frame />
     </SetupProvider>,
   );

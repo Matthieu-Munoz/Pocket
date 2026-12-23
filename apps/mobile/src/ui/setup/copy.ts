@@ -25,6 +25,7 @@ export const SETUP_COPY = {
   until: "Jusqu’à",
   noEnd: "Sans fin",
   defaultAccount: "Compte par défaut",
+  noAccount: "Ajouter un compte",
   // Step 3
   createPot: "Créer une poche",
   editPot: "Modifier la poche",
@@ -35,6 +36,7 @@ export const SETUP_COPY = {
   noSavingsAccount: "Ajoute d’abord un compte épargne pour créer une poche.",
   // Step 4
   newGroup: "Nouveau groupe",
+  noGroup: "Coche ceux qui te servent.",
   // Step 5
   addLine: "Ajouter une ligne",
   newLine: "Nouvelle ligne",

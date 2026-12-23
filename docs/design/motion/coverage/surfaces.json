@@ -418,12 +418,16 @@
     "digest": "b222e2031be94f6e5edae34b9fa663ac17843ab319d3532c29911c8c7a0b9956"
   },
   "apps/mobile/src/notifications/RemindersSection.tsx": {
-    "decision": "unchanged",
-    "ids": ["settings.step.repartir-de-tes-soldes-daujourdhui"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "settings.step.repartir-de-tes-soldes-daujourdhui",
+      "settings.toggle.enable-or-disable-a-reminder",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "A failed save uses the shared snackbar; the switch is unchanged",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
     "area": "settings",
-    "digest": "33342dd7c87f880eaaeba41fceb615432fe80e1e83035bf31414cec6856a598f"
+    "digest": "a46eca4e1087669942407fb906538f827bb492d480a0329ea9f37c1840ea2947"
   },
   "apps/mobile/src/notifications/TimeDialog.tsx": {
     "area": "settings",
@@ -2226,7 +2230,7 @@
     "baseline": true
   },
   "apps/mobile/src/ui/settings/SettingsScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.dialog.confirm-the-changed-start-day",
@@ -2235,12 +2239,13 @@
       "settings.toggle.enable-or-disable-a-reminder",
       "settings.permission.notifications",
       "settings.time.open",
-      "settings.add.tap-an-expense-reminder"
+      "settings.add.tap-an-expense-reminder",
+      "controls.button.press"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Confidentialité is the shared text button",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
     "area": "settings",
-    "digest": "894f7b43cae1cd1e9e9120c37ed2643bc3f3139ac908799f5f13a87451db602e"
+    "digest": "3892518d03fe7a908fbc223ebc2c7e49c846351eba10a2bee3fcd975ac71d5b7"
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
     "decision": "native",
@@ -2280,56 +2285,87 @@
     "digest": "681f8f0396e4aa194c8e39d340cef5108dea23d53e86f8d4591547e01dfa9517"
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "setup.step.continue-to-the-next-setup-step",
       "setup.finish.commencer",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Continuer stays enabled; a press with something missing shows the shared form error with the reject haptic. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (108 in ui/setup, the retry after a failed setupPatch included); not seen on a device",
     "area": "setup",
-    "digest": "a5446e93a7a021bebaf426f870267e3f691492ccb5b64843160ae60c4ad47ee9"
+    "digest": "15c42bcc1a7ed2321b1aac50576d1aa3b1f9193b3f743d18c1cdd56ec5dc0db6"
+  },
+  "apps/mobile/src/ui/setup/removal.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "area": "setup",
+    "digest": "1f4f931b0134097dd6ecc78561cd6decf8ea5577ff9f929baad3560c2ee401a5"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Copy only: default account reason from ACCOUNTS_COPY. Wave W (AP-08): its Switch is flush, the label on the fields' labels' edge; no motion changed",
-    "evidence": "AccountForms tests pass; emulator /private/tmp/pocket-shots/w-android-layout/account-form-1.0-light.png and account-form-2.0-dark.png",
-    "area": "accounts",
-    "digest": "13a9ee43b0b8376e735b01c91b82e4e941f9d17832f95260c6b99cd00e59631e"
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.state.layer",
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
+    "reason": "The account row opens the same sheet its pencil does, with the shared ripple; Continuer says what is missing",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "area": "setup",
+    "digest": "32b7a8c6375a3c5e4c62593b9e811e0f4781888428d52922f174c79419266b43"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.result.update"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["controls.result.update", "setup.step.return-to-a-previous-step"],
+    "reason": "Same rows and figure; the corrections are kept when the step is left",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
     "area": "setup",
-    "digest": "bad62f48ed5ca0be25006558eaab503a5441cb441ff03511e2c0625af6eb1b65"
+    "digest": "a5f6ca45f7a56dc0669600335f5797765a0e11a9b1714a3f49f722912d7092bf"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
     "decision": "reuse",
-    "ids": ["setup.sheet.edit-an-existing-setup-row"],
-    "reason": "Passes the other groups' colors to the editor; the sheet moves as before",
-    "evidence": "Typecheck and shared groups.test.ts on 23 Dec 2026; the same editor was seen on Plan on web and on an Android emulator. Pending: the setup step itself on screen, a physical phone, TalkBack, Safari.",
+    "ids": [
+      "setup.sheet.edit-an-existing-setup-row",
+      "setup.check.select-suggested-budget-groups",
+      "setup.step.return-to-a-previous-step"
+    ],
+    "reason": "Same checkbox and editor; the edited list is kept when the step is left. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (108 in ui/setup, the retry after a failed setupPatch included); not seen on a device",
     "area": "setup",
-    "digest": "9c624376db40bc600b5dd5a37a485b35c82634e27ad60c1ed9c8d7a9e57be9d4"
+    "digest": "9ff702a48926707baf702a51c5a83981a43fa9c4bcdbd849c3bb43cb87e6be5f"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
     "decision": "reuse",
-    "ids": ["setup.sheet.edit-an-existing-setup-row"],
-    "reason": "Rows drawn with PlanBar; the row sheet unchanged",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "ids": [
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
     "area": "setup",
-    "digest": "ee81d5dadf412c815fb903cfd9722e38b4614c9c069f059c511b9c43b477dd4f"
+    "digest": "52f636beb46e34aa8bc6944f30777f3188f5dff1f95902a5f2b294317b538008"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
-    "area": "accounts",
-    "digest": "7ccd88434e9b0affb5fc3a0b873fc9b0ec79de8823e2a9d558689909dbe90519"
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
+    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "area": "setup",
+    "digest": "9d2415228cf6e50722216d7851b14a8181e77ffac14e4979676bdc3e90fe6aab"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
     "area": "setup",
@@ -3372,12 +3408,16 @@
     "baseline": true
   },
   "apps/web/src/app/setup/setup-step.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "setup.step.return-to-a-previous-step",
+      "controls.result.update"
+    ],
+    "reason": "Same rows and figure; the corrections are kept when the step is left",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
     "area": "setup",
-    "digest": "5277ac4949728e0d10e4e47a0fc3dfec5a3417cd9420cfd94b80427f68f397e1"
+    "digest": "4dbca0f16c177a0287bd6df463b057355de6925561ae6fcfea5f53eb908dcd98"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
     "area": "setup",
@@ -3385,44 +3425,78 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/accounts-step.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
-    "area": "accounts",
-    "digest": "958aee3d4a12c08b1f3eef7ccfea368009e2c6e7543ef77a05a9768d5afe0c0b"
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.state.layer"
+    ],
+    "reason": "The account row opens the same sheet its pencil does, with the shared state layer",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "area": "setup",
+    "digest": "a7a76fc3684e5319d8ba8b4ea6a35ef61f7ce2ef4351e3bf6c78066fd95caee4"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "setup.step.return-to-a-previous-step",
+      "controls.result.update"
+    ],
+    "reason": "Same rows and figure; the corrections are kept when the step is left",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
     "area": "setup",
-    "digest": "c8267f45fdd85cad9fc45738ac0286d7c0abe2817dea282220cc92c381d55ca2"
+    "digest": "55214c7bfc89a1d5dbfbea975301714bb05010264eecc6d281fd62efd44fc870"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
     "decision": "reuse",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Passes the other groups' colors to the editor; no motion changed",
-    "evidence": "Typecheck and shared groups.test.ts on 23 Dec 2026; the same editor was seen on Plan on web and on an Android emulator. Pending: the setup step itself on screen, a physical phone, TalkBack, Safari.",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "setup.check.select-suggested-budget-groups",
+      "setup.sheet.edit-an-existing-setup-row",
+      "setup.step.return-to-a-previous-step"
+    ],
+    "reason": "Same checkbox and editor; the edited list is kept when the step is left, and a disabled box says why. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (95 in app/setup, the retry after a failed setup.patch included); setup-edits.spec.ts 6 passed on a production build with plan.spec.ts:397 temporarily set to toBeEnabled; earlier resting screenshots at 390 and 1280 px, light and dark; no motion recording",
     "area": "setup",
-    "digest": "13092a4b1fb448ac51410424f153af73801750c1164c92f5d8573c960e0e0742"
+    "digest": "0067e26d90269d1ce5f9515c3bc350e2003185e8bb68b9a5cc0fca4b97131bf7"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
     "decision": "reuse",
-    "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "A later line's bar hint (_dès mars_) is text only; the bar and its motion are Plan's",
-    "evidence": "vitest lines-step.test.tsx; e2e first-month, gate, plan passed",
+    "ids": [
+      "controls.snack.undo-a-recent-change",
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
     "area": "setup",
-    "digest": "4191058bf2738c3faa05e4608b3fb5208e99507c1475176770ad7c5564f97dd1"
+    "digest": "40d9c84259dd731ae99ab02051167fdad039cb2abc5a83276936d69cd89cf59b"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
-    "area": "accounts",
-    "digest": "a07cff05a47f870e90b4f8b2e5e010c439e4b86d674a40c0e88e29af07dc98ef"
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "area": "setup",
+    "digest": "5dc4076f99562aabab3a365a5bd896a665926cc81a81efdf84592f85ab4e3256"
+  },
+  "apps/web/src/app/setup/steps/removal.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.sheet.edit-an-existing-setup-row",
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "area": "setup",
+    "digest": "4014d95c1af25176d36c5cd3f1ccde6797424938ad3ee55f160f1109e7322609"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
     "decision": "unchanged",
@@ -3433,12 +3507,17 @@
     "digest": "28b5f4974dfeb0fe2f33473db079bfef14465e0d521f34b37ac9b8ae300340e1"
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.validate.submit-missing-or-invalid-values",
+      "setup.step.continue-to-the-next-setup-step",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Continuer stays enabled; a press with something missing shows the shared form error. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (95 in app/setup, the retry after a failed setup.patch included); setup-edits.spec.ts 6 passed on a production build with plan.spec.ts:397 temporarily set to toBeEnabled; earlier resting screenshots at 390 and 1280 px, light and dark; no motion recording",
     "area": "setup",
-    "digest": "ffc94e737bec34875b7d71a31299d179f2a07186162b7888321c4e75ff1a7770"
+    "digest": "7a76469df175257dfc9433348938ca752652d3ab124059cb4ac8ad949530eac2"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -3785,10 +3864,10 @@
   "apps/web/src/ui/accounts/dialogs.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "The pot form only gained an optional slot before its buttons; Comptes passes nothing",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
     "area": "accounts",
-    "digest": "1afbf289567d27d8ccc68013ef43cc2e39cf793c10237b26bb2e17c62be959b5"
+    "digest": "4c3454433b22fe12a0b89a474cc41dd438aec30e84a435437f9e138a4b03f904"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -5213,12 +5292,15 @@
     "digest": "c0aca6294d74e2dc202421005016ff6a02fa75b9c95210158da911d0f426f079"
   },
   "apps/web/src/ui/settings/list-row.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "An offline row says why under its label; no movement",
+    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
     "area": "settings",
-    "digest": "bfd50f9129d9aab22a34a2eaffc253ec60dd944fa3ec2b29f845ec722328b50e"
+    "digest": "8cf3d0b257256c72930199c815be53247afd20f95b582c429858ff8752598ff7"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
     "decision": "unchanged",

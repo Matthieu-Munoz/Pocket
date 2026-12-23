@@ -11,6 +11,7 @@ import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { cx } from "@/ui/system/cx";
 import { Announce } from "./announce";
+import { useReloadGuard } from "./setup-draft";
 import {
   SETUP_PHASE_STEPS,
   type SetupPhaseStep,
@@ -35,6 +36,7 @@ import { StartDayStep } from "./steps/start-day-step";
  */
 export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
   const today = useLocalToday();
+  useReloadGuard();
   const data = useLoadedBundle(
     (state) => {
       const bundle = setupBundle(state, { today });

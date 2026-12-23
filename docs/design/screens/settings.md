@@ -85,12 +85,14 @@ Routes: Android `/settings`, web `/settings`.
 │  │ À jour     Rechercher une mise à jour││
 │  └──────────────────────────────────────┘│
 │  Serveur : pocket.exemple.fr             │ bodySmall, pencil (server host)
+│  Confidentialité                         │ text button, /confidentialite
 │  Synchronisé à 14:32                     │
 └──────────────────────────────────────────┘
 ```
 
 - Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are list rows with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
 - A reminder row with a time (_Rappel du soir_, _Point de la semaine_) has two targets, each at least 48 dp: its value line (_à 20 h 30_) opens the time picker (for _Point de la semaine_, a sheet with a day select and a time picker), and the rest of the row toggles the switch. Those two rows are therefore taller than _Clôture du mois_, which has no value to open (polish round, AM7).
+- The footer starts with _Confidentialité_ (text button, as on the sign-in screen), which opens `/confidentialite` in the browser.
 - The version row and the footer show the version, the server and the last sync, for support and trust. The server host shown is the configured one; the wireframe's is a placeholder.
 - The order is the design pass's: _Synchronisation_ between _Rappels_ and _Mes données_, _Sécurité_ after it, then _Compte Google_, before the footer.
 
@@ -216,7 +218,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | **Exact alarms not allowed**                                  | Reminders still fire, possibly a few minutes late; no message (Pocket's reminders don't need exactness).                                                                                                                                                                                               |
 | **Exporting**                                                 | The row shows a `LoadingIndicator` and _Préparation de l’export…_; other rows stay usable.                                                                                                                                                                                                             |
 | **Export failed**                                             | Snackbar _L’export n’a pas abouti._ with _Réessayer_.                                                                                                                                                                                                                                                  |
-| **Offline**                                                   | Every setting and the export work offline on both apps (the web saves in this browser); only turning sync on or off, adding or removing a device, changing the 12 words and the account's actions say _Disponible en ligne_.                                                                           |
+| **Offline**                                                   | Every setting and the export work offline on both apps (the web saves in this browser); only turning sync on or off, adding or removing a device, changing the 12 words and the account's actions say _Disponible en ligne_, under the row's label.                                                    |
 | **Sync off**                                                  | _Synchronisation_ shows the backup tools; no _Appareils_.                                                                                                                                                                                                                                              |
 
 ## Interactions

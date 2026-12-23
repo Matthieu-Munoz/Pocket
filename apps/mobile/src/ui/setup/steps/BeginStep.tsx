@@ -9,6 +9,7 @@
 // the step is right for most. A restart's button is _Repartir d’aujourd’hui_,
 // and its snackbar's _Annuler_ gives the old figure back.
 import {
+  type BeginStep as BeginPreview,
   beginPreview,
   beginResult,
   beginStrip,
@@ -20,7 +21,13 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { type ReactNode, useCallback, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { correctedNow } from "@/data/today";
 import { potChipLabel } from "../../add/pot-payment";
@@ -47,12 +54,15 @@ import {
   emptyDraft,
   isReceived,
   isTicked,
+  leaveDraft,
   lineText,
   receivedAmount,
   tickedAmounts,
+  typeBalance,
   withEntry,
 } from "../begin";
 import { SETUP_COPY as C } from "../copy";
+import { useSetupDraft } from "../drafts";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
 
 /** The preview writes nothing: any id does. */
@@ -73,7 +83,9 @@ export function BeginStep() {
   const { today, restart } = useSetup();
   const snackbar = useSnackbar();
   const { busy, advance, errorBox } = useSetupNav();
-  const [draft, setDraft] = useState<BeginDraft>(emptyDraft);
+  // Kept while in setup (Back, then this step again).
+  const [kept, setKept] = useSetupDraft("begin", !restart);
+  const draft = kept ?? emptyDraft;
   const [editing, setEditing] = useState<Editing | null>(null);
   const build = useCallback(
     (state: LocalState) => {
@@ -90,6 +102,17 @@ export function BeginStep() {
     [today, draft],
   );
   const view = useStoreView(build);
+  const latest = useRef<BeginPreview | null>(null);
+  useEffect(() => {
+    latest.current = view?.step ?? null;
+  }, [view]);
+  useEffect(
+    () => () => {
+      const left = latest.current;
+      if (left) setKept((now) => now && leaveDraft(left, now));
+    },
+    [setKept],
+  );
   const saving = busy !== null;
   if (!view) return null;
   const { step, body, result } = view;
@@ -104,7 +127,7 @@ export function BeginStep() {
       },
     });
   const change = (patch: Partial<BeginDraft>) =>
-    setDraft((now) => ({ ...now, ...patch }));
+    setKept((now) => ({ ...(now ?? emptyDraft), ...patch }));
 
   return (
     <StepLayout
@@ -131,6 +154,7 @@ export function BeginStep() {
             onContinue={() =>
               void advance("continue", async () => {
                 await api.monthBegin({ body });
+                setKept(() => null);
                 if (restart) sayRestarted();
               })
             }
@@ -158,9 +182,9 @@ export function BeginStep() {
                     balance: true,
                     allowZero: true,
                     save: (cents) =>
-                      change({
-                        balances: withEntry(draft.balances, a.id, cents),
-                      }),
+                      setKept((now) =>
+                        typeBalance(now ?? emptyDraft, a.id, cents),
+                      ),
                   })
                 }
               />

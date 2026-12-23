@@ -394,7 +394,7 @@ test.describe
       // Step 2: the accounts with today's balances, the two loans.
       await expect(
         page.getByRole("button", { name: "Continuer" }),
-      ).toBeDisabled();
+      ).toBeEnabled();
       await addAccount(page, "Compte courant", { balance: "1482,35" });
       await expect(page.getByText("par défaut", { exact: true })).toBeVisible();
 

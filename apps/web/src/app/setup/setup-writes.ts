@@ -11,6 +11,7 @@ import {
   type Cents,
   type Id,
   type IsoDate,
+  type Line,
   type LocalState,
   newId,
 } from "@pocket/shared";
@@ -65,7 +66,7 @@ export async function saveGroupItems(
       ) {
         await run({ type: "group.patch", id, body: { ...look, sortOrder } });
       }
-    } else if (current && !item.locked) {
+    } else if (current && item.usedBy === 0) {
       await run({ type: "group.delete", id });
     }
   }
@@ -158,4 +159,38 @@ async function loansGroupId({ run, state }: SetupStore, id: Id): Promise<Id> {
     groups.find((g) => g.name === LOANS_GROUP.name && g.archivedAt === null) ??
     (await run({ type: "group.create", body: { id, ...LOANS_GROUP } }));
   return group.id;
+}
+
+// ---- steps 3 and 5: a row added by mistake ----
+
+/** _Supprimer_ on a line: gone with its months. The answer is its undo, the same line back in its place. */
+export async function removeLine(
+  { run, state }: SetupStore,
+  line: Line,
+): Promise<() => Promise<void>> {
+  const months = state()
+    .all("lineOverride")
+    .filter((o) => o.lineId === line.id);
+  await run({ type: "line.delete", id: line.id });
+  return async () => {
+    const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...body } = line;
+    await run({ type: "line.create", body });
+    for (const { month, amount } of months) {
+      await run({
+        type: "lineOverride.put",
+        lineId: line.id,
+        month,
+        body: { amount },
+      });
+    }
+  };
+}
+
+/** _Supprimer_ on a pot: archived, its money back in _Sans poche_. The answer is its undo. */
+export async function removePot(
+  { run }: SetupStore,
+  id: Id,
+): Promise<() => Promise<unknown>> {
+  await run({ type: "pot.archive", id });
+  return () => run({ type: "pot.unarchive", id });
 }

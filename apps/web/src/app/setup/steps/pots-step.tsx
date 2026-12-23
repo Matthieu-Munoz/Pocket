@@ -1,13 +1,16 @@
 "use client";
 
-import type { PotWithBalance } from "@pocket/shared";
+import { COMPTES_COPY, type PotWithBalance } from "@pocket/shared";
 import { useEffect, useId, useReducer, useState } from "react";
 import { PotForm } from "@/ui/accounts/dialogs";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { potsCheck } from "../setup-steps";
+import { removePot } from "../setup-writes";
 import { createOverAlert, overKey } from "./over-alert";
+import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 type Sheet = { pot: PotWithBalance | null };
@@ -23,6 +26,12 @@ export function PotsStep(props: StepData) {
   const { accounts, pots } = props;
   const { busy, advance, errorBox } = useSetupNav("pots");
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const store = useStoreWriter();
+  const removal = useRemoval();
+  const remove = ({ id }: PotWithBalance) => {
+    setSheet(null);
+    void removal(COMPTES_COPY.potArchived, () => removePot(store, id));
+  };
   const overId = useId();
   /** Continuer was pressed with pots over a balance: the alert says why. */
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -119,7 +128,11 @@ export function PotsStep(props: StepData) {
             editBalance
             data={props}
             onDone={() => setSheet(null)}
-          />
+          >
+            {sheet.pot ? (
+              <RemoveButton onClick={() => sheet.pot && remove(sheet.pot)} />
+            ) : null}
+          </PotForm>
         ) : null}
       </Dialog>
 
