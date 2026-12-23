@@ -213,10 +213,11 @@ const LET_GO_MS = 1000;
 
 /**
  * The pocket and what follows it move up into the place of the slip that
- * went in. `arm()` once the slip is in: the commit that takes it away keeps
- * a room as tall in `SlipsPlace`, so the page is still where it was when
- * the new height is known, then the room closes onto it. The place stays
- * when the last slip goes and the stroke comes (so that lift runs too).
+ * went in, or down when the next one is taller. `arm()` once the slip is in:
+ * the commit that takes it away keeps a room as tall in `SlipsPlace`, and
+ * only that room, so the page is still where it was when the new height is
+ * known, then the room moves to it. The place stays when the last slip goes
+ * and the stroke comes (so that lift runs too).
  */
 export function useLift(reduced: boolean) {
   const [room, setRoom] = useState<number | null>(null);
@@ -238,8 +239,8 @@ export function useLift(reduced: boolean) {
     const to = e.nativeEvent.layout.height;
     last.current = to;
     if (room === null) return;
-    // A slip put back (Annuler) is there at once.
-    if (to >= from) return release();
+    // A slip put back as it closes (Annuler) is there at once.
+    if (height.get() !== null && to >= from) return release();
     if (height.get() === null) height.value = room;
     height.value = withTiming(to, SLIP_LIFT, (finished) => {
       if (finished) scheduleOnRN(release);
@@ -269,7 +270,11 @@ export function SlipsPlace({
   }));
   return (
     <Animated.View style={[styles.place, tall]}>
-      <View style={styles.placed} onLayout={onLayout} testID="slips-place">
+      <View
+        style={[styles.placed, room !== null && styles.apart]}
+        onLayout={onLayout}
+        testID="slips-place"
+      >
         {children}
       </View>
       {room === null ? null : (
@@ -306,6 +311,8 @@ export function ClosingStroke({ animate }: { animate: boolean }) {
 const styles = StyleSheet.create({
   place: { flexDirection: "row", alignItems: "flex-start" },
   placed: { flex: 1 },
+  /** Out of the room's way: it alone gives the place its height. */
+  apart: { position: "absolute", left: 0, right: 0 },
   // A falling slip can be taller than the pocket: it is cut at the foot it
   // hides under the pocket's edge, so it never comes out below.
   stack: {
