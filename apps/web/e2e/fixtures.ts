@@ -145,6 +145,71 @@ export async function openSettings(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+type SignWatch = { moved: boolean; observer: MutationObserver };
+type SignWindow = Window & { syncSignWatch?: SignWatch };
+
+/**
+ * Waits for the sync sign (the sidebar's or the rail's _Synchronisation_, the
+ * month's _envoi…_) to end its own fade, 2 s at most; at once with no sign.
+ * From then on the page notes whether it comes, changes or goes
+ * (`syncSignMoved`).
+ */
+async function syncSignSettled(page: Page) {
+  await page.evaluate(async () => {
+    const signs = () =>
+      [...document.querySelectorAll(".m-fade")].filter(
+        (el) =>
+          el.querySelector('[aria-label^="Synchronisation"]') ||
+          (el.parentElement?.matches("span[aria-hidden]") &&
+            /hors ligne|envoi…|non envoyée/.test(el.textContent ?? "")),
+      );
+    const running = signs()
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      // Not the icon that turns for as long as it sends.
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity);
+    if (running.length > 0)
+      await Promise.race([
+        Promise.allSettled(running.map((a) => a.finished)),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+
+    const w = window as SignWindow;
+    w.syncSignWatch?.observer.disconnect();
+    const ids = new Map<Element, number>();
+    const look = () =>
+      signs()
+        .map((el) => {
+          if (!ids.has(el)) ids.set(el, ids.size);
+          const label = el.querySelector("[aria-label]");
+          return `${ids.get(el)} ${el.hasAttribute("data-out")} ${label?.getAttribute("aria-label")} ${el.textContent}`;
+        })
+        .join("|");
+    const was = look();
+    const watch: SignWatch = {
+      moved: false,
+      observer: new MutationObserver(() => {
+        watch.moved ||= look() !== was;
+      }),
+    };
+    watch.observer.observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["aria-label", "data-out"],
+    });
+    w.syncSignWatch = watch;
+  });
+}
+
+/** Whether the sync sign came, changed or went since `syncSignSettled`. */
+const syncSignMoved = (page: Page) =>
+  page.evaluate(() => {
+    const watch = (window as SignWindow).syncSignWatch;
+    watch?.observer.disconnect();
+    return watch?.moved ?? false;
+  });
+
 /**
  * R38: the page as it stands passes axe's WCAG 2.1 A and AA rules. Next's
  * dev overlay is not part of the app. `label` names the state in the
@@ -183,10 +248,19 @@ export async function expectAccessible(page: Page, label: string) {
       }
     }
   });
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .exclude("nextjs-portal")
-    .analyze();
+  const read = () =>
+    new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .exclude("nextjs-portal")
+      .analyze();
+  // The sync sign has its own clock (300 ms into a sync): it can come, change
+  // or go while axe reads. That read is void; the last one always counts.
+  await syncSignSettled(page);
+  let results = await read();
+  for (let again = 0; again < 2 && (await syncSignMoved(page)); again++) {
+    await syncSignSettled(page);
+    results = await read();
+  }
   const found = results.violations.map(
     (v) =>
       `${v.id} (${v.impact}): ${v.help}\n${v.nodes
