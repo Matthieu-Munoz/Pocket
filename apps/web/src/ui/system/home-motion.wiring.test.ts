@@ -451,6 +451,30 @@ describe("the pocket glides with its slips (WR7)", () => {
 
 describe("rows of one surface (WA6)", () => {
   const out = `document.querySelectorAll("[data-row-out]").length`;
+  it("a row removed before their motion is there just goes; the next one leaves", async () => {
+    await page?.close();
+    let arrive = () => {};
+    const late = new Promise<void>((go) => {
+      arrive = go;
+    });
+    page = await harness.open("mode=rows", 390, (p) =>
+      p.route("**/row-fades-run.ts*", async (route) => {
+        await late;
+        await route.continue();
+      }),
+    );
+    const p = page;
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    const rows = `[document.getElementById("row-a") !== null, document.getElementById("row-b") !== null, ${out}]`;
+    await p.evaluate(`window.write(["b"])`);
+    expect(await p.evaluate(rows)).toEqual([false, true, 0]);
+    arrive();
+    await p.waitForTimeout(500);
+    expect(await p.evaluate(rows)).toEqual([false, true, 0]);
+    const next = await film<number>(p, "window.write([])", out);
+    expect(next[0]).toBe(1);
+    expect(next.at(-1)).toBe(0);
+  });
   it("a list in a dialog has its own; a dialog over a list plays nothing under it", async () => {
     const p = await at("rows");
     await p.evaluate("window.open(true)");

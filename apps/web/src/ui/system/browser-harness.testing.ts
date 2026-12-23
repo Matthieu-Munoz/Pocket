@@ -27,8 +27,15 @@ const stubs: Record<string, string> = {
 };
 
 export type BrowserHarness = {
-  /** A fresh page on the harness, `?query`, at `width` (height 800). */
-  open: (query: string, width?: number) => Promise<Page>;
+  /**
+   * A fresh page on the harness, `?query`, at `width` (height 800); `before`
+   * it loads anything.
+   */
+  open: (
+    query: string,
+    width?: number,
+    before?: (page: Page) => Promise<unknown>,
+  ) => Promise<Page>;
   close: () => Promise<void>;
 };
 
@@ -114,11 +121,12 @@ export async function browserHarness({
 
   const browser: Browser = await chromium.launch();
   return {
-    async open(query, width = 375) {
+    async open(query, width = 375, before) {
       const page = await browser.newPage({
         viewport: { width, height: 800 },
         reducedMotion: "reduce",
       });
+      await before?.(page);
       await page.goto(`${origin}/harness?${query}`);
       await page.addStyleTag({ content: css });
       await page.locator("#root > *").first().waitFor({ state: "attached" });
