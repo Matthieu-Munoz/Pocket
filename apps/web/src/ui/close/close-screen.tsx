@@ -2,6 +2,7 @@
 
 import {
   addMonths,
+  budgetMonthOf,
   budgetMonthRange,
   type Cents,
   CLOSE_SHARE_START,
@@ -11,6 +12,7 @@ import {
   closeFirstText,
   closeMenuLabel,
   closeShareChoose,
+  closeShareSet,
   closeShareStep,
   closeShareView,
   type DueItem,
@@ -22,9 +24,12 @@ import {
   reopenFirstText,
   undoSkipCommand,
 } from "@pocket/shared";
+import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import {
+  lazy,
   type RefObject,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -35,13 +40,21 @@ import { useLatestStore } from "@/lib/latest-store";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { clockValue } from "@/ui/system/motion-clock";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
-import { type BillChoice, BillsSlip, DueSlip, PaidSheet } from "./bills-slip";
+import {
+  type BillChoice,
+  BillsSlip,
+  DueSlip,
+  type Paid,
+  PaidSheet,
+  ShareSheet,
+} from "./bills-slip";
 import {
   CLOSE_SYNC_TEXT,
   CLOSE_TEXT,
@@ -53,7 +66,7 @@ import { CloseLoading } from "./close-loading";
 import {
   type CloseExtras,
   closeDetailView,
-  closedLateText,
+  closedLate,
   closedWhere,
   closeExtrasOf,
   closeHeader,
@@ -61,6 +74,7 @@ import {
   closeSlips,
   expectedLeftover,
   potTileView,
+  reportsHref,
   shareInputOf,
 } from "./close-lock";
 import {
@@ -93,6 +107,7 @@ type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
 
 const C = CLOTURE_COPY;
+const NewPot = lazy(() => import("./new-pot"));
 const SLIP_TITLE = "close-slip";
 
 /** Undo may arrive before the close has been sent. Stop polling if the route leaves. */
@@ -238,6 +253,13 @@ export function CloseScreen({
   const [closing, setClosing] = useState(false);
   const [choices, setChoices] = useState<Map<string, BillChoice>>(new Map());
   const [paying, setPaying] = useState<DueItem | null>(null);
+  const [sharing, setSharing] = useState<{ put: Cents; max: Cents } | null>(
+    null,
+  );
+  // _Créer une poche_: `asked` once its form was wanted, `made` until the
+  // pot made is there to be chosen.
+  const [potForm, setPotForm] = useState({ asked: false, open: false });
+  const [made, setMade] = useState<Id | null>(null);
   const firstPot = useRef<HTMLInputElement>(null);
   const word = monthWord(month);
   const next = monthWord(addMonths(month, 1));
@@ -271,6 +293,15 @@ export function CloseScreen({
   const nextDays = budgetMonthRange(addMonths(month, 1), data.rules).days;
   const input = shareInputOf(preview, pots, nextDays);
   const view = closeShareView(input, share);
+  const arrived = made !== null && pots.some((p) => p.id === made);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the pot made arrives
+  useEffect(() => {
+    if (!arrived || !made) return;
+    setMade(null);
+    setError(false);
+    setShare(closeShareChoose(input, made));
+    firstPot.current?.focus({ preventScroll: true });
+  }, [arrived]);
   const skipped = data.overrides
     .filter((o) => o.month === month && o.amount === 0)
     .map((o) => o.lineId);
@@ -295,8 +326,8 @@ export function CloseScreen({
     }
   };
 
-  const validate = async (item: DueItem, amount: Cents) => {
-    const accountId = accountOf(item);
+  const validate = async (item: DueItem, paid: Paid) => {
+    const accountId = paid.accountId ?? accountOf(item);
     if (!accountId) throw new Error(CLOSE_TEXT.noPots);
     const { transaction } = await run({
       type: "due.validate",
@@ -304,8 +335,8 @@ export function CloseScreen({
       body: {
         lineId: item.lineId,
         month: item.month,
-        amount,
-        date: item.dueDate,
+        amount: paid.amount,
+        date: paid.date ?? item.dueDate,
         accountId,
       },
     });
@@ -325,11 +356,14 @@ export function CloseScreen({
       onAction: () => void undo().catch(failed),
     });
 
-  const pay = async (item: DueItem, amount: Cents) => {
+  const pay = async (item: DueItem, paid: Paid) => {
     let undo: (() => Promise<unknown>) | null = null;
-    if (await answer(async () => (undo = await validate(item, amount))))
+    if (await answer(async () => (undo = await validate(item, paid))))
       if (undo)
-        undoable(C.paidSnack(nameOf(item.lineId), formatMoney(amount)), undo);
+        undoable(
+          C.paidSnack(nameOf(item.lineId), formatMoney(paid.amount)),
+          undo,
+        );
   };
   const notPaid = async (item: DueItem) => {
     let undo: (() => Promise<unknown>) | null = null;
@@ -340,20 +374,15 @@ export function CloseScreen({
   // A failure partway undoes the ones written and is said (D14 XV); when
   // undoing fails too, the bills that stay are named (D14 XV2).
   const all = async () => {
-    const bills = unresolved.map((item) => ({
-      item,
-      ticked: choices.get(item.lineId)?.ticked ?? true,
-      amount: (choices.get(item.lineId)?.amount ?? item.planned) as Cents,
-    }));
-    try {
-      await drop.drop(() =>
-        allOrNothing(
-          bills.map(
-            (b) => () => (b.ticked ? validate(b.item, b.amount) : skip(b.item)),
-          ),
-        ),
-      );
-    } catch (failure) {
+    const bills = unresolved.map((item) => {
+      const choice = choices.get(item.lineId);
+      return {
+        item,
+        ticked: choice?.ticked ?? true,
+        paid: { amount: item.planned as Cents, ...choice },
+      };
+    });
+    const refused = (failure: unknown) => {
       if (failure instanceof HalfUndone)
         snackbar.show(
           rollbackText(
@@ -363,7 +392,25 @@ export function CloseScreen({
           ),
         );
       else failed(failure);
+    };
+    let undo: (() => Promise<unknown>) | null = null;
+    try {
+      await drop.drop(async () => {
+        undo = await allOrNothing(
+          bills.map(
+            (b) => () => (b.ticked ? validate(b.item, b.paid) : skip(b.item)),
+          ),
+        );
+      });
+    } catch (failure) {
+      return refused(failure);
     }
+    const back = undo as (() => Promise<unknown>) | null;
+    if (back)
+      undoable(
+        C.validateBills(bills.filter((b) => b.ticked).length, bills.length),
+        () => back().catch(refused),
+      );
   };
 
   const close = async () => {
@@ -416,8 +463,9 @@ export function CloseScreen({
             const item = unresolved.find((u) => u.lineId === lineId);
             const was = map.get(lineId);
             return new Map(map).set(lineId, {
+              amount: (item?.planned ?? 0) as Cents,
+              ...was,
               ticked,
-              amount: (was?.amount ?? item?.planned ?? 0) as Cents,
             });
           })
         }
@@ -430,7 +478,7 @@ export function CloseScreen({
         name={nameOf(dueItem.lineId)}
         item={dueItem}
         month={word}
-        onPaid={() => void pay(dueItem, dueItem.planned as Cents)}
+        onPaid={() => void pay(dueItem, { amount: dueItem.planned as Cents })}
         onOther={() => setPaying(dueItem)}
         onNotPaid={() => void notPaid(dueItem)}
       />
@@ -453,6 +501,12 @@ export function CloseScreen({
         }}
         onStep={(direction) =>
           setShare((s) => closeShareStep(input, s, direction))
+        }
+        onType={(put, max) => setSharing({ put, max })}
+        onCreate={
+          data.pots.length === 0 && input.leftover > 0
+            ? () => setPotForm({ asked: true, open: true })
+            : undefined
         }
         onClose={() => void close()}
       />
@@ -508,23 +562,48 @@ export function CloseScreen({
           paying
             ? {
                 name: nameOf(paying.lineId),
+                month: paying.month,
                 planned: paying.planned as Cents,
                 amount: (choice?.amount ?? paying.planned) as Cents,
+                date: choice?.date ?? paying.dueDate,
+                accountId: choice?.accountId ?? accountOf(paying),
               }
             : null
         }
+        from={{
+          today: data.today,
+          rules: data.rules,
+          accounts: data.accounts,
+        }}
         onClose={() => setPaying(null)}
-        onPaid={(amount) => {
+        onPaid={(paid) => {
           const item = paying;
           setPaying(null);
           if (!item) return;
           if (front === "bills")
             setChoices((map) =>
-              new Map(map).set(item.lineId, { ticked: true, amount }),
+              new Map(map).set(item.lineId, { ticked: true, ...paid }),
             );
-          else void pay(item, amount);
+          else void pay(item, paid);
         }}
       />
+      <ShareSheet
+        target={sharing}
+        onClose={() => setSharing(null)}
+        onShare={(put) => {
+          setSharing(null);
+          setShare((s) => closeShareSet(input, s, put));
+        }}
+      />
+      {potForm.asked ? (
+        <Suspense fallback={null}>
+          <NewPot
+            open={potForm.open}
+            onClose={() => setPotForm({ asked: true, open: false })}
+            onMade={setMade}
+          />
+        </Suspense>
+      ) : null}
     </LockPage>
   );
 }
@@ -650,20 +729,23 @@ export function ClosedSummary({
     }
   };
 
-  const items: MenuItem[] = latest
-    ? [
-        {
+  const inReports = reportsHref(
+    month,
+    budgetMonthOf(data.today, data.calendar.rules),
+  );
+  const items: MenuItem[] = [
+    ...(inReports ? [{ label: C.seeReports, href: inReports }] : []),
+    latest
+      ? {
           label: C.reopen(word),
           writes: gate.needsOnline,
           onSelect: () => setAsking(true),
-        },
-      ]
-    : [
-        {
+        }
+      : {
           label: reopenFirstText(data.latestClosed),
           href: closeHref(data.latestClosed),
         },
-      ];
+  ];
 
   const over = leftover < 0;
   const potNow = pot
@@ -726,7 +808,13 @@ export function ClosedSummary({
           ) : null}
           {tile && split.pot !== 0 ? (
             <section data-follows-pocket="new" className="flex flex-col">
-              <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1">
+              <PotLink
+                href={
+                  extras.archived.includes(tile.id as Id)
+                    ? null
+                    : `/accounts/pots/${tile.id}`
+                }
+              >
                 <PocketDrawing pot={tile} size="detail" />
                 <div className="@container min-w-0">
                   {/* The lock's 34px, as on a pot's page; a long amount is
@@ -749,7 +837,7 @@ export function ClosedSummary({
                     )}
                   </span>
                 </div>
-              </div>
+              </PotLink>
               <Reveal show={pending !== null}>
                 {pending ? (
                   <div className="mt-3 flex min-h-12 flex-wrap items-center justify-between gap-2 text-body-large text-on-surface-variant">
@@ -779,7 +867,7 @@ export function ClosedSummary({
             unplanned: extras.unplanned,
             rules: data.calendar.rules,
           })}
-          late={closedLateText(extras.late, data.lateChange, month)}
+          late={closedLate(extras.late, data.lateChange, month)}
           open={["spending"]}
         />
       }
@@ -813,6 +901,25 @@ export function ClosedSummary({
         ) : null}
       </Dialog>
     </LockPage>
+  );
+}
+
+/** The pot the leftover went to, led to its page (HZ-73) while it is there. */
+function PotLink({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: React.ReactNode;
+}) {
+  const row =
+    "grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1";
+  return href ? (
+    <Link href={href} className={cx(row, "state-layer rounded-large")}>
+      {children}
+    </Link>
+  ) : (
+    <div className={row}>{children}</div>
   );
 }
 
@@ -891,7 +998,13 @@ export function CloseRoute({ month }: { month: MonthKey }) {
     case "notFound":
       return notFound();
     case "notOver":
-      return <CloseBlocked title={closeTitle(data.month)} text={data.text} />;
+      return (
+        <CloseBlocked
+          title={closeTitle(data.month)}
+          text={data.text}
+          action={{ label: C.seeCurrent, href: "/" }}
+        />
+      );
     case "closeFirst":
       return <CloseBlocked {...closeFirstProps(data.month, data.first)} />;
     case "open":

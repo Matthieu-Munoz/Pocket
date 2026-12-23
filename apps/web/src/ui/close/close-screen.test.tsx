@@ -58,7 +58,8 @@ const voyageLook: ObjectPot = {
 };
 const extras: CloseExtras = {
   pots: [voyageLook],
-  unplanned: [{ name: "Lunettes", amount: 26400 as Cents }],
+  archived: [],
+  unplanned: [{ id: "t1" as Id, name: "Lunettes", amount: 26400 as Cents }],
   late: null,
 };
 /** Plain spaces, and no text-node markers. */
@@ -229,7 +230,7 @@ describe("closing novembre as locked", () => {
     expect(html).toContain('data-kind="leftover"');
   });
 
-  it("Novembre en détail: one sum, the bill to confirm in pencil, no links to Activité", () => {
+  it("Novembre en détail: one sum, the bill to confirm in pencil, only the purchase outside the plan leading to Activité", () => {
     const html = render(<CloseScreen data={openData(false)} extras={extras} />);
     expect(html).toContain("Novembre en détail");
     expect(html).toContain("à confirmer");
@@ -237,7 +238,9 @@ describe("closing novembre as locked", () => {
     expect(html).toMatch(
       /Reste de novembre<\/span><b[^>]*num-pencil[^>]*>129,60 €/,
     );
-    expect(html).not.toContain('href="/activity');
+    expect(html.match(/href="\/activity[^"]*"/g)).toEqual([
+      'href="/activity?month=2026-11&amp;tx=t1"',
+    ]);
     expect(html).not.toContain("<table");
   });
 
@@ -255,6 +258,23 @@ describe("closing novembre as locked", () => {
     expect(html).toContain(">Clôturer novembre<");
     expect(html).not.toContain("Terminer");
     expect(html).not.toContain(">Choisis d’abord une poche ou décembre<");
+  });
+
+  it("no pot: _Créer une poche_ beside the next month, for a leftover only (HZ-59)", () => {
+    const none = render(
+      <CloseScreen data={openData(true, [])} extras={extras} />,
+    );
+    expect(none).toContain(">Créer une poche<");
+    const some = render(<CloseScreen data={openData(true)} extras={extras} />);
+    expect(some).not.toContain("Créer une poche");
+    const data = openData(true, []);
+    const short = {
+      ...data,
+      preview: { ...data.preview, leftover: -5000 as Cents },
+    };
+    expect(render(<CloseScreen data={short} extras={extras} />)).not.toContain(
+      "Créer une poche",
+    );
   });
 
   it("several bills: one slip, every one ticked, one button for all", () => {
@@ -362,6 +382,7 @@ describe("a closed month as locked", () => {
         extras={{
           ...extras,
           late: {
+            id: "p1" as Id,
             name: "Pharmacie",
             intoMonth: "2026-12" as MonthKey,
             amount: 1200 as Cents,
@@ -373,6 +394,16 @@ describe("a closed month as locked", () => {
     expect(html).toContain(
       "Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre.",
     );
+    expect(html).toContain('href="/activity?month=2026-11&amp;tx=p1"');
+  });
+
+  it("the pot leads to its page, unless it is put away (HZ-73)", () => {
+    const at = (archived: Id[]) =>
+      render(
+        <ClosedSummary data={data(NOV)} extras={{ ...extras, archived }} />,
+      ).includes(`href="/accounts/pots/${voyage.id}"`);
+    expect(at([])).toBe(true);
+    expect(at([voyage.id])).toBe(false);
   });
 
   it("an older closed month: Rouvre d’abord the latest, from the menu", () => {

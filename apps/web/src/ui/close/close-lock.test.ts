@@ -31,6 +31,7 @@ import {
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
   closeDetailView,
+  closedLate,
   closedLateText,
   closedWhere,
   closeExtrasOf,
@@ -39,6 +40,7 @@ import {
   closeSlips,
   expectedLeftover,
   potTileView,
+  reportsHref,
   shareInputOf,
 } from "./close-lock";
 
@@ -179,7 +181,7 @@ describe("Novembre en détail: one sum, from income to the leftover", () => {
     month: NOV,
     unresolved: [],
     skipped: [],
-    unplanned: [{ name: "Lunettes", amount: 26400 as Cents }],
+    unplanned: [{ id: "t1" as Id, name: "Lunettes", amount: 26400 as Cents }],
   });
 
   it("the groups in order, signed, then the total", () => {
@@ -212,8 +214,16 @@ describe("Novembre en détail: one sum, from income to the leftover", () => {
     expect(s(cadeaux?.note)).toBe("30 € passent en décembre");
     const income = detail.groups.find((g) => g.key === "income");
     expect(income?.rows.every((r) => r.plan === null)).toBe(true);
+    // Only a purchase outside the plan leads anywhere (HZ-65).
+    expect(day?.rows.every((r) => r.href === undefined)).toBe(true);
     expect(s(detail.groups.find((g) => g.key === "unplanned")?.rows)).toEqual([
-      { name: "Lunettes", amount: "264 €", plan: null, note: null },
+      {
+        name: "Lunettes",
+        amount: "264 €",
+        plan: null,
+        note: null,
+        href: "/activity?month=2026-11&tx=t1",
+      },
     ]);
   });
 
@@ -439,6 +449,7 @@ describe("the pocket with items still to confirm, of any kind", () => {
 describe("a closed month changed after its close", () => {
   const nov = "2026-11" as MonthKey;
   const pharmacie = {
+    id: "p1" as Id,
     name: "Pharmacie",
     intoMonth: "2026-12" as MonthKey,
     amount: 1200 as Cents,
@@ -462,10 +473,35 @@ describe("a closed month changed after its close", () => {
       "Modifié après clôture : −20 €",
     );
   });
+  it("only the purchase it names leads to its operation (HZ-66)", () => {
+    expect(closedLate(pharmacie, -1200 as Cents, nov)?.href).toBe(
+      "/activity?month=2026-11&tx=p1",
+    );
+    expect(closedLate(pharmacie, -2000 as Cents, nov)?.href).toBeNull();
+  });
   it("no change: nothing", () => {
     expect(closedLateText(null, null, nov)).toBeNull();
     expect(closedLateText(pharmacie, null, nov)).toBeNull();
   });
+});
+
+it("_Voir dans les rapports_ while the month has its column (HZ-76)", () => {
+  const now = "2026-12" as MonthKey;
+  expect(reportsHref(NOV, now)).toBe("/reports?month=2026-11");
+  expect(reportsHref("2025-12" as MonthKey, now)).toBeNull();
+});
+
+it("a pot put away is known as such (HZ-73)", () => {
+  const world = worldWithNovembre();
+  const [first, ...others] = world.pots;
+  if (!first) throw new Error("no pot");
+  const state = stateFromWorld({
+    ...world,
+    pots: [{ ...first, archivedAt: first.createdAt }, ...others],
+  });
+  expect(closeExtrasOf(state, { month: NOV, closedAt: null }).archived).toEqual(
+    [first.id],
+  );
 });
 
 it("opens only the six net Hors plan expenses in the frozen November sum", () => {
