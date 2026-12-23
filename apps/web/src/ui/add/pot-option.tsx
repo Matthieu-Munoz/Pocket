@@ -4,6 +4,7 @@ import type { Id } from "@pocket/shared";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { PocketShape } from "@/ui/system/pocket-shape";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { type PotChoice, potOptionLabel } from "./draft";
@@ -37,22 +38,24 @@ export function PotOption({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-4">
-        {chosen ? (
-          <PocketShape
-            tone={POT_TONE}
-            topRadius={8}
-            depth={10}
-            className="grid size-avatar shrink-0 place-items-center"
-          >
-            <Icon name={chosen.pot.icon as IconName} />
-          </PocketShape>
-        ) : (
-          <Icon
-            name="savings"
-            className="shrink-0 text-on-surface-variant"
-            size={24}
-          />
-        )}
+        <Reveal fade show swap={chosen?.pot.id ?? "none"} className="shrink-0">
+          {chosen ? (
+            <PocketShape
+              tone={POT_TONE}
+              topRadius={8}
+              depth={10}
+              className="grid size-avatar shrink-0 place-items-center"
+            >
+              <Icon name={chosen.pot.icon as IconName} />
+            </PocketShape>
+          ) : (
+            <Icon
+              name="savings"
+              className="block! shrink-0 text-on-surface-variant"
+              size={24}
+            />
+          )}
+        </Reveal>
         <Switch
           label={potOptionLabel(chosen?.pot.name ?? null)}
           checked={value !== null}
@@ -64,7 +67,7 @@ export function PotOption({
           }}
         />
       </div>
-      {value !== null ? (
+      <Reveal show={value !== null} className="[--reveal-gap:--spacing(2)]">
         <Select
           label="Poche"
           options={choices.map((c) => ({
@@ -73,12 +76,12 @@ export function PotOption({
             // The pot already chosen stays selectable even once empty.
             disabled: c.empty && c.pot.id !== value,
           }))}
-          value={value}
+          value={value ?? ""}
           disabled={locked}
           readOnly={readOnly}
           onChange={(event) => onChange((event.target.value || null) as Id)}
         />
-      ) : null}
+      </Reveal>
     </div>
   );
 }

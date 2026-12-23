@@ -48,7 +48,11 @@ const PRESS_SPRING = springFor(motion.standard.spatialFast);
 export type PressBaseProps = {
   variant: PressVariant;
   disabled?: boolean;
-  /** Held down by the app (the save key while saving): shows pressed with no finger on it. */
+  /**
+   * Held down by the app (the save key while saving): shows pressed with no
+   * finger on it. Given, false too, the key comes up with the render that
+   * follows the finger, which knows whether the press now holds it.
+   */
   held?: boolean;
   /** Fires on release, never on press-in. */
   onPress: () => void;
@@ -93,7 +97,7 @@ export type PressBaseProps = {
 export function PressBase({
   variant,
   disabled = false,
-  held = false,
+  held,
   onPress,
   haptic,
   onLongPress,
@@ -119,7 +123,7 @@ export function PressBase({
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   const { focused, focusProps } = useKeyboardFocus();
-  const at = { variant, held, disabled, reducedMotion };
+  const at = { variant, held: held ?? false, disabled, reducedMotion };
   const look = pressedLook({ ...at, pressed });
   const baseColor = pressBaseColor(look, theme.pocket);
   const room = hasBase(variant) ? size.pressDepth : 0;
@@ -171,7 +175,7 @@ export function PressBase({
       }}
       onPressOut={() => {
         setPressed(false);
-        go(pressedLook({ ...at, pressed: false }));
+        if (held === undefined) go(pressedLook({ ...at, pressed: false }));
       }}
       disabled={disabled}
       accessibilityRole={accessibilityRole}

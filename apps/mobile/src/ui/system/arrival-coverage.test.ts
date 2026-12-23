@@ -42,6 +42,12 @@ it("every page has its arrival", () => {
   expect(without).toEqual(WAITING);
 });
 
+it("a FormError stays mounted: it opens and leaves by its message", () => {
+  expect(matching((code) => /(\?|&&)\s*\(?\s*<FormError\b/.test(code))).toEqual(
+    [],
+  );
+});
+
 it("no Reveal goes around a FormError", () => {
   expect(matching((code) => /<Reveal\b[^<]*<FormError\b/.test(code))).toEqual(
     [],

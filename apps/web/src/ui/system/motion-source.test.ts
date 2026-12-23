@@ -44,7 +44,6 @@ const ALLOWED: Record<string, string[]> = {
     'easing: "cubic-bezier(.2',
   ],
   // `ease-out` makes no CSS (WF15): m-bar-plan.
-  "ui/activity/activity-pocket.tsx": ["ease-out"],
   "ui/ahead/forecast.tsx": ["ease-out"],
   // The wait before a slow close says so.
   "ui/close/close-loading.tsx": ["[animation-delay:2s]"],

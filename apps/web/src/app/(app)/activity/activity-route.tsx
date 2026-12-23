@@ -10,7 +10,6 @@ import { activityOnStore } from "@/ui/activity/activity-local";
 import { ActivitySkeleton } from "@/ui/activity/activity-skeleton";
 import { type ActivityQuery, parseActivityQuery } from "@/ui/activity/query";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
-import { RowFades } from "@/ui/system/row-fades";
 import { ActivityScreen } from "./activity-screen";
 
 export function ActivityRoute() {
@@ -42,9 +41,7 @@ function ActivityOnStore({ query }: { query: ActivityQuery }) {
   return (
     // Selecting an operation changes no figure of the list.
     <SettlingAmounts scope={JSON.stringify({ ...query, tx: null })}>
-      <RowFades scope={asked} rows='[role="option"], h3'>
-        <ActivityScreen query={query} data={data} />
-      </RowFades>
+      <ActivityScreen query={query} data={data} />
     </SettlingAmounts>
   );
 }

@@ -68,6 +68,7 @@ import {
   dismissOnScreenChange,
   INITIAL_SNACKBAR,
   SHORT_MS,
+  type ShownSnackbar,
   type SnackbarPlace,
   type SnackbarRequest,
   showWhenReady,
@@ -138,7 +139,15 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
 
   /** Asked for while another one is up: shown once that one has left. */
   const next = useRef<SnackbarRequest | null>(null);
+  /**
+   * The one on screen, until it is over: from then on, before the next
+   * render too, nothing waits for its fade, which that render cancels.
+   */
+  const shown = useRef<ShownSnackbar | null>(null);
   const finish = useCallback((id: number) => {
+    // Over already (its action pressed as it faded out).
+    if (shown.current?.id !== id) return;
+    shown.current = null;
     const request = next.current;
     next.current = null;
     dispatch(request ? { type: "show", request } : { type: "dismiss", id });
@@ -154,6 +163,7 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
 
   // Show on the freshly mounted native host, then run Pocket's timer.
   useEffect(() => {
+    shown.current = current;
     setMeasured(0);
     opacity.value = 1;
     if (!current) return;
@@ -239,10 +249,6 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       finish(current.id);
   }, [pathname, current, screenReader, finish]);
 
-  const shown = useRef(current);
-  useEffect(() => {
-    shown.current = current;
-  }, [current]);
   const show = useCallback(
     (request: SnackbarRequest) => {
       if (!shown.current) {
@@ -257,6 +263,8 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const dismiss = useCallback(() => {
     next.current = null;
     if (shown.current) fadeOut(shown.current.id);
+    // Asked for, not drawn yet.
+    else dispatch({ type: "dismiss" });
   }, [fadeOut]);
   const height = snackbarHeight({
     shown: current !== null,

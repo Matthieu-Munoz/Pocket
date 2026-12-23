@@ -11,6 +11,7 @@ import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { OverTag } from "@/ui/pocket/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { RowFades } from "@/ui/system/row-fades";
 import { SearchField } from "@/ui/system/search-field";
 import { AvatarEmojiPicker, EmojiPicker } from "./emoji-picker";
 import { nextActive, type WhatRow } from "./what-rows";
@@ -132,143 +133,148 @@ export function WhatList({
           inputRef={inputRef}
         />
       </div>
-      <div
-        className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-stretch"
-        style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
-      >
+      {/* Each letter fades rows in and out; those that stay take their place
+          at once: a press here saves, so none moves under it. */}
+      <RowFades scope="" rows='[role="option"], [data-row-side]'>
         <div
-          id={listId}
-          role="listbox"
-          aria-label={WHAT_LABEL}
-          className="col-span-3 col-start-1 grid grid-cols-subgrid grid-rows-subgrid"
-          style={span}
+          className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-stretch"
+          style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
         >
-          {rows.map((row, i) => {
-            const selected =
-              selectedKey === null ? i === at : row.key === selectedKey;
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: keys are the search field's (aria-activedescendant, APG combobox)
-              // biome-ignore lint/a11y/useFocusableInteractive: the field holds focus; options are aria-activedescendant targets
-              <div
-                key={row.key}
-                id={rowId(i)}
-                role="option"
-                aria-selected={selected}
-                aria-disabled={disabled || undefined}
-                data-active={(focused && i === at) || undefined}
-                onClick={() => pick(row)}
-                className={cx(
-                  "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
-                  ["col-span-3", "col-span-2", "col-span-1"][buttons(row)],
-                  // A phone at 200 % zoom: the figure goes under the name.
-                  "max-narrow:flex-wrap max-narrow:gap-x-2 max-narrow:gap-y-0",
-                  "data-active:before:opacity-(--state-layer-focus)",
-                  selectedKey !== null &&
-                    selected &&
-                    "bg-secondary-container text-on-secondary-container",
-                  disabled && "cursor-default opacity-38",
-                )}
-              >
-                {/* Seen once, said once: the visible parts are hidden from
-                    the tree and the row's sentence is read instead. */}
-                {row.key === "none" ? (
-                  // The emoji button lies here (D14.7), drawn after the list.
-                  <span aria-hidden className="size-avatar shrink-0" />
-                ) : (
-                  <span aria-hidden className="contents max-narrow:hidden">
-                    <RowAvatarView avatar={row.avatar} size="row" />
-                  </span>
-                )}
-                <span
-                  aria-hidden
+          <div
+            id={listId}
+            role="listbox"
+            aria-label={WHAT_LABEL}
+            className="col-span-3 col-start-1 grid grid-cols-subgrid grid-rows-subgrid"
+            style={span}
+          >
+            {rows.map((row, i) => {
+              const selected =
+                selectedKey === null ? i === at : row.key === selectedKey;
+              return (
+                // biome-ignore lint/a11y/useKeyWithClickEvents: keys are the search field's (aria-activedescendant, APG combobox)
+                // biome-ignore lint/a11y/useFocusableInteractive: the field holds focus; options are aria-activedescendant targets
+                <div
+                  key={row.key}
+                  id={rowId(i)}
+                  role="option"
+                  aria-selected={selected}
+                  aria-disabled={disabled || undefined}
+                  data-active={(focused && i === at) || undefined}
+                  onClick={() => pick(row)}
                   className={cx(
-                    "flex min-w-0 flex-1 flex-col",
-                    // Sans nom keeps its button beside the words.
-                    row.key !== "none" && "max-narrow:basis-full",
+                    "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start transition-colors duration-(--duration-effects-default) ease-effects-default",
+                    ["col-span-3", "col-span-2", "col-span-1"][buttons(row)],
+                    // A phone at 200 % zoom: the figure goes under the name.
+                    "max-narrow:flex-wrap max-narrow:gap-x-2 max-narrow:gap-y-0",
+                    "data-active:before:opacity-(--state-layer-focus)",
+                    selectedKey !== null &&
+                      selected &&
+                      "bg-secondary-container text-on-secondary-container",
+                    disabled && "cursor-default opacity-38",
                   )}
                 >
-                  <span className="text-body-large text-on-surface">
-                    {row.title}
-                  </span>
-                  {row.subtitle ? (
-                    <span className="text-body-medium text-on-surface-variant">
-                      {row.subtitle}
+                  {/* Seen once, said once: the visible parts are hidden from
+                    the tree and the row's sentence is read instead. */}
+                  {row.key === "none" ? (
+                    // The emoji button lies here (D14.7), drawn after the list.
+                    <span aria-hidden className="size-avatar shrink-0" />
+                  ) : (
+                    <span aria-hidden className="contents max-narrow:hidden">
+                      <RowAvatarView avatar={row.avatar} size="row" />
                     </span>
-                  ) : null}
-                </span>
-                {row.trailing?.over ? (
-                  // Over its plan: the overspend tag, the swatch then
-                  // _20 € de plus_ (round 2, item 7).
-                  <span aria-hidden className="shrink-0">
-                    <OverTag swatch>{row.trailing.text}</OverTag>
-                  </span>
-                ) : row.trailing ? (
+                  )}
                   <span
                     aria-hidden
                     className={cx(
-                      "shrink-0 text-body-medium tabular",
-                      row.trailing.pencil
-                        ? "num-pencil text-pencil"
-                        : "text-on-surface-variant",
+                      "flex min-w-0 flex-1 flex-col",
+                      // Sans nom keeps its button beside the words.
+                      row.key !== "none" && "max-narrow:basis-full",
                     )}
                   >
-                    {row.trailing.text}
+                    <span className="text-body-large text-on-surface">
+                      {row.title}
+                    </span>
+                    {row.subtitle ? (
+                      <span className="text-body-medium text-on-surface-variant">
+                        {row.subtitle}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-                <span className="sr-only">{row.spoken}</span>
-              </div>
-            );
-          })}
-        </div>
-        {rows.map((row, i) =>
-          buttons(row) ? (
-            <div
-              key={row.key}
-              style={{ gridRow: i + 1 }}
-              className={cx(
-                "flex items-center gap-1 ps-1 max-compact-small:flex-col",
-                buttons(row) === 2 ? "col-span-2 col-start-2" : "col-start-3",
-              )}
-            >
-              {row.key === "create" ? (
-                <Button
-                  variant="text"
-                  disabled={disabled}
-                  aria-haspopup="dialog"
-                  onClick={() => onLine(row)}
-                >
-                  Ligne…
-                </Button>
-              ) : null}
-              {row.named ? (
-                <EmojiPicker
-                  rowTitle={row.title}
-                  value={row.emoji}
-                  recent={recentEmojis}
-                  disabled={disabled}
-                  onChange={(emoji) => onEmoji(row, emoji)}
-                />
-              ) : null}
-            </div>
-          ) : null,
-        )}
-        {noneRow ? (
-          <div
-            style={{ gridRow: none + 1 }}
-            className="col-start-1 flex items-center justify-self-start ps-1"
-          >
-            <AvatarEmojiPicker
-              label={ADD_NONAME_COPY.emojiButton}
-              title={ADD_NONAME_COPY.emojiTitle}
-              supporting={ADD_NONAME_COPY.emojiSupporting}
-              value={noneRow.emoji}
-              recent={recentEmojis}
-              disabled={disabled}
-              onChange={(emoji) => onEmoji(noneRow, emoji)}
-            />
+                  {row.trailing?.over ? (
+                    // Over its plan: the overspend tag, the swatch then
+                    // _20 € de plus_ (round 2, item 7).
+                    <span aria-hidden className="shrink-0">
+                      <OverTag swatch>{row.trailing.text}</OverTag>
+                    </span>
+                  ) : row.trailing ? (
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "shrink-0 text-body-medium tabular",
+                        row.trailing.pencil
+                          ? "num-pencil text-pencil"
+                          : "text-on-surface-variant",
+                      )}
+                    >
+                      {row.trailing.text}
+                    </span>
+                  ) : null}
+                  <span className="sr-only">{row.spoken}</span>
+                </div>
+              );
+            })}
           </div>
-        ) : null}
-      </div>
+          {rows.map((row, i) =>
+            buttons(row) ? (
+              <div
+                key={row.key}
+                data-row-side=""
+                style={{ gridRow: i + 1 }}
+                className={cx(
+                  "flex items-center gap-1 ps-1 max-compact-small:flex-col",
+                  buttons(row) === 2 ? "col-span-2 col-start-2" : "col-start-3",
+                )}
+              >
+                {row.key === "create" ? (
+                  <Button
+                    variant="text"
+                    disabled={disabled}
+                    aria-haspopup="dialog"
+                    onClick={() => onLine(row)}
+                  >
+                    Ligne…
+                  </Button>
+                ) : null}
+                {row.named ? (
+                  <EmojiPicker
+                    rowTitle={row.title}
+                    value={row.emoji}
+                    recent={recentEmojis}
+                    disabled={disabled}
+                    onChange={(emoji) => onEmoji(row, emoji)}
+                  />
+                ) : null}
+              </div>
+            ) : null,
+          )}
+          {noneRow ? (
+            <div
+              style={{ gridRow: none + 1 }}
+              className="col-start-1 flex items-center justify-self-start ps-1"
+            >
+              <AvatarEmojiPicker
+                label={ADD_NONAME_COPY.emojiButton}
+                title={ADD_NONAME_COPY.emojiTitle}
+                supporting={ADD_NONAME_COPY.emojiSupporting}
+                value={noneRow.emoji}
+                recent={recentEmojis}
+                disabled={disabled}
+                onChange={(emoji) => onEmoji(noneRow, emoji)}
+              />
+            </div>
+          ) : null}
+        </div>
+      </RowFades>
       {showAllLines ? (
         <Button
           flush="start"

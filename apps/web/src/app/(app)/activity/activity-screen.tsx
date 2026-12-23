@@ -49,6 +49,8 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
+import { RowFades } from "@/ui/system/row-fades";
+import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
 
@@ -65,6 +67,8 @@ export type ActivityScreenProps = {
 const isLarge = () => matchMedia("(min-width: 75rem)").matches;
 const SEARCH_DELAY = 250;
 const PAGE = 50;
+/** What comes and goes in the list: its rows, a day's heading, a whole part. */
+const ROWS = '[data-row] [role="option"], [data-row-part]';
 
 export function ActivityScreen({ query, data }: ActivityScreenProps) {
   // These are also available after connection loss. Keep their bundle out
@@ -86,6 +90,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const detail = useRef<HTMLElement>(null);
+  const columns = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<string | null>(null);
   const neighbour = useRef<string | null>(null);
@@ -93,9 +98,13 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const focusEditor = useRef(false);
   const searching = searchOpen || !!query.q;
   const ideas = searching && !typed.trim() && !data.searching;
+  // Where this screen last sent itself: a replaced entry keeps its key, so
+  // it can't tell that from a browser Back.
+  const sent = useRef<string | null>(null);
   const go = useCallback(
     (q: ActivityQuery, replace = false) => {
       const href = activityHref(q);
+      sent.current = href;
       startTransition(() => {
         setLatest(q);
         // Next keeps useSearchParams in sync with native history. A query
@@ -260,19 +269,59 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     }
   }, [selectedId, focusSearch]);
 
+  // Another month slides in on its side of time, a detail from the end on a
+  // phone and in place beside the list. Back to the list, nothing arrives.
+  const was = useRef({ month: data.month, selectedId });
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = { month: data.month, selectedId };
+    const { pathname, search } = window.location;
+    const back = sent.current !== pathname + search && cameBack();
+    sent.current = null;
+    if (before.month !== data.month) {
+      if (columns.current)
+        sharedAxis(columns.current, before.month < data.month ? 1 : -1, back);
+    } else if (before.selectedId !== selectedId && detail.current) {
+      if (isLarge()) sharedAxis(detail.current, 0, back);
+      else if (selectedId) sharedAxis(detail.current, 1, back);
+    }
+  }, [data.month, selectedId]);
+
+  // The list a deleted operation's page left to, until the person goes
+  // anywhere else: only there may a refused write bring the page back.
+  const leftTo = useRef<string | null>(null);
+  const shown = activityHref(query);
+  useLayoutEffect(() => {
+    if (leftTo.current !== shown) leftTo.current = null;
+  }, [shown]);
+  // Another screen (Next hides this one and keeps it).
+  useLayoutEffect(
+    () => () => {
+      leftTo.current = null;
+    },
+    [],
+  );
+
   const deleting = useRef(new Set<string>());
   const remove = async (tx: Transaction) => {
     if (deleting.current.has(tx.id)) return;
     deleting.current.add(tx.id);
     const next = neighbourAfterRemoval(rowIds, tx.id);
     setRemoved((prev) => new Set(prev).add(tx.id));
+    // On a phone its page leaves with the write, so the list shows its row go.
+    const paged = selectedId === tx.id && !isLarge();
+    const leave = () => {
+      restoreFocus.current = next ?? "search";
+      go({ ...latest, tx: null }, true);
+    };
+    if (paged) {
+      leave();
+      leftTo.current = activityHref({ ...latest, tx: null });
+    }
     try {
       await api.transactionsDelete({ params: { id: tx.id } });
       setActive(next);
-      if (selectedId === tx.id) {
-        restoreFocus.current = next ?? "search";
-        go({ ...latest, tx: null }, true);
-      }
+      if (selectedId === tx.id && !paged) leave();
       if (next) rowRefs.current.get(next)?.focus({ preventScroll: true });
       else focusSearch();
       snackbar.show(
@@ -291,8 +340,14 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         },
       );
     } catch (error) {
+      const { pathname, search } = window.location;
+      if (paged && leftTo.current === pathname + search) {
+        focusEditor.current = true;
+        go(latest, true);
+      }
       snackbar.show(apiErrorMessage(error));
     } finally {
+      if (paged) leftTo.current = null;
       deleting.current.delete(tx.id);
       setRemoved((prev) => {
         const next = new Set(prev);
@@ -370,7 +425,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const future = data.month > data.current;
   const none = noResults(query);
   const mobileFull = !!selected || searching;
-  return (
+  const screen = (
     <div
       data-activity-full={mobileFull ? "" : undefined}
       className={MONTH_COLUMN}
@@ -419,7 +474,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           />
         </div>
         {searching ? (
-          <div className="sticky top-0 z-(--z-sticky) -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-narrow:pe-1">
+          <div
+            data-row-part=""
+            className="sticky top-0 z-(--z-sticky) -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-narrow:pe-1"
+          >
             <IconButton
               icon="arrow_back"
               label="Fermer la recherche"
@@ -429,7 +487,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           </div>
         ) : null}
       </div>
-      <div className="large:grid large:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] large:items-start large:gap-x-16">
+      <div
+        ref={columns}
+        className="large:grid large:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] large:items-start large:gap-x-16"
+      >
         <section
           aria-label="Liste"
           className={cx(
@@ -440,26 +501,30 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           )}
         >
           {ideas ? (
-            <SearchIdeas
-              data={data}
-              choose={(word) => {
-                setTyped(word);
-                focusSearch();
-              }}
-            />
+            <div data-row-part="">
+              <SearchIdeas
+                data={data}
+                choose={(word) => {
+                  setTyped(word);
+                  focusSearch();
+                }}
+              />
+            </div>
           ) : null}
           {!ideas &&
           (!empty || lineMonth || !(data.searching || query.focus)) ? (
-            <SpendingPocket
-              data={data}
-              query={query}
-              filter={filter}
-              remove={(tx) => confirmLeave(() => void remove(tx))}
-            />
+            <div data-row-part="">
+              <SpendingPocket
+                data={data}
+                query={query}
+                filter={filter}
+                remove={(tx) => confirmLeave(() => void remove(tx))}
+              />
+            </div>
           ) : null}
           {!ideas && empty && !lineMonth ? (
             // The sentence is announced as it comes (patterns § No results).
-            <div role="status" className="contents">
+            <div role="status" data-row-part="">
               <EmptyState
                 variant="lock"
                 title={
@@ -499,17 +564,17 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             </div>
           ) : null}
           {!ideas && !empty ? (
-            <div
-              key={scope}
-              className="transition-opacity duration-(--duration-effects-default) starting:opacity-0"
-            >
+            <div>
               {sections.map((m) => (
                 <div key={m.month}>
                   {m.days.map((day, index) => {
                     const id = `jour-${m.month}-${day.key}`;
                     return (
                       <section key={id} aria-labelledby={id}>
-                        <div className="sticky top-month-header-compact z-(--z-raised) mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]">
+                        <div
+                          data-row-part=""
+                          className="sticky top-month-header-compact z-(--z-raised) mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]"
+                        >
                           {index === 0 && m.title ? (
                             <MonthHeader title={m.title} query={query.q} />
                           ) : null}
@@ -522,31 +587,23 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                               role="none"
                               data-row={tx.id}
                               inert={removed.has(tx.id)}
-                              className={cx(
-                                "grid transition-[grid-template-rows,opacity] duration-(--duration-exit) ease-exit",
-                                removed.has(tx.id)
-                                  ? "grid-rows-[0fr] opacity-0"
-                                  : "grid-rows-[1fr]",
-                              )}
                             >
-                              <div className="min-h-0">
-                                <TransactionRow
-                                  id={`operation-${tx.id}`}
-                                  ref={(el) => {
-                                    if (el) rowRefs.current.set(tx.id, el);
-                                    else rowRefs.current.delete(tx.id);
-                                  }}
-                                  view={rowView(tx, data, data.pocket.closedAt)}
-                                  query={query.q}
-                                  selected={selectedId === tx.id}
-                                  marked={tx.id === marked}
-                                  tabIndex={activeId === tx.id ? 0 : -1}
-                                  onClick={() => openRow(tx.id, false)}
-                                  onFocus={() => setActive(tx.id)}
-                                  onKeyDown={onKey(tx)}
-                                  onDelete={() => void remove(tx)}
-                                />
-                              </div>
+                              <TransactionRow
+                                id={`operation-${tx.id}`}
+                                ref={(el) => {
+                                  if (el) rowRefs.current.set(tx.id, el);
+                                  else rowRefs.current.delete(tx.id);
+                                }}
+                                view={rowView(tx, data, data.pocket.closedAt)}
+                                query={query.q}
+                                selected={selectedId === tx.id}
+                                marked={tx.id === marked}
+                                tabIndex={activeId === tx.id ? 0 : -1}
+                                onClick={() => openRow(tx.id, false)}
+                                onFocus={() => setActive(tx.id)}
+                                onKeyDown={onKey(tx)}
+                                onDelete={() => remove(tx)}
+                              />
                             </div>
                           ))}
                         </div>
@@ -592,5 +649,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         </section>
       </div>
     </div>
+  );
+  // Rows of the same month: a filter, a search or a sync fades them, the
+  // person's own change opens or closes its own.
+  return (
+    <RowFades scope={data.month} rows={ROWS} own>
+      {screen}
+    </RowFades>
   );
 }
