@@ -19,7 +19,7 @@ import {
   type PotWithBalance,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { type RefObject, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import type { SetupStore } from "@/app/setup/setup-writes";
 import { apiErrorMessage } from "@/lib/api";
 import { IconPicker } from "@/ui/plan/icon-picker";
@@ -571,6 +571,7 @@ export function PotForm({
   onDone,
   editBalance = false,
   write: writePot = savePotForm,
+  children,
 }: {
   pot: PotWithBalance | null;
   accountId: Id;
@@ -579,6 +580,8 @@ export function PotForm({
   /** The balance is shown and saved when editing too (setup). */
   editBalance?: boolean;
   write?: PotWrite;
+  /** After the fields, before the buttons: setup's _Supprimer_. */
+  children?: ReactNode;
 }) {
   const store = useStoreWriter();
   const uid = useId();
@@ -742,6 +745,7 @@ export function PotForm({
         onChange={setIcon}
         disabled={saving}
       />
+      {children}
       <FormButtons label="Enregistrer" saving={saving} onCancel={close} />
       {discard}
     </form>

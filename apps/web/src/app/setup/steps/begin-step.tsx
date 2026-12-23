@@ -44,6 +44,7 @@ import {
   typeBalance,
   typedBalance,
 } from "../first-month";
+import { useSetupDraft } from "../setup-draft";
 import { StepButtons, useSetupNav } from "./step-frame";
 
 /**
@@ -68,7 +69,11 @@ export function BeginStep({
   const invalid = useInvalidSubmit();
   // The store's corrected clock (R4), as the command will have it.
   const offset = useClockOffset();
-  const [draft, setDraft] = useState<BeginDraft>(EMPTY_DRAFT);
+  // Kept while in setup (_Retour_, then this step again).
+  const [kept, setKept] = useSetupDraft("begin", !restart);
+  const draft = kept ?? EMPTY_DRAFT;
+  const setDraft = (change: (now: BeginDraft) => BeginDraft) =>
+    setKept((now) => change(now ?? EMPTY_DRAFT));
   /** The balances whose field is open. */
   const [open, setOpen] = useState<ReadonlySet<Id>>(() => new Set());
   const [missing, setMissing] = useState<Id | null>(null);
@@ -92,10 +97,10 @@ export function BeginStep({
   useEffect(
     () => () => {
       const left = latest.current;
-      if (left) setDraft((d) => leaveDraft(left, d));
+      if (left) setKept((now) => now && leaveDraft(left, now));
       setMissing(null);
     },
-    [],
+    [setKept],
   );
   if (!read) return null;
   const { step, result } = read;
@@ -119,6 +124,7 @@ export function BeginStep({
       if (restart) noteRestarted();
       try {
         await run({ type: "month.begin", body: beginBody(step, draft) });
+        setKept(() => null);
       } catch (error) {
         noteRestarted(false);
         throw error;

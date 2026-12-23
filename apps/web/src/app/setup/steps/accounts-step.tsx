@@ -77,34 +77,41 @@ export function AccountList({
             potCount: 0,
           }).meta;
     return (
-      <li
-        key={account.id}
-        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1 max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
-      >
-        {/* The Account avatar (pocket-components § Avatars). */}
-        <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-          <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
-        </span>
-        {/* A phone at 200 %: the amount and its pencil under the name. */}
-        <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.25rem)]">
-          <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal">
-            {account.name}
-          </span>
-          {meta ? (
-            <span className="text-body-medium text-on-surface-variant">
-              {meta}
-            </span>
-          ) : null}
-        </span>
-        <MoneyText
-          cents={account.balance}
-          className="max-narrow:me-auto max-narrow:ms-13"
-        />
-        <IconButton
-          icon="edit"
-          label={`Modifier le solde de ${account.name}`}
+      <li key={account.id} className="relative flex items-center gap-3 pe-1">
+        {/* The row opens its sheet, as the pots' and the lines' do (SY-37). */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="state-layer flex min-h-list-two-line min-w-0 flex-1 items-center gap-3 rounded-medium ps-4 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
           onClick={() => onEdit(account)}
-        />
+        >
+          {/* The Account avatar (pocket-components § Avatars). */}
+          <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
+            <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
+          </span>
+          {/* A phone at 200 %: the amount and its pencil under the name. */}
+          <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.25rem)]">
+            <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal">
+              {account.name}
+            </span>
+            {meta ? (
+              <span className="text-body-medium text-on-surface-variant">
+                {meta}
+              </span>
+            ) : null}
+          </span>
+          <MoneyText
+            cents={account.balance}
+            className="max-narrow:me-auto max-narrow:ms-13"
+          />
+        </button>
+        <span className="max-narrow:absolute max-narrow:end-1 max-narrow:bottom-0">
+          <IconButton
+            icon="edit"
+            label={`Modifier le solde de ${account.name}`}
+            onClick={() => onEdit(account)}
+          />
+        </span>
       </li>
     );
   };
@@ -162,7 +169,7 @@ export function AccountsStep(props: StepData) {
       <StepButtons
         step="accounts"
         busy={busy}
-        continueDisabled={accounts.length === 0}
+        missing={accounts.length === 0 ? "Ajouter un compte" : null}
         onContinue={() => void advance("continue")}
       />
     </>

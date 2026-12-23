@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
 import { ResultStrip } from "@/ui/pocket/result-strip";
+import { SnackbarProvider } from "@/ui/system/snackbar";
 import {
   LinesStep,
   marginStrip,
@@ -119,7 +120,13 @@ describe("step 5 on Plan's locked parts", () => {
     input,
   };
   const wrap = (node: React.ReactNode) =>
-    plain(renderToStaticMarkup(<WithLocalStore>{node}</WithLocalStore>));
+    plain(
+      renderToStaticMarkup(
+        <SnackbarProvider>
+          <WithLocalStore>{node}</WithLocalStore>
+        </SnackbarProvider>,
+      ),
+    );
   const group = data.groups.find((g) => g.name === "Logement");
   if (!group) throw new Error("no Logement");
 
@@ -130,12 +137,14 @@ describe("step 5 on Plan's locked parts", () => {
         editing={{ kind: "new", group, round: 0 }}
         onClose={() => {}}
         onSaved={() => {}}
+        onRemove={() => {}}
       />,
     );
     expect(html.indexOf(">Montant<")).toBeGreaterThan(-1);
     expect(html.indexOf(">Montant<")).toBeLessThan(html.indexOf(">Nom<"));
     expect(html).not.toContain('role="switch"');
     expect(html).toContain("obj-tray");
+    expect(html).not.toContain(">Supprimer<");
     expect(html).toContain(">Enregistrer et ajouter<");
     expect(html).toContain(">Ajouter au plan<");
     // The dialog holds the title: no pane header (Retour au plan).
@@ -150,8 +159,11 @@ describe("step 5 on Plan's locked parts", () => {
         editing={{ kind: "line", line: loyer }}
         onClose={() => {}}
         onSaved={() => {}}
+        onRemove={() => {}}
       />,
     );
+    // SY-34: a line added by mistake goes from its own sheet.
+    expect(html).toContain(">Supprimer<");
     expect(html).not.toContain('role="switch"');
     expect(html).toContain(">Annuler<");
     expect(html).not.toContain(">Enregistrer et ajouter<");

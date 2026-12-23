@@ -199,9 +199,13 @@ export type GroupItem = {
   existing: Group | null;
   look: GroupLook;
   checked: boolean;
-  /** A stored group with lines can't be removed here. */
-  locked: boolean;
+  /** The lines a stored group holds: with any, it can't be removed here. */
+  usedBy: number;
 };
+
+/** _Utilisé par 2 lignes_: why a group can't be unticked (audit S10). */
+export const usedByLines = (n: number): string =>
+  n === 1 ? "Utilisé par 1 ligne" : `Utilisé par ${n} lignes`;
 
 const lookOf = (g: Group): GroupLook => ({
   name: g.name,
@@ -227,7 +231,9 @@ export function initialGroupItems(
     existing,
     look: existing ? lookOf(existing) : look,
     checked: existing ? true : checked,
-    locked: existing ? lines.some((l) => l.groupId === existing.id) : false,
+    usedBy: existing
+      ? lines.filter((l) => l.groupId === existing.id).length
+      : 0,
   });
   const items: GroupItem[] = STARTER_GROUPS.map((starter) => {
     const existing = sorted.find((g) => g.name === starter.name) ?? null;
@@ -238,4 +244,37 @@ export function initialGroupItems(
     if (!used.has(g.id)) items.push(item(g, lookOf(g), true));
   }
   return items;
+}
+
+/**
+ * The list as it was edited and not saved yet, against the groups and lines
+ * there are now (setup.md § States): a group that got a line since is ticked
+ * and locked, one made since is added, and one gone since keeps only its
+ * unticked box.
+ */
+export function resumeGroupItems(
+  edited: readonly GroupItem[],
+  groups: readonly Group[],
+  lines: readonly { groupId: string }[],
+): GroupItem[] {
+  const now = new Map(
+    initialGroupItems(groups, lines).flatMap((item) =>
+      item.existing ? [[item.existing.id, item] as const] : [],
+    ),
+  );
+  const items = edited.flatMap((item): GroupItem[] => {
+    const stored = item.id === null ? undefined : now.get(item.id);
+    if (stored) {
+      const { existing, usedBy } = stored;
+      return [
+        { ...item, existing, usedBy, checked: item.checked || usedBy > 0 },
+      ];
+    }
+    if (!item.existing) return [item];
+    return item.checked
+      ? []
+      : [{ ...item, id: null, existing: null, usedBy: 0 }];
+  });
+  const listed = new Set(items.map((i) => i.id));
+  return [...items, ...[...now.values()].filter((i) => !listed.has(i.id))];
 }

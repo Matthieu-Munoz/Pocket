@@ -49,4 +49,11 @@ describe("step 2's accounts", () => {
     expect(metaOf("Espèces")).toBeUndefined();
     expect(metaOf("Carte titres-restaurant")).toBeUndefined();
   });
+
+  it("the whole row opens the sheet, as the pots and the lines (SY-37)", () => {
+    const row =
+      /<button[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>).)*Livret A/;
+    expect(html).toMatch(row);
+    expect(html).toContain('aria-label="Modifier le solde de Livret A"');
+  });
 });

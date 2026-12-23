@@ -19,12 +19,15 @@ import { useMemo, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { BudgetBar } from "@/ui/plan/plan-bars";
-import { NEW_LINE } from "@/ui/plan/plan-copy";
+import { deleteLineBody, deleteLineTitle, NEW_LINE } from "@/ui/plan/plan-copy";
 import { buildPlanView, type PlanRow, planContext } from "@/ui/plan/plan-view";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { removeLine } from "../setup-writes";
+import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 export type Editing =
@@ -83,17 +86,20 @@ export function setupBar(
 /**
  * Step 5's line editor: Plan's locked editor (amount first, its tray) in
  * the step's dialog, which holds the title; a new line's tray adds
- * _Enregistrer et ajouter_ (setup.md § Step 5).
+ * _Enregistrer et ajouter_, a line already there _Supprimer_ (setup.md §
+ * Step 5).
  */
 export function SetupLineEditor({
   editing,
   onClose,
   onSaved,
+  onRemove,
   ...data
 }: LinesData & {
   editing: Editing;
   onClose: () => void;
   onSaved: (line: Line, again: boolean) => void;
+  onRemove: (line: Line) => void;
 }) {
   const common = {
     groups: data.groups,
@@ -127,7 +133,9 @@ export function SetupLineEditor({
       lineId={editing.line.id}
       initial={lineFormFromLine(editing.line)}
       title={editing.line.name}
-    />
+    >
+      <RemoveButton onClick={() => onRemove(editing.line)} />
+    </LineEditor>
   );
 }
 
@@ -175,6 +183,23 @@ export function LinesStep(props: LinesData) {
   const { current, groups, lines } = props;
   const { busy, advance, errorBox } = useSetupNav("lines");
   const [editing, setEditing] = useState<Editing | null>(null);
+  /** _Supprimer_ on a line that already has operations: asked first. */
+  const [asked, setAsked] = useState<{ line: Line; count: number } | null>(
+    null,
+  );
+  const store = useStoreWriter();
+  const removal = useRemoval();
+  const remove = (line: Line) =>
+    void removal("Ligne supprimée", () => removeLine(store, line));
+  const askRemove = (line: Line) => {
+    setEditing(null);
+    const count = store
+      .state()
+      .all("transaction")
+      .filter((t) => t.lineId === line.id && t.deletedAt === null).length;
+    if (count > 0) setAsked({ line, count });
+    else remove(line);
+  };
 
   const view = useMemo(
     () =>
@@ -212,6 +237,7 @@ export function LinesStep(props: LinesData) {
         {...props}
         editing={editing}
         onClose={() => setEditing(null)}
+        onRemove={askRemove}
         onSaved={(_line, again) => {
           if (again && editing.kind === "new") {
             setEditing({ ...editing, round: editing.round + 1 });
@@ -280,6 +306,32 @@ export function LinesStep(props: LinesData) {
         form
       >
         {editor}
+      </Dialog>
+
+      <Dialog
+        open={asked !== null}
+        alert
+        onClose={() => setAsked(null)}
+        title={asked ? deleteLineTitle(asked.line.name) : ""}
+        actions={
+          <>
+            <Button variant="text" autoFocus onClick={() => setAsked(null)}>
+              Annuler
+            </Button>
+            <Button
+              variant="text"
+              destructive
+              onClick={() => {
+                setAsked(null);
+                if (asked) remove(asked.line);
+              }}
+            >
+              Supprimer
+            </Button>
+          </>
+        }
+      >
+        {asked ? deleteLineBody(asked.count) : null}
       </Dialog>
 
       <StepButtons
