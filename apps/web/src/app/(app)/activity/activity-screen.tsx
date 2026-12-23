@@ -28,6 +28,7 @@ import {
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { groupDays, groupMonths, newestFirst } from "@/ui/activity/days";
 import { EditorSkeleton } from "@/ui/activity/editor-skeleton";
+import { ListFades } from "@/ui/activity/list-fades";
 import {
   type ActivityQuery,
   activityHref,
@@ -49,7 +50,6 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
-import { RowFades } from "@/ui/system/row-fades";
 import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -156,9 +156,16 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         ? selectedId
         : rowIds[0];
 
+  // The row _Annuler_ brings back takes the focus, which would go with the
+  // notice; not if the person has put it somewhere else since.
+  const restored = useRef<{ id: string; from: Element | null } | null>(null);
   useEffect(() => {
     if (!marked) return;
-    const timer = setTimeout(() => setMarked(null), 1200);
+    const timer = setTimeout(() => {
+      setMarked(null);
+      // Restored where this list doesn't show it.
+      restored.current = null;
+    }, 1200);
     return () => clearTimeout(timer);
   }, [marked]);
 
@@ -289,18 +296,24 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
 
   // The list a deleted operation's page left to, until the person goes
   // anywhere else: only there may a refused write bring the page back.
-  const leftTo = useRef<string | null>(null);
+  // One for each delete under way: another's says nothing of this one's.
+  const leftTo = useRef(new Set<{ href: string }>());
   const shown = activityHref(query);
   useLayoutEffect(() => {
-    if (leftTo.current !== shown) leftTo.current = null;
+    for (const left of leftTo.current)
+      if (left.href !== shown) leftTo.current.delete(left);
   }, [shown]);
   // Another screen (Next hides this one and keeps it).
-  useLayoutEffect(
-    () => () => {
-      leftTo.current = null;
-    },
-    [],
-  );
+  useLayoutEffect(() => () => leftTo.current.clear(), []);
+
+  useLayoutEffect(() => {
+    const row = restored.current && rowRefs.current.get(restored.current.id);
+    if (!row) return;
+    const at = document.activeElement;
+    if (!at || at === document.body || at === restored.current?.from)
+      row.focus({ preventScroll: true });
+    restored.current = null;
+  });
 
   const deleting = useRef(new Set<string>());
   const remove = async (tx: Transaction) => {
@@ -314,9 +327,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       restoreFocus.current = next ?? "search";
       go({ ...latest, tx: null }, true);
     };
+    const left = { href: activityHref({ ...latest, tx: null }) };
     if (paged) {
       leave();
-      leftTo.current = activityHref({ ...latest, tx: null });
+      leftTo.current.add(left);
     }
     try {
       await api.transactionsDelete({ params: { id: tx.id } });
@@ -329,11 +343,13 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         {
           label: "Annuler",
           onAction: async () => {
+            restored.current = { id: tx.id, from: document.activeElement };
             try {
               await api.transactionsRestore({ params: { id: tx.id } });
               setMarked(tx.id);
               setActive(tx.id);
             } catch (error) {
+              restored.current = null;
               snackbar.show(apiErrorMessage(error));
             }
           },
@@ -341,13 +357,15 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       );
     } catch (error) {
       const { pathname, search } = window.location;
-      if (paged && leftTo.current === pathname + search) {
+      if (leftTo.current.has(left) && left.href === pathname + search) {
+        // As when its row was pressed: Retour finds the list where it is.
+        mobileScroll.current = window.scrollY;
         focusEditor.current = true;
         go(latest, true);
       }
       snackbar.show(apiErrorMessage(error));
     } finally {
-      if (paged) leftTo.current = null;
+      leftTo.current.delete(left);
       deleting.current.delete(tx.id);
       setRemoved((prev) => {
         const next = new Set(prev);
@@ -653,8 +671,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   // Rows of the same month: a filter, a search or a sync fades them, the
   // person's own change opens or closes its own.
   return (
-    <RowFades scope={data.month} rows={ROWS} own>
+    <ListFades scope={data.month} query={scope} rows={ROWS} own>
       {screen}
-    </RowFades>
+    </ListFades>
   );
 }
