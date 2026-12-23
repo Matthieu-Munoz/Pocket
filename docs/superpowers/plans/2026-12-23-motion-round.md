@@ -37,3 +37,7 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `k
 5. **Integration.** Receipts, catalogue, principles, the web frame probe before and after, the emulator pass, independent review, then the full `pnpm verify`.
 
 Nothing is merged into main, pushed or deployed without the owner's word.
+
+## Found while building
+
+- **Réglages, web (`ui/settings`, after actions-round merges):** the Budget rows come with the first sync and push _Compte Google_ down, so a tap can miss its button (keel-landing, 4c8e2f1e). Reserve their height with a skeleton, then cross-fade; nothing below may move.
