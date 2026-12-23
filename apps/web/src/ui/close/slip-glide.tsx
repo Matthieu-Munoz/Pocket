@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { ownChangeNow } from "@/ui/pocket/own-change";
+import { clockValue } from "@/ui/system/motion-clock";
 import { useKept } from "@/ui/system/use-kept";
 import { reducedMotion, webSpring } from "@/ui/system/web-motion";
 
@@ -139,9 +140,9 @@ export function OneSlip({
   useLayoutEffect(() => {
     if (!leaving || !node.current || !ownChangeNow() || reducedMotion()) return;
     carry.current.own = true;
-    const sheet = document.querySelector("dialog[open]");
     // Under a sheet: once it has left.
-    const down = fall(node.current, sheet ? webSpring("exit").duration : 0);
+    const under = document.querySelector("dialog[open]");
+    const down = fall(node.current, under ? clockValue("--duration-exit") : 0);
     return () => down.cancel();
   }, [leaving]);
   return (
