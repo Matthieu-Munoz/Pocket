@@ -17,6 +17,8 @@ const said = vi.hoisted(() => ({
     label: string;
     onSave: (label: string) => Promise<void>;
   },
+  revoke: null as null | ((lost: boolean) => void),
+  haptics: [] as string[],
 }));
 const world = vi.hoisted(() => ({
   /** What `GET me` lists; null: no connection. */
@@ -24,6 +26,10 @@ const world = vi.hoisted(() => ({
   kept: null as string | null,
   focus: new Set<() => void>(),
   refused: null as Error | null,
+  unsent: 0,
+  /** A key change left halfway. */
+  halfway: null as object | null,
+  rotate: async () => ({ newWords: false }),
 }));
 const device = (
   id: string,
@@ -62,6 +68,7 @@ vi.mock("@/data/local-store", () => ({ syncLocalNow: async () => {} }));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => ({
     pocketPref: async () => world.kept,
+    unsentCount: async () => world.unsent,
     setPocketPref: async (_: string, value: string | null) => {
       world.kept = value;
     },
@@ -70,7 +77,9 @@ vi.mock("@/data/local-store/device", () => ({
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-13" }));
 vi.mock("@/ui/fonts", () => ({ textStyle: () => ({}) }));
 vi.mock("@/ui/theme", () => ({ useTheme: () => ({ colors: {} }) }));
-vi.mock("@/ui/system/haptics", () => ({ haptic: () => {} }));
+vi.mock("@/ui/system/haptics", () => ({
+  haptic: (kind: string) => void said.haptics.push(kind),
+}));
 vi.mock("@/ui/settings/SettingsBlock", async () => {
   const { createElement, Fragment } = await import("react");
   const pass = (p: { children?: React.ReactNode }) =>
@@ -105,7 +114,10 @@ vi.mock("../dialogs", () => ({
     said.rename = p;
     return null;
   },
-  RevokeDialog: () => null,
+  RevokeDialog: (p: { onRevoke: (lost: boolean) => void }) => {
+    said.revoke = p.onRevoke;
+    return null;
+  },
 }));
 vi.mock("../parts", async () => {
   const { createElement, Fragment } = await import("react");
@@ -134,9 +146,12 @@ vi.mock("../services", () => ({
     devicesUpdate: async () => {
       if (world.refused) throw world.refused;
     },
+    devicesRevoke: async () => {
+      if (world.refused) throw world.refused;
+    },
   },
-  rotateFromPhone: async () => ({ newWords: false }),
-  rotations: { read: async () => null },
+  rotateFromPhone: () => world.rotate(),
+  rotations: { read: async () => world.halfway },
 }));
 
 const { DevicesScreen } = await import("./DevicesScreen");
@@ -155,6 +170,11 @@ beforeEach(() => {
   world.devices = DEVICES;
   world.kept = null;
   world.refused = null;
+  world.unsent = 0;
+  world.halfway = null;
+  world.rotate = async () => ({ newWords: false });
+  said.revoke = null;
+  said.haptics = [];
 });
 
 const labels = (n: number) => said.rows.slice(-n).map((r) => r.label);
@@ -247,5 +267,66 @@ describe("the devices' rows", () => {
     );
     expect(list?.style.marginHorizontal).toBe(-space[4]);
     await root.unmount();
+  });
+});
+
+describe("Retirer cet appareil: felt once per outcome", () => {
+  const revoke = async (lost: boolean) => {
+    const root = await mount(<DevicesScreen />);
+    await live(() =>
+      said.rows.findLast((r) => r.label === "Galaxy")?.onPress?.(),
+    );
+    await live(() =>
+      said.rows
+        .findLast((r) => r.label === "Retirer cet appareil")
+        ?.onPress?.(),
+    );
+    await live(() => said.revoke?.(lost));
+    return root;
+  };
+
+  it("removed: confirm; refused: reject", async () => {
+    await (await revoke(false)).unmount();
+    expect(said.haptics).toEqual(["confirm"]);
+    said.haptics = [];
+    world.refused = new Error("offline");
+    await (await revoke(false)).unmount();
+    expect(said.haptics).toEqual(["reject"]);
+  });
+
+  it("lost: confirm only once its key is changed", async () => {
+    let changed = () => {};
+    world.rotate = () =>
+      new Promise((done) => {
+        changed = () => done({ newWords: false });
+      });
+    const root = await revoke(true);
+    expect(said.haptics).toEqual([]);
+    await live(() => changed());
+    expect(said.haptics).toEqual(["confirm"]);
+    await root.unmount();
+  });
+
+  it("lost, with changes still to send, or the key not changed: reject", async () => {
+    world.unsent = 1;
+    await (await revoke(true)).unmount();
+    expect(said.haptics).toEqual(["reject"]);
+    said.haptics = [];
+    world.unsent = 0;
+    world.rotate = async () => {
+      throw new Error("offline");
+    };
+    await (await revoke(true)).unmount();
+    expect(said.haptics).toEqual(["reject"]);
+  });
+
+  it("a key change that goes on by itself is not felt, done or failed", async () => {
+    world.halfway = {};
+    await (await mount(<DevicesScreen />)).unmount();
+    world.rotate = async () => {
+      throw new Error("offline");
+    };
+    await (await mount(<DevicesScreen />)).unmount();
+    expect(said.haptics).toEqual([]);
   });
 });
