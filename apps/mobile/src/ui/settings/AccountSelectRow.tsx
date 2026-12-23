@@ -9,6 +9,7 @@ export function AccountSelectRow({
   name,
   choices,
   disabled = false,
+  waiting = false,
   onChange,
 }: {
   value: Id | null;
@@ -16,6 +17,8 @@ export function AccountSelectRow({
   name: string;
   choices: readonly { value: Id; label: string }[];
   disabled?: boolean;
+  /** The accounts are still to come (`SettingsRow`). */
+  waiting?: boolean;
   onChange: (id: Id) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +27,7 @@ export function AccountSelectRow({
       testID="settings-default-account"
       label={C.defaultAccount}
       value={name}
+      waiting={waiting}
       disabled={disabled}
       disabledNote={C.onlineOnly}
       onPress={() => setOpen(true)}

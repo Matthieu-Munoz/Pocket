@@ -26,11 +26,7 @@ const TOOLS = [
 /** Inside Activité's, the history's or the after-close page's own. */
 const HOSTED = ["ui/activity/SearchView.tsx"];
 /** Still without one: the actions round was editing them (23 Dec). */
-const WAITING = [
-  "safety/RestoreScreen.tsx",
-  "ui/settings/SettingsScreen.tsx",
-  "ui/setup/frame.tsx",
-];
+const WAITING = ["safety/RestoreScreen.tsx", "ui/setup/frame.tsx"];
 
 it("every page has its arrival", () => {
   const without = matching(

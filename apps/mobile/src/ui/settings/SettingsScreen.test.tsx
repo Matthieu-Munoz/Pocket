@@ -246,6 +246,17 @@ describe("SettingsContent", () => {
     ).toHaveLength(2);
   });
 
+  // The rows come with the first sync: what is below doesn't move then.
+  it("before the first sync, the budget rows hold their room and do nothing", () => {
+    const tree = show({ startDay: null });
+    for (const id of ["settings-start-day", "settings-default-account"]) {
+      const row = byTestId(tree, id);
+      expect(row.style.minHeight).toBe(72);
+      expect(row.props.accessibilityState).toMatchObject({ busy: true });
+      expect(row.props.disabled).toBe(true);
+    }
+  });
+
   it("offers both exports with the download icon", () => {
     const tree = show();
     for (const kind of ["zip", "json"]) {
