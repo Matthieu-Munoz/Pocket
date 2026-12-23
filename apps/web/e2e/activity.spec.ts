@@ -948,3 +948,137 @@ test.describe("another month and a detail", () => {
     expect((await plays()).slice(before).filter((p) => p.moves)).toEqual([]);
   });
 });
+
+test.describe("deleting from a detail on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** Holds the store's writes until `settle`: let through, or refused. */
+  async function holdWrites(page: Page) {
+    await page.evaluate(() => {
+      const encrypt = SubtleCrypto.prototype.encrypt;
+      let settle = (_refused: boolean) => {};
+      const held = new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
+      SubtleCrypto.prototype.encrypt = async function (...args) {
+        if (await held) throw new Error("refused by the test");
+        return encrypt.apply(this, args);
+      };
+      Object.assign(window, {
+        settleWrites: (refused: boolean) => {
+          SubtleCrypto.prototype.encrypt = encrypt;
+          settle(refused);
+        },
+      });
+    });
+    return (how: "through" | "refused") =>
+      page.evaluate(
+        (refused) =>
+          (
+            window as unknown as { settleWrites: (refused: boolean) => void }
+          ).settleWrites(refused),
+        how === "refused",
+      );
+  }
+
+  const row = (page: Page, id = PHARMACIE) => page.locator(`#operation-${id}`);
+
+  async function deleteFromDetail(page: Page) {
+    await page.goto("/activity");
+    await row(page).click();
+    await expect(page.getByRole("article")).toBeVisible();
+    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    const settle = await holdWrites(page);
+    await page.getByRole("menuitem", { name: "Supprimer" }).click();
+    // Back on the list while the write is on its way.
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(row(page, BAGUETTE)).toBeVisible();
+    return settle;
+  }
+
+  test("accepted: the list has it go, a row holds the focus, Annuler puts it back", async ({
+    page,
+    account,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await expect(row(page)).toBeVisible();
+    await settle("through");
+    await expect(row(page)).toHaveCount(0);
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
+    await expect(page.getByText("Dépense supprimée")).toBeVisible();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(row(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect
+      .poll(() => liveOnRelay(account.pocketId, PHARMACIE))
+      .toBe(true);
+  });
+
+  test("refused: its page comes back with the focus, and the error is announced", async ({
+    page,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await settle("refused");
+    await expect(page).toHaveURL(new RegExp(`tx=${PHARMACIE}`));
+    const article = page.getByRole("article");
+    await expect(article).toBeVisible();
+    await expect(article).toBeFocused();
+    await expect(
+      page.locator('[role="status"]', {
+        has: page.locator(".pocket-snackbar"),
+      }),
+    ).toContainText(/\S/);
+    await expect(page.getByText("Dépense supprimée")).toHaveCount(0);
+    // Kept: it is still in the list.
+    await page.getByRole("button", { name: "Retour à l’activité" }).click();
+    await expect(row(page)).toBeVisible();
+  });
+
+  for (const [where, go, arrived] of [
+    [
+      "another operation",
+      (page: Page) => row(page, BAGUETTE).click(),
+      new RegExp(`tx=${BAGUETTE}`),
+    ],
+    [
+      "another month",
+      (page: Page) =>
+        page.getByRole("link", { name: "Mois précédent" }).first().click(),
+      /month=2026-11/,
+    ],
+    [
+      "another screen",
+      (page: Page) =>
+        page.getByRole("link", { name: "Plan", exact: true }).first().click(),
+      /\/plan/,
+    ],
+  ] as const)
+    test(`refused once the person is on ${where}: nothing reopens`, async ({
+      page,
+    }) => {
+      const settle = await deleteFromDetail(page);
+      await go(page);
+      await expect(page).toHaveURL(arrived);
+      await settle("refused");
+      await expect(page.locator(".pocket-snackbar")).toBeVisible();
+      await expect(page).toHaveURL(arrived);
+      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(arrived);
+    });
+
+  test("refused after going elsewhere and back to the list: nothing reopens", async ({
+    page,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await row(page, BAGUETTE).click();
+    await expect(page).toHaveURL(new RegExp(`tx=${BAGUETTE}`));
+    await page.getByRole("button", { name: "Retour à l’activité" }).click();
+    await expect(page).toHaveURL(/\/activity$/);
+    await settle("refused");
+    await expect(page.locator(".pocket-snackbar")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(row(page)).toBeVisible();
+  });
+});

@@ -287,6 +287,21 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     }
   }, [data.month, selectedId]);
 
+  // The list a deleted operation's page left to, until the person goes
+  // anywhere else: only there may a refused write bring the page back.
+  const leftTo = useRef<string | null>(null);
+  const shown = activityHref(query);
+  useLayoutEffect(() => {
+    if (leftTo.current !== shown) leftTo.current = null;
+  }, [shown]);
+  // Another screen (Next hides this one and keeps it).
+  useLayoutEffect(
+    () => () => {
+      leftTo.current = null;
+    },
+    [],
+  );
+
   const deleting = useRef(new Set<string>());
   const remove = async (tx: Transaction) => {
     if (deleting.current.has(tx.id)) return;
@@ -299,7 +314,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       restoreFocus.current = next ?? "search";
       go({ ...latest, tx: null }, true);
     };
-    if (paged) leave();
+    if (paged) {
+      leave();
+      leftTo.current = activityHref({ ...latest, tx: null });
+    }
     try {
       await api.transactionsDelete({ params: { id: tx.id } });
       setActive(next);
@@ -322,9 +340,14 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         },
       );
     } catch (error) {
-      if (paged) go(latest, true);
+      const { pathname, search } = window.location;
+      if (paged && leftTo.current === pathname + search) {
+        focusEditor.current = true;
+        go(latest, true);
+      }
       snackbar.show(apiErrorMessage(error));
     } finally {
+      if (paged) leftTo.current = null;
       deleting.current.delete(tx.id);
       setRemoved((prev) => {
         const next = new Set(prev);
