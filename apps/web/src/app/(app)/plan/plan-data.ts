@@ -21,7 +21,7 @@ import {
 import { buildPlanView } from "@/ui/plan/plan-view";
 import type { PlanScreenProps, PlanSelection } from "./plan-screen";
 
-/** /plan's query: `?month=`, `?all=1`, `?archived=1`, `?line=<id>|new&group=<id>`. */
+/** /plan's query: `?month=`, `?all=1`, `?archived=1`, `?line=<id>|new&group=<id>&from=<id>`. */
 export type PlanParams = {
   month?: string;
   all?: string;
@@ -30,6 +30,8 @@ export type PlanParams = {
   group?: string;
   kind?: string;
   pot?: string;
+  /** _Dupliquer_: the line a new one starts from. */
+  from?: string;
   panel?: string;
   source?: string;
 };
@@ -68,8 +70,15 @@ export function planScreenData(
       data.groups.find((g) => groupId.success && g.id === groupId.data) ??
       data.groups[0];
     const savings = savingsLinePrefill(data, params);
+    const from = idSchema.safeParse(params.from).data;
+    const copied = from && data.lines.find((l) => l.id === from);
     if (savings) selection = { kind: "new", groupId: savings.groupId, savings };
-    else if (group) selection = { kind: "new", groupId: group.id };
+    else if (group)
+      selection = {
+        kind: "new",
+        groupId: group.id,
+        ...(copied ? { from: copied } : null),
+      };
   } else if (params.line) {
     const id = idSchema.safeParse(params.line);
     const line = id.success

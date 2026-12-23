@@ -17,6 +17,7 @@ import {
   lineCreateSchema,
   type MonthKey,
   makeMonthKey,
+  monthsBetween,
   parseMonthKey,
 } from "@pocket/shared";
 import type { z } from "zod";
@@ -162,6 +163,38 @@ export function lineFormFromLine(line: Line): LineForm {
   };
 }
 
+/** The months between two occurrences, for the frequencies with a first month. */
+const EVERY: Partial<Record<Frequency, number>> = {
+  every2: 2,
+  every3: 3,
+  every6: 6,
+};
+
+/**
+ * _Dupliquer_: a new line's form filled from `line`, from the month `from`
+ * on. The rhythm stays (every 3 months falls on the same months); an end
+ * already past goes. A copy is no payment of the same loan or the same
+ * purchase: both would count twice.
+ */
+export function duplicateLineForm(line: Line, from: MonthKey): LineForm {
+  const form = lineFormFromLine(line);
+  const every = EVERY[line.frequency] ?? 0;
+  let firstMonth = form.firstMonth;
+  while (every > 0 && firstMonth < from) {
+    firstMonth = addMonths(firstMonth, every);
+  }
+  return {
+    ...form,
+    startMonth: from,
+    firstMonth: every > 0 ? firstMonth : from,
+    onceMonth: form.onceMonth < from ? from : form.onceMonth,
+    endMonth: form.endMonth && form.endMonth >= from ? form.endMonth : null,
+    loanAccountId: null,
+    instalmentTotal: null,
+    instalmentCount: null,
+  };
+}
+
 /** The first month from `start` on that is the given month of the year. */
 export function yearlyAnchor(start: MonthKey, monthOfYear: number): MonthKey {
   const [year, month] = parseMonthKey(start);
@@ -291,6 +324,42 @@ export function monthOptions(
     options.push({ value, label: capitalize(formatMonth(value, "long")) });
   }
   return options;
+}
+
+/** How far a line's months reach: 10 years, 30 for a loan's payment. */
+const LINE_MONTHS_AHEAD = 120;
+
+/**
+ * The editor's months (_À partir de_, _Jusqu’à_, _Premier mois_, _Mois_): two
+ * years back and 10 ahead (a loan's payment: 30), and further when the form
+ * already holds a month outside.
+ */
+export function lineMonthOptions(
+  current: MonthKey,
+  form: Pick<
+    LineForm,
+    "startMonth" | "endMonth" | "firstMonth" | "onceMonth" | "loanAccountId"
+  >,
+): { value: MonthKey; label: string }[] {
+  const ahead = form.loanAccountId ? LOAN_END_MONTHS : LINE_MONTHS_AHEAD;
+  // Month keys sort as strings: the first and last of the list set the range.
+  const sorted = [
+    addMonths(current, -24),
+    form.startMonth,
+    form.endMonth,
+    form.firstMonth,
+    form.onceMonth,
+    addMonths(current, ahead),
+  ]
+    .filter((m): m is MonthKey => m !== null)
+    .sort();
+  const first = sorted[0] ?? current;
+  const last = sorted[sorted.length - 1] ?? current;
+  return monthOptions(
+    current,
+    monthsBetween(first, current),
+    monthsBetween(current, last),
+  );
 }
 
 /**

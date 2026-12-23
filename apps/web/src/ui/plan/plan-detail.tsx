@@ -21,15 +21,21 @@ import {
   startingKind,
 } from "@pocket/shared";
 import type { ReactNode } from "react";
+import { lineActivityHref } from "@/ui/activity/links";
 import { Button } from "@/ui/system/button";
 import { Menu, type MenuItem, type MenuSection } from "@/ui/system/menu";
+import type { Creations } from "./creations";
 import { EditorHeader } from "./editor-parts";
 import { GroupAvatar } from "./group-avatar";
 import { InstalmentDialog } from "./instalment-dialog";
 import type { instalmentViews } from "./instalment-meta";
 import { InstalmentProgress } from "./instalment-progress";
 import { LineEditor } from "./line-editor";
-import { emptyLineForm, lineFormFromLine } from "./line-form";
+import {
+  duplicateLineForm,
+  emptyLineForm,
+  lineFormFromLine,
+} from "./line-form";
 import { OverridesSection } from "./overrides-section";
 import type { PlanView } from "./plan-view";
 import { SetAsideDialog } from "./set-aside-dialog";
@@ -46,6 +52,8 @@ export type PlanSelection =
       kind: "new";
       groupId: Id;
       savings?: NonNullable<ReturnType<typeof savingsLinePrefill>>;
+      /** _Dupliquer_: the line it starts from. */
+      from?: Line;
     }
   | null;
 
@@ -81,6 +89,9 @@ export type PlanDetailInput = {
   /** _Mettre de côté chaque mois_. */
   onSetAside: (id: Id) => void;
   newGroup: () => void;
+  editGroup: (group: Group) => void;
+  /** What the forms' pickers can make. */
+  creations: Creations;
   groupMenu: (group: Group) => MenuItem[];
   lineMenu: (line: Line, count: number | null) => MenuSection[];
 };
@@ -102,6 +113,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
     pots: p.pots,
     current,
     onSaved: p.onSaved,
+    create: p.creations,
   };
   if (panel === "groups") {
     return (
@@ -112,15 +124,29 @@ export function planDetail(p: PlanDetailInput): ReactNode {
           className="my-3"
           icon="add"
           variant="tonal"
-          onClick={p.newGroup}
+          onClick={() => p.newGroup()}
         >
           Nouveau groupe
         </Button>
         <ul className="divide-y divide-divider">
           {groups.map((group) => (
             <li key={group.id} className="flex min-h-14 items-center gap-3">
-              <GroupAvatar color={group.color} icon={group.icon} size="dense" />
-              <span className="min-w-0 flex-1 wrap-anywhere">{group.name}</span>
+              {/* The row opens the editor, as its menu's first item does. */}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="state-layer flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-small text-start"
+                onClick={() => p.editGroup(group)}
+              >
+                <GroupAvatar
+                  color={group.color}
+                  icon={group.icon}
+                  size="dense"
+                />
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  {group.name}
+                </span>
+              </button>
               <Menu
                 label={`Plus d’actions pour ${group.name}`}
                 items={p.groupMenu(group)}
@@ -156,6 +182,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
             : emptySetAsideForm(p.setAsideCtx)
         }
         ctx={p.setAsideCtx}
+        create={p.creations}
         onClose={() => p.closeDetail(null)}
         onSaved={(made) => p.onSaved(made.bill)}
       />
@@ -190,6 +217,8 @@ export function planDetail(p: PlanDetailInput): ReactNode {
         initial={lineFormFromLine(line)}
         title={line.name}
         autoFocus={p.focusDetail === line.id}
+        renaming={panel === "rename"}
+        operationsHref={(m) => lineActivityHref(line.id, m)}
         menu={line.archivedAt ? undefined : p.lineMenu(line, transactionCount)}
         onClose={() => p.closeDetail(line.id)}
         // From large, Escape goes back to the row and keeps the selection.
@@ -237,26 +266,35 @@ export function planDetail(p: PlanDetailInput): ReactNode {
   if (selection?.kind === "new") {
     const group = groups.find((g) => g.id === selection.groupId) ?? groups[0];
     if (!group) return null;
+    const startMonth = [month, current].sort()[1] ?? current;
+    const kind = selection.from?.kind ?? p.newKind ?? startingKind(group).kind;
     return (
       <LineEditor
         key={detailKey}
         {...editorCommon}
-        initial={{
-          ...emptyLineForm({
-            groupId: group.id,
-            ...(p.newKind ? { kind: p.newKind } : startingKind(group)),
-            startMonth: [month, current].sort()[1] ?? current,
-            defaultAccountId: p.defaultAccountId,
-          }),
-          ...selection.savings,
-        }}
+        initial={
+          selection.from
+            ? {
+                ...duplicateLineForm(selection.from, startMonth),
+                groupId: group.id,
+              }
+            : {
+                ...emptyLineForm({
+                  groupId: group.id,
+                  ...(p.newKind ? { kind: p.newKind } : startingKind(group)),
+                  startMonth,
+                  defaultAccountId: p.defaultAccountId,
+                }),
+                ...selection.savings,
+              }
+        }
         title={
           {
             income: "Nouveau revenu",
             bill: "Nouvelle dépense à date fixe",
             spending: "Nouvelle dépense au fil du mois",
             savings: "Nouvelle épargne",
-          }[p.newKind ?? startingKind(group).kind]
+          }[kind]
         }
         autoFocus
         onClose={() => p.closeDetail(null)}

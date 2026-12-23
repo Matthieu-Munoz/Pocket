@@ -5,12 +5,20 @@ import {
   type MonthKey,
   newId,
 } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
 import { LeaderLostError } from "@/local";
 import { emptyLineForm, validateLineForm } from "./line-form";
 import { commandResult, type Run } from "./local-data";
-import { saveGroup, saveLine } from "./plan-writes";
+import {
+  bringBackLine,
+  putBackOverrides,
+  saveGroup,
+  saveLine,
+  skipMonth,
+  unarchiveLine,
+} from "./plan-writes";
 
 /**
  * The store's commands over an in-memory store. `loseNext` makes the next
@@ -105,5 +113,86 @@ describe("a second _Enregistrer_ after a lost answer saves the edits made since 
     function look(name: string) {
       return { name, icon: "cottage" as const, color: "ardoise" as const };
     }
+  });
+});
+
+describe("the menus' writes and their Annuler", () => {
+  const DEC = "2026-12" as MonthKey;
+  const example = () => {
+    const local = new TestStore(exampleWorld, "2026-12-10" as IsoDate);
+    const run = (async <T extends CommandType>(
+      command: Extract<CommandInput, { type: T }>,
+    ) => commandResult(local.run(command))) as Run;
+    const line = (name: string) => {
+      const found = local.all("line").find((l) => l.name === name);
+      if (!found) throw new Error(`No line ${name}`);
+      return found;
+    };
+    const own = (name: string) =>
+      local
+        .all("lineOverride")
+        .filter((o) => o.lineId === line(name).id)
+        .map((o) => [o.month, o.amount]);
+    return { writer: { run, state: () => local.state }, run, local, line, own };
+  };
+
+  it("Pas ce mois-ci plans 0 for the month; Annuler takes the amount away", async () => {
+    const { writer, line, own } = example();
+    const before = own("Loyer");
+    const undo = await skipMonth(writer, {
+      lineId: line("Loyer").id,
+      month: DEC,
+      amount: 0,
+    });
+    expect(own("Loyer")).toContainEqual([DEC, 0]);
+    await undo();
+    expect(own("Loyer")).toEqual(before);
+  });
+
+  it("Annuler puts back an amount the month already had", async () => {
+    const { writer, run, line, own } = example();
+    const { id } = line("Loyer");
+    await putBackOverrides(run, [{ lineId: id, month: DEC, amount: 70000 }]);
+    const undo = await skipMonth(writer, { lineId: id, month: DEC, amount: 0 });
+    await undo();
+    expect(own("Loyer")).toContainEqual([DEC, 70000]);
+  });
+
+  it("a deleted line comes back with its amounts, and archived if it was", async () => {
+    const { run, local, line, own } = example();
+    const { id } = line("Loyer");
+    await putBackOverrides(run, [{ lineId: id, month: DEC, amount: 70000 }]);
+    await run({ type: "line.archive", id });
+    const archived = line("Loyer");
+    const overrides = local.all("lineOverride").filter((o) => o.lineId === id);
+    await run({ type: "line.delete", id });
+    expect(local.all("line").some((l) => l.id === id)).toBe(false);
+    await bringBackLine(run, archived, overrides);
+    expect(line("Loyer")).toMatchObject({
+      id,
+      sortOrder: archived.sortOrder,
+      archivedAt: expect.any(String),
+    });
+    expect(own("Loyer")).toContainEqual([DEC, 70000]);
+  });
+
+  it("restoring a line of an archived group, then Annuler, archives both again", async () => {
+    const { run, local, line } = example();
+    const { id, groupId } = line("Loyer");
+    const group = () => local.all("group").find((g) => g.id === groupId);
+    await run({ type: "group.archive", id: groupId });
+    const undo = await unarchiveLine(run, line("Loyer"), group());
+    expect(line("Loyer").archivedAt).toBeNull();
+    expect(group()?.archivedAt).toBeNull();
+    await undo();
+    expect(line("Loyer").archivedAt).not.toBeNull();
+    expect(group()?.archivedAt).not.toBeNull();
+
+    // Alone in a live group: only the line.
+    await run({ type: "group.unarchive", id: groupId });
+    await run({ type: "line.archive", id });
+    await (await unarchiveLine(run, line("Loyer"), group()))();
+    expect(line("Loyer").archivedAt).not.toBeNull();
+    expect(group()?.archivedAt).toBeNull();
   });
 });

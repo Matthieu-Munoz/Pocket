@@ -3,50 +3,78 @@
 // out of app/(app)/plan/plan-screen.tsx, unchanged). The screen keeps the
 // routing; `PlanDialogs` draws the asks this holds.
 import {
+  type Account,
+  dueSkippedMessage,
   type Group,
   type Id,
+  type IsoDate,
   type Line,
   type LineKind,
   type LineOverride,
+  type MonthInput,
+  type MonthKey,
+  movedMessage,
   newId,
+  type PlanBoard,
+  type Pot,
 } from "@pocket/shared";
-import { type RefObject, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { lineActivityHref } from "@/ui/activity/links";
 import type { IconName } from "@/ui/system/icon-names";
 import type { MenuItem, MenuSection } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
+import type { Creations } from "./creations";
 import {
   bandNeighbour as bandNeighbourOf,
   groupMovePatches,
 } from "./group-moves";
 import { type GroupLook, nextGroupColor } from "./group-style";
+import { type LineMenuActions, lineMenuSections, moveItems } from "./line-menu";
+import { lineMovePatches, lineNeighbour } from "./line-moves";
 import { neighbourAfterRemoval } from "./list-nav";
 import { useStoreWriter } from "./local-data";
+import { monthActions } from "./month-actions";
+import type { Move, MoveAsk } from "./move-sheet";
+import type { PlaceAsk } from "./place-dialog";
 import type { PlanView } from "./plan-view";
-import { saveGroup as saveGroupLook } from "./plan-writes";
+import {
+  bringBackLine,
+  putBackOverrides,
+  saveGroup as saveGroupLook,
+  skipMonth,
+  type Undo,
+  unarchiveLine as unarchiveLineWrites,
+} from "./plan-writes";
 
 /** The two panes share the page from large, below that the editor replaces the list. */
 export const LARGE = "(min-width: 75rem)";
 export const isLarge = () =>
   typeof window !== "undefined" && window.matchMedia(LARGE).matches;
 
-/** The line's create body, for undoing a delete (same id, same place). */
-function recreateBody(line: Line) {
-  const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...fields } = line;
-  return fields;
-}
-
 export type GroupEditorState = {
   group: Group | null;
   /** The group's id; a new group's is chosen when the editor opens, so a retry reuses it. */
   id: Id;
   look: GroupLook;
+  /** A new one goes on to the picker or the line that asked for it. */
+  then?: (id: Id) => void;
 } | null;
 
 export type PlanActions = ReturnType<typeof usePlanActions>;
 
 export function usePlanActions(ctx: {
   view: PlanView;
+  board: PlanBoard;
+  /** The shown month's figures; a closed board's are the current month's. */
+  input: MonthInput;
+  month: MonthKey;
+  current: MonthKey;
+  today: IsoDate;
+  accounts: readonly Account[];
+  pots: readonly Pot[];
+  /** The line whose editor is open. */
+  selected: Line | null;
   groups: Group[];
   archivedGroups: Group[];
   lines: Line[];
@@ -59,11 +87,14 @@ export function usePlanActions(ctx: {
   href: (extra?: Record<string, string | undefined>) => string;
   /** In-app navigation that asks first with unsaved changes. */
   navigate: (to: string) => boolean;
+  /** Runs `work`, once the open draft is given up if there is one. */
+  leaving: (work: () => void) => void;
   /** Navigation after a write. */
   go: (to: string) => void;
   dirty: RefObject<boolean>;
 }) {
-  const { view, groups, lines, rowIds, href, navigate, go, dirty } = ctx;
+  const { view, board, groups, lines, rowIds, href, navigate, go, dirty } = ctx;
+  const { input, month, current, today } = ctx;
   const snackbar = useSnackbar();
   const writer = useStoreWriter();
   const { run } = writer;
@@ -77,9 +108,23 @@ export function usePlanActions(ctx: {
     count: number;
   } | null>(null);
 
+  const [moveAsk, setMoveAsk] = useState<MoveAsk | null>(null);
+  const [placeAsk, setPlaceAsk] = useState<PlaceAsk | null>(null);
+
   const fail = (error: unknown) => {
     snackbar.show(apiErrorMessage(error));
   };
+  /** Said with its _Annuler_ (patterns § Undo). */
+  const done = (message: string, undo: Undo) =>
+    snackbar.show(message, {
+      label: "Annuler",
+      onAction: () => void undo().catch(fail),
+    });
+
+  const inMonth = useMemo(
+    () => monthActions(input, { closed: board.closed, current, today }),
+    [input, board.closed, current, today],
+  );
 
   // ---- groups ----
 
@@ -99,7 +144,9 @@ export function usePlanActions(ctx: {
       id: groupEditor.id,
       look,
     });
+    const { id, then } = groupEditor;
     setGroupEditor(null);
+    then?.(id);
   };
 
   // A group moves among its band's groups only (plan.md, `group-moves`).
@@ -121,9 +168,27 @@ export function usePlanActions(ctx: {
     }
   };
 
-  const archiveGroup = async (group: Group) => {
+  /** `asked`: the dialog confirmed it, so nothing offers to undo it too. */
+  const archiveGroup = async (group: Group, asked: boolean) => {
     try {
       await run({ type: "group.archive", id: group.id });
+      if (ctx.selected?.groupId === group.id) {
+        dirty.current = false;
+        go(href());
+      }
+      if (asked) return;
+      done("Groupe archivé", async () => {
+        await run({ type: "group.unarchive", id: group.id });
+      });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  /** An archived group back, with the lines archived with it. */
+  const unarchiveGroup = async (group: Group) => {
+    try {
+      await run({ type: "group.unarchive", id: group.id });
     } catch (error) {
       fail(error);
     }
@@ -136,20 +201,12 @@ export function usePlanActions(ctx: {
     }
     try {
       await run({ type: "group.delete", id: group.id });
-      snackbar.show("Groupe supprimé", {
-        label: "Annuler",
-        onAction: () => {
-          run({
-            type: "group.create",
-            body: {
-              id: group.id,
-              name: group.name,
-              icon: group.icon,
-              color: group.color,
-              sortOrder: group.sortOrder,
-            },
-          }).catch(fail);
-        },
+      done("Groupe supprimé", async () => {
+        const { id, name, icon, color, sortOrder } = group;
+        await run({
+          type: "group.create",
+          body: { id, name, icon, color, sortOrder },
+        });
       });
     } catch (error) {
       fail(error);
@@ -167,28 +224,6 @@ export function usePlanActions(ctx: {
       },
     });
 
-  /** _Monter_ / _Descendre_ inside the group's band, left out at its edges. */
-  const groupMoves = (group: Group): MenuItem[] => [
-    ...(bandNeighbour(group, -1)
-      ? [
-          {
-            label: "Monter",
-            icon: "expand_less",
-            onSelect: () => void moveGroup(group, -1),
-          } satisfies MenuItem,
-        ]
-      : []),
-    ...(bandNeighbour(group, 1)
-      ? [
-          {
-            label: "Descendre",
-            icon: "expand_more",
-            onSelect: () => void moveGroup(group, 1),
-          } satisfies MenuItem,
-        ]
-      : []),
-  ];
-
   const archiveGroupItem = (group: Group): MenuItem => {
     const activeLines = lines.filter((l) => l.groupId === group.id).length;
     return {
@@ -197,23 +232,32 @@ export function usePlanActions(ctx: {
       onSelect: () =>
         activeLines > 0
           ? setArchiveAsk({ group, lines: activeLines })
-          : void archiveGroup(group),
+          : void archiveGroup(group, false),
     };
   };
 
+  /** A group's items, in its own menu and under _Groupe_ in a one-line group's. */
+  const groupItems = (group: Group): MenuItem[] => {
+    const move = (by: -1 | 1) =>
+      bandNeighbour(group, by) ? () => void moveGroup(group, by) : null;
+    return [
+      {
+        label: "Modifier le groupe",
+        icon: "edit",
+        onSelect: () => editGroup(group),
+      },
+      {
+        label: "Ajouter une ligne",
+        icon: "add",
+        onSelect: () => navigate(href({ line: "new", group: group.id })),
+      },
+      ...moveItems(move(-1), move(1)),
+      archiveGroupItem(group),
+    ];
+  };
+
   const groupMenu = (group: Group): MenuItem[] => [
-    {
-      label: "Modifier le groupe",
-      icon: "edit",
-      onSelect: () => editGroup(group),
-    },
-    {
-      label: "Ajouter une ligne",
-      icon: "add",
-      onSelect: () => navigate(href({ line: "new", group: group.id })),
-    },
-    ...groupMoves(group),
-    archiveGroupItem(group),
+    ...groupItems(group),
     {
       label: "Supprimer",
       icon: "delete",
@@ -222,10 +266,11 @@ export function usePlanActions(ctx: {
     },
   ];
 
-  const newGroup = () =>
+  const newGroup = (then?: (id: Id) => void) =>
     setGroupEditor({
       group: null,
       id: newId(),
+      then,
       look: {
         name: "",
         icon: "cottage",
@@ -233,31 +278,64 @@ export function usePlanActions(ctx: {
       },
     });
 
+  /** What the forms' pickers can make, over their draft. */
+  const creations: Creations = {
+    group: newGroup,
+    pot: (then) => setPlaceAsk({ kind: "pot", then }),
+    account: (then) => setPlaceAsk({ kind: "account", then }),
+    savings: (then) => setPlaceAsk({ kind: "savings", then }),
+  };
+
   // ---- lines ----
 
+  /** The lines drawn beside this one: its group's of its kind this month. */
+  const drawnWith = (line: Line): Line[] =>
+    board.sections
+      .flatMap((section) => section.clusters)
+      .map((cluster) => cluster.rows.map((row) => row.line))
+      .find((drawn) => drawn.some((l) => l.id === line.id)) ?? [];
+
   const moveLine = async (line: Line, by: -1 | 1) => {
-    const siblings = lines
-      .filter((l) => l.groupId === line.groupId)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-    const i = siblings.findIndex((l) => l.id === line.id);
-    const j = i + by;
-    const other = siblings[j];
-    if (i < 0 || !other) return;
-    siblings[i] = other;
-    siblings[j] = line;
     try {
-      for (const [index, l] of siblings.entries()) {
-        if (l.sortOrder !== index) {
-          await run({
-            type: "line.patch",
-            id: l.id,
-            body: { sortOrder: index },
-          });
-        }
+      for (const { id, sortOrder } of lineMovePatches(
+        lines,
+        drawnWith(line),
+        line,
+        by,
+      )) {
+        await run({ type: "line.patch", id, body: { sortOrder } });
       }
     } catch (error) {
       fail(error);
     }
+  };
+
+  /**
+   * A write on the month's amounts, which starts an open editor again: its
+   * own line's draft is asked about first.
+   */
+  const onMonth = (line: Line, work: () => void) => () =>
+    ctx.selected?.id === line.id ? ctx.leaving(work) : work();
+
+  const skipLine = async (line: Line, amount: number) => {
+    try {
+      const undo = await skipMonth(writer, { lineId: line.id, month, amount });
+      done(dueSkippedMessage(line.name), undo);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  /** Throws on a refusal: the sheet shows the message (R13). */
+  const takeFrom = async (to: Line, { id, from, amount }: Move) => {
+    const { previous } = await run<"plan.move">({
+      type: "plan.move",
+      body: { id, month, fromLineId: from.id, toLineId: to.id, amount },
+    });
+    setMoveAsk(null);
+    done(movedMessage(amount, from.name, to.name), () =>
+      putBackOverrides(run, previous),
+    );
   };
 
   /**
@@ -270,18 +348,20 @@ export function usePlanActions(ctx: {
     return href({ line: next ?? undefined });
   };
 
+  /** The list goes on from the line that left, unless another one is open. */
+  const leaveRemoved = (line: Line) => {
+    if (ctx.selected && ctx.selected.id !== line.id) return;
+    dirty.current = false;
+    go(afterRemoval(line));
+  };
+
   const archiveLine = async (line: Line) => {
     try {
       await run({ type: "line.archive", id: line.id });
-      dirty.current = false;
-      go(afterRemoval(line));
-      snackbar.show("Ligne archivée", {
-        label: "Annuler",
-        onAction: () => {
-          run({ type: "line.unarchive", id: line.id }).then(() => {
-            go(isLarge() ? href({ line: line.id }) : href());
-          }, fail);
-        },
+      leaveRemoved(line);
+      done("Ligne archivée", async () => {
+        await run({ type: "line.unarchive", id: line.id });
+        go(isLarge() ? href({ line: line.id }) : href());
       });
     } catch (error) {
       fail(error);
@@ -296,28 +376,15 @@ export function usePlanActions(ctx: {
    */
   const deleteLine = async (line: Line, withUndo: boolean) => {
     const saved = ctx.overrides.filter((o) => o.lineId === line.id);
+    // _Lignes archivées_ keeps its place: the row leaves, and comes back.
+    const listed = line.archivedAt !== null;
     try {
       await run({ type: "line.delete", id: line.id });
-      dirty.current = false;
-      go(afterRemoval(line));
+      if (!listed) leaveRemoved(line);
       if (!withUndo) return;
-      snackbar.show("Ligne supprimée", {
-        label: "Annuler",
-        onAction: () => {
-          (async () => {
-            await run({ type: "line.create", body: recreateBody(line) });
-            for (const o of saved) {
-              await run({
-                type: "lineOverride.put",
-                lineId: line.id,
-                month: o.month,
-                body: { amount: o.amount },
-              });
-            }
-          })().then(() => {
-            go(isLarge() ? href({ line: line.id }) : href());
-          }, fail);
-        },
+      done("Ligne supprimée", async () => {
+        await bringBackLine(run, line, saved);
+        if (!listed) go(isLarge() ? href({ line: line.id }) : href());
       });
     } catch (error) {
       fail(error);
@@ -332,30 +399,68 @@ export function usePlanActions(ctx: {
       : null;
   };
 
+  /** The pot the line fills or is paid from, and the loan it pays. */
+  const placesOf = (line: Line): LineMenuActions["places"] => {
+    const pots = ctx.pots.filter(
+      (p) => p.id === line.potId || p.id === line.paidFromPotId,
+    );
+    const loans = ctx.accounts.filter((a) => a.id === line.loanAccountId);
+    return [
+      ...pots.map(({ id, name }) => ({
+        name,
+        href: `/accounts/pots/${id}`,
+        icon: "savings" as const,
+      })),
+      ...loans.map(({ id, name }) => ({
+        name,
+        href: `/accounts/loans/${id}`,
+        icon: "request_quote" as const,
+      })),
+    ];
+  };
+
   /**
-   * The editor's `more_vert` menu (plan.md § Line editor): _Archiver la
-   * ligne_, then for a one-line group a _Groupe_ section with the group's
-   * actions (P4), then _Supprimer la ligne_ after a divider. A one-line
-   * group's row opens it on right-click.
+   * A line's menu, from its row and from its editor's `more_vert`
+   * (`lineMenuSections`); the section _Groupe_ only when the line is its
+   * group's one row (P4), whose own menu has nowhere else to open from.
    */
   const lineMenu = (line: Line, count: number | null): MenuSection[] => {
     const alone = oneLineGroupOf(line);
-    const sections: MenuSection[] = [{ items: lineItems(line, count, !alone) }];
-    if (alone) {
-      sections.push({
-        title: "Groupe",
-        items: [
-          {
-            label: "Modifier le groupe",
-            icon: "edit",
-            onSelect: () => editGroup(alone),
-          },
-          ...groupMoves(alone),
-          archiveGroupItem(alone),
-        ],
-      });
-    }
-    return sections;
+    const drawn = drawnWith(line);
+    const move = (by: -1 | 1) =>
+      lineNeighbour(drawn, line, by) ? () => void moveLine(line, by) : null;
+    const skipped = inMonth.skip(line);
+    return lineMenuSections({
+      operations: lineActivityHref(line.id, month),
+      // Add logs a purchase today: only the month under way counts it.
+      addExpense:
+        line.kind === "spending" && month === current
+          ? `/add?line=${line.id}`
+          : null,
+      takeFrom: inMonth.takes(line)
+        ? onMonth(line, () => setMoveAsk({ line, over: inMonth.over(line) }))
+        : null,
+      skip:
+        skipped === null
+          ? null
+          : onMonth(line, () => void skipLine(line, skipped)),
+      places: placesOf(line),
+      rename: () => navigate(href({ line: line.id, panel: "rename" })),
+      duplicate: () =>
+        navigate(
+          href({
+            line: "new",
+            kind: line.kind,
+            group: line.groupId,
+            from: line.id,
+          }),
+        ),
+      moveUp: move(-1),
+      moveDown: move(1),
+      archive: () => void archiveLine(line),
+      remove: () => void askDelete(line, count),
+      group: alone ? groupItems(alone) : null,
+    });
   };
 
   /** With operations, the dialog; without, deleted with undo (plan.md § Archive and delete). */
@@ -369,47 +474,10 @@ export function usePlanActions(ctx: {
     }
   };
 
-  const lineItems = (
-    line: Line,
-    /** The line's operations, null when not known yet (a row's menu). */
-    count: number | null,
-    movable: boolean,
-  ): MenuItem[] => [
-    ...(movable
-      ? [
-          {
-            label: "Monter",
-            icon: "expand_less",
-            onSelect: () => void moveLine(line, -1),
-          } satisfies MenuItem,
-          {
-            label: "Descendre",
-            icon: "expand_more",
-            onSelect: () => void moveLine(line, 1),
-          } satisfies MenuItem,
-        ]
-      : []),
-    {
-      label: "Archiver la ligne",
-      icon: "inventory_2",
-      onSelect: () => void archiveLine(line),
-    },
-    {
-      label: "Supprimer la ligne",
-      icon: "delete",
-      destructive: true,
-      onSelect: () => void askDelete(line, count),
-    },
-  ];
-
-  /** An archived line back, its group too when that was archived. */
   const unarchiveLine = async (line: Line) => {
     const group = allGroups.find((g) => g.id === line.groupId);
     try {
-      if (group?.archivedAt) {
-        await run({ type: "group.unarchive", id: group.id });
-      }
-      await run({ type: "line.unarchive", id: line.id });
+      done("Ligne désarchivée", await unarchiveLineWrites(run, line, group));
     } catch (error) {
       fail(error);
     }
@@ -427,10 +495,19 @@ export function usePlanActions(ctx: {
     saveGroup,
     newGroup,
     groupMenu,
+    editGroup,
     archiveGroup,
     archiveLine,
     deleteLine,
     lineMenu,
+    askDelete,
     unarchiveLine,
+    unarchiveGroup,
+    creations,
+    moveAsk,
+    setMoveAsk,
+    takeFrom,
+    placeAsk,
+    setPlaceAsk,
   };
 }

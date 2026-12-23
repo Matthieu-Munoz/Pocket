@@ -26,6 +26,13 @@ import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
+import {
+  type Create,
+  type Creations,
+  NEW_LABELS,
+  pickOrCreate,
+  withNew,
+} from "./creations";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -39,6 +46,7 @@ import {
 import {
   billMonthOptions,
   fromMonthOptions,
+  NEW_POT,
   potSelectValue,
   SET_ASIDE_FIELDS,
   SET_ASIDE_FREQUENCIES,
@@ -66,6 +74,8 @@ export type SetAsideDialogProps = EditorPreviewProps & {
   today: NonNullable<EditorPreviewProps["today"]>;
   initial: SetAsideForm;
   ctx: SetAsideContext;
+  /** What the pickers can make, over the draft; absent: only choose. */
+  create?: Creations;
   onClose: () => void;
   /** The bill, the savings line and the pot made (and the bill's own line archived). */
   onSaved: (made: SetAsideResponse) => Promise<void> | void;
@@ -75,6 +85,7 @@ export type SetAsideDialogProps = EditorPreviewProps & {
 export function SetAsideDialog({
   initial,
   ctx,
+  create,
   onClose,
   onSaved,
   input,
@@ -218,11 +229,17 @@ export function SetAsideDialog({
     payingAccounts.length > 0 ? (
       <Select
         label="Compte"
-        options={payingAccounts.map((a) => ({ value: a.id, label: a.name }))}
+        options={withNew(
+          payingAccounts.map((a) => ({ value: a.id, label: a.name })),
+          NEW_LABELS.account,
+          create?.account,
+        )}
         value={form.accountId ?? payingAccounts[0]?.id ?? ""}
         readOnly={readOnly}
         onChange={(event) =>
-          update({ ...form, accountId: event.target.value || null }, [])
+          pickOrCreate(event.target.value, create?.account, (accountId) =>
+            update({ ...form, accountId: accountId || null }, []),
+          )
         }
       />
     ) : null;
@@ -308,10 +325,19 @@ export function SetAsideDialog({
     valid.ok ? { type: "setAside.create", body: valid.body } : null,
     first,
   );
-  const groupOptions = liveGroups.map((g) => ({
-    value: g.id,
-    label: g.name,
-  }));
+  const groupOptions = withNew(
+    liveGroups.map((g) => ({ value: g.id, label: g.name })),
+    NEW_LABELS.group,
+    create?.group,
+  );
+  // A pot lives in a savings account: with none, _Nouveau compte_ makes it
+  // and the pot goes in. With one, _Nouvelle poche dans …_ is already there.
+  const createSavings = view.potOptions.some((o) => o.accountId)
+    ? undefined
+    : create?.savings;
+  const newSavings: Create | undefined =
+    createSavings &&
+    ((then) => createSavings((id) => then(`${NEW_POT}:${id}`)));
   return (
     <div className={styles.editor}>
       <EditorHeader title="Nouvelle provision" close={close} />
@@ -397,22 +423,34 @@ export function SetAsideDialog({
               options={groupOptions}
               errorText={errors.billGroupId}
               onChange={(e) =>
-                update({ ...form, billGroupId: e.target.value }, [
-                  "billGroupId",
-                ])
+                pickOrCreate(e.target.value, create?.group, (billGroupId) =>
+                  update({ ...form, billGroupId }, ["billGroupId"]),
+                )
               }
             />
             <Select
               id={fieldId("pot")}
               label="Poche"
-              options={view.potOptions}
+              options={withNew(
+                [
+                  // Nothing chosen yet: said, so the first press can choose.
+                  ...(view.potOptions.length > 0
+                    ? []
+                    : [{ value: `${NEW_POT}:null`, label: "Choisir" }]),
+                  ...view.potOptions,
+                ],
+                NEW_LABELS.account,
+                newSavings,
+              )}
               value={potSelectValue(form)}
               errorText={errors.pot}
               onChange={(e) =>
-                update(setSetAsidePot(form, e.target.value), ["pot"])
+                pickOrCreate(e.target.value, newSavings, (value) =>
+                  update(setSetAsidePot(form, value), ["pot"]),
+                )
               }
             />
-            {!view.potOptions.length ? (
+            {!view.potOptions.length && !newSavings ? (
               <Button variant="text" href="/accounts">
                 Ajouter un compte épargne dans Comptes
               </Button>
@@ -427,7 +465,12 @@ export function SetAsideDialog({
                 value={form.savingsGroupId}
                 options={groupOptions}
                 onChange={(e) =>
-                  update({ ...form, savingsGroupId: e.target.value }, ["pot"])
+                  pickOrCreate(
+                    e.target.value,
+                    create?.group,
+                    (savingsGroupId) =>
+                      update({ ...form, savingsGroupId }, ["pot"]),
+                  )
                 }
               />
               {details}

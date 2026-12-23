@@ -13,14 +13,19 @@ export function deleteLineTitle(name: string): string {
   return `Supprimer ${quoted(name)}${N}?`;
 }
 
-/** _Ses 46 opérations passeront hors plan. …_, in the singular for one. */
-export function deleteLineBody(count: number): string {
+/**
+ * _Ses 46 opérations passeront hors plan. …_, in the singular for one. An
+ * archived line keeps no advice to archive it.
+ */
+export function deleteLineBody(count: number, archived = false): string {
   const what = plural(
     count,
     "Son opération passera",
     `Ses ${count} opérations passeront`,
   );
-  return `${what} hors plan. Pour garder l’historique, archive-la plutôt.`;
+  return archived
+    ? `${what} hors plan.`
+    : `${what} hors plan. Pour garder l’historique, archive-la plutôt.`;
 }
 
 /** _Archiver « Sorties » et ses 2 lignes ?_ */

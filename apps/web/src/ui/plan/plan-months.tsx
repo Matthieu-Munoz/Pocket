@@ -12,24 +12,26 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/ui/system/icon";
+import { plainClick } from "./plan-bars";
 
 export function PlanMonths({
   month,
   board,
   empty,
   onMonth,
+  changeHref,
   onOpen,
-  onSubscriptions,
-  onArchives,
+  archivesHref,
   compact,
 }: {
   month: MonthKey;
   board: PlanBoard;
   empty: boolean;
   onMonth: (m: MonthKey) => void;
-  onOpen: (id: Id) => void;
-  onSubscriptions: () => void;
-  onArchives: () => void;
+  /** A change's line, on the month it changes. */
+  changeHref: (id: Id, month: MonthKey) => string;
+  onOpen: (id: Id, month: MonthKey) => void;
+  archivesHref: string;
   compact: boolean;
 }) {
   const [active, read] = useState<MonthKey | null>(null);
@@ -108,10 +110,15 @@ export function PlanMonths({
                   {changes.map(
                     ({ month: when, line, hint, amountLabel }, index) => (
                       <li key={[when, line.id, hint].join("-")}>
-                        <button
-                          type="button"
+                        <Link
+                          href={changeHref(line.id, when)}
+                          prefetch={false}
                           className="plan-change"
-                          onClick={() => onOpen(line.id)}
+                          onClick={(event) => {
+                            if (!plainClick(event)) return;
+                            event.preventDefault();
+                            onOpen(line.id, when);
+                          }}
                         >
                           <time dateTime={when}>
                             <span className="sr-only">
@@ -130,7 +137,7 @@ export function PlanMonths({
                           <b className="num-pencil text-pencil">
                             {amountLabel}
                           </b>
-                        </button>
+                        </Link>
                       </li>
                     ),
                   )}
@@ -151,20 +158,16 @@ export function PlanMonths({
         )}
       </section>
       <div className="mt-3.5 border-t border-divider pt-1.5">
-        <button
-          type="button"
-          className="plan-link medium:hidden"
-          onClick={onSubscriptions}
-        >
+        <Link href="/subscriptions" className="plan-link medium:hidden">
           <Icon name="autorenew" size={20} />
           Abonnements
           <Icon name="chevron_right" size={20} />
-        </button>
-        <button type="button" className="plan-link" onClick={onArchives}>
+        </Link>
+        <Link href={archivesHref} className="plan-link">
           <Icon name="inventory_2" size={20} />
           Lignes archivées
           <Icon name="chevron_right" size={20} />
-        </button>
+        </Link>
         {compact ? (
           <Link className="plan-link" href="/reports">
             <Icon name="bar_chart" size={20} />
