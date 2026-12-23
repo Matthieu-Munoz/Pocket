@@ -36,6 +36,8 @@ The page is the form. Show the purchase title, amount in euros, applicable field
 - An unplanned expense offers lines once under the amount. Choosing one previews its remainder. The first change reveals _Enregistrer_ and _Annuler_. Show the forecast impact when it changes, using the same calculation as Home. In-plan spending can leave the forecast unchanged. Discarding an unsaved draft produces no write.
 - _Enregistrer_ commits locally and returns to the list. Keep the month, query and scroll anchor. Mark the changed row briefly if it still belongs. Offer _Annuler_ for eight seconds with the shared accessibility extensions. A newer change to the record or a dependent repayment prevents stale Undo.
 - _Refaire aujourd’hui_ creates a manual everyday expense today. Keep its amount, purchase, note, line, account and pot. Reset tags and month assignment as in the prototype. _Séparer une partie_ moves a positive amount strictly smaller than the purchase to another line. Both pieces commit together. Their sum and total pot coverage must stay unchanged. Do not divide an opening entry or a settled repayment. Undo reverses both pieces.
+- _Rembourser_, for any purchase, opens Add on its refund ([add.md](add.md)); the purchase stays as it is. A purchase whose lines are shown as buttons, with no _Ligne_ row, has _Changer de ligne_: the line sheet, by group, with search.
+- While _Nom_ is typed, up to four names already used that hold it show under it; a press takes that spelling, and its emoji when there is none. _Ligne_ ends with _Nouvelle ligne…_: its form opens over the editor and the line comes back chosen. _Compte pour_ offers every month, a closed one marked _clôturé_. An archived account or pot the operation is on stays named and offered.
 - _Supprimer_ is available in the operation menu. Swipe left or press Delete on a focused web row for the same outcome. Deleting an automatic payment leaves its occurrence to validate. Preserve Undo and focus.
 - Keep automatic and due context, both transfer endpoints and linked repayments. Balance adjustments use the account correction workflow. _Avant Pocket_ entries have restricted editing. A closed month explains where the difference will be carried. Failed writes leave the draft available.
 
@@ -78,4 +80,4 @@ Give each operation one spoken label with purchase, signed amount, line, date an
 
 ## Copy
 
-Use _Dépensé au fil du mois_, _Entrées et sorties_, _Noté deux fois ?_, _Refaire aujourd’hui_, _Séparer une partie_, _Supprimer_, _Enregistrer_ and _Annuler_. See [Content](../09-content.md).
+Use _Dépensé au fil du mois_, _Entrées et sorties_, _Noté deux fois ?_, _Refaire aujourd’hui_, _Séparer une partie_, _Rembourser_, _Changer de ligne_, _Nouvelle ligne…_, _Supprimer_, _Enregistrer_ and _Annuler_. See [Content](../09-content.md).

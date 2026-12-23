@@ -224,7 +224,7 @@ A line chip is still useful here: the line's spending shows the expense, but the
 The counts-for rule ([../spec/02-concepts.md#transaction](../spec/02-concepts.md#transaction)): a transaction on a dated line that falls within 7 days before that line's due date in the next budget month counts for that next month.
 
 - As soon as the selected line and date meet the rule, Entry options shows an extra chip with `event_repeat`: _Compte pour décembre_. It appears with `spring.effects.default`; no dialog, no confirmation.
-- Tapping it opens a two-item menu: the two candidate months (_Compte pour novembre_, _Compte pour décembre_). Only the containing month and the suggested one are offered from Add; any other month is set from the edit screen.
+- Tapping it opens a two-item menu: the two candidate months (_Compte pour novembre_, _Compte pour décembre_). Only the containing month and the suggested one are offered from Add; any other month is set from the edit screen, whose list has them all, a closed one marked _clôturé_.
 - If the person changes the date or line so the rule no longer applies, the chip disappears and the month falls back to the containing month, unless they had set it by hand (a manual choice stays until they change it).
 - The same chip appears on the transaction row afterwards ([Transaction row](components/pocket-components.md#transaction-row)).
 
@@ -239,11 +239,11 @@ Saving never needs a connection, on either app. The expense goes into the device
 | Home (Add button)                      | Online Quick Add from step two shows its existing notice and _Annuler_. Only a changed visible forecast [settles](06-motion-haptics.md#the-signature-moment-the-number-settles). Android direct saves keep the origin-specific branch. |
 | Activity, Plan, Comptes, a line detail | Add collapses into the Add button; snackbar _Dépense enregistrée_ with _Annuler_ (8 s). In Activity the new row appears in its day, under its day header.                                                                              |
 | Launcher shortcut or notification      | Add opens on top of Home, so saving lands on Home and only a changed forecast settles. Back without saving also lands on Home.                                                                                                         |
-| Web, any page                          | Creation online shows _Annuler_ including Home. Offline creation shows the browser notice. Editing closes without a creation notice.                                                                                                   |
+| Web, any page                          | Creation online shows _Annuler_ including Home. Offline creation shows the browser notice, with _Annuler_ too. Editing closes without a creation notice.                                                                                                   |
 
 For other types the snackbar names the type: _Revenu enregistré_, _Virement enregistré_, _Remboursement enregistré_.
 
-Saving keeps nothing on Add. The next open starts empty with fresh defaults; no "add another" loop.
+Saving keeps nothing on Add. The next open starts empty with fresh defaults; no "add another" loop. What was typed and neither saved nor abandoned is brought back on Android for a day ([add.md](screens/add.md)).
 
 ### Validation
 
@@ -272,7 +272,7 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 Open the [operation form](screens/activity.md#transaction-detail) directly. Android pushes the transaction screen. Web uses a detail pane from 1200 px and a full page below. The phone dock leaves. The amount comes first, followed by relevant fields. Offer lines directly under an unplanned expense. The first change reveals the save tray and the new forecast if it changes.
 
-The menu holds _Refaire aujourd’hui_ and _Séparer une partie_ for eligible everyday expenses, plus _Supprimer_. Save locally, restore the list position, briefly tint the surviving row and offer _Annuler_. An edit, split or repeat can only undo its own changes.
+The menu holds _Refaire aujourd’hui_ and _Séparer une partie_ for eligible everyday expenses, _Rembourser_ for a purchase, _Changer de ligne_ when the editor has no _Ligne_ row, plus _Supprimer_. Save locally, restore the list position, briefly tint the surviving row and offer _Annuler_. An edit, split or repeat can only undo its own changes.
 
 Rules:
 
