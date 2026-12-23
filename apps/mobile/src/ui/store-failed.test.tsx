@@ -158,10 +158,6 @@ vi.mock("react-native-svg", async () => {
   };
 });
 vi.mock("@expo/ui/jetpack-compose", () => anyModule());
-vi.mock("./system/screen-shown", () => ({
-  useScreenShown: () => ({ focused: true, chosen: true }),
-  useBackNow: () => () => false,
-}));
 vi.mock("expo-router", () => ({
   router: {
     push: vi.fn(),
