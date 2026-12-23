@@ -434,7 +434,7 @@ What works offline:
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Works offline, both apps        | Every write to the budget: transactions (add, edit, delete, undo), _Valider_, _C’est fait_, _Ignorer_, the plan and its lines, month overrides, move money, accounts and pots, _Corriger le solde_, setup, settings, the weekly check-in; the export; search over the whole history |
 | Works offline with sync off too | Month close and reopen (there is only one device)                                                                                                                                                                                                                                   |
-| Needs a connection              | Month close and reopen **with sync on**; adding a device, removing one with a key change, changing the 12 words, turning sync on or off, _Repartir de zéro_, signing in and the account's actions, the app update                                                                   |
+| Needs a connection              | Month close and reopen **with sync on**; adding a device, removing one with a key change, changing the 12 words, turning sync on or off, signing in and the account's actions, the app update                                                                   |
 
 **_Disponible en ligne_.** Of the budget's actions, only the close and the reopen with sync on use it: the device must be caught up (online, its outbox sent, pulled within the last few seconds), so two offline devices can't close the same month with different data ([design § 7.5](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#75-closing-a-month)). Offline, _Clôturer_ is shown but disabled with _Disponible en ligne_ under it (never a dialog). Online but not caught up, the close sends first, _Envoi de tes modifications avant la clôture…_, then runs locally and pushes in one request. The key, device, sync-mode and account actions say the same line when offline, where the action would be.
 
@@ -1087,6 +1087,7 @@ Notifications use plain text with amounts formatted as in the app; screen reader
 
 The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-shortcut-launcher-long-press): short label _Dépense_, long label _Ajouter une dépense_, icon `add` on _Encre_.
 
+- Two more (owner, 23 December 2026): _Revenu_ and _Virement_, the + button's other choices, each opening Add on its type. _Dépense_ stays first.
 - A **static** app shortcut (declared in the Android manifest through the app config), so it exists from install, before the app has ever run. It can be pinned to the home screen by the launcher.
 - It opens `pocket://ajouter`: Add on top of Home, the keypad ready.
 - Cold start target: keypad accepting input within 1.5 s. Add must not wait for a sync: it renders from the device's store (likely lines, accounts) and sync runs after.

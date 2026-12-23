@@ -153,7 +153,7 @@ _Ranger dans une poche_: an amount, filled with everything loose, then the accou
 ```
 
 - A savings account lists _Dans ce compte_ first: its pots and _Sans poche_, which add up to the balance. Nothing to come: no _D’ici au…_.
-- _D’ici au…_ adds up: today's balance and its rows make the planned one, to the cent. Its rows aren't buttons.
+- _D’ici au…_ adds up: today's balance and its rows make the planned one, to the cent. A row opens its line in Plan (owner, 23 December 2026, replacing the 16 December refusal).
 - **_Visible à l’accueil_** puts the account right after the main one on [Home](home.md#accounts-in-the-pocket). The main account has no such item. When Home has neither a row nor a card left for it: _L’accueil est plein : retire un compte d’abord_.
 - A negative balance is written with its minus, in ink.
 

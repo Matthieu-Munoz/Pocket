@@ -57,7 +57,7 @@ Built to the [Clôture lock](../prototypes/README.md#cloture-point) (17 December
 
 **The end.** After the last slip the pocket closes with the yellow stroke across its top, the same one as on +. The header turns to a back arrow, _Novembre_ over _Clôturé le 5 décembre_. The snackbar: _Novembre clôturé, 126,40 € à virer_, with _Annuler_.
 
-**Novembre en détail.** One sum, from income to the leftover: _Revenus_, _À date fixe_, _Au fil du mois_, _Épargne_, _Hors plan_, _Reporté sur décembre_, then _Reste de novembre_. A row opens on its lines, with the plan in pencil beside the amount only when they differ (_sur 68 €_), and _à confirmer_, _pas ce mois-ci_ or _30 € passent en décembre_ under a line. No links to Activité.
+**Novembre en détail.** One sum, from income to the leftover: _Revenus_, _À date fixe_, _Au fil du mois_, _Épargne_, _Hors plan_, _Reporté sur décembre_, then _Reste de novembre_. A row opens on its lines, with the plan in pencil beside the amount only when they differ (_sur 68 €_), and _à confirmer_, _pas ce mois-ci_ or _30 € passent en décembre_ under a line. No links to Activité; a _Hors plan_ purchase opens its own operation, and Back returns to the close (owner, 23 December 2026).
 
 **Closed month.** The same page: where the money went (_Mis dans ta poche Voyage_), the pot with its new balance (_Voyage, sur 3 000 €_), the transfer to make with _C’est fait_, then the detail. _Rouvrir novembre_ is in the more_horiz menu (_Plus d’actions_), with its sheet _Rouvrir novembre ?_ / _Le virement de 126,40 € est annulé et le reste est recalculé._ A late purchase is one line under the sum: _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._
 

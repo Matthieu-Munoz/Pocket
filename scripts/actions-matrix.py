@@ -30,6 +30,8 @@ for path in sorted(glob.glob("AUDIT/actions/raw/*.md")):
             missing.append(cells[0])
         if where == "owner":
             word = "owner"
+        elif where and word == "owner":
+            word = "build"  # approved by the owner on 23 December
         counts[word] += 1
         rows.append((cells[0], cells[1], cells[2], word, where if word == "build" else ""))
 

@@ -338,7 +338,7 @@ For tests, a development-only deep link `pocket://dev/pair?payload=…` stands i
 
 ### 6.5 A lost key means lost data
 
-The key exists only on devices and in the recovery envelope. If every device is gone and the phrase is lost, nobody can decrypt the data, the owner included. The app says so in plain words before any data is at stake, at the phrase screen: _Sans ces mots, personne ne pourra récupérer tes données, même pas nous._ With sync on, the remaining ciphertext is useless. _Réglages › Synchronisation › Repartir de zéro_ deletes it and makes a new key.
+The key exists only on devices and in the recovery envelope. If every device is gone and the phrase is lost, nobody can decrypt the data, the owner included. The app says so in plain words before any data is at stake, at the phrase screen: _Sans ces mots, personne ne pourra récupérer tes données, même pas nous._ With sync on, the remaining ciphertext is useless. (A _Repartir de zéro_ row was planned here to delete it and make a new key; never built, dropped by the owner on 23 December 2026.)
 
 ### 6.6 Revoking a device and rotating the key
 

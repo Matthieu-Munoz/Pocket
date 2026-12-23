@@ -17,7 +17,7 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 6. **Leave guard.** Every sheet with a typed value asks *Abandonner les modifications ?* on Escape, ×, Back and an outside press, with the parts that exist (`useDialogGuard`, `DiscardDialog`).
 7. **Copy.** Existing words first ([09-content](../../design/09-content.md)). New strings are the ones in [Copy](#copy) below, added to 09-content and the shared copy objects by the lane that needs them. A lane that needs another string reports it instead of inventing one.
 8. **Motion.** No new interaction designs. Menus, sheets, rows and snackbars reuse their approved IDs; new applications are recorded as `reuse`, `native` or still. The motion session (`motion-round`) owns `docs/design/motion/**`, `packages/tokens`, `ui/system`, `ui/objects`, `ui/bars`, `ui/pocket` and Android's `ui/motion.ts`: a lane adds a file beside a shared component, or reports the change it needs. Receipts are re-recorded on the merged tree.
-9. **Keel ships first** (owner, 23 December: "Yes, Keel first"). `keel-landing` (`905479d4`) is merged into `actions-round`, and this round ships after it. `motion:impact` and review diffs use `keel-landing` as the base, not `main`. Rows Keel closes were checked again on the merged code (`AUDIT/actions/keel-check.md`, which later lanes read before the raw evidence) and are not rebuilt. Fixes from Keel's gate are merged in later and listed under Outcome. Wave A was cut from `main` before the answer; its lanes touch no Keel file. Lanes are marked below: **free** touches no file Keel changes, **keel** does.
+9. **Keel ships first** (owner, 23 December: "Yes, Keel first"). `keel-landing` (`905479d4`) is merged into `actions-round`, and this round ships after it and after `motion-round`. `motion:impact` and review diffs use what is merged below this round (`keel-landing`, then `motion-round`) as the base, not `main`. Rows Keel closes were checked again on the merged code (`AUDIT/actions/keel-check.md`, which later lanes read before the raw evidence) and are not rebuilt. Fixes from Keel's gate are merged in later and listed under Outcome. Wave A was cut from `main` before the answer; its lanes touch no Keel file. Lanes are marked below: **free** touches no file Keel changes, **keel** does.
 10. **`/reports` is at its 394 kB budget.** Nothing is added to a component it loads without trimming the same amount.
 11. **Old installs.** A new command writes only record shapes that the shipped APK already reads (edits, archives and deletions of existing kinds). The contracts lane proves this with a test for tags, accounts, pots and lines.
 
@@ -105,26 +105,22 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 
 Waves B to D start from the merged base, and wait for the motion session's commit on each folder it is editing (Home, Comptes, Add, Activité, Android Plan). Within a wave, no two lanes own the same file. One review per lane, then fixes. Targeted tests and typecheck while building; the full gate once, at the end.
 
+## Owner decisions, 23 December
+
+Relayed by the coordinating session. The owner's words: "Yes, Keel first", then "Proceed" to the ship order and to the recommendations below. The docs that said otherwise are updated ([prototypes](../../design/prototypes/README.md#actions-added-after-the-locks)).
+
+- **Ship order: Keel, motion, actions.** This round may build on `motion-round`, merging only the commits its session says are ready. Its branch and worktree are not edited.
+- **Build:** Point's *Nouvelle ligne* among the lines offered (HZ-87, `point`); Comptes' planned rows open their line (AC-46, `comptes`); keep the loan payment just tried, shown only once the amount changed (AC-29, `comptes`); a *Hors plan* purchase in Clôture's *en détail* opens its operation (HZ-65, `lookback`); Home's *Opérations* on the bars of a past month not closed yet (TD-28, `home`); Abonnements' *Juste cette fois* when a price went up (PL-78, `horizon`); launcher shortcuts for *Revenu* and *Virement* (LG-37, `shell`).
+- **Don't build:** a `+` key on the keypad (LG-03, TD-70); *Repartir de zéro* with sync on (SY-14), dropped from the docs; editing several operations at once, for later.
+- **Leave as they are:** the matrix's other `owner` rows. One that turns out to matter comes back as a question.
+
 ## Questions for the owner
 
-Nothing below is built. Each has a recommendation.
+Added after the hands-on web pass, not part of that answer. Nothing here is built.
 
-1. **Build on Keel, or on `main`?** Answered 23 December: on Keel, which ships first.
-2. **Point: *Nouvelle ligne* among the lines offered for a purchase** (HZ-87). A new tile on a locked slip. Recommended: yes.
-3. **Comptes: planned rows (*D’ici au 4 janvier*) open their bill** (AC-46, WB-07). Refused on 16 December. Recommended: yes, Home's tickets do it.
-4. **Comptes: keep the loan payment just tried** (AC-29), as a pot already does. Recommended: yes, shown only once the amount changed.
-5. **Clôture: a *Hors plan* purchase in *en détail* opens its operation** (HZ-65), close to the "No links to Activité" ruling. Recommended: yes.
-6. **Home: *Opérations* on the bars of a past month not yet closed** (TD-28), today the current month only. Recommended: yes.
-7. **Abonnements: *Juste cette fois* when a price went up** (PL-78). A second button on a locked slip. Recommended: yes.
-8. **Launcher shortcuts for *Revenu* and *Virement*** (LG-37). patterns.md keeps one shortcut in v1. Recommended: yes, they match the + button's menu.
-9. **A `+` key on the keypad** (LG-03, TD-70). Changes the locked keypad. Recommended: no; pasting or typing a sum works without it.
-10. ***Repartir de zéro* with sync on** (SY-14) is in the docs and in neither app. Recommended: drop it from the docs.
-11. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps *De* and *Vers*.
-12. **Add: once a new name is typed, the lines leave the list** (WB-59) and only *Créer* and a small *Ligne…* stay. Recommended: keep the lines under *Créer*.
-13. **Escape with nothing changed** (WB-49) closes Activité's editor and not Plan's; the docs disagree. Recommended: it closes both.
-14. **Editing several operations at once** is *Later* in the spec. Recommended: keep it for later.
-
-The other `owner` rows of the matrix (30 or so small ones) are recommended as "leave as it is".
+1. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps *De* and *Vers*.
+2. **Add: once a new name is typed, the lines leave the list** (WB-59) and only *Créer* and a small *Ligne…* stay. Recommended: keep the lines under *Créer*.
+3. **Escape with nothing changed** (WB-49) closes Activité's editor and not Plan's; the docs disagree. Recommended: it closes both.
 
 ## Motion report
 

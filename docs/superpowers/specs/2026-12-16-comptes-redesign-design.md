@@ -116,7 +116,7 @@ A loan is Home's bar, filling with what is **repaid**. Pressing it opens it in p
 
 - **Level:** 1 − what is left ÷ (number of payments × the payment). When the start isn't known, the bar is an outline with no level: Pocket never draws a share it doesn't know.
 - **End date:** the remaining payments counted from the next one, the same month as À venir's milestone. When the plan's line ends on another month by more than one, the open panel says it once: _Dans ton plan, il s’arrête en mai 2028._
-- **The try** says where one more 50 € or 100 € a month would end, and changes nothing. Pocket doesn't model interest, so the sentence is _Fini vers août 2027, 7 mois plus tôt_, with _Calcul sans les intérêts_ under it, only once a try is chosen. It isn't offered with one payment left, or without a monthly payment.
+- **The try** says where one more 50 € or 100 € a month would end, and changes nothing by itself. Once the amount has changed, it can be kept as the monthly payment (owner, 23 December 2026). Pocket doesn't model interest, so the sentence is _Fini vers août 2027, 7 mois plus tôt_, with _Calcul sans les intérêts_ under it, only once a try is chosen. It isn't offered with one payment left, or without a monthly payment.
 - **_Corriger le reste_** is the same sheet as an account's balance, with the same rounding and the same _hors budget_.
 - **Its payments:** _Paiements_ opens Activité on the loan's line. A menu keeps _Modifier la mensualité_, _Modifier_ and _Supprimer_ as today.
 - **No page of its own any more.** Its old address opens Comptes with that loan open, so a link or a notification still lands.
@@ -157,7 +157,7 @@ Negative balances count as negative. The everyday total is there only with more 
 
 ### 11. Pressing a past movement
 
-It opens the operation, on both platforms. Android already did; the web didn't. Planned rows aren't pressable: their place to act is Plan or a slip.
+It opens the operation, on both platforms. Android already did; the web didn't. Planned rows open their line in Plan (owner, 23 December 2026; first refused).
 
 ### 12. The transfer sheet
 

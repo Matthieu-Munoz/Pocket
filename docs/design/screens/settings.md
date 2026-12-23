@@ -79,7 +79,6 @@ Routes: Android `/settings`, web `/settings`.
 │  │ ⊖ Supprimer mon compte               ││
 │  └──────────────────────────────────────┘│
 │                                          │
-│  Repartir de zéro                        │ error color text, sync on only
 │                                          │
 │  ┌──────────────────────────────────────┐│
 │  │ Pocket 0.1.0 (1234)                  ││ version row (App update)
@@ -93,7 +92,7 @@ Routes: Android `/settings`, web `/settings`.
 - Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are list rows with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
 - A reminder row with a time (_Rappel du soir_, _Point de la semaine_) has two targets, each at least 48 dp: its value line (_à 20 h 30_) opens the time picker (for _Point de la semaine_, a sheet with a day select and a time picker), and the rest of the row toggles the switch. Those two rows are therefore taller than _Clôture du mois_, which has no value to open (polish round, AM7).
 - The version row and the footer show the version, the server and the last sync, for support and trust. The server host shown is the configured one; the wireframe's is a placeholder.
-- The order is the design pass's: _Synchronisation_ between _Rappels_ and _Mes données_, _Sécurité_ after it, _Compte Google_ further down, and _Repartir de zéro_ the last item before the footer.
+- The order is the design pass's: _Synchronisation_ between _Rappels_ and _Mes données_, _Sécurité_ after it, then _Compte Google_, before the footer.
 
 ### Start day
 
@@ -130,7 +129,7 @@ _Exporter en CSV_ / _Exporter en JSON_ generate the full export (all operations,
 
 ### Synchronisation
 
-The section, its two shapes (sync on: the switch, _Appareils_, the 12 words; sync off: the backup tools), turning sync on and off, and _Repartir de zéro_: [sync.md](sync.md). _Appareils_ opens [devices.md](devices.md); _Mots de récupération_ and _Changer mes mots de récupération_ open [recovery-phrase.md](recovery-phrase.md); the backup rows, [backup.md](backup.md).
+The section, its two shapes (sync on: the switch, _Appareils_, the 12 words; sync off: the backup tools), and turning sync on and off: [sync.md](sync.md). _Appareils_ opens [devices.md](devices.md); _Mots de récupération_ and _Changer mes mots de récupération_ open [recovery-phrase.md](recovery-phrase.md); the backup rows, [backup.md](backup.md).
 
 ### Appareils
 
@@ -191,7 +190,6 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Compte Google                                             │
 │            │  Se déconnecter · Se déconnecter partout ·                 │
 │            │  Supprimer mon compte                                      │
-│            │  Repartir de zéro                                          │ error color text
 │            │                                                            │
 │            │  Confidentialité                                           │ text button, /confidentialite
 │            │  Pocket 0.1.0, synchronisé à 14:32                         │
@@ -204,7 +202,7 @@ While the first month can still start from today's balances, _Budget_ ends with 
 
 ## Content hierarchy
 
-Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), sync and security (set once, checked now and then), data (occasional), the account. The one destructive row, _Repartir de zéro_, comes last. No section is bigger than another.
+Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), sync and security (set once, checked now and then), data (occasional), the account. No section is bigger than another.
 
 ## Components
 
@@ -218,8 +216,8 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | **Exact alarms not allowed**                                  | Reminders still fire, possibly a few minutes late; no message (Pocket's reminders don't need exactness).                                                                                                                                                                                               |
 | **Exporting**                                                 | The row shows a `LoadingIndicator` and _Préparation de l’export…_; other rows stay usable.                                                                                                                                                                                                             |
 | **Export failed**                                             | Snackbar _L’export n’a pas abouti._ with _Réessayer_.                                                                                                                                                                                                                                                  |
-| **Offline**                                                   | Every setting and the export work offline on both apps (the web saves in this browser); only turning sync on or off, adding or removing a device, changing the 12 words, _Repartir de zéro_ and the account's actions say _Disponible en ligne_.                                                       |
-| **Sync off**                                                  | _Synchronisation_ shows the backup tools; no _Appareils_, no _Repartir de zéro_.                                                                                                                                                                                                                       |
+| **Offline**                                                   | Every setting and the export work offline on both apps (the web saves in this browser); only turning sync on or off, adding or removing a device, changing the 12 words and the account's actions say _Disponible en ligne_.                                                       |
+| **Sync off**                                                  | _Synchronisation_ shows the backup tools; no _Appareils_.                                                                                                                                                                                                                       |
 
 ## Interactions
 
@@ -232,7 +230,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | Reminder row                                                                      | Tap           | Time picker (and day select for the check-in).                                                                        |
 | Export row                                                                        | Tap           | Starts the export.                                                                                                    |
 | Version row action                                                                | Tap           | _Rechercher une mise à jour_ checks now; _Installer_ downloads and installs.                                          |
-| Sync switch, _Appareils_, _Mots de récupération_, backup rows, _Repartir de zéro_ | Tap           | As in [sync.md](sync.md), [devices.md](devices.md), [recovery-phrase.md](recovery-phrase.md), [backup.md](backup.md). |
+| Sync switch, _Appareils_, _Mots de récupération_, backup rows | Tap           | As in [sync.md](sync.md), [devices.md](devices.md), [recovery-phrase.md](recovery-phrase.md), [backup.md](backup.md). |
 | _Verrouiller Pocket_                                                              | Tap           | [app-lock.md](app-lock.md).                                                                                           |
 | _Se déconnecter_, _Se déconnecter partout_, _Supprimer mon compte_                | Tap           | Their dialogs ([Compte Google](#compte-google)).                                                                      |
 | Back                                                                              | Tap / gesture | Home.                                                                                                                 |
@@ -248,7 +246,7 @@ Switch thumb (spatial.fast). Sheets and dialogs per the system components. Nothi
 - Headings: _Réglages_ (h1), section titles (h2).
 - Rows expose their current value: _Début du mois, le 5._ / _Rappel du soir, activé, à 20 h 30, si rien n’est noté._
 - Switch rows are a single target with the switch state announced (the whole row toggles): _Synchroniser mes appareils, activé, chiffrée de bout en bout, à jour._ The reminder rows with a time are the exception above: the value is its own button (_Heure du rappel du soir, 20 h 30_).
-- _Repartir de zéro_ and the account's destructive actions are buttons; their dialogs put focus on _Annuler_ (on _Garder_ for the phone's data after deleting the account).
+- The account's destructive actions are buttons; their dialogs put focus on _Annuler_ (on _Garder_ for the phone's data after deleting the account).
 
 ## Copy
 

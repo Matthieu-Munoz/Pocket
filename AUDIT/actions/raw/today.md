@@ -117,7 +117,7 @@ Web files are under `apps/web/src/ui/`, Android files under `apps/mobile/src/ui/
 | TD-67 | *Tester un achat* | Close with an amount typed | Closes, `sheet.tsx:31-39` | Closes, `dirty={false}`, `PurchaseSheet.tsx:131` | Closes | **rejected**: home.md:177, “Nothing is kept until one of the two is pressed” | – | – |
 | TD-68 | Amount in a sheet | Paste `1 234,56 €`, type `.` | `amount.ts:96-126` | Own keypad | Read as French money | **there** | – | – |
 | TD-69 | Amount in a sheet, real keyboard | Type `12+3,50` | `+` is refused in silence, `amount.ts:112-123` | No key | 15,50 € | **build** on web, once for every amount field: Add's area owns the field | M | M |
-| TD-70 | Pocket's keypad | A + key | None, `sheet-keypad.tsx` | None, `SheetKeypad.tsx` | A sum | **owner**: a new key changes the locked keypad | M | M |
+| TD-70 | Pocket's keypad | A + key | None, `sheet-keypad.tsx` | None, `SheetKeypad.tsx` | A sum | rejected: by the owner on 23 December. a new key changes the locked keypad | M | M |
 
 ## Shell: snackbars, sheets, leave guard
 

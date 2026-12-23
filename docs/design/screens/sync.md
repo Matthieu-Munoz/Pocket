@@ -6,7 +6,7 @@
 
 Each Pocket has one mode ([design § 8](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#8-cloud-sync-on-and-off-and-the-data-home)). **On** (the default): every paired device holds the budget, and the server relays it encrypted. **Off**: one Android phone holds it, the data home; other devices show where it is instead of figures. Turning it on happens on the data home; turning it off from any device saves a backup first, then deletes the server's copy. Two budgets are never merged.
 
-Design pass boards: [Synchronisation](local-first/canvas/SyncSettings.dc.html), [Turning sync off](local-first/canvas/SyncOff.dc.html), [The data home](local-first/canvas/DataHome.dc.html). Lanes: keys-ux (the section's status, rows and _Repartir de zéro_), local-only (the switch, both flows, the data home, the old phone), mobile-store (the key-missing check, in [backup.md](backup.md#store-present-key-missing)).
+Design pass boards: [Synchronisation](local-first/canvas/SyncSettings.dc.html), [Turning sync off](local-first/canvas/SyncOff.dc.html), [The data home](local-first/canvas/DataHome.dc.html). Lanes: keys-ux (the section's status and rows), local-only (the switch, both flows, the data home, the old phone), mobile-store (the key-missing check, in [backup.md](backup.md#store-present-key-missing)).
 
 Routes: the section is part of `/settings` on both apps. Android: the upload `/sync/upload` (`?keep=1` for the old phone's _Garder les données de cet appareil_), turning off `/sync/off/[step]` (steps 1 and 2; step 3 is the native dialog over step 2); the web turns it off in one dialog over the page. The data home replaces the whole app on the web, at any URL (no navigation). On Android the data home, the stopped phone and the old phone share `/sync/elsewhere`, a root route that replaces Home (no tabs; back leaves the app).
 
@@ -30,13 +30,12 @@ Sync on (Android)                              Sync off (Android, the data home)
 │  └──────────────────────────────────────┘│   │  │──────────────────────────────────────││
 │                                          │   │  │ settings_backup_restore  Restaurer   ││
 │  …Mes données, Compte Google…            │   │  │   une sauvegarde                     ││
-│  Repartir de zéro                        │   │  └──────────────────────────────────────┘│
+│                                          │   │  └──────────────────────────────────────┘│
 └──────────────────────────────────────────┘   └──────────────────────────────────────────┘
 ```
 
 - **Sync on:** the switch row's meta is _Chiffrée de bout en bout_ then the state, in the range line's words, so a state reads the same on Home and here: _à jour_ (`cloud_done`), _envoi…_ (`sync`), _hors ligne · 3 en attente_ (`cloud_off`), _3 non envoyées_ (`sync_problem`, error color on the icon only). _Appareils_ opens [devices.md](devices.md); _Mots de récupération_ opens [recovery-phrase.md](recovery-phrase.md) (_Pas encore notés_ in ink, weight 500, until checked); _Changer mes mots de récupération_ asks first.
 - **Sync off:** the section becomes the backup tools ([backup.md](backup.md)): _Sauvegarde chiffrée_ with the last one's date (_Jamais_ before the first), _Sauvegarder maintenant_, _Restaurer une sauvegarde_.
-- **_Repartir de zéro_** (sync on only) is the page's last item, error-colored text under the export it tells you to do first. It asks _Repartir de zéro ?_ with the typed word _RECOMMENCER_ (accents and case ignored); the button wakes only once the word matches. It deletes the budget from every device and the server and makes a new key ([design § 6.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#65-a-lost-key-means-lost-data)); then setup starts.
 - **Web:** two-column rows; the _Mots de récupération_ row ends with `chevron_right`, noted or not: it opens the words, while the secondary button _Changer mes mots de récupération_ under it changes them (Phase 7, G-15). The devices are their own section after this one ([devices.md](devices.md#web-layout)). The web is always on, so its switch only turns sync off.
 
 **Status sheet.** From Home's range line in the failed or queued state (as today, [patterns.md](../patterns.md#sync-status)): _Pas encore envoyées_, the unsent operations as rows with `sync_problem`, and _Réessayer_. When records can't be read here (a newer version of Pocket wrote them, or a restored copy brought back rows of an older key), a line with `info` above _Réessayer_: _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ (the quarantine: kept, not shown, not lost; it promises no update, which wouldn't open an older key's rows).
@@ -151,7 +150,7 @@ If the former data home comes back online after another phone started fresh, it 
 | **Off, the data home**             | _Ton budget est seulement sur ce téléphone._ and the backup tools.                   |
 | **Off, another device**            | The data-home screen (a new device) or the "after" screen (a phone that had a copy). |
 | **Off, the old home back online**  | The read-only screen.                                                                |
-| **Offline**                        | Turning sync on or off and _Repartir de zéro_ say _Disponible en ligne_.             |
+| **Offline**                        | Turning sync on or off says _Disponible en ligne_.             |
 
 ## Interactions
 
@@ -160,7 +159,6 @@ If the former data home comes back online after another phone started fresh, it 
 | Switch, off → on (data home)           | Tap     | The _Activer_ sheet.                                                 |
 | Switch, on → off                       | Tap     | Step 1 (Android) or the dialog (web).                                |
 | _Appareils_ / _Mots de récupération_   | Tap     | [devices.md](devices.md) / [recovery-phrase.md](recovery-phrase.md). |
-| _Repartir de zéro_                     | Tap     | Its dialog.                                                          |
 | Next-step card's _Ajouter un appareil_ | Tap     | The scanner.                                                         |
 | _J’ai activé la synchronisation_       | Tap     | Re-checks; pairing, or the still-off snackbar.                       |
 | _Je n’ai plus ce téléphone_            | Tap     | The two-way sheet.                                                   |

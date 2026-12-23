@@ -17,7 +17,7 @@ Counts, 92 rows: 34 build, 31 there, 16 rejected, 6 no, 3 keel, 2 owner, 0 nativ
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | LG-01 | Amount | Type, then *Suivant* or Enter | `add/add-screen.tsx:749` | `m-add/AddScreen.tsx:576` | Moves on or saves | there | H | - |
 | LG-02 | Amount | Type or paste a sum, `12+3,50` | Refused with no word, `add/amount.ts:96-125`, `add-screen.tsx:485` | Pasted sum refused with a haptic, `m-add/AddScreen.tsx:1080` | 15,50 € | build: typed or pasted on web, pasted on Android. Two receipts for one purchase is common | M | M |
-| LG-03 | Keypad | A `+` key | None, `add/keypad.tsx` | None, `m-add/Keypad.tsx` | Adds amounts | owner: a new key changes the locked keypad | M | M |
+| LG-03 | Keypad | A `+` key | None, `add/keypad.tsx` | None, `m-add/Keypad.tsx` | Adds amounts | rejected: by the owner on 23 December. a new key changes the locked keypad | M | M |
 | LG-04 | Amount | Correct a digit in the middle | Caret jumps after grouping, `add/amount.ts` | Keypad has no caret | Caret stays in place | keel (`editedAmount`); Android `no`: a calculator display has no caret | M | - |
 | LG-05 | Amount | Paste `€12`, `12 5`, several lines | `12 5` becomes 125, `add/amount.ts:97` | `parseMoney`, `m-add/AmountEntry.tsx:215` | Read right or refused | keel (`moneyDigits`, `preventJoinedAmounts`) | M | - |
 | LG-06 | Amount | Paste something that is not an amount | Nothing happens, nothing is said, `add/add-screen.tsx:485-490` | Reject haptic only, `m-add/AddScreen.tsx:1081` | A short helper line, as for the maximum | build: Android only, Keel did web | L | S |
