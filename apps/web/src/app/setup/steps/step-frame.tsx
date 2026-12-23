@@ -143,6 +143,7 @@ export function StepButtons({
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref, pinned);
   const [told, setTold] = useState(false);
+  const error = <FormError message={told ? missing : null} />;
   return (
     <div
       ref={ref}
@@ -154,7 +155,12 @@ export function StepButtons({
       }
     >
       {before}
-      <FormError message={told ? missing : null} />
+      {pinned ? (
+        error
+      ) : (
+        // The column's gap opens with the error, not before it.
+        <div className="-mb-4 [&_[role=alert]]:mb-6">{error}</div>
+      )}
       <div
         className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
       >

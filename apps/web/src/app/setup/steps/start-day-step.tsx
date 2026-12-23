@@ -8,7 +8,9 @@ import {
 import { useState } from "react";
 import { useRun } from "@/ui/plan/local-data";
 import { RadioGroup } from "@/ui/system/radio-group";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import { startDayPreview } from "../setup-steps";
 import { StepButtons, useSetupNav } from "./step-frame";
 
@@ -40,6 +42,7 @@ export function StartDayStep({
   );
   const day = choice === "other" ? other : Number(choice);
   const preview = startDayPreview(today, day);
+  const sentence = useValueFade<HTMLParagraphElement>(preview.sentence);
 
   return (
     <>
@@ -55,7 +58,7 @@ export function StartDayStep({
           { value: "other", label: "Un autre jour" },
         ]}
       />
-      {choice === "other" ? (
+      <Reveal show={choice === "other"}>
         <Select
           label="Un autre jour"
           className="mt-2 max-w-60"
@@ -63,14 +66,19 @@ export function StartDayStep({
           options={DAY_OPTIONS}
           onChange={(event) => setOther(Number(event.target.value))}
         />
-      ) : null}
+      </Reveal>
       <div aria-live="polite" className="mt-6 flex flex-col gap-1">
-        <p className="text-body-medium text-on-surface">{preview.sentence}</p>
-        {preview.february ? (
+        <p ref={sentence} className="text-body-medium text-on-surface">
+          {preview.sentence}
+        </p>
+        <Reveal
+          show={preview.february !== null}
+          className="[--reveal-gap:--spacing(1)]"
+        >
           <p className="text-body-medium text-on-surface-variant">
             {preview.february}
           </p>
-        ) : null}
+        </Reveal>
       </div>
       <StepButtons
         step="start-day"

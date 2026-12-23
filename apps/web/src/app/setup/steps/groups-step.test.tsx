@@ -65,7 +65,7 @@ const html = renderToStaticMarkup(
     />
   </WithLocalStore>,
 );
-const rows = html.split("<li>").slice(1);
+const rows = html.split(`<li data-row="">`).slice(1);
 
 describe("setup step 4's boxes", () => {
   it("the group with two lines is locked and says so; the others say nothing", () => {
