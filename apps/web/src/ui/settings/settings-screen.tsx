@@ -15,12 +15,13 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
 import { APP_DOWNLOAD } from "@/ui/system/nav-items";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+import { AccountSection } from "./account-actions";
 import { ACCOUNT_COPY } from "./account-copy";
-import { AccountSection } from "./account-section";
-import { ExportButtons } from "./export-section";
+import { ExportButtons, ExportSkeleton } from "./export-section";
 import { ListRow } from "./list-row";
 import {
   SETTINGS_COPY as C,
@@ -69,28 +70,19 @@ export function SettingsScreen({
   if (!data) {
     return (
       <SettingsFrame
+        waiting
         budget={
           <>
-            <div
-              aria-hidden
-              data-skeleton=""
-              className="flex flex-col gap-3 py-2"
-            >
-              <div className="h-12 w-full rounded-small bg-surface-container-high" />
-              <div className="h-12 w-full rounded-small bg-surface-container-high" />
+            <div aria-hidden data-skeleton="" className="flex flex-col">
+              <RowSkeleton described />
+              <RowSkeleton />
             </div>
             <p className="sr-only" role="status">
               Chargement…
             </p>
           </>
         }
-        exports={
-          <div
-            aria-hidden
-            data-skeleton=""
-            className="m-4 h-12 rounded-small bg-surface-container-high"
-          />
-        }
+        exports={<ExportSkeleton />}
         footer={`Pocket ${version}`}
       />
     );
@@ -151,23 +143,32 @@ export function SettingsScreen({
  * yet, no key in this browser, a failed open): signing out and deleting the
  * account need only the connection (settings.md § Offline). The same frame
  * whatever the store does, so the account's dialogs stay open as it settles.
+ * `waiting`: `budget` and `exports` are skeletons of the rows' own height,
+ * so nothing under them moves when the rows fade in.
  */
 function SettingsFrame({
+  waiting = false,
   budget,
   exports,
   footer,
   children,
 }: {
+  waiting?: boolean;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
   children?: ReactNode;
 }) {
+  const swap = waiting ? "waiting" : "rows";
   return (
     <div className={SETTINGS_PAGE}>
       <TopAppBar title={C.title} back={{ href: "/", label: C.back }} />
       <div className="flex flex-col gap-8 pb-8">
-        <Section title={C.sections.budget}>{budget}</Section>
+        <Section title={C.sections.budget}>
+          <Reveal show fade swap={swap} className="flex flex-col">
+            {budget}
+          </Reveal>
+        </Section>
 
         <Section title={C.sections.reminders} list>
           <p className="px-4 pt-3 pb-1 text-body-medium text-on-surface-variant">
@@ -193,7 +194,14 @@ function SettingsFrame({
         </Section>
 
         <Section title={C.sections.data} list>
-          {exports}
+          <Reveal
+            show
+            fade
+            swap={swap}
+            className="flex flex-col *:first:rounded-t-large"
+          >
+            {exports}
+          </Reveal>
         </Section>
 
         <Section title={ACCOUNT_COPY.section} list>
@@ -261,8 +269,8 @@ function Row({
   description,
   children,
 }: {
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -277,6 +285,26 @@ function Row({
       </div>
       <div className="min-w-0">{children}</div>
     </div>
+  );
+}
+
+/** A setting's row before the store has opened: the same lines, the same field. */
+function RowSkeleton({ described = false }: { described?: boolean }) {
+  const line = "inline-block h-[0.75em] rounded-small align-middle";
+  const tint = "bg-surface-container-high";
+  return (
+    <Row
+      title={<span className={cx(line, tint, "w-36")} />}
+      description={
+        described ? <span className={cx(line, tint, "w-52")} /> : undefined
+      }
+    >
+      {/* The field's box, and the line it keeps under it. */}
+      <div className="flex flex-col expanded:w-72">
+        <div className={cx("min-h-text-field rounded-medium", tint)} />
+        <div className="mt-1 min-h-4" />
+      </div>
+    </Row>
   );
 }
 
