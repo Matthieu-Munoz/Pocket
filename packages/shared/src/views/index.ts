@@ -3,6 +3,7 @@ export * from "./accounts";
 export * from "./activity";
 export * from "./activity-pocket";
 export * from "./add";
+export * from "./add-choices";
 export * from "./ahead";
 export * from "./checkin";
 export * from "./close";

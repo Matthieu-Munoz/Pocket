@@ -63,6 +63,12 @@ describe("addBundle", () => {
     ]);
     expect(b.monthInput.month).toBe("2026-12");
     expect(addBundle(state, { today }).edit).toBeUndefined();
+    // _Rembourser_: the purchase by its id, wherever it is dated (LG-57).
+    expect(addBundle(state, { today }).refundOf).toBeUndefined();
+    expect(
+      addBundle(state, { today, refundId: X.transactions.cadeaux as Id })
+        .refundOf?.id,
+    ).toBe(X.transactions.cadeaux);
   });
 });
 
