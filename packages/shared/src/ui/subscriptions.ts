@@ -410,7 +410,7 @@ export function subscriptionTotalsView(
 
 export type SubscriptionActionKind =
   | "resume"
-  | "try"
+  | "trial"
   | "price"
   | "edit"
   | "operations";
@@ -439,7 +439,7 @@ export function subscriptionActions(
     : r.final
       ? [{ kind: "resume", label: C.keep }]
       : [
-          { kind: "try", label: testing ? C.keep : C.trySkip },
+          { kind: "trial", label: testing ? C.keep : C.trySkip },
           { kind: "price", label: C.otherPrice },
         ];
   return [...change, { kind: "edit", label: C.edit }, ...operations];

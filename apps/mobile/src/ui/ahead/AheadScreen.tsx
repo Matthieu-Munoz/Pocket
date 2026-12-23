@@ -2,12 +2,10 @@ import {
   type Cents,
   capitalize,
   dayOrdinal,
-  endOfMonthParts,
   formatMoney,
   formatMonth,
   lookout,
   type MonthKey,
-  monthDetails,
   monthName,
   monthWord,
   OUTLOOK_COPY,
@@ -16,14 +14,13 @@ import {
   outlook,
   parseIsoDate,
   projectAccount,
-  projectionText,
   projectLimit,
   projectOptions,
   spokenMoney,
   timelineLabel,
 } from "@pocket/shared";
 import { corner, motion, objectType, size, space } from "@pocket/tokens";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
@@ -39,6 +36,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { openLineEditor, openNewAccount } from "../accounts/routes";
 import { COPY } from "../copy";
 import { stacksAt } from "../font-scale";
 import { objectTextStyle, textStyle } from "../fonts";
@@ -52,7 +50,6 @@ import { boardStyle } from "../plan/board-style";
 import { firstArrival } from "../plan/choreography";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { widenSeparators } from "../pocket/MoneyText";
 import { sharedMonth } from "../shared-month";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
@@ -68,6 +65,7 @@ import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SelectMenu } from "../system/SelectMenu";
 import { SharedAxis } from "../system/SharedAxis";
 import { StoreGate } from "../system/StoreGate";
 import { useScreenShown } from "../system/screen-shown";
@@ -75,7 +73,6 @@ import { TextField } from "../system/TextField";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { endOfMonthSpoken } from "./end-of-month";
 import {
   ForecastBar,
   ForecastPocket,
@@ -84,6 +81,7 @@ import {
   style,
   useFutureSave,
 } from "./Forecast";
+import { MonthDetails } from "./MonthDetails";
 import { aheadToLines, backFromAhead } from "./open-month";
 import { SheetActions } from "./SheetActions";
 import { takeViewSwitch } from "./view-switch";
@@ -103,6 +101,19 @@ export function AheadScreen({ projection }: { projection?: string }) {
     }, []),
   );
   const [sheet, show] = useState<"project" | "spread" | null>(null);
+  /** The month a project just saved is in: it opens (HZ-21). */
+  const [landed, land] = useState<{ month: MonthKey } | null>(null);
+  // A project left for its savings account: back here, its sheet opens again
+  // as it was (HZ-20).
+  const [draft, keep] = useState<Draft | null>(null);
+  const away = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!away.current) return;
+      away.current = false;
+      show("project");
+    }, []),
+  );
   return (
     <Screen
       tab="plan"
@@ -118,7 +129,10 @@ export function AheadScreen({ projection }: { projection?: string }) {
             icon="add"
             label={OUTLOOK_COPY.project}
             accessibilityLabel={OUTLOOK_COPY.projectTitle}
-            onPress={() => show("project")}
+            onPress={() => {
+              keep(null);
+              show("project");
+            }}
           />
         ) : null
       }
@@ -147,12 +161,21 @@ export function AheadScreen({ projection }: { projection?: string }) {
                 view={view}
                 projection={projection}
                 spread={() => show("spread")}
+                landed={landed}
               />
               {sheet ? (
                 <Project
                   view={view}
                   spread={sheet === "spread"}
+                  draft={sheet === "project" ? draft : null}
                   close={() => show(null)}
+                  onSaved={(month) => land({ month })}
+                  onNewAccount={(left) => {
+                    keep(left);
+                    away.current = true;
+                    show(null);
+                    openNewAccount("savings");
+                  }}
                 />
               ) : null}
             </>
@@ -165,10 +188,12 @@ export function AheadScreen({ projection }: { projection?: string }) {
 function Year({
   view,
   spread,
+  landed,
   projection,
 }: {
   view: Outlook;
   spread: () => void;
+  landed: { month: MonthKey } | null;
   projection?: string;
 }) {
   const [switched] = useState(takeViewSwitch);
@@ -196,6 +221,10 @@ function Year({
       animated: !reduced,
     });
   }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per project saved
+  useEffect(() => {
+    if (landed) reveal(landed.month);
+  }, [landed]);
   return (
     <Arrival ready={!still}>
       <SharedAxis
@@ -356,41 +385,11 @@ function Year({
                     open={open === m.month}
                     onPress={() => setOpen(open === m.month ? null : m.month)}
                   >
-                    {monthDetails(m).map((r) => (
-                      <View
-                        key={r.label}
-                        style={[
-                          style.row,
-                          {
-                            justifyContent: "space-between",
-                            flexWrap: "wrap",
-                            borderBottomColor: pocket.divider,
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                          },
-                        ]}
-                      >
-                        <Text style={[textStyle("bodyLarge"), ink]}>
-                          {r.label}
-                        </Text>
-                        <MoneyInText style={[style.money, ink]}>
-                          {r.value}
-                        </MoneyInText>
-                      </View>
-                    ))}
-                    {focus && (
-                      <Text style={[style.label, ink]}>
-                        {widenSeparators(
-                          projectionText(m, focus) ?? "",
-                          style.label,
-                        )}
-                      </Text>
-                    )}
-                    {m.notes.map((n) => (
-                      <Text key={n} style={[textStyle("bodyLarge"), ink]}>
-                        {n}
-                      </Text>
-                    ))}
-                    <EndOfMonth month={m} />
+                    <MonthDetails
+                      month={m}
+                      projections={view.projections}
+                      focus={focus}
+                    />
                     <Button
                       object
                       variant="tonal"
@@ -414,33 +413,6 @@ function Year({
   );
 }
 
-/**
- * _À la fin du mois : 6 833,36 € de côté, 3 447 € à rembourser._ (AP-12):
- * the shared sentence, its amounts in the bold cut; none without either.
- */
-function EndOfMonth({ month }: { month: Outlook["months"][number] }) {
-  const { pocket } = useTheme();
-  const parts = endOfMonthParts(month);
-  if (!parts) return null;
-  return (
-    <Text
-      accessibilityLabel={endOfMonthSpoken(month) ?? undefined}
-      style={[textStyle("bodyLarge"), { color: pocket.ink }]}
-    >
-      {parts.map((p, i) =>
-        p.strong ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the sentence's fixed order
-          <MoneyInText key={i} style={style.money}>
-            {p.text}
-          </MoneyInText>
-        ) : (
-          p.text
-        ),
-      )}
-    </Text>
-  );
-}
-
 type TimelineRow = NonNullable<
   Outlook["timeline"]["rows"][number]["children"]
 >[number] & { children?: Outlook["timeline"]["rows"][number]["children"] };
@@ -460,7 +432,9 @@ function Timeline({
 }) {
   const { pocket, group } = useTheme();
   const [expanded, toggle] = useState<string[]>([]);
-  const label = timelineLabel(t.months[index] ?? t.now, t.now);
+  const month = t.months[index] ?? t.now;
+  const label = timelineLabel(month, t.now);
+  const [choosing, choose] = useState(false);
   const reduced = useReducedMotion();
   const [width, measure] = useState(0);
   const left = useSharedValue(0);
@@ -538,6 +512,7 @@ function Timeline({
   );
   /** A line: its name, a cell a month, its amount in the month read. */
   const line = (r: TimelineRow) => {
+    const { lineId } = r;
     const c = r.cells[index];
     const peak = Math.max(
       1,
@@ -583,6 +558,17 @@ function Timeline({
             color={pocket.ink}
           />
         </View>
+      </RingPressable>
+    ) : lineId ? (
+      <RingPressable
+        key="name"
+        ring={ring}
+        accessibilityRole="button"
+        testID="ahead-line-name"
+        style={[style.row, nameBox]}
+        onPress={() => openLineEditor(lineId, month)}
+      >
+        {name}
       </RingPressable>
     ) : (
       <View key="name" testID="ahead-line-name" style={[style.row, nameBox]}>
@@ -704,7 +690,27 @@ function Timeline({
         <Text accessibilityRole="header" style={[style.title, ink]}>
           {OUTLOOK_COPY.byLine}
         </Text>
-        <Text style={[style.label, ink]}>{label}</Text>
+        {/* The month's words open its list (HZ-17). */}
+        <RingPressable
+          ring={ring}
+          testID="ahead-line-month"
+          accessibilityRole="button"
+          accessibilityLabel={`${OUTLOOK_COPY.month}, ${label}`}
+          hitSlop={space[3]}
+          onPress={() => choose(true)}
+        >
+          <Text style={[style.label, ink]}>{label}</Text>
+          <SelectMenu
+            open={choosing}
+            value={month}
+            options={t.months.map((m) => ({
+              value: m,
+              label: timelineLabel(m, t.now),
+            }))}
+            onChange={(m) => read(t.months.indexOf(m))}
+            onClose={() => choose(false)}
+          />
+        </RingPressable>
       </View>
       {stacked ? (
         <View style={{ marginTop: space[2] }}>
@@ -736,19 +742,30 @@ function Timeline({
   );
 }
 
-function Project({
+/** What is typed for a project, kept while its savings account is made. */
+type Draft = { cents: number | null; name: string; target: MonthKey | null };
+
+/** A project, or a bill spread over the months before it (exported for its test). */
+export function Project({
   view,
   spread,
+  draft = null,
   close,
+  onSaved,
+  onNewAccount,
 }: {
   view: Outlook;
   spread: boolean;
+  draft?: Draft | null;
   close: () => void;
+  /** Saved: the month it is in. */
+  onSaved: (month: MonthKey) => void;
+  onNewAccount: (draft: Draft) => void;
 }) {
   const proposal = spread ? view.spread : null;
-  const keys = useKeypadAmount(null);
-  const [name, setName] = useState("");
-  const [target, setTarget] = useState<MonthKey | null>(null);
+  const keys = useKeypadAmount(draft?.cents ?? null);
+  const [name, setName] = useState(draft?.name ?? "");
+  const [target, setTarget] = useState<MonthKey | null>(draft?.target ?? null);
   const [selected, setAccount] = useState(view.accounts[0]?.id);
   const account = projectAccount(view.accounts, selected);
   const { save, busy, error } = useFutureSave();
@@ -775,6 +792,27 @@ function Project({
           formatMoney(option.minimum),
         );
   // Each digit typed changes them: they dip where they are.
+  const ready = Boolean(account && title && option && (!spread || proposal));
+  /** The sheet's own way out, for the keyboard's _Terminé_ too. */
+  const leave = useRef(close);
+  const submit = () => {
+    if (!ready || !account || !option) return;
+    const month = proposal?.ticket.month ?? option.month;
+    void save(
+      {
+        kind: "project",
+        accountId: account,
+        name: title,
+        amount,
+        month: option.month,
+        billId: proposal?.ticket.line.id,
+      },
+      () => {
+        leave.current();
+        onSaved(month);
+      },
+    );
+  };
   const leadFade = useValueFade(lead);
   const monthFade = useValueFade(option?.month);
   return (
@@ -792,33 +830,27 @@ function Project({
               <SheetKeypad bottomInset={bottomInset} onKey={keys.press} />
             )
       }
-      action={(done) => (
-        <SheetActions error={error}>
-          <Button
-            variant="primary"
-            label={spread ? OUTLOOK_COPY.spread : OUTLOOK_COPY.addToPlan}
-            loading={busy}
-            disabled={!account || !title || !option || (spread && !proposal)}
-            onPress={() => {
-              if (account && option)
-                void save(
-                  {
-                    kind: "project",
-                    accountId: account,
-                    name: title,
-                    amount,
-                    month: option.month,
-                    billId: proposal?.ticket.line.id,
-                  },
-                  done,
-                );
-            }}
-          />
-          {spread ? (
-            <Button variant="text" label={OUTLOOK_COPY.later} onPress={done} />
-          ) : null}
-        </SheetActions>
-      )}
+      action={(done) => {
+        leave.current = done;
+        return (
+          <SheetActions error={error}>
+            <Button
+              variant="primary"
+              label={spread ? OUTLOOK_COPY.spread : OUTLOOK_COPY.addToPlan}
+              loading={busy}
+              disabled={!ready}
+              onPress={submit}
+            />
+            {spread ? (
+              <Button
+                variant="text"
+                label={OUTLOOK_COPY.later}
+                onPress={done}
+              />
+            ) : null}
+          </SheetActions>
+        );
+      }}
     >
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         {!spread ? (
@@ -901,6 +933,7 @@ function Project({
             placeholder={OUTLOOK_COPY.namePlaceholder}
             value={name}
             onChangeText={setName}
+            onSubmit={submit}
           />
         ) : null}
         {view.accounts.length ? (
@@ -920,10 +953,7 @@ function Project({
           <Button
             label={OUTLOOK_COPY.addSavingsAccount}
             variant="tonal"
-            onPress={() => {
-              close();
-              router.navigate("/accounts");
-            }}
+            onPress={() => onNewAccount({ cents: keys.cents, name, target })}
           />
         )}
       </View>

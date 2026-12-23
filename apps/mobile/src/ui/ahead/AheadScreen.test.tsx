@@ -15,6 +15,9 @@ const local = vi.hoisted(() => ({
   tickets: [] as Record<string, unknown>[],
   reader: [] as string[],
   boxes: [] as Record<string, unknown>[],
+  months: {} as Record<string, unknown>,
+  line: vi.fn(),
+  pot: vi.fn(),
 }));
 
 vi.mock("react-native", () =>
@@ -153,6 +156,18 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+vi.mock("../system/SelectMenu", () => ({
+  SelectMenu: (p: Record<string, unknown>) => {
+    local.months = p;
+    return null;
+  },
+}));
+vi.mock("../accounts/routes", () => ({
+  openLineEditor: local.line,
+  openPot: local.pot,
+  openNewAccount: vi.fn(),
+  loanRoute: (id: string) => ({ pathname: "/accounts", params: { loan: id } }),
+}));
 vi.mock("../objects/AmountEntry", () => ({ AmountEntry: () => null }));
 vi.mock("../objects/SheetKeypad", () => ({
   SheetKeypad: () => null,
@@ -427,6 +442,24 @@ describe("Plan, À venir", () => {
       expect(markers).toHaveLength(names.length);
       for (const m of markers) expect(m.props.pointerEvents).toBe("none");
     });
+  });
+
+  it("Ligne par ligne: a line opens its editor, the month's words their list (HZ-12, HZ-17)", () => {
+    local.data = bootstrapFixture() as LocalData;
+    const tree = render(<AheadScreen />);
+    const own = tree.nodes.find(
+      (n) =>
+        n.props.testID === "ahead-line-name" &&
+        n.props.onPress &&
+        !n.props.accessibilityState,
+    );
+    if (!own) throw new Error("no line of its own");
+    (own.props.onPress as () => void)();
+    expect(local.line).toHaveBeenCalledWith(expect.any(String), "2026-12");
+    const words = tree.nodes.find((n) => n.props.testID === "ahead-line-month");
+    expect(words?.props.accessibilityLabel).toMatch(/^Mois, /);
+    expect(local.months.value).toBe("2026-12");
+    expect((local.months.options as unknown[]).length).toBeGreaterThan(12);
   });
 
   it("widens the projection line's amount (Voyage : 1 800 € de côté)", async () => {

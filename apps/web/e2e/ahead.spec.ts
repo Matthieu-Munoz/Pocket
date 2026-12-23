@@ -219,6 +219,93 @@ test("project preview and write", async ({ page }) => {
   await expect(page.locator("#month-2027-03")).toContainText("552,36 €");
 });
 
+test("a saved project's month opens, and Enter in the name saves (HZ-15, HZ-21)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('a[href="/ahead"]:visible').first().click();
+  await expect(page).toHaveURL(/\/ahead$/);
+  await page.getByRole("button", { name: "Projet" }).dblclick();
+  const form = page.getByRole("dialog");
+  await form.locator("input").first().fill("1200");
+  await form.getByLabel("Nom").fill("Canapé");
+  // Every way out asks first (HZ-16).
+  await page.evaluate(() => history.back());
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Continuer" })
+    .click();
+  await form.getByLabel("Nom").press("Enter");
+  await expect(form).toBeHidden();
+  const march = page.locator("#month-2027-03");
+  await expect(march).toHaveAttribute("aria-expanded", "true");
+  await expect(march).toBeFocused();
+  await expect(march).toBeInViewport();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(march).toContainText("552,36 €");
+});
+
+test("a month's figures, notes and sentence lead to their lines, pots and loans (HZ-09 to HZ-11)", async ({
+  page,
+}) => {
+  await page.goto("/ahead?month=2027-07");
+  const month = page.locator('[data-bar="2027-07"]');
+  const bills = month.getByRole("button", { name: /Dépenses à date fixe/ });
+  await bills.click();
+  await expect(bills).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    month.getByRole("link", { name: /^Assurance auto.*avec sa poche/ }),
+  ).toHaveAttribute(
+    "href",
+    `/plan?month=2027-07&line=${exampleIds.lines.assuranceAuto}`,
+  );
+  await expect(
+    month.getByRole("link", { name: /est payée par sa poche/ }),
+  ).toHaveAttribute("href", `/accounts/pots/${exampleIds.pots.provision}`);
+  await month.getByRole("button", { name: /^À la fin du mois/ }).click();
+  await expect(month.getByRole("link", { name: /^Prêt auto/ })).toHaveAttribute(
+    "href",
+    `/accounts/loans/${exampleIds.accounts.pretAuto}`,
+  );
+  await expectAccessible(page, "Un mois ouvert");
+  await shoot(page, "month-open");
+  // Back from the line finds the month open.
+  await month.getByRole("link", { name: /^Loyer/ }).click();
+  await expect(page).toHaveURL(/\/plan\?month=2027-07&line=/);
+  await page.goBack();
+  await expect(page.locator("#month-2027-07")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});
+
+test("the month read stays in the address, and Ligne par ligne's is chosen from a list (HZ-17, HZ-22)", async ({
+  page,
+}) => {
+  await page.goto("/ahead");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await reader.press("Home");
+  for (let i = 0; i < 3; i++) await reader.press("ArrowRight");
+  await expect(page).toHaveURL(/\?read=2027-03$/);
+  await page.reload();
+  await expect(reader).toHaveAttribute("aria-valuetext", /mars 2027/i);
+  const lines = page.getByRole("slider", { name: "Mois affiché" });
+  await expect(lines).toHaveAttribute("aria-valuetext", "Mars 2027");
+  await reader.press("Escape");
+  await expect(page).toHaveURL(/\/ahead$/);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.getByRole("button", { name: /^Mois, / }).click();
+  const menu = page.getByRole("menu", { name: "Mois" });
+  const box = await menu.boundingBox();
+  expect((box?.y ?? -1) >= 0).toBe(true);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(700);
+  await menu.getByRole("menuitemcheckbox", { name: "Mai 2027" }).click();
+  await expect(lines).toHaveAttribute("aria-valuetext", "Mai 2027");
+  await expect(
+    page.locator("#lines").getByRole("link", { name: /./ }).first(),
+  ).toHaveAttribute("href", /month=2027-05&line=/);
+});
+
 test("an unaffordable project gives an exact ceiling and cannot be saved", async ({
   page,
 }) => {

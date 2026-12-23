@@ -7,6 +7,7 @@ import {
   exampleIds as ids,
   exampleWorld as world,
 } from "../fixtures/example-world";
+import { slipsView } from "../ui/objects/slips";
 import { subscriptionActions } from "../ui/subscriptions";
 import { monthDetails, monthPlaces, outlook, readColumn } from "./outlook";
 import { matchingBills, renewals, subscriptionRowKey } from "./renewals";
@@ -117,10 +118,10 @@ describe("a subscription's actions", () => {
     );
     if (!row) throw Error("no Netflix");
     const paid = { ...row, since: "2026-10-15" as IsoDate };
-    expect(kinds(paid)).toEqual(["try", "price", "edit", "operations"]);
+    expect(kinds(paid)).toEqual(["trial", "price", "edit", "operations"]);
     expect(subscriptionActions(row, true)[0]?.label).toBe("Le garder");
     expect(kinds({ ...row, since: undefined })).toEqual([
-      "try",
+      "trial",
       "price",
       "edit",
     ]);
@@ -225,6 +226,17 @@ describe("a name already in the plan", () => {
 });
 
 describe("the row a link opens", () => {
+  it("is named by Accueil's renewal slip", () => {
+    const item = { id: ids.lines.netflix, name: "Netflix", detail: "" };
+    const { front } = slipsView({
+      due: [],
+      lines: [],
+      tipsSeen: [],
+      today,
+      renewals: [item],
+    } as unknown as Parameters<typeof slipsView>[0]);
+    expect(front?.action).toEqual({ kind: "renewal", lineId: item.id });
+  });
   it("is the subscription's own, stopped ones too, none for another line", () => {
     const s = newStore();
     expect(subscriptionRowKey(subs(s), ids.lines.netflix)).toBe(

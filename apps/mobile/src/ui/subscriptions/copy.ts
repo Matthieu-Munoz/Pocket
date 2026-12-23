@@ -11,11 +11,8 @@ export const SUBSCRIPTIONS_SCREEN = {
   noneRunning: "Aucun abonnement en cours.",
   /** The tray, stopping after the next payment: _30 € restent à payer._ */
   leftToPay: (amount: string) => `${amount} restent à payer.`,
-  otherPrice: "Autre prix",
   /** The sheet's amount, over the keypad. */
   amount: "Montant",
-  /** A bill already in the plan has the name: add another anyway. */
-  createAnother: "Créer un autre abonnement",
   /** Without a next date: _24 € de plus par an_. */
   perYearChange: (amount: string, more: boolean) =>
     `${amount} de ${more ? "plus" : "moins"} par an`,

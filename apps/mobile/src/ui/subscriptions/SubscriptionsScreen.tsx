@@ -13,19 +13,32 @@ import {
   type Renewals,
   renewalChoices,
   renewals,
+  type SubscriptionActionKind,
   type SubscriptionStop,
+  subscriptionActions,
+  subscriptionRowKey,
   toggleSubscriptionTrial,
   trial,
   withDe,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  type HostInstance,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated from "react-native-reanimated";
+import { revealBar } from "../accounts/RepaymentBar";
+import { openActivityHistory } from "../accounts/routes";
 import {
   ForecastBar,
   ForecastPocket,
+  ring,
   style,
   useFutureSave,
 } from "../ahead/Forecast";
@@ -37,6 +50,7 @@ import { useTodayStore } from "../home/store-data";
 import { AmountEntry } from "../objects/AmountEntry";
 import { ChoiceStrip } from "../objects/ChoiceStrip";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { Unfold } from "../objects/Unfold";
 import { DayPicker } from "../plan/PlanEditorParts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Arrival, Arrive } from "../system/Arrive";
@@ -45,7 +59,10 @@ import { Button } from "../system/Button";
 import { CrossFade, useValueFade } from "../system/CrossFade";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
+import { Icon } from "../system/Icon";
+import { Refreshable } from "../system/Refreshable";
 import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
@@ -54,11 +71,17 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { SUBSCRIPTIONS_SCREEN as S } from "./copy";
 import { spokenFrequency } from "./frequency";
+import { useRowMenus } from "./row-menu";
 import { SubscriptionsEmpty } from "./SubscriptionsEmpty";
 import { TrialTray } from "./TrialTray";
 
 /** Abonnements, a view of the Plan tab (`?view=subscriptions`; AP-18). */
-export function SubscriptionsScreen() {
+export function SubscriptionsScreen({
+  open,
+}: {
+  /** The subscription to arrive on (`&open=<line>`, Accueil's renewal slip). */
+  open?: string;
+}) {
   const { data: view, failed } = useTodayStore(renewals);
   if (!view)
     return (
@@ -72,17 +95,39 @@ export function SubscriptionsScreen() {
         </StoreGate>
       </Screen>
     );
-  return <List view={view} />;
+  return <List view={view} asked={open} />;
 }
 
-function List({ view: v }: { view: Renewals }) {
+type Row = Renewals["rows"][number];
+
+function List({ view: v, asked }: { view: Renewals; asked?: string }) {
   const [selected, select] = useState<number | null>(null);
   const [stop, setStop] = useState<SubscriptionStop | null>(null);
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
   const [open, expand] = useState<string | null>(null);
   const [sheet, edit] = useState<"new" | Id | null>(null);
-  const { save, busy, error } = useFutureSave();
+  const { save, keepPrice, busy, error } = useFutureSave();
+  const menus = useRowMenus();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const rowOf = useRef(new Map<string, HostInstance>());
+  /** A row is measured to be scrolled to. */
+  const placed = (key: string) => (node: HostInstance | null) => {
+    if (node) rowOf.current.set(key, node);
+    else rowOf.current.delete(key);
+  };
+  // Once per arrival: the address forgets it, or coming back would open it
+  // again.
+  const target = asked ? subscriptionRowKey(v, asked as Id) : null;
+  useEffect(() => {
+    if (!asked) return;
+    router.setParams({ open: undefined });
+    if (!target) return;
+    expand(target);
+    const row = rowOf.current.get(target);
+    // Its place is known once drawn; leaving the page forgets it.
+    if (row && scroll.current) revealBar(scroll.current, row);
+  }, [asked, target]);
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
   const first = tried[0];
@@ -126,6 +171,51 @@ function List({ view: v }: { view: Renewals }) {
   function openLine(id: Id) {
     router.push({ pathname: "/plan/line/[id]", params: { id } });
   }
+  function act(kind: SubscriptionActionKind, r: Row | RenewalPayment) {
+    const { id } = r.line;
+    if (kind === "edit") openLine(id);
+    else if (kind === "operations") openActivityHistory({ kind: "line", id });
+    else if (kind === "price") edit(id);
+    else if (kind === "resume") save({ kind: "resume", id });
+    else if ("key" in r) {
+      setStop(toggleSubscriptionTrial(stop, r));
+      select(null);
+      expand(null);
+    }
+  }
+  /** What was paid since the first payment, which it opens (PL-76). */
+  const history = (r: Row) => (
+    <>
+      {r.since ? (
+        <RingPressable
+          ring={ring}
+          testID="subscription-payments"
+          accessibilityRole="button"
+          hitSlop={space[3]}
+          onPress={() => act("operations", r)}
+          style={styles.history}
+        >
+          <MoneyInText style={[textStyle("bodyLarge"), ink, styles.shrinks]}>
+            {C.paidSince(
+              formatMoney(r.paid),
+              formatMonth(monthOf(r.since), "long"),
+              false,
+            )}
+          </MoneyInText>
+          <Icon
+            name="chevron_right"
+            size={size.iconInline}
+            color={pocket.pencil}
+          />
+        </RingPressable>
+      ) : null}
+      {r.previous ? (
+        <MoneyInText style={[textStyle("bodyLarge"), ink]}>
+          {C.was(formatMoney(r.previous), formatMoney(r.line.amount))}
+        </MoneyInText>
+      ) : null}
+    </>
+  );
   function section(
     key: string,
     title: string,
@@ -158,100 +248,67 @@ function List({ view: v }: { view: Renewals }) {
             const { line: l } = r;
             const testing = !r.readOnly && ids.includes(l.id);
             const yearly = l.frequency === "yearly";
+            const actions = subscriptionActions(r, testing);
             return (
               <Arrive key={r.key} index={at + 1 + i}>
-                <ForecastBar
-                  name={l.name}
-                  hint={r.date}
-                  icon={r.icon}
-                  cents={r.next?.amount ?? l.amount}
-                  suffix={r.frequency}
-                  spokenSuffix={spokenFrequency(l.frequency)}
-                  ratio={r.barCost / max}
-                  outline={testing}
-                  open={open === r.key}
-                  onPress={() => expand(open === r.key ? null : r.key)}
-                >
-                  <Text style={[textStyle("bodyLarge"), ink]}>
-                    <MoneyInText style={textStyle("titleLarge")}>
-                      {formatMoney(
-                        yearly ? Math.round(l.amount / 12) : r.perYear,
-                      )}
-                    </MoneyInText>{" "}
-                    {yearly ? C.perMonthAverageAfter : C.perYear("").trim()}
-                  </Text>
-                  {r.since ? (
-                    <MoneyInText style={[textStyle("bodyLarge"), ink]}>
-                      {C.paidSince(
-                        formatMoney(r.paid),
-                        formatMonth(monthOf(r.since), "long"),
-                        false,
-                      )}
-                    </MoneyInText>
-                  ) : null}
-                  {r.previous ? (
-                    <MoneyInText style={[textStyle("bodyLarge"), ink]}>
-                      {C.was(formatMoney(r.previous), formatMoney(l.amount))}
-                    </MoneyInText>
-                  ) : null}
-                  {yearly && !r.readOnly ? (
-                    <SelectField
-                      label={C.warn}
-                      disabled={busy}
-                      options={renewalChoices.map((c) => ({
-                        value: c.value ?? "none",
-                        label: c.label,
-                      }))}
-                      value={l.renewalReminder ?? "none"}
-                      onChange={(x) =>
-                        save({
-                          kind: "remind",
-                          id: l.id,
-                          value:
-                            renewalChoices.find((c) => c.value === x)?.value ??
-                            null,
-                        })
-                      }
-                    />
-                  ) : null}
-                  <View style={[style.row, { flexWrap: "wrap" }]}>
-                    {r.readOnly ? null : r.final ? (
-                      <Button
-                        object
-                        variant="tonal"
-                        label={C.keep}
-                        onPress={() => save({ kind: "resume", id: l.id })}
-                      />
-                    ) : (
-                      <>
-                        <Button
-                          object
-                          variant="tonal"
-                          label={testing ? C.keep : C.trySkip}
-                          onPress={() => {
-                            setStop(toggleSubscriptionTrial(stop, r));
-                            select(null);
-                            expand(null);
-                          }}
-                        />
-                        <Button
-                          object
-                          variant="text"
-                          label={S.otherPrice}
-                          onPress={() => edit(l.id)}
-                        />
-                      </>
-                    )}
-                    {!r.readOnly ? (
-                      <Button
-                        object
-                        variant="text"
-                        label={C.edit}
-                        onPress={() => openLine(l.id)}
+                <View collapsable={false} ref={placed(r.key)}>
+                  <ForecastBar
+                    name={l.name}
+                    hint={r.date}
+                    icon={r.icon}
+                    cents={r.next?.amount ?? l.amount}
+                    suffix={r.frequency}
+                    spokenSuffix={spokenFrequency(l.frequency)}
+                    ratio={r.barCost / max}
+                    outline={testing}
+                    open={open === r.key}
+                    onPress={() => expand(open === r.key ? null : r.key)}
+                    {...menus(r.key, actions, (kind) => act(kind, r))}
+                  >
+                    <Text style={[textStyle("bodyLarge"), ink]}>
+                      <MoneyInText style={textStyle("titleLarge")}>
+                        {formatMoney(
+                          yearly ? Math.round(l.amount / 12) : r.perYear,
+                        )}
+                      </MoneyInText>{" "}
+                      {yearly ? C.perMonthAverageAfter : C.perYear("").trim()}
+                    </Text>
+                    {history(r)}
+                    {yearly && !r.readOnly && !r.final ? (
+                      <SelectField
+                        label={C.warn}
+                        disabled={busy}
+                        options={renewalChoices.map((c) => ({
+                          value: c.value ?? "none",
+                          label: c.label,
+                        }))}
+                        value={l.renewalReminder ?? "none"}
+                        onChange={(x) =>
+                          save({
+                            kind: "remind",
+                            id: l.id,
+                            value:
+                              renewalChoices.find((c) => c.value === x)
+                                ?.value ?? null,
+                          })
+                        }
                       />
                     ) : null}
-                  </View>
-                </ForecastBar>
+                    <View style={[style.row, { flexWrap: "wrap" }]}>
+                      {actions.map(({ kind, label }, n) =>
+                        kind === "operations" ? null : (
+                          <Button
+                            key={kind}
+                            object
+                            variant={n ? "text" : "tonal"}
+                            label={label}
+                            onPress={() => act(kind, r)}
+                          />
+                        ),
+                      )}
+                    </View>
+                  </ForecastBar>
+                </View>
               </Arrive>
             );
           })}
@@ -279,107 +336,163 @@ function List({ view: v }: { view: Renewals }) {
         ) : null
       }
     >
-      <ScreenScrollView
-        contentContainerStyle={{
-          paddingHorizontal: space[4],
-          paddingTop: space["1half"],
-          paddingBottom: space[6],
-        }}
-      >
-        <SaveError message={first ? "" : error} />
-        <Arrival>
-          <Arrive index={0}>
-            {/* The pocket gives way to a sentence, or comes back, in place. */}
-            <RowMotion scope="pocket" own={false}>
-              {soon.length || later.length ? (
-                <ForecastPocket
-                  key="pocket"
-                  chart={chart}
-                  index={selected}
-                  read={select}
-                  tried={`${ids.join()} ${after}`}
-                  slips={
-                    changed?.corrected ? (
-                      <View
-                        style={[style.slip, { backgroundColor: pocket.slip }]}
-                      >
-                        <View style={{ flex: 1 }}>
-                          <Text style={[style.label, ink]}>
-                            {changed.corrected.amount > changed.line.amount
-                              ? C.rose(changed.line.name)
-                              : S.fell(changed.line.name)}
-                          </Text>
-                          <MoneyInText style={[textStyle("bodyMedium"), ink]}>
-                            {S.priceOn(
-                              formatMoney(changed.corrected.amount),
-                              longDay(changed.corrected.date),
-                            )}
-                          </MoneyInText>
+      <Refreshable>
+        <ScreenScrollView
+          ref={scroll}
+          nestedScrollEnabled
+          contentContainerStyle={{
+            paddingHorizontal: space[4],
+            paddingTop: space["1half"],
+            paddingBottom: space[6],
+          }}
+        >
+          <SaveError message={first ? "" : error} />
+          <Arrival>
+            <Arrive index={0}>
+              {/* The pocket gives way to a sentence, or comes back, in place. */}
+              <RowMotion scope="pocket" own={false}>
+                {soon.length || later.length ? (
+                  <ForecastPocket
+                    key="pocket"
+                    chart={chart}
+                    index={selected}
+                    read={select}
+                    tried={`${ids.join()} ${after}`}
+                    slips={
+                      changed?.corrected ? (
+                        <View
+                          style={[
+                            style.slip,
+                            { backgroundColor: pocket.slip },
+                            changed.once && styles.wraps,
+                          ]}
+                        >
+                          <View
+                            style={changed.once ? styles.grows : { flex: 1 }}
+                          >
+                            <Text style={[style.label, ink]}>
+                              {changed.corrected.amount > changed.line.amount
+                                ? C.rose(changed.line.name)
+                                : S.fell(changed.line.name)}
+                            </Text>
+                            <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                              {S.priceOn(
+                                formatMoney(changed.corrected.amount),
+                                longDay(changed.corrected.date),
+                              )}
+                            </MoneyInText>
+                          </View>
+                          {changed.once ? (
+                            <Button
+                              object
+                              variant="text"
+                              label={C.justOnce}
+                              onPress={() =>
+                                changed.once && keepPrice(changed.once)
+                              }
+                            />
+                          ) : null}
+                          <Button
+                            object
+                            variant="tonal"
+                            label={C.update}
+                            onPress={() =>
+                              changed.corrected &&
+                              save({
+                                kind: "price",
+                                id: changed.line.id,
+                                from: changed.line.amount,
+                                amount: changed.corrected.amount,
+                              })
+                            }
+                          />
                         </View>
-                        <Button
-                          object
-                          variant="tonal"
-                          label={C.update}
-                          onPress={() =>
-                            changed.corrected &&
-                            save({
-                              kind: "price",
-                              id: changed.line.id,
-                              from: changed.line.amount,
-                              amount: changed.corrected.amount,
-                            })
-                          }
-                        />
-                      </View>
-                    ) : null
-                  }
-                />
-              ) : v.stopped.length ? (
-                <Text key="none" style={[textStyle("bodyLarge"), ink]}>
-                  {S.noneRunning}
-                </Text>
-              ) : (
-                <SubscriptionsEmpty key="empty" onAdd={() => edit("new")} />
-              )}
-            </RowMotion>
-          </Arrive>
-          <RowMotion scope="sections">
-            {section("soon", C.until(longDay(v.end)), soon, soonAt, due)}
-            {section("later", C.later, later, laterAt)}
-            {v.stopped.length ? (
-              <View key="stopped" style={{ marginTop: space[5] }}>
-                <Arrive index={stoppedAt}>
-                  <Text style={[style.title, ink]} accessibilityRole="header">
-                    {C.stopped}
+                      ) : null
+                    }
+                  />
+                ) : v.stopped.length ? (
+                  <Text key="none" style={[textStyle("bodyLarge"), ink]}>
+                    {S.noneRunning}
                   </Text>
-                </Arrive>
-                <RowMotion scope="stopped">
-                  {v.stopped.map((r, i) => (
-                    <Arrive
-                      index={stoppedAt + 1 + i}
-                      style={style.row}
-                      key={r.line.id}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[style.label, ink]}>{r.line.name}</Text>
-                        <MoneyInText style={[textStyle("bodyMedium"), ink]}>
-                          {C.perYear(formatMoney(r.perYear))}
-                        </MoneyInText>
-                      </View>
-                      <Button
-                        variant="text"
-                        flush="end"
-                        label={C.resume}
-                        onPress={() => save({ kind: "resume", id: r.line.id })}
-                      />
-                    </Arrive>
-                  ))}
-                </RowMotion>
-              </View>
-            ) : null}
-          </RowMotion>
-        </Arrival>
-      </ScreenScrollView>
+                ) : (
+                  <SubscriptionsEmpty key="empty" onAdd={() => edit("new")} />
+                )}
+              </RowMotion>
+            </Arrive>
+            <RowMotion scope="sections">
+              {section("soon", C.until(longDay(v.end)), soon, soonAt, due)}
+              {section("later", C.later, later, laterAt)}
+              {v.stopped.length ? (
+                <View key="stopped" style={{ marginTop: space[5] }}>
+                  <Arrive index={stoppedAt}>
+                    <Text style={[style.title, ink]} accessibilityRole="header">
+                      {C.stopped}
+                    </Text>
+                  </Arrive>
+                  <RowMotion scope="stopped">
+                    {v.stopped.map((r, i) => {
+                      const key = r.line.id;
+                      const { hold, menu } = menus(
+                        key,
+                        subscriptionActions(r),
+                        (kind) => act(kind, r),
+                      );
+                      return (
+                        <Arrive index={stoppedAt + 1 + i} key={key}>
+                          <View
+                            collapsable={false}
+                            ref={placed(key)}
+                            style={style.row}
+                          >
+                            <RingPressable
+                              ring={ring}
+                              testID="stopped-row"
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: open === key }}
+                              onPress={() => expand(open === key ? null : key)}
+                              {...hold}
+                              style={styles.stopped}
+                            >
+                              <Text style={[style.label, ink]}>
+                                {r.line.name}
+                              </Text>
+                              <MoneyInText
+                                style={[textStyle("bodyMedium"), ink]}
+                              >
+                                {C.perYear(formatMoney(r.perYear))}
+                              </MoneyInText>
+                            </RingPressable>
+                            <Button
+                              variant="text"
+                              flush="end"
+                              label={C.resume}
+                              onPress={() => act("resume", r)}
+                            />
+                            {menu}
+                          </View>
+                          <Unfold open={open === key}>
+                            <View style={styles.details}>
+                              {history(r)}
+                              <View style={style.row}>
+                                <Button
+                                  object
+                                  variant="text"
+                                  label={C.edit}
+                                  onPress={() => openLine(key)}
+                                />
+                              </View>
+                            </View>
+                          </Unfold>
+                        </Arrive>
+                      );
+                    })}
+                  </RowMotion>
+                </View>
+              ) : null}
+            </RowMotion>
+          </Arrival>
+        </ScreenScrollView>
+      </Refreshable>
       {tray ? (
         <TrialTray open={!!first} onGone={() => setTray(false)}>
           {first && stop ? (
@@ -460,6 +573,28 @@ export function SubscriptionForm({
   const [tried, setTried] = useState(false);
   const { save, busy, error } = useFutureSave();
   const matches = matchingBills(view, name);
+  /** The sheet's own way out, for the keyboard's _Terminé_ too. */
+  const leave = useRef(close);
+  const submit = () => {
+    if (busy) return;
+    // The lock's rule: the button stays on; what is missing shows on its
+    // field (Il manque le montant, … le nom).
+    if (!amount || !name.trim()) {
+      haptic("reject");
+      setTried(true);
+      return;
+    }
+    save(
+      {
+        kind: "new",
+        name,
+        day: Number(day),
+        amount,
+        annualMonth: yearly ? Number(month) : null,
+      },
+      () => leave.current(),
+    );
+  };
   const delta = row
     ? (amount - row.line.amount) * (row.perYear / row.line.amount)
     : 0;
@@ -480,46 +615,31 @@ export function SubscriptionForm({
       keypad={(bottomInset) => (
         <SheetKeypad bottomInset={bottomInset} onKey={keys.press} />
       )}
-      action={(done) => (
-        <SheetActions error={error}>
-          {row ? (
-            <Button
-              variant="primary"
-              label={C.changePrice}
-              loading={busy}
-              disabled={!amount || !delta}
-              onPress={() =>
-                save({ kind: "price", id: row.line.id, from, amount }, done)
-              }
-            />
-          ) : target === "new" ? (
-            <Button
-              variant="primary"
-              label={matches.length ? S.createAnother : C.addToPlan}
-              loading={busy}
-              onPress={() => {
-                // The lock's rule: the button stays on; what is missing
-                // shows on its field (Il manque le montant, … le nom).
-                if (!amount || !name.trim()) {
-                  haptic("reject");
-                  setTried(true);
-                  return;
+      action={(done) => {
+        leave.current = done;
+        return (
+          <SheetActions error={error}>
+            {row ? (
+              <Button
+                variant="primary"
+                label={C.changePrice}
+                loading={busy}
+                disabled={!amount || !delta}
+                onPress={() =>
+                  save({ kind: "price", id: row.line.id, from, amount }, done)
                 }
-                save(
-                  {
-                    kind: "new",
-                    name,
-                    day: Number(day),
-                    amount,
-                    annualMonth: yearly ? Number(month) : null,
-                  },
-                  done,
-                );
-              }}
-            />
-          ) : null}
-        </SheetActions>
-      )}
+              />
+            ) : target === "new" ? (
+              <Button
+                variant="primary"
+                label={matches.length ? C.createAnother : C.addToPlan}
+                loading={busy}
+                onPress={submit}
+              />
+            ) : null}
+          </SheetActions>
+        );
+      }}
     >
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         <AmountEntry
@@ -551,6 +671,8 @@ export function SubscriptionForm({
               placeholder={C.namePlaceholder}
               value={name}
               onChangeText={setName}
+              // A bill has the name: which of the two is meant is pressed.
+              onSubmit={matches.length ? undefined : submit}
               errorText={
                 tried && amount && !name.trim() ? C.missingName : undefined
               }
@@ -666,4 +788,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   skeletonBars: { gap: space[2] },
+  history: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  stopped: {
+    flex: 1,
+    minHeight: size.touchTarget,
+    justifyContent: "center",
+  },
+  details: { paddingBottom: space[2], gap: space[2] },
+  shrinks: { flexShrink: 1 },
+  // Two answers: under what they are about where both don't fit.
+  wraps: { flexWrap: "wrap", justifyContent: "flex-end" },
+  grows: { flexGrow: 1, flexShrink: 1 },
 });

@@ -6,6 +6,8 @@ import {
   type MonthKey,
   monthWord,
   OUTLOOK_COPY,
+  type PaidOnce,
+  SUBSCRIPTIONS_COPY,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
@@ -35,25 +37,26 @@ export function useFutureSave() {
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function save(action: FutureAction, done?: () => void) {
+  /** Runs a write; what it answers is its snackbar, with _Annuler_. */
+  async function attempt(
+    write: () => Promise<{
+      message: string;
+      undo: (() => Promise<unknown>) | null;
+    }>,
+    done?: () => void,
+  ) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
-      const { message, undo } = await run<"future.save">({
-        type: "future.save",
-        action,
-      });
+      const { message, undo } = await write();
       done?.();
       if (undo)
         snackbar.show(message, {
           label: AHEAD_WEB_COPY.undo,
           onAction: () => {
-            void run<"future.save">({
-              type: "future.save",
-              action: undo,
-            }).catch((e) => snackbar.show(apiErrorMessage(e)));
+            void undo().catch((e) => snackbar.show(apiErrorMessage(e)));
           },
         });
     } catch (e) {
@@ -63,8 +66,54 @@ export function useFutureSave() {
       setBusy(false);
     }
   }
+  const save = (action: FutureAction, done?: () => void) =>
+    attempt(async () => {
+      const { message, undo } = await run<"future.save">({
+        type: "future.save",
+        action,
+      });
+      return {
+        message,
+        undo:
+          undo &&
+          (() => run<"future.save">({ type: "future.save", action: undo })),
+      };
+    }, done);
+  /** _Juste cette fois_: the month takes what was paid, the price stays. */
+  const keepPrice = ({ lineId, month, amount, was }: PaidOnce) =>
+    attempt(async () => {
+      const row = await run<"lineOverride.put">({
+        type: "lineOverride.put",
+        lineId,
+        month,
+        body: { amount },
+        requireOpen: true,
+      });
+      // Only over what this wrote: a change made since stays.
+      const target = {
+        lineId,
+        month,
+        expected: row,
+        requireOpen: true,
+      } as const;
+      return {
+        message: SUBSCRIPTIONS_COPY.justOnce,
+        undo: () =>
+          was === null
+            ? run<"lineOverride.delete">({
+                type: "lineOverride.delete",
+                ...target,
+              })
+            : run<"lineOverride.put">({
+                type: "lineOverride.put",
+                ...target,
+                body: { amount: was },
+              }),
+      };
+    });
   return {
     save,
+    keepPrice,
     busy,
     reset: () => setError(""),
     /** `apiErrorMessage` of the last failed save, or "" (`SaveError`). */

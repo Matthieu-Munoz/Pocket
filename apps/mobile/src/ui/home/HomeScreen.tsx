@@ -373,7 +373,7 @@ function HomeShown({
       case "renewal":
         router.navigate({
           pathname: "/plan",
-          params: { view: "subscriptions" },
+          params: { view: "subscriptions", open: action.lineId },
         });
         return false;
       case "checkIn":
