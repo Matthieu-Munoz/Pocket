@@ -132,7 +132,7 @@ export function LeftoverChoice({
                   onChange={() => onChoose(tile.id)}
                 />
                 <span className="mb-2 w-full">
-                  <PocketDrawing pot={tile} size="tile" showsLater={scope} />
+                  <PocketDrawing pot={tile} size="tile" choice={scope} />
                 </span>
                 <span
                   aria-hidden

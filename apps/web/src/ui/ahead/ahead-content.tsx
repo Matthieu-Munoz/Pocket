@@ -43,6 +43,7 @@ import { Spoken } from "@/ui/objects/spoken";
 import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Chevron } from "@/ui/system/disclosure";
@@ -331,7 +332,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                   {m.margin < 0 ? (
                     <span className="obj-hatch" data-whole />
                   ) : (
-                    <span
+                    <BarFill
                       className="obj-level bg-month-level"
                       {...levelFill(m.margin / max)}
                     />

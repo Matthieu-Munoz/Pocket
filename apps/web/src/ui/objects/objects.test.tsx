@@ -308,6 +308,31 @@ describe("the sheets' insides", () => {
     expect(out).not.toContain("C’est déjà acheté");
   });
 });
+it("Clôture's pots keep both levels, moved by the choice (450 ms); other tiles don't", () => {
+  const [pot] = pots.pots;
+  if (!pot) throw Error("no pot");
+  const draw = (level: number, laterLevel: number) =>
+    html(
+      <PocketDrawing
+        pot={{ ...pot, level, laterLevel }}
+        size="tile"
+        choice="p"
+      />,
+    );
+  const still = draw(0.5, 0.5);
+  const at = (part: "later" | "level", height: string) =>
+    new RegExp(`block-size:${height}%"[^>]*class="m-bar-plan obj-pot-${part}"`);
+  // Nothing chosen: the later one waits, equal, under today's.
+  expect(still).toMatch(at("later", "50"));
+  expect(still).toMatch(at("level", "50"));
+  // A leftover: up to 80%; a shortfall: today's goes down to 20%.
+  expect(draw(0.5, 0.8)).toMatch(at("later", "80"));
+  expect(draw(0.2, 0.5)).toMatch(at("level", "20"));
+  // Emptied, it is still there to fill again.
+  expect(draw(0, 0.5)).toMatch(at("level", "0"));
+  const comptes = html(<PocketDrawing pot={pot} size="tile" />);
+  expect(comptes).not.toMatch(/obj-pot-later|m-bar-plan/);
+});
 it("shares pot artwork without putting another control inside the tile", () => {
   const [pot] = pots.pots;
   if (!pot) throw Error("no pot");

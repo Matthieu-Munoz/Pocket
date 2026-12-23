@@ -74,7 +74,6 @@ import {
   allOrNothing,
   type CloseData,
   closeDataOf,
-  closeHold,
   closeHref,
   HalfUndone,
   previousEntryUrl,
@@ -88,6 +87,7 @@ import { type CatchUpDeps, catchUp } from "./local-run";
 import { useCaughtUp, useMonthsBundle, useRun, useToday } from "./months-store";
 import type { SlipCarry } from "./slip-glide";
 import { SlipPocket, still, useSlipDrop } from "./slip-pocket";
+import { useCloseHold } from "./use-close-hold";
 
 type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
@@ -860,9 +860,6 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   // with reduced motion nothing falls and the swap is immediate (D14 XV2).
   // Kept from the event that starts the close, never written during render.
   // Reopening holds the closed month the same way while its dialog leaves.
-  type Month = { data: OpenData | ClosedData; extras: CloseExtras };
-  const [held, setHeld] = useState<Month | null>(null);
-  const latest = useRef<Month | null>(null);
   // One pocket for the two pages: it moves from where the other left it.
   const carry = useRef<SlipCarry>({ own: false, tops: null });
   const today = useToday();
@@ -879,15 +876,17 @@ export function CloseRoute({ month }: { month: MonthKey }) {
     },
     [today, month],
   );
-  if (!bundle) return <CloseLoading />;
-  const now = closeDataOf(bundle.bundle);
-  const over = now.kind === "open" || now.kind === "closed";
-  if (over) latest.current = { data: now, extras: bundle.extras };
-  const { data, extras } =
-    held && over ? held : { data: now, extras: bundle.extras };
-  // Read as the hold starts: closing may have synced since the press.
-  const hold = (on: boolean, reduced: boolean) =>
-    setHeld(closeHold(on, () => latest.current, reduced));
+  const now = bundle && closeDataOf(bundle.bundle);
+  const { shown, hold } = useCloseHold<{
+    data: OpenData | ClosedData;
+    extras: CloseExtras;
+  }>(
+    now?.kind === "open" || now?.kind === "closed"
+      ? { data: now, extras: bundle?.extras as CloseExtras }
+      : null,
+  );
+  if (!bundle || !now) return <CloseLoading />;
+  const { data, extras } = shown ?? { data: now, extras: bundle.extras };
   switch (data.kind) {
     case "notFound":
       return notFound();

@@ -157,11 +157,18 @@ export function OneSlip({
   if (!leaving && front !== id) setFront(id);
   const fell = useRef(new Set<string>());
   const rises = useRef(false);
+  useLayoutEffect(() => {
+    if (front === null) return;
+    fell.current.delete(front);
+    if (rises.current && node.current) rise(node.current);
+  }, [front]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per leaving
   useLayoutEffect(() => {
     if (!leaving) {
-      // It came back before it had left: nothing is owed to the pocket.
+      // It has left, or came back before it had: nothing is owed any more.
       carry.current.own = false;
+      rises.current = false;
+      if (front !== null) fell.current.delete(front);
       return;
     }
     // Undone: the slip that fell is back, the one in front wasn't settled.
@@ -176,10 +183,6 @@ export function OneSlip({
     const down = fall(node.current, under ? clockValue("--duration-exit") : 0);
     return () => down.cancel();
   }, [leaving]);
-  useLayoutEffect(() => {
-    if (rises.current && front !== null && node.current) rise(node.current);
-    rises.current = false;
-  }, [front]);
   return (
     <SlipGlide root={root} is={shown ? (front ?? "") : ""} carry={carry}>
       <div ref={root}>
