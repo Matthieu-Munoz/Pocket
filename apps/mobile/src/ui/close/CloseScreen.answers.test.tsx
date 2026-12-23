@@ -458,6 +458,26 @@ describe("one bill", () => {
     await p.unmount();
   });
 
+  // For one frame the pocket was at its new place, then came back down to
+  // move up (seen in Point on the emulator, 23 December).
+  it("the slip gone, a room as tall holds the page until the lift closes it", async () => {
+    const p = await page(one());
+    const room = async () => flatStyle(await p.byId("slips-room")).height;
+    await layout(p, 640);
+    expect(await room()).toBeUndefined();
+    await p.press("slip-primary");
+    await p.becomes(open());
+    await land();
+    // The commit without the slip, before Android says how tall it is.
+    expect(await room()).toBe(640);
+    expect(timed(LIFT_MS)).toHaveLength(0);
+    await layout(p, 360);
+    expect(timed(LIFT_MS)).toEqual([expect.objectContaining({ to: 360 })]);
+    await land();
+    expect(await room()).toBeUndefined();
+    await p.unmount();
+  });
+
   it("_Pas payée en novembre_ skips it; _Annuler_ puts it back", async () => {
     const p = await page(one());
     await p.press("slip-third");
