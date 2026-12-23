@@ -208,8 +208,6 @@ export function SlipQuestion({
   );
 }
 
-/** The place is as tall as its content: no lift runs. */
-const OWN = -1;
 /** A lift no new height starts (the next slip is as tall) lets go. */
 const LET_GO_MS = 1000;
 
@@ -222,16 +220,16 @@ const LET_GO_MS = 1000;
  */
 export function useLift(reduced: boolean) {
   const [room, setRoom] = useState<number | null>(null);
-  const height = useSharedValue(OWN);
+  const height = useSharedValue<number | null>(null);
   const last = useRef(0);
   const release = () => setRoom(null);
   useLayoutEffect(() => {
-    if (room === null && height.value !== OWN) height.value = OWN;
+    if (room === null && height.get() !== null) height.value = null;
   }, [room, height]);
   useEffect(() => {
     if (room === null) return;
     const timer = setTimeout(() => {
-      if (height.value === OWN) setRoom(null);
+      if (height.get() === null) setRoom(null);
     }, LET_GO_MS);
     return () => clearTimeout(timer);
   }, [room, height]);
@@ -242,7 +240,7 @@ export function useLift(reduced: boolean) {
     if (room === null) return;
     // A slip put back (Annuler) is there at once.
     if (to >= from) return release();
-    if (height.value === OWN) height.value = room;
+    if (height.get() === null) height.value = room;
     height.value = withTiming(to, SLIP_LIFT, (finished) => {
       if (finished) scheduleOnRN(release);
     });
@@ -267,7 +265,7 @@ export function SlipsPlace({
 }) {
   const { height, room, onLayout } = lift;
   const tall = useAnimatedStyle(() => ({
-    height: height.value === OWN ? "auto" : height.value,
+    height: height.value === null ? "auto" : height.value,
   }));
   return (
     <Animated.View style={[styles.place, tall]}>
