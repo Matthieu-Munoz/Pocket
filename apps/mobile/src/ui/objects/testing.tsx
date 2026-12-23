@@ -74,6 +74,7 @@ export async function reanimated() {
       return ref.current;
     },
     useAnimatedStyle: (style: () => unknown) => style(),
+    cancelAnimation: () => {},
     useAnimatedProps: (props: () => unknown) => props(),
     interpolateColor: (at: number, from: number[], to: string[]) =>
       to[at >= (from.at(-1) ?? 1) ? to.length - 1 : 0],

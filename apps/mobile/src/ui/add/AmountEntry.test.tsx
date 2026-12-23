@@ -1,6 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
-import { type AmountEdit, AmountEntry } from "./AmountEntry";
+import type { AmountEdit } from "../objects/MovingSuffix";
+import { AmountEntry } from "./AmountEntry";
+import { type KeypadKey, pressKey } from "./keypad-input";
 
 vi.mock(
   "react-native",
@@ -54,6 +56,7 @@ function paint(text: string, edit: AmountEdit | null, reduced = false) {
     .map((n) => n.text)
     .join("");
   return {
+    tree,
     layer,
     glyphs,
     labels: tree.nodes.flatMap((n) =>
@@ -80,4 +83,35 @@ it("retires the full grouped figure on clear without losing the first digit", ()
 it("keeps loaded amounts and obsolete edits still", () => {
   expect(paint("42", null).layer).toBeUndefined();
   expect(paint("42", { from: "5", to: "55" }).layer).toBeUndefined();
+});
+
+it("typed fast then erased, each key paints the exact amount at once, before any settles", () => {
+  /** The figure's own digits: what doesn't move. */
+  const still = (text: string, edit: AmountEdit | null) => {
+    const { layer, tree } = paint(text, edit);
+    return tree.nodes
+      .filter(
+        (n) =>
+          (!layer || n.id < layer.id) &&
+          n.type === "Text" &&
+          n.style.color &&
+          n.style.color !== "transparent",
+      )
+      .map((n) => n.text)
+      .join("")
+      .replace(/[\s€]/g, "");
+  };
+  const keys: KeypadKey[] = ["4", "00", "5", ",", "2", "7"];
+  const back: KeypadKey[] = Array.from({ length: 7 }, () => "back");
+  let text = "";
+  for (const key of [...keys, ...back]) {
+    const to = pressKey(text, key).text;
+    const edit = { from: text, to };
+    const moving = paint(to, edit).glyphs.replace(/\s/g, "");
+    expect(still(to, edit) + (to.length > text.length ? moving : "")).toBe(
+      to || "0",
+    );
+    text = to;
+  }
+  expect(text).toBe("");
 });

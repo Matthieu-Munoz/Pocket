@@ -63,6 +63,7 @@ import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
+import type { AmountEdit } from "../objects/MovingSuffix";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
@@ -84,7 +85,7 @@ import { useSnackbar, useSnackbarHeight } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { type AmountEdit, AmountEntry } from "./AmountEntry";
+import { AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
 import {
   type AddType,

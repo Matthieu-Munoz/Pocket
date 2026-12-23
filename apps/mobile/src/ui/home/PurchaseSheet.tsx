@@ -30,7 +30,6 @@ import { testPurchase } from "../system/AddButtonSecond";
 import { FormError } from "../system/FormError";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
-import { Reveal } from "../system/Reveal";
 import { useSnackbar } from "../system/snackbar";
 import {
   boughtBody,
@@ -150,9 +149,7 @@ export function PurchaseSheet({
         />
       )}
     >
-      <Reveal open={error !== null} gap={space[3]}>
-        <FormError message={error} />
-      </Reveal>
+      <FormError gap={space[3]} message={error} />
       <PurchaseBody
         view={view}
         text={price.text}

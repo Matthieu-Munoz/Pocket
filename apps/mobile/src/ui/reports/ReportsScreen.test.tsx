@@ -69,9 +69,6 @@ vi.mock("react-native-reanimated", async () => {
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => local.reduced,
 }));
-vi.mock("../system/screen-shown", () => ({
-  useScreenShown: () => ({ focused: true, chosen: true }),
-}));
 vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),

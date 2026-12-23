@@ -1,9 +1,10 @@
 // The sheets' one amount: typed on Pocket's own keys, and never wider than
 // its sheet.
 import { type as tokenType } from "@pocket/tokens";
+import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { render } from "@/test/native-host";
+import { flatten, render } from "@/test/native-host";
 import { drawn, motionOff, named } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
@@ -78,6 +79,70 @@ it("_Effacer_ erases an amount filled in, then one digit at a time", async () =>
   expect(at.cents).toBeNull();
   await type("5", "5", "Effacer");
   expect(at.text).toBe("5");
+  await root.unmount();
+});
+
+/** What the amount paints now: its own digits, then the moving ones. */
+async function painted(root: { rerender: (el: ReactElement) => unknown }) {
+  drawn.length = 0;
+  await root.rerender(<Sheet ink filled={null} />);
+  const own = drawn.findIndex((d) => d.props.testID === "amount-moving");
+  const read = (from: number, to: number) =>
+    drawn
+      .slice(from, to)
+      .filter(
+        (d) =>
+          d.type === "Text" &&
+          d.props.children !== "€" &&
+          flatten(d.props.style).color !== "transparent",
+      )
+      .flatMap((d) => d.props.children)
+      .filter((c) => typeof c === "string")
+      .join("");
+  const keys = drawn.findIndex((d) => d.props.testID === "sheet-keypad");
+  return own < 0
+    ? { still: read(0, keys), moving: "" }
+    : { still: read(0, own), moving: read(own, keys) };
+}
+
+it("typed fast, every digit is painted with its own key, the last one alone still rising (AF21)", async () => {
+  const root = await mount(<Sheet ink filled={null} />);
+  const keys = ["7", "1", "9", "Virgule", "2", "5"];
+  const texts = ["7", "71", "719", "719,", "719,2", "719,25"];
+  for (const [i, key] of keys.entries()) {
+    await type(key);
+    expect(await painted(root)).toEqual({
+      still: texts[i]?.slice(0, -1),
+      moving: texts[i]?.slice(-1),
+    });
+  }
+  expect(at.cents).toBe(71925);
+  await root.unmount();
+});
+
+it("_Effacer_ again and again, what is left is exact at once; the digit leaves over it", async () => {
+  const root = await mount(<Sheet ink filled={null} />);
+  await type("7", "1", "9");
+  await type("Effacer");
+  expect(await painted(root)).toEqual({ still: "71", moving: "9" });
+  await type("Effacer", "Effacer");
+  expect(at.text).toBe("");
+  expect((await painted(root)).still).toBe("0");
+  await type("4");
+  expect(await painted(root)).toEqual({ still: "", moving: "4" });
+  await root.unmount();
+});
+
+it("two keys in one frame, or a key over an amount filled in: exact, and still on opening", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  expect(await painted(root)).toEqual({ still: "68", moving: "" });
+  await type("7");
+  expect(await painted(root)).toEqual({ still: "", moving: "7" });
+  await live(() => {
+    at.press("1");
+    at.press("2");
+  });
+  expect(await painted(root)).toEqual({ still: "7", moving: "12" });
   await root.unmount();
 });
 

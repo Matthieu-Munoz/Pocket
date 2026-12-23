@@ -33,7 +33,6 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../system/OverflowMenu";
-import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SharedAxis } from "../system/SharedAxis";
@@ -244,12 +243,10 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                     />
                   )}
                 />
-                <Reveal open={remove.error !== null}>
-                  <FormError
-                    message={remove.error?.message ?? null}
-                    onRetry={remove.retry}
-                  />
-                </Reveal>
+                <FormError
+                  message={remove.error?.message ?? null}
+                  onRetry={remove.retry}
+                />
                 <RowMotion scope="archives">
                   {view.archives ? (
                     <Arrive key="archives" index={3} style={styles.archive}>

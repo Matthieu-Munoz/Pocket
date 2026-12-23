@@ -5,20 +5,12 @@
 // amount. TalkBack hears _Montant : 42 euros 50_, announced once typing
 // pauses for 600ms; errors are assertive.
 import { type Cents, formatMoney, NBSP, parseMoney } from "@pocket/shared";
-import { corner, motion, size, space, type } from "@pocket/tokens";
+import { corner, size, space, type } from "@pocket/tokens";
 import { getStringAsync } from "expo-clipboard";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
-import { EXIT, EXIT_FADE, fadeFor, springFor } from "../motion";
+import { type AmountEdit, MovingSuffix } from "../objects/MovingSuffix";
 import { widenSeparators } from "../pocket/MoneyText";
 import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
@@ -31,7 +23,6 @@ const MIN_ENTRY_SIZE = 40;
 /** A pause in typing this long announces the amount. */
 const ANNOUNCE_AFTER_MS = 600;
 
-export type AmountEdit = { from: string; to: string };
 export type AmountEntryProps = {
   edit: AmountEdit | null;
   onSettled: (edit: AmountEdit) => void;
@@ -43,63 +34,6 @@ export type AmountEntryProps = {
   helper: string | null;
   onPaste: (cents: Cents | null) => void;
 };
-
-const FADE = fadeFor(motion.expressive.effectsFast);
-const ENTER = springFor(motion.expressive.spatialFast);
-const COMMA = {
-  ...springFor(motion.standard.spatialFast),
-  overshootClamping: true,
-};
-
-// Only the decorative layer is replaced. Its completion can't clear a newer
-// key and never mutates the draft, announces a value or fires a haptic.
-function MovingSuffix({
-  edit,
-  reduced,
-  onSettled,
-  children,
-}: {
-  edit: AmountEdit;
-  reduced: boolean;
-  onSettled: (edit: AmountEdit) => void;
-  children: ReactNode;
-}) {
-  const leaving = edit.from.length > edit.to.length;
-  const opacity = useSharedValue(leaving ? 1 : 0);
-  const y = useSharedValue(leaving ? 0 : motion.offset.arrive);
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateY: reduced ? 0 : y.value }],
-  }));
-  useEffect(() => {
-    const settle = () => onSettled(edit);
-    const done = (finished?: boolean) => {
-      "worklet";
-      if (finished) scheduleOnRN(settle);
-    };
-    if (leaving) {
-      opacity.value = withTiming(0, EXIT_FADE, done);
-      if (!reduced) y.value = withTiming(-motion.offset.arrive, EXIT);
-    } else {
-      opacity.value = withSpring(1, FADE, reduced ? done : undefined);
-      if (!reduced)
-        y.value = withSpring(0, edit.to.endsWith(",") ? COMMA : ENTER, done);
-    }
-    return () => {
-      cancelAnimation(y);
-      cancelAnimation(opacity);
-    };
-  }, [edit, leaving, reduced, onSettled, y, opacity]);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.layer, animatedStyle]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
 
 export function AmountEntry({
   edit,
@@ -214,6 +148,7 @@ export function AmountEntry({
             edit={active}
             reduced={reduced}
             onSettled={onSettled}
+            style={styles.layer}
           >
             {line(
               leaving
