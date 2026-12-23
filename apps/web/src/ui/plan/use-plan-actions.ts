@@ -126,12 +126,17 @@ export function usePlanActions(ctx: {
   /** The line whose editor is open now: an _Annuler_ may run after it changed. */
   const open = useRef(ctx.selected);
   open.current = ctx.selected;
+  const shown = useRef(month);
+  shown.current = month;
   /**
    * A write on these lines starts their open editor again, so its draft is
    * asked about first (patterns § Leaving unsaved changes).
    */
   const onLines = (ids: readonly Id[], work: () => void) =>
     open.current && ids.includes(open.current.id) ? ctx.leaving(work) : work();
+  /** The same for one month's amount: the form holds the month shown's only. */
+  const onAmount = (id: Id, of: MonthKey, work: () => void) =>
+    shown.current === of ? onLines([id], work) : work();
   /** Said with its _Annuler_ (patterns § Undo), which writes on `ids`. */
   const done = (message: string, undo: Undo, ids: readonly Id[] = []) =>
     snackbar.show(message, {
@@ -559,6 +564,7 @@ export function usePlanActions(ctx: {
     moveAsk,
     setMoveAsk,
     askMoveAgain,
+    onAmount,
     takeFrom,
     placeAsk,
     setPlaceAsk,

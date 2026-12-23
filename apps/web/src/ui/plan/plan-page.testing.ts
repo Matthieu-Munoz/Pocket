@@ -158,7 +158,7 @@ export async function open(name: string) {
 /** The amount's field, in the open pane. */
 export const amount = () => page.locator("[data-plan-detail] input").first();
 export const save = () =>
-  page.locator("[data-plan-detail] button[type=submit]").first();
+  page.locator("[data-plan-detail] button[type=submit]:visible").first();
 /** _Abandonner les modifications ?_, up. */
 export const asks = () =>
   page.locator("dialog[open]:not([inert])", { hasText: "Abandonner les" });

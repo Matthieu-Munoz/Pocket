@@ -6,6 +6,7 @@ import {
   capitalize,
   effectiveOverrides,
   formatMonth,
+  type Id,
   type IsoDate,
   type Line,
   type LineOverride,
@@ -176,6 +177,7 @@ export function OverridesSection({
   today,
   rules,
   leaving = (work) => work(),
+  onAmount = (_line, _month, work) => work(),
 }: {
   line: Line;
   overrides: LineOverride[];
@@ -186,11 +188,13 @@ export function OverridesSection({
   /** Today and the month rules: the sheet's months (P16) and its result (P15). */
   today?: IsoDate;
   rules?: MonthStartRule[];
-  /**
-   * Asks about the line's open draft first: a write on the month shown
-   * starts its form again (patterns § Leaving unsaved changes).
-   */
+  /** Asks about the open draft first (patterns § Leaving unsaved changes). */
   leaving?: (work: () => void) => void;
+  /**
+   * The same before a write on this line's month, only if it starts the form
+   * open by then again: an _Annuler_ runs once others may be shown.
+   */
+  onAmount?: (line: Id, month: MonthKey, work: () => void) => void;
 }) {
   const snackbar = useSnackbar();
   const run = useRun();
@@ -264,10 +268,6 @@ export function OverridesSection({
     });
   };
 
-  /** The form plans the month shown: only its amount is the form's too. */
-  const onMonth = (m: MonthKey, work: () => void) =>
-    m === month ? leaving(work) : work();
-
   const remove = async (o: LineOverride) => {
     const focusNext = focusAfterRow(
       list.current?.querySelector<HTMLElement>(
@@ -286,7 +286,7 @@ export function OverridesSection({
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
-          onMonth(o.month, () => {
+          onAmount(line.id, o.month, () => {
             void put(o.month, o.amount, null).catch((error) => {
               snackbar.show(apiErrorMessage(error));
             });
@@ -328,7 +328,9 @@ export function OverridesSection({
                   <IconButton
                     icon="delete"
                     label="Supprimer"
-                    onClick={() => onMonth(o.month, () => void remove(o))}
+                    onClick={() =>
+                      onAmount(line.id, o.month, () => void remove(o))
+                    }
                   />
                 )}
               </li>
