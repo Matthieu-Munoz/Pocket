@@ -464,6 +464,7 @@
       var(--easing-standard-spatial-fast);
   }
   .add-plus {
+    rotate: 0deg;
     transition: rotate var(--duration-spatial-fast) var(--easing-spatial-fast);
   }
   [data-second-open] .add-bar {
