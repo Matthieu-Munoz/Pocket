@@ -77,10 +77,13 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<typeof s.pots.$inferSelect>().toEqualTypeOf<Pot>();
     expectTypeOf<typeof s.groups.$inferSelect>().toEqualTypeOf<Group>();
     // Subscription reminders, price history and pause information are sealed
-    // only, as are D14's own icon and surprises flag.
+    // only, as are D14's own icon and surprises flag. Custom payment
+    // positions exist only in the sealed store. The legacy database
+    // follows the budget calendar, with no account-specific changes.
     expectTypeOf<typeof s.lines.$inferSelect>().toEqualTypeOf<
       Omit<
         Line,
+        | "instalmentOverrideIds"
         | "renewalReminder"
         | "previousPrice"
         | "priceChangedOn"
@@ -89,9 +92,21 @@ describe("row types match the domain schemas field for field", () => {
         | "catchesUnplanned"
       >
     >();
+    expectTypeOf<typeof s.lineOverrides.$inferSelect>().toEqualTypeOf<
+      Omit<LineOverride, "instalmentIndex" | "instalmentEdited">
+    >();
+    // A manual edit and its rank live only in a sealed record. Responses
+    // without either field must still validate on the legacy route.
+    expectTypeOf<
+      Pick<LineOverride, "instalmentEdited" | "instalmentIndex">
+    >().toEqualTypeOf<{
+      instalmentEdited?: true | undefined;
+      instalmentIndex?: number | undefined;
+    }>();
+    expectTypeOf<typeof s.lines.$inferSelect>().toExtend<Line>();
     expectTypeOf<
       typeof s.lineOverrides.$inferSelect
-    >().toEqualTypeOf<LineOverride>();
+    >().toExtend<LineOverride>();
     // Tags live in the join table; the domain carries them as names.
     expectTypeOf<typeof s.transactions.$inferSelect>().toEqualTypeOf<
       Omit<Transaction, "tags">

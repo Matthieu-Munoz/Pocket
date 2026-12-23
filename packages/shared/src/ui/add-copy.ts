@@ -3,6 +3,37 @@
 // one expense: Activité shows it in the dashed circle. It is not a name and
 // it is not remembered.
 
+import type { MonthKey } from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
+import { capitalize } from "../format/dates";
+import { monthWords } from "./schedule";
+
+/** Add's information line follows the budget month that will receive the row.
+ * Account transfers and pot-funded expenses needn't change the carry. */
+export function addClosedNote(
+  closes: readonly { month: MonthKey; reopenedAt: string | null }[],
+  counted: MonthKey,
+  current: MonthKey,
+  mentionCarry: boolean,
+): string | null {
+  const live = new Set(
+    closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  if (!live.has(counted)) return null;
+  const closed = capitalize(monthWords(counted, current)) + " est clôturé.";
+  if (!mentionCarry) return closed;
+
+  // Closes are consecutive. The first open month can still be in the past.
+  let into = addMonths(counted, 1);
+  while (live.has(into)) into = addMonths(into, 1);
+  return (
+    closed +
+    " La différence sera reportée sur " +
+    monthWords(into, current) +
+    "."
+  );
+}
+
 export const ADD_NONAME_COPY = {
   title: "Sans nom, hors plan",
   /** The picker's title for this row. */

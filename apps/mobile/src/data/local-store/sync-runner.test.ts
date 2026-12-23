@@ -229,6 +229,33 @@ describe("the sync runner", () => {
     expect(r.getStatus().state).toBe("idle");
   });
 
+  it("keeps retrying server errors every two minutes while the server is reachable", async () => {
+    const { api, calls, hooks } = relayApi(new FakeRelay());
+    hooks.beforePush = () => {
+      throw new ApiError(503, "server", "Pocket ne répond pas.");
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    for (const wait of [5000, 30000, 120000]) {
+      await vi.advanceTimersByTimeAsync(wait);
+      await r.settled();
+    }
+    expect(calls.push).toBe(4);
+    expect(r.getStatus().state).toBe("failed");
+    expect(r.getStatus().outbox).toBeGreaterThan(0);
+    hooks.beforePush = undefined;
+    await vi.advanceTimersByTimeAsync(119999);
+    expect(calls.push).toBe(4);
+    await vi.advanceTimersByTimeAsync(1);
+    await r.settled();
+    expect(calls.push).toBe(5);
+    expect(r.getStatus()).toMatchObject({ state: "idle", outbox: 0 });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(calls.push).toBe(5);
+  });
+
   it("a server error shows failed and backs off; Réessayer sends again", async () => {
     const relay = new FakeRelay();
     const { api, calls, hooks } = relayApi(relay);
@@ -404,6 +431,41 @@ describe("the sync runner", () => {
     });
     const wipedOn = (wipe: { mock: { calls: unknown[][] } }) =>
       wipe.mock.calls.map((c) => c[0]);
+
+    it.each([true, false])(
+      "retains a Date received just before disconnect (dropped body: %s)",
+      async (drop) => {
+        const { api, hooks } = relayApi(new FakeRelay());
+        const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+        let date: ReturnType<ReturnType<typeof fresh>> | null = null;
+        const r = runner(a, api, { lastServerDate: () => date });
+        hooks.beforePull = () => {
+          date = fresh(a)();
+          r.setOnline(false);
+          if (drop) throw offline();
+        };
+        started(r);
+        await r.syncNow();
+        expect(r.getStatus().state).toBe("offline");
+        expect(
+          Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+        ).toBeLessThan(1000);
+      },
+    );
+
+    it("uses the relay Date before leaving a failed pull", async () => {
+      const { api, hooks } = relayApi(new FakeRelay());
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      hooks.beforePull = () => {
+        throw offline();
+      };
+      const r = started(runner(a, api, { lastServerDate: fresh(a) }));
+      await r.syncNow();
+      expect(r.getStatus().state).toBe("offline");
+      expect(
+        Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+      ).toBeLessThan(1000);
+    });
 
     it("with an outbox: after the skew's correction, tombstones are wiped on the server's today", async () => {
       const relay = new FakeRelay();

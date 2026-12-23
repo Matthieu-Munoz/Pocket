@@ -4,6 +4,7 @@
 // figures.
 import { describe, expect, it } from "vitest";
 import type { LineProgress } from "../api/months";
+import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import {
@@ -17,6 +18,7 @@ import { buildMonthInput } from "../fixtures/month-input";
 import {
   dueSkippedMessage,
   dueValidatedMessage,
+  dueWriteError,
   HOME_COPY,
   homeMonthKind,
   lineProgressView,
@@ -780,5 +782,20 @@ describe("HOME_COPY", () => {
     expect(HOME_COPY.countsFor("2026-11" as MonthKey)).toBe(
       "Compte pour novembre",
     );
+  });
+});
+
+describe("a restored payment account", () => {
+  it.each([
+    SCHEMA_MESSAGES.archivedPayer,
+    HOME_COPY.choosePayer,
+    HOME_COPY.noPayer,
+  ])("drops a stale payer refusal on a fresh snapshot (%s)", (message) => {
+    const current = dueOf(L.electricite);
+    const failure = { current, message };
+    expect(dueWriteError(failure, current)).toBe(message);
+    expect(dueWriteError(failure, { ...current })).toBeNull();
+    const lost = { current, message: "Réponse perdue" };
+    expect(dueWriteError(lost, { ...current })).toBe(lost.message);
   });
 });

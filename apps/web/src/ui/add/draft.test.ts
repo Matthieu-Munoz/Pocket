@@ -1074,3 +1074,12 @@ describe("applyWhat (quick add § Screen 2: a row's pick)", () => {
     expect(applyWhat(t, { kind: "none" }, ctx)).toBe(t);
   });
 });
+
+it("validates the planned prefill against the transaction cap", () => {
+  const draft = selectLine(newDraft(ctx), L.electricite, ctx);
+  expect(validateDraft(draft, ctx, { prefill: 9999999 }).ok).toBe(true);
+  expect(validateDraft(draft, ctx, { prefill: 10000000 })).toMatchObject({
+    ok: false,
+    errors: { amount: "Montant trop élevé" },
+  });
+});

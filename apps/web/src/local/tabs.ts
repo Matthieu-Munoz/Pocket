@@ -26,10 +26,13 @@ import {
   type PocketKeys,
   RECORD_KINDS,
   type ResultOf,
+  relayTime,
   storeRevision,
   todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CLOSE_SYNC_TEXT } from "@/ui/close/close-copy";
+import { closeGate } from "@/ui/close/local-run";
 import type { IndexedDbAdapter } from "./adapter";
 import { defaultIndexedDb, deleteDatabase } from "./idb";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
@@ -673,6 +676,8 @@ export class TabStore {
         pocketId: this.o.pocketId,
         deviceId: this.o.deviceId,
         wallMs,
+        relayNow: () =>
+          relayTime(this.o.lastServerDate?.(), this.o.monoNow ?? wallMs),
         today,
         newId: () => uuidV7(wallMs()),
       });
@@ -742,7 +747,33 @@ export class TabStore {
   ): Promise<CommandOutcome<ResultOf<T>>> {
     const store = this.store;
     if (!store) throw new NoLeaderError();
-    const outcome = await store.run(command);
+    if (command.type === "automatic.materialize") {
+      // A returning tab can be ready just before the leader starts its
+      // launch pull. Give it this turn, then let its Date correct the clock
+      // before generating dated entries. A failed pull still runs offline.
+      await Promise.resolve();
+      const runner = this.runner;
+      if (!runner || this.closed) throw new NoLeaderError();
+      await runner.beforeAutomatic();
+      if (this.closed || this.store !== store || this.runner !== runner)
+        throw new NoLeaderError();
+    }
+    // Both the follower's gate and this tab's status can predate an edit
+    // ahead of us. Sample the leader's clock and outbox in our queue turn.
+    const outcome = await store.run(command, {
+      beforeRun: () => {
+        if (command.type !== "month.close" && command.type !== "month.reopen")
+          return;
+        const sync = this.runner?.status;
+        const gate = closeGate(
+          sync ? { ...sync, unsent: store.outboxCount } : null,
+          globalThis.navigator?.onLine !== false,
+          this.o.wallMs?.() ?? Date.now(),
+        );
+        if (gate !== "ready")
+          return { error: "conflict", message: CLOSE_SYNC_TEXT.onlineOnly };
+      },
+    });
     if (!("error" in outcome)) this.runner?.request();
     return outcome;
   }

@@ -7,16 +7,21 @@
 import type { Id, IsoDate, LocalState } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { turnedOffKey } from "@/sync-mode/logic";
+import { signOutAndWipe } from "./leave";
 import {
   keepIdentity,
   LocalStoreHost,
   LocalStoreIdentity,
   LocalStoreProvider,
   useBundle,
+  useLocalUnsent,
+  useLocalWipe,
   useStore,
   useToday,
 } from "./react";
 import type { TabSnapshot, TabStore } from "./tabs";
+import * as wipe from "./wipe";
 
 /** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
 const harness = vi.hoisted(() => ({
@@ -69,9 +74,13 @@ vi.mock("react", async (importOriginal) => {
 });
 
 /** One render of `hook` against `tab`, keeping memos across renders. */
-function renderHook<T>(tab: Partial<TabStore>, hook: () => T): T {
+function renderHook<T>(
+  tab: Partial<TabStore>,
+  hook: () => T,
+  pocketId?: Id,
+): T {
   harness.active = true;
-  harness.context = { tab };
+  harness.context = { tab, pocketId };
   harness.cursor = 0;
   try {
     return hook();
@@ -287,5 +296,54 @@ describe("after the store opens (the browser's renders)", () => {
     expect(store.phase).toBe("failed");
     store.retry();
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("an unresolved local-only request", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("blocks sign-out and direct deletion until keep finishes, even for an empty outbox", async () => {
+    const pocket = "one" as Id;
+    let kept = false;
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) =>
+        key === turnedOffKey(pocket)
+          ? JSON.stringify({
+              homeId: "home",
+              homeLabel: "Phone",
+              pulledSeq: 9,
+              kept,
+            })
+          : null,
+    });
+    const close = vi.fn(async () => {});
+    const remove = vi.spyOn(wipe, "wipeBrowserStore").mockResolvedValue();
+    const count = vi.spyOn(wipe, "unsentInBrowser").mockResolvedValue(0);
+    const logout = vi.fn(async () => {});
+    const actions = renderHook(
+      { close },
+      () => ({
+        wipe: useLocalWipe(),
+        unsent: useLocalUnsent(),
+        logout,
+      }),
+      pocket,
+    );
+    await expect(signOutAndWipe(actions)).rejects.toThrow();
+    await expect(actions.wipe()).rejects.toThrow();
+    expect(logout).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(await renderHook({}, useLocalUnsent, "two" as Id)()).toBe(0);
+    kept = true;
+    count.mockResolvedValue(2);
+    await expect(signOutAndWipe(actions)).rejects.toMatchObject({ unsent: 2 });
+    expect(remove).not.toHaveBeenCalled();
+    await signOutAndWipe({ ...actions, lossConfirmed: true });
+    expect(logout).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledWith(pocket);
   });
 });

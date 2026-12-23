@@ -39,13 +39,16 @@ import {
 import { SYNC_STOPPED_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
-import { oldCacheHolds } from "@/data/local-store/old-cache";
+import { oldCacheHolds, oldCacheUnsent } from "@/data/local-store/old-cache";
 import {
   oldCacheExists,
   oldCacheMayExist,
   withOldCache,
 } from "@/data/local-store/old-cache-file";
-import { syncNow as sendPhase6Queue } from "@/data/sync";
+import {
+  oldStoreGuard,
+  releaseOldStore,
+} from "@/data/local-store/old-store-release";
 import { deviceToday } from "@/data/today";
 import { printPage } from "../../modules/pocket-print";
 import type { ApprovalFacts } from "./approval";
@@ -435,17 +438,40 @@ export function runOwnerMigration(handlers: {
   onChecked(hero: MigrationHero): void;
 }): Promise<MigrationResult> {
   const controller = localController();
+  const checkLegacy = oldStoreGuard();
   return migrateFromLegacy({
     today: () => deviceToday(),
     progress: migrationProgress,
     flushQueue: async () => {
+      checkLegacy();
       // No file, no queue: the Phase 6 store would create it.
       if (!oldCacheMayExist()) return;
       const legacy = dataStore();
       await legacy.start();
-      await sendPhase6Queue();
-      if (legacy.getStatus().queued > 0) {
-        throw new Error("migration: the Phase 6 queue isn't sent yet");
+      checkLegacy();
+      await legacy.syncNow();
+      checkLegacy();
+      const status = legacy.getStatus();
+      // The sync status can omit an unreadable count when its query
+      // fails. Confirm the saved queue too before advancing progress.
+      const blocked =
+        status.queued > 0 ||
+        status.failed > 0 ||
+        status.storageTrouble ||
+        status.unreadable ||
+        (await withOldCache(oldCacheUnsent).catch(() => 1)) !== 0;
+      checkLegacy();
+      if (blocked) {
+        try {
+          // A non-owner can still skip. Only this endpoint's 403 says so.
+          // An owner's export must not be imported with unsent changes.
+          await fetchLegacyExport(keysApi);
+          throw new Error("migration: the Phase 6 queue isn't sent yet");
+        } finally {
+          // Drop the failed connection so a retry opens the file afresh.
+          checkLegacy();
+          await releaseOldStore();
+        }
       }
     },
     fetchExport: () => fetchLegacyExport(keysApi),

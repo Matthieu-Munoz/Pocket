@@ -49,6 +49,7 @@ export function FormSheet({
   title,
   subtitle,
   dirty,
+  saving = false,
   prose = false,
   cross = false,
   keypad,
@@ -64,6 +65,8 @@ export function FormSheet({
   subtitle?: string;
   /** Leaving asks first. */
   dirty: boolean;
+  /** Keep the draft and error host until a non-cancellable save settles. */
+  saving?: boolean;
   /**
    * Paragraphs under the title (a typed confirmation): the title on their
    * edge, `space.4`, not 8dp in from it (ledger MF-1).
@@ -106,7 +109,11 @@ export function FormSheet({
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
   };
   /** Back, the scrim and the cross: what was typed is asked about first. */
-  const dismiss = () => (dirty ? setAsking(true) : close());
+  const dismiss = (exit: () => void) => {
+    if (saving) return;
+    if (dirty) setAsking(true);
+    else exit();
+  };
   const { surface, surfaceContainerLow, scrim } = theme.colors;
   const bottom = keypad ? 0 : insets.bottom;
   const room = sheetMaxHeight({
@@ -148,12 +155,12 @@ export function FormSheet({
           <PocketHost style={styles.host}>
             <ModalBottomSheet
               ref={ref}
-              onDismissRequest={() => (dirty ? setAsking(true) : onClose())}
+              onDismissRequest={() => dismiss(onClose)}
               skipPartiallyExpanded
-              sheetGesturesEnabled={!dirty}
+              sheetGesturesEnabled={!dirty && !saving}
               properties={{
-                shouldDismissOnBackPress: true,
-                shouldDismissOnClickOutside: !dirty,
+                shouldDismissOnBackPress: !saving,
+                shouldDismissOnClickOutside: !dirty && !saving,
               }}
               showDragHandle={!cross}
               containerColor={cross ? surface : surfaceContainerLow}
@@ -184,7 +191,7 @@ export function FormSheet({
                       <SheetHeader
                         title={title}
                         subtitle={subtitle}
-                        onClose={dismiss}
+                        onClose={() => dismiss(close)}
                       />
                     ) : (
                       <>

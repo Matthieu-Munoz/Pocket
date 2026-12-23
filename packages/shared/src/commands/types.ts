@@ -102,6 +102,14 @@ const command = <T extends string, S extends z.ZodRawShape>(
 ) => z.object({ type: z.literal(type), ...shape });
 
 const id = { id: idSchema };
+const overrideTarget = {
+  lineId: idSchema,
+  month: monthKeySchema,
+  // Local editor guards: compare the displayed payment before rekeying.
+  // Undo expects the effective month still to have no exception.
+  expected: lineOverrideSchema.nullable().optional(),
+  requireOpen: z.literal(true).optional(),
+};
 // Optional preconditions for a pending transfer or Undo. These travel with the local command
 // across tabs, never with a stored record or a relay write.
 const conditionalId = {
@@ -195,17 +203,35 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("line.patch", {
     ...conditionalId,
     body: linePatchSchema,
-    scope: z.object({ month: monthKeySchema, only: z.boolean() }).optional(),
+    scope: z
+      .object({
+        month: monthKeySchema,
+        only: z.boolean(),
+        /** Earlier exceptions already present before Prévoir. */
+        keepEarlier: z
+          .array(
+            z.object({
+              month: monthKeySchema,
+              amount: lineOverridePutSchema.shape.amount.nonnegative(),
+            }),
+          )
+          .optional(),
+        /** Prévoir undo restores the one-month amount alongside the regular one. */
+        restoreOverride: lineOverridePutSchema.shape.amount
+          .nonnegative()
+          .optional(),
+      })
+      .optional(),
   }),
   command("line.delete", id),
   command("line.archive", id),
   command("line.unarchive", id),
   command("lineOverride.put", {
-    lineId: idSchema,
-    month: monthKeySchema,
+    ...overrideTarget,
+    restoreSkip: z.literal(true).optional(),
     body: lineOverridePutSchema,
   }),
-  command("lineOverride.delete", { lineId: idSchema, month: monthKeySchema }),
+  command("lineOverride.delete", overrideTarget),
   command("instalment.create", { body: instalmentRequestSchema }),
   command("setAside.create", { body: setAsideRequestSchema }),
 
@@ -213,17 +239,27 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("transaction.upsert", { ...id, body: transactionUpsertSchema }),
   command("transaction.delete", conditionalId),
   command("transaction.restore", id),
-  command("due.validate", { body: dueValidateRequestSchema }),
-  command("due.skip", { body: dueSkipRequestSchema }),
+  command("due.validate", {
+    pendingOnly: z.literal(true).optional(),
+    body: dueValidateRequestSchema,
+  }),
+  command("due.skip", {
+    pendingOnly: z.literal(true).optional(),
+    body: dueSkipRequestSchema,
+  }),
   command("plan.move", { body: planMoveRequestSchema }),
 
   // pending transfers (transfers.ts)
   command("transfer.done", {
     ...conditionalId,
+    expectedAmount: positiveCentsSchema.optional(),
     body: pendingTransferDoneSchema,
   }),
   command("transfer.update", { ...id, body: pendingTransferPatchSchema }),
-  command("transfer.delete", conditionalId),
+  command("transfer.delete", {
+    ...conditionalId,
+    expectedAmount: positiveCentsSchema.optional(),
+  }),
   command("transfer.restore", conditionalId),
 
   // close (close.ts)

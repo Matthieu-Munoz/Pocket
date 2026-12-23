@@ -7,6 +7,9 @@ import { apiErrorMessage } from "@/lib/api";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { useSnackbar } from "@/ui/system/snackbar";
 
+const loadAdd = () => import("../add/add-on-store").then((m) => m.AddOnStore);
+type Entry = Awaited<ReturnType<typeof loadAdd>>;
+
 const load = () => import("./purchase-test").then((m) => m.PurchaseTest);
 type Test = Awaited<ReturnType<typeof load>>;
 
@@ -38,6 +41,30 @@ export function AppNavigation({
   const router = useRouter();
   const pathname = usePathname();
   const [loaded, setLoaded] = useState<{ Test: Test } | null>(null);
+  const [entry, setEntry] = useState<{ Add: Entry } | null>(null);
+  const [localAdd, setLocalAdd] = useState(false);
+  // Retain the code independently of the route cache. The normal Add
+  // dialog still owns focus, discard, persistence and router.back().
+  useEffect(() => {
+    let active = true;
+    const restore = () => setLocalAdd(window.history.state?.pocketAdd === true);
+    window.addEventListener("popstate", restore);
+    void loadAdd().then(
+      (Add) => {
+        if (active) setEntry({ Add });
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", restore);
+    };
+  }, []);
+  const openLocal = () => {
+    if (!entry || localAdd) return;
+    window.history.pushState({ pocketAdd: true }, "", "/add");
+    setLocalAdd(true);
+  };
   /** Each opening is a new test. */
   const [opening, setOpening] = useState(0);
 
@@ -79,6 +106,7 @@ export function AppNavigation({
   return (
     <NavigationShell
       {...shell}
+      onAdd={entry ? openLocal : undefined}
       offers={[
         {
           id: "add-income",
@@ -103,6 +131,14 @@ export function AppNavigation({
       ]}
     >
       {children}
+      {entry && localAdd ? (
+        <entry.Add
+          editId={undefined}
+          params={{}}
+          container="dialog"
+          formKey="offline"
+        />
+      ) : null}
       {loaded && opening > 0 ? <loaded.Test opening={opening} /> : null}
     </NavigationShell>
   );

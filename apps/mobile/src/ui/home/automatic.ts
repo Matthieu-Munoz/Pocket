@@ -49,8 +49,12 @@ export const nextDayTimer: NextDayTimer = (fire) => {
 export type AutomaticSource = {
   /** True once the store is open. */
   ready(): boolean;
+  /** A pending pull can still correct the date after a phone restart. */
+  syncing(): boolean;
   /** The last complete pull, null before one. */
   lastSyncedAt(): string | null;
+  /** Includes local-only imports with no sync timestamp. */
+  receivedPlanVersion?(): number;
   subscribe(listener: () => void): () => void;
 };
 
@@ -74,7 +78,9 @@ export function watchAutomatic(
       seen = null;
       return;
     }
-    const key = `${today()}|${source.lastSyncedAt() ?? ""}`;
+    // Keep the last completed key. Do not mark the unchecked day seen.
+    if (source.syncing()) return;
+    const key = `${today()}|${source.lastSyncedAt() ?? ""}|${source.receivedPlanVersion?.() ?? 0}`;
     if (key === seen) return;
     seen = key;
     if (running) {

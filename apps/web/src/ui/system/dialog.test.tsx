@@ -169,6 +169,32 @@ class FakeDialog extends EventTarget {
   }
 }
 
+it("keeps a busy modal open across a cancel, scrim or Escape outside, then allows dismissal", () => {
+  const dialog = new FakeDialog();
+  dialog.ownerDocument.querySelectorAll = () =>
+    [dialog] as unknown as NodeListOf<Element>;
+  const latest = { current: { onClose: noop, dismissible: true } };
+  const dispose = showWhileOpen(dialog, { latest, scrimCloses: true });
+  latest.current.dismissible = false;
+  expect(dialog.dispatchEvent(new Event("cancel", { cancelable: true }))).toBe(
+    false,
+  );
+  dialog.dispatchEvent(new Event("click"));
+  const escapeKey = () =>
+    Object.assign(new Event("keydown", { cancelable: true }), {
+      key: "Escape",
+    });
+  dialog.ownerDocument.dispatchEvent(escapeKey());
+  expect(dialog.open).toBe(true);
+  latest.current.dismissible = true;
+  expect(dialog.dispatchEvent(new Event("cancel", { cancelable: true }))).toBe(
+    true,
+  );
+  dialog.ownerDocument.dispatchEvent(escapeKey());
+  expect(dialog.open).toBe(false);
+  dispose();
+});
+
 const nextTask = () => new Promise((done) => setTimeout(done));
 
 describe("useModalDialog's lifecycle on a screen Next keeps mounted and hidden", () => {

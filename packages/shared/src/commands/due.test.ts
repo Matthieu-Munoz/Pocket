@@ -92,6 +92,143 @@ describe("due.validate", () => {
     });
   });
 
+  it("a pending payment cannot be confirmed or skipped after settlement", () => {
+    const body = electricite({ transactionId: ledger.newId() });
+    const first = ledger.ok({ type: "due.validate", pendingOnly: true, body });
+    const balance = ledger.accountBalance(A.compteCourant);
+    expect(
+      ledger.run({ type: "due.validate", pendingOnly: true, body }),
+    ).toEqual({
+      writes: [],
+      result: first,
+      notes: [],
+    });
+    const refusal = {
+      error: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    };
+    expect(
+      ledger.refused({
+        type: "due.validate",
+        pendingOnly: true,
+        body: electricite({ transactionId: ledger.newId() }),
+      }),
+    ).toEqual(refusal);
+    expect(
+      ledger.refused({
+        type: "due.skip",
+        pendingOnly: true,
+        body: { lineId: L.electricite, month: DEC },
+      }),
+    ).toEqual(refusal);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(balance);
+    expect(
+      rowsOn(L.electricite).filter((t) => t.countsFor === DEC),
+    ).toHaveLength(1);
+    ledger.ok({ type: "transaction.delete", id: first.transaction.id });
+    const replacement = ledger.ok({
+      type: "due.validate",
+      pendingOnly: true,
+      body: electricite(),
+    });
+    expect(replacement.transaction.id).not.toBe(first.transaction.id);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(balance);
+  });
+
+  it("a stale savings confirmation after a skip cannot move either balance", () => {
+    const body = electricite({ lineId: L.provision, amount: 2917 });
+    const balances = () =>
+      [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id));
+    const before = balances();
+    const skipCommand = {
+      type: "due.skip",
+      pendingOnly: true,
+      body: { lineId: L.provision, month: DEC },
+    } as const;
+    ledger.ok(skipCommand);
+    const refusal = {
+      error: "conflict",
+      message: CONFLICT_MESSAGES.changedDue,
+    };
+    expect(
+      ledger.refused({ type: "due.validate", pendingOnly: true, body }),
+    ).toEqual(refusal);
+    expect(ledger.refused(skipCommand)).toEqual(refusal);
+    expect(balances()).toEqual(before);
+  });
+
+  it.each(["deleted", "skipped", "replaced"] as const)(
+    "a lost reply cannot revive a %s payment, even with an edited amount",
+    (outcome) => {
+      const body = electricite({
+        transactionId: ledger.newId(),
+        lineId: L.provision,
+        amount: 10000,
+      });
+      const first = ledger.ok({
+        type: "due.validate",
+        pendingOnly: true,
+        body,
+      });
+      ledger.ok({ type: "transaction.delete", id: first.transaction.id });
+      if (outcome === "skipped") skip(L.provision);
+      if (outcome === "replaced")
+        validate({ ...body, transactionId: ledger.newId() });
+      const balances = () =>
+        [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id));
+      const before = balances();
+      for (const amount of [10000, 12500]) {
+        expect(
+          ledger.refused({
+            type: "due.validate",
+            pendingOnly: true,
+            body: { ...body, amount },
+          }),
+        ).toEqual({ error: "conflict", message: CONFLICT_MESSAGES.changedDue });
+        expect(balances()).toEqual(before);
+        expect(
+          ledger.state.get("transaction", first.transaction.id),
+        ).toBeNull();
+      }
+    },
+  );
+
+  it("corrects an edited retry on the same live payment in a single command", () => {
+    const body = electricite({
+      transactionId: ledger.newId(),
+      lineId: L.provision,
+      amount: 10000,
+    });
+    const first = ledger.ok({ type: "due.validate", pendingOnly: true, body });
+    const before = ledger.accountBalance(A.compteCourant);
+    expect(
+      ledger.refused({
+        type: "due.validate",
+        pendingOnly: true,
+        body: { ...body, accountId: A.especes },
+      }),
+    ).toEqual({
+      error: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    });
+    const corrected = ledger.ok({
+      type: "due.validate",
+      pendingOnly: true,
+      body: { ...body, amount: 12500 },
+    });
+    expect(corrected.transaction).toMatchObject({
+      id: first.transaction.id,
+      source: "due",
+      occurrenceMonth: DEC,
+      countsFor: DEC,
+      amount: 12500,
+      accountId: A.compteCourant,
+      toAccountId: A.livretA,
+      toPotId: P.provision,
+    });
+    expect(ledger.accountBalance(A.compteCourant)).toBe(before - 2500);
+  });
+
   it("without a client id it makes one", () => {
     const { transaction } = validate(electricite());
     expect(ledger.tx(transaction.id)).toMatchObject({
@@ -129,6 +266,29 @@ describe("due.validate", () => {
       source: "due",
     });
   });
+
+  it.each(["account", "pot"] as const)(
+    "rejects an archived savings destination (%s) without moving money",
+    (target) => {
+      const body = electricite({ lineId: L.provision, amount: 2917 });
+      if (target === "account")
+        ledger.ok({ type: "account.archive", id: A.livretA });
+      else ledger.ok({ type: "pot.archive", id: P.provision });
+      const before = [A.compteCourant, A.livretA].map((id) =>
+        ledger.accountBalance(id),
+      );
+      expect(ledger.refused({ type: "due.validate", body }).error).toBe(
+        "invalid",
+      );
+      expect(
+        [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id)),
+      ).toEqual(before);
+      if (target === "account")
+        ledger.ok({ type: "account.unarchive", id: A.livretA });
+      else ledger.ok({ type: "pot.unarchive", id: P.provision });
+      expect(validate(body).transaction.amount).toBe(2917);
+    },
+  );
 
   it("a savings transfer from the pot's own account: invalid", () => {
     expect(
@@ -198,6 +358,17 @@ describe("due.validate", () => {
     }
   });
 
+  it("archiving a payer blocks a new write but leaves a previously saved retry idempotent", () => {
+    const body = electricite({ transactionId: ledger.newId() });
+    const saved = validate(body);
+    ledger.ok({ type: "account.archive", id: body.accountId });
+    const balance = ledger.accountBalance(body.accountId);
+    expect(
+      ledger.refused({ type: "due.validate", body: electricite() }).error,
+    ).toBe("invalid");
+    expect(validate(body)).toEqual(saved);
+    expect(ledger.accountBalance(body.accountId)).toBe(balance);
+  });
   it("before setup's start day: setupNotStarted", () => {
     for (const rule of ledger.state.all("monthStartRule")) {
       ledger.drop("monthStartRule", rule.id);
@@ -336,6 +507,15 @@ describe("a pot-paid bill validated writes its potRepay (pot-payments)", () => {
     const repayId = ledger.newId();
     validate(assurance({ transactionId: id, pendingTransferId: repayId }));
     expect(live(ledger.repaysOf(id)).map((r) => r.id)).toEqual([repayId]);
+  });
+
+  it("a pot backed by an archived account cannot create a new repayment", () => {
+    ledger.ok({ type: "account.archive", id: A.livretA });
+    const id = ledger.newId();
+    expect(
+      validate(assurance({ transactionId: id })).transaction.paidFromPotId,
+    ).toBeNull();
+    expect(ledger.repaysOf(id)).toEqual([]);
   });
 
   it("validated from an archived pot: a plain bill", () => {

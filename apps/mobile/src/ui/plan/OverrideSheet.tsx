@@ -92,7 +92,6 @@ export function OverrideSheet({
       close();
     } catch (e) {
       setFormError(writeErrorMessage(e));
-    } finally {
       setSaving(false);
     }
   };
@@ -100,7 +99,8 @@ export function OverrideSheet({
   return (
     <FormSheet
       title={fixed ? C.thisMonthOnly : C.changeForMonth}
-      dirty={dirty && !saving}
+      dirty={dirty}
+      saving={saving}
       onClose={onClose}
       action={(close) => (
         <>

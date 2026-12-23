@@ -151,24 +151,33 @@ export function setInstalmentPayment(
 }
 
 /** The preview under the fields (pencil), null until it can say something. */
-export function instalmentFormPreview(form: InstalmentForm): string | null {
+export function instalmentFormPreview(
+  form: InstalmentForm,
+  months?: readonly MonthKey[],
+): string | null {
   if (form.total === null) return null;
   if (form.mode === "payments") {
     const payments = form.payments;
     if (payments.some((p) => p === null)) return null;
-    return instalmentPreview({
-      total: form.total,
-      payments: payments as Cents[],
-      firstMonth: form.firstMonth,
-    });
+    return instalmentPreview(
+      {
+        total: form.total,
+        payments: payments as Cents[],
+        firstMonth: form.firstMonth,
+      },
+      months,
+    );
   }
   const count = readInt(form.count);
   if (count === null || Number.isNaN(count)) return null;
-  return instalmentPreview({
-    total: form.total,
-    count,
-    firstMonth: form.firstMonth,
-  });
+  return instalmentPreview(
+    {
+      total: form.total,
+      count,
+      firstMonth: form.firstMonth,
+    },
+    months,
+  );
 }
 
 export type InstalmentValidation =

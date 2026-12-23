@@ -12,8 +12,8 @@
 import type { CommandInput } from "../commands/types";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
-import { closePreview } from "../engine/close";
 import {
+  purchaseKey,
   REPORT_BARS,
   type ReportBar,
   type ReportMonth,
@@ -24,7 +24,8 @@ import {
 } from "../engine/rapports";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { monthInputWithRules } from "./month-input";
+import { monthInputFor, monthInputWithRules } from "./month-input";
+import { planPocket } from "./plan-board";
 import { inReadScope } from "./read-scope";
 import { firstBudgetMonth } from "./rows";
 import { rulesOf } from "./support";
@@ -32,28 +33,56 @@ import { rulesOf } from "./support";
 /** Up to twelve columns. */
 export const RAPPORTS_MONTHS = 12;
 
-export type RapportsBundle = {
+export type RapportsOverview = {
   today: IsoDate;
   /** Oldest first, the current month last. */
   months: ReportMonth[];
-  /** _Marge prévue_ of the next month: what _Prévoir_ draws on. */
-  nextMonth: { month: MonthKey; margin: Cents };
+  nextMonth: { month: MonthKey };
   /** The live surprises line, if any: _Prévoir_ on _Achats ponctuels_ changes its amount. */
-  surprisesLine: { id: Id; amount: Cents } | null;
+  surprisesLine: {
+    id: Id;
+    amount: Cents;
+    override?: Cents;
+    /** A dated line that ended cannot contribute to next month's margin. */
+    ended?: MonthKey;
+    priorOverrides?: { month: MonthKey; amount: Cents }[];
+  } | null;
 } | null;
+
+export type RapportsBundle =
+  | (NonNullable<RapportsOverview> & {
+      /** _Marge prévue_ of the next month: what _Prévoir_ draws on. */
+      nextMonth: { month: MonthKey; margin: Cents };
+    })
+  | null;
 
 /** Rapports' data; null before setup's start day. */
 export function rapportsBundle(
   state: LocalState,
   options: { today: IsoDate },
 ): RapportsBundle {
-  return inReadScope(state, () => rapportsBundleOnce(state, options));
+  return inReadScope(state, () => {
+    const overview = rapportsOverviewOnce(state, options);
+    if (!overview) return null;
+    const { month } = overview.nextMonth;
+    const { margin } = planPocket(monthInputFor(state, month));
+    return { ...overview, nextMonth: { month, margin } };
+  });
 }
 
-function rapportsBundleOnce(
+/** Web already reads the plan when its lazy _Prévoir_ sheet opens. Leave
+ * that calculation and its dependencies out of the initial page. */
+export function rapportsOverview(
+  state: LocalState,
+  options: { today: IsoDate },
+): RapportsOverview {
+  return inReadScope(state, () => rapportsOverviewOnce(state, options));
+}
+
+function rapportsOverviewOnce(
   state: LocalState,
   { today }: { today: IsoDate },
-): RapportsBundle {
+): RapportsOverview {
   const rules = rulesOf(state);
   if (rules.length === 0) return null;
   const current = budgetMonthOf(today, rules);
@@ -63,18 +92,31 @@ function rapportsBundleOnce(
   const from = earliest < first ? first : earliest;
   const ctx = monthInputWithRules(state, rules, current);
   const next = addMonths(current, 1);
-  const p = closePreview(monthInputWithRules(state, rules, next), []).planned;
   const flagged = state
     .all("line")
     .find((l) => l.catchesUnplanned && l.archivedAt === null);
+  const exceptions = flagged
+    ? state.all("lineOverride").filter((o) => o.lineId === flagged.id)
+    : [];
+  const override = exceptions.find((o) => o.month === next)?.amount;
+  const prior = exceptions
+    .filter((o) => o.month < next)
+    .map(({ month, amount }) => ({ month, amount }));
   return {
     today,
     months: reportMonths(ctx, from, current, today),
-    nextMonth: {
-      month: next,
-      margin: p.income - p.bills - p.spending - p.savings,
-    },
-    surprisesLine: flagged ? { id: flagged.id, amount: flagged.amount } : null,
+    nextMonth: { month: next },
+    surprisesLine: flagged
+      ? {
+          id: flagged.id,
+          amount: flagged.amount,
+          override,
+          ...(flagged.endMonth && flagged.endMonth < next
+            ? { ended: flagged.endMonth }
+            : {}),
+          ...(prior.length ? { priorOverrides: prior } : {}),
+        }
+      : null,
   };
 }
 
@@ -396,21 +438,25 @@ export type PrevoirDraft = {
   /** _Ta marge prévue passe de 582 € à 142 €._ */
   marginBefore: Cents;
   marginAfter: Cents;
+  /** Already budgeted on the line this change replaces. */
+  replacing: Cents;
 };
 
 export function prevoirDraft(
   habit: Pick<UnplannedHabit, "step">,
   amount: Cents,
   margin: Cents,
+  replacing: Cents = 0,
 ): PrevoirDraft {
   const { step } = habit;
   return {
     amount,
     step,
     canLess: amount > step,
-    canMore: amount + step <= margin,
+    replacing,
+    canMore: amount + step <= margin + replacing,
     marginBefore: margin,
-    marginAfter: margin - amount,
+    marginAfter: margin + replacing - amount,
   };
 }
 
@@ -423,7 +469,7 @@ export function prevoirStep(
     direction === "less"
       ? Math.max(draft.step, draft.amount - draft.step)
       : draft.amount + draft.step;
-  return prevoirDraft(draft, amount, draft.marginBefore);
+  return prevoirDraft(draft, amount, draft.marginBefore, draft.replacing);
 }
 
 /**
@@ -436,7 +482,7 @@ export function prevoirStep(
  * from the copy object for _Achats ponctuels_.
  */
 export function prevoirCommands(
-  bundle: Pick<NonNullable<RapportsBundle>, "nextMonth" | "surprisesLine">,
+  bundle: Pick<NonNullable<RapportsOverview>, "nextMonth" | "surprisesLine">,
   input: {
     habit: Pick<UnplannedHabit, "kind" | "name">;
     name: string;
@@ -453,14 +499,24 @@ export function prevoirCommands(
       write: {
         type: "line.patch",
         id: existing.id,
-        body: { amount: input.amount },
+        body: {
+          amount: input.amount,
+          ...(existing.ended ? { endMonth: null } : {}),
+        },
         scope,
       },
       undo: {
         type: "line.patch",
         id: existing.id,
-        body: { amount: existing.amount },
-        scope,
+        body: {
+          amount: existing.amount,
+          ...(existing.ended ? { endMonth: existing.ended } : {}),
+        },
+        scope: {
+          ...scope,
+          restoreOverride: existing.override,
+          keepEarlier: existing.priorOverrides ?? [],
+        },
       },
     };
   }
@@ -480,4 +536,73 @@ export function prevoirCommands(
     },
     undo: { type: "line.delete", id: input.id },
   };
+}
+
+/** A recurring habit opens on months, not on individual receipts. */
+export function habitMonths(habit: UnplannedHabit) {
+  const sums = new Map<MonthKey, Cents>();
+  for (const p of habit.purchases)
+    sums.set(p.month, (sums.get(p.month) ?? 0) + p.amount);
+  return [...sums].sort(([a], [b]) => (a < b ? 1 : -1));
+}
+
+/** Both clients re-read the plan when reopening a recurring habit. */
+export function plannedHabits(
+  state: LocalState,
+  bundle: NonNullable<RapportsOverview>,
+) {
+  const next = bundle.nextMonth.month;
+  const current = bundle.months.at(-1)?.month ?? next;
+  const overrides = state.all("lineOverride");
+  // What the plan gives the line in a month: its override there, if any.
+  const amountIn = (
+    l: { id: Id; amount: number; frequency: string },
+    m: MonthKey,
+  ) =>
+    (l.frequency === "monthly"
+      ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
+      : undefined) ?? l.amount;
+  // The first month from `m` the line's own amount holds again (no
+  // one-month override), within two years.
+  const lastingFrom = (l: Parameters<typeof amountIn>[0], m: MonthKey) => {
+    for (let i = 0, at = m; i < 24; i++, at = addMonths(at, 1))
+      if (amountIn(l, at) === l.amount) return at;
+    return null;
+  };
+  // What the month before this one planned for each line, as Rapports
+  // reads it (a closed month's frozen amount, else the plan's).
+  const before = new Map(
+    bundle.months
+      .find((m) => m.month === addMonths(current, -1))
+      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
+  );
+  const planned = new Map<string, { amount: Cents; from: MonthKey | null }>();
+  for (const l of state.all("line")) {
+    if (
+      l.archivedAt !== null ||
+      l.kind !== "spending" ||
+      (l.endMonth && l.endMonth < next)
+    )
+      continue;
+    // _dès_ only for a lasting change, at the amount every month gets from
+    // then (D14 XV2): a line new to the plan, from its first month, or one
+    // whose own amount changed from the next month, from the first month it
+    // holds. Such a change (Prévoir raising the surprises line, Plan's
+    // _À partir de janvier_) keeps this month and the month before at the
+    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
+    // month before at the line's own amount and is not a new monthly amount.
+    // A line the month before didn't plan can't tell them apart: lasting.
+    const wasBefore = before.get(l.id);
+    const from =
+      l.startMonth > current
+        ? l.startMonth
+        : amountIn(l, current) !== l.amount &&
+            (wasBefore === undefined || wasBefore !== l.amount)
+          ? lastingFrom(l, next)
+          : null;
+    const at = { amount: from ? l.amount : amountIn(l, next), from };
+    if (l.catchesUnplanned) planned.set("oneOff", at);
+    else planned.set(purchaseKey(l.name), at);
+  }
+  return planned;
 }

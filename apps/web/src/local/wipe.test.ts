@@ -10,7 +10,7 @@ import { PhraseVault } from "@/keys/vault";
 import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
 import { pendingEnvelopeItem } from "./first-envelope";
 import { KeyStore } from "./key";
-import { unsentInBrowser, wipeBrowserStore } from "./wipe";
+import { outboxRevision, unsentInBrowser, wipeBrowserStore } from "./wipe";
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000ff" as Id;
@@ -93,6 +93,42 @@ describe("unsentInBrowser", () => {
     epoch: 1,
     blob: Uint8Array.of(n),
   });
+
+  it.each(["kept", "replaced", "sent"] as const)(
+    "checks the typed confirmation against a %s outbox slot",
+    async (action) => {
+      const idb = new IDBFactory();
+      const adapter = new IndexedDbAdapter(POCKET, {
+        indexedDB: idb,
+        keyRange: IDBKeyRange,
+      });
+      await adapter.open();
+      const keys = new KeyStore({ indexedDB: idb });
+      await keys.keep(POCKET, key, { remember: true });
+      keys.close();
+      await adapter.commit({ outboxPut: [row(1)] } as never);
+      const through = await outboxRevision(POCKET, idb);
+      expect(through).toBe(1);
+      if (action !== "kept")
+        await adapter.commit({
+          outboxPut: [{ ...row(2), slot: row(1).slot }],
+        } as never);
+      if (action === "sent")
+        await adapter.commit({ outboxDelete: [row(1).slot] } as never);
+      await wipeBrowserStore(POCKET, idb, null, { through });
+      const after = new KeyStore({ indexedDB: idb });
+      expect(await after.recall(POCKET)).toBeNull();
+      after.close();
+      const database = (await idb.databases()).find(
+        (db) => db.name === storeDatabaseName(POCKET),
+      );
+      if (action === "replaced") {
+        expect(database?.version).toBe(1);
+        expect(await unsentInBrowser(POCKET, idb)).toBe(1);
+        expect(await outboxRevision(POCKET, idb)).toBe(2);
+      } else expect(database).toBeUndefined();
+    },
+  );
 
   it("counts the store's outbox, what no relay has yet", async () => {
     const idb = new IDBFactory();

@@ -7,6 +7,10 @@ import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  dueConfirmationError,
+  dueDestinationError,
+  dueItems,
+  duePayer,
   type Group,
   HOME_COPY,
   homeMonthKind,
@@ -26,6 +30,7 @@ import {
   type UpcomingView,
   upcomingView,
 } from "@pocket/shared";
+import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import { potChipLabel } from "../add/pot-payment";
 import { resumeTarget, setupStateOf } from "../setup/route";
@@ -47,7 +52,8 @@ export type HomeContext = {
   closes: MonthClose[];
   lines: Line[];
   groups: Group[];
-  pots: { id: Id; name: string }[];
+  pots: LocalData["pots"];
+  currentDue: (item: DueItem) => DueItem | undefined;
   defaultAccountId: Id | null;
 };
 
@@ -59,7 +65,13 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
     closes: data.closes,
     lines: data.lines,
     groups: data.groups,
-    pots: data.pots.map((p) => ({ id: p.id, name: p.name })),
+    pots: data.pots,
+    currentDue: ({ lineId, month }) => {
+      const input = monthInputFor(data, month, today);
+      return input
+        ? dueItems(input, today).find((d) => d.lineId === lineId)
+        : undefined;
+    },
     defaultAccountId: data.settings.defaultAccountId,
   };
 }
@@ -147,6 +159,8 @@ export function setupPrompt(
 // ---- the Valider sheet ----
 
 export type ValidateDefaults = {
+  current: DueItem | undefined;
+  blocked: string | null;
   amount: Cents;
   /** The due date if it's today or past, today when validating early. */
   date: IsoDate;
@@ -170,11 +184,20 @@ export function validateDefaults(
     line?.kind === "bill" && line.paidFromPotId !== null
       ? ctx.pots.find((p) => p.id === line.paidFromPotId)
       : undefined;
+  const current = ctx.currentDue(item);
   return {
+    current,
+    blocked:
+      dueConfirmationError(current) ??
+      (line ? dueDestinationError(line, ctx.pots, ctx.accounts) : null),
     amount: item.planned,
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
-    accountId: line?.defaultAccountId ?? ctx.defaultAccountId,
+    accountId: duePayer(
+      ctx.accounts.filter((a) => a.archivedAt === null && a.kind !== "loan"),
+      line?.defaultAccountId ?? null,
+      ctx.defaultAccountId,
+    ),
     planned: HOME_COPY.planned(item.planned),
     pot: pot
       ? { id: pot.id, name: pot.name, label: potChipLabel(pot.name) }

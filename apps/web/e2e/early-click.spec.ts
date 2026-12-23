@@ -6,7 +6,7 @@
 // thread never comes back). And every entry page hydrates with no mismatch.
 import type { Page, Request } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { test as base, expect } from "./fixtures";
+import { test as base, expect, homeForecast } from "./fixtures";
 import { type HeldStream, heldStream } from "./held-stream";
 
 const test = base.extend<{ stream: HeldStream }>({
@@ -171,15 +171,24 @@ for (const entry of ENTRIES) {
     stream,
   }) => {
     const errors = errorsOf(page);
+    const expectEntry = async () => {
+      // /unlock redirects to Home. Its shell already has a hidden dialog
+      // heading, so reloading on that alone can abort the first document.
+      if (entry === "/unlock") {
+        await page.waitForURL("/", { waitUntil: "load" });
+        await expect(homeForecast(page)).toBeVisible();
+      }
+      await expect(page.locator("h1, h2").first()).toBeAttached();
+    };
     await page.goto(entry);
-    await expect(page.locator("h1, h2").first()).toBeAttached();
+    await expectEntry();
     const release = stream.hold();
     await page.reload({ waitUntil: "commit" });
     // Past the shell's own hydration.
     await page.waitForTimeout(300);
     release();
     await page.waitForLoadState("networkidle");
-    await expect(page.locator("h1, h2").first()).toBeAttached();
+    await expectEntry();
     await expectAlive(page);
     expect(errors.filter((e) => !/status of 404/.test(e))).toEqual([]);
   });

@@ -186,6 +186,25 @@ describe("LocalStore", () => {
     expect(adapter.commits).toHaveLength(commits);
   });
 
+  it("checks admission after the preceding commit and refuses without writing or notifying", async () => {
+    const { store } = await setup();
+    const emitted = vi.fn();
+    const counted = vi.fn();
+    store.subscribe(emitted);
+    const refusal = { error: "conflict", message: "stale" } as const;
+    const ahead = store.run(expense(TX, 100));
+    const mine = store.run(expense(TX2, 200), {
+      beforeRun: () => (store.outboxCount ? refusal : undefined),
+      beforeEmit: counted,
+    });
+    expect(await ahead).toHaveProperty("result");
+    expect(await mine).toEqual(refusal);
+    expect(store.outboxCount).toBe(1);
+    expect(store.state.get("transaction", TX2)).toBeFalsy();
+    expect(emitted).toHaveBeenCalledTimes(1);
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("S2: beforeEmit runs just before its own command's change is told, not before one queued ahead", async () => {
     const { store } = await setup();
     const log: string[] = [];
@@ -289,6 +308,35 @@ describe("LocalStore", () => {
     await a.store.applyPulled(winner, 2);
     expect(a.store.state.get("transaction", TX)?.amount).toBe(999);
     expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
+  });
+
+  it("keeps a pending slot at the winning version until relay acknowledgement, including across restart", async () => {
+    const { store, adapter, p, keys } = await setup();
+    await store.run(expense(TX, 100));
+    const sent = store.pending(10);
+    const newer = await sealedRow(
+      env,
+      p,
+      keys,
+      txRecord(TX, 999, otherHlc(T + 5000)),
+    );
+    const notes: unknown[] = [];
+    store.subscribe((n) => notes.push(...n));
+    await store.applyBackup([newer]);
+    expect(store.state.get("transaction", TX)?.amount).toBe(999);
+    expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
+    // A reply to a push that started before the import is stale.
+    await store.acknowledge(
+      sent.map((r) => r.slot),
+      [],
+      1,
+    );
+    expect(hexes(store.pending(10))).toEqual(hexes([newer]));
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(hexes(again.pending(10))).toEqual(hexes([newer]));
+    await again.applyPulled([newer], 2);
+    expect(again.outboxCount).toBe(0);
   });
 
   it("S2: a pulled version beating an unsent write replaces it with a note; an echo of our own clears the outbox", async () => {
@@ -419,6 +467,37 @@ describe("LocalStore", () => {
     );
     expect(store.state.get("transaction", TX)?.amount).toBe(777);
     expect(store.pending(10)).toHaveLength(1);
+  });
+
+  it("keeps a pot movement's posting order during undo but wipes it with its data", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const tx = txRecord(TX, 1290, otherHlc(T, 3));
+    if (!tx.data) throw new Error("Missing movement");
+    tx.data = {
+      ...tx.data,
+      type: "transfer",
+      lineId: null,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.provision,
+      updatedAt: tx.data.createdAt,
+    };
+    await store.applyPulled([await sealedRow(env, p, keys, tx)], 1);
+    await store.run({ type: "transaction.delete", id: TX });
+    expect(store.state.record("transaction", TX)?.potOrder).toBe(`${T}-0003`);
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(again.state.record("transaction", TX)?.potOrder).toBe(`${T}-0003`);
+    expect(
+      await again.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
+    expect(again.state.record("transaction", TX)).not.toHaveProperty(
+      "potOrder",
+    );
+    again.close();
+    const reopened = await open(adapter, p, keys);
+    expect(reopened.state.record("transaction", TX)).not.toHaveProperty(
+      "potOrder",
+    );
   });
 
   it("S2: tombstone data wiped after 30 days, id, hlc and deletedAt kept", async () => {

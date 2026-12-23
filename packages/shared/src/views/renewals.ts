@@ -37,6 +37,7 @@ import { dayOrdinal, plural } from "../format/words";
 import type { LocalState } from "../local/types";
 import { lineIcon } from "../ui/group-icons";
 import { currentPlan } from "./outlook";
+import { activeClose } from "./rows";
 
 export const renewalChoices = [
   { value: null, label: "Jamais" },
@@ -67,7 +68,8 @@ export function reminderDay(date: IsoDate, lead: Line["renewalReminder"]) {
     Math.min(lastDayOfMonth(y, m), parseIsoDate(date)[2]),
   );
 }
-function upcoming(line: Line, input: MonthInput, today: IsoDate) {
+// The current occurrence can still be awaiting validation after its due day.
+function nextUnpaid(line: Line, input: MonthInput, today: IsoDate) {
   const now = lineMonthOf(line, today, input);
   const start =
     [now, line.startMonth, line.anchorMonth ?? now].sort().at(-1) ?? now;
@@ -92,8 +94,7 @@ function upcoming(line: Line, input: MonthInput, today: IsoDate) {
     const amount = plannedAmount(line, month, input);
     if (!amount) continue;
     const date = dueDate(line, month, input);
-    if (date && date >= today && !isSettled(line, month, input))
-      return { month, date, amount };
+    if (date && !isSettled(line, month, input)) return { month, date, amount };
   }
   return null;
 }
@@ -107,7 +108,7 @@ export function renewalSlips(input: MonthInput, today: IsoDate) {
       !l.renewalReminder
     )
       return [];
-    const next = upcoming(l, input, today);
+    const next = nextUnpaid(l, input, today);
     return next && reminderDay(next.date, l.renewalReminder) === today
       ? [
           {
@@ -161,7 +162,7 @@ export function renewals(state: LocalState, today: IsoDate) {
       const last = debits.at(-1);
       const now = lineMonthOf(line, today, input);
       const end = lastMonthOf(line, input);
-      const next = line.archivedAt ? null : upcoming(line, own, today);
+      const next = line.archivedAt ? null : nextUnpaid(line, own, today);
       const stopped = Boolean(
         line.archivedAt ||
           (end && end < now) ||
@@ -199,20 +200,30 @@ export function renewals(state: LocalState, today: IsoDate) {
           column.real +=
             payment.type === "refund" ? -payment.amount : payment.amount;
       }
-      if (!stopped) {
-        // A different account start day may shift an occurrence across an edge.
-        for (let i = -1; i <= 12; i++) {
-          const m = addMonths(month, i);
-          const date = dueDate(line, m, input);
-          if (!date || date < today || isSettled(line, m, own)) continue;
-          const index = months.indexOf(budgetMonthOf(date, input.rules));
-          const column = columns[index];
-          const debit = plannedAmount(line, m, input);
-          if (column && debit) {
-            column.unpaid += debit;
-            column.dueCount++;
-          }
+      // A budget month can contain more than one account month. Earlier
+      // unpaid debits in this column are still due, even after a stop, but
+      // they can no longer be changed by stopping or repricing the line.
+      const earlier: NonNullable<typeof next>[] = [];
+      const additional: NonNullable<typeof next>[] = [];
+      for (let i = -1; i <= 12; i++) {
+        const m = addMonths(month, i);
+        if (stopped && m >= now) break;
+        const date = dueDate(line, m, input);
+        if (!date || date < input.range.start || isSettled(line, m, own))
+          continue;
+        const amount = plannedAmount(line, m, input);
+        if (!amount) continue;
+        const index = months.indexOf(budgetMonthOf(date, input.rules));
+        const column = columns[index];
+        if (!column) continue;
+        if (m < now) {
+          if (activeClose(input.closes, m)) continue;
+          earlier.push({ month: m, date, amount });
+        } else if (index === 0 && next && m > next.month) {
+          additional.push({ month: m, date, amount });
         }
+        column.unpaid += amount;
+        column.dueCount++;
       }
       const final = !!next && !!end && end === next.month;
       const date = next ? dueWords(next.date, today) : "Aucun paiement prévu";
@@ -231,6 +242,8 @@ export function renewals(state: LocalState, today: IsoDate) {
         perYear,
         frequency,
         columns,
+        earlier,
+        additional,
         barCost: final && next ? next.amount : perYear,
         stopped,
         next,
@@ -285,6 +298,59 @@ export function renewals(state: LocalState, today: IsoDate) {
 }
 export type Renewals = NonNullable<ReturnType<typeof renewals>>;
 export type Renewal = Renewals["rows"][number];
+export type RenewalPayment = Renewal & {
+  key: string;
+  readOnly: boolean;
+  // The list can lead with an earlier debit. Only this occurrence can
+  // be changed by stopping the subscription.
+  stopNext: Renewal["next"];
+};
+
+function paymentRows(view: Renewals, tried: Renewal[]) {
+  const list: RenewalPayment[] = [];
+  for (const row of [...view.rows, ...view.stopped]) {
+    const trying = tried.includes(row);
+    // Ordinarily one line leads with the earliest unpaid date. A trial or
+    // scheduled stop must also show the occurrence it actually affects.
+    const showNext =
+      !row.stopped &&
+      (!row.earlier.length ||
+        trying ||
+        row.final ||
+        (row.next && row.next.date <= view.end));
+    function add(next: Renewal["next"], readOnly: boolean, final: boolean) {
+      list.push({
+        ...row,
+        key: readOnly ? `${row.line.id}:${next?.month}` : row.line.id,
+        readOnly,
+        stopNext: row.next,
+        next,
+        nextBudget: next === row.next ? row.nextBudget : view.month,
+        final,
+        barCost: readOnly && next ? next.amount : row.barCost,
+        date: next
+          ? (final ? "dernier paiement, " : "") +
+            dueWords(next.date, view.today)
+          : row.date,
+      });
+    }
+    if (showNext) add(row.next, false, row.final);
+    row.earlier.forEach((debit, i) => {
+      add(
+        debit,
+        row.stopped || !!showNext || i > 0,
+        row.stopped && i === row.earlier.length - 1,
+      );
+    });
+    // A long budget month may contain another upcoming debit. Both
+    // stop choices remove all occurrences after the next one.
+    if (!trying) {
+      for (const debit of row.additional) add(debit, true, false);
+    }
+  }
+  return list;
+}
+
 export function trial(
   view: Renewals,
   ids: Id[],
@@ -297,6 +363,7 @@ export function trial(
     after,
     items: tried.map((r) => ({ id: r.line.id, next: r.next })),
   };
+  let due = 0;
   const columns = view.months.map((month, i) => {
     let count = 0,
       value = 0,
@@ -305,13 +372,21 @@ export function trial(
     for (const row of [...view.rows, ...view.stopped]) {
       const c = row.columns[i];
       if (!c) continue;
-      const keep = after && row.nextBudget;
-      const avoided = tried.includes(row)
-        ? Math.max(0, c.unpaid - (keep === month ? (row.next?.amount ?? 0) : 0))
-        : 0;
+      const trying = tried.includes(row);
+      const keep = after && row.nextBudget === month;
+      const earlier = i === 0 ? row.earlier : [];
+      const retained =
+        earlier.reduce((a, d) => a + d.amount, 0) +
+        (keep ? (row.next?.amount ?? 0) : 0);
+      const avoided = trying ? c.unpaid - retained : 0;
       count +=
-        c.paidCount +
-        (tried.includes(row) ? Number(keep === month) : c.dueCount);
+        c.paidCount + (trying ? earlier.length + Number(keep) : c.dueCount);
+      if (i === 0) {
+        due += c.unpaid - avoided;
+        // An account's current debit can predate the first budget column.
+        if (row.nextBudget && row.nextBudget < month && (!trying || after))
+          due += row.next?.amount ?? 0;
+      }
       value += c.real + c.unpaid - avoided;
       yellow += avoided;
       if (row.line.frequency === "yearly" && c.unpaid + c.real > avoided)
@@ -328,7 +403,7 @@ export function trial(
     ? `Prélevé en ${formatMonth(selectedColumn.month, "long")}`
     : tried.length
       ? "Par mois, sans " +
-        (tried.length <= 2 && names.length <= 24
+        (tried.length === 1 || (tried.length === 2 && names.length <= 24)
           ? names
           : `ces ${tried.length}`)
       : "Par mois en moyenne";
@@ -351,7 +426,10 @@ export function trial(
               .replace(".", ",") +
             " % de tes revenus"
           : "");
-  const soon = view.rows.filter((r) => r.next && r.next.date <= view.end);
+  const list = paymentRows(view, tried);
+  const soon = list
+    .filter((r) => r.next && r.next.date <= view.end)
+    .sort((a, b) => (a.next?.date ?? "").localeCompare(b.next?.date ?? ""));
   return {
     columns,
     label,
@@ -361,11 +439,8 @@ export function trial(
     tried,
     stop,
     soon,
-    later: view.rows.filter((r) => !soon.includes(r)),
-    due: soon.reduce(
-      (a, r) => a + (!after && tried.includes(r) ? 0 : (r.next?.amount ?? 0)),
-      0,
-    ),
+    later: list.filter((r) => !soon.includes(r)),
+    due,
   };
 }
 export function matchingBills(view: Renewals, name: string) {

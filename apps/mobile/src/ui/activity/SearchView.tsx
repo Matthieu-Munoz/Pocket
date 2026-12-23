@@ -7,6 +7,8 @@ import {
   activityPocket,
   budgetMonthOf,
   type LocalState,
+  monthWords,
+  REPORTS_COPY,
   searchAllTransactions,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -106,15 +108,23 @@ export function SearchView({
   const scroll = useRef<ScrollViewInstance>(null);
   const query = filters.query.trim();
   const scoped = setFilterCount(filters) > 0;
-  const context = filters.afterClose
-    ? C.addedAfterClose
-    : [
-        ...filters.lines.map((id) => ctx.lines.get(id as Id)?.name),
-        ...filters.accounts.map((id) => ctx.accounts.get(id)?.name),
-        ...filters.pots.map((id) => ctx.pots.get(id)?.name),
+  const context = filters.report
+    ? [
+        REPORTS_COPY.bars[filters.report.bar],
+        filters.report.month &&
+          monthWords(filters.report.month, budgetMonthOf(today, rules)),
       ]
         .filter(Boolean)
-        .join(", ");
+        .join(" · ")
+    : filters.afterClose
+      ? C.addedAfterClose
+      : [
+          ...filters.lines.map((id) => ctx.lines.get(id as Id)?.name),
+          ...filters.accounts.map((id) => ctx.accounts.get(id)?.name),
+          ...filters.pots.map((id) => ctx.pots.get(id)?.name),
+        ]
+          .filter(Boolean)
+          .join(", ");
 
   const { data: model, failed } = useTodayStore(
     useCallback(

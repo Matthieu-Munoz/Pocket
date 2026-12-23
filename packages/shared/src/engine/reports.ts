@@ -6,6 +6,7 @@ import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { countedMonthOf } from "./account-months";
 import { addMonths, budgetMonthRange } from "./calendar";
 import { closePreview, liveClose } from "./close";
+import { rowsOfMonth } from "./month";
 import { potCovered } from "./pots";
 import { planFor } from "./schedule";
 import type { GroupTotal, MonthInput, MonthTotals, PlanContext } from "./types";
@@ -94,6 +95,8 @@ export function plannedByGroup(input: MonthInput): GroupTotal[] {
 export type LateChangeRows = {
   /** Spent on each bill and spending line (expenses less what a pot paid, refunds out). */
   onLines: Map<Id, Cents>;
+  /** Net actuals for the detailed bars when the current ledger reconciles. */
+  actuals?: Map<Id, Cents>;
   /** Spent with no line: the hors plan's change. */
   unplanned: Cents;
   /** Income added (income lines and incomes with no line). */
@@ -109,6 +112,81 @@ export type LateChangeRows = {
 };
 
 /**
+ * A snapshot retains bill amounts before pot coverage. For the live ledger
+ * subtract the exact repayment on each bill. For the historical baseline
+ * match closedGroups: distribute the stored coverage to pot-paid bills
+ * first, in snapshot order. Spending lines are already net.
+ */
+export function reportActuals(
+  snapshot: MonthClose["snapshot"],
+  input: MonthInput,
+  historical = false,
+) {
+  const actuals = new Map(snapshot.lines.map((l) => [l.lineId, l.actual]));
+  const bills = snapshot.lines.filter((l) => l.kind === "bill");
+  if (!historical) {
+    const ids = new Set(bills.map((l) => l.lineId));
+    for (const t of rowsOfMonth(input)) {
+      if (
+        t.type !== "expense" ||
+        t.deletedAt !== null ||
+        !t.lineId ||
+        !ids.has(t.lineId)
+      )
+        continue;
+      actuals.set(
+        t.lineId,
+        (actuals.get(t.lineId) ?? 0) - potCovered(t, input.pendingTransfers),
+      );
+    }
+    return actuals;
+  }
+  let covered = bills.reduce((sum, l) => sum + l.actual, 0) - snapshot.bills;
+  const paid = new Set(
+    input.lines.filter((l) => l.paidFromPotId !== null).map((l) => l.id),
+  );
+  for (const pass of [true, false]) {
+    for (const bill of bills) {
+      if (covered <= 0) break;
+      if (paid.has(bill.lineId) !== pass) continue;
+      const part = Math.min(covered, Math.max(bill.actual, 0));
+      actuals.set(bill.lineId, bill.actual - part);
+      covered -= part;
+    }
+  }
+  return actuals;
+}
+
+/** Each non-zero line needs a row, and each unplanned purchase a witness.
+ * Soft-deleted rows still explain their own category. An unknown deletion
+ * after purge, a move or a reclassification can explain one missing row.
+ */
+function accountsForSnapshot(
+  input: MonthInput,
+  frozen: MonthClose["snapshot"],
+): boolean {
+  const rows = rowsOfMonth(input);
+  const present = new Set(rows.map((t) => t.id));
+  const lines = new Set(rows.map((t) => t.lineId));
+  const unplanned = rows.filter(
+    (t) => t.type === "expense" && t.lineId === null,
+  ).length;
+  const missing =
+    Math.max(0, frozen.unplannedCount - unplanned) +
+    frozen.lines.filter((l) => l.actual !== 0 && !lines.has(l.lineId)).length;
+  const removals =
+    input.closedMonthEdits?.filter(
+      (e) =>
+        e.month === input.month &&
+        (e.kind === "movedOut" ||
+          e.kind === "edited" ||
+          (e.kind === "deleted" &&
+            (!e.transactionId || !present.has(e.transactionId)))),
+    ).length ?? 0;
+  return missing <= removals && (rows.length > 0 || removals > 0);
+}
+
+/**
  * A closed month's late change by what it is (wave 5d): its rows added
  * after the close (live) count as they would have, its rows from before the
  * close deleted since take their part back out. The rows read are
@@ -118,6 +196,54 @@ export function lateChangeRows(
   close: MonthClose,
   ctx: PlanContext,
 ): LateChangeRows {
+  const total = ctx.carried
+    .filter((c) => c.reason === "lateChange" && c.fromMonth === close.month)
+    .reduce((a, c) => a + c.amount, 0);
+  // An offline transaction may arrive days after its own timestamp. A
+  // purged tombstone has no transaction left to date. Prefer the actual
+  // ledger whenever it accounts for the complete change from the snapshot.
+  // Legacy closes with only partial history still need the log below.
+  const input = monthInputOf(ctx, close.month);
+  const current = closePreview(input, []);
+  const frozen = close.snapshot;
+  // A partial import can lose both an expense and an offsetting income.
+  // An unrelated edit is not evidence that those rows ever arrived.
+  if (
+    current.leftToSpend - frozen.leftToSpend === total &&
+    accountsForSnapshot(input, frozen)
+  ) {
+    const actuals = reportActuals(current, input);
+    const original = reportActuals(frozen, input, true);
+    const onLines = new Map<Id, Cents>();
+    for (const [snapshot, amounts, sign] of [
+      [current, actuals, 1],
+      [frozen, original, -1],
+    ] as const) {
+      for (const line of snapshot.lines) {
+        if (line.kind !== "bill" && line.kind !== "spending") continue;
+        const delta =
+          (onLines.get(line.lineId) ?? 0) +
+          sign * (amounts.get(line.lineId) ?? 0);
+        if (delta === 0) onLines.delete(line.lineId);
+        else onLines.set(line.lineId, delta);
+      }
+    }
+    const spent = [...onLines.values()].reduce((sum, n) => sum + n, 0);
+    // Reconcile category changes before trusting the line detail.
+    if (
+      spent ===
+      current.bills + current.spending - frozen.bills - frozen.spending
+    ) {
+      return {
+        onLines,
+        actuals,
+        income: current.income - frozen.income,
+        saved: current.savings - frozen.savings,
+        unplanned: current.unplanned - frozen.unplanned,
+        rest: 0,
+      };
+    }
+  }
   const closedAt = Date.parse(close.closedAt);
   const after = (at: string | null | undefined) =>
     at != null && Date.parse(at) > closedAt;
@@ -161,9 +287,6 @@ export function lateChangeRows(
   let spentOnLines = 0;
   for (const amount of onLines.values()) spentOnLines += amount;
   const explained = income - saved - spentOnLines - unplanned;
-  const total = ctx.carried
-    .filter((c) => c.reason === "lateChange" && c.fromMonth === close.month)
-    .reduce((a, c) => a + c.amount, 0);
   return { onLines, unplanned, income, saved, rest: total - explained };
 }
 

@@ -6,6 +6,7 @@ import {
   type Cents,
   capitalize,
   ERROR_MESSAGES,
+  effectiveOverrides,
   formWithKind,
   type Line,
   type LineKind,
@@ -19,7 +20,7 @@ import {
   startingKind,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { router, usePreventRemove } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -68,12 +69,7 @@ import {
   overrideDefaultMonth,
   shownScope,
 } from "./editor-scope";
-import {
-  leaveGate,
-  type OverrideEdit,
-  overridesWithEdits,
-  writeThenLeave,
-} from "./editor-writes";
+import { writeThenLeave } from "./editor-writes";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { groupBands } from "./group-order";
@@ -123,16 +119,12 @@ import {
 import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
 import { onceForm, purchasePrefill } from "./purchase-prefill";
 import { offersSetAside } from "./set-aside-form";
+import { backFromEditor, useEditorExit } from "./use-editor-exit";
 import { writeErrorMessage } from "./useOnline";
 
 /** The store shows a write at once: nothing to fetch once the editor has gone. */
 const refreshBehind = () => Promise.resolve();
 const noop = () => {};
-
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/plan");
-}
 
 /** `/plan/line/[id]`, `/plan/line/new?group=<id>`. */
 export function LineEditorScreen({
@@ -155,10 +147,10 @@ export function LineEditorScreen({
   const line =
     id === "new" || !data ? null : editorLine(id, data.lines, lastSeen);
   if (line && line !== lastSeen) setLastSeen(line);
-  if (!data) return <Screen onBack={goBack} navIcon="close" />;
+  if (!data) return <Screen onBack={backFromEditor} navIcon="close" />;
   if (id !== "new" && !line)
     return (
-      <Screen onBack={goBack} navIcon="close">
+      <Screen onBack={backFromEditor} navIcon="close">
         <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />
       </Screen>
     );
@@ -183,6 +175,9 @@ function initialForm(
   kind?: LineKind,
 ): LineForm {
   if (line) {
+    // A split has no month scope. Its field edits the regular rate, while
+    // the sentence and expanded exceptions show the actual payments.
+    if (line.instalmentCount) return lineFormFromLine(line);
     const override = data.overrides.find(
       (o) => o.lineId === line.id && o.month === month,
     );
@@ -240,9 +235,9 @@ function LineEditor({
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
       : current;
-  const closed = data.closes.some(
-    (c) => c.month === month && c.reopenedAt === null,
-  );
+  const isClosed = (m: MonthKey) =>
+    data.closes.some((c) => c.month === m && c.reopenedAt === null);
+  const closed = isClosed(month);
   // The month as Plan reads it (P10, P4): `planBundle` from the store.
   const bundle = usePlanBundle(today, month);
   // Built from the data and the month, not the form: once per change of
@@ -284,7 +279,6 @@ function LineEditor({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -294,18 +288,10 @@ function LineEditor({
     name: string;
     lines: number;
   } | null>(null);
-  // Left (saved, discarded, or closed with no change): the guard stays off.
-  const [left, setLeft] = useState(false);
-  const [discard, setDiscard] = useState<(() => void) | null>(null);
   // A new line's id, chosen once: a second press after a lost answer patches it.
   const [newLineId] = useState(newId);
-  // Month overrides written from here, shown before the refresh brings them.
-  const [overrideEdits, setOverrideEdits] = useState<OverrideEdit[]>([]);
   // The month whose override is being deleted: its button is off meanwhile.
   const [removing, setRemoving] = useState<MonthKey | null>(null);
-  // The refresh after a write that closes the editor starts once it has gone.
-  const [afterGone] = useState(leaveGate);
-  useEffect(() => () => afterGone.gone(), [afterGone]);
   const recurring =
     line &&
     !line.instalmentCount &&
@@ -319,24 +305,30 @@ function LineEditor({
     shownScope("all", start, form) !== null &&
     form.amount !== null;
   const monthOnly = scopeShown && (scope === "month" || form.amount === 0);
-  const readOnly = saving;
   const dirty = formChanged(start, form);
+  const {
+    canEdit,
+    saving,
+    startSave,
+    failedSave,
+    leave,
+    close,
+    discard,
+    keep,
+  } = useEditorExit(dirty);
+  const readOnly = saving;
+  const show = form.frequency === "once" ? form.onceMonth : month;
+  const input = usePlanInput(data.rules, today, show);
+  // The local store publishes each write. A separate list of our edits
+  // would hide a later change received from another device.
   const overrides = line
-    ? overridesWithEdits(line.id, data.overrides, overrideEdits)
+    ? effectiveOverrides(line, input ?? { ...data, rules })
     : [];
   const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
   const instalment = line ? instalmentViewOf(line, data, today, "full") : null;
   const instalmentGroup = line
     ? data.groups.find((g) => g.id === line.groupId)
     : undefined;
-
-  // Leaving with changes asks once (patterns § Leaving unsaved changes).
-  const disablePrevention = usePreventRemove(dirty && !left, ({ repeat }) => {
-    setDiscard(() => () => {
-      setLeft(true);
-      repeat();
-    });
-  });
 
   const update = (patch: Partial<LineForm>) => {
     if (readOnly) return;
@@ -348,8 +340,6 @@ function LineEditor({
     }
   };
 
-  const show = form.frequency === "once" ? form.onceMonth : month;
-  const input = usePlanInput(data.rules, today, show);
   const unchanged = !!line && form.amount === start.amount;
   // An existing override may supply the displayed amount. Editing a name
   // must never copy that override into the base monthly rate.
@@ -362,8 +352,13 @@ function LineEditor({
     ...lineBody({ ...persisted, amount: persisted.amount ?? 0 }),
   } as Line;
   const validDay = !form.dueDay || /^(?:[1-9]|[12]\d|3[01])$/.test(form.dueDay);
+  // A base-rate patch keeps every individual payment, including an
+  // exception whose old storage key happens to be the selected month.
+  const preserveOverride = unchanged || !!line?.instalmentCount;
   const preview =
-    input && validDay ? previewPlan(input, draft, monthOnly, unchanged) : null;
+    input && validDay
+      ? previewPlan(input, draft, monthOnly, preserveOverride)
+      : null;
   const groupLabel = (group: { name: string; id: string }) => {
     const count = data.lines.filter(
       (l) => l.groupId === group.id && !l.archivedAt,
@@ -372,20 +367,9 @@ function LineEditor({
       ? `${group.name}, ${euros(preview.groupTotal)}`
       : group.name;
   };
-  const savingNow = useRef(false);
-  // Leaves in the same tick: the guard is turned off at once
-  // (`disablePrevention`), not after a re-render of the whole form.
-  const leave = (then?: () => void) => {
-    if (then) afterGone.arm(then);
-    setLeft(true);
-    disablePrevention();
-    goBack();
-  };
-  const editOverride = (edit: OverrideEdit) =>
-    setOverrideEdits((edits) => [...edits, edit]);
 
   const save = async () => {
-    if (savingNow.current) return;
+    if (!canEdit()) return;
     setFormError(null);
     const zero = monthOnly && form.amount === 0;
     if (zero && formChanged(start, { ...form, amount: start.amount })) {
@@ -411,8 +395,7 @@ function LineEditor({
       return;
     }
     setErrors({});
-    savingNow.current = true;
-    setSaving(true);
+    startSave();
     const write = async () => {
       if (line) {
         if (zero && input)
@@ -464,8 +447,7 @@ function LineEditor({
         });
     } catch (error) {
       setFormError(writeErrorMessage(error));
-      savingNow.current = false;
-      setSaving(false);
+      failedSave();
     }
   };
 
@@ -556,15 +538,14 @@ function LineEditor({
   };
 
   const removeOverride = async (target: Line, o: LineOverride) => {
-    if (removing) return;
+    if (!canEdit() || removing || isClosed(o.month)) return;
     setRemoving(o.month);
     try {
       await api.lineOverridesDelete({
         params: { id: target.id, month: o.month },
+        requireOpen: true,
+        expected: o,
       });
-      // Gone from the list now; the cache follows when the refresh lands.
-      editOverride({ month: o.month, override: null });
-      void refreshBehind().catch(noop);
       snackbar.show({
         message: overrideRemoved(monthWords(o.month, current)),
         action: {
@@ -574,14 +555,10 @@ function LineEditor({
               .lineOverridesPut({
                 params: { id: target.id, month: o.month },
                 body: { amount: o.amount },
+                requireOpen: true,
+                expected: null,
               })
-              .then(
-                (back) => {
-                  editOverride({ month: o.month, override: back });
-                  return refreshBehind().catch(noop);
-                },
-                (e) => snackbar.show({ message: writeErrorMessage(e) }),
-              );
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
           },
         },
       });
@@ -596,7 +573,7 @@ function LineEditor({
     <View style={styles.screen}>
       <Screen
         title={line?.name ?? KINDS[form.kind].title}
-        onBack={() => (dirty ? setDiscard(() => leave) : leave())}
+        onBack={close}
         navIcon="back"
         actions={
           line ? (
@@ -741,8 +718,12 @@ function LineEditor({
                   />
                   <IconButton
                     icon="delete"
-                    label={C.remove}
-                    disabled={removing === o.month}
+                    label={
+                      isClosed(o.month) ? monthClosedMessage(o.month) : C.remove
+                    }
+                    disabled={
+                      readOnly || removing !== null || isClosed(o.month)
+                    }
                     onPress={() => void removeOverride(line, o)}
                   />
                 </View>
@@ -776,6 +757,7 @@ function LineEditor({
             saving={saving}
             onSave={() => void save()}
             onCancel={() => {
+              if (!canEdit()) return;
               if (!line) {
                 leave();
                 return;
@@ -845,13 +827,12 @@ function LineEditor({
           current={current}
           onClose={() => setOverrideOpen(false)}
           onSave={async (m: MonthKey, amount: Cents) => {
-            const stored = await api.lineOverridesPut({
+            await api.lineOverridesPut({
               params: { id: line.id, month: m },
               body: { amount },
+              requireOpen: true,
+              expected: overrides.find((o) => o.month === m) ?? null,
             });
-            // In the list as the sheet closes; the cache follows.
-            editOverride({ month: m, override: stored });
-            void refreshBehind().catch(noop);
           }}
         />
       ) : null}
@@ -888,16 +869,7 @@ function LineEditor({
           onClose={() => setGroupAsk(null)}
         />
       ) : null}
-      {discard ? (
-        <DiscardDialog
-          onDiscard={() => {
-            const go = discard;
-            setDiscard(null);
-            go();
-          }}
-          onKeep={() => setDiscard(null)}
-        />
-      ) : null}
+      {discard ? <DiscardDialog onDiscard={discard} onKeep={keep} /> : null}
     </View>
   );
 }

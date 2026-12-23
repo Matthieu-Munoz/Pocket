@@ -1,7 +1,8 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import type { Frequency, Line } from "../domain/lines";
+import type { Frequency, Line, LineOverride } from "../domain/lines";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import {
   type CalendarContext,
   lineMonthOf,
@@ -17,7 +18,7 @@ import {
   startDayFor,
 } from "./calendar";
 import { dayIn, dueDate, isDated } from "./due-date";
-import { countedRange, ignoredIn } from "./first-month";
+import { countedRange, firstMonthOf, ignoredIn } from "./first-month";
 import { parisDayOf } from "./paris-day";
 
 export { dueDate };
@@ -28,6 +29,18 @@ import type {
   PlannedLine,
   PlanSummary,
 } from "./types";
+
+type Schedule = Pick<
+  Line,
+  | "defaultAccountId"
+  | "kind"
+  | "dueDay"
+  | "frequency"
+  | "archivedAt"
+  | "startMonth"
+  | "endMonth"
+  | "anchorMonth"
+>;
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
 const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
@@ -45,7 +58,7 @@ const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
  * `plannedIn`: a change of the account's start day can leave a month without
  * the line's day, and move its end.
  */
-export function occursIn(line: Line, month: MonthKey): boolean {
+export function occursIn(line: Schedule, month: MonthKey): boolean {
   if (month < line.startMonth) return false;
   if (line.endMonth !== null && month > line.endMonth) return false;
   if (line.frequency === "once") return month === line.anchorMonth;
@@ -150,7 +163,10 @@ function amountIn(
  * Fewer than the count when the end month cuts the schedule short; empty for
  * a line without a count.
  */
-export function instalmentMonths(line: Line, ctx: CalendarContext): MonthKey[] {
+export function instalmentMonths(
+  line: Schedule & Pick<Line, "instalmentCount">,
+  ctx: CalendarContext,
+): MonthKey[] {
   const count = line.instalmentCount;
   if (count === null || count < 1) return [];
   const last = lastMonthOf(line, ctx);
@@ -164,6 +180,54 @@ export function instalmentMonths(line: Line, ctx: CalendarContext): MonthKey[] {
     if (scheduledIn(line, month, ctx)) months.push(month);
   }
   return months;
+}
+
+/** The payment fields follow the new bill's actual occurrences. A shortened
+ * account month can have no debit. An opening balance can also already
+ * include the first payment, leaving the selected month's margin unchanged.
+ * While the day is incomplete the hosts retain their provisional split. */
+export function instalmentDraftCalendar(
+  form: {
+    firstMonth: MonthKey;
+    accountId: string | null;
+    dueDay: string;
+    count: string;
+  },
+  ctx: CalendarContext | null,
+): { months: MonthKey[]; firstCounts: boolean } {
+  const count = Number(form.count);
+  const dueDay = Number(form.dueDay);
+  if (
+    !ctx ||
+    !Number.isInteger(count) ||
+    count < 2 ||
+    count > 120 ||
+    !Number.isInteger(dueDay) ||
+    dueDay < 1 ||
+    dueDay > 31
+  )
+    return { months: [], firstCounts: true };
+  const draft: Schedule & Pick<Line, "instalmentCount"> = {
+    startMonth: form.firstMonth,
+    endMonth: addMonths(form.firstMonth, count - 1),
+    anchorMonth: form.firstMonth,
+    frequency: "monthly",
+    instalmentCount: count,
+    defaultAccountId:
+      ctx.accounts.find((a) => a.id === form.accountId)?.id ?? null,
+    kind: "bill",
+    archivedAt: null,
+    dueDay,
+  };
+  const months = instalmentMonths(draft, ctx);
+  const opening = firstMonthOf(ctx.rules);
+  const date = dueDate(draft, form.firstMonth, ctx);
+  return {
+    months,
+    firstCounts:
+      months[0] === form.firstMonth &&
+      (!opening || !date || date >= opening.start.day),
+  };
 }
 
 /** Whether the month is an instalment line's last payment (its count-th occurrence). */
@@ -194,18 +258,128 @@ function instalmentRemainder(line: Line, ctx: PlanContext): Cents {
 }
 
 /**
- * The month's override amount for the line, or null: always the one stored
- * for that very month, the month a screen shows and _Pas ce mois-ci_ writes.
- * When a change of an account's day moves payments to another month, the
- * command that makes the change moves their stored overrides with them
- * (`placeAgain`). Never map months here too: they would move twice, and a
- * payment skipped after the change would skip another one.
+ * Two devices may create a split and change its account calendar separately.
+ * The day change could not move the other device's overrides. Use their
+ * explicit payment ranks until a calendar or individual edit places them.
+ * Never infer a rank from amounts or timestamps. An explicit month wins over
+ * a payment moving into it, as does a copy already placed for that payment.
  */
+export function paymentOverrides(
+  line: Line,
+  stored: LineOverride[],
+  ctx: CalendarContext,
+  transactions: readonly Pick<
+    Transaction,
+    | "lineId"
+    | "source"
+    | "occurrenceMonth"
+    | "createdAt"
+    | "amount"
+    | "deletedAt"
+  >[],
+): Map<MonthKey, LineOverride> {
+  const months = instalmentMonths(line, ctx);
+  const placed = new Map<MonthKey, LineOverride>();
+  // An explicit choice for a known payment, including zero, takes
+  // precedence over a competing month-only import. The latter still
+  // overrides an original generated amount. Keep both records intact.
+  const priority = (row: LineOverride) =>
+    row.instalmentIndex === undefined ? 1 : row.instalmentEdited ? 2 : 0;
+  for (const row of stored) {
+    const target =
+      row.instalmentIndex === undefined
+        ? undefined
+        : months[row.instalmentIndex];
+    // A close on the other device can predate this purchase. Its frozen
+    // snapshot stays untouched. An open payment still follows its date.
+    const month = target ?? row.month;
+    const existing = placed.get(month);
+    if (
+      !existing ||
+      priority(row) > priority(existing) ||
+      (priority(row) === priority(existing) &&
+        (row.month === month ||
+          (existing.month !== month && row.id < existing.id)))
+    ) {
+      placed.set(month, row);
+    }
+  }
+  // An older device may already have posted the month-keyed amount under
+  // the new calendar. Keep that whole schedule: moving its override alone
+  // could debit the same large payment again. A payment posted on the old
+  // calendar has a different due date for its occurrence month.
+  if ([...placed].some(([m, row]) => row.month !== m)) {
+    const original = new Map(stored.map((o) => [o.month, o]));
+    for (const tx of transactions) {
+      const m = tx.occurrenceMonth;
+      if (
+        tx.lineId !== line.id ||
+        tx.source !== "automatic" ||
+        tx.deletedAt !== null ||
+        !m ||
+        !months.includes(m)
+      )
+        continue;
+      if (
+        tx.amount !== (placed.get(m)?.amount ?? line.amount) &&
+        (original.get(m)?.amount ?? line.amount) !==
+          (placed.get(m)?.amount ?? line.amount) &&
+        dueDate(line, m, ctx) === tx.createdAt.slice(0, 10)
+      )
+        return original;
+    }
+  }
+  return placed;
+}
+
+/**
+ * Amounts the editor can change, ordered by the month the plan displays.
+ * Keep the stored id for identity. Commands address the displayed month
+ * and settle displaced keys before applying the user's change.
+ */
+export function effectiveOverrides(
+  line: Line,
+  input: Pick<
+    MonthInput,
+    "rules" | "accounts" | "overrides" | "transactions" | "history"
+  >,
+): LineOverride[] {
+  const stored = input.overrides.filter((o) => o.lineId === line.id);
+  const rows =
+    line.instalmentCount &&
+    line.frequency === "monthly" &&
+    stored.some((o) => o.instalmentIndex !== undefined)
+      ? [
+          ...paymentOverrides(
+            line,
+            stored,
+            input,
+            input.history ?? input.transactions,
+          ),
+        ].map(([month, row]) => (month === row.month ? row : { ...row, month }))
+      : stored;
+  return rows.sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/** Ordinary overrides always apply to their stored month. */
 function overrideFor(
   line: Line,
   month: MonthKey,
   ctx: PlanContext,
 ): Cents | null {
+  if (line.instalmentCount && line.frequency === "monthly") {
+    const stored = ctx.overrides.filter((o) => o.lineId === line.id);
+    if (stored.some((o) => o.instalmentIndex !== undefined)) {
+      return (
+        paymentOverrides(
+          line,
+          stored,
+          ctx,
+          ctx.history ?? ctx.transactions,
+        ).get(month)?.amount ?? null
+      );
+    }
+  }
   const found = ctx.overrides.find(
     (o) => o.lineId === line.id && o.month === month,
   );
@@ -219,13 +393,35 @@ function overrideFor(
  * schedule is untouched, so unarchiving brings the later months back.
  */
 function archivedBefore(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
   if (line.archivedAt === null) return false;
   const archivedOn = parisDayOf(line.archivedAt);
   return month > lineMonthOf(line, archivedOn, ctx);
+}
+
+/**
+ * A paid-off loan's bill ends in the month being closed, even if the close
+ * ran months later. Match the archive the close wrote so a manual restore
+ * and later archive keep their own schedule.
+ */
+export function loanEndedBefore(
+  line: Line,
+  month: MonthKey,
+  closes: PlanContext["closes"],
+): boolean {
+  const loanId = line.loanAccountId;
+  if (loanId === null || line.archivedAt === null) return false;
+  return closes.some(
+    (close) =>
+      close.reopenedAt === null &&
+      close.month < month &&
+      close.closedAt === line.archivedAt &&
+      close.effects.archivedLineIds.includes(line.id) &&
+      close.effects.archivedAccountIds.includes(loanId),
+  );
 }
 
 /**
@@ -237,11 +433,12 @@ function archivedBefore(
 export function plannedIn(
   line: Line,
   month: MonthKey,
-  ctx: CalendarContext,
+  ctx: CalendarContext & Partial<Pick<PlanContext, "closes">>,
 ): boolean {
   return (
     scheduledIn(line, month, ctx) &&
     !archivedBefore(line, month, ctx) &&
+    !(ctx.closes && loanEndedBefore(line, month, ctx.closes)) &&
     !ignoredIn(line, month, ctx)
   );
 }
@@ -253,7 +450,7 @@ export function plannedIn(
  * setting it is `occursIn`.
  */
 export function scheduledIn(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
@@ -271,7 +468,10 @@ export function scheduledIn(
  * a month). Worked out here, never stored: back on the budget's month, the
  * line has its first months again.
  */
-export function lastMonthOf(line: Line, ctx: CalendarContext): MonthKey | null {
+export function lastMonthOf(
+  line: Schedule,
+  ctx: CalendarContext,
+): MonthKey | null {
   const rules = lineRules(line, ctx);
   if (line.endMonth === null || rules === ctx.rules) return line.endMonth;
   let last = line.endMonth;
@@ -329,7 +529,7 @@ export function dayLeftOut(
  * - the line wasn't archived before the next month began.
  */
 function nextHasDay(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {

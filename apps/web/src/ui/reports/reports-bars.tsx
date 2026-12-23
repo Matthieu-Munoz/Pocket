@@ -3,7 +3,6 @@ import {
   type ReportBar as Bar,
   REPORTS_COPY as C,
   type GroupColor,
-  type Id,
   type MonthKey,
   type RapportsView,
 } from "@pocket/shared";
@@ -15,6 +14,7 @@ import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import "./reports.css";
 import { GROW } from "./reports-pocket";
 import {
   type BarLineRow,
@@ -47,7 +47,7 @@ export function SectionHead({
   perMonth: boolean;
 }) {
   return (
-    <header className="mb-3 flex flex-wrap items-baseline gap-x-1">
+    <header className="report-heading">
       <h2
         className={cx(
           HEADING,
@@ -56,11 +56,7 @@ export function SectionHead({
       >
         <MoneyInText text={title} />
       </h2>
-      {perMonth ? (
-        <span className="ms-auto text-object-label-loose whitespace-nowrap text-pencil max-slim:text-object-caption">
-          {C.perMonth}
-        </span>
-      ) : null}
+      {perMonth ? <span className="report-frequency">{C.perMonth}</span> : null}
     </header>
   );
 }
@@ -110,7 +106,7 @@ export function ReportBar({
           aria-expanded={open}
           aria-controls={id}
           data-track=""
-          className="obj-bar flex min-h-11.5 w-full flex-wrap items-center gap-x-2.75 py-1.25 ps-3 pe-3.5 text-start text-on-surface"
+          className="obj-bar report-bar"
           onClick={onToggle}
         >
           <Said name={label}>
@@ -124,19 +120,15 @@ export function ReportBar({
             {icon ? (
               <Icon name={iconOf(icon)} className="[--icon-size:1.375rem]!" />
             ) : null}
-            <span className="flex min-w-0 flex-1 basis-24 flex-wrap items-baseline gap-x-1.5">
-              <span className="min-w-0 text-body-large font-[550] wrap-anywhere">
-                {name}
-              </span>
+            <span className="report-bar-label">
+              <span className="report-bar-title">{name}</span>
               {small ? (
                 <small className="text-object-caption text-pencil">
                   <MoneyInText text={small} />
                 </small>
               ) : null}
             </span>
-            <span className="ms-auto num-ink text-body-large font-semibold whitespace-nowrap">
-              {amount}
-            </span>
+            <span className="report-bar-total">{amount}</span>
           </Said>
         </button>
         <div
@@ -164,20 +156,15 @@ function Said({ name, children }: { name?: string; children: ReactNode }) {
 // columns go under them: three tracks would cut the amounts.
 function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
   return (
-    <ul className="grid grid-cols-[7rem_minmax(0,1fr)_5.25rem] max-slim:grid-cols-[5.75rem_minmax(0,1fr)_4.875rem] max-narrow:grid-cols-[minmax(0,1fr)_auto] large:grid-cols-[9.375rem_minmax(0,1fr)_5.75rem]">
+    <ul className="report-rows">
       {rows.map((r) => (
         <li
           key={r.key}
           style={r.key === "leftover" ? LEFTOVER : looks(r.color)}
-          className="col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0 max-narrow:col-span-2 max-narrow:py-1.5"
+          className="report-line"
         >
-          <span className="pe-2 text-object-label-loose wrap-anywhere max-narrow:hyphens-auto">
-            {r.name}
-          </span>
-          <span
-            aria-hidden
-            className="flex h-7.5 items-end max-narrow:order-last max-narrow:col-span-2"
-          >
+          <span className="report-name">{r.name}</span>
+          <span aria-hidden className="report-columns">
             {r.columns.map((c) => (
               <i
                 key={c.month}
@@ -193,14 +180,10 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
               />
             ))}
           </span>
-          <span className="text-end whitespace-nowrap">
-            <b className="block num-ink text-object-label-loose font-semibold">
-              {r.amount}
-            </b>
+          <span className="report-numbers">
+            <b className="report-amount">{r.amount}</b>
             {r.planned ? (
-              <small className="block text-object-caption num-pencil text-pencil">
-                {r.planned}
-              </small>
+              <small className="report-planned">{r.planned}</small>
             ) : null}
           </span>
         </li>
@@ -209,13 +192,22 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
   );
 }
 
-/** _Voir les opérations_: Activité on the bar's lines, on the month read or the last one counted. */
-function activityHref(data: ReportsData, bar: Bar, month: MonthKey): string {
-  if (bar === "unplanned") return unplannedActivityHref(month);
-  const ids = new Set<Id>();
-  for (const m of data.bundle.months)
-    for (const l of m.lines) if (l.bar === bar) ids.add(l.lineId);
-  return linesActivityHref([...ids], month);
+/** _Voir les opérations_ opens the bar's lines. Only a selected month
+ * scopes the search to operations counted in that month. */
+function activityHref(
+  rows: BarLineRow[],
+  bar: Bar,
+  month: MonthKey | null,
+): string | undefined {
+  if (bar === "unplanned")
+    return month ? unplannedActivityHref(month) : "/activity?unplanned=1";
+  const ids = rows.flatMap(({ key }) =>
+    key === "leftover" || key === "unplanned" ? [] : [key],
+  );
+  if (!ids.length) return undefined;
+  return month
+    ? linesActivityHref(ids, month)
+    : `/activity?line=${ids.join("&line=")}`;
 }
 
 /** _Où sont passés tes 2 580 €_: the four bars, one open at a time, and what they add up to. */
@@ -232,40 +224,42 @@ export function WhereBars({
 }) {
   const { months } = data.bundle;
   const read = months.find((m) => m.month === view.reading);
-  const last =
-    [...months].reverse().find((m) => m.status === "closed")?.month ??
-    data.current;
   const title = whereTitle(data, view);
   return (
     <section aria-label={title}>
       <SectionHead title={title} perMonth={!read} />
       <ul className="flex flex-col gap-(--spacing-spending-bar-gap)">
-        {barRows(view).map((b) => (
-          <ReportBar
-            key={b.bar}
-            barKey={b.bar}
-            name={b.name}
-            small={b.usual}
-            icon={b.icon}
-            color={b.color}
-            level={b.level}
-            amount={b.amount}
-            label={b.label}
-            open={open === b.bar}
-            onToggle={() => onToggle(b.bar)}
-          >
-            <LineRows rows={barLineRows(data, b.bar, view.reading)} />
-            <div className="mt-3">
-              <Button
-                variant="tonal"
-                size="object"
-                href={activityHref(data, b.bar, read?.month ?? last)}
-              >
-                {read ? C.seeMonth(monthWord(read.month)) : C.seeOperations}
-              </Button>
-            </div>
-          </ReportBar>
-        ))}
+        {barRows(view).map((b) => {
+          const rows = barLineRows(data, b.bar, view.reading);
+          const href = activityHref(rows, b.bar, view.reading);
+          return (
+            <ReportBar
+              key={b.bar}
+              barKey={b.bar}
+              name={b.name}
+              small={b.usual}
+              icon={b.icon}
+              color={b.color}
+              level={b.level}
+              amount={b.amount}
+              label={b.label}
+              open={open === b.bar}
+              onToggle={() => onToggle(b.bar)}
+            >
+              <LineRows rows={rows} />
+              <div className="mt-3">
+                <Button
+                  variant="tonal"
+                  size="object"
+                  href={href}
+                  disabled={!href}
+                >
+                  {read ? C.seeMonth(monthWord(read.month)) : C.seeOperations}
+                </Button>
+              </div>
+            </ReportBar>
+          );
+        })}
       </ul>
       <p className="mt-2.5 text-object-label-loose text-pencil">
         <MoneyInText text={footText(view)} />

@@ -4,6 +4,7 @@ export * from "./ids";
 export * from "./merge";
 export { PullSession } from "./pull";
 export * from "./records";
+export * from "./relay-clock";
 export {
   CAUGHT_UP_MS,
   MAX_CLOCK_AHEAD_MS,

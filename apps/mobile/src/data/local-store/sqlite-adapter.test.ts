@@ -48,6 +48,27 @@ describe("the expo-sqlite adapter", () => {
     expect(await adapter.hasData()).toBe(false);
   });
 
+  it("refuses a newer database without rewriting its version, schema or unsent rows", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const future = STORE_SCHEMA_VERSION + 1;
+    raw.exec(`CREATE TABLE future_rows (payload TEXT);
+      INSERT INTO future_rows VALUES ('unsent');
+      PRAGMA user_version = ${future};`);
+    const adapter = createSqliteAdapter(testDb(raw));
+    const tables = () =>
+      raw.prepare("SELECT name FROM sqlite_master WHERE type='table'").all();
+    const before = tables();
+    await expect(adapter.open()).rejects.toThrow();
+    await expect(adapter.hasData()).rejects.toThrow();
+    expect(raw.prepare("PRAGMA user_version").get()).toMatchObject({
+      user_version: future,
+    });
+    expect(tables()).toEqual(before);
+    expect(raw.prepare("SELECT payload FROM future_rows").get()).toMatchObject({
+      payload: "unsent",
+    });
+  });
+
   it("sets the schema version", async () => {
     const db = testDb();
     await createSqliteAdapter(db).open();

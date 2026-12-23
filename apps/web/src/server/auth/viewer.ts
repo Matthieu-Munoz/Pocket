@@ -1,7 +1,9 @@
 // The viewer: who a request speaks for, resolved from its session only
 // (accounts plan, Task O3, without tenancy; local-first plan, Lanes and
 // contracts). Routes never take a user, Pocket or device id from the client.
+
 import { type Db, schema, sql } from "@pocket/db";
+import { deviceVersion } from "@pocket/db/device-version";
 import type { Id } from "@pocket/shared";
 import { revokeDeviceSessions, type Session } from "./sessions";
 
@@ -58,10 +60,7 @@ export async function resolveViewer(
   if (!device || device.pocketId !== pocketId) return drop(db, session);
   const reported =
     device.platform === "web" ? process.env.APP_VERSION : version;
-  const appVersion =
-    reported && /^[A-Za-z0-9.()+ -]{1,40}$/.test(reported)
-      ? reported
-      : undefined;
+  const appVersion = deviceVersion(device.platform, reported) ?? undefined;
   if (
     now.getTime() - device.lastSeenAt.getTime() >= SEEN_EVERY_MS ||
     (appVersion && appVersion !== device.appVersion)

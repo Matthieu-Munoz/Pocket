@@ -14,16 +14,13 @@
 import { type ExportJson, exportJsonSchema } from "../api/export";
 import type { CarriedEntry } from "../domain/months";
 import type { LocalState } from "../local/types";
-import {
-  pendingTransfersOf,
-  storedCarries,
-  transactionsOf,
-} from "../views/rows";
+import { storedCarries, storedTransactionsOf } from "../views/rows";
 import { inListOrder, rulesOf, settingsOrDefault } from "../views/support";
 import {
   frozenLateChanges,
   lateChangeCarries,
   ledgerFirstOpenMonth,
+  storedPendingTransfers,
   withoutBaseline,
 } from "./late-changes";
 
@@ -57,7 +54,16 @@ export function exportDataFrom(
     accounts: inListOrder(state.all("account")),
     pots: inListOrder(state.all("pot")),
     groups: inListOrder(state.all("group")),
-    lines: inListOrder(state.all("line")),
+    lines: inListOrder(state.all("line")).map((line) => {
+      // The plain export has no tombstones. A deliberate removal must
+      // never look like an interrupted push after importing this file.
+      const { instalmentOverrideIds, ...rest } = line;
+      if (!instalmentOverrideIds) return line;
+      const live = instalmentOverrideIds.filter(
+        (id) => !state.record("lineOverride", id)?.deletedAt,
+      );
+      return live.length ? { ...rest, instalmentOverrideIds: live } : rest;
+    }),
     overrides: [...state.all("lineOverride")].sort(
       byKeys(
         (o) => o.lineId,
@@ -65,14 +71,14 @@ export function exportDataFrom(
       ),
     ),
     // Oldest first, soft-deleted ones included, tags by name.
-    transactions: [...transactionsOf(state)].reverse(),
+    transactions: [...storedTransactionsOf(state)].reverse(),
     tags: [...state.all("tag")].sort(
       byKeys(
         (t) => t.name.toLowerCase(),
         (t) => t.name,
       ),
     ),
-    pendingTransfers: pendingTransfersOf(state),
+    pendingTransfers: storedPendingTransfers(state),
     carried: carriesOf(state).sort(
       byKeys(
         (c) => c.intoMonth,
@@ -110,5 +116,12 @@ function carriesOf(state: LocalState): CarriedEntry[] {
     ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
     ...frozenLateChanges(state),
     ...(first ? lateChangeCarries(state, first) : []),
-  ];
+  ].map((carry) =>
+    // Mirror carried_entries ON DELETE SET NULL in the portable file.
+    // Absence alone is inconclusive in an unsent-only export. A line
+    // tombstone is retained even after its data is permanently erased.
+    carry.lineId !== null && state.record("line", carry.lineId)?.deletedAt
+      ? { ...carry, lineId: null }
+      : carry,
+  );
 }

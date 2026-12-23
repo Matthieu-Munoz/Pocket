@@ -82,6 +82,27 @@ describe("validateDefaults", () => {
     expect(validateDefaults(item({}), homeContext(data, TODAY)).pot).toBeNull();
   });
 
+  it("never defaults an upcoming payment to an archived payer", () => {
+    const ctx = homeContext(local(), TODAY);
+    const id = validateDefaults(item({}), ctx).accountId;
+    if (!id) throw new Error("Missing default");
+    const accounts = ctx.accounts.map((a) =>
+      a.id === id ? { ...a, archivedAt: "2026-12-10T09:00:00.000Z" } : a,
+    );
+    expect(
+      validateDefaults(item({}), { ...ctx, accounts, defaultAccountId: id })
+        .accountId,
+    ).toBeNull();
+    const fallback = accounts.find((a) => !a.archivedAt && a.kind !== "loan");
+    if (!fallback) throw new Error("Missing active payer");
+    expect(
+      validateDefaults(item({}), {
+        ...ctx,
+        accounts,
+        defaultAccountId: fallback.id,
+      }).accountId,
+    ).toBeNull();
+  });
   it("dates an early validation today", () => {
     const data = local();
     const d = validateDefaults(

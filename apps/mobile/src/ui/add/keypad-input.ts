@@ -3,7 +3,13 @@
 // decimals, at most 99 999,99 € for a transaction. Pure: the screen turns
 // each outcome into a haptic (`KEYBOARD_TAP` on press, `REJECT` on a refused
 // key) and the max helper.
-import { type Cents, NARROW_NBSP, NBSP, spokenMoney } from "@pocket/shared";
+import {
+  type Cents,
+  NARROW_NBSP,
+  NBSP,
+  parseMoney,
+  spokenMoney,
+} from "@pocket/shared";
 import { ADD_COPY } from "./copy";
 
 export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
@@ -56,9 +62,7 @@ export function pressKey(text: string, key: KeypadKey): KeyResult {
 
 /** Integer cents of the typed text; null when nothing is typed. */
 export function keypadCents(text: string): Cents | null {
-  if (text === "") return null;
-  const { whole, fraction } = split(text);
-  return Number(whole || "0") * 100 + Number((fraction ?? "").padEnd(2, "0"));
+  return parseMoney(text);
 }
 
 /** As typed, French grouping and `€`: `1 250,5 €` (no zeros invented). */

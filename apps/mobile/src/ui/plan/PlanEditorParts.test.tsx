@@ -1,8 +1,17 @@
-import type { Cents } from "@pocket/shared";
+import {
+  type Cents,
+  formatMoney,
+  type IsoDate,
+  type MonthKey,
+  monthInputFor,
+} from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { EditorAmount } from "./PlanEditorParts";
+import { render } from "@/test/native-host";
+import { EditorAmount, LineMeaning } from "./PlanEditorParts";
 
 type Input = {
   value: string;
@@ -29,7 +38,9 @@ vi.mock("../system/Icon", () => ({}));
 vi.mock("../system/PressBase", () => ({}));
 vi.mock("../system/RingPressable", () => ({}));
 vi.mock("../system/SelectField", () => ({}));
-vi.mock("./board-data", () => ({}));
+vi.mock("./board-data", () => ({
+  euros: (cents: Cents) => formatMoney(cents),
+}));
 vi.mock("./Chevron", () => ({}));
 
 function Editor() {
@@ -92,4 +103,34 @@ it("groups the thousands at rest, edits the middle while typing, and reads them 
   } finally {
     await root.unmount();
   }
+});
+
+it("names an exceptional payment beside the usual monthly rate", () => {
+  const input = monthInputFor(stateFromWorld(W), "2027-03" as MonthKey);
+  const bill = input.lines.find(
+    (l) => l.kind === "bill" && l.frequency === "monthly",
+  );
+  if (!bill) throw new Error("Missing bill");
+  const line = {
+    ...bill,
+    amount: 10000,
+    instalmentCount: 4,
+    instalmentTotal: 60000,
+  };
+  const sentence = (planned: number) =>
+    render(
+      <LineMeaning
+        input={input}
+        line={line}
+        today={"2026-12-10" as IsoDate}
+        amount={line.amount}
+        planned={planned}
+        carried={0}
+        only={false}
+        onSet={() => {}}
+        disabled={false}
+      />,
+    ).nodes[0]?.text;
+  expect(sentence(10000)).toBe("par mois");
+  expect(sentence(30000)).toBe("par mois, 300 € en mars 2027");
 });

@@ -17,6 +17,9 @@ import { pendingEnvelopeItem } from "./first-envelope";
 import { defaultIndexedDb, deleteDatabase, requestResult } from "./idb";
 import { KeyStore } from "./key";
 
+/** Highest outbox write covered by the typed confirmation, or zero. */
+export type SignOutGuard = { through: number };
+
 type Items = Pick<Storage, "removeItem">;
 
 function browserItems(): Items | null {
@@ -32,6 +35,7 @@ export async function wipeBrowserStore(
   pocketId: Id,
   idb?: IDBFactory,
   items: Items | null = browserItems(),
+  guard?: SignOutGuard,
 ): Promise<void> {
   const factory = idb ?? defaultIndexedDb();
   const keys = new KeyStore({ indexedDB: factory });
@@ -51,6 +55,9 @@ export async function wipeBrowserStore(
     turnedOffKey(pocketId),
   ])
     items?.removeItem(item);
+  // A later edit may be the only copy. Even then the signed-out
+  // browser must forget the key and recovery words above.
+  if (guard) return deleteIfConfirmed(factory, pocketId, guard);
   await deleteDatabase(factory, storeDatabaseName(pocketId));
 }
 
@@ -63,7 +70,23 @@ export async function unsentInBrowser(
   pocketId: Id,
   idb: IDBFactory = defaultIndexedDb(),
 ): Promise<number> {
-  const db = await new Promise<IDBDatabase | null>((resolve, reject) => {
+  const db = await existingStore(idb, pocketId);
+  if (!db) return 0;
+  try {
+    if (!db.objectStoreNames.contains("outbox")) return 0;
+    return await requestResult(
+      db.transaction(["outbox"], "readonly").objectStore("outbox").count(),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+function existingStore(
+  idb: IDBFactory,
+  pocketId: Id,
+): Promise<IDBDatabase | null> {
+  return new Promise<IDBDatabase | null>((resolve, reject) => {
     const request = idb.open(storeDatabaseName(pocketId));
     let missing = false;
     request.onupgradeneeded = () => {
@@ -77,13 +100,77 @@ export async function unsentInBrowser(
       else reject(request.error);
     };
   });
+}
+
+/** The adapter increments outboxN even when the new edit replaces a slot. */
+export async function outboxRevision(
+  pocketId: Id,
+  idb = defaultIndexedDb(),
+): Promise<number> {
+  const db = await existingStore(idb, pocketId);
   if (!db) return 0;
   try {
-    if (!db.objectStoreNames.contains("outbox")) return 0;
-    return await requestResult(
-      db.transaction(["outbox"], "readonly").objectStore("outbox").count(),
+    return (
+      (await requestResult(
+        db.transaction("state").objectStore("state").get("outboxN"),
+      )) ?? 0
     );
   } finally {
     db.close();
   }
+}
+
+/**
+ * A normal read followed by deleteDatabase can miss another tab's last
+ * commit. An upgrade request drains those commits and closes the other
+ * connections. Queue a deletion only if the final outbox is covered, then
+ * always abort the upgrade. A retained store keeps its original version.
+ */
+async function deleteIfConfirmed(
+  idb: IDBFactory,
+  pocketId: Id,
+  { through }: SignOutGuard,
+) {
+  const db = await existingStore(idb, pocketId);
+  if (!db) return;
+  const { name, version } = db;
+  db.close();
+  await new Promise<void>((resolve, reject) => {
+    const request = idb.open(name, version + 1);
+    let stopped = false;
+    request.onblocked = () => {
+      // A suspended tab may hold its connection indefinitely.
+      stopped = true;
+      resolve();
+    };
+    request.onsuccess = () => {
+      // Another upgrade already ran. Leave that store alone.
+      request.result.close();
+      resolve();
+    };
+    request.onupgradeneeded = () => {
+      const tx = request.transaction;
+      if (!tx) return;
+      if (
+        stopped ||
+        !tx.objectStoreNames.contains("outbox") ||
+        !tx.objectStoreNames.contains("state")
+      )
+        return tx.abort();
+      const count = tx.objectStore("outbox").count();
+      const revision = tx.objectStore("state").get("outboxN");
+      revision.onsuccess = () => {
+        const confirmed =
+          count.result === 0 || (through > 0 && revision.result === through);
+        tx.abort();
+        if (confirmed) {
+          stopped = true;
+          deleteDatabase(idb, name).then(resolve, reject);
+        }
+      };
+    };
+    request.onerror = () => {
+      if (!stopped) resolve(); // retained, including any failed inspection
+    };
+  });
 }

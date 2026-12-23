@@ -35,13 +35,9 @@ import {
   useOptionalStoreActions,
   useOptionalStoreSelect,
 } from "@/local";
+import { useLocalPocketId } from "@/local/react";
 import { DataHomeScreen } from "./data-home";
-import {
-  browserScreen,
-  pendingKeep,
-  readTurnedOffHere,
-  writeTurnedOffHere,
-} from "./logic";
+import { beforeModeRead, browserScreen, recoverTurnOff } from "./logic";
 
 type SyncModeValue = {
   /** The last `GET me`, or null before it answered. */
@@ -61,6 +57,7 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   // One value each: a sync's progress renders neither the gate nor the
   // screens reading its context (Y3).
   const actions = useOptionalStoreActions();
+  const pocketId = useLocalPocketId();
   // A push the relay refused as `sync_off`: the mode changed elsewhere (or
   // this browser is stopped).
   const off = useOptionalStoreSelect((s) => s?.sync?.state === "off");
@@ -71,16 +68,24 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   pulledRef.current = pulled;
   // `GET me`, and whether this browser's store had pulled to the end when
   // it was read (`browserScreen`).
-  const [read, setRead] = useState<{ me: MeResponse; pulled: boolean } | null>(
-    null,
-  );
+  const [read, setRead] = useState<{
+    me: MeResponse;
+    pulled: boolean;
+    beforeRead: string | null;
+  } | null>(null);
   const me = read?.me ?? null;
 
   const recheck = useCallback(async () => {
+    let beforeRead: string | null = null;
+    try {
+      if (pocketId) beforeRead = await beforeModeRead(localStorage, pocketId);
+    } catch {
+      // The mode still matters when storage is denied.
+    }
     const next = await api.me();
-    setRead({ me: next, pulled: pulledRef.current });
+    setRead({ me: next, pulled: pulledRef.current, beforeRead });
     return next;
-  }, []);
+  }, [pocketId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again when a push comes back sync_off
   useEffect(() => {
@@ -111,21 +116,12 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   const ready = useOptionalStoreSelect((s) => s?.phase === "ready");
   useEffect(() => {
     const keepOwnUnsent = actions?.keepOwnUnsent;
-    if (!me || !ready || !keepOwnUnsent) return;
-    const pocketId = me.pocket.id;
-    const mark = readTurnedOffHere(localStorage, pocketId);
-    const keep = pendingKeep(mark, me);
-    if (!mark || !keep) return;
-    keepOwnUnsent(keep).then(
-      () =>
-        writeTurnedOffHere(localStorage, pocketId, {
-          ...mark,
-          pulledSeq: keep.pulledSeq,
-          kept: true,
-        }),
-      () => {},
-    );
-  }, [me, ready, actions]);
+    if (!read || read.me.pocket.id !== pocketId || !ready || !keepOwnUnsent)
+      return;
+    const recover = async () =>
+      recoverTurnOff(localStorage, read.me, read.beforeRead, keepOwnUnsent);
+    recover().catch(() => {});
+  }, [read, ready, actions, pocketId]);
 
   const screen = read
     ? browserScreen(read.me, { pulled: read.pulled })

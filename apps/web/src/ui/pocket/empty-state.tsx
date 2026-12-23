@@ -5,6 +5,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { PocketShape } from "@/ui/system/pocket-shape";
+import { EmptyLock } from "./empty-lock";
 
 type EmptyStateBase = {
   title: string;
@@ -53,17 +54,7 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   if (variant === "lock") {
-    return (
-      <div
-        className={cx(
-          "grid justify-items-center gap-empty-state-lock-gap px-4 py-empty-state-lock-padding-block text-center text-pencil",
-          className,
-        )}
-      >
-        <p className="text-body-large">{title}</p>
-        {action}
-      </div>
-    );
+    return <EmptyLock title={title} action={action} className={className} />;
   }
   if (variant === "section") {
     return (

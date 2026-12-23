@@ -13,6 +13,7 @@ export {
   hasTooManyDecimals,
   MINUS,
   type MoneyFormatOptions,
+  moneyDigits,
   NARROW_NBSP,
   NBSP,
   parseMoney,

@@ -33,12 +33,13 @@ import { signInOnExpiry, trackedFetch } from "@/lib/api";
 //
 //   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
+import { requireKept } from "@/sync-mode/logic";
 import { browserPushHeld } from "./first-envelope";
 import type { DataKey } from "./key";
 import { unsentAfterPush } from "./leave";
 import { type DatedFetch, datedFetch } from "./relay-date";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
-import { unsentInBrowser, wipeBrowserStore } from "./wipe";
+import { type SignOutGuard, unsentInBrowser, wipeBrowserStore } from "./wipe";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -388,9 +389,15 @@ export function useOptionalStoreSelect<T>(
 async function wipeTab(
   tab: TabStore | null,
   pocketId: Id | null | undefined,
+  guard?: SignOutGuard,
 ): Promise<void> {
+  if (pocketId) requireKept(pocketId);
   await tab?.close();
-  if (pocketId) await wipeBrowserStore(pocketId);
+  if (pocketId) {
+    requireKept(pocketId);
+    if (guard) await wipeBrowserStore(pocketId, undefined, undefined, guard);
+    else await wipeBrowserStore(pocketId);
+  }
 }
 
 /** The server's pinned today (E2E), as the keys gate handed it; else null. */
@@ -444,11 +451,19 @@ export function useBundle<T>(
  * `wipe()` of this tab's store, or nothing outside a provider (a dialog
  * rendered on its own): sign-out and deletion call it either way.
  */
-export function useLocalWipe(): () => Promise<void> {
+export function useLocalWipe(): (guard?: SignOutGuard) => Promise<void> {
   const context = useContext(Context);
   const tab = context?.tab ?? null;
   const pocketId = context?.pocketId;
-  return useMemo(() => () => wipeTab(tab, pocketId), [tab, pocketId]);
+  return useMemo(
+    () => (guard?: SignOutGuard) => wipeTab(tab, pocketId, guard),
+    [tab, pocketId],
+  );
+}
+
+/** The Pocket owned by this store, once the session has handed it over. */
+export function useLocalPocketId(): Id | null {
+  return useContext(Context)?.pocketId ?? null;
 }
 
 /**
@@ -482,10 +497,13 @@ export function useLocalUnsent(): (options?: {
     () =>
       async ({ push = false } = {}) => {
         if (!pocketId) return 0;
-        return unsentAfterPush({
+        requireKept(pocketId);
+        const unsent = await unsentAfterPush({
           count: () => unsentInBrowser(pocketId),
           push: push && tab ? () => tab.pushNow() : undefined,
         });
+        requireKept(pocketId);
+        return unsent;
       },
     [pocketId, tab],
   );

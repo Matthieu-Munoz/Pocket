@@ -7,7 +7,11 @@
 // history, and the carries: the stored rollovers and leftovers plus the
 // late changes, which are derived (design §5.3), not stored: what each close
 // froze, into its month, and what is still moving, into the first open one.
-import { frozenLateChanges, lateChangeCarries } from "../commands/late-changes";
+import {
+  frozenLateChanges,
+  lateChangeCarries,
+  ledgerCarries,
+} from "../commands/late-changes";
 import type { CarriedEntry as Carried, CarriedEntry } from "../domain/months";
 import type { MonthKey } from "../domain/primitives";
 import {
@@ -66,7 +70,7 @@ export function carriedOf(
   if (rules.length === 0) return storedCarries(state);
   const firstOpen = firstOpenMonth(state, rules);
   return [
-    ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
+    ...ledgerCarries(state).filter((c) => c.reason !== "lateChange"),
     ...frozenLateChanges(state),
     ...derivedLateChanges(state, firstOpen),
   ].sort((a, b) =>
@@ -124,5 +128,6 @@ export function monthInputWithRules(
     pots: withPotBalances(pots, balanceInputs(state, transactions)),
     accounts,
     closes: closesOf(state),
+    closedMonthEdits: state.all("closedMonthEdit"),
   };
 }

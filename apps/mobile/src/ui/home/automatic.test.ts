@@ -7,6 +7,7 @@ function source() {
   const listeners = new Set<() => void>();
   const s = {
     ready: false,
+    syncing: false,
     synced: null as string | null,
     emit: () => {
       for (const l of listeners) l();
@@ -16,6 +17,7 @@ function source() {
     s,
     src: {
       ready: () => s.ready,
+      syncing: () => s.syncing,
       lastSyncedAt: () => s.synced,
       subscribe: (l: () => void) => {
         listeners.add(l);
@@ -28,6 +30,63 @@ function source() {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe("watchAutomatic", () => {
+  it("posts on a completed local import even when the day and relay time have not changed", async () => {
+    const { s, src } = source();
+    s.ready = true;
+    let version = 0;
+    const run = vi.fn(async () => {});
+    const stop = watchAutomatic(
+      { ...src, receivedPlanVersion: () => version },
+      () => "2026-12-10" as IsoDate,
+      run,
+    );
+    await tick();
+    s.syncing = true;
+    version++;
+    s.emit();
+    await tick();
+    expect(run).toHaveBeenCalledTimes(1);
+    s.syncing = false;
+    s.emit();
+    s.emit();
+    await tick();
+    expect(run).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("does not post from an uncorrected day during a sync and still works after a failed pull", async () => {
+    const { s, src } = source();
+    s.ready = true;
+    s.syncing = true;
+    let day = "2027-03-15" as IsoDate;
+    const posted: IsoDate[] = [];
+    const stop = watchAutomatic(
+      src,
+      () => day,
+      async () => {
+        posted.push(day);
+      },
+    );
+    s.emit();
+    await tick();
+    day = "2026-12-10" as IsoDate;
+    s.synced = "2026-12-10T11:00:00Z";
+    s.emit();
+    expect(posted).toEqual([]);
+    s.syncing = false;
+    s.emit();
+    await tick();
+    expect(posted).toEqual(["2026-12-10"]);
+    s.syncing = true;
+    day = "2026-12-11" as IsoDate;
+    s.emit();
+    s.syncing = false;
+    s.emit();
+    await tick();
+    expect(posted).toEqual(["2026-12-10", "2026-12-11"]);
+    stop();
+  });
+
   it("logs once the store opens, after each complete pull and when the day changes, not on every change", async () => {
     const { s, src } = source();
     let day = "2026-12-10" as IsoDate;

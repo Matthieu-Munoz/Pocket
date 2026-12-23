@@ -11,6 +11,7 @@ import {
   euroAverage,
   formatMoney,
   type GroupColor,
+  habitMonths,
   type Id,
   type IsoDate,
   type LocalState,
@@ -18,6 +19,8 @@ import {
   monthName,
   monthWord,
   parseMonthKey,
+  plannedHabits,
+  purchaseKey,
   type RapportsBarLine,
   type RapportsBundle,
   type RapportsView,
@@ -32,6 +35,7 @@ import {
 /** What the screen reads from the store, once per change. */
 export type ReportsRead = {
   bundle: NonNullable<RapportsBundle>;
+  scheduled: Record<string, { amount: Cents; from: MonthKey | null }>;
   /** Each line's name and its group's colour (the opened bars' rows). */
   lines: Record<Id, { name: string; color: GroupColor }>;
   /** Where _Prévoir_ puts a new line (see `prevoirGroup`). */
@@ -48,7 +52,12 @@ export function reportsRead(state: LocalState, today: IsoDate): ReportsRead {
     const color = groups.get(l.groupId)?.color ?? "ardoise";
     lines[l.id] = { name: l.name, color };
   }
-  return { bundle, lines, groupId: prevoirGroup(state) };
+  return {
+    bundle,
+    lines,
+    groupId: prevoirGroup(state),
+    scheduled: Object.fromEntries(plannedHabits(state, bundle)),
+  };
 }
 
 /**
@@ -290,15 +299,14 @@ export type HabitText = {
   /** Opened: its months (a habit) or its five largest (_Achats ponctuels_). */
   rows: { id: string; name: string; when: string | null; amount: string }[];
   /** _Prévoir 440 € par mois_, or once planned _440 € par mois dans ton plan dès janvier._ */
-  button: string;
+  button: string | null;
   inPlan: string | null;
 };
 
 /** _Ce qui n’était pas prévu_: the share of the margin, then what comes back. */
 export function unplannedText(
   view: RapportsView,
-  nextMonth: MonthKey,
-  planned: Readonly<Record<string, Cents>>,
+  scheduled: NonNullable<ReportsRead>["scheduled"],
 ): {
   share: { bold: string; rest: string } | null;
   habits: HabitText[];
@@ -306,8 +314,8 @@ export function unplannedText(
   const u = view.unplanned;
   if (!u || u.habits.length === 0) return null;
   const n = view.closedCount;
-  // Already the shared whole-euro average (`euroAverage`).
-  const perMonth = (h: UnplannedHabit) => h.perMonth;
+  // Round the original sum once, not the cent-rounded perMonth.
+  const perMonth = (h: UnplannedHabit) => euroAverage([h.total], n);
   const max = Math.max(1, ...u.habits.map(perMonth));
   return {
     share: u.marginShare === null ? null : C.marginShare(u.marginShare),
@@ -318,7 +326,10 @@ export function unplannedText(
         h.kind === "oneOff"
           ? C.oneOffsMeta(h.count, n)
           : C.habitMeta(h.months, n);
-      const done = planned[key];
+      const lookup = h.kind === "oneOff" ? "oneOff" : purchaseKey(h.name ?? "");
+      const saved = Object.hasOwn(scheduled, lookup)
+        ? scheduled[lookup]
+        : undefined;
       return {
         key,
         habit: h,
@@ -328,11 +339,13 @@ export function unplannedText(
         level: perMonth(h) / max,
         spoken: `${name}, ${meta}, ${spokenMoney(perMonth(h))}`,
         rows: habitRows(h),
-        button: C.planButton(money(h.suggested)),
-        inPlan:
-          done === undefined
+        button:
+          saved && (h.kind === "recurring" || saved.from)
             ? null
-            : C.inPlanFrom(money(done), word(nextMonth)),
+            : C.planButton(money(h.suggested)),
+        inPlan: saved?.from
+          ? C.inPlanFrom(money(saved.amount), word(saved.from))
+          : null,
       };
     }),
   };
@@ -350,18 +363,12 @@ function habitRows(h: UnplannedHabit): HabitText["rows"] {
         when: word(p.month),
         amount: money(p.amount),
       }));
-  const byMonth = new Map<MonthKey, Cents>();
-  for (const p of h.purchases)
-    byMonth.set(p.month, (byMonth.get(p.month) ?? 0) + p.amount);
-  return [...byMonth]
-    .sort(([a], [b]) => (a < b ? 1 : -1))
-    .slice(0, 5)
-    .map(([month, amount]) => ({
-      id: month,
-      name: capitalize(word(month)),
-      when: null,
-      amount: money(amount),
-    }));
+  return habitMonths(h).map(([month, amount]) => ({
+    id: month,
+    name: capitalize(word(month)),
+    when: null,
+    amount: money(amount),
+  }));
 }
 
 /** _Pas prévu en octobre_: the four largest, the others together, what came late. */

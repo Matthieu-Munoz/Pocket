@@ -224,6 +224,21 @@ describe("a sync status change doesn't re-render the screens (web)", () => {
     expect(wouldRender()).toBe(true);
   });
 
+  it("resumes a held automatic pass once the incomplete pull finishes", () => {
+    const t = tab();
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "failed", pullIncomplete: true });
+    expect(wouldRender()).toBe(true);
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "syncing", pullIncomplete: true });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "idle", pullIncomplete: false });
+    expect(wouldRender()).toBe(true);
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "idle", lastSyncedAt: "2026-12-15T10:01:00.000Z" });
+    expect(wouldRender()).toBe(false);
+  });
+
   it("useAutomaticEntries: not on a status change", () => {
     const t = tab();
     render(t, () => useAutomaticEntries());
@@ -384,4 +399,36 @@ describe("the close's catch-up and the store read when acting", () => {
     syncMoves(t, { unsent: 2 });
     expect(wouldRender()).toBe(true);
   });
+});
+
+it("retries automatic payments when a second completed pull supplies missing custom keys", () => {
+  const t = tab();
+  let present = false;
+  const snapshot = () => ({
+    ...t.snapshot,
+    state: {
+      all: () => [{ id: "split", instalmentOverrideIds: ["override"] }],
+      record: () => (present ? { data: { amount: 30000 } } : null),
+    } as unknown as LocalState,
+    version: t.snapshot.version + 1,
+  });
+  t.snapshot = snapshot();
+  render(t, () => useAutomaticEntries());
+  syncMoves(t, { state: "syncing" });
+  expect(wouldRender()).toBe(false);
+  t.snapshot = snapshot();
+  expect(wouldRender()).toBe(false);
+  present = true;
+  t.snapshot = snapshot();
+  expect(wouldRender()).toBe(true);
+});
+
+it("retries after a complete plan arrives on a subsequent pull without rerunning for idle sync", () => {
+  const t = tab();
+  syncMoves(t, { receivedPlanVersion: 0 });
+  render(t, () => useAutomaticEntries());
+  syncMoves(t, { receivedPlanVersion: 0, state: "syncing" });
+  expect(wouldRender()).toBe(false);
+  syncMoves(t, { receivedPlanVersion: 1 });
+  expect(wouldRender()).toBe(true);
 });

@@ -14,11 +14,23 @@ it("no raw color, no raw duration", () => {
   expect(css).not.toMatch(/\b[1-9]\d*m?s\b/);
 });
 
+it("reserves the sign button's width inside the signed amount container", () => {
+  const checkIn = readFileSync(
+    new URL("../checkin/checkin-screen.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(checkIn).toContain(
+    "[container-type:inline-size] [--entry-width:calc(100cqi-5rem)]",
+  );
+  expect(css).toContain("var(--entry-width, calc(100vw - 3rem))");
+});
+
 it("every var is a token or one the parts set", () => {
   const set = new Set([
     // On the element, by the part (look.ts and each component).
     ...["euros", "cents", "fill", "on-fill", "track", "box", "edge"],
     ...["chars", "level", "keyboard-inset", "digits"],
+    "entry-width",
   ]);
   const declared = new Set(
     [...`${tokens}${css}`.matchAll(/--([\w-]+):/g)].map((m) => m[1]),

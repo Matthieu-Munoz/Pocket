@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -48,6 +49,28 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     () => queue.leaving,
     () => null,
   );
+  // The dock and the live region are siblings. Reserve the actual height
+  // of the message, including wrapped text and its exit, for dock hints.
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const host = slot.current;
+    if (!host) return;
+    const style = document.documentElement.style;
+    const reserve = () => {
+      if (host.offsetHeight) {
+        style.setProperty("--snack-height", `${host.offsetHeight}px`);
+      } else {
+        style.removeProperty("--snack-height");
+      }
+    };
+    reserve();
+    const observer = new ResizeObserver(reserve);
+    observer.observe(host);
+    return () => {
+      observer.disconnect();
+      style.removeProperty("--snack-height");
+    };
+  }, []);
   const api = useMemo<SnackbarApi>(
     () => ({ show: (message, action) => queue.push({ message, action }) }),
     [queue],
@@ -61,6 +84,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           600px it sits space.2 above the dock, or above the back-to-now
           accessory while it shows (bars spec § Back-to-now accessory). */}
       <div
+        ref={slot}
         role="status"
         aria-live="polite"
         className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2)+var(--dock-lift))] max-medium:[:root:has([data-back-to-now])_&]:bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(3)+var(--spacing-month-capsule)+--spacing(2)+var(--dock-lift))] z-(--z-snackbar) grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"

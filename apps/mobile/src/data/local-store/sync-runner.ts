@@ -39,6 +39,7 @@ import {
   MAX_CLOCK_AHEAD_MS,
   PullSession,
   pushBatch,
+  relayTime,
   type SealedRow,
   SYNC_BATCH_MAX,
   type SyncMode,
@@ -305,11 +306,15 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     retryTimer = null;
   }
 
-  function scheduleRetry() {
+  function scheduleRetry(serverError = false) {
     cancelRetry();
-    const delay = RETRY_DELAYS[attempt] ?? null;
+    // After 5 s, 30 s and 2 min an unreachable host waits for a new
+    // trigger. A reachable server returning 5xx keeps the two-minute
+    // cadence (states.md, sync runners). Client refusals stay bounded.
+    const delay =
+      RETRY_DELAYS[attempt] ?? (serverError ? RETRY_DELAYS.at(-1) : null);
     attempt++;
-    if (delay === null || stopped) return;
+    if (delay == null || stopped) return;
     retryTimer = timers.setTimeout(() => {
       retryTimer = null;
       void track(run());
@@ -330,12 +335,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   /** The server's time now, from its last `Date` and how long ago it came; or null. */
   function serverNow(): number | null {
-    const last = deps.lastServerDate?.() ?? null;
-    if (last === null) return null;
-    const ms = Date.parse(last.date);
-    if (!Number.isFinite(ms)) return null;
-    const monoNow = deps.monoNow ?? deps.now;
-    return ms + Math.max(0, monoNow() - last.receivedAtMs);
+    return relayTime(deps.lastServerDate?.(), deps.monoNow ?? deps.now);
   }
 
   /**
@@ -471,6 +471,10 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       return null;
     } catch (e) {
       if (!canSend()) return null;
+      // Headers can arrive before an HTTP error or a failed body. Apply
+      // their Date before notifying the automatic-entry watcher.
+      await checkClock().catch(() => undefined);
+      if (!canSend()) return null;
       const err = toApiError(e);
       unreachable = err.status === 0;
       if (err.code === "sync_off") {
@@ -485,10 +489,14 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       } else {
         failure = err;
         // A stale epoch waits for the new key (keys-ux), not for a timer.
-        if (err.code !== "epoch_stale") scheduleRetry();
+        if (err.code !== "epoch_stale")
+          scheduleRetry(err.status >= 500 && err.status < 600);
       }
       return err;
     } finally {
+      // The response Date can arrive just before a disconnect. The body
+      // and the page then get discarded, but not the time already known.
+      if (!stopped && !online) await checkClock().catch(() => undefined);
       syncing = false;
       await recount();
       emit();

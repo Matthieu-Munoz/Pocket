@@ -2,6 +2,8 @@
 // objects, plus the few things only the web's forms need. Pure.
 import {
   type Cents,
+  type DueItem,
+  dueItems,
   getTransactionOf,
   type HomeBundle,
   type HomeObjects,
@@ -12,6 +14,7 @@ import {
   type IsoDateTime,
   type LocalState,
   type MonthKey,
+  monthInputFor,
   monthKeySchema,
   monthSummaryOf,
 } from "@pocket/shared";
@@ -22,6 +25,7 @@ type MonthBundle = Extract<HomeBundle, { kind: "month" }>;
 
 export type HomeMonth = MonthBundle & {
   objects: HomeObjects;
+  currentDue: (item: DueItem) => DueItem | undefined;
   /** Accounts a validated item can land on (no loans). */
   payers: { id: Id; name: string }[];
   /** Archived ones too (an old month names them), with what each can still cover. */
@@ -67,6 +71,18 @@ export function homeData(
       : monthSummaryOf(state, bundle.current, options.today);
   return {
     ...bundle,
+    currentDue: ({ lineId, month }) => {
+      // Home drops older occurrences from its summary once paid or skipped.
+      const shown = bundle.summary.due.find(
+        (d) => d.lineId === lineId && d.month === month,
+      );
+      return (
+        shown ??
+        dueItems(monthInputFor(state, month), options.today).find(
+          (d) => d.lineId === lineId,
+        )
+      );
+    },
     objects: homeObjects(state, bundle, now?.figures.forecast ?? (0 as Cents)),
     payers: bundle.accounts
       .filter((a) => a.kind !== "loan")

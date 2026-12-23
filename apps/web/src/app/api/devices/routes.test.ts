@@ -816,3 +816,33 @@ describe("the key epoch when the budget is replaced (local-only contract request
     expect(kept.pendingKeyEpoch).toBeNull();
   });
 });
+
+it("keeps labels out of version metadata at registration and on later requests", async () => {
+  const account = await createTestAccount(t.db, { client: "mobile" });
+  const result = await call("devicesRegister", {
+    headers: account.bearer,
+    body: {
+      platform: "android",
+      label: "Pixel",
+      publicKey: randomB64(32),
+      appVersion: "Personal Name 13",
+    },
+  });
+  const device = ok("devicesRegister", result);
+  expect(device.appVersion).toBeNull();
+  const version = async () =>
+    (
+      await t.db.$client`select app_version from devices where id=${device.id}`
+    )[0].app_version;
+  expect(await version()).toBeNull();
+  for (const [sent, stored] of [
+    ["Personal Name 13", null],
+    ["1.2.3 (456)", "1.2.3 (456)"],
+    ["Free text", "1.2.3 (456)"],
+  ] as const) {
+    const headers = { ...account.bearer, "X-Pocket-Version": sent };
+    const me = ok("me", await call("me", { headers }));
+    expect(me.devices[0].appVersion).toBe(stored);
+    expect(await version()).toBe(stored);
+  }
+});

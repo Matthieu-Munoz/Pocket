@@ -29,6 +29,7 @@ import {
   TEST_POCKET_ID,
   testDb,
 } from "@/data/local-store/test-support";
+import { watchAutomatic } from "@/ui/home/automatic";
 import { BackupError, sealBackup } from "./backup-file";
 import { type RestoreDeps, restoreBackup } from "./restore";
 import { memorySecure } from "./test-secure";
@@ -50,21 +51,31 @@ afterEach(() => {
 });
 
 /** A phone; `ids` keeps two phones' new ids apart. */
-function phone(ids = 0) {
-  const secure = memorySecure();
+function phone(
+  ids = 0,
+  calls: string[] = [],
+  db = testDb(),
+  secure = memorySecure(),
+  day = "2026-12-13" as IsoDate,
+) {
   const keys = createKeyStore(secure);
   let n = 0;
   const c = createLocalController({
-    adapter: async () =>
-      createSqliteAdapter(testDb(new DatabaseSync(":memory:"))),
+    adapter: async () => createSqliteAdapter(db),
     keys,
     provider,
     relay: {
-      pull: async (after) => new FakeRelay().pull(after),
-      push: async (rows) => new FakeRelay().push(rows),
+      pull: async (after) => {
+        calls.push("pull");
+        return new FakeRelay().pull(after);
+      },
+      push: async (rows) => {
+        calls.push("push");
+        return new FakeRelay().push(rows);
+      },
     },
-    wallMs: () => Date.parse("2026-12-13T10:00:00.000Z") + n,
-    today: () => "2026-12-13" as IsoDate,
+    wallMs: () => Date.parse(`${day}T10:00:00.000Z`) + n,
+    today: () => day,
     newId: () =>
       `01939a00-0000-7000-8000-${(ids + ++n).toString(16).padStart(12, "0")}` as Id,
   });
@@ -128,15 +139,188 @@ function depsFor(
       deviceId: OTHER_DEVICE_ID,
       syncMode: "local",
     }),
-    startWithKey: (e) => p.c.startWithKey(e),
+    startWithKey: (e, mode) => p.c.startWithKey(e, mode),
     makeHome: async () => {},
-    keepOnPhone: () => p.c.setSyncMode("local"),
     work: (fn) => fn(),
     ...over,
   };
 }
 
+/** A line at row 200, with two subsequent amounts that override it. */
+async function instalmentBackup() {
+  const source = await phone().c.startWithKey(entry, "local");
+  await source.run({ type: "settings.startDay", body: { startDay: 5 } });
+  await source.run(account("Courant"));
+  await source.run({ type: "setup.patch", body: { done: true } });
+  const group = (n: number) =>
+    source.run({
+      type: "group.create",
+      body: { name: `Group ${n}`, color: "menthe", icon: "subscriptions" },
+    });
+  await group(0);
+  const result = await source.run({
+    type: "instalment.create",
+    body: {
+      name: "Bureau",
+      accountId: source.state.all("account")[0]?.id,
+      groupId: source.state.all("group")[0]?.id,
+      total: 72001,
+      payments: [31001, 22000, 19000],
+      firstMonth: "2027-01",
+      dueDay: 9,
+    },
+  });
+  expect(result).not.toHaveProperty("error");
+  // Match the file's real export order at the old page boundary.
+  for (let i = recordsOf(source).length; i < 202; i++) await group(i);
+  const rows = recordsOf(source);
+  expect(rows.slice(199).map((r) => r.kind)).toEqual([
+    "line",
+    "lineOverride",
+    "lineOverride",
+  ]);
+  const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
+  return sealBackup(provider, entry, envelope, rows);
+}
+
+async function runLaunchWatcher(
+  c: LocalController,
+  store: LocalStore,
+  today: IsoDate,
+) {
+  const commands: Promise<unknown>[] = [];
+  const stop = watchAutomatic(
+    {
+      ready: () => c.getPhase().phase === "ready",
+      syncing: () => c.getSyncStatus().state === "sending",
+      lastSyncedAt: () => c.getSyncStatus().lastSyncedAt,
+      subscribe: c.subscribe,
+    },
+    () => today,
+    () => {
+      const command = store.run({ type: "automatic.materialize" });
+      commands.push(command);
+      return command;
+    },
+  );
+  await store.settled();
+  stop();
+  expect(commands).toHaveLength(1);
+  expect(await commands[0]).not.toHaveProperty("error");
+}
+
 describe("restoring a backup", () => {
+  it("does not acknowledge pending edits or roll back a concurrent pull", async () => {
+    const p = phone();
+    const store = await p.c.startWithKey(entry, "local");
+    await store.run(account("Hors ligne"));
+    const pending = store.pending(10);
+    expect(pending).toHaveLength(2);
+    const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
+    const file = await sealBackup(provider, entry, envelope, recordsOf(store));
+    await restoreBackup(
+      depsFor(p, {
+        open: async () => {
+          // Queue a relay page just before the file enters the store.
+          void store.applyPulled([], 51, { complete: false, receipt: "r51" });
+          return { phase: "ready", store };
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(store.cursor).toBe(51);
+    expect(store.meta).toMatchObject({
+      pullReceipt: "r51",
+      pullIncomplete: true,
+    });
+    expect(store.pending(10)).toEqual(pending);
+  });
+
+  it.each(["journal", "state"])(
+    "rolls back a late SQLite %s fault and posts only the complete schedule after retry",
+    async (table) => {
+      const file = await instalmentBackup();
+      const db = testDb();
+      const secure = memorySecure();
+      const calls: string[] = [];
+      const today = "2027-03-20" as IsoDate;
+      const boot = () => phone(1000, calls, db, secure, today);
+      let p = boot();
+      let store = await p.c.startWithKey(
+        { ...entry, deviceId: OTHER_DEVICE_ID },
+        "local",
+      );
+      await store.run(account("Joint"));
+      await store.run({ type: "setup.patch", body: { done: true } });
+      await store.applyPulled([], 37);
+      const prior = recordsOf(store);
+      const pending = store.pending(10);
+      expect(prior).toHaveLength(2);
+      expect(pending).toHaveLength(2);
+      const progress: number[] = [];
+      const restore = () =>
+        restoreBackup(
+          depsFor(p, {
+            device: async () => {
+              throw new Error("offline");
+            },
+          }),
+          file,
+          WORDS,
+          (f) => progress.push(f),
+        );
+      const reboot = async () => {
+        p.c.sync()?.stop();
+        store.close();
+        p = boot();
+        const phase = await p.c.open();
+        if (phase.phase !== "ready") throw new Error(phase.phase);
+        store = phase.store;
+        await p.c.sync()?.settled();
+        expect(await p.c.syncMode()).toBe("local");
+        await runLaunchWatcher(p.c, store, today);
+      };
+      const posted = () =>
+        store.state
+          .all("transaction")
+          .map((t) => [t.date, t.amount])
+          .sort();
+      // The local settings win. The first 200 file rows add 199 new slots
+      // to the two already here. Fail after at least one override was written.
+      db.raw.exec(`CREATE TRIGGER interrupted BEFORE INSERT ON ${table}
+      WHEN (SELECT count(*) FROM journal) > 201
+      BEGIN SELECT RAISE(FAIL, 'interrupted'); END`);
+      await expect(restore()).rejects.toThrow("interrupted");
+      db.raw.exec("DROP TRIGGER interrupted");
+      expect(progress).toEqual([0, 0.99]);
+      expect(recordsOf(store)).toEqual(prior);
+      await reboot();
+      expect(posted()).toEqual([]);
+      expect(recordsOf(store)).toEqual(prior);
+      expect(store.pending(10)).toEqual(pending);
+      progress.length = 0;
+      const version = p.c.getStateVersion();
+      await restore();
+      expect(p.c.getStateVersion()).toBe(version + 1);
+      expect(progress).toEqual([0, 0.99, 1]);
+      expect(names(store)).toEqual(["Courant", "Joint"]);
+      expect(store.state.all("lineOverride")).toHaveLength(2);
+      await reboot();
+      expect(posted()).toEqual([
+        ["2027-01-09", 31001],
+        ["2027-02-09", 22000],
+        ["2027-03-09", 19000],
+      ]);
+      expect(store.cursor).toBe(37);
+      expect(store.outboxCount).toBe(5);
+      expect(store.pending(10).slice(0, 2)).toEqual(pending);
+      expect(store.quarantineCount).toBe(0);
+      expect(calls).toEqual([]);
+    },
+  );
+
   it("on a phone with nothing: the store opens with the file's key and holds its budget", async () => {
     const { file, store: before } = await backupOfAPhone();
     const p = phone();
@@ -157,6 +341,17 @@ describe("restoring a backup", () => {
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
   });
 
+  it("never contacts the relay while opening a local-only backup on a new phone", async () => {
+    const { file } = await backupOfAPhone();
+    const calls: string[] = [];
+    const p = phone(0, calls);
+    await restoreBackup(depsFor(p), file, WORDS, () => {});
+    await p.c.sync()?.settled();
+    expect(p.c.getPhase().phase).toBe("ready");
+    expect(await p.c.syncMode()).toBe("local");
+    expect(calls).toEqual([]);
+  });
+
   it("an account with sync off: this phone becomes the Pocket's home, then keeps it, before any key or row", async () => {
     const { file } = await backupOfAPhone();
     const p = phone();
@@ -166,13 +361,11 @@ describe("restoring a backup", () => {
         makeHome: async () => {
           order.push("home");
         },
-        startWithKey: async (e) => {
+        startWithKey: async (e, mode) => {
           order.push("key");
-          return p.c.startWithKey(e);
-        },
-        keepOnPhone: async () => {
-          order.push("local");
-          await p.c.setSyncMode("local");
+          const store = await p.c.startWithKey(e, mode);
+          order.push(await p.c.syncMode());
+          return store;
         },
       }),
       file,
@@ -303,8 +496,9 @@ describe("restoring a backup", () => {
     let kept = false;
     await restoreBackup(
       depsFor(p, {
-        keepOnPhone: async () => {
+        startWithKey: async (e, mode) => {
           kept = true;
+          return p.c.startWithKey(e, mode);
         },
       }),
       file,
@@ -312,6 +506,7 @@ describe("restoring a backup", () => {
       () => {},
     );
     expect(kept).toBe(false);
+    expect(await p.c.syncMode()).toBe("cloud");
   });
 
   it("a store already open on this Pocket's key takes the file's records in, keeping its own", async () => {
@@ -399,6 +594,20 @@ describe("restoring a backup", () => {
     if (phase.phase !== "ready") throw new Error(phase.phase);
     expect(names(phase.store)).toEqual(["Compte courant", "Livret A"]);
     expect(phase.store.quarantineCount).toBe(0);
+  });
+
+  it("rejects a truncated file before opening the store or reporting progress", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    const progress: number[] = [];
+    await expect(
+      restoreBackup(depsFor(p), file.slice(0, 32), WORDS, (f) =>
+        progress.push(f),
+      ),
+    ).rejects.toMatchObject({ kind: "notBackup" });
+    expect(progress).toEqual([]);
+    expect(p.c.getPhase().phase).toBe("opening");
+    expect(await p.keys.read()).toBeNull();
   });
 
   it("wrong words: nothing opens, no key is saved", async () => {

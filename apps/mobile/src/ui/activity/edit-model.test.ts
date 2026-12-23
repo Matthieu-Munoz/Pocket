@@ -92,3 +92,19 @@ it("an earlier date entered after opening can be moved back into the budget", ()
   expect(openingEntry(opening, calendar)).toBe(true);
   expect(editorBody(corrected, calendar, opening).body?.date).toBe(early.date);
 });
+
+it.each(["€12,34", "12.34", "12,34 €"])(
+  "saves the same exact cents it validates for %s",
+  (amount) => {
+    expect(editorBody({ ...start, amount }, ctx, tx).body?.amount).toBe(1234);
+  },
+);
+
+it("enforces the transaction cap on a replacement amount", () => {
+  expect(
+    editorBody({ ...start, amount: "99 999,99" }, ctx, tx).body?.amount,
+  ).toBe(9999999);
+  expect(
+    editorBody({ ...start, amount: "100 000" }, ctx, tx).body,
+  ).toBeUndefined();
+});

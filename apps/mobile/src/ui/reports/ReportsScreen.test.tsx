@@ -15,7 +15,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { month } from "@/data/test-fixtures";
+import { bootstrapFixture, ids, month } from "@/data/test-fixtures";
 import { render } from "@/test/native-host";
 import { sharedMonth } from "../shared-month";
 
@@ -69,6 +69,8 @@ vi.mock("../system/useReducedMotion", () => ({
 }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
+  useLocalSearchParams: () => nav.push.mock.lastCall?.[0].params,
+
   router: { push: vi.fn(), setParams: vi.fn(), navigate: vi.fn() },
 }));
 const nav = (await import("expo-router")).router as unknown as {
@@ -79,6 +81,7 @@ const nav = (await import("expo-router")).router as unknown as {
 const state = stateFromWorld(exampleWorld);
 const today = "2026-12-10" as IsoDate;
 vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: bootstrapFixture() }),
   useTodayStore: (build: (s: unknown, today: string) => unknown) =>
     local.open
       ? { data: build(state, today), failed: false }
@@ -134,12 +137,14 @@ vi.mock("../system/Button", async () => {
       label,
       onPress,
       disabled,
+      fullWidth,
     }: {
       label: string;
       onPress: () => void;
       disabled?: boolean;
+      fullWidth?: boolean;
     }) => (
-      <Pressable onPress={onPress} disabled={disabled}>
+      <Pressable onPress={onPress} disabled={disabled} fullWidth={fullWidth}>
         <Text>{label}</Text>
       </Pressable>
     ),
@@ -231,6 +236,26 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
+
+vi.mock("react-native-gesture-handler", async () => ({
+  GestureHandlerRootView: (await import("@/test/native-host")).View,
+}));
+vi.mock("@/data/today", () => ({ deviceToday: () => today }));
+vi.mock("../activity/ActivitySkeleton", () => ({
+  ActivitySkeleton: () => null,
+}));
+vi.mock("../activity/ActivityChoices", () => ({}));
+vi.mock("../activity/ActivityPocketView", () => ({
+  ActivityPocketView: () => null,
+}));
+vi.mock("../activity/useDelete", () => ({ useDelete: () => null }));
+vi.mock("../activity/ReturnTint", () => ({ useActivityReturn: () => null }));
+vi.mock("../activity/list-items", () => ({ pushMonths: vi.fn() }));
+vi.mock("../system/SearchField", async () => ({
+  SearchField: (await import("@/test/native-host")).View,
+}));
+const { default: HistoryRoute } = await import("@/app/activity/history");
+const { pushMonths } = await import("../activity/list-items");
 
 const { ReportsScreen, Reports } = await import("./ReportsScreen");
 const { PrevoirSheet } = await import("./ReportsUnplanned");
@@ -327,18 +352,62 @@ describe("Rapports, opened from Plan", () => {
     ).toBe(false);
   });
 
-  it("_Voir les opérations_ opens Activité on the month read, or the current month with all months shown", () => {
-    sharedMonth.set("2026-08" as never);
-    const all = render(<Reports read={read} initial={null} openBar="fixed" />);
-    pressText(all, REPORTS_COPY.seeOperations);
-    expect(sharedMonth.get()).toBeNull();
-    expect(nav.navigate).toHaveBeenCalledWith("/activity");
-    const october = read.bundle.months.findIndex((m) => m.month === "2026-10");
-    const one = render(
-      <Reports read={read} initial={october} openBar="fixed" />,
+  it.each(["fixed", "everyday", "unplanned", "saved"] as const)(
+    "opens only %s transactions, scoped to the month only while reading it",
+    (bar) => {
+      const months = read.bundle.months;
+      const october = months.findIndex((m) => m.month === "2026-10");
+      const lines = [
+        ...new Set(
+          months.flatMap((m) =>
+            m.lines.filter((l) => l.bar === bar).map((l) => l.lineId),
+          ),
+        ),
+      ];
+      sharedMonth.set(month("2026-08"));
+      for (const initial of [october, null]) {
+        const tree = render(
+          <Reports read={read} initial={initial} openBar={bar} />,
+        );
+        pressText(
+          tree,
+          initial === null
+            ? REPORTS_COPY.seeOperations
+            : REPORTS_COPY.seeMonth("octobre"),
+        );
+        expect(nav.push).toHaveBeenLastCalledWith({
+          pathname: "/activity/history",
+          params: {
+            report: bar,
+            ...(lines.length ? { lines: lines.join(",") } : {}),
+            ...(initial === null ? {} : { month: "2026-10" }),
+          },
+        });
+        expect(sharedMonth.get()).toBe("2026-08");
+      }
+      expect(nav.navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("renders the selected Hors plan history with its name, month and matching rows only", () => {
+    const november = read.bundle.months.findIndex((m) => m.month === "2026-11");
+    const tree = render(
+      <Reports read={read} initial={november} openBar="unplanned" />,
     );
-    pressText(one, REPORTS_COPY.seeMonth("octobre"));
-    expect(sharedMonth.get()).toBe("2026-10");
+    pressText(tree, REPORTS_COPY.seeMonth("novembre"));
+    const history = render(<HistoryRoute />);
+    expect(history.text("Hors plan · novembre")).toBeDefined();
+    const groups = vi.mocked(pushMonths).mock.lastCall?.[2];
+    expect(groups?.map((g) => g.month)).toEqual(["2026-11"]);
+    const rows = groups?.flatMap((g) => g.days.flatMap((d) => d.transactions));
+    expect(rows?.map((t) => t.id)).toContain(
+      ids.transactions.horsPlanApresCloture,
+    );
+    expect(
+      rows?.every(
+        (t) => t.lineId === null && ["expense", "refund"].includes(t.type),
+      ),
+    ).toBe(true);
   });
 
   it("an opened bar's amount column grows for a month's cents, never wraps them", async () => {
@@ -377,17 +446,33 @@ describe("Prévoir", () => {
     purchases: [],
   };
 
-  it("says the margin it leaves, adds the surprises line and undoes it", async () => {
-    const planned: (number | null)[] = [];
+  it("cannot submit a draft once another device has scheduled it", () => {
     const tree = render(
       <PrevoirSheet
         habit={habit}
         read={read}
         onClose={() => {}}
-        onPlanned={(a) => planned.push(a)}
+        available={false}
       />,
     );
+    expect(tree.nodes.some((n) => n.text === REPORTS_COPY.addToPlan)).toBe(
+      false,
+    );
+    expect(local.runs).toHaveLength(0);
+  });
+
+  it("says the margin it leaves, adds the surprises line and undoes it", async () => {
+    const tree = render(
+      <PrevoirSheet habit={habit} read={read} onClose={() => {}} available />,
+    );
     expect(tree.text(REPORTS_COPY.planOneOffsTitle)).toBeDefined();
+    expect(
+      tree.nodes
+        .find(
+          (n) => n.type === "Text" && /^Ta marge prévue passe de /.test(n.text),
+        )
+        ?.text.replace(/\s/g, " "),
+    ).toBe("Ta marge prévue passe de 582,35 € à 142,35 €.");
     expect(tree.text(REPORTS_COPY.perMonthFrom("janvier"))).toBeDefined();
     expect(
       tree.nodes.some(
@@ -399,6 +484,8 @@ describe("Prévoir", () => {
         true,
       );
     const add = tree.parentOf(tree.text(REPORTS_COPY.addToPlan));
+    expect(add.props.fullWidth).toBe(true);
+    expect(tree.parentOf(add).style).toMatchObject({ width: "100%" });
     await (add.props.onPress as () => Promise<void>)();
     await Promise.resolve();
     const write = local.runs[0] as Extract<
@@ -415,13 +502,13 @@ describe("Prévoir", () => {
         groupId: read.groupId,
       },
     });
-    expect(planned).toEqual([44000]);
+    expect(local.runs).toHaveLength(1);
     const snack = local.snacks[0];
     expect(snack?.message).toMatch(/^Imprévus, 440.€ par mois dès janvier$/);
     expect(snack?.action?.label).toBe(REPORTS_COPY.undo);
     snack?.action?.onPress();
     await Promise.resolve();
     expect(local.runs[1]).toEqual({ type: "line.delete", id: write.body.id });
-    expect(planned).toEqual([44000, null]);
+    expect(local.runs).toHaveLength(2);
   });
 });

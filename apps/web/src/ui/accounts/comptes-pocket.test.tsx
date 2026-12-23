@@ -156,7 +156,33 @@ it("promotes a request from beyond the count before rendering and ignores missin
     id: `${pending.id.slice(0, -1)}${n + 1}` as Id,
     amount: n * 1000,
   }));
-  const state = stateFromWorld({ ...W, pendingTransfers: [pending, ...more] });
+  const purchase = W.transactions.find(
+    (t) => t.id === pending.sourceTransactionId,
+  );
+  if (!purchase) throw new Error("Missing repayment source");
+  // Four requests require four independent purchases. Competing versions
+  // of one repayment must never appear as separate actionable slips.
+  const competing = stateFromWorld({
+    ...W,
+    pendingTransfers: [pending, ...more],
+  });
+  expect(comptesRead(competing, W.today).slips.all).toHaveLength(1);
+  const transactions = more.map((p, i) => ({
+    ...purchase,
+    amount: p.amount,
+    id: `0000e2e0-0000-4000-8000-0000000000b${i}` as Id,
+  }));
+  const state = stateFromWorld({
+    ...W,
+    transactions: [...W.transactions, ...transactions],
+    pendingTransfers: [
+      pending,
+      ...more.map((p, i) => ({
+        ...p,
+        sourceTransactionId: transactions[i]?.id ?? null,
+      })),
+    ],
+  });
   const id = more[2]?.id;
   expect(comptesRead(state, W.today).slips.all[3]?.id).toBe(`transfer:${id}`);
   const requested = comptesRead(state, W.today, undefined, id);

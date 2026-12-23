@@ -2,6 +2,7 @@
 
 import { type Cents, MINUS } from "@pocket/shared";
 import { useState } from "react";
+import { preventJoinedAmounts } from "@/ui/add/amount";
 import {
   formatMoneyInput,
   type MoneyInputOptions,
@@ -58,6 +59,12 @@ export function MoneyField({
       autoComplete="off"
       value={(focused ? text : restingMoneyText(text)).replace("-", MINUS)}
       errorText={errorText ?? blurError}
+      {...preventJoinedAmounts(() => {
+        setText("");
+        setLastValue(null);
+        setBlurError("Indique un montant");
+        onValueChange(null, "Indique un montant");
+      }, field)}
       onChange={(event) => {
         const next = event.target.value;
         setText(next);

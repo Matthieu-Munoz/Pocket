@@ -77,6 +77,11 @@ export default defineConfig<WorldOptions & StoreOptions>({
   // Traces of failed tests; kept out of git (node_modules is ignored).
   outputDir: "node_modules/.cache/playwright/test-results",
   use: {
+    // Sign-out redirects can reach the Google script before a spec ends.
+    // Only explicit local stand-ins may answer it, even on an online host.
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP accounts.google.com ~NOTFOUND"],
+    },
     locale: "fr-FR",
     timezoneId: "Europe/Paris",
     trace: "retain-on-failure",

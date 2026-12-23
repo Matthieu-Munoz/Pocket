@@ -81,6 +81,31 @@ describe("the old cache", () => {
     expect((await again.loadQueue()).pending).toEqual([]);
   });
 
+  it.each(["database is locked", "database or disk is full", "ignored"])(
+    "surfaces a failed delete (%s), preserves all rows, and can retry",
+    async (reason) => {
+      const raw = new DatabaseSync(":memory:");
+      const db = nodeSqlDb(raw);
+      const storage = createSqliteStorage(db);
+      await storage.saveCache(bootstrapFixture());
+      await storage.saveQueue({ pending: [queued(1)], sent: [], parked: null });
+      raw.exec(
+        "INSERT INTO ops_unreadable (list,value) VALUES ('pending','broken')",
+      );
+      const failure = reason === "ignored" ? "IGNORE" : `ABORT, '${reason}'`;
+      raw.exec(
+        `CREATE TRIGGER refuse BEFORE DELETE ON ops BEGIN SELECT RAISE(${failure}); END`,
+      );
+      await expect(clearOldCache(db)).rejects.toThrow();
+      expect(await oldCacheUnsent(db)).toBe(2);
+      expect(await storage.loadCache()).not.toBeNull();
+      raw.exec("DROP TRIGGER refuse");
+      await clearOldCache(db);
+      expect(await oldCacheHolds(db)).toBe(false);
+      raw.close();
+    },
+  );
+
   it("a wipe with no old tables does nothing and doesn't fail", async () => {
     await expect(
       clearOldCache(nodeSqlDb(new DatabaseSync(":memory:"))),
@@ -127,6 +152,7 @@ describe("retiring the old cache at launch", () => {
       deps: {
         exists: async () => true,
         migration: async () => null,
+        unsent: async () => 0,
         holds: async () => {
           calls.push("holds");
           return true;
@@ -145,11 +171,42 @@ describe("retiring the old cache at launch", () => {
     expect(t.calls).toEqual([]);
   });
 
-  it("the migration done: the file goes, whatever it holds", async () => {
+  it("the migration done and no unsent rows: cached and sent data can go", async () => {
     const t = deps({ migration: async () => "done" });
     expect(await retireOldCache(t.deps)).toBe("removed");
     expect(t.calls).toEqual(["remove"]);
   });
+
+  it.each(["pending", "failed", "quarantined", "locked"])(
+    "keeps a done or skipped migration's %s queue",
+    async (why) => {
+      const raw = new DatabaseSync(":memory:");
+      const db = nodeSqlDb(raw);
+      await createSqliteStorage(db).saveQueue({
+        pending: [
+          { ...queued(1), failure: why === "failed" ? "failed" : null },
+        ],
+        sent: [],
+        parked: null,
+      });
+      if (why === "quarantined") {
+        raw.exec(
+          "DELETE FROM ops; INSERT INTO ops_unreadable (list,value) VALUES ('pending','broken')",
+        );
+      }
+      const t = deps({
+        migration: async () => "done",
+        unsent: async () => {
+          if (why === "locked") throw new Error("database is locked");
+          return oldCacheUnsent(db);
+        },
+      });
+      expect(await retireOldCache(t.deps)).toBe("kept");
+      expect(t.calls).not.toContain("remove");
+      expect(await oldCacheUnsent(db)).toBe(1);
+      raw.close();
+    },
+  );
 
   it("the migration begun: kept, it still reads the queue", async () => {
     const t = deps({ migration: async () => "begun" });

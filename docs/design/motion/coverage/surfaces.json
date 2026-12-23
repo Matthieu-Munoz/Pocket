@@ -30,11 +30,15 @@
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.open-abonnements"],
-    "reason": "Rapports opens as a view of the Plan tab like Abonnements (setParams view), same row press, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "ids": [
+      "plan.detail.open-abonnements",
+      "controls.arrival.open-a-new-destination",
+      "plan.segment.switch-lignes-and-a-venir"
+    ],
+    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
+    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
     "area": "plan",
-    "digest": "4a03dde004c05f6496ccdab82968696541969001efbc350438539a5a93ef32e4"
+    "digest": "1e449edecedacca534f9ff98784f5c706a63b7b389256bf6053f2d266c45ac52"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -395,11 +399,11 @@
   },
   "apps/mobile/src/safety/BackupParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": ["controls.button.press", "safety.download.sauvegarder-maintenant"],
+    "reason": "Keep the focused backup date current. The native picker, button, still value and cancellation stay unchanged.",
+    "evidence": "Keel backupui local offline references, focus and delayed notification tests. Native SAF, TalkBack and physical haptics still open.",
     "area": "safety",
-    "digest": "d5e56630b636cbea5e2f7ba6feae5d2fdc7c0bb19aad51400609277e8ee25e29"
+    "digest": "abb77a2051e308dc3d053d9b6f07cbb65bc77d9c50f3fd397d6855020c923f9c"
   },
   "apps/mobile/src/safety/LockParts.tsx": {
     "decision": "unchanged",
@@ -643,15 +647,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SearchView.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.search.suggest",
-      "activity.search.open-search-and-enter-a-query"
+      "activity.search.open-search-and-enter-a-query",
+      "activity.filter.clear-filters-or-a-search",
+      "activity.pocket.filter"
     ],
-    "reason": "AS-12a: strings moved to copy; no motion change",
-    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
+    "reason": "The existing search, static scope heading and pocket show the bar and optional month. Query clear keeps its scope and Back leaves history.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "activity",
-    "digest": "f89ab42c66c3e52616940eca8e3e07b334a37053a325a036d0f0234c7c917a30"
+    "digest": "aacf57947d77a97cc7f01bcb92c5aa6e5e49bedc9d03802ec3c5aae8e67602d0"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -673,12 +679,15 @@
     "digest": "435154912f50fd295d3f80fb69271feab0b1b6cacd2fc0f6994b54a427195bdb"
   },
   "apps/mobile/src/ui/activity/TransactionScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "activity.detail.inspect-a-transaction",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Confirm only the amount shown. On success give one Android confirmation and the existing Undo snackbar. Keep the note on refusal.",
+    "evidence": "Keel pot-motion2 normal and reduced preview, transactions and activity-edits with transfers and undo 132 checks, detail and store adapters 53 checks. TalkBack and physical haptics still open.",
     "area": "activity",
-    "digest": "0b2f4900366f2c388a9573cbca5a49db898bbd86dcc2587cbf1ce85b826e3cd9"
+    "digest": "1b5f31d78b8f2f5fb98fd7a1c37c21af7cc5081319e102c49968a3d685f707a1"
   },
   "apps/mobile/src/ui/activity/list-items.tsx": {
     "decision": "unchanged",
@@ -697,12 +706,13 @@
     "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
+      "add.picker.search-set-or-remove-an-emoji",
+      "add.calendar.choose-aujourdhui-hier-or-autre-date"
     ],
-    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
+    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
     "area": "add",
-    "digest": "22561014b6721d63d427577f3c6032ce6ceae6232d377b4cca7a93924439910f"
+    "digest": "414f42b95672bf07bcf21f96a7104cae7aacc35caa21b5c08613ddda53d6803f"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -781,17 +791,19 @@
     "digest": "5b3c6fb91cfe9771b9680d186c9336600ddd3d7666e5716b23e3fab7dd9b563a"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
       "ahead.pocket.read",
-      "ahead.detail.open-a-coming-month"
+      "ahead.detail.open-a-coming-month",
+      "ahead.project.open",
+      "ahead.project.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
+    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
     "area": "ahead",
-    "digest": "12761460294b30503b4b38330cecb34065f297a3cbd330bafb65cfb4885595c5"
+    "digest": "edbcfa8c88ccd796b0a7541493bdbdaeb5d7a863320ea57b958725ac6db166e2"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -854,10 +866,10 @@
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Paint the existing compact header immediately on Plan return. All month picker, range and scroll interactions stay as approved.",
+    "evidence": "Keel K08. sweep4 observed 21px drift until header collapsed. Offline plan-header.jpg and header-month.jpg in both modes. header-red.log to header-green.log. Inherit navigation.header.keep-the-page-colour. Physical device pending.",
     "area": "navigation",
-    "digest": "3b1bdb2bcbfdb46477837036037efa746e5d7849febef325da15411787d85e1b"
+    "digest": "10929899b6865a058d4a62e12836e58ed77df8cad8c6a53ed22a1a9eb131f735"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",
@@ -926,31 +938,40 @@
     "digest": "714b37595304cf8313c0abdcbfbdf2f00c4f67987ee2a0f27f15939a3bace518"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
       "close.radio.choose-what-happens-to-the-leftover",
-      "controls.total.disclose"
+      "controls.total.disclose",
+      "controls.total.static",
+      "close.expand.afficher-toutes-les-lignes",
+      "close.detail.view-changes-after-closing"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use static totals for empty rows, ordinary disclosure for populated groups and existing native change readout. Preserve label alignment.",
+    "evidence": "Keel close-review/fix mobile-follow tests cover independent carry, static October rows and opening. Device and integrated follow-up pending.",
     "area": "close",
-    "digest": "dc84624feec61e66bf1c44c314bb0a011ad748896c4df04334cc0bce0b8602a4"
+    "digest": "424e75ee2b3fb81f14bcdc39a99842ad0f588033abd25249bf53472519524710"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
       "close.step.continue-or-return-through-the-review",
       "close.radio.choose-what-happens-to-the-leftover",
-      "close.dialog.rouvrir-a-closed-month"
+      "close.dialog.rouvrir-a-closed-month",
+      "controls.total.disclose",
+      "controls.total.static",
+      "close.expand.afficher-toutes-les-lignes",
+      "close.detail.view-changes-after-closing",
+      "close.menu.skip-the-current-occurrence",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
+    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
     "area": "close",
-    "digest": "5251993d340dd9965967369d00d4a13d47e5758b1186fcaf1b04d22b58af5f29"
+    "digest": "ff93276b4a47b9bbd57410beef5267442f815e4894a3780d715ef7842a4cdb92"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -1144,12 +1165,14 @@
     "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before. Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard. Both sides kept in the keel-landing merge.",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari. Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "plan",
-    "digest": "f155baff0d475ec2592ddbce2299c4018570966582b94f884d2b55d6bf39fb59"
+    "digest": "98f6058bc08bec28c9dc68a2e525d8d9ba967c2522bac6c1eb028646bc74234a"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
@@ -1175,11 +1198,15 @@
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
     "decision": "reuse",
-    "ids": ["plan.picker.choose-an-icon-or-group-color"],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before. Keep native sheet dismissal. A delayed group save cannot navigate again after dismissal. Both sides kept in the keel-landing merge.",
+    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari. Keel Android GroupSheetRoute.test.tsx passes with a deferred update and simulated dismissal. Native gestures and device motion are unverified.",
     "area": "plan",
-    "digest": "73c4696e7b8da6bc3a24a55b77be7c7e44a9bf2ce2fb37f592a7991373310a42"
+    "digest": "8c6a923a55341f9cf38c9d09a0abceae0318f85bd80da3421bb9e16fd14974d4"
   },
   "apps/mobile/src/ui/plan/IconGrid.tsx": {
     "decision": "reuse",
@@ -1205,20 +1232,35 @@
     "ids": [
       "plan.instalment.check-a-multi-payment-purchase",
       "plan.segment.split-the-total-or-enter-each-installment",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.tray.reveal"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Use the frozen margin while the payment schedule remains visible. Keep the existing still tray and speech pause.",
+    "evidence": "Keel Android host tests in InstalmentScreen.test.tsx pass for closed, open and reopened months. Device rendering, reduced motion and TalkBack are unverified.",
     "area": "plan",
-    "digest": "638eddd335c99abb338a55ba6c2ab24c02d468d6805be6700ecbf70df7c72332"
+    "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["plan.save.save-a-line-or-group"],
-    "reason": "RC26: Voir tous les abonnements dismisses the editor down to the Plan tab instead of pushing a second tab navigator; no transition, timing or outcome of the editor changed",
-    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.save.save-a-line-or-group bar with Dès décembre / Décembre seulement: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png; line icon picker: line-editor-icon-row.png, icon-sheet-light-1x.png, plan-loyer-own-icon.png. TalkBack and a physical phone not checked.",
+    "decision": "reuse",
+    "ids": [
+      "plan.save.save-a-line-or-group",
+      "plan.tray.reveal",
+      "controls.dialog.close-an-edited-form",
+      "controls.pending.submit-a-slow-request",
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.instalment.check-a-multi-payment-purchase",
+      "plan.radio.change-this-month-or-all-months",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.insert.add-a-month-specific-amount",
+      "plan.remove.remove-an-override",
+      "controls.snack.undo-a-recent-change",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
+    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
     "area": "plan",
-    "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
+    "digest": "86459ed0ca29cfb3bf1dde7143f80e0f4c4e7d67730f1f2afdb05c7cb20443e0"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -1245,12 +1287,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/OverrideSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard.",
+    "evidence": "Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "plan",
-    "digest": "54c77d5d1fbe3e7aff8682ecab0d38ceb03c19cffccc4413ac9dceb592c1f2cb"
+    "digest": "66f9ae3f115d34dcf6fc6f0dcf14a9a692eb10938c2f8517512ddd8ac09e02d2"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
@@ -1261,18 +1308,21 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
       "plan.history.apply",
       "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
+      "plan.save.save-a-line-or-group",
+      "controls.dialog.close-an-edited-form",
+      "controls.pending.submit-a-slow-request",
+      "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.radio.change-this-month-or-all-months as the two buttons of the save bar: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png. TalkBack and a physical phone not checked.",
+    "reason": "Keep the pending save on its editor and the tray still until the local write settles. Restore normal Back and native discard on rejection.",
+    "evidence": "Keel PlanFormScreen and LineEditorScreen host tests pass. Held local commit probes cover Back, rejection and success. Device Back, TalkBack and haptics remain unverified.",
     "area": "plan",
-    "digest": "e0667b9e0eecfd47c10862888a91450e5ca970a8b1a47bd9c5bb5f7d097b4a68"
+    "digest": "98ec357ec3f7a9d9245f8b9534d3238846fa2c90157ce09ee8a6d4b31af30c2d"
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
     "decision": "unchanged",
@@ -1286,12 +1336,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["plan.months.choose"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "plan.months.choose",
+      "plan.detail.open-abonnements",
+      "controls.arrival.open-a-new-destination",
+      "plan.segment.switch-lignes-and-a-venir"
+    ],
+    "reason": "Match Plan header to the saved list offset on the first frame and preserve the existing return treatment.",
+    "evidence": "Keel K08. sweep4 confirmed repeated Back restores position but initial header shifted by 21px. Offline plan-header.jpg, header-month.jpg and plandetail.jpg both modes. header-green.log, 445 cases. Device timing pending.",
     "area": "plan",
-    "digest": "84f970d53def23578aa3f247fef64a9ce70fc0749e54fb2161e4d6d17a54b04b"
+    "digest": "da00cb5921a832e58337d04280e86b49e2ac4bdb1a2f418ae644539636dc7368"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
@@ -1544,7 +1599,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
@@ -1553,12 +1608,14 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.validate.submit-missing-or-invalid-values",
       "ahead.pocket.read",
-      "ahead.detail.open-a-subscription"
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.trial",
+      "ahead.subscription.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Back clears the chosen month first. Keep the existing trial and stop timing unless Back is pressed again.",
+    "evidence": "Keel API 37 before capture and mounted host test. Reviewed the existing read and trial previews at both preferences. Screen reader and physical haptic checks remain open.",
     "area": "ahead",
-    "digest": "9770b996b88de7b8a9bb1ca1237594bdaf571e275a80eab6eb14c72ef4edbf97"
+    "digest": "8c44ac5a647a3695fe959a2ec1edee3a39e140f4379a0e6283735acf2a6bb0ca"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -2069,9 +2126,19 @@
     "digest": "617154de492718c980081a79c5a2a08999b1feaa779d7d7ab2928f3e12b3a8a4"
   },
   "apps/web/src/app/(app)/page.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Read the month from the browser query. Retain the same arrival, month-scoped fades, pocket, lines and slip handling, with no change to the resting layout.",
+    "evidence": "Keel offlineadd/homes.jpg normal and reduced library, offlineadd/home-static.log Settings return, month and rendering controls in home.spec.ts. Native and physical checks remain separate.",
     "area": "controls",
-    "digest": "94c5d4815f5716cc671ebdf23022a113646206118446e473f69d009f9f5543db",
-    "baseline": true
+    "digest": "0ac52b075823a6ca387c1124e07844081303b478938c5d1549fd2bce266bd567"
   },
   "apps/web/src/app/(app)/phrase/kit/page.tsx": {
     "area": "recovery",
@@ -2200,17 +2267,23 @@
     "baseline": true
   },
   "apps/web/src/app/connexion/google-button.tsx": {
+    "decision": "unchanged",
+    "ids": ["sign-in.press.continuer-avec-google"],
+    "reason": "Keep the provider control whole when the available width changes. No change to its native press, activation, or reduced motion.",
+    "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
-    "digest": "c6dbe80ba2d5c1e1dea3475889ee6648b0b33814f6e8a21ea3b0a32086ca35fa",
-    "baseline": true
+    "digest": "36ad9cc432ac8cde32acb9745ac1abdc6677205cd51392ce66548ffcd951eacf"
   },
   "apps/web/src/app/connexion/page.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "sign-in.press.continuer-avec-google"
+    ],
+    "reason": "Use the existing narrow viewport token for the sign-in card gutter. Provider handling, press timing and reduced motion stay unchanged.",
+    "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
-    "digest": "439822124ecb703bd996906c62e6ead7c6a1996ef9a6acda2008ba95028cb2d2"
+    "digest": "feb51edd70d3fba6d198fbed42d637cd5bc5ce78c1e7e254b1406daf38fd5a47"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
     "area": "sign-in",
@@ -2218,12 +2291,18 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.now.return-to-the-current-month"
+    ],
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "controls",
-    "digest": "410c3eee1e6d503b9091997ba51bedcba8e9d9f2b6e97a44c81c263c10157b3d",
+    "digest": "f7a52fa6e6916a9afcad65985e5a11e760a60781493a7924c0cdbad2e4999ebf",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2246,14 +2325,23 @@
     "digest": "7e96315cb2ee3d6631fdf9ef4f11aa11fc48437b5d5bb004d547c56b57041007"
   },
   "apps/web/src/app/layout.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "navigation",
-    "digest": "d829650ab68d39f66a3de1f3bf159c75ded0c7c22f9243ab4258e07995446ec6",
-    "baseline": true
+    "digest": "ac8d1fbba34a1e10235bced07ab48fc66bd2f3e88c3fcd1e61c05d53150312dc"
   },
   "apps/web/src/app/not-found.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state",
+      "controls.button.press"
+    ],
+    "reason": "Share the public failure screens’ client entry. Keep the 404 server metadata and request hole, same EmptyState, link and Button.",
+    "evidence": "Keel offline empty and button previews in both preferences, rendered error boundaries and production browser checks. Physical screen readers remain open.",
     "area": "controls",
-    "digest": "9e08c60e5c1e671b70afde6af8b63335275268b06446a3659ca91cb77c53f42f",
-    "baseline": true
+    "digest": "294be2a9465168137fb53668083d7e4ba6a55681fc6b508922f63fe7610ca533"
   },
   "apps/web/src/app/setup/accounts/page.tsx": {
     "area": "accounts",
@@ -2464,15 +2552,18 @@
     "digest": "a1ff456739b8df6084e6be9e1748cf5fb6efa1b4a21d5330b914a623711710d8"
   },
   "apps/web/src/local/react.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.balance.local",
-      "sync.quiet.receive-an-automatic-date-or-list-change"
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The store passes the existing sign-out decision through to the final write. No new feedback or layout. The settings dialog continues to own the pending interaction.",
+    "evidence": "Local IndexedDB tests cover overwritten and uploaded outbox entries. Chromium leave.spec holds logout while another tab saves, signs back in with the test account and checks the relay. Device evidence remains open.",
     "area": "controls",
-    "digest": "676549d746dedd66debbbb4e3e7611634a0f84db6df3bc1ab61ad0ff4d25ace5"
+    "digest": "ecb78d7496b6a3c0ea2241128df9235eb5d0e9b027b740eba45cd545ddc22563"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -2490,22 +2581,40 @@
     "baseline": true
   },
   "apps/web/src/sync-mode/data-home.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request",
+      "controls.button.press",
+      "sync.dialog.delete-data-remaining-on-the-old-device"
+    ],
+    "reason": "Reuse the still disabled state while the local identity is unknown. Check the outbox before re-adding the browser and preserve the typed confirmation.",
+    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
     "area": "sync",
-    "digest": "195772fb902f1ac0ff2be0a5bc9286f3800d77109d3f6ae20b00befeab6f348d"
+    "digest": "a602c5f8e5f7027fa9371fba55c949300dc87770bb1d4b831a737f0c116c6735"
   },
   "apps/web/src/sync-mode/gate.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "sync.dialog.confirm-turning-sync-off",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged.",
+    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Speech and hardware still open.",
     "area": "sync",
-    "digest": "c47cf89b78750c29119d0e0d121cb9b59219e8fdd28cd091f435e812b264b6d9",
-    "baseline": true
+    "digest": "5a29950f8665591018ba1331c9cb5988e77a604cdffd88fcf553c511268f841a"
   },
   "apps/web/src/sync-mode/turn-off.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "sync.dialog.confirm-turning-sync-off",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged.",
+    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Speech and hardware still open.",
     "area": "sync",
-    "digest": "3524668bc94c33286b864dd438406b937967e8d5e41dee6e4ec43f02c6fd1098",
-    "baseline": true
+    "digest": "723f53c9e57f683e036311df0861ad2cdb4735d0aaf32cc2c536d6086c9ca66e"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -2637,7 +2746,7 @@
     "digest": "a2f6b34d6abc46db60b57890a68074c4f01564bba9ece401e96cfc57f7c0f95b"
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
@@ -2646,12 +2755,15 @@
       "add.select.choose-a-payment-account",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "add.field.write-an-optional-note",
-      "add.expand.open-plus-doptions"
+      "add.expand.open-plus-doptions",
+      "add.paste.accept",
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "add",
-    "digest": "e9e16342cf688b351cb368288e6a2d072a72757617e32fc4ef9dc12370d94d7a"
+    "digest": "d4233124e70e56cb595bde3cd63c7d71cefe8d50b9acde0b836a99eebcbe1799"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -2718,16 +2830,19 @@
     "digest": "f46285916335c765260872d8094e97e238b2dfb0a9956b68f94844b7c9a93bf1"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.lines.read",
       "ahead.lines.expand",
-      "ahead.detail.open-a-coming-month"
+      "ahead.detail.open-a-coming-month",
+      "ahead.project.open",
+      "ahead.project.preview",
+      "ahead.project.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
+    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
     "area": "ahead",
-    "digest": "0394d33441a0f9f3e844b9fca120d041e0b35882837ff626a2d65c7b22dabc3e"
+    "digest": "d377ab09f9a4d9147724e2d759a61440b0f264f5682b245bd4cbbc8a02eb9e5b"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2773,12 +2888,15 @@
     "decision": "extend",
     "ids": [
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
-      "navigation.add.second-action"
+      "navigation.add.second-action",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.now.return-to-the-current-month"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior. Both sides kept in the keel-landing merge.",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
     "area": "controls",
-    "digest": "5ee4dee037bcfe4a807ba3e0e7de886d9038410a6e47a01231a445368c5fee0b"
+    "digest": "355cd4746a02e53da5ddd4f6bfbc0886337feff7af30d9008cc7cfcee2f19c37"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2849,18 +2967,21 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "check-in.finish.terminer-the-weekly-review",
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "controls.snack.undo-a-recent-change",
       "controls.button.press",
-      "controls.pending.submit-a-slow-request"
+      "controls.pending.submit-a-slow-request",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "check-in.amount.corriger-the-bank-balance",
+      "check-in.tick.confirm-the-same-balance"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
+    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
     "area": "check-in",
-    "digest": "4f8fd81aef70db38ccae78c909319a865e86cf57e51a127606169e4731638b66"
+    "digest": "b3b339664aef07104640a083e00dd43f045c5bb3c33430ce2967aab7a876daa8"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2872,16 +2993,19 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
-      "close.detail.inspect-a-line-or-hors-plan"
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.dialog.rouvrir-a-closed-month",
+      "controls.snack.undo-a-recent-change",
+      "close.menu.skip-the-current-occurrence"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
+    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
     "area": "close",
-    "digest": "1e057548394180c2325017e3fafb7ea406e9bebd112c3955c803e785e5ab62e9"
+    "digest": "be5fba53bd9939ac5fae0f6980e334013843c24d1a4aee3f4b91056a193fdae9"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -2971,7 +3095,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/home/home-route.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -2980,10 +3104,10 @@
       "home.lines.open",
       "home.objects.press"
     ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Read the month from the browser query. Retain the same arrival, month-scoped fades, pocket, lines and slip handling, with no change to the resting layout.",
+    "evidence": "Keel offlineadd/homes.jpg normal and reduced library, offlineadd/home-static.log Settings return, month and rendering controls in home.spec.ts. Native and physical checks remain separate.",
     "area": "home",
-    "digest": "1be78237bd1eb92dab15dd71ded730bce1515b259caf12392e8b7dc8832e98af"
+    "digest": "f3efaf7c4780c7f8263e263f8547200dd9dd23e17f67ed85da86c8fbbb5007a1"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
@@ -3086,12 +3210,16 @@
     "digest": "6ac06b84b6f4bae4987701733ae4552c985ca20899aa49c0547f8b13dc6344b2"
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Callers of the one locked editor and instalment pane; props removed only, resting UI and focus order unchanged",
-    "evidence": "vitest form-strips.test.tsx; e2e plan.spec.ts, plan-instalments.spec.ts passed",
+    "decision": "unchanged",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
+    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
     "area": "plan",
-    "digest": "3ec3a252775f69b7fd034543d1f9ad7383894ecbdf11bad7e48871c64e00477b"
+    "digest": "ed9b22663aec0bac2485566906778f7167fe27bdc64b5d6743df3e2d4f0c127b"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
@@ -3126,12 +3254,19 @@
     "digest": "55e2c2d202bae9d5cdea3405193a38c53f37d6c892732f15684226a9699fb0d5"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.insert.add-a-month-specific-amount",
+      "plan.remove.remove-an-override",
+      "controls.snack.undo-a-recent-change",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
+    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
     "area": "plan",
-    "digest": "44206d67ab857612ab5b6a1a8d5ba079434360eb57384c321acfc97a987b1152"
+    "digest": "8ed90116947f37ecf03e7a97bc0836a4e5e7aadfe659f57730afaafb4d2b9c64"
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
@@ -3174,12 +3309,12 @@
     "digest": "19cbbc2a6659acd6c6ebb96cc9151d72c8150aa22ea763d407ebb6b98e77353e"
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Props only: the lock variant refuses body, icon and tone by type; resting UI and the still lock unchanged (D4)",
-    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest 7 passed, @ts-expect-error checked by tsc)",
+    "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
+    "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
     "area": "controls",
-    "digest": "7277020a35c2c3aab95999e78a927deee2d4fc23f7780d228399d79445c53d6a"
+    "digest": "2244df20e6dcd05f60670db54a8356c9eb588712315aee95c6f8ce342b377652"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
     "area": "controls",
@@ -3272,10 +3407,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only. XV2: reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months left this file with the old chart and are retired in the catalogue (replacement reports.chart.select-a-month), so they stay out of this receipt.",
-    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "reason": "Keep the existing first-month sentence, action and report months unchanged. The page no longer imports the illustrated empty state.",
+    "evidence": "Keel K25. Locked reports prototype and opening at rest in empty-review. size-lock passes the unchanged page budget. Reports action and reduced motion E2E pending.",
     "area": "reports",
-    "digest": "ca11ab46a2f81b95a3abc2782a3aeab2363ee28991e986d6d3a83d0d7b870eac"
+    "digest": "3b22e82b7d826f073cf7f4beeab98f51fedb3be90efb70afdb87f36b6f5d1c3e"
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "reuse",
@@ -3290,12 +3425,20 @@
     "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action",
+      "settings.download.preserve-unsent-changes-before-sign-out",
+      "settings.validate.type-the-requested-confirmation-to-delete-the-account",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "The existing confirmation stays modal while the request runs. A disappearing outbox warning returns lost keyboard focus to Annuler. The pending button, export option, transitions and dialog layout keep their existing owners.",
+    "evidence": "Offline library reviewed in full and reduced modes. Chromium leave.spec exercises Escape, native cancel, sign-out refusal, retry, late upload and cross-tab recovery. Assistive technology and physical devices remain unverified.",
     "area": "settings",
-    "digest": "0eb44d56efb9a9db022440c4adc9d258f916b22a07b6021c549ac8ad84142890"
+    "digest": "1e5146a18b87ca92a1fa8bf57aecc6ffc0f58660c25e0675237e1c4b5d72b9f0"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "unchanged",
@@ -3344,15 +3487,21 @@
     "digest": "24a3ab989d0e0760e6b85c249fcde26d5afcaaf4338e9917a51e8d0be23832e0"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "ahead.amount.change-a-subscription"
+      "ahead.amount.change-a-subscription",
+      "ahead.pocket.read",
+      "ahead.subscription.trial",
+      "controls.button.press",
+      "controls.button.cancel",
+      "ahead.subscription.save",
+      "ahead.detail.open-a-subscription"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
+    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
     "area": "ahead",
-    "digest": "4ec7bed6ba7ddf54160162333518272e226f2db2449a0013812926e08fca73da"
+    "digest": "8ba5421be8878d9e457d13156a6ac4718a22ca1445cbcd3c52d3655759a1fbce"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -3367,12 +3516,14 @@
     "ids": [
       "add.open",
       "navigation.add.second-action",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "add.sidebar.open",
+      "add.dialog.close-a-draft-with-an-amount"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Use the same Add dialog, amount focus, Back, hold and pressed states when no server navigation can complete. The trigger retains its normal link online. Both sides kept in the keel-landing merge.",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Offline previews captured in /private/tmp/pocket-keel/offlineadd. home.spec.ts opens Add twice, switches the default, checks the local return and counts both relay writes. See Keel records for outstanding platform evidence.",
     "area": "controls",
-    "digest": "c34c0a6c1df6e82e350f6909fd749f999f6ef1be9c3fa2df0f5a9f6db3e0ef9f"
+    "digest": "b4b08e788cf3fc8425ac54b118f246a45bc58e61e4a963d6867a78cadeab67a5"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "decision": "reuse",
@@ -3436,12 +3587,17 @@
     "baseline": true
   },
   "apps/web/src/ui/system/dialog.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Layout only: the hosted line editor's tray stays sticky in the dialog's scroller at every height and counts as a button row for the short-dialog measure; open, dismiss and reduced motion untouched",
-    "evidence": "dialog.test.tsx (2 new); e2e dialogs.spec setup-line at 195 and 844px passes",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "navigation.modal.return",
+      "settings.dialog.sign-out-here-or-everywhere"
+    ],
+    "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
+    "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
     "area": "controls",
-    "digest": "2b15fe1d01b404e22fd7a62c7674dc7bf65cc8470fff3d43d86fe8e49074854c"
+    "digest": "d28006dffd1af295e8753e77ad5e428fa88a95aac062c91573b2a79fe08ee440"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
@@ -3478,12 +3634,15 @@
     "digest": "2ecd75971c200e0caf51941e8fa1a26ae76cb5312ecdde30f8d81c27640eaa2f"
   },
   "apps/web/src/ui/system/money-field.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "AS-25: the amount shows grouped at rest and plain while focused; text swaps on focus and blur with no animation, as before",
-    "evidence": "money-field-logic.test.ts restingMoneyText; field.test.tsx",
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "controls",
-    "digest": "c7442f6a01ad0641d61365c51be667a113103c9dbdb343423d55d0cb2d275e5d"
+    "digest": "12601cb8c913aafa31ee784e5ca040d88203fb26e4ddac5ed814e9e12fbcab73"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "extend",
@@ -3541,9 +3700,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/screen-arrival.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "recovery.skeleton.open-tes-12-mots"
+    ],
+    "reason": "The device-only recovery screen arrives when it first appears. Keep the existing grid skeleton swap and never replay the entrance on a later sync.",
+    "evidence": "Keel delayed-first-pull production browser tests and approved offline previews in both preferences. Screen reader timing still open.",
     "area": "controls",
-    "digest": "6d1c8d8c8981589ea0a6a8a9f6cfb415eb423537baafc55096443bd5b089e86b",
-    "baseline": true
+    "digest": "93057855395d154e006d6ec86e41b963c94675b8b7f1b3cb501bcad644580772"
   },
   "apps/web/src/ui/system/scroll-row.tsx": {
     "decision": "unchanged",
@@ -3580,12 +3745,18 @@
     "baseline": true
   },
   "apps/web/src/ui/system/snackbar.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.now.return-to-the-current-month"
+    ],
+    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
+    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
     "area": "controls",
-    "digest": "7d64464a92822279c98edc945aa6ab65a788a1d098987284bdc6baa83ec1e26e"
+    "digest": "4f8922753b9fe8b1c9e8625357bdcb0019fc3d21f04bc56e15ba2fa80ed3a9c0"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "unchanged",
@@ -3728,24 +3899,25 @@
     "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
   },
   "apps/mobile/src/app/activity/history.tsx": {
-    "decision": "native",
+    "decision": "reuse",
     "ids": ["navigation.detail.return"],
-    "reason": "Keep the filtered history in its own native stack entry.",
-    "evidence": "Route tests check returning without replacing an earlier search. Device Back remains open.",
+    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
+    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "navigation",
-    "digest": "aa21bdc97581756601a3632281a3e699eac5821c86943fdb7088eb0708f8e362"
+    "digest": "5542ceb9b66a07c3b6dfad63f5ec9ee28f73e9e873aca9e060878efa82b26614"
   },
   "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.search.open-search-and-enter-a-query",
       "activity.pocket.filter",
-      "controls.skeleton.wait-for-a-list"
+      "controls.skeleton.wait-for-a-list",
+      "activity.filter.clear-filters-or-a-search"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
+    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "activity",
-    "digest": "ea4c4300048a6e8e9b68a5159fb2800561c4f0feab2d49cdefcffc68706e5af0"
+    "digest": "6c7a66c60f9f9036854db0f5e8ab478ff6af6dd730e9be17c43cc55af497a948"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
@@ -3759,12 +3931,14 @@
     "decision": "reuse",
     "ids": [
       "accounts.add.start-virement-from-an-account",
-      "controls.select.choose-an-item-from-a-picker"
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
     ],
-    "reason": "De and Vers become the kit PickRow (native select, focus underline); the sheet's flow, keypad and saving states are unchanged",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
+    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
     "area": "accounts",
-    "digest": "7ef7902d196412e47186d71abed89098ce6f87afef659898efc2334839ade44c"
+    "digest": "bfc7a5303fba923ec874401938802e16d061710c9b4869c540fae3eb04626637"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
@@ -4039,12 +4213,13 @@
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions",
-      "navigation.add.second-action"
+      "navigation.add.second-action",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Preserve native field editing and focus. Reflow the field below its label only where enlarged text would hide the current account. Keep signed width and key treatments. Both sides kept in the keel-landing merge.",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Keel K41 and K46. Full and reduced previews, 320x480 Chromium 24 and 32px root touch and wheel, month-picks/picker2 and choice32-other. Physical browser and screen reader pending.",
     "area": "controls",
-    "digest": "1bd196d47a1c4dc7971fa52d8fff9ff78a58e8b57c3710a2e53353f44f1c0d76"
+    "digest": "1d1165a6fce6746dfd3cd479a208d83a67c17afbe0d425b1564d9257eadc1398"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4139,12 +4314,14 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
       "home.balance.local",
-      "home.balance.zero"
+      "home.balance.zero",
+      "home.slips.put-away",
+      "home.remove.choose-pas-ce-mois-ci"
     ],
-    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Home checks that the original skip can still be undone. The existing removal and snackbar keep their timing, accessibility and reduced motion behavior.",
+    "evidence": "Inspected locked Home references and the motion library in both settings. Android and web hook tests exercise the snackbar action against local stores. Physical device and assistive technology checks remain open.",
     "area": "home",
-    "digest": "b0d03e0c9f332c75583840792d9aead72bc2d0cdd2afaed3aa7ae94be5862b6b"
+    "digest": "7a273c44e5f117bada7a3e075d1373a3389f8cbca0a8de10705edeb515c0545b"
   },
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
@@ -4294,15 +4471,17 @@
     "digest": "975e3ae8334f76c19c7e9399b8eb61e593534aa64175b8e89e4b2f9d6959f517"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.paymentflow.valider-an-upcoming-payment",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.date.open"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "controls",
-    "digest": "f8591904158a06630e9602c9b3fe6f532421c115adb09ac350c97b0c8c8974f7"
+    "digest": "dca02a92502a4abfda7b46a541f2f7d7776209c6d223964bee1e3adc73097f1c"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
     "decision": "extend",
@@ -4322,19 +4501,32 @@
   },
   "apps/web/src/ui/home/app-navigation.tsx": {
     "decision": "extend",
-    "ids": ["add.open", "navigation.add.second-action"],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
+    "ids": [
+      "add.open",
+      "navigation.add.second-action",
+      "add.sidebar.open",
+      "add.dialog.close-a-draft-with-an-amount",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Use the same Add dialog, amount focus, Back, hold and pressed states when no server navigation can complete. The trigger retains its normal link online. Both sides kept in the keel-landing merge.",
+    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Offline previews captured in /private/tmp/pocket-keel/offlineadd. home.spec.ts opens Add twice, switches the default, checks the local return and counts both relay writes. See Keel records for outstanding platform evidence.",
     "area": "controls",
-    "digest": "4e1f59496ed5584dd41a67d1170738c5b785b1fca4af3d98097f9cec6b5e1f17"
+    "digest": "76662d0933a031e1547156c191327b90306ae4b0f6612a7488ac74eb7766cac5"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.disabled.try-an-unavailable-action",
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.date.open"
+    ],
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "3aab3511be75ac4d2df797f2fd8fcd4351d81248f67cac999b13b4a873ade5a6"
+    "digest": "b36ab03f64c89a04eadb8385b9b06235742af0eebd6c13670d0ef1789d85b4fc"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
@@ -4350,12 +4542,15 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
       "home.balance.local",
-      "home.balance.zero"
+      "home.balance.zero",
+      "controls.disabled.try-an-unavailable-action",
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.date.open"
     ],
-    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "3fa438d78b223a41d503f97b08d536e8dc3da0c18997f1238a03f296c45de63b"
+    "digest": "fa5df05339d899f223d9b49c0d87436b6a8d977c1e12bbc7c1806268663267f1"
   },
   "apps/web/src/ui/home/purchase-test.tsx": {
     "decision": "reuse",
@@ -4378,12 +4573,16 @@
     "digest": "4a3f0f61f0371d2bb3681bb8349a853c2cf6b4ae7ae3ca9ec0f2a417116b0bab"
   },
   "apps/web/src/ui/objects/amount-entry.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Preserve native editing and the existing keypad. Keep confirmation reachable on a short sheet with enlarged text. No timing changes.",
+    "evidence": "Keel K40 and K41, inspect swap2, range and controls. Full and reduced previews, mixed editing and interrupted recovery in compact Chromium. Physical IME and TalkBack pending.",
     "area": "controls",
-    "digest": "e125394dcdedc0fcf35d6a66ba506d2aa05d70ee72992041276a8651ccbcc1ca"
+    "digest": "49640dac952324b0194b1a07309855f35296a1df45c3b28ca55fba43ff387cb8"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4412,18 +4611,21 @@
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
-    "digest": "f587680e5b97a1832fccbda42d6a5544807eba9dfa32c2bb7cc1cebbd2d689d8"
+    "digest": "851ba69867744078c77eb8f9a444a7543c5436e631f24a849bc0d919e9ebbaf0"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "controls",
-    "digest": "55cc67dd4208287d10bfc0cd0776e55cc0341a9512dbf1cd0234db3459a344e0"
+    "digest": "baa9e19cc1463fa86068a5438a14640d4f866da270b90d7a689169bcc15151bb"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
     "decision": "unchanged",
@@ -4435,11 +4637,14 @@
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Lifecycle moved to useModalDialog (RC18, WS-16); open and close look unchanged",
-    "evidence": "e2e add.spec.ts emoji picker and sheets, objects.spec.ts, home.spec.ts sheets; unit emoji-picker.test.tsx",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Account for the sticky keypad during browser focus scrolling. Keep native dialog focus, select, dismissal and focus outline unchanged.",
+    "evidence": "Keel K48. Offline normal and reduced focus and sheet previews. counter/retest5/typeahead.json hid focus at 320x480, focus-scroll/keys2 and typeahead check tab, select and submit from root sizes 16 to 32. Screen reader and physical keyboard on phone remain open.",
     "area": "controls",
-    "digest": "b8dacadda465b1313588e82f4e7ce0e19d403972e837bd4bef38c9eb40435506"
+    "digest": "885b65dae3683bb2be577a93ecc1032cd6ad2f7950cd27c8d3b1841f3dd198e2"
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
     "decision": "unchanged",
@@ -4516,12 +4721,16 @@
     "digest": "a1bd27005c5025b0f4855c30c64c13e30aaccdbb3f63672b9dafd3a86d301571"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Mark the existing keypad for the sheet scroll container. Preserve browser editing and key feedback.",
+    "evidence": "Keel K41 and K48, key-zoom, counter/retest4, focus-scroll keyboard typeahead. Normal and reduced Chromium with touch and keyboard simulation. Native phone hardware and assistive tech open.",
     "area": "controls",
-    "digest": "97402cc90992e97fba2536297d9a8e6b0732cf67d2516876b6b3f3210268a9af"
+    "digest": "89cc23b0345d276429ec5faa417fb3f87c0288c67cd53439e2564f98e08d8842"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
@@ -4548,17 +4757,17 @@
     "digest": "8f27b9bb752c191e0799124e5096e41c19f952dee0546710ed8892fd0fd2e2d3"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.detail.open-abonnements",
       "plan.detail.select-a-line-or-single-line-group",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Open Mois après mois as a direct link. It is not a switch of the Lignes segment. Leave no forward animation queued to replay on Back.",
+    "evidence": "Keel K08. sweep5/match.log and compare.png show the stray +48px slide on Back. planedge.jpg and plandetail.jpg offline previews in both modes. Keep all existing line, group and field behavior. Device retest pending.",
     "area": "plan",
-    "digest": "36fb1e808db72e96036471c5928438a90794215a2942446c58178f3391844019"
+    "digest": "c1b78abe68768e973f32fc2a13576d228ee08524fd4958b5ac7aaeba3cc7a0ed"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4578,11 +4787,14 @@
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.instalment.check-a-multi-payment-purchase"
+    ],
+    "reason": "Use the existing static schedule sentence to distinguish a specific payment from the editable rate. Field, progress, tray and native input keep their owners and motion.",
+    "evidence": "PlanEditorParts.test.tsx checks the actual words with and without a different payment, plus focus and amount edits. Offline previews inspected in both modes. Device visuals, reduced motion and TalkBack unverified.",
     "area": "plan",
-    "digest": "1ec6be319d79985c398091e654eb7395024bf225c45e07faf2cad34252f42573"
+    "digest": "590c9678ba57e1cd001c07b416ec77f69ecb14fb0156e62652e08a10ea163874"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "unchanged",
@@ -4628,12 +4840,17 @@
     "digest": "d7d52859dec77e48bc68cd9dbb047befada0432362109511e7bf03e6f1cfd166"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.pocket.filter", "controls.state.layer"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.pocket.page",
+      "controls.state.layer",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Return focus before removing Tout afficher, preserve the current segment and the pager, and allow the amount note the second row in narrow pockets. Keep approved durations and state layers.",
+    "evidence": "Keel K49. See AUDIT/keel/evidence.md. Chromium route probes activity.spec.ts and activity-pages.spec.ts check filter dismissal with and without a segment and the wrapped hint at 320px with doubled text. Normal and reduced library previews. TalkBack unverified.",
     "area": "activity",
-    "digest": "5556d88b7f89bc8693d0e7b7004b5e5ce65342e43902bb95fe466f0b7fbb9a97"
+    "digest": "505db184c49e6ca5e09558dd92ae998d204927e74d0339b31db509286b516968"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "unchanged",
@@ -4650,12 +4867,16 @@
     "digest": "9b323b7dd9fa5436e8498945253095ca53ace8fdb6e5ddc265a9f42ebc9b0b4c"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "activity.transaction.preview"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "activity",
-    "digest": "ec59174e7bd626f94851f53cd466896451571f04e5984186f50fe57213212931"
+    "digest": "4a01ae9a69d3096ca43e220211f087561105021f7d533f910f8fd49e2da8aca1"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -4700,12 +4921,12 @@
     "digest": "04f5b8ebda01bab52797245e9036c3f3a3a38eaf1d86b79d318ce984e3b0abf9"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Outside reader focus, Escape clears the selected month without discarding the trial. Wrap the trial headline without changing motion.",
+    "evidence": "Local Chromium subscriptions.spec.ts passed Escape from a stop date and trial changes under both motion preferences. No device or screen reader observation.",
     "area": "ahead",
-    "digest": "774c5642397b87e0a4c339676ca6f4b65ab2f5f14bdb40f1ff6268948622f6f9"
+    "digest": "cee44c12d7051f8c22b5bc52162dfc7be9351e9c2d6d1ab92502c770994e7c85"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4724,12 +4945,15 @@
     "digest": "2778dc678c1627f2342ad2fd90d5cba23ce43f551e6f225d6dbd2a4204c67453"
   },
   "apps/web/src/app/error.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
-    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
+    "decision": "unchanged",
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state",
+      "controls.button.press"
+    ],
+    "reason": "Share the public failure screens’ client entry. Keep the 404 server metadata and request hole, same EmptyState, link and Button.",
+    "evidence": "Keel offline empty and button previews in both preferences, rendered error boundaries and production browser checks. Physical screen readers remain open.",
     "area": "controls",
-    "digest": "e98e4c549ffdfbddbb1df09763ba017ed528a219e8c1c57a1fe69d1a02ea3026"
+    "digest": "5b4cd5a8a3eb5fefd3a030e7a0fe9cef6d432dbf3ab0ee8a3e127e992dc500e1"
   },
   "apps/web/src/app/global-error.tsx": {
     "decision": "reuse",
@@ -4750,10 +4974,10 @@
   "apps/web/src/ui/objects/pocket-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "reason": "Keep the same still blocks, loading geometry and hidden semantics.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
-    "digest": "bf957b24e040f0091f6774474b90916a0afb9ad5db8c095613c5ad0b998b7d82"
+    "digest": "ce04a5884e579a1ceaaacdea6d17163835051d06a248c854f40b6956f5186be7"
   },
   "apps/web/src/ui/objects/tray.tsx": {
     "decision": "reuse",
@@ -4881,12 +5105,16 @@
     "digest": "477ea869c57f01be7ec33d41744a39478a767e2e9d5179c93732bc5a437f48e9"
   },
   "apps/mobile/src/ui/system/FormSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
-    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard.",
+    "evidence": "Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "controls",
-    "digest": "00b8eb2c69f9237c713a88df6286dad95ed4035caf10349e7eff532b959ea687"
+    "digest": "af37ce7750d3bbedb8f97f457d8892f5c346ea65660203e595763be32dddccca"
   },
   "apps/mobile/src/ui/system/FormError.tsx": {
     "decision": "unchanged",
@@ -4994,12 +5222,15 @@
     "digest": "c31716b2368cf19c38b49351206e0ebaf00fddeeca3887003d63adf02a16bb61"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.subscription.form"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "ahead.subscription.form",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "ahead",
-    "digest": "c57e35451eed064b3f08c22ba5261facef403e514bea9b0c4ce7609d9e0f9f2f"
+    "digest": "6d3c797c536d76bf08dba541ebcda30a3ae59da81f0ac3d9220d9cb326b72e6b"
   },
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
@@ -5069,20 +5300,27 @@
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month",
-      "reports.detail.choose-a-group-bar-or-hors-plan"
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "XV: the arrow says Retour au plan; Voir les opérations with all months shown opens Activité on the current month; averages through the shared euroAverage; no motion changed",
-    "evidence": "ReportsScreen.test.tsx (8), reports-model.test.ts; device: /private/tmp/pocket-shots/xv-android/reports-light-2x.png, reports-october-light-2x.png, reports-all-fixed-open-dark-1x.png, reports-see-operations-activity-dark-1x.png. A habit opening was not captured: the emulator's data shows no Ce qui n'était pas prévu section.",
+    "reason": "The existing button pushes scoped history and leaves report panels and the tab session intact.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "reports",
-    "digest": "2ec9dac040bdc7ec9a0b14a0a9c887e995cc55f81af505421d444b46c6573fbd"
+    "digest": "b721f092f87fb5e3dbcf26fb9fe9b81a82acf26cb14591ed25994d6c65e8a955"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
-    "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
-    "reason": "A habit opens in place like the bars; Prévoir's tray is FormSheet's own object sheet and the snackbar's Annuler, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37: the Hors plan bar and a habit opening have no device capture yet (tests only); group bars open in /private/tmp/pocket-shots/x-android-reports/*-open-bar.png",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change",
+      "controls.button.press"
+    ],
+    "reason": "Apply the report lock's full-width primary above Plus tard in the existing native tray. The same load, press, disabled, dismissal and reduced-motion behavior applies.",
+    "evidence": "Keel K35. Rapports prototype, reports.md, primary-button normal and reduced, route-device 48 and 79 before, width-red and width-retest. Retest the full-width target and the cold-start reduced action on device.",
     "area": "reports",
-    "digest": "7d0bd0709232ad04c0e565dfb04a5a2d11cbf3a1553e01bf788cfccd736b465f"
+    "digest": "d3d85a56e014a6dab093ba7ab184403d4f287018db8f35e8f28f61a196bcc6f2"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
@@ -5112,16 +5350,16 @@
     "digest": "d0e14a1bb15ba8c9b86538d595d25dddd21010a6903e586c2eace8fddc578a4b"
   },
   "apps/web/src/ui/reports/reports-pocket.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep existing static receipt, chart and legend styles in the component layer. Chart entry and month selection are unchanged.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
-    "digest": "723fe0c758999d14a2ea0de221599303b263a37f609054a8ba88517f8341d95b"
+    "digest": "313930103dfe93d725e2fc47dc8619ac6ec162f81f4beb21bd847144f17a4840"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
     "decision": "unchanged",
@@ -5129,44 +5367,46 @@
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
-    "digest": "1f7125f4042644cf26a03207b7b14ea71cd63ef03abe2f73e9b23fdde490d7cb"
+    "digest": "39107e7680bf6fcb39e276af4018789f0b9dc6dd8512a0a38633021399d6818f"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
+    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
     "area": "reports",
-    "digest": "fc6f3f5daa090c39d403cdeb5b8476bffacb94ad9e68797eb8e69a1a64405011"
+    "digest": "c3c6c012ee1b812335f2d5e665f4da8e4d6effe24b93c253bf29b67cfee54a68"
   },
   "apps/web/src/ui/reports/prevoir.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.tooltip.hover-or-focus-an-icon-button"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Compute the group beside the margin on opening the same lazy sheet. Preserve dismissal, Undo, and the unobstructed stepper hint.",
+    "evidence": "Keel K25 K26 K33. Normal and reduced previews, tooltip-clip-red then route-final3. receipt-slim checks the actual purchase, margin, undo and unchanged JS limits. Enlarged hints and physical input remain open.",
     "area": "reports",
-    "digest": "8228bf0a280af69e2237d1ced2db3832820169d641d2348107f03427f3b29c38"
+    "digest": "3ef0eefc7866a111f3a2112e3daa018b949b6c3862fe87680d36e767556d262e"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "controls.button.press"
+      "controls.button.press",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "close",
-    "digest": "d74c4206a6e7f9919b042094ecd5b790bc8fd0d0b0aa5732b79286b191915bcc"
+    "digest": "31e37705b19faebc7197ec6fcd0847bfbcbc54476c896cfb9c487e684affcda9"
   },
   "apps/web/src/ui/close/close-parts.tsx": {
     "decision": "unchanged",
@@ -5226,10 +5466,10 @@
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
     "ids": ["ahead.pocket.read"],
-    "reason": "The reader moved to its own module so Rapports reuses it; À venir and Abonnements keep its keys, tap and drag, a tap on the resting column included (readerPoint); only Rapports (all) skips re-reading the month already read",
-    "evidence": "reader-keys.test.ts (readerPoint: resting-column tap on À venir and Abonnements, clear, Rapports drag); ahead.spec.ts tap on the resting last column (fails before the fix, passes after); reports.spec.ts 24/24 with ahead.spec in the lane run",
+    "reason": "Consume Escape only when the reader clears a selection. Keep the existing host treatment and keyboard focus.",
+    "evidence": "subscriptions.spec.ts in local Chromium passed the selected month Escape test including focus, retained trial and subsequent cancellation. No device or screen reader observation.",
     "area": "ahead",
-    "digest": "f0eb04c37c291c3fd4b9f0d598f20e90e60db4f5bcabf40a9b2dec3c6147ac26"
+    "digest": "57eca14a89e5c625f1792dcc8b5188216377bf5149bfe48c8ec3e25280b18c74"
   },
   "apps/mobile/src/ui/system/ChoiceParts.tsx": {
     "decision": "unchanged",
@@ -5281,5 +5521,40 @@
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
     "digest": "94d84f4db6f5764f27ab336dcfbceb1e0690278d087353e00d4469f67bc9a1be"
+  },
+  "apps/web/src/ui/pocket/empty-lock.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
+    "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
+    "area": "controls",
+    "digest": "758d5bed8c0a1565f16269b7f0a1d2abde91571ee8cf4e18f38344a41b5ae883"
+  },
+  "apps/web/src/ui/objects/pocket-frame.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "area": "controls",
+    "digest": "3f244668e3ffe22e55b2e9e9c97b0e9e38fbcb233c3661288d2e43a63c20793b"
+  },
+  "apps/web/src/ui/reports/reports.css": {
+    "decision": "unchanged",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "reports.month.change-the-breakdown-month"
+    ],
+    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
+    "area": "reports",
+    "digest": "d248f446e1013f93b32599efaaf5fe59e55112d1fda05f1f2f9ab1015266bda0"
+  },
+  "apps/web/src/ui/system/tooltip-dismissal.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
+    "area": "controls",
+    "digest": "628273865102a6fe123a018c136faa5f06debe6ec89fdd610f4c859307fead65"
   }
 }
