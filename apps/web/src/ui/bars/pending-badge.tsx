@@ -111,7 +111,7 @@ export function NavBadge({
   label: string | null | undefined;
   className?: string;
 }) {
-  const count = useValueFade<HTMLSpanElement>(label);
+  const count = useValueFade<HTMLSpanElement>(label ?? undefined);
   const { shown, leaving } = useKept(count, Boolean(label), label);
   if (!label && !leaving) return null;
   return (

@@ -404,6 +404,13 @@
   --press-base: var(--color-press-base-key);
 }
 
+/* A month or a detail coming in 30px from its side never scrolls the page. */
+@variant max-expanded {
+  [data-arrival] {
+    overflow-x: clip;
+  }
+}
+
 /* Only when the live count rises from zero after the store opens. */
 .badge-arriving {
   animation: pocket-badge-in var(--duration-effects-default)

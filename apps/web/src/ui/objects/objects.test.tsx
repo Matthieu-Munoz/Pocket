@@ -318,7 +318,7 @@ it("shares pot artwork without putting another control inside the tile", () => {
   const page = html(<PocketDrawing pot={trial} size="detail" />);
   expect(page).toContain('data-pot-size="detail"');
   expect(page).toMatch(/obj-pot-later" data-some="true" style="block-size:80%/);
-  expect(page).toMatch(/obj-pot-level" data-some="true" style="block-size:50%/);
+  expect(page).toMatch(/style="block-size:50%" class="m-bar obj-pot-level"/);
   expect(
     html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
   ).not.toContain("block-size:40%");
