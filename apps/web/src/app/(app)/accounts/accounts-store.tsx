@@ -63,6 +63,7 @@ export function AccountsFromStore({ selection }: { selection: Selection }) {
       <RowFades scope={scope} rows="li, [data-row]" own>
         <ComptesScreen
           request={request}
+          archives={search?.get("archived") === "1"}
           renderPocket={(p) => <ComptesPocket {...p} />}
           drawPot={drawPot}
         />

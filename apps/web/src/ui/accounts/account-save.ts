@@ -17,11 +17,12 @@ import {
   type AccountSave,
   type SetupStore,
   saveAccount,
+  saveLoanLine,
 } from "@/app/setup/setup-writes";
 
 export type AccountFormSave = Omit<AccountSave, "account" | "balance"> & {
   /** The stored account when editing one, as the dialog opened on it. */
-  account: Pick<Account, "id" | "name"> | null;
+  account: Pick<Account, "id" | "name" | "kind"> | null;
   /** A new account's balance today. */
   balance: Cents | null;
   /** _Début du mois_ as picked, null for _Comme le budget_; undefined when it wasn't touched. */
@@ -30,9 +31,9 @@ export type AccountFormSave = Omit<AccountSave, "account" | "balance"> & {
 
 function activeAccount(
   current: Account | null | undefined,
-  kind: Account["kind"],
+  ...kinds: Account["kind"][]
 ) {
-  if (!current || current.archivedAt || current.kind !== kind) {
+  if (!current || current.archivedAt || !kinds.includes(current.kind)) {
     throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
   }
   return current;
@@ -46,7 +47,10 @@ export async function saveAccountForm(
   const { run } = store;
   const id = account?.id ?? save.ids.account;
   const current = store.state().get("account", id);
-  if (account || current) activeAccount(current, save.kind);
+  // Its type can be put right (AC-73): the old one, or the new one written by
+  // an earlier press.
+  if (account || current)
+    activeAccount(current, save.kind, account?.kind ?? save.kind);
   // A new account can already be visible after only the first write.
   // Keep the setup writer for changed fields and a loan’s linked bill.
   const storedCreation =
@@ -54,13 +58,16 @@ export async function saveAccountForm(
     current?.name === save.name &&
     current.startingBalance === save.balance;
   if (account) {
-    if (save.name !== account.name && current?.name !== save.name) {
-      await run({
-        type: "account.patch",
-        id: account.id,
-        body: { name: save.name },
-      });
-    }
+    const body = {
+      ...(save.name !== account.name &&
+        current?.name !== save.name && { name: save.name }),
+      ...(save.kind !== account.kind &&
+        current?.kind !== save.kind && { kind: save.kind }),
+    };
+    if (Object.keys(body).length > 0)
+      await run({ type: "account.patch", id: account.id, body });
+    if (save.kind === "loan" && save.loanLine)
+      await saveLoanLine(store, account.id, save);
   } else if (!storedCreation && save.balance !== null) {
     await saveAccount(store, {
       ...save,

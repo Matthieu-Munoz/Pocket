@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
+import { ACCOUNT_IN_USE } from "../../commands/removals";
 import {
   exampleWorld as W,
   exampleIds as X,
 } from "../../fixtures/example-world";
 import { accountsBundle } from "../../views/accounts";
 import { TestStore } from "../../views/testing";
-import { deleteChoice, loanRemoval } from "./removal";
+import { deleteChoice, loanRemoval, setupAccountRemoval } from "./removal";
 import { accountUndoCheck } from "./undo";
 
 const read = (store: TestStore) =>
@@ -85,4 +86,71 @@ it("archives a loan that was used and really deletes one made by mistake", () =>
   expect(
     deleteChoice(store.state, read(store), "account", X.accounts.pretAuto),
   ).toBeNull();
+});
+
+it("takes a loan's bill line with it in setup, and gives both back", () => {
+  const store = new TestStore(W, W.today);
+  const id = created(store, "loan");
+  const line = store.ctx.newId();
+  const model = store.get("line", X.lines.pretAuto);
+  if (!model) throw Error("no line");
+  const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...body } = model;
+  store.ok({
+    type: "line.create",
+    body: { ...body, id: line, loanAccountId: id },
+  });
+  const removal = setupAccountRemoval(store.state, id);
+  expect(removal).toMatchObject({ blocked: null, saved: "Compte supprimé" });
+  for (const command of removal?.commands ?? []) store.ok(command);
+  expect(store.get("account", id)).toBeFalsy();
+  expect(store.get("line", line)).toBeFalsy();
+  for (const command of removal?.undo ?? []) store.ok(command);
+  expect(store.get("account", id)?.name).toBe("Doublon");
+  expect(store.get("line", line)?.loanAccountId).toBe(id);
+});
+
+it("passes the default on in setup, and says why the last account stays", () => {
+  const store = new TestStore(W, W.today);
+  const id = created(store, "current");
+  store.ok({ type: "settings.patch", body: { defaultAccountId: id } });
+  const removal = setupAccountRemoval(store.state, id);
+  expect(removal?.blocked).toBeNull();
+  for (const command of removal?.commands ?? []) store.ok(command);
+  expect(store.state.all("settings")[0]?.defaultAccountId).toBe(
+    X.accounts.compteCourant,
+  );
+  for (const command of removal?.undo ?? []) store.ok(command);
+  expect(store.state.all("settings")[0]?.defaultAccountId).toBe(id);
+
+  const alone = new TestStore(
+    { ...W, accounts: [], pots: [], lines: [] },
+    W.today,
+  );
+  const only = created(alone, "current");
+  alone.ok({ type: "settings.patch", body: { defaultAccountId: only } });
+  expect(setupAccountRemoval(alone.state, only)?.blocked).toContain(
+    "C’est ton compte par défaut",
+  );
+});
+
+it("keeps an account its pots or another line still use in setup", () => {
+  const store = new TestStore(W, W.today);
+  for (const id of [X.accounts.livretA, X.accounts.compteCourant])
+    expect(setupAccountRemoval(store.state, id)?.blocked).toContain(
+      "Possible seulement",
+    );
+});
+
+it("keeps a loan whose payments use its line in setup, even one just deleted", () => {
+  const store = new TestStore(W, W.today);
+  const payments = store.state
+    .all("transaction")
+    .filter((t) => t.lineId === X.lines.pretAuto);
+  expect(payments).not.toHaveLength(0);
+  const blocked = () =>
+    setupAccountRemoval(store.state, X.accounts.pretAuto)?.blocked;
+  expect(blocked()).toBe(ACCOUNT_IN_USE);
+  // _Annuler_ would bring them back to a line that is gone.
+  for (const { id } of payments) store.ok({ type: "transaction.delete", id });
+  expect(blocked()).toBe(ACCOUNT_IN_USE);
 });

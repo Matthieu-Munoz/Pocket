@@ -33,7 +33,7 @@ export function ComptesDialogs({
   data: AccountsData;
   onAccount: (sheet: null) => void;
   onPot: (sheet: null) => void;
-  onArchived: (open: false) => void;
+  onArchived: (leaving?: boolean) => void;
 }) {
   const bar = useSnackbar();
   const asked = account ?? pot ?? archived;
@@ -41,7 +41,7 @@ export function ComptesDialogs({
     if (!asked) return;
     onAccount(null);
     onPot(null);
-    onArchived(false);
+    onArchived();
     bar.show(apiErrorMessage(error));
   });
   if (!forms) return null;
@@ -57,7 +57,7 @@ export function ComptesDialogs({
         <forms.ArchivedDialog
           open={archived}
           data={data}
-          onClose={() => onArchived(false)}
+          onClose={onArchived}
         />
       ) : null}
     </>

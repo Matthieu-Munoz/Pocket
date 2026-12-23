@@ -1,6 +1,6 @@
 // _Comptes archivés_ with archived pots (phase 6 plan, open question 1;
 // accounts.md § States, Archived account): what the list holds.
-import type { AccountWithBalance, PotWithBalance } from "@pocket/shared";
+import type { AccountWithBalance, Id, PotWithBalance } from "@pocket/shared";
 import type { AccountsData } from "./accounts-view";
 
 export type ArchivedEntry = {
@@ -9,8 +9,7 @@ export type ArchivedEntry = {
   archived: boolean;
   /**
    * Its archived pots, nested under it (the audit's A1: pots under their
-   * account). While the account is archived they can't come back (the
-   * server answers 409): the account comes back first.
+   * account). One of an archived account brings the account back first.
    */
   pots: PotWithBalance[];
 };
@@ -29,4 +28,18 @@ export function archivedList(
     const archived = account.archivedAt !== null;
     return archived || pots.length > 0 ? [{ account, archived, pots }] : [];
   });
+}
+
+/** What _Désarchiver_ brings back, in its order (AC-82). */
+export function restoreSteps(
+  kind: "account" | "pot",
+  id: Id,
+  account: Pick<AccountWithBalance, "id" | "archivedAt">,
+): { kind: "account" | "pot"; id: Id }[] {
+  return kind === "pot" && account.archivedAt !== null
+    ? [
+        { kind: "account", id: account.id },
+        { kind, id },
+      ]
+    : [{ kind, id }];
 }

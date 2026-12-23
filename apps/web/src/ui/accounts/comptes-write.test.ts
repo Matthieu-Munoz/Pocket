@@ -5,7 +5,8 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { expect, it } from "vitest";
-import { requireWrite, saveTrial } from "./comptes-write";
+import { requireWrite } from "./comptes-write";
+import { saveTrial } from "./save-trial";
 
 function setup() {
   const store = new TestStore(W, W.today);

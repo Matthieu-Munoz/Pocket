@@ -1,14 +1,14 @@
 "use client";
 
 import {
+  chooseTransferEnd,
   COMPTES_COPY as copy,
-  type Id,
   MINUS,
   newId,
-  type PendingShown,
   pressLook,
   type TransferDraft,
 } from "@pocket/shared";
+import Link from "next/link";
 import {
   type CSSProperties,
   useEffect,
@@ -18,16 +18,16 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLatestStore } from "@/lib/latest-store";
-import { NoLeaderError } from "@/local";
 import { preventJoinedAmounts } from "@/ui/add/amount";
 import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
-import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
+import { useLoadedBundle } from "@/ui/plan/local-data";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
@@ -39,76 +39,32 @@ import styles from "./account-sheet.module.css";
 import {
   type AccountSheetRequest,
   amountKey,
-  type PendingAction,
   readSheet,
   type SheetAction,
+  type SheetEnd,
   type SheetView,
-  type SheetWriter,
-  saveOnce,
-  savePending,
   saveSheet,
 } from "./account-sheet-model";
-import { useRequiredWrite } from "./comptes-write";
+import { transactionHref } from "./comptes-links";
+import { HoldRepeat } from "./hold-repeat";
+import { type SavePending, useSheetWriter } from "./pending-save";
+import { type SheetWriter, saveOnce } from "./pending-write";
 
 export type { AccountSheetRequest } from "./account-sheet-model";
 
+/** `saved`: what the sheet did, when it did something. */
+export type SheetClose = (saved?: SheetEnd) => void;
+
 type Visible = Exclude<SheetView, { kind: "gone" }>;
 type Transfer = Extract<Visible, { kind: "transfer" }>;
-type Props = {
+export type AccountSheetsProps = {
   corrected?: SheetWriter["corrected"];
   sheet: AccountSheetRequest | null;
-  onClose: (saved?: PendingAction) => void;
-  onPending: (
-    id: Id,
-    action: PendingAction,
-    shown?: PendingShown,
-  ) => Promise<void>;
+  onClose: SheetClose;
+  onPending: SavePending;
 };
 
-function useSheetWriter(): SheetWriter {
-  const latest = useLatestStore();
-  const snackbar = useSnackbar();
-  const run = useRun();
-  const today = useLocalToday();
-  const write = useRequiredWrite();
-  return {
-    today,
-    run,
-    ignore: (cmd) => write(cmd, copy.goneTransfer),
-    latest: () => {
-      const state = latest().state;
-      if (!state) throw new NoLeaderError();
-      return state;
-    },
-    show: (message, undo) =>
-      snackbar.show(
-        message,
-        undo
-          ? {
-              label: copy.undo,
-              onAction: async () => {
-                try {
-                  await undo();
-                } catch (error) {
-                  snackbar.show(apiErrorMessage(error));
-                }
-              },
-            }
-          : undefined,
-      ),
-  };
-}
-
-/** The stack and its detail share this save. The stack owns its feedback
- * and only puts the slip away after the returned promise resolves. */
-export function usePendingSave(): Props["onPending"] {
-  const writer = useSheetWriter();
-  const [once] = useState(saveOnce);
-  return (id, action, shown) =>
-    once(id, () => savePending(writer, id, action, shown));
-}
-
-export function AccountSheets({ sheet, ...props }: Props) {
+export function AccountSheets({ sheet, ...props }: AccountSheetsProps) {
   // The last one stays until its exit has played; the next is a new one.
   const [last, setLast] = useState({ sheet, round: 0 });
   if (sheet && sheet !== last.sheet) setLast({ sheet, round: last.round + 1 });
@@ -131,7 +87,7 @@ function OpenSheet({
   corrected,
   onClose,
   onPending,
-}: Omit<Props, "sheet"> & {
+}: Omit<AccountSheetsProps, "sheet"> & {
   initial: AccountSheetRequest;
   open: boolean;
   /** Its exit has played. */
@@ -156,9 +112,10 @@ function OpenSheet({
   const [once] = useState(saveOnce);
   const form = useRef<HTMLFormElement>(null);
   const blocked = useRef(false);
-  const saved = useRef<PendingAction | undefined>(undefined);
+  const saved = useRef<SheetEnd | undefined>(undefined);
   const dismissed = useRef(false);
   const errorId = useId();
+  const [asking, setAsking] = useState(false);
   const { today } = writer;
   const live = useLoadedBundle(
     (state) => readSheet(state, today, tx, sheet, text),
@@ -191,6 +148,24 @@ function OpenSheet({
   }, [missing, asked, onClose, snackbar]);
 
   const open = asked && !!view && !missing;
+  // The amount it opened on: only another one is something to lose.
+  const untouched = useRef("");
+  if (view && view.kind !== "pending" && text === undefined)
+    untouched.current = view.raw;
+  const dirty =
+    JSON.stringify(sheet) !== JSON.stringify(initial) ||
+    (text !== undefined && text !== untouched.current);
+  useLeaveGuard(open && dirty && !saving);
+  const shut = () => form.current?.closest("dialog")?.close();
+  const close = () => {
+    if (blocked.current) return;
+    if (dirty) setAsking(true);
+    else shut();
+  };
+  const closing = useRef(close);
+  closing.current = close;
+  const holds = useRef(false);
+  holds.current = dirty || !!saving;
   const left = useRef(onLeft);
   left.current = onLeft;
   useEffect(() => {
@@ -200,7 +175,10 @@ function OpenSheet({
     input?.focus({ preventScroll: true });
     input?.select();
     const cancel = (e: Event) => {
-      if (blocked.current) e.preventDefault();
+      // Escape asks the same question as ×.
+      if (e.target !== dialog || !holds.current) return;
+      e.preventDefault();
+      closing.current();
     };
     dialog.addEventListener("cancel", cancel);
     return () => dialog.removeEventListener("cancel", cancel);
@@ -255,8 +233,9 @@ function OpenSheet({
             view.raw,
             action,
           );
+          if (view.kind === "monthly") saved.current = "kept";
         }
-        form.current?.closest("dialog")?.close();
+        shut();
       } catch (error) {
         blocked.current = false;
         setSaving(null);
@@ -302,7 +281,9 @@ function OpenSheet({
   const canSubmit =
     view.kind === "correct"
       ? !!view.command
-      : view.kind === "transfer" && view.preview?.ok;
+      : view.kind === "monthly"
+        ? view.valid
+        : view.kind === "transfer" && view.preview?.ok;
   return (
     <Dialog
       open={open}
@@ -316,9 +297,7 @@ function OpenSheet({
           label={copy.close}
           noTooltip
           disabled={!!saving}
-          onClick={() => {
-            if (!blocked.current) form.current?.closest("dialog")?.close();
-          }}
+          onClick={close}
         />
       }
     >
@@ -335,7 +314,7 @@ function OpenSheet({
         }}
       >
         {view.kind === "pending" ? (
-          <PendingDetail view={view} />
+          <PendingDetail view={view} onLeave={shut} />
         ) : (
           <>
             <Amount
@@ -363,7 +342,9 @@ function OpenSheet({
               kind={view.kind === "transfer" ? "planned" : "real"}
               sentence={view.hint ?? undefined}
               spoken={
-                view.kind === "correct" ? (view.spoken ?? undefined) : undefined
+                view.kind === "correct" || view.kind === "monthly"
+                  ? (view.spoken ?? undefined)
+                  : undefined
               }
             />
             {view.kind === "transfer" && view.reminder ? (
@@ -405,19 +386,40 @@ function OpenSheet({
           />
         ) : null}
       </form>
+      <DiscardDialog
+        open={asking}
+        onContinue={() => setAsking(false)}
+        onDiscard={() => {
+          setAsking(false);
+          shut();
+        }}
+      />
     </Dialog>
   );
 }
 
 function PendingDetail({
   view,
+  onLeave,
 }: {
   view: Extract<Visible, { kind: "pending" }>;
+  onLeave: () => void;
 }) {
   return (
     <ul className="text-body-large">
       <li className={styles.row}>
-        <span className="text-on-surface">{view.reason}</span>
+        {view.expenseId && view.reason ? (
+          // The purchase behind it opens its own page (AC-04).
+          <Link
+            href={transactionHref(view.expenseId)}
+            className="state-layer -my-2.5 rounded-small py-2.5 text-on-surface"
+            onClick={onLeave}
+          >
+            {view.reason}
+          </Link>
+        ) : (
+          <span className="text-on-surface">{view.reason}</span>
+        )}
         <span className="num-pencil">
           <span aria-hidden>{view.amount}</span>
           <span className="sr-only">{view.spoken}</span>
@@ -442,32 +444,26 @@ function Places({
   disabled: boolean;
   onChange: (draft: TransferDraft) => void;
 }) {
-  const { draft, places } = view;
-  const picker = (from: boolean) => {
+  const { draft, sources, places } = view;
+  const picker = (side: "from" | "to") => {
+    const from = side === "from";
     const account = from ? draft.accountId : draft.toAccountId;
     const pot = from ? draft.potId : draft.toPotId;
+    const offered = from ? sources : places;
     return (
       <PickRow short label={from ? copy.from : copy.to}>
         <select
           value={pot ?? account ?? ""}
           disabled={disabled}
           onChange={(event) => {
-            const next = places.find(
+            const next = offered.find(
               (p) => (p.potId ?? p.accountId) === event.currentTarget.value,
             );
-            if (!next) return;
-            onChange(
-              from
-                ? { ...draft, accountId: next.accountId, potId: next.potId }
-                : {
-                    ...draft,
-                    toAccountId: next.accountId,
-                    toPotId: next.potId,
-                  },
-            );
+            // The other side's own place turns the transfer round (AN-47).
+            if (next) onChange(chooseTransferEnd(draft, side, next));
           }}
         >
-          {places.map((p) => (
+          {offered.map((p) => (
             <option key={p.potId ?? p.accountId} value={p.potId ?? p.accountId}>
               {p.label}
             </option>
@@ -478,8 +474,8 @@ function Places({
   };
   return (
     <PickRows>
-      {picker(true)}
-      {picker(false)}
+      {picker("from")}
+      {picker("to")}
     </PickRows>
   );
 }
@@ -556,7 +552,7 @@ function Amount({
 }
 
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "back"];
-const press = pressClasses(
+const keyLook = pressClasses(
   pressLook({
     variant: "key",
     pressed: false,
@@ -576,6 +572,31 @@ function NumberKeys({
   // the pad anchored through this edit only, leaving normal scrolling alone.
   const pad = useRef<HTMLDivElement>(null);
   const position = useRef<number | null>(null);
+  const press = (key: string) => {
+    position.current = pad.current?.getBoundingClientRect().top ?? null;
+    onKey(key);
+  };
+  // _Effacer_ held empties the amount, as on Add's keypad.
+  const clear = useRef(press);
+  clear.current = press;
+  const [hold] = useState(
+    () =>
+      new HoldRepeat(
+        () => {
+          clear.current("clear");
+          return false;
+        },
+        () => {},
+      ),
+  );
+  useEffect(() => {
+    const stop = () => hold.stop();
+    window.addEventListener("blur", stop);
+    return () => {
+      stop();
+      window.removeEventListener("blur", stop);
+    };
+  }, [hold]);
   useLayoutEffect(() => {
     const node = pad.current;
     const before = position.current;
@@ -594,13 +615,19 @@ function NumberKeys({
       {keys.map((key) => (
         <button
           type="button"
-          className={cx("state-layer text-amount-key num-ink", press)}
+          className={cx("state-layer text-amount-key num-ink", keyLook)}
           key={key}
           disabled={disabled}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            position.current = pad.current?.getBoundingClientRect().top ?? null;
-            onKey(key);
+          onPointerDown={(e) => {
+            if (key === "back" && e.isPrimary && e.button === 0) hold.start();
+          }}
+          onPointerUp={() => hold.stop()}
+          onPointerLeave={() => hold.stop()}
+          onPointerCancel={() => hold.stop()}
+          onClick={(e) => {
+            const held = key === "back" && hold.endsHold();
+            if (!(held && e.detail)) press(key);
           }}
           aria-label={
             key === "back" ? copy.erase : key === "," ? copy.comma : undefined
