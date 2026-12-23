@@ -19,6 +19,7 @@ const world = vi.hoisted(() => ({
   me: null as Promise<void> | null,
   inSection: [] as unknown[],
   rows: [] as Row[],
+  sync: { state: "idle", outbox: 0, quarantine: 0 },
   focus: new Set<() => void>(),
 }));
 vi.mock("react-native", () =>
@@ -39,7 +40,7 @@ vi.mock("expo-router", async () => {
   };
 });
 vi.mock("@/data/local-store", () => ({
-  useRelaySync: () => ({ state: "idle", outbox: 0, quarantine: 0 }),
+  useRelaySync: () => world.sync,
 }));
 vi.mock("@/safety", () => ({ BackupRows: () => null }));
 vi.mock("@/sync-mode/SyncSwitchRow", () => ({ SyncSwitchRow: () => null }));
@@ -59,6 +60,8 @@ vi.mock("@/ui/system/snackbar", () => {
   const snackbar = { show() {} };
   return { useSnackbar: () => snackbar };
 });
+const Unsent = vi.hoisted(() => vi.fn(() => null));
+vi.mock("@/ui/sync/RelaySyncSheet", () => ({ RelaySyncSheet: Unsent }));
 const Dialog = vi.hoisted(() => vi.fn(() => null));
 vi.mock("./dialogs", () => ({ ChangeWordsDialog: Dialog }));
 vi.mock("./kept-phrase", () => ({ useKeptPhrase: () => null }));
@@ -142,5 +145,32 @@ it("the words' dialog is no row of the section", async () => {
       (c) => (c as { type?: unknown } | null)?.type === Dialog,
     ),
   ).toBe(false);
+  await root.unmount();
+});
+
+it("changes that couldn't go: a row opens _Pas encore envoyées_ (SY-06)", async () => {
+  world.rows = [];
+  world.sync = { state: "failed", outbox: 3, quarantine: 0 };
+  const root = await mount(createElement(SyncSection));
+  const unsent = row("Pas encore envoyées") as Row & { onPress: () => void };
+  expect(unsent.value).toBe("3 modifications n’ont pas pu être envoyées.");
+  expect(Unsent).not.toHaveBeenCalled();
+  await live(() => unsent.onPress());
+  expect(Unsent).toHaveBeenCalled();
+  // Sent meanwhile: the sheet and the row go.
+  Unsent.mockClear();
+  world.rows = [];
+  world.sync = { state: "idle", outbox: 0, quarantine: 0 };
+  await root.rerender(createElement(SyncSection));
+  expect(Unsent).not.toHaveBeenCalled();
+  expect(row("Pas encore envoyées")).toBeUndefined();
+  await root.unmount();
+});
+
+it("offline with nothing waiting, there is no such row", async () => {
+  world.rows = [];
+  world.sync = { state: "offline", outbox: 0, quarantine: 0 };
+  const root = await mount(createElement(SyncSection));
+  expect(row("Pas encore envoyées")).toBeUndefined();
   await root.unmount();
 });

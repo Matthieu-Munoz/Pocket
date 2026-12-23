@@ -108,6 +108,10 @@ describe("the sheet Pas encore envoyées", () => {
       retry: true,
     });
     // sync.md § Status sheet: the shared quarantine line, with `info`, one too.
+    // A failed pull: never an empty sheet.
+    expect(relaySheetView(status({ state: "failed" })).lines).toEqual([
+      { icon: "sync_problem", text: "Synchronisation, en échec" },
+    ]);
     expect(relaySheetView(status({ quarantine: 1 })).lines).toEqual([
       {
         icon: "info",

@@ -7,14 +7,16 @@
 import { type MeResponse, seenMeta } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
+import { keysErrorNote } from "@/keys/error-note";
 import { Page, Para } from "@/keys/parts";
 import { phoneLabel } from "@/keys/services";
 import { SetupProgress } from "@/ui/setup/SetupProgress";
 import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
+import { FormError } from "@/ui/system/FormError";
 import { RadioGroup } from "@/ui/system/RadioGroup";
 import { Reveal } from "@/ui/system/Reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -31,21 +33,53 @@ import { phoneReady, stepOnePhones } from "./mode";
 import { leaveTurnOff } from "./nav";
 import { loadMe, saveBackupNow, turnOffWith } from "./services";
 
-function useMe(): MeResponse | null {
+/** The Pocket's devices; what stopped them from being read, and another try. */
+function useMe() {
   const [me, setMe] = useState<MeResponse | null>(null);
-  useEffect(() => {
-    let live = true;
-    loadMe().then(
-      (m) => {
-        if (live) setMe(m);
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
+  const [failure, setFailure] = useState<string | null>(null);
+  const [reading, setReading] = useState(true);
+  const live = useRef(true);
+  const read = useCallback(() => {
+    setReading(true);
+    loadMe()
+      .then(
+        (m) => {
+          if (!live.current) return;
+          setMe(m);
+          setFailure(null);
+        },
+        (error: unknown) => {
+          if (live.current) setFailure(keysErrorNote(error));
+        },
+      )
+      .finally(() => {
+        if (live.current) setReading(false);
+      });
   }, []);
-  return me;
+  useEffect(() => {
+    live.current = true;
+    read();
+    return () => {
+      live.current = false;
+    };
+  }, [read]);
+  return { me, failure, reading, read };
+}
+
+/** The devices couldn't be read: nothing to go on with until they are. */
+function ReadFailure({
+  devices,
+}: {
+  devices: Pick<ReturnType<typeof useMe>, "failure" | "reading" | "read">;
+}) {
+  return (
+    <FormError
+      message={devices.failure}
+      onRetry={devices.read}
+      retrying={devices.reading}
+      gap={space[4]}
+    />
+  );
 }
 
 export function TurnOffScreen() {
@@ -70,7 +104,8 @@ function Progress({ step }: { step: number }) {
 }
 
 function StepOne() {
-  const me = useMe();
+  const devices = useMe();
+  const { me } = devices;
   const [picked, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // This phone first and preselected (_Cet appareil_), until another is picked.
@@ -104,6 +139,7 @@ function StepOne() {
       }
     >
       <Progress step={1} />
+      <ReadFailure devices={devices} />
       <RadioGroup
         legend={C.step1Title}
         legendHidden
@@ -136,7 +172,8 @@ function StepOne() {
 }
 
 function StepTwo({ home }: { home: string }) {
-  const me = useMe();
+  const devices = useMe();
+  const { me } = devices;
   const snackbar = useSnackbar();
   const [backup, setBackup] = useState(true);
   const [asking, setAsking] = useState(false);
@@ -211,6 +248,7 @@ function StepTwo({ home }: { home: string }) {
       }
     >
       <Progress step={2} />
+      <ReadFailure devices={devices} />
       <Checkbox
         label={C.step2Checkbox}
         checked={backup}

@@ -13,6 +13,8 @@ const s = vi.hoisted(() => ({
   choose: (_: string) => {},
   push: vi.fn(),
   backup: vi.fn(),
+  loadMe: vi.fn(),
+  failure: null as null | { message: string | null; onRetry: () => void },
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -30,6 +32,15 @@ vi.mock("@/keys/parts", () => ({
     </>
   ),
   Para: (p: { children: ReactNode }) => p.children,
+}));
+vi.mock("@/keys/error-note", () => ({
+  keysErrorNote: (error: Error) => error.message,
+}));
+vi.mock("@/ui/system/FormError", () => ({
+  FormError: (p: { message: string | null; onRetry: () => void }) => {
+    s.failure = p;
+    return null;
+  },
 }));
 vi.mock("@/keys/services", () => ({ phoneLabel: () => "Pixel" }));
 vi.mock("@/ui/setup/SetupProgress", () => ({ SetupProgress: () => null }));
@@ -74,10 +85,7 @@ vi.mock("./mode", () => ({
   }),
 }));
 vi.mock("./services", () => ({
-  loadMe: async () => ({
-    deviceId: "here",
-    devices: [phone("here", "Pixel"), phone("other", "Tablette")],
-  }),
+  loadMe: s.loadMe,
   saveBackupNow: s.backup,
   turnOffWith: vi.fn(),
 }));
@@ -88,6 +96,10 @@ const closed = { open: false, gap: space[4], words: null };
 beforeEach(() => {
   s.notes = [];
   vi.clearAllMocks();
+  s.loadMe.mockImplementation(async () => ({
+    deviceId: "here",
+    devices: [phone("here", "Pixel"), phone("other", "Tablette")],
+  }));
 });
 
 it("step 1: the phone that must be online, until another is picked", async () => {
@@ -118,5 +130,22 @@ it("step 2: a backup that failed says so, and nothing goes on", async () => {
     gap: space[4],
     words: C.backupFailed,
   });
+  await root.unmount();
+});
+
+it("step 1: devices that can't be read say so, and Réessayer reads them again (B5)", async () => {
+  s.params = { step: "1" };
+  s.loadMe.mockImplementationOnce(() =>
+    Promise.reject(new Error("Disponible en ligne")),
+  );
+  const root = await mount(<TurnOffScreen />);
+  expect(s.failure?.message).toBe("Disponible en ligne");
+  await live(() => s.press());
+  expect(s.push).not.toHaveBeenCalled();
+  await live(() => s.failure?.onRetry());
+  expect(s.loadMe).toHaveBeenCalledTimes(2);
+  expect(s.failure?.message).toBeNull();
+  await live(() => s.press());
+  expect(s.push).toHaveBeenCalledWith("/sync/off/2?home=here");
   await root.unmount();
 });

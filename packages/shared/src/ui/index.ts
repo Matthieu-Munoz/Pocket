@@ -99,6 +99,16 @@ export {
   weeklyMeta,
   withDe,
 } from "./schedule";
+export {
+  couldNotSend,
+  notSentYet,
+  SYNC_SHEET_COPY,
+  type SyncSheetLine,
+  type SyncSheetStatus,
+  type SyncSheetView,
+  syncSheetOpens,
+  syncSheetView,
+} from "./sync-sheet";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 

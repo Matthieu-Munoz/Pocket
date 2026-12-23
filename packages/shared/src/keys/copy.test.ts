@@ -103,6 +103,10 @@ describe("the sync status", () => {
     expect(syncStatusMeta("failed", 1)).toBe(
       "Chiffrée de bout en bout · 1 non envoyée",
     );
+    // A pull that failed, everything sent: not up to date (B6).
+    expect(syncStatusMeta("failed", 0)).toBe(
+      "Chiffrée de bout en bout · en échec",
+    );
     // True of every row the quarantine keeps: one a newer Pocket wrote, and
     // one of an older key a restored aside brought back, which no update
     // opens (it promises nothing).
