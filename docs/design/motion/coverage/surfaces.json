@@ -3907,7 +3907,7 @@
     "reason": "The monthly amount uses the existing amount sheet; an edited one asks before it goes; a turned transfer swaps its selects' values",
     "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "0a795ccd41fb2845b0fb48995d549078368e48c5e5a96320b3447433e33902be"
+    "digest": "dfdfdb7ab8e46b9cec5d78b2bf54eff6814da671538c26047b0943eb236f267b"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -3933,7 +3933,7 @@
       "controls.state.layer"
     ],
     "reason": "Held, minus and plus repeat the step a press makes: the level retargets as before. The figure, the monthly amount and planned rows gain a press with the state layer only; resting look unchanged",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; web hold has no catalogue entry of its own (accounts.pot.hold-to-step is Android only): asked of the motion owner",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; the web hold is in the catalogue (accounts.pot.hold-to-step), unverified",
     "area": "accounts",
     "digest": "daf296cc2fc779a989f72d1039dc50a4f58a86fa531f9469837860c7b1ae8a6a"
   },
@@ -3946,12 +3946,13 @@
       "accounts.detail.open-a-payment-or-history-row",
       "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
       "controls.button.press",
-      "controls.state.layer"
+      "controls.state.layer",
+      "accounts.pot.hold-to-step"
     ],
     "reason": "Held, minus and plus repeat the step a press makes: the level retargets as before. The figure, the monthly amount and planned rows gain a press with the state layer only; resting look unchanged",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; web hold has no catalogue entry of its own (accounts.pot.hold-to-step is Android only): asked of the motion owner",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; the web hold is in the catalogue (accounts.pot.hold-to-step), unverified",
     "area": "accounts",
-    "digest": "4492b685ce971ebbb33539118b811a5f6fa171018411c83cf943f90561c0d444"
+    "digest": "7b27ee7050de0e782f9d26fa390673e69090d90b56c9401ae2be6f8cb8e820e6"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "unchanged",
@@ -4048,7 +4049,7 @@
     "reason": "Type, the loan's payment and the archive rows sit in the forms' own dialogs; saves stay still and say so in a snackbar",
     "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "0bb52f2ce51df3628c0318576dd06f685f63faa9a8f5e9f9b4b79ffe830d8b6c"
+    "digest": "c29480a8d8ad049db76a8ea7842377c8607bfeea9aab30e671085d897413003f"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -4983,7 +4984,7 @@
     "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
     "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "ae9114e80569f207e0736e453af57d7ce4de7c05862ded7845e35e4ffd4121f6"
+    "digest": "da5a4186703e86cf4b845dcb987ee8a68c25fa9b364541d2ee3652cd5a6fd164"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "reuse",
@@ -6307,13 +6308,14 @@
       "accounts.detail.open-a-payment-or-history-row",
       "controls.menu.open-more-actions",
       "controls.snack.undo-a-recent-change",
-      "controls.state.layer"
+      "controls.state.layer",
+      "accounts.swipe.delete-a-past-row"
     ],
     "reason": "Activité's compact web row (activity.swipe.touch) on an account's past operations: same tokens, threshold and cancel; the menu and Delete beside it; the list closes the gap through its own RowMotion. This change: a held Delete stops at one row, and a row being deleted ignores a second press; nothing drawn changes",
-    "evidence": "e2e/comptes-actions.spec.ts passes: right click, Delete, Delete held and pressed twice (one row gone, one message), and a swipe by dispatched touch, short then full, with Annuler; one frame mid-swipe at 390; no phone, no Safari, no screen reader; accounts.swipe.delete-a-past-row is n/a on web in the catalogue, its web side asked of the motion owner",
+    "evidence": "e2e/comptes-actions.spec.ts passes: right click, Delete, Delete held and pressed twice (one row gone, one message), and a swipe by dispatched touch, short then full, with Annuler; one frame mid-swipe at 390; no phone, no Safari, no screen reader; the web side is in the catalogue, unverified",
     "area": "accounts",
     "digest": "80f61c4c7917951cb7de861e171d3d60d8621528bc610264f3fc10efa4bc9ddc"
-    },
+  },
   "apps/web/src/ui/objects/amount-form.tsx": {
     "decision": "reuse",
     "ids": [

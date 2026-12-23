@@ -7,7 +7,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 382 approved interactions across 18 areas. 73 registered components.
 
-- web — 0 verified, 57 partial, 1 missing, 279 unverified.
+- web — 0 verified, 57 partial, 1 missing, 281 unverified.
 - android — 0 verified, 52 partial, 6 missing, 297 unverified.
 
 ## Outside the backlog
@@ -5218,16 +5218,16 @@ Only the pale projected level rises or falls over 250 ms, behind the actual fill
 
 The amount steps every 150 ms until release or the limit, and the projected level follows
 
-Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit.
+Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit. Web (hold-repeat.ts): the first step after 500 ms, then one every 150 ms, no haptic.
 
-- web — not applicable
+- web — custom · unverified · [comptes-detail.tsx](<../../../apps/web/src/ui/accounts/comptes-detail.tsx>) · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
 - android — custom · unverified · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Set the projected level immediately.
 - Access — A press steps once, and pressing the amount types it exactly: nothing needs the hold.
 - Android feedback — none
 - Interruption — Release, cancel or the limit stops the repeat at the amount shown.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
-- Gap — Check the rate and the segment ticks on a phone.
+- Gap — Check the rate and the segment ticks on a phone. Web: not watched in play on a phone or in Safari.
 
 <a id="interaction-close.radio.choose-what-happens-to-the-leftover"></a>
 
@@ -7369,7 +7369,7 @@ There is no Terminer: the check-in is done after the last slip, Plus tard on the
 - Android feedback — CONFIRM
 - Interruption — Annuler on the last answer reopens the check-in and takes the stroke away, still.
 - Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: the last slip answered here draws the stroke in at once, and checkIn.done is written (never on arrival) only once that answer can no longer be undone: its Annuler gone, or the page left (point-lock.ts weekFinish, unit-tested). Annuler before then brings the slip back and takes the stroke away, still, with the week left open (e2e check-in.spec.ts, the correction undone). The write once the snackbar times out, and on leaving, are not covered by an e2e. Unverified on web until reviewed; Android missing. Retry and speech still to review on device.
+- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: the last slip answered here draws the stroke in at once, and checkIn.done is written (never on arrival) only once that answer can no longer be undone: its Annuler gone, or the page left (use-week-done.ts, tested in Chromium). Annuler before then brings the slip back and takes the stroke away, still, with the week left open (e2e check-in.spec.ts, the correction undone). Leaving the page is covered by e2e check-in-opens.spec.ts; the write once the snackbar times out is not. Unverified on web until reviewed; Android missing. Retry and speech still to review on device.
 
 <a id="interaction-close.close.cloturer-the-budget-month"></a>
 
@@ -7524,16 +7524,16 @@ Reuse direct tracking and cancellation on touch. Keep menu access. Web is silent
 
 The operation disappears and Annuler appears
 
-Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is.
+Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is. Web, under 1200 px: a touch or pen swipe follows Activité's compact row (activity.swipe.touch), with the same -96 px threshold and no haptic; a second finger or a vertical move cancels it; Delete and the row's menu do the same.
 
-- web — not applicable
+- web — custom · unverified · [past-row.tsx](<../../../apps/web/src/ui/accounts/past-row.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
 - android — custom · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Track the finger, snap or fade at release, fade back on Undo.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
+- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware. Web: not watched in play on a phone or in Safari.
 
 <a id="sample-paymentFlow"></a>
 
