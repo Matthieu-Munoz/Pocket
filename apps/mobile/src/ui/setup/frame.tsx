@@ -23,7 +23,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { type HostInstance, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { focusOn } from "../objects/focus";
@@ -41,7 +47,13 @@ import { useTheme } from "../theme";
 import { SETUP_COPY as C, titleLabel } from "./copy";
 import { SETUP_DONE_TARGET } from "./route";
 import { type ProgressMark, SetupProgress } from "./SetupProgress";
-import { nextStep, type SetupPhaseStep, STEP_TITLES, stepLabel } from "./steps";
+import {
+  nextStep,
+  type SetupPhaseStep,
+  STEP_TITLES,
+  skippedAnnouncement,
+  stepLabel,
+} from "./steps";
 
 export type SetupContextValue = {
   step: SetupPhaseStep;
@@ -111,11 +123,16 @@ export function Steps({
 /**
  * TalkBack goes to the new step's title: what it was on left with the step
  * before. Once it has faded in, as Android gives no focus to what is still
- * transparent.
+ * transparent. The last step says the skipped ones (setup.md § Accessibility)
+ * in that title, `passed`: an announcement of its own would be cut off by the
+ * focus. On the first step shown no focus moves, so there it is announced.
  */
-function useStepFocus(changed: boolean) {
+function useStepFocus(changed: boolean, passed: string | null) {
   const title = useRef<HostInstance | null>(null);
   const [came] = useState(changed);
+  useEffect(() => {
+    if (!came && passed) AccessibilityInfo.announceForAccessibility(passed);
+  }, [came, passed]);
   useEffect(() => {
     if (!came) return;
     const timer = setTimeout(
@@ -224,7 +241,12 @@ export function StepLayout({
   const progress = stepLabel(step, steps);
   const sentence = ownHelp === undefined ? help : ownHelp;
   const from = use(CameFrom);
-  const title = useStepFocus(from !== null);
+  const passed =
+    nextStep(step, steps) === null && skipped.length > 0
+      ? skippedAnnouncement(skipped.flatMap((n) => steps[n - 1] ?? []))
+      : null;
+  const title = useStepFocus(from !== null, passed);
+  const spoken = titleLabel(progress, STEP_TITLES[step]);
   return (
     <>
       <ScreenScrollView
@@ -247,7 +269,7 @@ export function StepLayout({
             accessibilityLabel={
               restart
                 ? STEP_TITLES[step]
-                : titleLabel(progress, STEP_TITLES[step])
+                : [spoken, passed].filter(Boolean).join(" ")
             }
             style={[
               textStyle("headlineMedium"),

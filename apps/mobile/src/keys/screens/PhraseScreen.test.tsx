@@ -1,14 +1,18 @@
 // _Tes 12 mots de récupération_ (recovery-phrase.md): one screen, the words
 // visible at once, _C’est noté_, no check. The words here are made up.
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { drawn, played, reset } from "@/test/motion-host";
+import { flatten } from "@/test/native-host";
 
 const WORDS = Array.from({ length: 12 }, (_, i) => `mot${i + 1}`);
 
 const seen = vi.hoisted(() => ({
   params: {} as { first?: string; after?: string },
   kept: null as { words: string[]; noted: boolean } | null,
+  /** The vault answers when this does. */
+  read: null as Promise<void> | null,
   fontScale: 1,
   /** What the screen did, in order. */
   done: [] as string[],
@@ -19,8 +23,11 @@ const seen = vi.hoisted(() => ({
   page: {} as Record<string, unknown>,
 }));
 
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
 vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => ({
+  import("@/test/motion-host").then((m) => ({
     ...m.reactNative,
     useWindowDimensions: () => ({ fontScale: seen.fontScale }),
   })),
@@ -60,19 +67,31 @@ vi.mock("../parts", () => ({
     footer: ReactNode;
   }) => {
     seen.page = props;
-    return [children, footer];
+    return (
+      <>
+        {children}
+        {footer}
+      </>
+    );
   },
   Para: () => null,
-  PAGE_GAP: 16,
   WordGrid: ({ words }: { words: readonly string[] }) => {
-    seen.grid = words;
+    useEffect(() => {
+      seen.grid = words;
+      return () => {
+        seen.grid = null;
+      };
+    }, [words]);
     return null;
   },
 }));
 vi.mock("../services", () => ({
   currentKey: async () => ({ pocketId: "p" }),
   phraseVault: {
-    read: async () => seen.kept,
+    read: async () => {
+      await seen.read;
+      return seen.kept;
+    },
     markNoted: (pocketId: string) => {
       seen.done.push(`noted ${pocketId}`);
       return seen.markFails
@@ -103,6 +122,7 @@ function press(label: string, times = 1) {
 
 beforeEach(() => {
   seen.kept = { words: WORDS, noted: false };
+  seen.read = null;
   seen.fontScale = 1;
   seen.done = [];
   seen.markFails = false;
@@ -121,6 +141,47 @@ describe("the 12 words on one screen", () => {
     expect(seen.page.heading).toBe("Tes 12 mots de récupération");
     expect(seen.page.focusHeading).toBe(true);
     await root.unmount();
+  });
+
+  it("their room is there before them, empty and out of reach; they fade in", async () => {
+    let answer = () => {};
+    seen.read = new Promise((done) => {
+      answer = done;
+    });
+    reset();
+    const root = await open();
+    /** The boxes the grid and the print button stand in, last drawn. */
+    const rooms = () =>
+      drawn
+        .filter((d) => d.type === "View" && d.props.pointerEvents)
+        .slice(-2)
+        .map((d) => [d.props.pointerEvents, d.props.importantForAccessibility]);
+    const opacities = () =>
+      drawn
+        .filter((d) => d.type === "Animated.View")
+        .slice(-2)
+        .map((d) => flatten(d.props.style).opacity);
+    expect(seen.grid).toHaveLength(12);
+    expect(seen.grid?.every((word) => word.trim() === "")).toBe(true);
+    expect(seen.buttons.has("Imprimer le kit de récupération")).toBe(true);
+    expect(rooms()).toEqual([
+      ["none", "no-hide-descendants"],
+      ["none", "no-hide-descendants"],
+    ]);
+    expect(opacities()).toEqual([0, 0]);
+    expect(played()).toEqual([]);
+    await live(() => answer());
+    expect(seen.grid).toEqual(WORDS);
+    expect(rooms()).toEqual([
+      ["auto", "auto"],
+      ["auto", "auto"],
+    ]);
+    expect(played()).toEqual([
+      ["spring", 1],
+      ["spring", 1],
+    ]);
+    await root.unmount();
+    expect(seen.grid).toBeNull();
   });
 
   it("C’est noté: noted once on a double tap, then Home, with no snackbar", async () => {

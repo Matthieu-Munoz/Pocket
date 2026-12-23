@@ -1,17 +1,20 @@
 // The keys' screens in motion. A secret has no way out of its own: the
 // pairing code and the 12 words typed are gone in the commit that takes them
 // away, with no copy fading out behind (what would be on the glass, and read
-// by TalkBack, after its time). What replaces them fades in.
+// by TalkBack, after its time). What replaces them fades in. Everything is
+// given a size first (`layOutAll`), as on a phone.
 import { type ReactNode, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { drawn, moves, reset, shownTexts } from "@/test/motion-host";
+import { drawn, moves, played, reset, shownTexts } from "@/test/motion-host";
+import { layOutAll } from "../test-layout";
 
 type Props = Record<string, unknown> & { children?: ReactNode };
 const world = vi.hoisted(() => ({
   /** What is mounted now, copies on their way out included. */
   codes: new Set<symbol>(),
   fields: new Set<symbol>(),
+  actions: new Set<symbol>(),
   typed: [] as ((text: string) => void)[],
   buttons: new Map<string, () => void>(),
   poll: async (): Promise<unknown> => ({ status: "waiting" }),
@@ -84,7 +87,7 @@ vi.mock("@/ui/system/Screen", () => ({
 vi.mock("@/ui/system/Button", () => ({
   Button: (p: { label: string; onPress: () => void }) => {
     world.buttons.set(p.label, p.onPress);
-    return null;
+    return mounted(world.actions);
   },
 }));
 vi.mock("@/ui/system/TextField", () => ({
@@ -151,6 +154,7 @@ vi.mock("../services", () => ({
 const { PairScreen } = await import("./PairScreen");
 const { WordsEntryScreen } = await import("./WordsEntryScreen");
 const { DevicesScreen } = await import("./DevicesScreen");
+const { Appear } = await import("../parts");
 
 const POLL = 2_000;
 const tick = (ms: number) => live(() => vi.advanceTimersByTimeAsync(ms));
@@ -161,6 +165,7 @@ beforeEach(() => {
   reset();
   world.codes.clear();
   world.fields.clear();
+  world.actions.clear();
   world.typed = [];
   world.haptics = [];
   world.buttons.clear();
@@ -172,11 +177,31 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const Secret = () => mounted(world.codes);
+/** What comes in with a fade: the springs to full opacity. */
+const fadedIn = () =>
+  moves.filter((m) => m.how === "spring" && m.to === 1).length;
+
+it("Appear fades its content in, once, and lets it go at once", async () => {
+  const root = await mount(
+    <Appear>
+      <Secret />
+    </Appear>,
+  );
+  expect(world.codes.size).toBe(1);
+  expect(played()).toEqual([["spring", 1]]);
+  await root.rerender(null);
+  expect(world.codes.size).toBe(0);
+  expect(played()).toEqual([]);
+  await root.unmount();
+});
+
 describe("the pairing code", () => {
   it("fades in, and is gone at once when it has expired", async () => {
     const root = await mount(<PairScreen />);
     await tick(0);
     expect(world.codes.size).toBe(1);
+    await layOutAll();
     reset();
     world.poll = async () => ({ status: "gone" });
     await tick(POLL);
@@ -190,9 +215,14 @@ describe("the pairing code", () => {
   it("is gone at once when the other phone has read it", async () => {
     const root = await mount(<PairScreen />);
     await tick(0);
+    expect(world.codes.size).toBe(1);
+    expect(world.actions.size).toBe(1);
+    await layOutAll();
     world.poll = async () => ({ status: "approved", handover: {} });
     await tick(POLL);
     expect(world.codes.size).toBe(0);
+    // The bar goes with the page it belonged to.
+    expect(world.actions.size).toBe(0);
     expect(shownTexts().join(" ")).toContain("Récupération de tes données");
     await root.unmount();
   });
@@ -200,11 +230,15 @@ describe("the pairing code", () => {
   it("a new one is the only one: the old one is not under it", async () => {
     const root = await mount(<PairScreen />);
     await tick(0);
+    await layOutAll();
     world.poll = async () => ({ status: "gone" });
     await tick(POLL);
+    await layOutAll();
+    reset();
     await live(() => world.buttons.get("Nouveau code")?.());
     await tick(0);
     expect(world.codes.size).toBe(1);
+    expect(fadedIn()).toBe(1);
     await root.unmount();
   });
 });
@@ -218,9 +252,12 @@ describe("the 12 words typed", () => {
         Array.from({ length: 12 }, () => "abeille").join(" "),
       ),
     );
+    await layOutAll();
+    expect(world.actions.size).toBe(1);
     await live(() => world.buttons.get("Ouvrir mon budget")?.());
     await tick(0);
     expect(world.fields.size).toBe(0);
+    expect(world.actions.size).toBe(0);
     expect(shownTexts().join(" ")).toContain("Récupération de tes données");
     await root.unmount();
   });

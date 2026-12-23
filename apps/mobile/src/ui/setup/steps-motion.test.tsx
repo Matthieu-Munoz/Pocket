@@ -23,16 +23,37 @@ import { themeFor } from "../theme-map";
 
 type Props = Record<string, unknown>;
 const seen = vi.hoisted(() => ({
-  focused: [] as unknown[],
+  focused: [] as (() => unknown)[],
+  announced: [] as string[],
   radio: null as Record<string, unknown> | null,
   editor: null as Record<string, unknown> | null,
   buttons: new Map<string, () => void>(),
 }));
 const nothing = () => null;
 
-vi.mock("react-native", () =>
-  import("@/test/motion-host").then((m) => m.reactNative),
-);
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("@/test/motion-host");
+  const { useLayoutEffect } = await import("react");
+  return {
+    ...reactNative,
+    // The host gives a ref nothing: here, the props of the text it is on.
+    Text: (p: Props) => {
+      const ref = p.ref as { current: unknown } | undefined;
+      useLayoutEffect(() => {
+        if (!ref) return;
+        ref.current = p;
+        return () => {
+          ref.current = null;
+        };
+      });
+      return reactNative.Text(p);
+    },
+    AccessibilityInfo: {
+      ...reactNative.AccessibilityInfo,
+      announceForAccessibility: (text: string) => seen.announced.push(text),
+    },
+  };
+});
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );
@@ -157,6 +178,7 @@ beforeEach(() => {
   vi.advanceTimersByTime(1000);
   reset();
   seen.focused = [];
+  seen.announced = [];
 });
 afterEach(() => {
   vi.runAllTimers();
@@ -247,6 +269,44 @@ describe("the steps", () => {
     expect(seen.focused).toEqual([]);
     await later();
     expect(seen.focused).toHaveLength(1);
+    expect(seen.focused[0]?.()).toMatchObject({
+      accessibilityRole: "header",
+      children: STEP_TITLES.accounts,
+    });
+    await root.unmount();
+  });
+
+  it("the last step says the skipped one in the title TalkBack goes to", async () => {
+    const passed = "Étape passée\u00a0: Poches.";
+    const root = await mount(at("lines", undefined, undefined, [3]));
+    await later();
+    await root.rerender(at("already", undefined, undefined, [3]));
+    await later();
+    const title = seen.focused[0]?.() as { accessibilityLabel: string };
+    expect(title.accessibilityLabel).toContain(STEP_TITLES.already);
+    expect(title.accessibilityLabel.endsWith(` ${passed}`)).toBe(true);
+    // An announcement would be cut off by the focus.
+    expect(seen.announced).toEqual([]);
+    await root.unmount();
+  });
+
+  it("opened on the last step, no focus moves: the skipped one is announced, once", async () => {
+    const last = () => at("already", undefined, undefined, [3]);
+    const root = await mount(last());
+    await root.rerender(last());
+    await later();
+    expect(seen.focused).toEqual([]);
+    expect(seen.announced).toEqual(["Étape passée\u00a0: Poches."]);
+    await root.unmount();
+  });
+
+  it("before the last step, nothing is said of a skipped one", async () => {
+    const root = await mount(at("groups", undefined, undefined, [3]));
+    await root.rerender(at("lines", undefined, undefined, [3]));
+    await later();
+    const title = seen.focused[0]?.() as { accessibilityLabel: string };
+    expect(title.accessibilityLabel).not.toContain("passée");
+    expect(seen.announced).toEqual([]);
     await root.unmount();
   });
 });
