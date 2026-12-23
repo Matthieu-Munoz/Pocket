@@ -27,7 +27,7 @@ import {
   seenMeta,
   webCryptoProvider,
 } from "@pocket/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { KeyStore } from "@/local";
@@ -40,8 +40,11 @@ import { Checkbox } from "@/ui/system/checkbox";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { RadioGroup } from "@/ui/system/radio-group";
+import { Reveal } from "@/ui/system/reveal";
+import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
+import { useSheet } from "@/ui/system/use-sheet";
 import { allRecords, sealBackup } from "./backup";
 import { useSyncMode } from "./gate";
 import {
@@ -61,7 +64,7 @@ const provider = webCryptoProvider(globalThis.crypto);
 /** The switch row: on, with the sync's meta under it; a tap opens the dialog. */
 export function SyncSwitch({ meta }: { meta: string }) {
   const online = useOnline();
-  const [open, setOpen] = useState(false);
+  const sheet = useSheet<true>();
   return (
     <>
       <Switch
@@ -70,17 +73,29 @@ export function SyncSwitch({ meta }: { meta: string }) {
         checked
         disabled={!online}
         onChange={(on) => {
-          if (!on) setOpen(true);
+          if (!on) sheet.show(true);
         }}
       />
-      {open ? <TurnOffDialog onClose={() => setOpen(false)} /> : null}
+      {sheet.shown ? (
+        <TurnOffDialog
+          key={sheet.round}
+          open={sheet.open}
+          onClose={sheet.close}
+        />
+      ) : null}
     </>
   );
 }
 
 type Step = 1 | 2 | 3;
 
-function TurnOffDialog({ onClose }: { onClose: () => void }) {
+function TurnOffDialog({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const mode = useSyncMode();
   // The store as it is when a step runs; a sync renders no dialog (Y3).
   const latest = useLatestStore();
@@ -120,6 +135,17 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
   const cancelRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (step === 3) cancelRef.current?.querySelector("button")?.focus();
+  }, [step]);
+
+  // Another step comes in from the side it lies on; the first is there.
+  const body = useRef<HTMLDivElement>(null);
+  const was = useRef(step);
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = step;
+    if (before === step || !body.current) return;
+    // Not a change of page: `back` says nothing of it.
+    return sharedAxis(body.current, step > before ? 1 : -1, false);
   }, [step]);
 
   const phone = phones?.find((p) => p.id === chosen) ?? null;
@@ -216,7 +242,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
   const label = phone?.label ?? "";
   return (
     <Dialog
-      open
+      open={open}
       alert={step === 3}
       onClose={() => {
         if (!busy) onClose();
@@ -273,71 +299,85 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <SetupProgress current={step} total={3} className="mb-4" />
-      {step === 1 ? (
-        <div className="flex flex-col gap-3">
-          <p className="flex items-start gap-2">
-            <Icon name="info" className="mt-0.5" />
-            {C.step1Note}
-          </p>
-          {phones ? (
-            <RadioGroup
-              legend={C.step1Title}
-              value={chosen}
-              onChange={(id) => {
-                setNote(null);
-                setChosen(id);
-              }}
-              errorText={note}
-              options={phones.map((p) => ({
-                value: p.id,
-                label: p.label,
-                icon: "smartphone",
-                disabled: phoneBehind(p),
-                description: phoneBehind(p)
-                  ? C.notCaughtUpMeta
-                  : seenMeta(p.lastSeenAt, today).text,
-              }))}
-            />
-          ) : null}
-        </div>
-      ) : step === 2 ? (
-        <div className="flex flex-col gap-3">
-          <Checkbox
-            label={C.step2Checkbox}
-            checked={backup}
-            onChange={(on) => {
-              setNote(null);
-              setBackup(on);
-            }}
-          />
-          <p>{backupHelp(label)}</p>
-          {backup ? (
-            <p className="flex items-center gap-2 text-on-surface">
-              <Icon name="lock" />
-              {backupFileName(today)}
-            </p>
+      <div className="-mx-2 overflow-x-clip px-2">
+        <div ref={body}>
+          {step === 1 ? (
+            <div className="flex flex-col gap-3">
+              <p className="flex items-start gap-2">
+                <Icon name="info" className="mt-0.5" />
+                {C.step1Note}
+              </p>
+              <Reveal show={phones !== null} className={GAP}>
+                {phones ? (
+                  <RadioGroup
+                    legend={C.step1Title}
+                    value={chosen}
+                    onChange={(id) => {
+                      setNote(null);
+                      setChosen(id);
+                    }}
+                    errorText={note}
+                    options={phones.map((p) => ({
+                      value: p.id,
+                      label: p.label,
+                      icon: "smartphone",
+                      disabled: phoneBehind(p),
+                      description: phoneBehind(p)
+                        ? C.notCaughtUpMeta
+                        : seenMeta(p.lastSeenAt, today).text,
+                    }))}
+                  />
+                ) : null}
+              </Reveal>
+            </div>
+          ) : step === 2 ? (
+            <div className="flex flex-col gap-3">
+              <Checkbox
+                label={C.step2Checkbox}
+                checked={backup}
+                onChange={(on) => {
+                  setNote(null);
+                  setBackup(on);
+                }}
+              />
+              <p>{backupHelp(label)}</p>
+              <Reveal show swap={backup ? "file" : "none"}>
+                {backup ? (
+                  <p className="flex items-center gap-2 text-on-surface">
+                    <Icon name="lock" />
+                    {backupFileName(today)}
+                  </p>
+                ) : (
+                  <p className="flex items-start gap-2 text-on-surface">
+                    <Icon name="warning" className="mt-0.5" />
+                    {C.step2Unchecked}
+                  </p>
+                )}
+              </Reveal>
+              <Note text={note} />
+            </div>
           ) : (
-            <p className="flex items-start gap-2 text-on-surface">
-              <Icon name="warning" className="mt-0.5" />
-              {C.step2Unchecked}
-            </p>
+            <div className="flex flex-col gap-3">
+              <p>{C.step3Body}</p>
+              <Note text={note} />
+            </div>
           )}
-          {note ? (
-            <p role="alert" className="text-on-surface">
-              {note}
-            </p>
-          ) : null}
         </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p>{C.step3Body}</p>
-          {note ? (
-            <p role="alert" className="text-on-surface">
-              {note}
-            </p>
-          ) : null}
-        </div>
-      )}
+      </div>
     </Dialog>
+  );
+}
+
+/** The column's gap, opened and closed with what comes in it. */
+const GAP = "[--reveal-gap:--spacing(3)]";
+
+/** What went wrong at this step, in its place. */
+function Note({ text }: { text: string | null }) {
+  return (
+    <Reveal show={text !== null} className={GAP}>
+      <p role="alert" className="text-on-surface">
+        {text}
+      </p>
+    </Reveal>
   );
 }

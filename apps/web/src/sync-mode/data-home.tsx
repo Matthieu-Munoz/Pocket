@@ -25,7 +25,7 @@ import {
   type MeResponse,
   seenMeta,
 } from "@pocket/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
@@ -42,6 +42,7 @@ import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
+import { useKept } from "@/ui/system/use-kept";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { downloadUnsentExport } from "./export-plain";
 import {
@@ -56,20 +57,42 @@ import {
   writeTurnedOffHere,
 } from "./logic";
 
+type DataHomeProps = {
+  me: MeResponse;
+  recheck: () => Promise<MeResponse>;
+  variant?: "dataHome" | "stopped";
+};
+
+/**
+ * The screen over the app while `open`. It covers in the very frame it is
+ * asked for, with no fade: nothing of the budget shows through. Only once the
+ * app is let back does it fade away over it, touching nothing meanwhile.
+ */
+export function DataHome({ open, ...now }: DataHomeProps & { open: boolean }) {
+  const layer = useRef<HTMLDivElement>(null);
+  const { shown, leaving } = useKept(layer, open, now);
+  return open || leaving ? (
+    <DataHomeScreen {...shown} layer={layer} leaving={leaving} />
+  ) : null;
+}
+
 export function DataHomeScreen({
   me,
   recheck,
   variant = "dataHome",
-}: {
-  me: MeResponse;
-  recheck: () => Promise<MeResponse>;
-  variant?: "dataHome" | "stopped";
+  layer: outer,
+  leaving = false,
+}: DataHomeProps & {
+  layer?: RefObject<HTMLDivElement | null>;
+  leaving?: boolean;
 }) {
   const snackbar = useSnackbar();
   const today = useToday();
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const layer = useAlone();
+  const own = useRef<HTMLDivElement>(null);
+  const layer = outer ?? own;
+  useAlone(layer, !leaving);
   const home = me.pocket.homeDevice;
   const label = home?.label ?? "";
   const seen = home ? seenMeta(home.lastSeenAt, today).spoken : "";
@@ -111,7 +134,8 @@ export function DataHomeScreen({
   return createPortal(
     <div
       ref={layer}
-      className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface"
+      data-out={leaving || undefined}
+      className="m-fade fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface"
     >
       <header className="flex items-center justify-between px-6 py-4">
         <span className="flex items-center gap-2">
@@ -266,13 +290,12 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
 /**
  * Everything else on the page out of reach while the screen shows (no
  * sidebar, nothing behind it to tab to or read): `inert` and hidden from
- * assistive tech, given back when it goes.
+ * assistive tech, given back as soon as it starts to go.
  */
-function useAlone() {
-  const layer = useRef<HTMLDivElement>(null);
+function useAlone(layer: RefObject<HTMLElement | null>, alone: boolean) {
   useEffect(() => {
     const own = layer.current;
-    if (!own) return;
+    if (!own || !alone) return;
     const others = [...document.body.children].filter(
       (el): el is HTMLElement =>
         el instanceof HTMLElement &&
@@ -289,8 +312,7 @@ function useAlone() {
         el.removeAttribute("aria-hidden");
       }
     };
-  }, []);
-  return layer;
+  }, [layer, alone]);
 }
 
 /**
