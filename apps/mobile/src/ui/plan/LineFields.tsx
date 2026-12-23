@@ -107,6 +107,8 @@ export type LineFieldsProps = {
   pots: readonly PotWithBalance[];
   current: MonthKey;
   moreOpen: boolean;
+  /** A refused save opened it, and goes to its field itself. */
+  openedBySave?: boolean;
   onMoreOpen: (open: boolean) => void;
   /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
   afterAmount?: ReactNode;
@@ -159,6 +161,7 @@ export function LineFields({
   pots,
   current,
   moreOpen,
+  openedBySave = false,
   onMoreOpen,
   afterAmount,
   amountLabel,
@@ -524,10 +527,7 @@ export function LineFields({
           </View>
           <Unfold
             open={moreOpen}
-            onOpened={(tall) => {
-              // A refused save opened it: that one goes to the field.
-              if (!Object.values(errors).some(Boolean)) more.scroll(tall);
-            }}
+            onOpened={openedBySave ? undefined : more.scroll}
           >
             <View>
               {order === "existing" ? nameField : null}

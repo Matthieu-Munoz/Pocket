@@ -62,25 +62,22 @@ export function PairingScanner({
 /** Réglages › Appareils: the count, then the screen. */
 export function DevicesSection(): ReactNode {
   const [count, setCount] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
   // Again each time Réglages shows: a device may have come or gone (B1).
   useFocusEffect(
     useCallback(() => {
       keysApi.me().then(
         (me) => setCount(me.devices.filter((d) => d.revokedAt === null).length),
-        () => setFailed(true),
+        () => {},
       );
     }, []),
   );
-  // Its line is kept while the count loads, and when it can't: nothing under
-  // the row moves. Without a count the row opens the screen all the same.
-  const unknown = count === null && failed;
+  // Its line is kept until the count is known, which offline it never is:
+  // nothing under the row moves, and the row opens the screen all the same.
   return (
     <SettingsRow
       label={C.devicesTitle}
-      waiting={count === null && !failed}
-      value={unknown ? NBSP : count === null ? undefined : String(count)}
-      spoken={unknown ? C.devicesTitle : undefined}
+      value={count === null ? NBSP : String(count)}
+      spoken={count === null ? C.devicesTitle : undefined}
       onPress={() => router.push("/devices")}
     />
   );

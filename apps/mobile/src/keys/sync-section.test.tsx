@@ -109,24 +109,22 @@ it("the devices' count follows a device added meanwhile", async () => {
   await root.unmount();
 });
 
-it("_Appareils_ keeps its count's line while it loads, and when it can't", async () => {
+it("_Appareils_ keeps its count's line while it is unknown, and opens all the same", async () => {
   const wait = Promise.withResolvers<void>();
   world.me = wait.promise;
   const root = await mount(createElement(SyncSection));
-  expect(row("Appareils")).toMatchObject({ waiting: true });
+  const unknown = { value: "\u00a0", spoken: "Appareils" };
+  expect(row("Appareils")).toMatchObject(unknown);
+  expect(row("Appareils")?.waiting).toBeFalsy();
+  // Offline the count never comes.
   await live(() => wait.reject(new Error("offline")));
-  // The row opens its screen all the same, and its line stays.
-  expect(row("Appareils")).toMatchObject({
-    waiting: false,
-    value: "\u00a0",
-    spoken: "Appareils",
-  });
+  expect(row("Appareils")).toMatchObject(unknown);
   world.me = null;
   world.devices = 2;
   await live(() => {
     for (const fn of world.focus) fn();
   });
-  expect(row("Appareils")).toMatchObject({ waiting: false, value: "2" });
+  expect(row("Appareils")?.value).toBe("2");
   expect(row("Appareils")?.spoken).toBeUndefined();
   await root.unmount();
 });

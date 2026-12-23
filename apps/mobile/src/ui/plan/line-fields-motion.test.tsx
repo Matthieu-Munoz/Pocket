@@ -95,6 +95,11 @@ const given = (label: string) =>
   drawn.findLast((d) => d.props.testID === label)?.props.given as
     | Record<string, unknown>
     | undefined;
+/** The same, in the frame on its way out. */
+const leaving = (label: string) =>
+  drawn.findLast((d) => d.leaving && d.props.testID === label)?.props.given as
+    | Record<string, unknown>
+    | undefined;
 const frames = () =>
   drawn.filter((d) => d.type === "Animated.View").map((d) => d.props);
 /** Every field and block drawn is laid out this tall. */
@@ -138,14 +143,8 @@ describe("LineFields in motion", () => {
     await layOutAll(56);
     drawn.length = 0;
     await root.rerender(sheet({ frequency: "monthly", yearMonth: 1 }));
-    expect(given("Mois")?.value ?? "6").toBe("6");
-    expect(
-      frames().some(
-        (f) =>
-          f.pointerEvents === "none" &&
-          f.importantForAccessibility === "no-hide-descendants",
-      ),
-    ).toBe(true);
+    // Out of reach, with June and not the form's new month.
+    expect(leaving("Mois")?.value).toBe("6");
     drawn.length = 0;
     await later();
     await root.rerender(sheet({ frequency: "monthly" }));
@@ -184,7 +183,7 @@ describe("LineFields in motion", () => {
     await layOutAll(56);
     drawn.length = 0;
     await root.rerender(sheet({ paidFromPotId: null }));
-    expect(given("Poche")?.value ?? made).toBe(made);
+    expect(leaving("Poche")?.value).toBe(made);
     await root.unmount();
   });
 
@@ -272,6 +271,10 @@ describe("_Plus d’options_ scrolls into view as it opens", () => {
   });
 
   it("not when a refused save opened it: that scrolls to the field", async () => {
-    expect(await open({ errors: { name: "Donne un nom" } })).not.toBeCalled();
+    expect(await open({ openedBySave: true })).not.toBeCalled();
+  });
+
+  it("a tap's still does while a field has an error", async () => {
+    expect(await open({ errors: { name: "Donne un nom" } })).toBeCalledTimes(1);
   });
 });

@@ -35,6 +35,7 @@ import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { haptic } from "../system/haptics";
 import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -208,11 +209,14 @@ export function SettingsContent({
             style={styles.privacy}
             onPress={() => void Linking.openURL(`${API_URL}/confidentialite`)}
           />
-          <Reveal open={synced !== null} gap={styles.footerText.gap}>
-            <CrossFade quiet value={synced ?? ""}>
-              <Text style={footer}>{synced}</Text>
-            </CrossFade>
-          </Reveal>
+          {/* A sync brings it: it only fades (M4). */}
+          <RowMotion scope="synced" own={false} gap={styles.footerText.gap}>
+            {synced !== null ? (
+              <CrossFade key="synced" quiet value={synced}>
+                <Text style={footer}>{synced}</Text>
+              </CrossFade>
+            ) : null}
+          </RowMotion>
         </View>
       </Arrive>
     </View>
