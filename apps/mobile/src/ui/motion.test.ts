@@ -152,15 +152,9 @@ function withSpringCalls(code: string): string[][] {
 
 /** Curves still written in a screen; the round's second task empties this. */
 const OWN_CURVES: string[] = [
-  "ui/ahead/Forecast.tsx",
-  "ui/close/CloseParts.tsx",
-  "ui/close/PocketSlips.tsx",
 ];
 /** Lengths still written in a screen; the same. */
-const OWN_LENGTHS: string[] = [
-  "ui/close/CloseParts.tsx",
-  "ui/close/PocketSlips.tsx",
-];
+const OWN_LENGTHS: string[] = [];
 
 describe("every spring in apps/mobile/src", () => {
   const files = sources(SRC).filter((f) => f !== MOTION);

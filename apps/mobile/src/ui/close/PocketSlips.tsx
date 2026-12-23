@@ -14,9 +14,6 @@
 //   yellow stroke of + is drawn across the pocket's top from the left
 //   (300 ms after 250 ms). Reduced, or opened done: drawn at once. Undo or
 //   _Rouvrir_ takes it away at once.
-//
-// The timings are the catalogue's (no token holds them yet: contract
-// request for `motion.slip.*`).
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import {
@@ -27,7 +24,6 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -35,22 +31,23 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
+import { timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 
-/** close.step: the front slip falls. */
-export const DROP_MS = 260;
+/** close.step: the front slip falls, as anything leaving accelerates. */
+const DROP = timingFor({
+  duration: motion.budget.slipFall,
+  easing: motion.web.exit.easing,
+});
 /** close.step: the pocket moves up into its place. */
-export const LIFT_MS = 350;
+const LIFT = timingFor(motion.budget.slipLift);
 /** close.step: the next slip rises from 28 dp under its place. */
-export const RISE_MS = motion.budget.pending;
+const RISE = timingFor(motion.budget.pending);
 const RISE_FROM = space[6] + space[1];
 /** pocketClose: the stroke is drawn after the last slip went in. */
-export const STROKE_DELAY_MS = motion.duration.potProjection;
-export const STROKE_MS = motion.budget.pending;
-
-const EXIT = Easing.bezier(0.3, 0, 0.8, 0.15);
-const STANDARD = Easing.bezier(0.2, 0, 0, 1);
+const STROKE_AFTER = motion.duration.potProjection;
+const STROKE = timingFor(motion.budget.pending);
 
 export type TallSlip = { key: string; name: string };
 
@@ -119,8 +116,7 @@ function Front({
   const done = useRef(onDropped);
   done.current = onDropped;
   useEffect(() => {
-    if (rising)
-      y.value = withTiming(0, { duration: RISE_MS, easing: STANDARD });
+    if (rising) y.value = withTiming(0, RISE);
   }, [rising, y]);
   useEffect(() => {
     if (!dropping) return;
@@ -129,13 +125,9 @@ function Front({
       return;
     }
     const finish = () => done.current();
-    y.value = withTiming(
-      tall.current,
-      { duration: DROP_MS, easing: EXIT },
-      (finished) => {
-        if (finished) scheduleOnRN(finish);
-      },
-    );
+    y.value = withTiming(tall.current, DROP, (finished) => {
+      if (finished) scheduleOnRN(finish);
+    });
   }, [dropping, reduced, y]);
   const travel = useAnimatedStyle(() => ({
     transform: [{ translateY: y.value }],
@@ -230,7 +222,7 @@ export function useLift(reduced: boolean) {
     const h = e.nativeEvent.layout.height;
     if (armed.current && !reduced && h < last.current) {
       y.value = last.current - h;
-      y.value = withTiming(0, { duration: LIFT_MS, easing: STANDARD });
+      y.value = withTiming(0, LIFT);
     }
     armed.current = false;
     last.current = h;
@@ -270,11 +262,7 @@ export function ClosingStroke({ animate }: { animate: boolean }) {
   const { pocket } = useTheme();
   const scale = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
-    if (animate)
-      scale.value = withDelay(
-        STROKE_DELAY_MS,
-        withTiming(1, { duration: STROKE_MS, easing: STANDARD }),
-      );
+    if (animate) scale.value = withDelay(STROKE_AFTER, withTiming(1, STROKE));
     else scale.value = 1;
   }, [animate, scale]);
   const draw = useAnimatedStyle(() => ({
