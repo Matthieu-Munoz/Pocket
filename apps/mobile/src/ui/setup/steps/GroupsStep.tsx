@@ -7,6 +7,7 @@
 import { space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { noteOwnChange } from "../../own-change";
 import { PLAN_COPY } from "../../plan/copy";
 import { GroupEditorSheet } from "../../plan/GroupEditorSheet";
 import { type GroupLook, nextGroupColor } from "../../plan/group-style";
@@ -15,6 +16,7 @@ import { GroupAvatar } from "../../pocket/GroupAvatar";
 import { Button } from "../../system/Button";
 import { Checkbox } from "../../system/Checkbox";
 import { IconButton } from "../../system/IconButton";
+import { RowMotion } from "../../system/RowMotion";
 import { SETUP_COPY as C, usedByLines } from "../copy";
 import { useSetupDraft } from "../drafts";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
@@ -61,28 +63,32 @@ export function GroupsStep() {
       }
     >
       <View style={styles.list}>
-        {items.map((item) => (
-          <Checkbox
-            key={item.key}
-            label={item.look.name}
-            checked={item.checked}
-            disabled={item.usedBy > 0 || busy !== null}
-            supportingText={
-              item.usedBy > 0 ? usedByLines(item.usedBy) : undefined
-            }
-            onChange={(value) => update(item.key, { checked: value })}
-            trailing={
-              <View style={styles.trailing}>
-                <GroupAvatar group={item.look} size="row" />
-                <IconButton
-                  icon="edit"
-                  label={`${PLAN_COPY.editGroup}, ${item.look.name}`}
-                  onPress={() => setEditing({ key: item.key, look: item.look })}
-                />
-              </View>
-            }
-          />
-        ))}
+        <RowMotion scope="groups">
+          {items.map((item) => (
+            <Checkbox
+              key={item.key}
+              label={item.look.name}
+              checked={item.checked}
+              disabled={item.usedBy > 0 || busy !== null}
+              supportingText={
+                item.usedBy > 0 ? usedByLines(item.usedBy) : undefined
+              }
+              onChange={(value) => update(item.key, { checked: value })}
+              trailing={
+                <View style={styles.trailing}>
+                  <GroupAvatar group={item.look} size="row" />
+                  <IconButton
+                    icon="edit"
+                    label={`${PLAN_COPY.editGroup}, ${item.look.name}`}
+                    onPress={() =>
+                      setEditing({ key: item.key, look: item.look })
+                    }
+                  />
+                </View>
+              }
+            />
+          ))}
+        </RowMotion>
       </View>
       <View style={styles.textButton}>
         <Button
@@ -112,6 +118,8 @@ export function GroupsStep() {
           onSave={(look) => {
             if (editing.key) update(editing.key, { look });
             else {
+              // Kept here until _Continuer_: no write says so.
+              noteOwnChange();
               setEdited((now) => [
                 ...listOf(now),
                 {

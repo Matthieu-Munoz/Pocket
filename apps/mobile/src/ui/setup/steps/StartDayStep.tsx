@@ -6,7 +6,9 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../../fonts";
 import { localApi as api } from "../../plan/pocket-store";
+import { CrossFade } from "../../system/CrossFade";
 import { RadioGroup } from "../../system/RadioGroup";
+import { Reveal } from "../../system/Reveal";
 import { SelectField } from "../../system/SelectField";
 import { useTheme } from "../../theme";
 import { SETUP_COPY as C } from "../copy";
@@ -64,7 +66,7 @@ export function StartDayStep() {
           { value: "other", label: C.otherDay },
         ]}
       />
-      {choice === "other" ? (
+      <Reveal open={choice === "other"} gap={space[4]}>
         <SelectField
           label={C.otherDay}
           value={String(other)}
@@ -72,12 +74,14 @@ export function StartDayStep() {
           disabled={saving}
           onChange={(v) => setOther(Number(v))}
         />
-      ) : null}
+      </Reveal>
       <View accessibilityLiveRegion="polite" style={styles.preview}>
-        <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
-          {preview.sentence}
-        </Text>
-        {preview.february ? (
+        <CrossFade value={preview.sentence} quiet>
+          <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
+            {preview.sentence}
+          </Text>
+        </CrossFade>
+        <Reveal open={Boolean(preview.february)} gap={styles.preview.gap}>
           <Text
             style={[
               textStyle("bodyMedium"),
@@ -86,7 +90,7 @@ export function StartDayStep() {
           >
             {preview.february}
           </Text>
-        ) : null}
+        </Reveal>
       </View>
     </StepLayout>
   );

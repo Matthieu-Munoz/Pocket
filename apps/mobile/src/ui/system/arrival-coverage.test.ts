@@ -30,7 +30,6 @@ const WAITING = [
   "safety/RestoreScreen.tsx",
   "ui/plan/ArchivedLinesScreen.tsx",
   "ui/settings/SettingsScreen.tsx",
-  "ui/setup/frame.tsx",
 ];
 
 it("every page has its arrival", () => {
