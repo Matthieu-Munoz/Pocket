@@ -7,6 +7,7 @@ import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { deviceToday } from "@/data/today";
 import { useStoreData } from "../home/store-data";
+import { Arrival } from "../system/Arrive";
 import { Screen } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { ActivitySkeleton } from "./ActivitySkeleton";
@@ -48,13 +49,15 @@ export function HistoryScreen({
   return (
     <GestureHandlerRootView style={styles.root}>
       {data ? (
-        <SearchView
-          data={data}
-          today={deviceToday()}
-          filters={filters}
-          onFilters={setFilters}
-          onClose={leave}
-        />
+        <Arrival>
+          <SearchView
+            data={data}
+            today={deviceToday()}
+            filters={filters}
+            onFilters={setFilters}
+            onClose={leave}
+          />
+        </Arrival>
       ) : (
         <Screen onBack={leave}>
           {loading ? <ActivitySkeleton /> : <StoreFailed />}

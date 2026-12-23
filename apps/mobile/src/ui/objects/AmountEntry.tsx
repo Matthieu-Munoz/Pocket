@@ -28,7 +28,9 @@ import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { Reveal } from "../system/Reveal";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { MovingSuffix, useTypedEdit } from "./MovingSuffix";
 import { figureFont } from "./object-type";
 
 /** `amount.entrySheet`: 54 / 64, the € at the digits' size. */
@@ -82,19 +84,45 @@ export function AmountEntry({
   const { colors, pocket } = useTheme();
   const { width: window, fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(window - 2 * space[4]);
-  const minus = negative ? MINUS : "";
-  const digits = minus + typedAmountText(text).replace(`${NBSP}€`, "");
+  const reduced = useReducedMotion();
+  const [edit, settled] = useTypedEdit(text);
+  const leaving = edit !== null && edit.from.length > edit.to.length;
+  const count = edit
+    ? Math.max(1, Math.abs(edit.from.length - edit.to.length))
+    : 0;
   // The sign key, and the same room after the figure so it stays centred.
   const keyRoom = onSign ? 2 * size.touchTarget : 0;
-  const fontSize = entrySize(digits.length, room - keyRoom, fontScale);
-  const figure = {
-    fontFamily: figureFont(ink ? "real" : "planned", "whole"),
-    fontSize,
-    lineHeight: Math.ceil((fontSize * ENTRY.lineHeight) / ENTRY.fontSize),
-    letterSpacing: ENTRY.letterSpacing,
-    fontVariant: ["tabular-nums" as const],
-  };
   const color = ink ? pocket.ink : pocket.pencil;
+  /** The figure; `over` it, what the last key typed or erased, and only it. */
+  const drawn = (value: string, over: boolean) => {
+    const digits =
+      (negative ? MINUS : "") + typedAmountText(value).replace(`${NBSP}€`, "");
+    const fontSize = entrySize(digits.length, room - keyRoom, fontScale);
+    const figure = {
+      fontFamily: figureFont(ink ? "real" : "planned", "whole"),
+      fontSize,
+      lineHeight: Math.ceil((fontSize * ENTRY.lineHeight) / ENTRY.fontSize),
+      letterSpacing: ENTRY.letterSpacing,
+      fontVariant: ["tabular-nums" as const],
+    };
+    const shown = value ? color : pocket.pencilLine;
+    const first = over && leaving && !text ? 0 : digits.length - count;
+    // The figure keeps the digits that stay; those that leave are over it.
+    const split = over || (edit && !leaving) ? first : digits.length;
+    return (
+      <>
+        <Text style={[figure, { color: over ? "transparent" : shown }]}>
+          {split > 0 ? widenSeparators(digits.slice(0, split), figure) : null}
+          {split < digits.length ? (
+            <Text style={{ color: over ? shown : "transparent" }}>
+              {widenSeparators(digits.slice(split), figure)}
+            </Text>
+          ) : null}
+        </Text>
+        <Text style={[figure, { color: over ? "transparent" : color }]}>€</Text>
+      </>
+    );
+  };
   const below = errorText ?? supportingText ?? null;
   const typed = keypadCents(text);
   const spoken = spokenEntry(
@@ -161,11 +189,23 @@ export function AmountEntry({
             testID="amount-sign"
           />
         ) : null}
-        <View accessible accessibilityLabel={spoken} style={styles.line}>
-          <Text style={[figure, { color: text ? color : pocket.pencilLine }]}>
-            {widenSeparators(digits, figure)}
-          </Text>
-          <Text style={[figure, { color }]}>€</Text>
+        <View
+          accessible
+          accessibilityLabel={spoken}
+          style={[styles.line, styles.figure]}
+        >
+          {drawn(text, false)}
+          {edit ? (
+            <MovingSuffix
+              key={text}
+              edit={edit}
+              reduced={reduced}
+              onSettled={settled}
+              style={[StyleSheet.absoluteFill, styles.figure]}
+            >
+              {drawn(leaving ? edit.from : text, true)}
+            </MovingSuffix>
+          ) : null}
         </View>
         {onSign ? <View style={styles.keyRoom} /> : null}
       </View>
@@ -187,8 +227,8 @@ const styles = StyleSheet.create({
   root: { alignSelf: "stretch", alignItems: "center" },
   signed: { flexDirection: "row", alignItems: "center", alignSelf: "stretch" },
   keyRoom: { width: size.touchTarget },
-  line: {
-    flex: 1,
+  line: { flex: 1 },
+  figure: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "center",

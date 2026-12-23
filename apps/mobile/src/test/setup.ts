@@ -12,3 +12,9 @@ vi.mock("../ui/system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
   useBackNow: () => () => false,
 }));
+
+// Its end-of-animation callbacks come back to JS at once.
+vi.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+    fn(...args),
+}));

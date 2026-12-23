@@ -154,9 +154,11 @@ function FormFrame({
           contentContainerStyle={styles.content}
         >
           <Arrive index={0} style={styles.fields}>
-            <Reveal open={error !== null} gap={space[4]}>
-              <FormError message={error} onRetry={() => void submit()} />
-            </Reveal>
+            <FormError
+              gap={space[4]}
+              message={error}
+              onRetry={() => void submit()}
+            />
             {children}
           </Arrive>
         </ScreenScrollView>

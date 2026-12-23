@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { textStyle } from "@/ui/fonts";
+import { Arrival, Arrive } from "@/ui/system/Arrive";
 import { BottomBar } from "@/ui/system/BottomBar";
 import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
@@ -59,19 +60,32 @@ export function Page({
 }) {
   const { colors } = useTheme();
   const focusRef = useFocusOnce();
+  // Taking TalkBack's focus as it opens, it is at its place from the first
+  // frame: Android gives no focus to what is still transparent.
+  const headline = heading ? (
+    <Text
+      ref={focusHeading ? focusRef : undefined}
+      accessibilityRole="header"
+      style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
+    >
+      {heading}
+    </Text>
+  ) : null;
   return (
     <Screen title={title} onBack={onBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
-        {heading ? (
-          <Text
-            ref={focusHeading ? focusRef : undefined}
-            accessibilityRole="header"
-            style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
-          >
-            {heading}
-          </Text>
-        ) : null}
-        {children}
+        <Arrival ready={Boolean(heading || children)}>
+          {focusHeading ? (
+            headline
+          ) : heading ? (
+            <Arrive index={0}>{headline}</Arrive>
+          ) : null}
+          {children ? (
+            <Arrive index={1} style={styles.body}>
+              {children}
+            </Arrive>
+          ) : null}
+        </Arrival>
       </ScreenScrollView>
       {footer ? <BottomBar>{footer}</BottomBar> : null}
     </Screen>
@@ -222,6 +236,7 @@ export function FirstSyncProgress({ progress }: { progress: number | null }) {
 
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[4] },
+  body: { gap: space[4] },
   grid: { flexDirection: "row", gap: space[2] },
   column: { flex: 1, gap: space[2] },
   cell: {
