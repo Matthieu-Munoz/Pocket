@@ -105,6 +105,9 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 - A new row in a list is a keyed child of the existing `RowMotion`.
 - A new write goes through the same path (`home/store-writes.ts`, `account-sheet-save.ts`) or passes `{ beforeEmit: noteOwnChange }` from `ui/own-change.ts`; otherwise it fades like a sync.
 - Something that appears goes inside `Reveal`, a value that changes inside `CrossFade`. No hand-written transition.
+- `FormError` opens by itself: no `Reveal` around it. A new Android page needs an `Arrival`, or `ui/system/arrival-coverage.test.ts` fails.
+- `/reports` has under 1 KB left of its first-load limit, everything in the shared web shell included.
+- Android `ui/system` and `ui/objects` stay the motion session's: a lane sends it what it needs. Android lanes start from its next hash, web lanes from its web hash; Android `ui/plan` and web `ui/plan` come back to this round when it says so.
 
 Waves B to D start from the merged base, and wait for the motion session's commit on each folder it is editing (Home, Comptes, Add, Activité, Android Plan). Within a wave, no two lanes own the same file. One review per lane, then fixes. Targeted tests and typecheck while building; the full gate once, at the end. A browser test that opens a dialog on Réglages calls `openSettings(page)` from `e2e/fixtures.ts`.
 
