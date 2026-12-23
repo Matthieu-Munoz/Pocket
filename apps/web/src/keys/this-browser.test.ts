@@ -25,13 +25,13 @@ describe("thisBrowser", () => {
     const here = { pocketId: POCKET, deviceId: DEVICE };
     expect(
       await thisBrowser(
-        kept,
+        () => kept,
         stores(`pocket-store-${POCKET}`, "pocket-store-b"),
       ),
     ).toEqual(here);
     // A browser that can't list its databases: the note alone.
     expect(
-      await thisBrowser(kept, {
+      await thisBrowser(() => kept, {
         databases: async () => {
           throw new Error("unsupported");
         },
@@ -42,29 +42,44 @@ describe("thisBrowser", () => {
   it("a note whose copy is gone (signed out since) names nothing", async () => {
     const kept = items();
     noteThisBrowser({ pocketId: POCKET, deviceId: DEVICE }, kept);
-    expect(await thisBrowser(kept, stores("pocket-keys"))).toBeNull();
+    expect(await thisBrowser(() => kept, stores("pocket-keys"))).toBeNull();
   });
 
   it("never noted: the browser's only store names its Pocket", async () => {
     expect(
       await thisBrowser(
-        items(),
+        () => items(),
         stores("pocket-keys", `pocket-store-${POCKET}`),
       ),
     ).toEqual({ pocketId: POCKET, deviceId: null });
   });
 
   it("no store, two stores or storage refused: none it can name", async () => {
-    expect(await thisBrowser(items(), stores("pocket-keys"))).toBeNull();
+    expect(await thisBrowser(() => items(), stores("pocket-keys"))).toBeNull();
     expect(
-      await thisBrowser(items(), stores("pocket-store-a", "pocket-store-b")),
+      await thisBrowser(
+        () => items(),
+        stores("pocket-store-a", "pocket-store-b"),
+      ),
     ).toBeNull();
     expect(
-      await thisBrowser(items(), {
+      await thisBrowser(() => items(), {
         databases: async () => {
           throw new Error("refused");
         },
       }),
     ).toBeNull();
+  });
+
+  it("answers all the same where databases can't be listed or storage is refused", async () => {
+    const old = {} as Pick<IDBFactory, "databases">;
+    expect(await thisBrowser(() => items(), old)).toBeNull();
+    const refused = () => {
+      throw new Error("SecurityError");
+    };
+    expect(await thisBrowser(refused, stores("pocket-store-a"))).toEqual({
+      pocketId: "a",
+      deviceId: null,
+    });
   });
 });

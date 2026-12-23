@@ -34,6 +34,7 @@ const KNOWN: Partial<Record<LocalRecord["kind"], string>> = {
   tag: `${ROW} name`,
   account: `${ROW} archivedAt checkedOn kind monthStart name sortOrder starred startingBalance startingDate`,
   pot: `${ROW} accountId archivedAt icon name sortOrder startingBalance targetAmount targetMonth`,
+  firstMonth: `${ROW} at day held later made month opening passed`,
   group: `${ROW} archivedAt color icon name sortOrder`,
   line: `${ROW} amount anchorMonth archivedAt automatic catchesUnplanned defaultAccountId dueDay endMonth frequency groupId icon instalmentCount instalmentTotal kind loanAccountId name paidFromPotId potId previousPrice priceChangedOn renewalReminder rollover sortOrder startMonth stoppedDebit subscription weekDay`,
   lineOverride: `${ROW} amount lineId month`,

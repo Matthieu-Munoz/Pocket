@@ -21,7 +21,8 @@ export function RemoveButton({ onClick }: { onClick: () => void }) {
 
 /**
  * Runs a removal, which answers with its undo: the snackbar says it is done
- * and offers _Annuler_ (patterns § Undo). A failure says why.
+ * and offers _Annuler_ (patterns § Undo), except after a dialog (`asked`):
+ * never both (patterns § Dialog rules). A failure says why.
  */
 export function useRemoval() {
   const snackbar = useSnackbar();
@@ -29,9 +30,11 @@ export function useRemoval() {
   return async (
     done: string,
     remove: () => Promise<() => Promise<unknown>>,
+    asked = false,
   ): Promise<void> => {
     try {
       const undo = await remove();
+      if (asked) return snackbar.show(done);
       snackbar.show(done, {
         label: "Annuler",
         onAction: () => void undo().catch(fail),

@@ -90,13 +90,15 @@ export function BeginStep({
   );
   // A step left stays mounted, hidden (`cacheComponents`): its effects are
   // cleaned up then, and run again when it is reopened.
-  const latest = useRef<BeginStepData | null>(null);
-  useEffect(() => {
-    latest.current = read?.step ?? null;
-  }, [read]);
+  // It is also what _Réessayer_ sends, which runs the first press's save again:
+  // an amount may have been corrected since.
+  const latest = useRef<{ step: BeginStepData; draft: typeof draft } | null>(
+    null,
+  );
+  latest.current = read ? { step: read.step, draft } : null;
   useEffect(
     () => () => {
-      const left = latest.current;
+      const left = latest.current?.step;
       if (left) setKept((now) => now && leaveDraft(left, now));
       setMissing(null);
     },
@@ -111,8 +113,10 @@ export function BeginStep({
   const saving = busy !== null;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
+  const now = { step, draft };
   const confirm = () =>
     void advance("continue", async () => {
+      const { step, draft } = latest.current ?? now;
       const empty = missingBalance(step, draft);
       setMissing(empty);
       if (empty !== null) {

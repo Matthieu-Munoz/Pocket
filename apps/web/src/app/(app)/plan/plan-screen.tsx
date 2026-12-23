@@ -45,7 +45,12 @@ import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { endedLines } from "@/ui/plan/ended-lines";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
-import { BudgetBar, BudgetSection, clusterId } from "@/ui/plan/plan-bars";
+import {
+  BudgetBar,
+  BudgetSection,
+  clusterId,
+  plainClick,
+} from "@/ui/plan/plan-bars";
 import { notStartedText } from "@/ui/plan/plan-copy";
 import { type PlanSelection, planDetail } from "@/ui/plan/plan-detail";
 import { PlanDialogs } from "@/ui/plan/plan-dialogs";
@@ -53,6 +58,7 @@ import { PlanMonths } from "@/ui/plan/plan-months";
 import { BudgetPocket } from "@/ui/plan/plan-pocket";
 import type { PlanView } from "@/ui/plan/plan-view";
 import { isLarge, usePlanActions } from "@/ui/plan/use-plan-actions";
+import { ASKS_ITSELF } from "@/ui/pocket/leave-guard-logic";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
@@ -155,6 +161,15 @@ export function PlanScreen(props: PlanScreenProps) {
     );
     return () => clearTimeout(finish);
   }, [resetting]);
+  // Left (hidden, `cacheComponents`), no draft is open here any more: an
+  // _Annuler_ pressed on the next page doesn't ask about it. Shown again, the
+  // editor says whether it still has one.
+  useEffect(
+    () => () => {
+      dirty.current = false;
+    },
+    [],
+  );
   const [saved, setSaved] = useState<Id | null>(null);
   const listRef = useRef<HTMLElement>(null);
   const scroll = useRef(0);
@@ -349,10 +364,12 @@ export function PlanScreen(props: PlanScreenProps) {
     const removed = afterDelete.current;
     if (!removed || drawnRows.split(",").includes(removed.gone)) return;
     afterDelete.current = null;
+    // Kept after all, its row left for another reason (another month).
+    if (lines.some((l) => l.id === removed.gone)) return;
     if (!removed.next) return;
     setActive(removed.next as Id);
     rowRefs.current.get(removed.next)?.focus();
-  }, [drawnRows]);
+  }, [drawnRows, lines]);
 
   const onSaved = (line: Line) => {
     dirty.current = false;
@@ -561,7 +578,7 @@ export function PlanScreen(props: PlanScreenProps) {
           groups={allGroups}
           archivedGroups={props.archivedGroups}
           lines={props.archivedLines}
-          ended={endedLines(lines, current, {
+          ended={endedLines(lines, current, props.today, {
             rules: props.rules,
             accounts: props.calendarAccounts,
           })}
@@ -727,14 +744,19 @@ export function PlanScreen(props: PlanScreenProps) {
         ? lines
             .filter((line) => line.startMonth > month)
             .map((line) => (
-              <button
-                type="button"
+              <a
+                href={href({ line: line.id, source: props.source })}
+                {...ASKS_ITSELF}
                 className="plan-link"
                 key={line.id}
-                onClick={() => openRow(line.id, false)}
+                onClick={(event) => {
+                  if (!plainClick(event)) return;
+                  event.preventDefault();
+                  openRow(line.id, false);
+                }}
               >
                 {line.name} · {monthWords(line.startMonth, current)}
-              </button>
+              </a>
             ))
         : null}
       {!empty || props.archivedLines.length ? (

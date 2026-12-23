@@ -117,6 +117,13 @@ describe("pasteOver (Android: the field's new text, not what was pasted)", () =>
     expect(pasteOver(words, 0, twelve)).toEqual(words);
   });
 
+  it("the whole phrase pasted after a word already there replaces it", () => {
+    const words = twelve.split(" ");
+    const listed = words.map((w, i) => `${i + 1}. ${w}`).join(" ");
+    expect(pasteOver(field("zeste"), 0, `zeste${listed}`)).toEqual(words);
+    expect(pasteOver(field("zeste "), 0, `zeste ${twelve}`)).toEqual(words);
+  });
+
   it("a paste at the end or the start keeps the word already there", () => {
     expect(first("abeille", "abeille zeste école", 3)).toEqual([
       "abeille",

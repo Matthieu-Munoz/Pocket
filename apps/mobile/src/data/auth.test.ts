@@ -23,6 +23,7 @@ const {
   devSignInAvailable,
   hasSession,
   isConfirmWord,
+  needsTypedConfirmation,
   nonceFrom,
   planSignOut,
   routeFor,
@@ -742,6 +743,34 @@ describe("Planning a sign-out by mode", () => {
         canPush: true,
       }),
     ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
+  });
+
+  it("without its key: SUPPRIMER for the only copy, and no file offered that can't be made", async () => {
+    const files = {
+      saveBackup: async () => true,
+      exportPlain: async () => true,
+    };
+    const locked = (dataHome: boolean, unsent: number) =>
+      planSignOut(
+        port({
+          ...files,
+          unsent: async () => unsent,
+          mode: async () => ({
+            syncMode: dataHome ? "local" : "cloud",
+            dataHome,
+            locked: true,
+          }),
+        }),
+        { canPush: false },
+      );
+    const only = await locked(true, 0);
+    expect(only).toEqual({ kind: "dataHome", canBackUp: false });
+    expect(needsTypedConfirmation(only)).toBe(true);
+    expect(await locked(false, 2)).toEqual({
+      kind: "cloud",
+      unsent: 2,
+      canExport: false,
+    });
   });
 
   it("on the data home with sync off: the only copy, backup first and SUPPRIMER", async () => {

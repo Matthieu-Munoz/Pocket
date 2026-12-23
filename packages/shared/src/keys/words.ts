@@ -108,7 +108,9 @@ export function pasteOver(
   const known = (words: string[]) =>
     words.every((word) => resolveWord(word) !== null);
   const stuck = added.length === whole.length && !known(whole) && known(added);
-  return pasteWords(typed, from, (stuck ? added : whole).join(" "));
+  // The whole phrase after a word already there: its last word would be lost.
+  const over = whole.length > typed.length - from && known(added);
+  return pasteWords(typed, from, (stuck || over ? added : whole).join(" "));
 }
 
 /** The kit's address: masked after its first letter (_m•••@gmail.com_). */

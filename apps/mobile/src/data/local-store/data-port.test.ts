@@ -19,6 +19,7 @@ function fakeController(
     sync: () => null,
     syncMode: async () => mode,
     pocketPref: async (name: string) => prefs[name] ?? null,
+    lockedMode: async () => null,
   } as unknown as LocalController & {
     wipe: ReturnType<typeof vi.fn>;
   };
@@ -48,6 +49,20 @@ describe("the local data port's mode", () => {
       syncMode: "local",
       dataHome: false,
       keptOn: "Pixel 8",
+    });
+  });
+});
+
+describe("the local data port without its key", () => {
+  it("reads the mode of the copy moved aside, which no file can be made from", async () => {
+    const c = Object.assign(fakeController(0), {
+      lockedMode: async () => ({ syncMode: "local", dataHome: true }),
+    });
+    const port = localDataPortOf(() => c as unknown as LocalController);
+    expect(await port.mode()).toEqual({
+      syncMode: "local",
+      dataHome: true,
+      locked: true,
     });
   });
 });

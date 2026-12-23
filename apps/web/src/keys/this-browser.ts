@@ -24,19 +24,22 @@ export function noteThisBrowser(
   }
 }
 
+/** Throws or rejects where `databases` doesn't exist or is refused. */
+async function listed(idb: Pick<IDBFactory, "databases">): Promise<string[]> {
+  const all = await idb.databases();
+  return all.flatMap(({ name }) => (name ? [name] : []));
+}
+
 /** Null: this browser holds no copy it can name. */
 export async function thisBrowser(
-  items: Pick<Storage, "getItem"> = localStorage,
+  items: () => Pick<Storage, "getItem"> = () => localStorage,
   idb: Pick<IDBFactory, "databases"> = indexedDB,
 ): Promise<ThisBrowser | null> {
   const prefix = storeDatabaseName("" as Id);
   // Null where the browser can't list them: the note alone counts.
-  const names = await idb.databases().then(
-    (all) => all.flatMap(({ name }) => (name ? [name] : [])),
-    () => null,
-  );
+  const names = await listed(idb).catch(() => null);
   try {
-    const { pocketId, deviceId } = JSON.parse(items.getItem(ITEM) ?? "null");
+    const { pocketId, deviceId } = JSON.parse(items().getItem(ITEM) ?? "null");
     if (
       typeof pocketId === "string" &&
       typeof deviceId === "string" &&

@@ -102,13 +102,13 @@ export function BeginStep() {
     [today, draft],
   );
   const view = useStoreView(build);
-  const latest = useRef<BeginPreview | null>(null);
-  useEffect(() => {
-    latest.current = view?.step ?? null;
-  }, [view]);
+  // What is on screen now: _Réessayer_ runs the first press's save again, and
+  // an amount may have been corrected since.
+  const latest = useRef(view);
+  latest.current = view;
   useEffect(
     () => () => {
-      const left = latest.current;
+      const left = latest.current?.step;
       if (left) setKept((now) => now && leaveDraft(left, now));
     },
     [setKept],
@@ -153,7 +153,7 @@ export function BeginStep() {
             label={restart ? F.restart : undefined}
             onContinue={() =>
               void advance("continue", async () => {
-                await api.monthBegin({ body });
+                await api.monthBegin({ body: latest.current?.body ?? body });
                 setKept(() => null);
                 if (restart) sayRestarted();
               })

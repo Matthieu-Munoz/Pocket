@@ -362,9 +362,9 @@ export function usePlanActions(ctx: {
     return href({ line: next ?? undefined });
   };
 
-  /** The list goes on from the line that left, unless another one is open. */
+  /** The list goes on from the line that left, unless another one or a new one's draft is open. */
   const leaveRemoved = (line: Line) => {
-    if (ctx.selected && ctx.selected.id !== line.id) return;
+    if (ctx.selected ? ctx.selected.id !== line.id : dirty.current) return;
     dirty.current = false;
     go(afterRemoval(line));
   };

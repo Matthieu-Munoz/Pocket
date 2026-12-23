@@ -241,7 +241,10 @@ export function ArchivedLinesScreen() {
     const rules = rulesOrDefault(data.rules, today);
     const current = budgetMonthOf(today, rules);
     return endedLineItems(
-      endedLines(data.lines, current, { rules, accounts: data.accounts }),
+      endedLines(data.lines, current, today, {
+        rules,
+        accounts: data.accounts,
+      }),
       data.groups,
       current,
     );

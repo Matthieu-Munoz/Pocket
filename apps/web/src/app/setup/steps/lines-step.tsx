@@ -189,8 +189,8 @@ export function LinesStep(props: LinesData) {
   );
   const store = useStoreWriter();
   const removal = useRemoval();
-  const remove = (line: Line) =>
-    void removal("Ligne supprimée", () => removeLine(store, line));
+  const remove = (line: Line, asked = false) =>
+    void removal("Ligne supprimée", () => removeLine(store, line), asked);
   const askRemove = (line: Line) => {
     setEditing(null);
     const count = store
@@ -323,7 +323,7 @@ export function LinesStep(props: LinesData) {
               destructive
               onClick={() => {
                 setAsked(null);
-                if (asked) remove(asked.line);
+                if (asked) remove(asked.line, true);
               }}
             >
               Supprimer

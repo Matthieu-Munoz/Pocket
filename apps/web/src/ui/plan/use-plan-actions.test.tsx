@@ -52,7 +52,7 @@ function Screen(p: { context: Context; give: (actions: Actions) => void }) {
 }
 
 /** Plan with `open`'s editor up and typed in; `asked` holds what waits. */
-function plan(open: string | null) {
+function plan(open: string | null, { draft = open !== null } = {}) {
   const data = planScreenData(store.state, {
     today,
     params: open ? { line: line(open).id } : {},
@@ -67,7 +67,7 @@ function plan(open: string | null) {
     navigate: () => true,
     leaving: (work) => asked.push(work),
     go: (to) => went.push(to),
-    dirty: { current: open !== null },
+    dirty: { current: draft },
   };
   const rendered: Actions[] = [];
   renderToStaticMarkup(
@@ -99,6 +99,14 @@ describe("a write that restarts the open editor asks about its draft first", () 
     const { asked, press } = plan("Cadeaux");
     press("Carburant", "Prendre sur une autre ligne");
     expect(asked).toHaveLength(1);
+  });
+
+  it("a new line's draft stays when another line is archived or deleted", async () => {
+    const { press, went } = plan(null, { draft: true });
+    press("Carburant", "Archiver la ligne");
+    await settle();
+    expect(line("Carburant").archivedAt).not.toBeNull();
+    expect(went).toEqual([]);
   });
 
   it("but not when the open line has no part in it", () => {

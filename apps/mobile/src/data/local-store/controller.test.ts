@@ -1,7 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { ApiError, type Id, type IsoDate } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLocalController, type LocalController } from "./controller";
+import {
+  createLocalController,
+  HOME_LABEL_PREF,
+  type LocalController,
+  SYNC_STOPPED_PREF,
+} from "./controller";
 import { createKeyStore, type SecureStoreLike } from "./key-store";
 import { relayApiOf } from "./relay";
 import { createSqliteAdapter, type SqliteAdapter } from "./sqlite-adapter";
@@ -350,6 +355,36 @@ describe("the local controller", () => {
       phase: "keyMissing",
     });
     expect(log).toContain("POCKET_STORE key missing aside_1");
+  });
+
+  it("key missing: says whether the copy moved aside is the only one (sign-out, design §8.5)", async () => {
+    for (const [mode, stopped, expected] of [
+      ["cloud", false, { syncMode: "cloud", dataHome: false }],
+      ["local", false, { syncMode: "local", dataHome: true }],
+      [
+        "local",
+        true,
+        { syncMode: "local", dataHome: false, keptOn: "Pixel 8" },
+      ],
+    ] as const) {
+      const raw = new DatabaseSync(":memory:");
+      const s = secure();
+      const c = controller(raw, s);
+      const store = await c.startWithKey(entry);
+      await store.run(account);
+      await c.setSyncMode(mode);
+      if (stopped) {
+        await c.setPocketPref(SYNC_STOPPED_PREF, "1");
+        await c.setPocketPref(HOME_LABEL_PREF, "Pixel 8");
+      }
+      expect(await c.lockedMode()).toBeNull();
+      c.sync()?.stop();
+      store.close();
+      s.items.clear();
+      expect(await controller(raw, s).lockedMode()).toEqual(expected);
+      // The next launch finds it aside already.
+      expect(await controller(raw, s).lockedMode()).toEqual(expected);
+    }
   });
 
   it("key missing stays the restore screen: on every later open and every launch", async () => {

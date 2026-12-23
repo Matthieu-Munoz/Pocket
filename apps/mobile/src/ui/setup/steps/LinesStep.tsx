@@ -73,9 +73,11 @@ export function LinesStep() {
     null,
   );
   const removal = useRemoval();
-  const remove = (line: Line) =>
-    void removal(PLAN_COPY.lineDeleted, () =>
-      removeLine(api, line, data.overrides),
+  const remove = (line: Line, asked = false) =>
+    void removal(
+      PLAN_COPY.lineDeleted,
+      () => removeLine(api, line, data.overrides),
+      asked,
     );
   const askRemove = (line: Line) => {
     const count = countLineOperations(data.transactions, line.id);
@@ -229,7 +231,7 @@ export function LinesStep() {
           onClose={() => setAsked(null)}
           onConfirm={() => {
             setAsked(null);
-            remove(asked.line);
+            remove(asked.line, true);
           }}
         />
       ) : null}

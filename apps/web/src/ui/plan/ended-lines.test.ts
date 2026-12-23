@@ -1,4 +1,4 @@
-import type { Line, MonthKey } from "@pocket/shared";
+import type { IsoDate, Line, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { endedLines } from "./ended-lines";
 
@@ -42,6 +42,7 @@ describe("endedLines (PL-16)", () => {
         }),
       ],
       DEC,
+      "2026-12-02" as IsoDate,
       calendar,
     );
     expect(ended.map(({ line, last }) => [line.id, last])).toEqual([
@@ -49,5 +50,25 @@ describe("endedLines (PL-16)", () => {
       ["once", "2026-09"],
       ["june", "2026-06"],
     ]);
+  });
+
+  it("waits for the end of the line's own month, on an account that starts later", () => {
+    const november = line("november", {
+      endMonth: "2026-11" as MonthKey,
+      defaultAccountId: "later" as Line["defaultAccountId"],
+    });
+    const later = {
+      ...calendar,
+      accounts: [
+        {
+          id: "later",
+          monthStart: [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }],
+        },
+      ],
+    } as unknown as Parameters<typeof endedLines>[3];
+    const on = (day: string) =>
+      endedLines([november], DEC, day as IsoDate, later).length;
+    expect(on("2026-12-02")).toBe(0);
+    expect(on("2026-12-05")).toBe(1);
   });
 });

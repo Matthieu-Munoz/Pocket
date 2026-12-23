@@ -101,3 +101,9 @@ export class TraversalGuard {
     };
   }
 }
+
+/**
+ * On a link whose own click asks about the open draft (Plan's rows, which
+ * keep the list where it is): the app-wide question leaves it alone.
+ */
+export const ASKS_ITSELF = { "data-asks-itself": "" } as const;

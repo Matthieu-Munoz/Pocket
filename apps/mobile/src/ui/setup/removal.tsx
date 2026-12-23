@@ -25,7 +25,10 @@ export function RemoveButton({
   );
 }
 
-/** Runs a removal, which answers with its undo; a failure says why. */
+/**
+ * Runs a removal, which answers with its undo; a failure says why. After a
+ * dialog (`asked`) it offers no _Annuler_: never both (patterns § Dialog rules).
+ */
 export function useRemoval() {
   const snackbar = useSnackbar();
   const fail = (error: unknown) =>
@@ -33,9 +36,11 @@ export function useRemoval() {
   return async (
     done: string,
     remove: () => Promise<() => Promise<unknown>>,
+    asked = false,
   ): Promise<void> => {
     try {
       const undo = await remove();
+      if (asked) return snackbar.show({ message: done });
       snackbar.show({
         message: done,
         action: {

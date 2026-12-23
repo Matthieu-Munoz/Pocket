@@ -182,6 +182,8 @@ describe("a line", () => {
     const ask = seen.ask as { onConfirm: () => void } | null;
     await live(() => ask?.onConfirm());
     expect(seen.calls).toEqual(["linesDelete"]);
+    // Asked, so no Annuler as well (patterns § Dialog rules).
+    expect(seen.said).toEqual([{ message: "Ligne supprimée" }]);
     await tree.unmount();
   });
 });

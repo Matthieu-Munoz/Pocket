@@ -26,6 +26,7 @@ const seen = vi.hoisted(() => ({
   field: null as Props | null,
   save: null as Props | null,
   saved: null as Promise<void> | null,
+  retry: null as (() => Promise<unknown>) | null,
   left: 0,
   restart: false,
   texts: [] as string[],
@@ -104,6 +105,7 @@ vi.mock("../frame", () => ({
     busy: null,
     errorBox: null,
     advance: (_kind: string, save: () => Promise<unknown>) => {
+      seen.retry = save;
       seen.saved = save().then(() => {
         seen.left += 1;
       });
@@ -129,6 +131,7 @@ vi.mock("../frame", () => ({
 }));
 
 const { BeginStep } = await import("./BeginStep");
+const { localApi } = await import("../../plan/pocket-store");
 
 const plain = (s: unknown) => String(s).replace(/[\u00a0\u202f]/g, " ");
 let unmount: (() => Promise<void>) | null = null;
@@ -236,6 +239,27 @@ describe("the last step (§1.3)", () => {
     });
     expect(seen.texts).toContain("Payé avec la poche Voyage");
     expect(seen.strip?.amount).toBe(110000 - COURSES);
+  });
+
+  it("Réessayer sends the balance corrected since, not the first press's", async () => {
+    const world = await open("2026-12-15");
+    const begin = vi
+      .spyOn(localApi, "monthBegin")
+      .mockRejectedValueOnce(new Error("disk"));
+    await type("Modifier le solde de Espèces", 1000);
+    await live(async () => {
+      call(seen.buttons, "onContinue");
+      const retry = seen.retry;
+      await seen.saved?.catch(() => {});
+      seen.retry = retry;
+    });
+    await type("Modifier le solde de Espèces", 2000);
+    await live(async () => {
+      await seen.retry?.();
+    });
+    expect(begin).toHaveBeenCalledTimes(2);
+    begin.mockRestore();
+    expect(world.left("2026-12-15" as IsoDate)).toBe(105400 - COURSES);
   });
 
   it("the figure follows a tick, a balance and an amount, then Home has it", async () => {

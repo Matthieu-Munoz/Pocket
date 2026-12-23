@@ -8,6 +8,7 @@ import {
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
+import { ASKS_ITSELF } from "@/ui/pocket/leave-guard-logic";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
@@ -84,7 +85,7 @@ export function BudgetBar({
   const Bar = (href ? "a" : "button") as "button";
   return (
     <Bar
-      {...(href ? { href } : { type: "button" })}
+      {...(href ? { href, ...ASKS_ITSELF } : { type: "button" })}
       {...button}
       onClick={
         href

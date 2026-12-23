@@ -8,9 +8,10 @@
 // too: the close would no longer say where its leftover went.
 //
 // An account typed twice at setup is in the first month's opening
-// (`month.begin`). Its deletion takes its balance out while that month is
-// open, or _Reste à dépenser_ would count money that never was; its undo puts
-// it back.
+// (`month.begin`). Its deletion takes its balance out, or _Reste à dépenser_
+// would count money that never was; its undo puts it back. Once that month is
+// closed too: the close's own figures are stored with it and stay, the
+// difference is carried as any late change.
 //
 // The deletion is an ordinary tombstone, which every shipped app merges; it
 // keeps the row for 30 days, which is what the undo writes back.
@@ -20,7 +21,7 @@ import type { IsoDateTime, LocalState } from "../local/types";
 import { balanceInputs, balanceOfPot } from "../views/rows";
 import { conflict, done, notFound, settingsOf } from "../views/support";
 import { OPENING_KINDS } from "./first-month";
-import { firstMonthRecord, isMonthClosedIn } from "./late-changes";
+import { firstMonthRecord } from "./late-changes";
 import { potWrite } from "./pots";
 import type { CommandHandlers, Ok, RecordWrite } from "./types";
 
@@ -120,23 +121,30 @@ export function potDeletion(state: LocalState, id: Id): PotDeletion | null {
 /**
  * The first month's opening less the account's balance, or with it again: one
  * the opening holds, which an account with no operation gave its starting
- * balance. Nothing once that month is closed, its figures being frozen.
+ * balance. `deletedAt`: for the undo, when it was deleted.
+ *
+ * It works from the account as it is now. Two devices deleting different
+ * accounts before they sync lose one of the two (one opening, last write wins).
  */
 function openingWrite(
   state: LocalState,
   account: Account,
   sign: 1 | -1,
   now: IsoDateTime,
+  deletedAt: IsoDateTime | null = null,
 ): RecordWrite[] {
   const first = firstMonthRecord(state);
+  if (!first) return [];
+  const start = Date.parse(first.at);
+  const before = (at: IsoDateTime | null) =>
+    at !== null && Date.parse(at) <= start;
   if (
-    !first ||
     account.startingBalance === 0 ||
-    account.createdAt > first.at ||
-    // Archived before the start, it wasn't in it.
-    (account.archivedAt !== null && account.archivedAt <= first.at) ||
-    !OPENING_KINDS.includes(account.kind) ||
-    isMonthClosedIn(state, first.month)
+    !before(account.createdAt) ||
+    // Archived or deleted before the start, it wasn't in it.
+    before(account.archivedAt) ||
+    before(deletedAt) ||
+    !OPENING_KINDS.includes(account.kind)
   )
     return [];
   const opening = first.opening + sign * account.startingBalance;
@@ -175,7 +183,7 @@ export const removalCommands: CommandHandlers<
     return done(
       [
         { kind: "account", id, data: row },
-        ...openingWrite(state, stored.data, 1, ctx.now),
+        ...openingWrite(state, stored.data, 1, ctx.now, stored.deletedAt),
       ],
       row,
     );
