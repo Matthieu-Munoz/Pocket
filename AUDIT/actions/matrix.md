@@ -402,7 +402,7 @@ build 202 · there 184 · native 7 · no 41 · rejected 47 · owner 37 · keel 1
 | SY-29 | Rename a tag | Fix a typo everywhere | build | ledger-rows |
 | SY-30 | Delete a tag | Remove it from every operation | build | ledger-rows |
 | SY-31 | Go back, leave, resume, skip | Back, *Terminer plus tard*, *Passer* | there |  |
-| SY-32 | An account added by mistake | Delete it | build | setup |
+| SY-32 | An account added by mistake | Delete it | build | comptes |
 | SY-33 | A pot added by mistake | Delete it | build | setup |
 | SY-34 | A line added by mistake | Delete it | build | setup |
 | SY-35 | A group added by mistake | Untick it | there |  |
