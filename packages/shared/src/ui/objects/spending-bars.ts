@@ -77,7 +77,10 @@ export type UnplannedBarView = {
   end: string | null;
   spoken: string;
   sentence: BarText;
+  /** Each opens its operation, where it can be given a line. */
   rows: { id: Id; name: string; amount: string }[];
+  /** _Opérations_, when the month can still be put right. */
+  actions?: BarAction[];
 };
 
 export type SpendingBarsInput = {
@@ -156,7 +159,7 @@ function barOf(
     sentence,
     second,
     history: current ? historyOf(months) : null,
-    actions: current ? actionsOf(cover) : [],
+    actions: current ? actionsOf(cover) : fixable(kind),
   });
 
   if (planned === 0 && (kind === "future" || p.spent <= 0)) {
@@ -256,13 +259,23 @@ const amountInLine = (cents: Cents) => text(formatMoney(cents));
 const ratio = (part: Cents, whole: Cents) =>
   whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
 
+/** _Opérations_: the line's own, in the month shown (Home, Point's week). */
+export const OPERATIONS: BarAction = {
+  kind: "operations",
+  label: "Opérations",
+};
+
+/** A past month not closed yet: its operations, to put them right first (owner, 23 December 2026). */
+const fixable = (kind: HomeMonthKind): BarAction[] =>
+  kind === "pastOpen" ? [OPERATIONS] : [];
+
 function actionsOf(cover: Cents): BarAction[] {
   return [
     ...(cover > 0
       ? [{ kind: "cover" as const, label: "Rattraper", amount: cover }]
       : []),
     { kind: "add", label: "Ajouter" },
-    { kind: "operations", label: "Opérations" },
+    OPERATIONS,
   ];
 }
 
@@ -317,5 +330,6 @@ function unplannedBar(input: SpendingBarsInput): UnplannedBarView {
           amount: formatMoney(-r.amount, { sign: "spending" }),
         }))
       : [],
+    actions: current ? [OPERATIONS] : fixable(input.kind),
   };
 }

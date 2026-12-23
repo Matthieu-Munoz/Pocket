@@ -8,7 +8,7 @@ import {
   exampleIds as X,
 } from "../fixtures/example-world";
 import { ownMonthWorld } from "../fixtures/own-month";
-import { type SlipDevice, slipsView } from "../ui/objects";
+import { accountRowOpens, type SlipDevice, slipsView } from "../ui/objects";
 import { homeBundle } from "./home";
 import { homeObjects } from "./home-objects";
 import { TestStore, txRow } from "./testing";
@@ -132,6 +132,32 @@ describe("10 December", () => {
       const end = amounts.pop();
       expect(amounts.reduce((a, b) => a + b, 0)).toBe(end);
     }
+  });
+
+  it("an account's row opens the ticket or the slip of the same payment", () => {
+    const { all } = slipsView({ ...home.slips, ...device });
+    const rows = home.accounts?.sheets[A.compteCourant]?.rows ?? [];
+    const opens = (label: string) => {
+      const row = rows.find((r) => r.label === label);
+      if (!row) throw new Error(`no row ${label}`);
+      return accountRowOpens(row.id, home.tickets, all);
+    };
+    expect(opens("Netflix")).toEqual({
+      kind: "ticket",
+      id: `${L.netflix}:2026-12`,
+    });
+    // Waits today: a slip, not a ticket.
+    expect(opens("Électricité")).toEqual({
+      kind: "slip",
+      id: `due:${L.electricite}:2026-12`,
+    });
+    expect(opens("À reprendre de la poche Voyage")?.kind).toBe("slip");
+    expect(opens("Aujourd’hui")).toBeNull();
+    expect(opens("Dépenses encore prévues")).toBeNull();
+    // The same saving, on the account it arrives on.
+    expect(
+      accountRowOpens(`${L.provision}:2026-12:in`, home.tickets, all),
+    ).toEqual({ kind: "ticket", id: `${L.provision}:2026-12` });
   });
 
   it("the pots, in Comptes' order, with the color of the group that fills them", () => {

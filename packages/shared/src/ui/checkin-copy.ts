@@ -31,6 +31,8 @@ export const POINT_COPY = {
   /** On a chip: what the line has left this month. */
   lineLeft: (amount: string) => `reste ${amount}`,
   lineOver: "dépassé",
+  /** The last chip: none of the lines fits (owner, 23 December 2026). */
+  newLine: "Nouvelle ligne",
   keep: "Laisser hors plan",
 
   // The pocket

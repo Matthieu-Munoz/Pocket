@@ -12,7 +12,7 @@
 // - The pocket: _Dépensé cette semaine_, one column per day (yellow: no line
 //   yet), _Reste à dépenser_ and the amount per day.
 import type { WeekReview } from "../api/checkin";
-import type { Id, IsoDate } from "../domain/primitives";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { countedMonthOf } from "../engine/account-months";
 import { weekOf } from "../engine/calendar";
@@ -35,7 +35,13 @@ export type PointChip = {
 };
 
 export type PointSlip =
-  | { kind: "purchase"; transaction: Transaction; chips: PointChip[] }
+  | {
+      kind: "purchase";
+      transaction: Transaction;
+      /** The month it counts for: a line made for it starts there. */
+      month: MonthKey;
+      chips: PointChip[];
+    }
   | { kind: "balance"; accountId: Id; balance: Cents };
 
 export type PointBundle = {
@@ -72,17 +78,15 @@ function pointBundleOnce(
   const slips: PointSlip[] = done
     ? []
     : [
-        ...review.unplanned.map(
-          (transaction): PointSlip => ({
+        ...review.unplanned.map((transaction): PointSlip => {
+          const counted = monthOf(months, transaction);
+          return {
             kind: "purchase",
             transaction,
-            chips: pointChips(
-              monthOf(months, transaction),
-              today,
-              transaction.id,
-            ),
-          }),
-        ),
+            month: counted.month,
+            chips: pointChips(counted, today, transaction.id),
+          };
+        }),
         ...(review.balanceCheck
           ? [
               {

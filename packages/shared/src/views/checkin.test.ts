@@ -296,6 +296,8 @@ describe("Point de la semaine's model (D14)", () => {
     expect(p.days.find((d) => d.date === "2026-12-09")?.unfiled).toBe(740);
     expect(p.days.find((d) => d.date === "2026-12-12")?.unfiled).toBe(420);
     expect(p).toMatchObject({ forecast: 50045, perDay: 2175 });
+    // The month a line made for it must start in.
+    expect(p.slips[0]).toMatchObject({ kind: "purchase", month: DEC });
   });
 
   it("a purchase's chips: the everyday lines, what each has left, what choosing it adds", () => {

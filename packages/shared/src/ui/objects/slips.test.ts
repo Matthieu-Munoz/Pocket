@@ -3,7 +3,12 @@
 import { describe, expect, it } from "vitest";
 import type { DueItem } from "../../api/months";
 import type { Id, IsoDate, MonthKey } from "../../domain/primitives";
-import { type SlipInput, slipsView } from "./slips";
+import {
+  type SlipInput,
+  slipChoices,
+  slipsView,
+  transferAmountSheet,
+} from "./slips";
 
 const id = (n: number) =>
   `0193a5b2-7c00-7000-8000-${String(n).padStart(12, "0")}` as Id;
@@ -512,5 +517,36 @@ describe("the words of each slip", () => {
       title: "Reprendre 126,40 €",
       more: { text: "Pour couvrir novembre. Depuis le 5 décembre." },
     });
+  });
+});
+
+describe("what a slip's detail offers", () => {
+  const front = (over: Partial<SlipInput>) => {
+    const slip = slips(over).front;
+    if (!slip) throw new Error("no slip");
+    return slip;
+  };
+
+  it("a transfer: another amount, then _Ignorer_", () => {
+    expect(slipChoices(front({ transfers: [repay] }))).toEqual([
+      { kind: "amount", label: "Autre montant" },
+      { kind: "ignore", label: "Ignorer" },
+    ]);
+  });
+
+  it("anything else: its own choices", () => {
+    const close = front({ monthToClose: m("2026-11") });
+    expect(slipChoices(close)).toEqual(close.more?.choices);
+  });
+
+  it("the sheet that corrects it says which transfer, and by how much", () => {
+    const slip = front({ transfers: [repay] });
+    const sheet = transferAmountSheet(slip, repay.amount);
+    expect(sheet.title).toBe("Autre montant");
+    expect(plain(sheet.note.text)).toBe("Reprendre 180 € de la poche Voyage");
+    expect(sheet.note.spoken).toBe("Reprendre 180 euros de la poche Voyage");
+    expect(plain(sheet.hint(15000) ?? "")).toBe("30 € de moins que prévu");
+    expect(sheet.hint(repay.amount)).toBeNull();
+    expect(sheet.hint(null)).toBeNull();
   });
 });
