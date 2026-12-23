@@ -1695,7 +1695,7 @@ body:has([data-plan-detail], [data-activity-full]) .pocket-dock-away {
   transition: opacity var(--duration-effects-default)
     var(--easing-effects-default);
 }
-.pocket-accessory:not([data-back-to-now]) {
+.pocket-accessory[inert] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1709,7 +1709,7 @@ body:has([data-plan-detail], [data-activity-full]) .pocket-dock-away {
       opacity var(--duration-effects-default) var(--easing-effects-default),
       translate var(--duration-spatial-fast) var(--easing-spatial-fast);
   }
-  .pocket-accessory:not([data-back-to-now]) {
+  .pocket-accessory[inert] {
     translate: 0 0.625rem;
     transition:
       opacity var(--duration-exit) var(--easing-exit),

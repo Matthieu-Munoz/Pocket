@@ -214,6 +214,12 @@ On `actions/act-fields`, over motion `58c36544` (its last web fixes). Four lanes
 
 **Fixed while merging:** two lanes had each written a leave guard for the web's sheets; one stays (`useSheetDraft`). A day refused by the date field was saved as the last valid one, in Clôture's and in Accueil's bill sheet: _Valider_ now goes back to the field. A subscription's menu broke the page when it was first opened offline. Enter in a new subscription's name chose the existing bill and dropped the price typed. _Annuler_ after _Désarchiver_ ignored a change made since. Escape on an open list asked to leave the sheet. A full finger swipe never deleted an operation in Activité on web. On a phone, a page reached with Back from a line's form, Clôture or an operation had no dock and no room under it: the page left is kept hidden, and its mark still counted (`useShownMark`; the rule is from 17 December, so production most likely has it too).
 
+Back pressed right after _Continuer l'édition_ dropped the new question. Back before Plan had finished opening left the page without its dock.
+
+**Checked:** lint and typechecks; shared 3470, Android 4489 (2 skipped) and web 2537 unit tests; 17 browser specs (408 tests). **Not checked:** a device, the emulator, TalkBack, Safari, the full gate.
+
+**Cost:** 16 agents, 2 957 029 tokens, about 2 h 13 side by side.
+
 **Follow-ups, not built**
 
 - A price changed in Plan from a given month does not record the price before, so _Passé de…_ can be missing on that subscription (`line.patch` with a scope; `future.save` does record it).

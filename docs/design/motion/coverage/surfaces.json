@@ -3459,7 +3459,7 @@
     "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
     "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "controls",
-    "digest": "f7a52fa6e6916a9afcad65985e5a11e760a60781493a7924c0cdbad2e4999ebf",
+    "digest": "be3ed68381105d8ca1fcfcb0082cc424517d652567c9c39be4afb68caf4b34f0",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
