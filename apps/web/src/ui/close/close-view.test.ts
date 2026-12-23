@@ -588,6 +588,25 @@ describe("Valider les N: all of them or none (D14 XV)", () => {
     expect(log).toEqual(["do 0", "do 1", "do 2"]);
   });
 
+  it("written whole, one undo takes them all back, last first (HZ-52)", async () => {
+    const log: string[] = [];
+    const undo = await allOrNothing(steps(log, -1));
+    await undo();
+    expect(log.slice(3)).toEqual(["undo 2", "undo 1", "undo 0"]);
+  });
+
+  it("an undo of them all that fails names the bills that stay", async () => {
+    const undo = await allOrNothing([
+      async () => async () => {
+        throw new Error("undo 0");
+      },
+      async () => async () => {},
+    ]);
+    const failure = await undo().catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(HalfUndone);
+    expect((failure as HalfUndone).stayed).toEqual([0]);
+  });
+
   it("a step that fails undoes the ones before it, last first, and rejects", async () => {
     const log: string[] = [];
     await expect(allOrNothing(steps(log, 2))).rejects.toThrow("step 2");

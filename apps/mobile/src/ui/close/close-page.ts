@@ -370,6 +370,8 @@ export function sharePots(
 
 export type DetailLine = {
   key: string;
+  /** A purchase outside the plan: its operation. Null for a line. */
+  tx: Id | null;
   name: string;
   /** Its real amount; a bill to confirm, its plan in pencil. */
   amount: string;
@@ -446,6 +448,7 @@ export function closeDetailView(
         const planned = !wait && l.planned !== l.actual ? l.planned : null;
         return {
           key: l.lineId,
+          tx: null,
           name,
           amount: formatMoney(amount),
           pencil: wait !== undefined,
@@ -485,6 +488,7 @@ export function closeDetailView(
     .map(
       (l): DetailLine => ({
         key: l.lineId,
+        tx: null,
         name: nameOf(l.lineId),
         amount: formatMoney(l.rolloverCarry),
         pencil: false,
@@ -521,6 +525,7 @@ export function closeDetailView(
       -snapshot.unplanned,
       ctx.unplanned.map((t) => ({
         key: t.id,
+        tx: t.id,
         name: t.name,
         amount: formatMoney(t.amount),
         pencil: false,
@@ -552,7 +557,7 @@ export function lateLines(
   late: readonly { id: Id; name: string; amount: Cents; createdOn: IsoDate }[],
   into: MonthKey | null,
   net?: Cents | null,
-): { key: string; text: string; spoken: string }[] {
+): { key: string; tx: Id | null; text: string; spoken: string }[] {
   // A correction or deletion may also have changed the carry. The store's
   // net amount then explains it more accurately than the new purchases.
   if (
@@ -566,6 +571,7 @@ export function lateLines(
     return [
       {
         key: "net",
+        tx: null,
         text,
         spoken: text.replace(formatMoney(net, sign), spokenMoney(net, sign)),
       },
@@ -576,6 +582,7 @@ export function lateLines(
     const date = `${dayOrdinal(dayOf(t.createdOn))} ${monthOfDate(t.createdOn)}`;
     return {
       key: t.id,
+      tx: t.id,
       text: C.late(t.name, formatMoney(Math.abs(t.amount)), date, word),
       spoken: C.late(t.name, spokenMoney(Math.abs(t.amount)), date, word),
     };

@@ -17,15 +17,19 @@ import {
   parseMonthKey,
   plannedHabits,
   purchaseKey,
+  purchaseLabel,
   type RapportsColumn,
   type RapportsOverview,
   type RapportsView,
   type ReportBar,
   rapportsBarLines,
   rapportsOverview,
+  rapportsSinceDay,
   type SpentMode,
   type UnplannedHabit,
 } from "@pocket/shared";
+import { lineEditHref } from "@/ui/activity/action-links";
+import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { REPORTS_WEB_COPY } from "./copy";
 
 /**
@@ -41,7 +45,11 @@ export const monthWord = (month: MonthKey) =>
  * at that amount (_dès janvier_), or null for a line already in the plan
  * at that amount.
  */
-export type PlannedHabit = { amount: number; from: MonthKey | null };
+export type PlannedHabit = {
+  lineId: Id;
+  amount: number;
+  from: MonthKey | null;
+};
 
 export type ReportsData = {
   bundle: NonNullable<RapportsOverview>;
@@ -51,6 +59,8 @@ export type ReportsData = {
   lines: ReadonlyMap<Id, { name: string; color: GroupColor | null }>;
   /** What is in the plan already: `oneOff` (the surprises line), or a habit's key. */
   planned: ReadonlyMap<string, PlannedHabit>;
+  /** The first day of the twelve months shown, once there may be older ones. */
+  since: IsoDate | null;
 };
 
 /** Rapports' data; null before setup (no month rules). */
@@ -76,8 +86,31 @@ export function reportsData(
     current,
     lines,
     planned,
+    since: rapportsSinceDay(state, bundle.months),
   };
 }
+
+// ---- where a row leads ----
+
+/** Every month shown: Activité's search, from the first of them. */
+const everyMonth = (query: string, since: IsoDate | null) =>
+  `/activity?${query}${since ? `&from=${since}` : ""}`;
+
+/** _Hors plan_'s operations, of the month read or of all those shown. */
+export const unplannedHref = (
+  { since }: Pick<ReportsData, "since">,
+  month: MonthKey | null,
+) => (month ? unplannedActivityHref(month) : everyMonth("unplanned=1", since));
+
+/** Lines' operations over every month shown. */
+export const linesHref = (
+  { since }: Pick<ReportsData, "since">,
+  ids: readonly Id[],
+) => everyMonth(`line=${ids.join("&line=")}`, since);
+
+/** One operation, open in its month. */
+const operationHref = (id: string, month: MonthKey) =>
+  `/activity?month=${month}&tx=${id}`;
 
 const money = (cents: number) => formatMoney(cents);
 
@@ -230,6 +263,8 @@ export type BarLineRow = {
   amount: string;
   /** _sur 155 €_ when the plan differs. */
   planned: string | null;
+  /** Its operations; _Restes du mois_, the close they came from. */
+  href: string | null;
   columns: {
     month: MonthKey;
     /** Its height, a share of the line's tallest month. */
@@ -256,6 +291,7 @@ export function barLineRows(
     plan: (m: (typeof months)[number]) => number,
     amount: number,
     planned: number | null,
+    href: string | null,
   ): BarLineRow => {
     const values = months.map((m) => ({
       m,
@@ -269,6 +305,7 @@ export function barLineRows(
       color,
       amount: money(amount),
       planned: planned === null ? null : C.planned(money(planned)),
+      href,
       columns: values.map(({ m, real, plan }) => {
         const now = m.status === "current";
         return {
@@ -293,6 +330,7 @@ export function barLineRows(
         () => 0,
         pick((m) => m.unplanned),
         null,
+        unplannedHref(data, reading),
       ),
     ];
   // Largest first, as the locks list them (FO-04).
@@ -307,6 +345,9 @@ export function barLineRows(
         (m) => l.months.find((x) => x.month === m.month)?.planned ?? 0,
         l.amount,
         l.planned,
+        reading
+          ? lineActivityHref(l.lineId, reading)
+          : linesHref(data, [l.lineId]),
       ),
     );
   if (bar === "saved")
@@ -319,6 +360,7 @@ export function barLineRows(
         () => 0,
         pick((m) => m.sentToPot),
         null,
+        read?.status === "closed" ? closeUrl(read.month) : null,
       ),
     );
   return rows;
@@ -342,11 +384,15 @@ export type HabitRow = {
     name: string;
     month: string | null;
     amount: string;
+    /** The operation; null for a habit's month. */
+    href: string | null;
   }[];
   /** _Prévoir 440 € par mois_, or null once planned. */
   plan: string | null;
   /** _440 € par mois dans ton plan dès janvier._ */
   inPlan: string | null;
+  /** That line's editor, in the month it starts. */
+  inPlanHref: string | null;
 };
 
 export function habitKey(habit: Pick<UnplannedHabit, "kind" | "name">) {
@@ -379,15 +425,17 @@ export function unplannedRows(
             .slice(0, 5)
             .map((p) => ({
               key: p.transactionId,
-              name: p.name ?? REPORTS_WEB_COPY.unnamed,
+              name: purchaseLabel(p) ?? REPORTS_WEB_COPY.unnamed,
               month: monthWord(p.month),
               amount: money(p.amount),
+              href: operationHref(p.transactionId, p.month),
             }))
         : habitMonths(h).map(([m, total]) => ({
             key: m,
             name: capitalize(monthWord(m)),
             month: null,
             amount: money(total),
+            href: null,
           }));
       return {
         key,
@@ -408,6 +456,9 @@ export function unplannedRows(
         inPlan: planned?.from
           ? C.inPlanFrom(money(planned.amount), monthWord(planned.from))
           : null,
+        inPlanHref: planned?.from
+          ? lineEditHref(planned.lineId, planned.from)
+          : null,
       };
     }),
   };
@@ -416,26 +467,31 @@ export function unplannedRows(
 /** _Pas prévu en octobre_: the four largest, then the others together. */
 export function monthUnplannedRows(view: RapportsView): {
   title: string;
-  rows: { key: string; name: string; amount: string }[];
+  rows: { key: string; name: string; amount: string; href: string }[];
   late: string | null;
+  /** What was added or changed after the close. */
+  lateHref: string;
 } | null {
   const m = view.monthUnplanned;
   if (!m || m.top.length === 0) return null;
   const rows = m.top.map((p) => ({
     key: p.transactionId as string,
-    name: p.name ?? REPORTS_WEB_COPY.unnamed,
+    name: purchaseLabel(p) ?? REPORTS_WEB_COPY.unnamed,
     amount: money(p.amount),
+    href: operationHref(p.transactionId, m.month),
   }));
   if (m.others)
     rows.push({
       key: "others",
       name: C.others(m.others.count),
       amount: money(m.others.amount),
+      href: unplannedActivityHref(m.month),
     });
   return {
     title: C.notPlannedIn(monthWord(m.month)),
     rows,
     late: m.late > 0 ? C.lateAdded(money(m.late)) : null,
+    lateHref: `/activity?month=${m.month}&afterClose=1`,
   };
 }
 

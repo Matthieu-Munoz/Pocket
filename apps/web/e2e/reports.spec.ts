@@ -456,6 +456,111 @@ test("Voir les opérations keeps the bar and limits the month only when read", a
   }
 });
 
+test("an open bar's rows, a purchase and what came late lead to their operations", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await main(page)
+    .getByRole("button", { name: /^Au fil du mois/ })
+    .click();
+  await main(page)
+    .getByRole("link", { name: /^Courses/ })
+    .click();
+  await expect(page).toHaveURL(/\/activity\?line=[^&]+$/);
+  await page.goBack();
+  // The bar is still open on the way back.
+  await expect(
+    main(page).getByRole("link", { name: /^Courses/ }),
+  ).toBeVisible();
+
+  await page.goto("/reports?month=2026-10");
+  const october = main(page).getByRole("region", {
+    name: "Pas prévu en octobre",
+  });
+  await october.getByRole("link", { name: /^2 autres/ }).click();
+  await expect(page).toHaveURL(/month=2026-10&period=counted&unplanned=1$/);
+  await page.goBack();
+  await october.getByRole("link", { name: /^Dentiste/ }).click();
+  await expect(page).toHaveURL(/month=2026-10&tx=/);
+  await expect(
+    page.getByRole("region", { name: "Détail" }).getByRole("heading"),
+  ).toHaveText("Dentiste");
+
+  await page.goto("/reports?month=2026-11");
+  await main(page)
+    .getByRole("link", { name: /ajoutés après la clôture/ })
+    .click();
+  await expect(page).toHaveURL(/month=2026-11&afterClose=1$/);
+});
+
+test.describe("a Pocket of its own", () => {
+  // The line it saves stays: the tests around it share the file's.
+  test.use({ pocket: "test" });
+  test("Prévoir's figure is typed, to the cent; its line then opens (HZ-42, 44)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const unplanned = main(page).getByRole("region", {
+      name: "Ce qui n’était pas prévu",
+    });
+    await unplanned.getByRole("button", { name: /^Achats ponctuels/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Prévoir les imprévus" });
+    const field = sheet.getByRole("textbox");
+    const typed = async () => {
+      await unplanned
+        .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
+        .click();
+      await sheet
+        .getByRole("button", { name: /^Par mois, dès janvier/ })
+        .click();
+      await expect(field).toBeFocused();
+      // The first key replaces the amount offered.
+      await page.keyboard.type("437");
+      await expect(field).toHaveValue("437");
+    };
+    await typed();
+    await says(sheet, "Ta marge prévue passe de 582,35 € à 145,35 €.");
+    await expectAccessible(page, "Rapports, Prévoir typed");
+    await shoot(page, "reports-prevoir-typed");
+    // A window that changes size past 600 px closes a sheet: open it again.
+    if (!(await sheet.isVisible())) await typed();
+
+    // Leaving a typed figure asks first, each way.
+    const question = page.getByRole("alertdialog", {
+      name: /^Abandonner les modifications/,
+    });
+    for (const leave of [
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(195, 20),
+      () => sheet.getByRole("button", { name: "Fermer" }).click(),
+    ]) {
+      await leave();
+      await expect(question).toBeVisible();
+      await question
+        .getByRole("button", { name: "Continuer l’édition" })
+        .click();
+      await expect(question).toBeHidden();
+      await expect(field).toHaveValue("437");
+    }
+    await sheet.getByRole("button", { name: "Fermer" }).click();
+    await question.getByRole("button", { name: "Abandonner" }).click();
+    await expect(sheet).toBeHidden();
+
+    await typed();
+    await sheet.getByRole("button", { name: "Plus", exact: true }).click();
+    await expect(field).toHaveValue("447");
+    await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(question).toBeHidden();
+    const snack = page.getByRole("status").filter({ hasText: /447/ });
+    await expect(snack).toBeVisible();
+    await unplanned.getByRole("link", { name: /dès janvier/ }).click();
+    await expect(page).toHaveURL(/\/plan\?month=2027-01&line=/);
+  });
+});
+
 test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
   page,
 }) => {

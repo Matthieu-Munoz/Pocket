@@ -147,6 +147,7 @@ function summaryRun(over: {
     send: vi.fn(over.send ?? (() => Promise.resolve({}))),
     busy: { current: false },
     retryUnsent: over.retryUnsent ?? vi.fn(),
+    seeMonth: vi.fn(),
     report: quiet,
   };
 }
@@ -202,7 +203,11 @@ describe("closedSummaryActions", () => {
     expect(run.setMenu).toHaveBeenCalledWith(false);
     expect(run.show).toHaveBeenCalledWith({
       message: "Rouvre d’abord décembre.",
+      action: { label: "Voir", onPress: expect.any(Function) },
     });
+    // To the month in the way (HZ-75).
+    run.show.mock.lastCall?.[0].action?.onPress();
+    expect(run.seeMonth).toHaveBeenCalledWith("2026-12");
     expect(run.setAsking).not.toHaveBeenCalled();
     expect(run.send).not.toHaveBeenCalled();
   });

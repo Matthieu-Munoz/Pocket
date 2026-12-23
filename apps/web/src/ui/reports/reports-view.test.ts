@@ -328,7 +328,14 @@ describe("Ce qui n’était pas prévu", () => {
     const planned = {
       ...data,
       planned: new Map([
-        ["oneOff", { amount: 44000, from: "2027-01" as MonthKey }],
+        [
+          "oneOff",
+          {
+            lineId: X.lines.sorties,
+            amount: 44000,
+            from: "2027-01" as MonthKey,
+          },
+        ],
       ]),
     };
     const [oneOffs] = unplannedRows(view, planned)?.rows ?? [];
@@ -336,6 +343,41 @@ describe("Ce qui n’était pas prévu", () => {
     expect(sp(oneOffs?.inPlan ?? "")).toBe(
       "440 € par mois dans ton plan dès janvier.",
     );
+    // It leads to that line, in the month it starts (HZ-44).
+    expect(oneOffs?.inPlanHref).toBe(
+      `/plan?month=2027-01&line=${X.lines.sorties}`,
+    );
+  });
+
+  it("a one-off opens its operation; a habit's month is no operation (HZ-37)", () => {
+    const [oneOffs, pharmacie] = unplannedRows(view, data)?.rows ?? [];
+    expect(oneOffs?.purchases[0]?.href).toBe(
+      `/activity?month=2026-09&tx=${oneOffs?.purchases[0]?.key}`,
+    );
+    expect(pharmacie?.purchases.every((p) => p.href === null)).toBe(true);
+  });
+
+  it("a month's purchases, its others and its late ones each lead to theirs (HZ-38, 39, 40)", () => {
+    const oct = monthUnplannedRows(rapportsView(lock, "2026-10" as MonthKey));
+    expect(oct?.rows[0]?.href).toBe(
+      `/activity?month=2026-10&tx=${oct?.rows[0]?.key}`,
+    );
+    expect(oct?.rows.at(-1)?.href).toBe(
+      "/activity?month=2026-10&period=counted&unplanned=1",
+    );
+    const nov = monthUnplannedRows(rapportsView(months, "2026-11" as MonthKey));
+    expect(nov?.lateHref).toBe("/activity?month=2026-11&afterClose=1");
+  });
+
+  it("a purchase with only a description is shown by it", () => {
+    const nov = months.map((m) => ({
+      ...m,
+      purchases: m.purchases.map((p) => ({ ...p, description: "Clé" })),
+    }));
+    expect(
+      monthUnplannedRows(rapportsView(nov, "2026-11" as MonthKey))?.rows[0]
+        ?.name,
+    ).toBe("Clé");
   });
 
   it("nothing comes back and too few one-offs: no section", () => {
@@ -359,6 +401,49 @@ describe("Ce qui n’était pas prévu", () => {
       ["Sans nom", "12 €"],
     ]);
     expect(sp(nov?.late ?? "")).toBe("Dont 12 € ajoutés après la clôture.");
+  });
+});
+
+describe("an opened bar's lines lead somewhere (HZ-33, 35, 36)", () => {
+  const oct = "2026-10" as MonthKey;
+
+  it("a line: its operations, of the month read or of every month", () => {
+    const [read] = barLineRows(data, "everyday", oct);
+    expect(read?.href).toBe(
+      `/activity?month=2026-10&focus=${read?.key}&period=counted`,
+    );
+    const [every] = barLineRows(data, "everyday", null);
+    expect(every?.href).toBe(`/activity?line=${every?.key}`);
+    expect(barLineRows(data, "unplanned", null)[0]?.href).toBe(
+      "/activity?unplanned=1",
+    );
+  });
+
+  it("_Restes du mois_: the closed month's close, and nowhere otherwise", () => {
+    expect(barLineRows(data, "saved", oct).at(-1)).toMatchObject({
+      key: "leftover",
+      href: "/close/2026-10",
+    });
+    expect(barLineRows(data, "saved", null).at(-1)?.href).toBeNull();
+    const current = barLineRows(data, "saved", "2026-12" as MonthKey);
+    expect(current.at(-1)?.href).toBeNull();
+  });
+
+  it("older months than the twelve shown stay out of every link", () => {
+    const since = { ...data, since: "2026-01-05" as IsoDate };
+    expect(barLineRows(since, "everyday", null)[0]?.href).toMatch(
+      /^\/activity\?line=[^&]+&from=2026-01-05$/,
+    );
+    expect(barLineRows(since, "unplanned", null)[0]?.href).toBe(
+      "/activity?unplanned=1&from=2026-01-05",
+    );
+    expect(data.since).toBeNull();
+  });
+
+  it("since: the first day of the first month shown", () => {
+    const later = reportsData(state, "2027-09-10" as IsoDate);
+    expect(later?.bundle.months).toHaveLength(12);
+    expect(later?.since?.slice(0, 7)).toBe(later?.bundle.months[0]?.month);
   });
 });
 

@@ -23,6 +23,7 @@ import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { SheetActions } from "@/ui/objects/sheet-rows";
 import { Spoken } from "@/ui/objects/spoken";
+import { useDayCheck } from "@/ui/objects/use-day-check";
 import {
   countsForNote,
   type HomePot,
@@ -80,6 +81,7 @@ export function BillSheet({
   const [date, setDate] = useState<IsoDate>(start.date);
   const [selected, setAccountId] = useState<Id | null>(start.accountId);
   const accountId = accounts.find((a) => a.id === selected)?.id ?? null;
+  const day = useDayCheck();
   const [missing, setMissing] = useState(false);
   const [transactionId] = useState<Id>(newId);
   const [saving, setSaving] = useState(false);
@@ -89,6 +91,7 @@ export function BillSheet({
   useSheetDraft(
     raw !== first ||
       entry.refused !== null ||
+      day.refused ||
       date !== start.date ||
       selected !== start.accountId,
   );
@@ -102,7 +105,7 @@ export function BillSheet({
   const counts = countsForNote(date, item.month, rules);
 
   const save = async () => {
-    if (busy.current || !ready) return;
+    if (busy.current || !ready || !day.accepted()) return;
     if (accountId === null) {
       setMissing(true);
       return;
@@ -155,6 +158,7 @@ export function BillSheet({
         </div>
       </Reveal>
       <Disclosure
+        ref={day.row}
         open={accountId === null ? true : undefined}
         className="mt-3 border-y border-outline-variant"
         summaryClassName="text-body-large"
@@ -172,6 +176,7 @@ export function BillSheet({
             max={today}
             readOnly={saving}
             onChange={setDate}
+            onInvalidChange={day.onInvalidChange}
             supportingText={counts ?? undefined}
           />
           <Select

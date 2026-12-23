@@ -215,6 +215,21 @@ describe("a typed amount is asked about before it is dropped (TD-75)", () => {
     await page.keyboard.press("Escape");
     await question().waitFor();
   });
+  it("a refused day is not saved as another: Valider goes back to it", async () => {
+    const sheet = await bill(true);
+    await sheet.getByText("Date et compte").first().click();
+    const day = sheet.locator("input[type=date]");
+    await day.fill("2027-12-05");
+    await sheet
+      .getByText(/ne peut pas être dans le futur/)
+      .first()
+      .waitFor();
+    await sheet.getByRole("button", { name: "Valider" }).click();
+    await expect
+      .poll(() => day.evaluate((el) => el === document.activeElement))
+      .toBe(true);
+    expect(await said()).toEqual([]);
+  });
   it("saved, it asks nothing", async () => {
     const sheet = await bill(true);
     await sheet.getByRole("button", { name: "Valider" }).click();

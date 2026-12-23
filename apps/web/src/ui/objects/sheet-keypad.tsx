@@ -69,7 +69,12 @@ export function useSheetAmount(start: string) {
     if ("raw" in step) onRaw(step.raw, null, typedDot);
     else if (fresh && key === "back") onRaw("");
   };
-  return { raw, onRaw, onKey, entry: { raw, onRaw, refused, typedDot } };
+  /** An amount put there by a button: the next key replaces it, as at the start. */
+  const fill = (next: string) => {
+    onRaw(next);
+    setFresh(next !== "");
+  };
+  return { raw, onRaw, onKey, fill, entry: { raw, onRaw, refused, typedDot } };
 }
 
 /**

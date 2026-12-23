@@ -31,8 +31,10 @@ export type ReportLine = {
 /** A purchase outside the plan, counted in the month. */
 export type ReportPurchase = {
   transactionId: Id;
-  /** Its name, trimmed; null for _Sans nom_. */
+  /** Its name, trimmed: what a habit is found by. */
   name: string | null;
+  /** Its description, for one with no name (`purchaseLabel`). */
+  description?: string | null;
   date: IsoDate;
   /** Less what a pot paid. */
   amount: Cents;
@@ -197,7 +199,8 @@ function purchasesOf(input: MonthInput): ReportPurchase[] {
     if (amount <= 0) continue;
     out.push({
       transactionId: tx.id,
-      name: nameOf(tx),
+      name: trimmed(tx.name),
+      description: trimmed(tx.description),
       date: tx.date,
       amount,
     });
@@ -205,9 +208,13 @@ function purchasesOf(input: MonthInput): ReportPurchase[] {
   return out.sort((a, b) => b.amount - a.amount || (a.date < b.date ? -1 : 1));
 }
 
-function nameOf(tx: Pick<Transaction, "name">): string | null {
-  const name = tx.name?.trim() ?? "";
-  return name === "" ? null : name;
+const trimmed = (text: Transaction["name"] | undefined) => text?.trim() || null;
+
+/** What a purchase is shown by: its name, else its description, as Activité does. */
+export function purchaseLabel(
+  purchase: Pick<ReportPurchase, "name" | "description">,
+): string | null {
+  return purchase.name ?? purchase.description ?? null;
 }
 
 /** The same name, however it is written (_Pharmacie_, _pharmacie _). */

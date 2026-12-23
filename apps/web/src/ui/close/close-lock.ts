@@ -17,6 +17,7 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  inRapports,
   type LeftoverSlip,
   type Line,
   type LocalState,
@@ -247,6 +248,8 @@ export type CloseDetailRow = {
   plan: string | null;
   /** _à confirmer_, _pas ce mois-ci_, _30 € passent en décembre_. */
   note: string | null;
+  /** A purchase outside the plan: its operation (HZ-65). */
+  href?: string;
 };
 
 export type CloseDetailGroup = {
@@ -282,7 +285,8 @@ const KINDS = [
  * One sum, from income to the leftover: each kind with its lines (the plan
  * in pencil beside the amount only when they differ), _Hors plan_ with its
  * purchases, the carries, then _Reste de novembre_. A zero term is left
- * out. No links to Activité.
+ * out. Only a purchase outside the plan leads to its operation, to be filed
+ * or put right before closing; the lines lead nowhere.
  */
 export function closeDetailView({
   snapshot,
@@ -300,7 +304,7 @@ export function closeDetailView({
   unresolved: readonly Pick<DueItem, "lineId" | "kind" | "planned">[];
   /** Not paid this month: _pas ce mois-ci_. */
   skipped: readonly Id[];
-  unplanned: readonly { name: string; amount: Cents }[];
+  unplanned: CloseExtras["unplanned"];
   rules?: MonthStartRule[];
 }): CloseDetailView {
   const next = monthWord(addMonths(month, 1));
@@ -402,6 +406,7 @@ export function closeDetailView({
         amount: formatMoney(p.amount),
         plan: null,
         note: null,
+        href: operationHref(p.id, month),
       })),
     });
   if (snapshot.rolloverCarried !== 0)
@@ -509,10 +514,13 @@ export function closedWhere({
 export type CloseExtras = {
   /** Each pot's look (Comptes' filled pockets). */
   pots: ObjectPot[];
+  /** Those put away: their page isn't led to. */
+  archived: readonly Id[];
   /** The month's purchases outside the plan, the largest first. */
-  unplanned: { name: string; amount: Cents }[];
+  unplanned: { id: Id; name: string; amount: Cents }[];
   /** A purchase added after the close and the month that absorbed it. */
   late: {
+    id: Id;
     name: string;
     amount: Cents;
     date: IsoDate;
@@ -537,10 +545,9 @@ export function closeExtrasOf(
     ...listGroupsOf(state),
     ...listGroupsOf(state, { archived: true }),
   ];
-  const pots = [
-    ...listPotsOf(state),
-    ...listPotsOf(state, { archived: true }),
-  ].map(
+  const putAway = listPotsOf(state, { archived: true });
+  const archived = putAway.map((p) => p.id);
+  const pots = [...listPotsOf(state), ...putAway].map(
     (p): ObjectPot => ({
       id: p.id,
       name: p.name,
@@ -550,7 +557,7 @@ export function closeExtrasOf(
       goal: p.targetAmount,
     }),
   );
-  if (!rules.length) return { pots, unplanned: [], late: null };
+  if (!rules.length) return { pots, archived, unplanned: [], late: null };
   const input = monthInputWithRules(state, rules, month);
   const { unplanned, late } = closeSpendingRows(input, closedAt);
   const intoMonth = lateCarryDestination(input, late);
@@ -559,12 +566,14 @@ export function closeExtrasOf(
   const after = late.length === 1 ? late[0] : undefined;
   return {
     pots,
+    archived,
     unplanned: unplanned
-      .map(({ tx, amount }) => ({ name: named(tx), amount }))
+      .map(({ tx, amount }) => ({ id: tx.id, name: named(tx), amount }))
       .sort((a, b) => b.amount - a.amount),
     late:
       after && after.tx.lineId === null && intoMonth
         ? {
+            id: after.tx.id,
             intoMonth,
             name: named(after.tx),
             amount: after.amount,
@@ -597,8 +606,29 @@ export function closedLateText(
   lateChange: Cents | null,
   month: MonthKey,
 ): string | null {
+  return closedLate(late, lateChange, month)?.text ?? null;
+}
+
+/** The same, with the late purchase's operation when it is the one said (HZ-66). */
+export function closedLate(
+  late: CloseExtras["late"],
+  lateChange: Cents | null,
+  month: MonthKey,
+): { text: string; href: string | null } | null {
   if (!lateChange) return null;
   if (late && late.intoMonth > month && late.amount === -lateChange)
-    return lateText(late);
-  return lateChangeNote(lateChange);
+    return {
+      text: lateText(late) ?? "",
+      href: operationHref(late.id, month),
+    };
+  const text = lateChangeNote(lateChange);
+  return text ? { text, href: null } : null;
 }
+
+/** One operation, open in its month's Activité. */
+const operationHref = (id: Id, month: MonthKey) =>
+  `/activity?month=${month}&tx=${id}`;
+
+/** _Voir dans les rapports_: the month read, while it has its column (HZ-76). */
+export const reportsHref = (month: MonthKey, current: MonthKey) =>
+  inRapports(month, current) ? `/reports?month=${month}` : null;

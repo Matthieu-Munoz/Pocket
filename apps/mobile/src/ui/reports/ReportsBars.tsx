@@ -25,6 +25,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { LeadingRow } from "./LeadingRow";
 import type { PanelRow } from "./reports-model";
 
 /** Half the room between two bars: each one's target takes it. */
@@ -156,9 +157,12 @@ export function useOneOpen(initial: string | null = null) {
 export function PanelRows({
   rows,
   reading,
+  leads = () => null,
 }: {
   rows: readonly PanelRow[];
   reading: number | null;
+  /** Where a row's press goes (HZ-35, HZ-36); null: nowhere. */
+  leads?: (row: PanelRow) => (() => void) | null;
 }) {
   const { colors, pocket } = useTheme();
   // From 130 % text the name takes its own line, so no word breaks.
@@ -195,10 +199,10 @@ export function PanelRows({
           </>
         );
         return (
-          <View
+          <LeadingRow
             key={row.id}
-            accessible
-            accessibilityLabel={row.spoken}
+            onPress={leads(row)}
+            label={row.spoken}
             style={[
               large ? styles.rowLarge : styles.row,
               i > 0 && {
@@ -209,7 +213,7 @@ export function PanelRows({
           >
             {name}
             {large ? <View style={styles.row}>{figures}</View> : figures}
-          </View>
+          </LeadingRow>
         );
       })}
     </View>

@@ -13,11 +13,14 @@ import {
   prevoirDraft,
   prevoirStep,
 } from "@pocket/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { useMonthsBundle, useRun } from "@/ui/close/months-store";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { AmountEntry } from "@/ui/objects/amount-entry";
+import { ObjectSheet, useSheetDraft } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
+import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 // _Prévoir_'s sheet, loaded when it is first opened: the plan's margin, the
 // object sheet and the write are not in the page's first load
 // (e2e/first-load.spec.ts).
@@ -115,7 +118,16 @@ function PrevoirSheet({
   const snackbar = useSnackbar();
   const existing =
     habit.habit.kind === "oneOff" ? data.bundle.surprisesLine : null;
-  const [amount, setAmount] = useState(habit.habit.suggested);
+  const { raw, entry, onKey, fill } = useSheetAmount(
+    rawFromCents(habit.habit.suggested),
+  );
+  // Pressed, the figure becomes a field (HZ-42); − and + stay beside it.
+  const [typing, setTyping] = useState(false);
+  const figure = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (typing) figure.current?.querySelector("input")?.focus();
+  }, [typing]);
+  const amount = rawCents(raw) ?? 0;
   const draft = prevoirDraft(
     habit.habit,
     amount,
@@ -128,10 +140,12 @@ function PrevoirSheet({
   const name = one ? C.surprisesLine : habit.name;
   const next = monthWord(data.bundle.nextMonth.month);
   const money = (cents: number) => formatMoney(cents);
+  const step = (way: "less" | "more") =>
+    fill(rawFromCents(prevoirStep(draft, way).amount));
   const send = (command: CommandInput) =>
     run<CommandInput["type"]>(command as never);
   async function add() {
-    if (!groupId || busy) return;
+    if (!groupId || busy || amount <= 0) return;
     setBusy(true);
     setError("");
     try {
@@ -169,28 +183,51 @@ function PrevoirSheet({
       onClose={close}
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
+      <Draft
+        typed={typing && rawCents(raw) !== habit.habit.suggested && !busy}
+      />
       <div className="grid gap-3">
         {/* Both hints sit before the stepper. The header clips them above
             and the projected margin is immediately below. */}
         <div className="flex items-center gap-2 [&_.pocket-tooltip]:top-auto [&_.pocket-tooltip]:bottom-0 [&_.pocket-tooltip]:start-auto [&_.pocket-tooltip]:end-full [&_.pocket-tooltip]:origin-right">
-          <span className="me-auto">
-            <small className="block text-object-detail text-pencil">
-              {C.perMonthFrom(next)}
-            </small>
-            <b
-              className="block text-headline-small-compact num-pencil"
-              aria-live="polite"
-            >
-              {money(draft.amount)}
-            </b>
-          </span>
+          <div
+            ref={figure}
+            className="me-auto min-w-0 [--entry-width:calc(min(100vw,26.875rem)-10rem)]"
+          >
+            <Reveal show fade swap={typing ? "field" : "figure"}>
+              {typing ? (
+                <div className="w-fit">
+                  <small className="block text-object-detail text-pencil">
+                    {C.perMonthFrom(next)}
+                  </small>
+                  <AmountEntry {...entry} readOnly={busy} />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="state-layer block rounded-small text-start"
+                  onClick={() => setTyping(true)}
+                >
+                  <small className="block text-object-detail text-pencil">
+                    {C.perMonthFrom(next)}
+                  </small>
+                  <b
+                    className="block text-headline-small-compact num-pencil"
+                    aria-live="polite"
+                  >
+                    {money(draft.amount)}
+                  </b>
+                </button>
+              )}
+            </Reveal>
+          </div>
           <IconButton
             variant="tonal"
             icon="remove"
             className="[&_.pocket-tooltip]:me-1"
             label={C.less}
             disabled={!draft.canLess}
-            onClick={() => setAmount(prevoirStep(draft, "less").amount)}
+            onClick={() => step("less")}
           />
           <IconButton
             variant="tonal"
@@ -198,7 +235,7 @@ function PrevoirSheet({
             className="[&_.pocket-tooltip]:me-[calc(var(--spacing-button)+var(--spacing)*3)]"
             label={C.more}
             disabled={!draft.canMore}
-            onClick={() => setAmount(prevoirStep(draft, "more").amount)}
+            onClick={() => step("more")}
           />
         </div>
         <MarginMoves
@@ -208,15 +245,28 @@ function PrevoirSheet({
         <Reveal show={Boolean(error)} className="[--reveal-gap:--spacing(3)]">
           <SheetError message={error} onRetry={add} />
         </Reveal>
-        <Button loading={busy} onClick={add}>
+        <Button loading={busy} disabled={amount <= 0} onClick={add}>
           {C.addToPlan}
         </Button>
         <Button variant="text" disabled={busy} onClick={close}>
           {C.later}
         </Button>
       </div>
+      {typing ? (
+        <SheetKeypad
+          onKey={(key) => {
+            if (!busy) onKey(key);
+          }}
+        />
+      ) : null}
     </ObjectSheet>
   );
+}
+
+/** Leaving a typed figure asks first: said from inside the sheet. */
+function Draft({ typed }: { typed: boolean }) {
+  useSheetDraft(typed);
+  return null;
 }
 
 /** _Ta marge prévue passe de 582,35 € à **142,35 €**._ */

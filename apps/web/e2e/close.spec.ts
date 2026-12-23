@@ -174,10 +174,11 @@ test.describe("complete November ledger", () => {
       await expect(items.nth(i).locator("span").last()).toHaveText(amount);
     }
     await purchases.locator("summary").click();
-    // No links to Activité from the month's lines.
-    await expect(
-      page.locator('[data-plan-detail] a[href^="/activity"]'),
-    ).toHaveCount(0);
+    // Only the purchases outside the plan lead to Activité, and the late one
+    // (HZ-65, 66): never the month's lines.
+    const toActivity = page.locator('details a[href^="/activity"]');
+    await expect(toActivity).toHaveCount(6);
+    await expect(purchases.locator('a[href^="/activity"]')).toHaveCount(6);
     // The seed's 12 € dated 3 décembre, added on 8 décembre: one line.
     await expect(
       lock(page).getByText(
@@ -188,11 +189,76 @@ test.describe("complete November ledger", () => {
     await expectNoSidewaysScroll(page);
     await shoot(page, "summary-seed");
 
+    // The late one, the pot and the menu each lead to theirs (HZ-66, 73, 76).
+    await lock(page)
+      .getByRole("link", { name: /ajoutée le 8 décembre/ })
+      .click();
+    await expect(page).toHaveURL(/\/activity\?month=2026-11&tx=/);
+    await page.goBack();
+    await lock(page)
+      .getByRole("link", { name: /Voyage/ })
+      .click();
+    await expect(page).toHaveURL(/\/accounts\/pots\//);
+    await page.goBack();
+    await page
+      .getByRole("button", { name: "Plus d’actions pour novembre" })
+      .click();
+    await page
+      .getByRole("menuitem", { name: "Voir dans les rapports" })
+      .click();
+    await expect(page).toHaveURL(/\/reports\?month=2026-11$/);
+    await expect(page.locator("main")).toContainText("Épargné en novembre");
+
     // Home on novembre: its figure leads here.
     await page.goto("/?month=2026-11");
     await homePocket(page, "Il restait").getByRole("button").first().click();
     await expect(page).toHaveURL(new RegExp(`${NOV}$`));
   });
+});
+
+test.describe("no pot at all", () => {
+  // Nor anything saved into one: the bills alone are left to confirm.
+  const lines = exampleWorld.lines.filter(
+    (l) => l.potId === null && l.paidFromPotId === null,
+  );
+  const kept = new Set<string | null>([null, ...lines.map((l) => l.id)]);
+  const potless = {
+    ...exampleWorld,
+    lines,
+    overrides: exampleWorld.overrides.filter((o) => kept.has(o.lineId)),
+    pots: exampleWorld.pots.map((p) => ({ ...p, archivedAt: p.createdAt })),
+    transactions: exampleWorld.transactions.filter(
+      (t) => !novembre.has(t.id) && kept.has(t.lineId),
+    ),
+    closes: exampleWorld.closes.filter((c) => c.month !== "2026-11"),
+    pendingTransfers: [],
+  };
+  test.use({ pocket: "test", storeWorld: potless, seed: potless });
+  test("_Créer une poche_ in the leftover's slip, then it is the one chosen (HZ-59)", async ({
+    page,
+  }) => {
+    await page.goto(NOV);
+    await confirmBills(page);
+    await front(page).getByRole("button", { name: "Créer une poche" }).click();
+    const form = page.getByRole("dialog", { name: "Créer une poche" });
+    await expect(form).toBeVisible();
+    await expectAccessible(page, "Close, Créer une poche");
+    await form.getByLabel("Nom").fill("Vélo");
+    await form.getByRole("button", { name: /^(Créer|Enregistrer)/ }).click();
+    await expect(form).toBeHidden();
+    const velo = front(page).getByRole("radio", { name: /^Vélo/ });
+    await expect(velo).toBeChecked();
+    await expect(velo).toBeFocused();
+    await shoot(page, "pot-made");
+  });
+});
+
+test("a month that isn't over leads back to the one lived (HZ-70)", async ({
+  page,
+}) => {
+  await page.goto("/close/2026-12");
+  await page.getByRole("link", { name: "Voir le mois en cours" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("a snapshot without its original purchases has a static subtotal", async ({
@@ -258,6 +324,30 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   await expect(
     front(page).getByRole("heading", { level: 2, name: /^Tu as bien payé ça/ }),
   ).toBeVisible();
+  // One bill was paid on another day: said with its amount (HZ-53).
+  await front(page)
+    .getByRole("button", { name: /^Électricité, .+, changer le montant$/ })
+    .click();
+  const paid = page.getByRole("dialog", { name: "Montant payé, Électricité" });
+  await paid.getByText("Date et compte").click();
+  await paid.getByLabel(/^Date/).fill("2026-11-12");
+  await expect(paid.getByLabel("Compte")).toHaveValue(
+    exampleIds.accounts.compteCourant,
+  );
+  await expectAccessible(page, "Close, Autre montant's date and account");
+  await shoot(page, "paid-date");
+  if (await paid.isVisible())
+    await paid.getByRole("button", { name: "Valider" }).click();
+  await expect(paid).toBeHidden();
+
+  // One Annuler takes back the whole slip (HZ-52), its answers kept.
+  await confirmBills(page);
+  await expect(snackbar(page)).toContainText(/^Valider les \d+/);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(
+    front(page).getByRole("heading", { level: 2, name: /^Tu as bien payé ça/ }),
+  ).toBeVisible();
+
   // Full motion: the bills' slip falls in whole, then the leftover's rises.
   const dropped = await watchDrop(page);
   await confirmBills(page);
@@ -298,6 +388,24 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   await expectAccessible(page, "Close, Voyage and décembre");
   await shoot(page, "share");
 
+  // Pressed, the share is typed, to the cent (HZ-57).
+  await front(page)
+    .getByRole("button", { name: /^Voyage, .+, changer le montant$/ })
+    .click();
+  const typed = page.getByRole("dialog", { name: "Montant pour la poche" });
+  await expect(typed.getByRole("textbox")).toBeFocused();
+  await expect(typed).toContainText(/sur .+€/);
+  await page.keyboard.type("85,50");
+  await expectAccessible(page, "Close, the share typed");
+  await shoot(page, "share-typed");
+  if (await typed.isVisible()) await page.keyboard.press("Enter");
+  await expect(typed).toBeHidden();
+  await expect(
+    front(page).getByRole("button", {
+      name: /^Voyage, 85,50\s€, changer le montant$/,
+    }),
+  ).toBeVisible();
+
   // Full motion: the leftover's slip falls in whole before the closed
   // month replaces the page (D15), the store's commit doesn't cut it.
   const closed = await watchDrop(page);
@@ -319,6 +427,9 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   await page.getByRole("button", { name: "C’est fait" }).click();
   await expect(snackbar(page)).toContainText(/€ dans ta poche Voyage/);
   await expect(page.getByRole("button", { name: "C’est fait" })).toHaveCount(0);
+
+  await page.goto("/activity?month=2026-11&q=%C3%89lectricit%C3%A9");
+  await expect(page.locator("main")).toContainText("12 novembre");
 });
 
 // Keyboard only (WS-A7): reopened and closed again into décembre, with

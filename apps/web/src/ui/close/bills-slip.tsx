@@ -6,18 +6,29 @@ import {
   type DueItem,
   dayOrdinal,
   formatMoney,
+  HOME_COPY,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
   monthName,
+  OBJECTS_COPY,
   parseIsoDate,
 } from "@pocket/shared";
-import { useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { ObjectSheet, useSheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { useDayCheck } from "@/ui/objects/use-day-check";
+import { countsForNote } from "@/ui/pocket/budget-rows";
 import { wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { cx } from "@/ui/system/cx";
+import { DateField } from "@/ui/system/date-field";
+import { Chevron, Disclosure } from "@/ui/system/disclosure";
+import { Select } from "@/ui/system/select";
 import { SlipTitle } from "./close-parts";
 
 const C = CLOTURE_COPY;
@@ -103,7 +114,9 @@ export function DueSlip({
 const INK =
   "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
 
-export type BillChoice = { ticked: boolean; amount: Cents };
+/** What _Autre montant_ settles: the amount, and when and where it was paid from. */
+export type Paid = { amount: Cents; date?: IsoDate; accountId?: Id | null };
+export type BillChoice = Paid & { ticked: boolean };
 
 /**
  * Several bills: one slip, every one ticked (a checkbox each). Untick what
@@ -186,18 +199,39 @@ export function BillsSlip({
   );
 }
 
+/** What the sheet is opened on: the bill and what is known of its payment. */
+export type PaidTarget = {
+  name: string;
+  /** The month it counts for, whatever its date. */
+  month: MonthKey;
+  planned: Cents;
+  amount: Cents;
+  date: IsoDate;
+  accountId: Id | null;
+};
+
+/** What the sheet picks from. */
+type PaidFrom = {
+  today: IsoDate;
+  rules: MonthStartRule[];
+  accounts: readonly { id: Id; name: string }[];
+};
+
 /**
  * _Autre montant_: _Montant payé, Électricité_, the amount (Pocket's keys
- * on a phone), _3,20 € de plus que prévu_, _Valider_.
+ * on a phone), _3,20 € de plus que prévu_, the date and the account behind
+ * one row (HZ-53), _Valider_.
  */
 export function PaidSheet({
   target,
+  from,
   onClose,
   onPaid,
 }: {
-  target: { name: string; planned: Cents; amount: Cents } | null;
+  target: PaidTarget | null;
+  from: PaidFrom;
   onClose: () => void;
-  onPaid: (amount: Cents) => void;
+  onPaid: (paid: Required<Paid>) => void;
 }) {
   return (
     <ObjectSheet
@@ -209,6 +243,7 @@ export function PaidSheet({
         <PaidForm
           key={`${target.name}:${target.amount}`}
           target={target}
+          from={from}
           onPaid={onPaid}
         />
       ) : null}
@@ -218,35 +253,134 @@ export function PaidSheet({
 
 function PaidForm({
   target,
+  from,
   onPaid,
 }: {
-  target: { planned: Cents; amount: Cents };
-  onPaid: (amount: Cents) => void;
+  target: PaidTarget;
+  from: PaidFrom;
+  onPaid: (paid: Required<Paid>) => void;
 }) {
-  const { raw, entry, onKey } = useSheetAmount(rawFromCents(target.amount));
+  const [date, setDate] = useState(target.date);
+  const [accountId, setAccountId] = useState(target.accountId);
+  const day = useDayCheck();
+  return (
+    <AmountForm
+      start={target.amount}
+      hint={(cents) => {
+        const diff = cents ? cents - target.planned : 0;
+        return diff ? C.diffPlanned(formatMoney(Math.abs(diff)), diff > 0) : "";
+      }}
+      moreChanged={
+        day.refused || date !== target.date || accountId !== target.accountId
+      }
+      accepted={day.accepted}
+      onAmount={(amount) => onPaid({ amount, date, accountId })}
+    >
+      <Disclosure
+        ref={day.row}
+        className="mt-3 border-y border-outline-variant"
+        summaryClassName="text-body-large"
+        summary={
+          <>
+            <Chevron className="text-pencil" />
+            {OBJECTS_COPY.dateAndAccount}
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2 pt-1 pb-3">
+          <DateField
+            label={HOME_COPY.date}
+            value={date}
+            max={from.today}
+            onChange={setDate}
+            onInvalidChange={day.onInvalidChange}
+            supportingText={
+              countsForNote(date, target.month, from.rules) ?? undefined
+            }
+          />
+          <Select
+            label={HOME_COPY.account}
+            options={from.accounts.map((a) => ({ value: a.id, label: a.name }))}
+            errorText={from.accounts.length ? undefined : HOME_COPY.noPayer}
+            value={accountId ?? ""}
+            onChange={(event) => setAccountId(event.target.value as Id)}
+          />
+        </div>
+      </Disclosure>
+    </AmountForm>
+  );
+}
+
+/**
+ * _Montant pour la poche_ (HZ-57): the leftover's share typed, under it
+ * _sur 126,40 €_, the most the pot can take or give.
+ */
+export function ShareSheet({
+  target,
+  onClose,
+  onShare,
+}: {
+  target: { put: Cents; max: Cents } | null;
+  onClose: () => void;
+  onShare: (put: Cents) => void;
+}) {
+  return (
+    <ObjectSheet open={target !== null} onClose={onClose} title={C.shareTitle}>
+      {target ? (
+        <AmountForm
+          start={target.put}
+          hint={() => C.goal(formatMoney(target.max))}
+          onAmount={onShare}
+        />
+      ) : null}
+    </ObjectSheet>
+  );
+}
+
+/**
+ * The amount, a line under it, what more it takes, then _Valider_ and the
+ * keys. Leaving with something changed asks first (`useSheetDraft`).
+ */
+function AmountForm({
+  start,
+  hint,
+  moreChanged = false,
+  accepted,
+  onAmount,
+  children,
+}: {
+  start: Cents;
+  hint: (cents: Cents | null) => string;
+  /** What `children` ask was changed. */
+  moreChanged?: boolean;
+  /** Whether what `children` ask can be saved. */
+  accepted?: () => boolean;
+  onAmount: (cents: Cents) => void;
+  children?: ReactNode;
+}) {
+  const { raw, entry, onKey } = useSheetAmount(rawFromCents(start));
   const cents = rawCents(raw);
-  const diff = cents ? cents - target.planned : 0;
-  const hint = useId();
   const [sent, setSent] = useState(false);
+  useSheetDraft((cents !== start || moreChanged) && !sent);
   return (
     <form
       noValidate
       className="flex flex-col"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!cents || sent) return;
+        if (!cents || sent || accepted?.() === false) return;
         setSent(true);
-        onPaid(cents);
+        onAmount(cents);
       }}
     >
       <AmountEntry {...entry} ink />
       <p
-        id={hint}
         aria-live="polite"
         className="min-h-5 text-center text-body-medium text-pencil"
       >
-        {diff ? C.diffPlanned(formatMoney(Math.abs(diff)), diff > 0) : ""}
+        {hint(cents)}
       </p>
+      {children}
       <Button
         type="submit"
         variant="primary"

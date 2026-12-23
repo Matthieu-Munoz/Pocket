@@ -433,21 +433,32 @@ export class HalfUndone extends Error {
  * back whole and the failure is said; nothing stays half-applied silently.
  * When an undo fails too, it rejects with `HalfUndone`, which names the
  * steps still written, so the screen can say which bills stay (D14 XV2).
+ * Written whole, it returns one undo for all of them (HZ-52), which rejects
+ * the same way.
  */
 export async function allOrNothing(
   steps: readonly (() => Promise<() => Promise<unknown>>)[],
-): Promise<void> {
+): Promise<() => Promise<void>> {
   const done: (() => Promise<unknown>)[] = [];
+  const undo = async () => {
+    const stayed: number[] = [];
+    let first: unknown;
+    for (let i = done.length - 1; i >= 0; i--)
+      await (done[i] as () => Promise<unknown>)().catch((failure) => {
+        first ??= failure;
+        stayed.unshift(i);
+      });
+    if (stayed.length) throw new HalfUndone(stayed, first);
+  };
   try {
     for (const step of steps) done.push(await step());
   } catch (failure) {
-    const stayed: number[] = [];
-    for (let i = done.length - 1; i >= 0; i--)
-      await (done[i] as () => Promise<unknown>)().catch(() =>
-        stayed.unshift(i),
-      );
-    throw stayed.length ? new HalfUndone(stayed, failure) : failure;
+    await undo().catch((half: HalfUndone) => {
+      throw new HalfUndone(half.stayed, failure);
+    });
+    throw failure;
   }
+  return undo;
 }
 
 /**

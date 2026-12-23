@@ -227,6 +227,12 @@ vi.mock("../objects/FilledPocket", () => ({
   },
 }));
 vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
+vi.mock("./PaidSheet", () => ({
+  PaidSheet: (p: Props) => {
+    local.sheet = p;
+    return null;
+  },
+}));
 vi.mock("./AmountSheet", () => ({
   AmountSheet: (p: Props) => {
     local.sheet = p;
@@ -526,11 +532,44 @@ describe("one bill", () => {
     const p = await page(one());
     await p.press("slip-second");
     expect(local.sheet?.start).toBe(6800);
-    expect(local.sheet?.sign ?? "positive").toBe("positive");
-    await live(() => (local.sheet?.onDone as (c: number) => unknown)?.(7120));
+    await live(() =>
+      (local.sheet?.onPaid as (p: unknown) => unknown)?.({
+        amount: 7120,
+        date: local.sheet?.date,
+        accountId: local.sheet?.accountId,
+      }),
+    );
     expect(writes.validateDue).toHaveBeenCalledWith(
       expect.objectContaining({ lineId: bill.id, amount: 7120 }),
     );
+    await p.unmount();
+  });
+
+  it("_Autre montant_ says when and from where it was paid (HZ-53)", async () => {
+    const p = await page(one());
+    await p.press("slip-second");
+    const other = DATA.accounts.find(
+      (a) =>
+        a.archivedAt === null &&
+        a.kind !== "loan" &&
+        a.id !== local.sheet?.accountId,
+    );
+    if (!other) throw new Error("no second account");
+    expect(local.sheet).toMatchObject({ date: "2026-11-10", start: 6800 });
+    await live(() =>
+      (local.sheet?.onPaid as (p: unknown) => unknown)?.({
+        amount: 7120,
+        date: "2026-11-12",
+        accountId: other.id,
+      }),
+    );
+    expect(writes.validateDue).toHaveBeenCalledWith({
+      lineId: bill.id,
+      month: NOV,
+      amount: 7120,
+      date: "2026-11-12",
+      accountId: other.id,
+    });
     await p.unmount();
   });
 
@@ -747,6 +786,49 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await q.unmount();
   });
 
+  it("the share pressed is typed, at most what is left (HZ-57)", async () => {
+    const p = await page(open());
+    await p.press("close-pot");
+    expect((await p.byId("close-share-type"))?.accessibilityLabel).toMatch(
+      /, 126 euros 40, changer le montant$/,
+    );
+    await p.press("close-share-type");
+    expect(local.sheet).toMatchObject({
+      title: "Montant pour la poche",
+      start: 12640,
+    });
+    expect(
+      plain((local.sheet?.hint as (c: number | null) => string)?.(null)),
+    ).toBe("sur 126,40 €");
+    await live(() => (local.sheet?.onDone as (c: number) => void)?.(8500));
+    expect(await p.text()).toEqual(
+      expect.arrayContaining(["85 €", "41,40 € de plus"]),
+    );
+    await live(() => (local.sheet?.onDone as (c: number) => void)?.(99900));
+    expect((await p.byId("close-share-type"))?.accessibilityLabel).toMatch(
+      /126 euros 40/,
+    );
+    await p.unmount();
+  });
+
+  it("no pot at all: _Créer une poche_, and the one made is chosen (HZ-59)", async () => {
+    const { router } = await import("expo-router");
+    const none = { ...open(), pots: [] };
+    const p = await page(none);
+    await p.press("close-create-pot");
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/pots/new",
+      params: {},
+    });
+    await p.becomes(open());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect((await p.byId("close-share-type"))?.accessibilityLabel).toMatch(
+      /126 euros 40/,
+    );
+    expect(await p.byId("close-create-pot")).toBeUndefined();
+    await p.unmount();
+  });
+
   it("without a choice: _Choisis d’abord une poche ou décembre_, said, and TalkBack on the first pot", async () => {
     const p = await page(open());
     await p.press("close-submit");
@@ -955,6 +1037,54 @@ it("opens the frozen Hors plan subtotal without the pot-paid train or the late p
     ]),
   );
   await p.unmount();
+});
+
+it("a purchase outside the plan and the late one open their operation (HZ-65, HZ-66)", async () => {
+  const { router } = await import("expo-router");
+  const data = bootstrapFixture() as LocalData;
+  data.transactions.push(...exampleNovembreTransactions);
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  const p = await page({ ...closed(), close, lateChange: -1200 }, data);
+  await p.press("close-late");
+  expect(router.push).toHaveBeenLastCalledWith({
+    pathname: "/transaction/[id]",
+    params: { id: expect.any(String) },
+  });
+  const rows = (await p.look()).filter(
+    (d) => d.props.testID === "close-detail-row",
+  );
+  await p.press(
+    "close-detail-row",
+    rows.findIndex((d) =>
+      String(d.props.accessibilityLabel).startsWith("Hors plan,"),
+    ),
+  );
+  vi.mocked(router.push).mockClear();
+  await p.press("close-purchase", 0);
+  expect(router.push).toHaveBeenCalledOnce();
+  await p.unmount();
+});
+
+it("the closed month's pot opens its page, unless archived since (HZ-73)", async () => {
+  const { router } = await import("expo-router");
+  const p = await page({ ...closed(), split: { pot: 12640, nextMonth: 0 } });
+  await p.press("close-pot-page");
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: "/pots/[id]",
+    params: { id: closed().pots[0]?.id },
+  });
+  await p.unmount();
+  const archived = {
+    ...DATA,
+    pots: DATA.pots.map((x) => ({ ...x, archivedAt: x.createdAt })),
+  };
+  const gone = await page(
+    { ...closed(), split: { pot: 12640, nextMonth: 0 } },
+    archived,
+  );
+  expect((await gone.byId("close-pot-page"))?.onPress).toBeUndefined();
+  await gone.unmount();
 });
 
 it("reports the net late change when an edit prevents reconstructing the purchases", async () => {
