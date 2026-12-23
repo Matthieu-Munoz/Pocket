@@ -83,7 +83,10 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 | **Wrong amount, silently:** in Add, the Activité editor and *Nouvel abonnement* on web, typing `12+3,50` gives 123,50 € and `1.234,56` gives 1,23 € (still so on the Keel base) | `fields`, first |
 | Dialogs lose typed text on browser Back, some on Escape; a double click opens a sheet then closes it, or opens another À venir month | `shell`, `comptes`, `horizon` |
 | Plan's leave question puts the focus on *Abandonner*; *Supprimer la ligne* is red in Plan's menu | `gaps` |
-| A purchase with a description and no name shows as *Dépense hors plan* in Comptes and *Sans nom* in Rapports (to reproduce: maybe older rows only) | `comptes`, `lookback` |
+| A purchase with a description and no name (seen on both apps) shows as *Dépense hors plan* in Comptes and *Sans nom* in Rapports (to reproduce: maybe older rows only) | `comptes`, `lookback` |
+| **Android: holding a line in *C’était quoi ?* saves the expense** on release (AN-36); add.md says a hold does nothing there | `ledger-add`, first |
+| Android: the launcher shortcut, or Android closing the app, drops a typed amount without asking (AN-39, AN-40) | `ledger-add` |
+| Android: from a pot, choosing the pot in *Vers* says *Choisis deux endroits différents* instead of swapping (AN-47) | `comptes` |
 | Subscription sheets drop typing (B4); *Netflix* refused beside *Netflix famille* (B5); reminder on a last payment (B6) | `horizon` |
 | Web sign-out from the locked and revoked pages leaves the local copy and says nothing of unsent changes (B4) | `keys` |
 | Stale device list (B1), *Suivant* in the 12 words (B2), blank word (B3), step 1 of sync off silent (B5), *à jour* after a failed pull (B6) | `keys`, `shell` |
