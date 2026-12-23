@@ -38,7 +38,7 @@ const RAW: { css?: RegExp; ts?: RegExp; both?: RegExp }[] = [
 const ALLOWED: Record<string, string[]> = {
   // Stays until it has a token (asked for): the hover hint's patience.
   "app/globals.css": ["500ms"],
-  // sharedAxis (web-motion) is its slide.
+  // sharedAxis (screen-arrival-logic) is its slide.
   "app/(app)/plan/plan-screen.tsx": [
     "cubic-bezier(.2,0,0,1)",
     'easing: "cubic-bezier(.2',
