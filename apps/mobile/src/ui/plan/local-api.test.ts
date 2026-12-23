@@ -15,6 +15,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { ownChangeNow } from "../own-change";
 import { type CommandRunner, createLocalApi, runOn } from "./local-api";
 
 const ctx: CommandContext = {
@@ -31,9 +32,13 @@ function recorder(state: LocalState = stateFromWorld(W)) {
     state,
     run: async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
+      options?: { beforeEmit?: () => void },
     ) => {
       sent.push(command);
-      return runCommand<T>(state, command, ctx);
+      const outcome = runCommand<T>(state, command, ctx);
+      // The store tells the screens of what was written, never of a refusal.
+      if (!("error" in outcome)) options?.beforeEmit?.();
+      return outcome;
     },
   };
   return { sent, runner, api: createLocalApi(() => runner) };
@@ -114,6 +119,19 @@ describe("createLocalApi", () => {
       code: "not_found",
       message: ERROR_MESSAGES.not_found,
     });
+  });
+});
+
+describe("whose change it is", () => {
+  it("a write's is the person's own as the screens hear of it, a refused one's isn't", async () => {
+    const { api } = recorder();
+    const missing = "01939a00-0000-7000-8000-0000000000aa";
+    // The writes above are over.
+    await new Promise((r) => setTimeout(r, 130));
+    await api.linesArchive({ params: { id: missing } }).catch(() => {});
+    expect(ownChangeNow()).toBe(false);
+    await api.linesArchive({ params: { id: X.lines.cadeaux } });
+    expect(ownChangeNow()).toBe(true);
   });
 });
 

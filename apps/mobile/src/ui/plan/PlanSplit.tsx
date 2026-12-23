@@ -16,11 +16,11 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { timingFor } from "../motion";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -32,10 +32,8 @@ import { splitCaptions } from "./split-captions";
 
 export type SplitMonth = "past" | "current" | "future";
 
-const timing = {
-  duration: motion.budget.plan,
-  easing: Easing.bezier(0.2, 0, 0, 1),
-};
+/** A save resizes the parts as the margin counts (motion round, M12). */
+const RESIZE = timingFor(motion.budget.plan);
 /** The lock's bar: 44 high, parts 3 apart, none under 3 wide. */
 const sliceHeight = space[10] + space[1];
 const sliceGap = space.half + size.hairline;
@@ -75,7 +73,7 @@ function Slice({
   const { kind, spoken, ratio } = slice;
   const fraction = useSharedValue(ratio);
   useEffect(() => {
-    fraction.value = animate ? withTiming(ratio, timing) : ratio;
+    fraction.value = animate ? withTiming(ratio, RESIZE) : ratio;
   }, [animate, fraction, ratio]);
   const grow = useAnimatedStyle(() => ({ flexGrow: fraction.value }));
   const bar = (

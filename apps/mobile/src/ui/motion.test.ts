@@ -161,8 +161,6 @@ const OWN_CURVES: string[] = [
   "ui/objects/FilledPocket.tsx",
   "ui/objects/SlantedLevel.tsx",
   "ui/objects/SlipStack.tsx",
-  "ui/plan/PlanBoard.tsx",
-  "ui/plan/PlanSplit.tsx",
   "ui/system/AddButtonSecond.tsx",
   "ui/system/snackbar/SnackbarHost.tsx",
 ];
