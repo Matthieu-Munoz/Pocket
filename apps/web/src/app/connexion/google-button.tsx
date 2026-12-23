@@ -148,7 +148,7 @@ export function GoogleButton({
       aria-busy={disabled || undefined}
       className={cx(
         // Google's large button is 44 px tall: the space is kept while it loads.
-        "flex min-h-11 w-full justify-center",
+        "flex min-h-11 w-full justify-center transition-opacity duration-(--duration-effects-default) ease-(--easing-effects-default)",
         disabled && "pointer-events-none opacity-38",
       )}
     />

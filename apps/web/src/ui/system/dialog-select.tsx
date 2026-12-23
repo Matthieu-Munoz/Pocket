@@ -2,8 +2,8 @@
 
 import { useId } from "react";
 import { cx } from "./cx";
+import { Chevron } from "./disclosure";
 import { FieldFrame } from "./field-frame";
-import { Icon } from "./icon";
 
 /**
  * A select whose choices live in a dialog (settings.md § Web layout: the
@@ -15,6 +15,7 @@ export function DialogSelect({
   label,
   value,
   onOpen,
+  open,
   id,
   className,
   disabled,
@@ -24,6 +25,8 @@ export function DialogSelect({
   /** What is chosen now, as the field shows it. */
   value: string;
   onOpen: () => void;
+  /** Whether its dialog is open: the chevron turns with it. */
+  open?: boolean;
   id?: string;
   className?: string;
   disabled?: boolean;
@@ -55,8 +58,9 @@ export function DialogSelect({
       >
         {value}
       </button>
-      <Icon
-        name="expand_more"
+      <Chevron
+        size={24}
+        open={open}
         className={cx(
           "pointer-events-none absolute end-3",
           disabled ? "text-on-surface/38" : "text-on-surface-variant",

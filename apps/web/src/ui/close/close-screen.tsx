@@ -23,7 +23,13 @@ import {
   undoSkipCommand,
 } from "@pocket/shared";
 import { notFound, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
@@ -31,6 +37,8 @@ import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { clockValue } from "@/ui/system/motion-clock";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { type BillChoice, BillsSlip, DueSlip, PaidSheet } from "./bills-slip";
@@ -66,7 +74,6 @@ import {
   allOrNothing,
   type CloseData,
   closeDataOf,
-  closeHold,
   closeHref,
   HalfUndone,
   previousEntryUrl,
@@ -78,7 +85,9 @@ import {
 import { LeftoverChoice } from "./leftover-choice";
 import { type CatchUpDeps, catchUp } from "./local-run";
 import { useCaughtUp, useMonthsBundle, useRun, useToday } from "./months-store";
+import type { SlipCarry } from "./slip-glide";
 import { SlipPocket, still, useSlipDrop } from "./slip-pocket";
+import { useCloseHold } from "./use-close-hold";
 
 type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
@@ -205,6 +214,7 @@ export function CloseScreen({
   extras,
   onClosed,
   onClosing,
+  carry,
 }: {
   data: OpenData;
   extras: CloseExtras;
@@ -214,13 +224,15 @@ export function CloseScreen({
    * (`false`): the route keeps this page until the slip is in (D15).
    */
   onClosing?: (on: boolean) => void;
+  /** Where its pocket was, for the closed month's to move from. */
+  carry?: RefObject<SlipCarry>;
 }) {
   const { month, preview } = data;
   const snackbar = useSnackbar();
   const run = useRun();
   const gate = useCaughtUp();
   const leave = useLeave();
-  const drop = useSlipDrop();
+  const drop = useSlipDrop(carry);
   const [share, setShare] = useState<CloseShareState>(CLOSE_SHARE_START);
   const [error, setError] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -426,6 +438,7 @@ export function CloseScreen({
       <LeftoverChoice
         titleId={SLIP_TITLE}
         view={view}
+        scope={`${share.to} ${share.put}`}
         pots={extras.pots}
         month={word}
         nextMonth={next}
@@ -529,17 +542,22 @@ export function ClosedSummary({
   data,
   extras,
   confirmedId,
+  onReopening,
+  carry,
 }: {
   data: ClosedData;
   extras: CloseExtras;
   confirmedId?: Id;
+  /** _Rouvrir_'s write is under way (`true`), then its dialog has left. */
+  onReopening?: (on: boolean) => void;
+  carry?: RefObject<SlipCarry>;
 }) {
   const { month, close } = data;
   const snackbar = useSnackbar();
   const run = useRun();
   const gate = useCaughtUp();
   const leave = useLeave();
-  const drop = useSlipDrop();
+  const drop = useSlipDrop(carry);
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -579,6 +597,8 @@ export function ClosedSummary({
         return;
       }
       window.history.replaceState(null, "", reopenedHref(month));
+      // The open month takes this page's place once its dialog has left.
+      onReopening?.(true);
       try {
         await run({ type: "month.reopen", month });
       } catch (failure) {
@@ -586,12 +606,17 @@ export function ClosedSummary({
         throw failure;
       }
       setAsking(false);
+      await new Promise((left) =>
+        setTimeout(left, clockValue("--duration-exit")),
+      );
+      drop.back();
     } catch (failure) {
       snackbar.show(apiErrorMessage(failure), {
         label: CLOSE_TEXT.retry,
         onAction: () => void reopen(),
       });
     } finally {
+      onReopening?.(false);
       setReopening(false);
     }
   };
@@ -700,7 +725,7 @@ export function ClosedSummary({
             <p className="text-body-small text-on-surface-variant">{ignored}</p>
           ) : null}
           {tile && split.pot !== 0 ? (
-            <section className="flex flex-col">
+            <section data-follows-pocket="new" className="flex flex-col">
               <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1">
                 <PocketDrawing pot={tile} size="detail" />
                 <div className="@container min-w-0">
@@ -725,18 +750,20 @@ export function ClosedSummary({
                   </span>
                 </div>
               </div>
-              {pending ? (
-                <div className="mt-3 flex min-h-12 flex-wrap items-center justify-between gap-2 text-body-large text-on-surface-variant">
-                  <span>{C.toMove(formatMoney(pending.amount), over)}</span>
-                  <Button
-                    variant="tonal"
-                    loading={moving}
-                    onClick={() => void moved()}
-                  >
-                    {C.done}
-                  </Button>
-                </div>
-              ) : null}
+              <Reveal show={pending !== null}>
+                {pending ? (
+                  <div className="mt-3 flex min-h-12 flex-wrap items-center justify-between gap-2 text-body-large text-on-surface-variant">
+                    <span>{C.toMove(formatMoney(pending.amount), over)}</span>
+                    <Button
+                      variant="tonal"
+                      loading={moving}
+                      onClick={() => void moved()}
+                    >
+                      {C.done}
+                    </Button>
+                  </div>
+                ) : null}
+              </Reveal>
             </section>
           ) : null}
         </>
@@ -832,10 +859,9 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   // longer to fall. The open month stays on the page until it is in (D15);
   // with reduced motion nothing falls and the swap is immediate (D14 XV2).
   // Kept from the event that starts the close, never written during render.
-  const [held, setHeld] = useState<{
-    data: OpenData;
-    extras: CloseExtras;
-  } | null>(null);
+  // Reopening holds the closed month the same way while its dialog leaves.
+  // One pocket for the two pages: it moves from where the other left it.
+  const carry = useRef<SlipCarry>({ own: false, tops: null });
   const today = useToday();
   const bundle = useMonthsBundle(
     (s) => {
@@ -850,18 +876,17 @@ export function CloseRoute({ month }: { month: MonthKey }) {
     },
     [today, month],
   );
-  if (!bundle) return <CloseLoading />;
-  const data = closeDataOf(bundle.bundle);
-  const extras = bundle.extras;
-  if (held && data.kind === "closed")
-    return (
-      <CloseScreen
-        data={held.data}
-        extras={held.extras}
-        onClosed={closed}
-        onClosing={(on) => setHeld(closeHold(on, held, still()))}
-      />
-    );
+  const now = bundle && closeDataOf(bundle.bundle);
+  const { shown, hold } = useCloseHold<{
+    data: OpenData | ClosedData;
+    extras: CloseExtras;
+  }>(
+    now?.kind === "open" || now?.kind === "closed"
+      ? { data: now, extras: bundle?.extras as CloseExtras }
+      : null,
+  );
+  if (!bundle || !now) return <CloseLoading />;
+  const { data, extras } = shown ?? { data: now, extras: bundle.extras };
   switch (data.kind) {
     case "notFound":
       return notFound();
@@ -875,15 +900,18 @@ export function CloseRoute({ month }: { month: MonthKey }) {
           data={data}
           extras={extras}
           onClosed={closed}
-          onClosing={(on) => setHeld(closeHold(on, { data, extras }, still()))}
+          onClosing={(on) => hold(on, still())}
+          carry={carry}
         />
       );
     case "closed":
       return (
         <ClosedSummary
           data={data}
-          extras={bundle.extras}
+          extras={extras}
           confirmedId={confirmedId}
+          onReopening={(on) => hold(on, false)}
+          carry={carry}
         />
       );
   }

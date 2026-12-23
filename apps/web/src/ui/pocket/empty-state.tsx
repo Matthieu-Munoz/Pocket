@@ -42,7 +42,8 @@ export type EmptyStateProps = EmptyStateBase &
 /**
  * One pocket, one sentence, at most one action (pocket-components § Empty
  * state; rebrand § Shape): a large pocket in Encre or the context's group
- * color holding one symbol.
+ * color holding one symbol. `data-row`: in the place of a list's last row, it
+ * comes and goes as a row does (RowFades).
  */
 export function EmptyState({
   icon,
@@ -58,7 +59,10 @@ export function EmptyState({
   }
   if (variant === "section") {
     return (
-      <div className={cx("flex flex-col items-start gap-2", className)}>
+      <div
+        data-row=""
+        className={cx("flex flex-col items-start gap-2", className)}
+      >
         <p className="text-body-medium text-on-surface-variant">{title}</p>
         {action}
       </div>

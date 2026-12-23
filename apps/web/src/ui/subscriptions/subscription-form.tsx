@@ -12,7 +12,7 @@ import {
 } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
-import { useFutureSave } from "@/ui/ahead/forecast";
+import { SaveError, useFutureSave } from "@/ui/ahead/forecast";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { ObjectSheet } from "@/ui/objects/sheet";
@@ -26,6 +26,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { useDialogGuard } from "@/ui/system/form-feedback";
+import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { SCREEN_COPY } from "./copy";
 import { knownBill } from "./known-bill";
@@ -63,10 +64,13 @@ export function inPlanNote(bill: {
 }
 
 export function SubscriptionForm({
+  open = true,
   view,
   target,
   close,
 }: {
+  /** Closed, it stays as it was until its sheet has left. */
+  open?: boolean;
   view: Renewals;
   target: Id | "new";
   close: () => void;
@@ -82,7 +86,7 @@ export function SubscriptionForm({
   const [day, setDay] = useState(15);
   const [missing, setMissing] = useState(false);
   const [leave, askLeave] = useState(false);
-  const { save, busy, error } = useFutureSave();
+  const { save, busy, message } = useFutureSave();
   const body = useRef<HTMLDivElement>(null);
   // Escape asks before a typed amount or name is lost (like other forms).
   useDialogGuard(body, (raw !== start || name.trim() !== "") && !busy, () =>
@@ -101,7 +105,7 @@ export function SubscriptionForm({
         : "";
   return (
     <ObjectSheet
-      open
+      open={open}
       title={
         target === "new" ? C.newTitle : C.newPrice(withDe(row?.line.name ?? ""))
       }
@@ -138,7 +142,13 @@ export function SubscriptionForm({
               </PickRow>
               {/* An existing bill joins rather than being made twice: the
                   rest of the form waits (the lock's .pk2 inert). */}
-              <div inert={Boolean(match)} className={cx(match && "opacity-40")}>
+              <div
+                inert={Boolean(match)}
+                className={cx(
+                  "transition-opacity duration-(--duration-effects-default) ease-(--easing-effects-default)",
+                  match && "opacity-40",
+                )}
+              >
                 <SegmentedButtons
                   plain
                   label={C.frequency}
@@ -162,7 +172,7 @@ export function SubscriptionForm({
                     ))}
                   </select>
                 </PickRow>
-                {yearly ? (
+                <Reveal show={yearly}>
                   <PickRow label={C.month}>
                     <select
                       value={month}
@@ -175,57 +185,66 @@ export function SubscriptionForm({
                       ))}
                     </select>
                   </PickRow>
-                ) : null}
+                </Reveal>
               </div>
             </PickRows>
-            {match ? (
-              <>
-                <p className="text-object-detail text-pencil">
-                  <MoneyInText text={inPlanNote(match)} />
-                </p>
-                <Button
-                  disabled={busy}
-                  onClick={() => save({ kind: "attach", id: match.id }, close)}
-                >
-                  {C.addHere}
-                </Button>
-              </>
-            ) : (
-              <>
-                <p
-                  className="min-h-5 text-object-detail text-pencil"
-                  role={missing && miss ? "alert" : undefined}
-                >
-                  <MoneyInText text={hint} />
-                </p>
-                <Button
-                  loading={busy}
-                  onClick={() => {
-                    if (miss) {
-                      setMissing(true);
-                      return;
+            <Reveal
+              show
+              fade
+              swap={match ? "known" : "new"}
+              className="grid gap-3"
+            >
+              {match ? (
+                <>
+                  <p className="text-object-detail text-pencil">
+                    <MoneyInText text={inPlanNote(match)} />
+                  </p>
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      save({ kind: "attach", id: match.id }, close)
                     }
-                    save(
-                      {
-                        kind: "new",
-                        name,
-                        day,
-                        amount,
-                        annualMonth: yearly ? month : null,
-                      },
-                      close,
-                    );
-                  }}
-                >
-                  {C.addToPlan}
-                </Button>
-              </>
-            )}
+                  >
+                    {C.addHere}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p
+                    className="min-h-5 text-object-detail text-pencil"
+                    role={missing && miss ? "alert" : undefined}
+                  >
+                    <MoneyInText text={hint} />
+                  </p>
+                  <Button
+                    loading={busy}
+                    onClick={() => {
+                      if (miss) {
+                        setMissing(true);
+                        return;
+                      }
+                      save(
+                        {
+                          kind: "new",
+                          name,
+                          day,
+                          amount,
+                          annualMonth: yearly ? month : null,
+                        },
+                        close,
+                      );
+                    }}
+                  >
+                    {C.addToPlan}
+                  </Button>
+                </>
+              )}
+            </Reveal>
           </>
         ) : (
           <p>{SCREEN_COPY.unavailable}</p>
         )}
-        {error}
+        <SaveError message={message} className="[--reveal-gap:--spacing(3)]" />
         <SheetKeypad onKey={onKey} />
       </div>
       <DiscardDialog

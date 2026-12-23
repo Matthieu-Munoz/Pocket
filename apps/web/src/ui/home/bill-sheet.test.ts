@@ -125,7 +125,8 @@ it.each(["pot", "account"])(
       expect(await page.evaluate("window.saved")).toEqual([]);
       await page.evaluate("window.renderSheet(null)");
       await expect.poll(() => button.isEnabled()).toBe(true);
-      expect(await page.getByRole("alert").count()).toBe(0);
+      // It fades away first.
+      await expect.poll(() => page.getByRole("alert").count()).toBe(0);
       await button.press("Enter");
       await expect
         .poll(() => page.evaluate("window.saved"))

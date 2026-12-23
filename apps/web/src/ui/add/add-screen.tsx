@@ -53,18 +53,19 @@ import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Reveal } from "@/ui/system/reveal";
-import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import {
   SegmentedButtons,
   type SegmentedOptions,
 } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { useKept } from "@/ui/system/use-kept";
 import { useSheet } from "@/ui/system/use-sheet";
 import { settled } from "@/ui/system/web-motion";
+import { leaveCopy } from "../system/leave-copy";
 import { useValueFade } from "../system/use-value-motion";
 import {
   type AddData,
@@ -1615,10 +1616,12 @@ function AddDialog({
   // unmounted. A modal <dialog> left open there would keep the page it went
   // to inert, so it closes as Activity hides it (Next's guide § Preserving
   // UI state, Dialog; `useModalDialog`'s cleanup). That `close` is not the
-  // person leaving: ignored. A layout cleanup runs before that one.
+  // person leaving: ignored. A layout cleanup runs before that one, while the
+  // dialog is still as it was painted: its exit plays on a copy.
   useLayoutEffect(() => {
     const dialog = ref.current;
     return () => {
+      if (dialog) leaveCopy(dialog);
       if (dialog?.open) ownClose.current = true;
     };
   }, [ref]);

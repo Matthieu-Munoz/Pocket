@@ -925,8 +925,10 @@ async function expectPlanUsable(page: Page) {
     /^Décembre, .*en cours\. Choisir un mois\.$/,
   );
   expect(
-    await page.evaluate(() =>
-      [...document.querySelectorAll("dialog")].some((d) => d.open),
+    await page.evaluate(
+      () =>
+        // Add's exit plays on an inert picture of it, which is no modal.
+        document.querySelector("dialog:modal") !== null,
     ),
   ).toBe(false);
   const button = page.getByRole("button", {

@@ -10,6 +10,7 @@ export function EmptyLock({
 }: Pick<EmptyStateProps, "title" | "action" | "className">) {
   return (
     <div
+      data-row=""
       className={cx(
         "grid justify-items-center gap-empty-state-lock-gap px-4 py-empty-state-lock-padding-block text-center text-pencil",
         className,

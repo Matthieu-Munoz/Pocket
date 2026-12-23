@@ -376,7 +376,10 @@ test.describe("compact (375 px)", () => {
       .click();
     await page.getByRole("searchbox").fill("Courses");
     await expect(page.getByRole("button", { name: /^Période/ })).toHaveCount(0);
-    await expect(page.locator(".month-header")).toBeHidden();
+    // Not the picture of it that fades as the search bar comes in.
+    await expect(
+      page.locator(".month-header:not([data-row-out])"),
+    ).toBeHidden();
   });
 
   test("Plan: a future month in pencil, the strip's chevrons, the accessory back", async ({

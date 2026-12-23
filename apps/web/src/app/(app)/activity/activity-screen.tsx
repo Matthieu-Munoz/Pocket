@@ -50,8 +50,9 @@ import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { RowFades } from "@/ui/system/row-fades";
-import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
 import { SearchField } from "@/ui/system/search-field";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 
 // Render and prefetch through the same import. A separate next/dynamic
@@ -438,6 +439,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           <HomeHeader
             search={desktopSearch}
             searching={!!query.q}
+            swaps={!selected}
             showMonthNote={!future}
             actions={
               <span className={cx(BAR_ICON_END, "large:hidden")}>

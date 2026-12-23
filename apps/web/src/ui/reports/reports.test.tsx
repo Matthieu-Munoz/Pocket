@@ -11,6 +11,7 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { WhereBars } from "./reports-bars";
+import { barsAt } from "./reports-content";
 import { ReportsPocket } from "./reports-pocket";
 import { reportsData } from "./reports-view";
 
@@ -68,11 +69,26 @@ describe("the pocket", () => {
     expect(html).toContain('href="/close/2026-11"');
   });
 
-  it("lengths ease only where motion is allowed (reduced: at once)", () => {
+  it("they move for a month read or an own write, never for another device's", () => {
+    const start = { data, reading: null, move: true };
+    const synced = { ...data };
+    expect(barsAt(start, data, null, false)).toBe(start);
+    expect(barsAt(start, synced, null, false).move).toBe(false);
+    expect(barsAt(start, synced, null, true).move).toBe(true);
+    const october = "2026-10" as MonthKey;
+    expect(barsAt(start, data, october, false).move).toBe(true);
+    // Drawn again with nothing new: as it was, midway too.
+    const still = barsAt(start, synced, null, false);
+    expect(barsAt(still, synced, null, true)).toBe(still);
+  });
+  it("lengths ease by the shared bar class, dimming fades in both modes", () => {
     const html = pocket(rapportsView(months, null));
-    expect(html).toContain("motion-safe:transition-[height]");
-    expect(html).toContain("motion-safe:duration-(--budget-plan)");
-    expect(html).not.toMatch(/ transition-\[height\]/);
+    // globals.css: `.m-bar-plan` moves only without reduced motion (M12).
+    expect(html).toContain("m-bar-plan");
+    expect(html).toContain(
+      "transition-opacity duration-(--duration-effects-fast)",
+    );
+    expect(html).not.toMatch(/transition-\[height\]|motion-safe:/);
   });
 });
 

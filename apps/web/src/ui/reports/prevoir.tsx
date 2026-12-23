@@ -24,6 +24,7 @@ import { SheetError } from "@/ui/objects/sheet-error";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { IconButton } from "@/ui/system/icon-button";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type HabitRow, monthWord, type ReportsData } from "./reports-view";
 
@@ -65,10 +66,12 @@ export function plannedMargin(state: LocalState, month: MonthKey): number {
  * the snackbar can undo.
  */
 export default function Prevoir({
+  open,
   habit,
   data,
   close,
 }: {
+  open: boolean;
   habit: HabitRow;
   data: ReportsData;
   close: () => void;
@@ -82,16 +85,26 @@ export default function Prevoir({
     [next],
   );
   if (!plan) return null;
-  return <PrevoirSheet habit={habit} data={data} {...plan} close={close} />;
+  return (
+    <PrevoirSheet
+      open={open}
+      habit={habit}
+      data={data}
+      {...plan}
+      close={close}
+    />
+  );
 }
 
 function PrevoirSheet({
+  open,
   habit,
   data,
   margin,
   groupId,
   close,
 }: {
+  open: boolean;
   habit: HabitRow;
   data: ReportsData;
   margin: number;
@@ -152,7 +165,7 @@ function PrevoirSheet({
   }
   return (
     <ObjectSheet
-      open
+      open={open}
       onClose={close}
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
@@ -192,7 +205,9 @@ function PrevoirSheet({
           from={money(draft.marginBefore)}
           to={money(draft.marginAfter)}
         />
-        {error ? <SheetError message={error} onRetry={add} /> : null}
+        <Reveal show={Boolean(error)} className="[--reveal-gap:--spacing(3)]">
+          <SheetError message={error} onRetry={add} />
+        </Reveal>
         <Button loading={busy} onClick={add}>
           {C.addToPlan}
         </Button>

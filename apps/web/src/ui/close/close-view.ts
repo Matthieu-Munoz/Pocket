@@ -467,14 +467,15 @@ export function rollbackText(
 
 /**
  * What `CloseRoute` keeps on the page while Clôturer's leftover slip falls
- * (D15): the open month as it was when closing began, until the slip is in.
+ * (D15): the open month as it is when its write begins (`latest`: a sync may
+ * have changed its figures since the press), until the slip is in.
  * With reduced motion nothing falls, so nothing is held and the closed
  * summary replaces the page at once (D14 XV2).
  */
 export function closeHold<T>(
   closing: boolean,
-  open: T,
+  latest: () => T | null,
   reduced: boolean,
 ): T | null {
-  return closing && !reduced ? open : null;
+  return closing && !reduced ? latest() : null;
 }

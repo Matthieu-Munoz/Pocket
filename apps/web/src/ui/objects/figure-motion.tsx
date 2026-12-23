@@ -182,7 +182,7 @@ export function RollingDigits({
   const keyOf = (column: RollColumn, index: number) =>
     `${index}-${column.char}`;
   return (
-    <span className="relative block">
+    <span className="relative inline-block">
       <span ref={number}>
         {columns.map((column, index) => (
           <span

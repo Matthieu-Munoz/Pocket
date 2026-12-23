@@ -10,7 +10,10 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { glideHeight } from "@/ui/system/glide-height";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
+import { webSpring } from "@/ui/system/web-motion";
 import { groupVars, iconOf, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 import { daysInTwoRows } from "./ticket-rows";
@@ -116,8 +119,8 @@ export function Tickets({
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [everything, setEverything] = useState(false);
-  // The days two rows hold; null: all of them.
-  const [fits, setFits] = useState<number | null>(null);
+  // The days two rows hold; null: all of them. Undefined until measured.
+  const [fits, setFits] = useState<number | null>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new tickets are measured again
   useLayoutEffect(() => {
@@ -152,7 +155,27 @@ export function Tickets({
     return () => observer.disconnect();
   }, [view, everything]);
 
-  const clipped = !everything && fits !== null;
+  // _Tout afficher_: the strip opens its height, the days it hid fade in.
+  const opened = useRef<{ from: number; days: Element[] } | null>(null);
+  const showAll = () => {
+    const el = row.current;
+    if (el)
+      opened.current = {
+        from: el.offsetHeight,
+        days: [...el.querySelectorAll(":scope > [hidden]")],
+      };
+    setEverything(true);
+  };
+  useLayoutEffect(() => {
+    const open = opened.current;
+    opened.current = null;
+    if (!everything || !open || !row.current) return;
+    glideHeight(row.current, open.from, true);
+    for (const day of open.days)
+      day.animate([{ opacity: 0 }, {}], webSpring("effects-default"));
+  }, [everything]);
+
+  const clipped = !everything && typeof fits === "number";
   return (
     <div>
       {view.nothing ? (
@@ -194,15 +217,14 @@ export function Tickets({
           </li>
         ) : null}
       </ul>
-      {clipped ? (
-        <Button
-          variant="text"
-          className="-ms-4 mt-2"
-          onClick={() => setEverything(true)}
-        >
-          {view.all}
-        </Button>
-      ) : null}
+      {/* There from the first frame when it is needed; it moves after. */}
+      {fits === undefined ? null : (
+        <Reveal show={clipped}>
+          <Button variant="text" className="-ms-4 mt-2" onClick={showAll}>
+            {view.all}
+          </Button>
+        </Reveal>
+      )}
     </div>
   );
 }

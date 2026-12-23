@@ -6,6 +6,7 @@ import { PlainTooltip } from "./tooltip";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
+  useSelectedLayoutSegments: () => ["plan"],
   useRouter: () => ({ push() {} }),
 }));
 

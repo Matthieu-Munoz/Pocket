@@ -56,16 +56,20 @@ function LoadingMark() {
 
 /**
  * Loading (month-close.md § States): an indicator centered, and _Calcul du
- * mois…_ after 2 s (it fades in with a 2 s delay; the status says it at once
- * to screen readers).
+ * mois…_ after 2 s (it fades in once the mark has made its two turns; the
+ * status says it at once to screen readers).
  */
 export function CloseLoading() {
   return (
-    <div className="mx-auto flex min-h-96 w-full flex-col items-center justify-center gap-4 px-4 medium:max-w-180">
+    // `data-skeleton`: the page arrives after it, not with it (ScreenArrival).
+    <div
+      data-skeleton=""
+      className="mx-auto flex min-h-96 w-full flex-col items-center justify-center gap-4 px-4 medium:max-w-180"
+    >
       <LoadingMark />
       <p
         role="status"
-        className="pocket-arrive text-body-medium text-on-surface-variant [animation-delay:2s]"
+        className="pocket-arrive text-body-medium text-on-surface-variant [animation-delay:calc(2*var(--duration-loader-spin))]!"
       >
         {CLOSE_TEXT.loading}
       </p>

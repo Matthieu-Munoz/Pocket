@@ -16,7 +16,8 @@ it("reuses the digit roll only for the correction on this account", () => {
     "fade",
   );
   expect(accountMotion(month, to, to, to, false)).toBeNull();
-  expect(accountMotion(month, from, to, to, true)).toBeNull();
+  // Reduced motion keeps the fade (M9).
+  expect(accountMotion(month, from, to, to, true)?.kind).toBe("fade");
   expect(accountMotion(month, from, `−${from}`, `−${from}`, false)?.kind).toBe(
     "fade",
   );
