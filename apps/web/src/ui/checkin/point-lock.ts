@@ -5,6 +5,7 @@ import {
   CLOTURE_COPY,
   capitalize,
   checkInDoneText,
+  countedMonthOf,
   type DateRange,
   dayOrdinal,
   formatMoney,
@@ -21,7 +22,10 @@ import {
   spokenMoney,
   type Transaction,
   weekDayName,
+  weekLineMonth,
 } from "@pocket/shared";
+import { lineActivityHref } from "@/ui/activity/links";
+import { operationHref } from "@/ui/home/home-view";
 import type { BarLook } from "@/ui/objects/spending-bar";
 import type { CheckInData } from "./checkin-view";
 
@@ -206,19 +210,21 @@ export function pointPocketView(
 // ---- under the pocket ----
 
 export type PurchaseRow = {
-  id: string;
+  id: Id;
   name: string;
   /** The line's name, _à ranger_ or _hors plan_; null when it is the name. */
   tag: string | null;
   /** _mardi_ when the whole week is listed. */
   day: string | null;
   amount: string;
+  /** The operation's page. */
+  href: string;
 };
 
 /** A day's purchases (`read`), or the whole week's (_Tes achats_). */
 export function dayRows(
   point: Point,
-  data: Pick<Data, "transactions" | "lines">,
+  data: Pick<Data, "transactions" | "lines" | "rules" | "accounts">,
   read: number | null,
   answered: ReadonlySet<string>,
 ): PurchaseRow[] {
@@ -246,6 +252,7 @@ export function dayRows(
           tag: tag.toLowerCase() === name.toLowerCase() ? null : tag,
           day: read === null ? dayName(tx.date) : null,
           amount: formatMoney(tx.type === "refund" ? -tx.amount : tx.amount),
+          href: operationHref(tx.id, countedMonthOf(tx, data)),
         },
       ];
     }),
@@ -264,8 +271,16 @@ export function dayTitle(point: Point, read: number): string {
 
 /** _Budget de la semaine_: one of Home's bars per weekly line. */
 export function weekBars(
-  data: Pick<Data, "review" | "lines" | "groups">,
-): (BarLook & { id: Id; sentence: string })[] {
+  data: Pick<
+    Data,
+    "review" | "lines" | "groups" | "today" | "rules" | "accounts"
+  >,
+): (BarLook & {
+  id: Id;
+  sentence: string;
+  /** Where _Opérations_ leads: the line's month. */
+  operations: string;
+})[] {
   return data.review.weeklyLines.flatMap((row) => {
     const line = data.lines.find((l) => l.id === row.lineId);
     if (!line) return [];
@@ -290,6 +305,10 @@ export function weekBars(
         end,
         spoken: `${line.name}, ${sentence}, ${end}`,
         sentence,
+        operations: lineActivityHref(
+          line.id,
+          weekLineMonth(line, data.review.week, data.today, data),
+        ),
       },
     ];
   });
@@ -310,21 +329,15 @@ export function nextWeekLeft(data: Pick<Data, "review">): string | null {
 export const dateOf = (date: IsoDate) => dayOrdinal(dayOf(date));
 
 /**
- * The week finished, or not (weekly-check-in.md § As locked; D14 XV):
- * the last slip answered here draws the stroke in (`new`) at once, but
- * `checkIn.done` is written only once that answer is `settled` (its
- * _Annuler_ gone, or the page left): a done week has no slips
- * (`pointView`), so a write before then would keep an undone answer's slip
- * from coming back. Undone, its slip is back and the week open. Nothing to
- * answer on arrival: the pocket shut as it was, no write.
+ * The week finished, or not (weekly-check-in.md § As locked; D14 XV): the
+ * last slip answered here draws the stroke in (`new`), and `useWeekDone`
+ * then writes it done. Undone, its slip is back and the week open. Nothing
+ * to answer on arrival: the pocket shut as it was, no write.
  */
 export function weekFinish(
   slipsLeft: number,
   answeredHere: number,
-  done: boolean,
-  settled: boolean,
-): { write: boolean; shut: false | "new" | "done" } {
-  if (slipsLeft > 0) return { write: false, shut: false };
-  if (answeredHere > 0) return { write: settled && !done, shut: "new" };
-  return { write: false, shut: "done" };
+): false | "new" | "done" {
+  if (slipsLeft > 0) return false;
+  return answeredHere > 0 ? "new" : "done";
 }

@@ -922,6 +922,82 @@ test("a transfer: done from its slip, ignored from its detail, each with Annuler
   await expect(homePocket(page)).toContainText("Reprendre 180 €");
 });
 
+test("a transfer of another amount: Autre montant, typed, then what is left to move", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const slip = homePocket(page).getByRole("button", {
+    name: "Reprendre 180 €",
+    exact: true,
+  });
+  await slip.click({ position: { x: 40, y: 12 } });
+  await front(page).getByRole("button").first().click();
+  await page
+    .getByRole("dialog", { name: "Reprendre 180 €" })
+    .getByRole("button", { name: "Autre montant" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Autre montant" });
+  await sheet.locator("input").fill("150");
+  await expect(sheet.getByText("30 € de moins que prévu")).toBeVisible();
+  await expectAccessible(page, "Home, a transfer's amount");
+  await shoot(page, "sheet-transfer-amount");
+  // Back asks before it drops what is typed.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(sheet.locator("input")).toHaveValue("150");
+  await sheet.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(front(page)).toContainText("Reprendre 150 €");
+  // One field: nothing to say, it is on the slip.
+  await expect(snackbar(page)).toHaveCount(0);
+});
+
+test("an automatic payment changes for its month alone, then Annuler", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("[data-ticket]", { hasText: "Netflix" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Netflix" });
+  await shoot(page, "sheet-payment-automatic");
+  await sheet
+    .getByRole("button", { name: "Changer pour ce mois seulement" })
+    .click();
+  const change = page.locator("dialog[open]");
+  await change.locator("input").first().fill("15,99");
+  await expectAccessible(page, "Home, this month's amount");
+  await change.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(snackbar(page)).toContainText("Modification enregistrée");
+  const ticket = page.locator("[data-ticket]", { hasText: "Netflix" }).first();
+  await expect(ticket).toContainText("15,99");
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(ticket).toContainText("13,49");
+});
+
+test("what Home names opens it, and Back finds Home without the sheet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await homeForecast(page).click();
+  const rest = page.locator("dialog[open]");
+  const row = rest.locator("details", { has: page.locator("a[href]") }).first();
+  await row.locator("summary").click();
+  await shoot(page, "sheet-rest-open");
+  await row.locator("a[href]").first().click();
+  await expect(page).toHaveURL(/\/activity\?month=2026-12&/);
+  await page.goBack();
+  await expect(homeForecast(page)).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  const bar = page.locator('[data-bar="unplanned"]');
+  await bar.getByRole("button", { name: /^Hors plan/ }).click();
+  await shoot(page, "unplanned-open");
+  await bar.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/activity\?month=2026-12&tx=/);
+  await page.goBack();
+  await bar.getByRole("button", { name: "Opérations" }).click();
+  await expect(page).toHaveURL(/unplanned=1/);
+});
+
 test.describe("four things wait", () => {
   const [transfer] = exampleWorld.pendingTransfers;
   if (!transfer) throw new Error("no transfer in the example world");
@@ -936,7 +1012,7 @@ test.describe("four things wait", () => {
     },
   });
 
-  test("À faire lists them all; the last one saved closes it, and the figure has the focus", async ({
+  test("À faire lists them all, each with its detail; one saved closes it, its Annuler in reach", async ({
     page,
   }) => {
     await page.goto("/");
@@ -947,22 +1023,36 @@ test.describe("four things wait", () => {
     await expect(todo.locator("li")).toHaveCount(4);
     await expectAccessible(page, "Home, À faire");
     await shoot(page, "sheet-to-do");
-    for (const left of [3, 2, 1]) {
-      await todo
-        .getByRole("button", { name: /^C’est fait/ })
-        .first()
-        .click();
-      await expect(todo.locator("li")).toHaveCount(left);
-    }
-    // The bill asks for its amount over the list.
+    const save = todo.getByRole("button", { name: /^C’est fait/ }).first();
+    await save.click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    // The button that opened the list leaves with what was saved.
+    await expect(homeForecast(page)).toBeFocused();
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    const all = homePocket(page).getByRole("button", { name: "et 2 autres" });
+    await all.click({ position: { x: 40, y: 12 } });
+    await expect(todo.locator("li")).toHaveCount(4);
+
+    // A slip's name: its detail in the list's place, then what it offers.
+    await todo.getByRole("button", { name: /^Électricité/ }).click();
+    const detail = page.getByRole("dialog", { name: "Électricité" });
+    await expect(detail.getByRole("button", { name: "Fermer" })).toBeFocused();
+    await detail.getByRole("button", { name: "Pas ce mois-ci" }).click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(snackbar(page)).toContainText("Électricité");
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+
+    // The bill asks for its amount over the list, and closes both.
+    await all.click({ position: { x: 40, y: 12 } });
     await todo.getByRole("button", { name: /^Valider/ }).click();
     await page
       .getByRole("dialog", { name: "Montant de la facture" })
       .getByRole("button", { name: "Valider" })
       .click();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
-    await expect(front(page)).toHaveCount(0);
-    await expect(homeForecast(page)).toBeFocused();
+    await expect(
+      snackbar(page).getByRole("button", { name: "Annuler" }),
+    ).toBeVisible();
   });
 
   test("Clôturer in À faire: the sheet closes, the close can be used, and Back finds Home without it", async ({

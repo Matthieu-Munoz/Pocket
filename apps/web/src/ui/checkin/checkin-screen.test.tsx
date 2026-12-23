@@ -2,7 +2,10 @@
 // prototypes/cloture-point): the example week on Sunday evening, drawn to
 // static markup. The drop, the count and the stroke are e2e's.
 import type { Id, IsoDate } from "@pocket/shared";
-import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -68,7 +71,12 @@ describe("Point de la semaine, the example week", () => {
 
   it("Pharmacie in front, Compte courant behind by name", () => {
     expect(html).toMatch(/obj-slip-behind[^>]*>Compte courant</);
-    expect(html).toMatch(/<h2[^>]*data-slip-title[^>]*>Pharmacie<\/h2>/);
+    // Its name opens the operation.
+    expect(html).toMatch(
+      new RegExp(
+        `<h2[^>]*data-slip-title[^>]*><a[^>]*href="/activity\\?month=2026-12&amp;tx=${X.transactions.pharmacie}"[^>]*>Pharmacie</a></h2>`,
+      ),
+    );
     expect(html).toContain("Mercredi 9, pas dans ton plan");
     expect(html).toContain('role="group" aria-label="Ranger dans"');
     expect(html).toMatch(
@@ -78,6 +86,22 @@ describe("Point de la semaine, the example week", () => {
       /Sorties<span class="sr-only">, <\/span><\/span><small[^>]*>dépassé</,
     );
     expect(html).toContain(">Laisser hors plan<");
+    // The last tile, when no line fits.
+    const tiles = html.match(/<button[^>]*class="cl-tile[^>]*>.*?<\/button>/g);
+    expect(tiles?.at(-1)).toContain("Nouvelle ligne");
+    expect(tiles?.at(-1)).toContain('aria-haspopup="dialog"');
+  });
+
+  it("what it names opens it: a purchase its operation, a line its month's operations", () => {
+    const list = html.slice(html.indexOf("Tes achats"));
+    const rows = [
+      ...list.matchAll(/<a[^>]*href="\/activity\?month=(\S+?)&amp;tx=(\S+?)"/g),
+    ];
+    const bought = week.point.days.flatMap((d) => d.transactionIds);
+    expect(rows.map((m) => m[2])).toEqual(bought);
+    expect(new Set(rows.map((m) => m[1]))).toEqual(new Set(["2026-12"]));
+    const bar = html.slice(html.indexOf("Budget de la semaine"));
+    expect(bar).toMatch(/<button[^>]*>(<[^>]*>)*Opérations</);
   });
 
   it("the pocket: the week's figure, seven days as a slider, the yellow key, the pace", () => {

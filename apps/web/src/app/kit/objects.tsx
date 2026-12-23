@@ -178,6 +178,8 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           bars={lines.bars}
           unplanned={lines.unplanned}
           onAction={() => {}}
+          onUnplanned={() => {}}
+          operationHref={() => "/activity"}
         />
       </Case>
 
@@ -262,7 +264,12 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           ]}
         />
         <div className="mt-6">
-          <SpendingBars bars={data.future.lines.bars} onAction={() => {}} />
+          <SpendingBars
+            bars={data.future.lines.bars}
+            onAction={() => {}}
+            onUnplanned={() => {}}
+            operationHref={() => "/activity"}
+          />
         </div>
       </Case>
       <Case name="Pocket, past">
@@ -287,6 +294,8 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
             bars={data.past.lines.bars}
             unplanned={data.past.lines.unplanned}
             onAction={() => {}}
+            onUnplanned={() => {}}
+            operationHref={() => "/activity"}
           />
         </div>
       </Case>

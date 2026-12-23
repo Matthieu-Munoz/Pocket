@@ -22,6 +22,8 @@ import {
 
 type SnackbarApi = {
   show(message: string, action?: SnackbarAction): void;
+  /** The one on screen goes: what it offered to undo stands from now on. */
+  dismiss(): void;
 };
 
 const SnackbarContext = createContext<SnackbarApi | null>(null);
@@ -72,7 +74,12 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const api = useMemo<SnackbarApi>(
-    () => ({ show: (message, action) => queue.push({ message, action }) }),
+    () => ({
+      show: (message, action) => queue.push({ message, action }),
+      dismiss: () => {
+        if (queue.current) queue.dismiss(queue.current.id);
+      },
+    }),
     [queue],
   );
   return (

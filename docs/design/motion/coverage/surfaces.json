@@ -4488,12 +4488,15 @@
       "controls.pending.submit-a-slow-request",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "check-in.amount.corriger-the-bank-balance",
-      "check-in.tick.confirm-the-same-balance"
+      "check-in.tick.confirm-the-same-balance",
+      "check-in.detail.open-a-hors-plan-operation",
+      "check-in.detail.open-a-weekly-line-or-upcoming-bill",
+      "check-in.detail.close-or-leave-the-review"
     ],
-    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
-    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
+    "reason": "Point's rows, bars and tickets lead where they name; a new line's purchase drops as a tile's does",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "check-in",
-    "digest": "b3b339664aef07104640a083e00dd43f045c5bb3c33430ce2967aab7a876daa8"
+    "digest": "1146f1085fe18c113bc937d16edfcc4ba6a75dcb963b2c32e899b38ac9824622"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "reuse",
@@ -4629,12 +4632,14 @@
       "controls.disabled.try-an-unavailable-action",
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.date.open"
+      "controls.date.open",
+      "controls.dialog.close-an-edited-form",
+      "home.objects.press"
     ],
-    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
-    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "home",
-    "digest": "b36ab03f64c89a04eadb8385b9b06235742af0eebd6c13670d0ef1789d85b4fc"
+    "digest": "3534e8b1a12689e251af3e349c0801e82a6d2bcb04882ed89f6ba884c6382c49"
   },
   "apps/web/src/ui/home/breakdown.tsx": {
     "decision": "extend",
@@ -4696,16 +4701,19 @@
     "digest": "f3efaf7c4780c7f8263e263f8547200dd9dd23e17f67ed85da86c8fbbb5007a1"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.lines.reveal-above-the-dock",
       "home.lines.open",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "home.objects.press",
+      "home.detail.follow-a-balance-breakdown-entry",
+      "home.detail.open-a-row-in-the-account-recap"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "home",
-    "digest": "45210dff728f5aaf81090cddfd7275af828b1e3742782140b30fc3cb9985fbed"
+    "digest": "37f7de8de3ab39101db9eed0ca22bf09cd4d9d36f9de497669fc12a8f7e831fd"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4716,12 +4724,14 @@
       "home.balance.zero",
       "controls.disabled.try-an-unavailable-action",
       "home.paymentflow.valider-an-upcoming-payment",
-      "controls.date.open"
+      "controls.date.open",
+      "controls.dialog.close-an-edited-form",
+      "home.objects.press"
     ],
-    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
-    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "home",
-    "digest": "fa5df05339d899f223d9b49c0d87436b6a8d977c1e12bbc7c1806268663267f1"
+    "digest": "5b74edd5c3cbf9073a545fa8178456c03e9fb4621d2f64699d643cc6880068a2"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -4780,12 +4790,17 @@
     "digest": "afda7629a97ba500f6e660c3121d89276d2c615fab3daafd789e0cc9e9392207"
   },
   "apps/web/src/ui/objects/figure.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "home.lines.open",
+      "home.detail.follow-a-balance-breakdown-entry",
+      "home.detail.open-a-row-in-the-account-recap"
+    ],
+    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "76b21ed4807caf5d913686646c7932e8bb215db2e39061fd86c36e86b935662c"
+    "digest": "eb975e204228dfdf5edaae1128f2cf29b79e83e9a07a40fdde78a3835a58cda0"
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "unchanged",
@@ -4876,12 +4891,15 @@
     "decision": "reuse",
     "ids": [
       "home.objects.press",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.dialog.close-an-edited-form",
+      "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "baa9e19cc1463fa86068a5438a14640d4f866da270b90d7a689169bcc15151bb"
+    "digest": "704b31b2e0c33a70b426537e4a2e374bf0a50eb3b04556ceee58290edaa2c74f"
   },
   "apps/web/src/ui/objects/sheet-error.tsx": {
     "decision": "reuse",
@@ -4904,43 +4922,58 @@
     "digest": "89cc23b0345d276429ec5faa417fb3f87c0288c67cd53439e2564f98e08d8842"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "home.lines.open",
+      "home.detail.follow-a-balance-breakdown-entry",
+      "home.detail.open-a-row-in-the-account-recap"
+    ],
+    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "c33d33d919e025ed4099d5ab3171c76057bf1c78c2e8bdda4a452dbd3cbea90b"
+    "digest": "ff020ed90ea1a5cff3fea75530405f95cb92fd08cdac9ea316c028ff091886cb"
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.dialog.close-an-edited-form",
+      "accounts.sheet.review-a-pending-transfer",
+      "home.objects.press"
     ],
-    "reason": "Account for the sticky keypad during browser focus scrolling. Keep native dialog focus, select, dismissal and focus outline unchanged.",
-    "evidence": "Keel K48. Offline normal and reduced focus and sheet previews. counter/retest5/typeahead.json hid focus at 320x480, focus-scroll/keys2 and typeahead check tab, select and submit from root sizes 16 to 32. Screen reader and physical keyboard on phone remain open.",
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "885b65dae3683bb2be577a93ecc1032cd6ad2f7950cd27c8d3b1841f3dd198e2"
+    "digest": "ae9114e80569f207e0736e453af57d7ce4de7c05862ded7845e35e4ffd4121f6"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.dialog.close-an-edited-form",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "8c0cf5ae08b75826be8e55a382f11e9d2198e3d3e552cefa7b5ea4663f28a6d7"
+    "digest": "79ba3d4f16b4e0720152c934e9a8fcf093b3cd5e9414e6b19bf04d8e56323bf0"
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.lines.reveal-above-the-dock",
       "home.lines.open",
-      "home.objects.press"
+      "home.objects.press",
+      "home.detail.follow-a-balance-breakdown-entry",
+      "home.detail.open-a-row-in-the-account-recap"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "dd230837a46d260e6c2529a0507638ff4ce0c210351aa82cbffa08e52f140ed5"
+    "digest": "aad63e0bd2d6a17089853e2f3bba0c0a7aa003beb262411aee05c0ef200aac43"
   },
   "apps/web/src/ui/objects/spoken.tsx": {
     "decision": "unchanged",
@@ -5879,10 +5912,10 @@
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
       "navigation.now.return-to-the-current-month"
     ],
-    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
-    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
+    "reason": "dismiss() uses the snackbar's own exit",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "4f8922753b9fe8b1c9e8625357bdcb0019fc3d21f04bc56e15ba2fa80ed3a9c0"
+    "digest": "c71766a493fa247d0da75a5ebd2f53fba9353786889a8e47740c6484cb03cb00"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "unchanged",
@@ -6188,5 +6221,18 @@
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
+  },
+  "apps/web/src/ui/objects/amount-form.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.dialog.close-an-edited-form",
+      "accounts.sheet.review-a-pending-transfer",
+      "home.objects.press"
+    ],
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "area": "controls",
+    "digest": "114977546bc04cd567713c1f968c6d664f340897b0054f8fb848108d7373e17b"
   }
 }

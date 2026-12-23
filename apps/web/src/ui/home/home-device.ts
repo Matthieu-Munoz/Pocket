@@ -54,6 +54,14 @@ export const listOf = (kept: string): string[] => [
 const add = (kept: "tips" | "later", id: string) =>
   write(kept, listOf(`${read(kept)} ${id}`).join(" "));
 
+const remove = (kept: "later", id: string) =>
+  write(
+    kept,
+    listOf(read(kept))
+      .filter((other) => other !== id)
+      .join(" "),
+  );
+
 const nothing = () => "";
 
 /** What `slipsView` takes from the device, and how to change it. */
@@ -83,7 +91,14 @@ export function useHomeDevice(month: MonthKey) {
   return {
     device,
     tipSeen: (tip: Tip) => add("tips", tip),
-    putOff: (id: string, forGood: boolean) =>
-      forGood ? write("restart", month) : add("later", id),
+    /** _Plus tard_; answers its _Annuler_. */
+    putOff: (id: string, forGood: boolean): (() => void) => {
+      if (forGood) {
+        write("restart", month);
+        return () => write("restart", "");
+      }
+      add("later", id);
+      return () => remove("later", id);
+    },
   };
 }

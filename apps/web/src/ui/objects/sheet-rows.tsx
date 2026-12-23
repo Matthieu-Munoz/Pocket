@@ -7,10 +7,13 @@ import {
   PACE_COPY,
   type PaceView,
   type RestBreakdown,
+  type RestDetail,
   type RestRow,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
+  ticketChoices,
 } from "@pocket/shared";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -30,7 +33,12 @@ export type SheetRow = {
   end?: boolean;
   /** Its amount is what the sheet is about (_Ton rythme_). */
   strong?: boolean;
+  /** What it names, opened in this sheet's place. */
+  onPress?: () => void;
 };
+
+/** A row that opens what it names: at rest it is the row it was. */
+const OPENS = "state-layer focus-inset -mx-2 rounded-small px-2 text-start";
 
 /**
  * Short rows that add up (pocket-objects § Sheet rows): a name, an amount,
@@ -39,35 +47,54 @@ export type SheetRow = {
 export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
   return (
     <ul className="divide-y divide-outline-variant text-body-large text-on-surface">
-      {rows.map((row) => (
-        <li
-          key={row.id}
-          className={cx(
-            "flex min-h-10 flex-wrap items-center justify-between gap-x-3 py-1",
-            row.end && "font-semibold",
-          )}
-        >
-          {row.spoken ? <span className="sr-only">{row.spoken}</span> : null}
-          <span
-            aria-hidden={row.spoken ? true : undefined}
-            className="min-w-0 wrap-anywhere"
-          >
-            {row.label}
-          </span>
-          <span
-            aria-hidden={row.spoken ? true : undefined}
-            className={cx(
-              "ms-auto",
-              row.end && "text-title-large/7.5 font-black",
-              row.strong && "font-bold",
-              row.planned ? "num-pencil text-pencil" : "num-ink",
-            )}
-          >
-            {row.text}
-          </span>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const look = cx(
+          "flex min-h-10 flex-wrap items-center justify-between gap-x-3 py-1",
+          row.end && "font-semibold",
+        );
+        return row.onPress ? (
+          <li key={row.id} className="flex">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className={cx(look, OPENS, "flex-1")}
+              onClick={row.onPress}
+            >
+              <RowWords row={row} />
+            </button>
+          </li>
+        ) : (
+          <li key={row.id} className={look}>
+            <RowWords row={row} />
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+function RowWords({ row }: { row: SheetRow }) {
+  return (
+    <>
+      {row.spoken ? <span className="sr-only">{row.spoken}</span> : null}
+      <span
+        aria-hidden={row.spoken ? true : undefined}
+        className="min-w-0 wrap-anywhere"
+      >
+        {row.label}
+      </span>
+      <span
+        aria-hidden={row.spoken ? true : undefined}
+        className={cx(
+          "ms-auto",
+          row.end && "text-title-large/7.5 font-black",
+          row.strong && "font-bold",
+          row.planned ? "num-pencil text-pencil" : "num-ink",
+        )}
+      >
+        {row.text}
+      </span>
+    </>
   );
 }
 
@@ -82,13 +109,30 @@ export function SheetActions({ children }: { children: ReactNode }) {
 
 const NOTE = "text-object-detail/5 text-pencil";
 
-/** _D’où vient ton reste_: each row opens on what it is made of. */
-export function RestSheet({ view }: { view: RestBreakdown }) {
+/** Where a detail of _D’où vient ton reste_ leads; null: nowhere. */
+type RestHref = (detail: RestDetail) => string | null;
+
+/** _D’où vient ton reste_: each row opens on what it is made of, which opens in turn. */
+export function RestSheet({
+  view,
+  hrefOf,
+  onLeave,
+}: {
+  view: RestBreakdown;
+  hrefOf?: RestHref;
+  /** A detail was followed: the sheet closes before the page changes. */
+  onLeave?: () => void;
+}) {
   const short = view.total.amount < 0;
   return (
     <div className="text-body-large text-on-surface">
       {view.rows.map((row) => (
-        <RestDetails key={row.key} row={row} />
+        <RestDetails
+          key={row.key}
+          row={row}
+          hrefOf={hrefOf}
+          onLeave={onLeave}
+        />
       ))}
       <p className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 font-semibold">
         <span className="sr-only">{view.total.spoken}</span>
@@ -109,7 +153,15 @@ export function RestSheet({ view }: { view: RestBreakdown }) {
   );
 }
 
-function RestDetails({ row }: { row: RestRow }) {
+function RestDetails({
+  row,
+  hrefOf,
+  onLeave,
+}: {
+  row: RestRow;
+  hrefOf?: RestHref;
+  onLeave?: () => void;
+}) {
   const amount = (planned: boolean) =>
     cx("ms-auto", planned ? "num-pencil text-pencil" : "num-ink");
   return (
@@ -133,20 +185,35 @@ function RestDetails({ row }: { row: RestRow }) {
       }
     >
       <ul className="pb-1.5 ps-6.5 text-object-label-loose/6 text-pencil">
-        {row.details.map((d) => (
-          <li
-            key={`${d.lineId}-${d.label}-${d.amount}`}
-            className="flex flex-wrap justify-between gap-x-3 pb-2"
-          >
-            <span className="sr-only">{d.spoken}</span>
-            <span aria-hidden className="min-w-0 wrap-anywhere">
-              {d.label}
-            </span>
-            <span aria-hidden className={amount(d.planned)}>
-              {d.text}
-            </span>
-          </li>
-        ))}
+        {row.details.map((d) => {
+          const href = hrefOf?.(d) ?? null;
+          const look = "flex flex-wrap justify-between gap-x-3";
+          const words = (
+            <>
+              <span className="sr-only">{d.spoken}</span>
+              <span aria-hidden className="min-w-0 wrap-anywhere">
+                {d.label}
+              </span>
+              <span aria-hidden className={amount(d.planned)}>
+                {d.text}
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={d.transactionId ?? `${d.lineId}-${d.label}-${d.amount}`}
+              className={cx("pb-2", href === null && look)}
+            >
+              {href === null ? (
+                words
+              ) : (
+                <Link href={href} className={cx(look, OPENS)} onClick={onLeave}>
+                  {words}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Disclosure>
   );
@@ -211,9 +278,12 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
 /** An account: today, what is still to come, the end. */
 export function AccountSheet({
   view,
+  opens,
   onOperations,
 }: {
   view: AccountSheetView;
+  /** What a press on the row `id` does; undefined: it only says. */
+  opens?: (id: string) => (() => void) | undefined;
   onOperations: () => void;
 }) {
   const last = view.rows.length - 1;
@@ -223,6 +293,7 @@ export function AccountSheet({
         rows={view.rows.map((row, i) => ({
           ...row,
           end: i === 0 || i === last,
+          onPress: opens?.(row.id),
         }))}
       />
       {view.belowZero ? (
@@ -245,9 +316,10 @@ export function PaymentSheet({
   onChoose,
 }: {
   ticket: TicketView;
-  onChoose: (choice: TicketChoice) => void;
+  onChoose: (choice: TicketAction) => void;
 }) {
-  const { day, account, choices } = ticket.sheet;
+  const { day, account } = ticket.sheet;
+  const choices = ticketChoices(ticket);
   return (
     <>
       <ul className="divide-y divide-outline-variant text-body-large text-on-surface">

@@ -18,6 +18,7 @@ import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
+import { useSheetDraft } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { SheetActions } from "@/ui/objects/sheet-rows";
@@ -74,7 +75,8 @@ export function BillSheet({
     { defaultAccountId },
     accounts,
   );
-  const { raw, entry, onKey } = useSheetAmount(rawFromCents(start.amount));
+  const first = rawFromCents(start.amount);
+  const { raw, entry, onKey } = useSheetAmount(first);
   const [date, setDate] = useState<IsoDate>(start.date);
   const [selected, setAccountId] = useState<Id | null>(start.accountId);
   const accountId = accounts.find((a) => a.id === selected)?.id ?? null;
@@ -84,6 +86,12 @@ export function BillSheet({
   const [failure, setFailure] = useState<DueFailure | null>(null);
   // Read live: two presses in one task both see `saving` false.
   const busy = useRef(false);
+  useSheetDraft(
+    raw !== first ||
+      entry.refused !== null ||
+      date !== start.date ||
+      selected !== start.accountId,
+  );
   const amount = rawCents(raw);
   const blocked =
     dueConfirmationError(current, transactionId) ?? destinationError;

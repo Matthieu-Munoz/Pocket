@@ -52,7 +52,7 @@ const SEEDED = [
 
 // On the example world, the date pinned to Sunday 13 December 2026, the
 // example check-in's (weekly-check-in.md § The example; Phase 6 gate).
-const SEEDED_SUNDAY = ["check-in.spec.ts"];
+const SEEDED_SUNDAY = ["check-in.spec.ts", "check-in-opens.spec.ts"];
 
 // The first month, started from the balances (owner round 4, design §7): one
 // file, a project for each day it is checked on, its tests tagged by theirs.
