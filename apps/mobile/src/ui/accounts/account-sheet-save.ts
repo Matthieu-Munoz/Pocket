@@ -22,7 +22,8 @@ import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
 
 type Receipt = {
-  message: string;
+  /** Null: the change speaks for itself (a row that moved). */
+  message: string | null;
   undo: (CommandInput & Parameters<typeof accountUndoCheck>[1]) | null;
   /** A later sync may have replaced the edit while the snackbar was open. */
   undoProblem?: () => string | null;
@@ -99,6 +100,37 @@ const ownWrites = (store: LocalStore): CommandRunner => ({
   run: (command) => store.run(command, { beforeEmit: noteOwnChange }),
 });
 
+type Show = ReturnType<typeof useSnackbar>["show"];
+
+/** _Annuler_ in a snackbar: once, on the store the write was made on, unless
+ * something newer stands in its way. Several commands run in their order. */
+export function undoAction(
+  store: LocalStore,
+  show: Show,
+  commands: () => readonly CommandInput[],
+  problem?: () => string | null,
+) {
+  let undoing = false;
+  return {
+    label: COMPTES_COPY.undo,
+    onPress: async () => {
+      if (undoing) return;
+      undoing = true;
+      try {
+        const refused = problem?.();
+        if (refused) {
+          show({ message: refused });
+          return;
+        }
+        for (const command of commands())
+          await runOn(ownWrites(store), command);
+      } catch (e) {
+        show({ message: writeErrorMessage(e) });
+      }
+    },
+  };
+}
+
 /** A save, its retry and its undo all stay on the original local store.
  * A missing receipt is an obsolete action, never a successful edit. */
 export function useAccountSave<K extends NonNullable<unknown>>(
@@ -142,29 +174,13 @@ export function useAccountSave<K extends NonNullable<unknown>>(
     const { message, undo } = receipt;
     if (!receipt.quiet) haptic("confirm");
     onSaved(action);
-    let undoing = false;
-    snackbar.show({
-      message,
-      action: undo
-        ? {
-            label: COMPTES_COPY.undo,
-            onPress: async () => {
-              if (undoing) return;
-              undoing = true;
-              try {
-                const problem = receipt.undoProblem?.();
-                if (problem) {
-                  snackbar.show({ message: problem });
-                  return;
-                }
-                await runOn(ownWrites(store), undo);
-              } catch (e) {
-                snackbar.show({ message: writeErrorMessage(e) });
-              }
-            },
-          }
-        : undefined,
-    });
+    if (message !== null)
+      snackbar.show({
+        message,
+        action: undo
+          ? undoAction(store, snackbar.show, () => [undo], receipt.undoProblem)
+          : undefined,
+      });
     return true;
   }
   return {

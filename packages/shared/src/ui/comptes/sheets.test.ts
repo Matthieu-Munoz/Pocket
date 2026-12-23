@@ -17,10 +17,12 @@ import {
 import { accountsBundle } from "../../views/accounts";
 import {
   allocationSheet,
+  chooseTransferEnd,
   correctionSaved,
   correctionSheet,
   transferPlaces,
   transferStart,
+  transferStarts,
 } from "./sheets";
 
 const id = "01939a00-0000-7000-8000-00000000fffa" as Id;
@@ -325,4 +327,48 @@ it("starts towards a place: from the default account, or from the first pot to i
   expect(towards({ kind: "account", id: loan })).toBeNull();
   const alone = { ...b, accounts: b.accounts.filter((a) => a.id === main) };
   expect(transferStart(alone, { kind: "account", id: main }, "to")).toBeNull();
+});
+
+it("turns the transfer round when the other side's own place is chosen (AN-47)", () => {
+  const { voyage } = X.pots;
+  const draft = transferStart(b, { kind: "pot", id: voyage });
+  if (!draft) throw Error("no start");
+  expect(draft).toMatchObject({ accountId: bank, toAccountId: main });
+  const pot = { accountId: bank, potId: voyage };
+  const turned = chooseTransferEnd({ ...draft, amount: 5000 }, "to", pot);
+  expect(turned).toEqual({
+    origin: "ordinary",
+    accountId: main,
+    potId: null,
+    toAccountId: bank,
+    toPotId: voyage,
+    amount: 5000,
+  });
+  // And back, from the other list.
+  expect(chooseTransferEnd(turned, "from", pot)).toEqual({
+    ...draft,
+    amount: 5000,
+  });
+  // Another place only takes its own side.
+  const other = { accountId: cash, potId: null };
+  expect(chooseTransferEnd(draft, "to", other)).toEqual({
+    ...draft,
+    toAccountId: cash,
+    toPotId: null,
+  });
+  expect(chooseTransferEnd(draft, "from", other)).toEqual({
+    ...draft,
+    accountId: cash,
+    potId: null,
+  });
+});
+
+it("starts an account's transfer both ways", () => {
+  const { transfer, putIn, takeOut } = transferStarts(b, {
+    kind: "account",
+    id: cash,
+  });
+  expect(transfer).toEqual(takeOut);
+  expect(takeOut).toMatchObject({ accountId: cash, toAccountId: main });
+  expect(putIn).toMatchObject({ accountId: main, toAccountId: cash });
 });

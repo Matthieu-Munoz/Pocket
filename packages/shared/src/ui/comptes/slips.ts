@@ -100,6 +100,8 @@ export function pendingReview(
     amount,
     spoken: spokenMoney(t.amount),
     reason,
+    /** The purchase behind it, which its name opens. */
+    expenseId: expense ? t.sourceTransactionId : null,
     label: f.kind === "potRepay" ? "Payés avec la poche" : null,
     expenseAmount:
       expense && expense.amount !== t.amount

@@ -2,9 +2,10 @@ import {
   type AccountCorrectResponse,
   type ComptesPage,
   type ComptesView,
+  COMPTES_COPY as copy,
   spokenMoney,
 } from "@pocket/shared";
-import { motion, space, type as typography } from "@pocket/tokens";
+import { corner, motion, space, type as typography } from "@pocket/tokens";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -20,6 +21,7 @@ import { figureParts } from "../objects/figure-fit";
 import { Odometer, ROLL_MS } from "../objects/Odometer";
 import { type HeroState, heroChange } from "../objects/roll";
 import { widenSeparators } from "../pocket/MoneyText";
+import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 
@@ -35,6 +37,8 @@ type Props = {
   focused: boolean;
   covered: boolean;
   correction: AccountCorrectResponse | null;
+  /** _Corriger le solde_, on the figure itself. */
+  onPress?: (() => void) | undefined;
 };
 type Seen = HeroState & { text: string; receipt?: string };
 type Move = { kind: "roll" | "fade"; from: string; to: string };
@@ -47,6 +51,7 @@ export function AccountBalance({
   focused,
   covered,
   correction,
+  onPress,
 }: Props) {
   const { pocket } = useTheme();
   const reduced = useReducedMotion();
@@ -135,8 +140,8 @@ export function AccountBalance({
   const active = focused && !covered && move?.to === amount ? move : null;
   const rolling = active?.kind === "roll" && fits && !reduced;
   const lineHeight = styles.figure.lineHeight + 2 * OVERDRAW;
-  return (
-    <View accessible accessibilityLabel={spoken}>
+  const figure = (
+    <>
       <Animated.View
         key={active?.kind === "fade" ? amount : "ink"}
         entering={active?.kind === "fade" ? FADE : undefined}
@@ -167,7 +172,22 @@ export function AccountBalance({
           />
         </View>
       )}
-    </View>
+    </>
+  );
+  // One element either way: the wheels keep turning when a save turns the
+  // press off for a moment.
+  return (
+    <RingPressable
+      ring={{ radius: corner.small }}
+      accessible
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={spoken}
+      accessibilityHint={onPress ? copy.correct : undefined}
+      onPress={onPress}
+      disabled={!onPress}
+    >
+      {figure}
+    </RingPressable>
   );
 }
 

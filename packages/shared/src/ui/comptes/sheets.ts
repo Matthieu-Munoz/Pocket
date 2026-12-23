@@ -137,6 +137,44 @@ export function transferPlaces(
   ];
 }
 
+type Place = Pick<TransferDraft, "accountId" | "potId">;
+
+/** The place chosen for _De_ or _Vers_. The other side's own place turns the
+ * transfer round, instead of leaving the same place on both (AN-47). */
+export function chooseTransferEnd(
+  draft: TransferDraft,
+  side: "from" | "to",
+  { accountId, potId }: Place,
+): TransferDraft {
+  const from = { accountId: draft.accountId, potId: draft.potId };
+  const to = { accountId: draft.toAccountId, potId: draft.toPotId };
+  const other = side === "from" ? to : from;
+  const swaps = other.accountId === accountId && other.potId === potId;
+  const [nextFrom, nextTo] = swaps
+    ? [to, from]
+    : side === "from"
+      ? [{ accountId, potId }, to]
+      : [from, { accountId, potId }];
+  return nextFrom.accountId
+    ? {
+        ...draft,
+        accountId: nextFrom.accountId,
+        potId: nextFrom.potId,
+        toAccountId: nextTo.accountId,
+        toPotId: nextTo.potId,
+      }
+    : draft;
+}
+
+/** The three ways a transfer starts from an account or a pot. _Virement_
+ * goes from it, or towards it when it has nothing to send (a savings account
+ * at zero, or with every euro in its pots). */
+export function transferStarts(b: AccountsBundle, choice: Selection) {
+  const takeOut = transferStart(b, choice, "from");
+  const putIn = transferStart(b, choice, "to");
+  return { transfer: takeOut ?? putIn, putIn, takeOut };
+}
+
 /** Start on the chosen account's loose money or on the chosen pot.
  * A transfer from the main account goes to the first pot in plan order.
  * `side: "to"` starts towards the choice instead (_Mettre de l’argent_), with
@@ -147,7 +185,7 @@ export function transferStart(
   side: "from" | "to" = "from",
 ): TransferDraft | null {
   const places = transferPlaces(b, "from");
-  type Place = (typeof places)[number];
+  type Option = (typeof places)[number];
   const start = transferPlaces(b, side).find((p) =>
     choice.kind === "pot"
       ? p.potId === choice.id
@@ -157,7 +195,7 @@ export function transferStart(
   const current = b.accounts.find(
     (a) => !a.archivedAt && a.kind === "current",
   )?.id;
-  const otherEnd = (among: Place[]) => {
+  const otherEnd = (among: Option[]) => {
     const others = among.filter(
       (p) => p.accountId !== start.accountId || p.potId !== start.potId,
     );

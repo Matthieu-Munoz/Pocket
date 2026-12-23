@@ -7,10 +7,12 @@ import { live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { drawn, last, motionOff, named, press } from "../objects/testing";
 import { AccountDayReader, useReadingDismissal } from "./AccountDayReader";
+import { SubjectMenuProvider } from "./hold-menu";
 
 const navigation = vi.hoisted(() => ({
   scheme: "light" as Scheme,
   open: vi.fn(),
+  menu: vi.fn(),
   back: vi.fn<() => boolean>(),
 }));
 vi.mock("react-native-reanimated", () =>
@@ -38,6 +40,13 @@ vi.mock("react-native-svg", async () => {
   return { ...svg, Circle: reactNative.View };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: (p: { groups: { label: string }[][] }) => {
+    navigation.menu(p.groups.flat().map((i) => i.label));
+    return null;
+  },
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return {
@@ -431,5 +440,20 @@ it("at double text, clamps the stacked pill to the axis's edge when today is las
   // Today's point is past the right edge's reach: the pill stops 20 dp in.
   expect(todayX() - 130 / 2).toBeGreaterThan(300 - space[5] - 130);
   expect(flatten(text(today).style).marginLeft).toBe(300 - space[5] - 130);
+  await root.unmount();
+});
+
+it("opens the leading account's own menu on a hold (AC-18)", async () => {
+  const root = await mount(
+    <SubjectMenuProvider
+      value={({ kind, id }) => [[{ label: `${kind} ${id}`, onPress: vi.fn() }]]}
+    >
+      <Reader />
+    </SubjectMenuProvider>,
+  );
+  const button = named(account.spoken);
+  await live(() => (button.onLongPress as () => void)());
+  expect(navigation.menu).toHaveBeenLastCalledWith([`account ${account.id}`]);
+  expect(navigation.open).not.toHaveBeenCalled();
   await root.unmount();
 });

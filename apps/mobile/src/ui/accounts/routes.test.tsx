@@ -1,11 +1,14 @@
-import type { Id } from "@pocket/shared";
+import type { Id, MonthKey } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ids } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
 import { openPendingTransfers as pendingFromActivity } from "../activity/routes";
+import { sharedMonth } from "../shared-month";
 import {
   loanRoute,
   openActivityHistory,
+  openAddOn,
+  openLineEditor,
   openPendingTransfers,
   openTransaction,
   showPendingRequest,
@@ -64,6 +67,7 @@ afterEach(() => {
   nav.focused = true;
   nav.params = {};
   showPendingRequest.set(0);
+  sharedMonth.set(null);
   vi.clearAllMocks();
 });
 
@@ -81,6 +85,32 @@ describe("Comptes links", () => {
         params: { [subject.kind]: subject.id },
       });
       expect(nav.navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([["2026-12" as MonthKey], [undefined]])(
+    "opens a line's editor on %s, whatever month Plan or Activité was left on",
+    (month) => {
+      sharedMonth.set("2027-02" as MonthKey);
+      const id = ids.lines.pretAuto;
+      openLineEditor(id, month);
+      expect(sharedMonth.get()).toBe(month ?? null);
+      expect(nav.push).toHaveBeenCalledWith({
+        pathname: "/plan/line/[id]",
+        params: { id },
+      });
+    },
+  );
+
+  it.each(["expense", "income"] as const)(
+    "names the account to Add (%s)",
+    (type) => {
+      const from = ids.accounts.compteCourant;
+      openAddOn(from, type);
+      expect(nav.push).toHaveBeenCalledWith({
+        pathname: "/add",
+        params: { type, from },
+      });
     },
   );
 

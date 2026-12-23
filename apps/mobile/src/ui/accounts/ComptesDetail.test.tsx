@@ -1,10 +1,12 @@
 import {
+  ACCOUNT_IN_USE,
   ACCOUNTS_COPY,
   type AccountCorrectResponse,
   type CommandInput,
   type ComptesPot,
   COMPTES_COPY as copy,
   type LocalState,
+  type MonthKey,
   newId,
   runCommand,
   spokenMoney,
@@ -26,10 +28,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
-import { drawn, motionOff, reactNative } from "../objects/testing";
+import { newDraft } from "../add/draft";
+import { drawn, last, motionOff, reactNative } from "../objects/testing";
 import { noteOwnChange } from "../own-change";
+import { sharedMonth } from "../shared-month";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
+import { HOLD_REPEAT_MS } from "./PotEditor";
 
 // Use the shared ledger and local commands, replacing the native controls only.
 type Control = {
@@ -47,9 +52,14 @@ type Control = {
   message?: string;
   children?: ReactNode;
   request?: AccountSheetRequest;
+  onLongPress: () => void;
+  onKept: () => void;
   onClose: () => void;
   onCorrected: (result: AccountCorrectResponse) => void;
   checked?: boolean;
+  title?: string;
+  confirm?: string;
+  accessibilityHint?: string;
 };
 const ui = vi.hoisted(() => {
   const controls = new Map<string, Control>();
@@ -75,6 +85,7 @@ const ui = vi.hoisted(() => {
     focused: true,
     onBack: null as (() => boolean) | null,
     say: vi.fn(),
+    copy: vi.fn(async (_: string) => true),
     roll: vi.fn(),
     state: null as LocalState | null,
     pot: null as ComptesPot | null,
@@ -82,6 +93,15 @@ const ui = vi.hoisted(() => {
 });
 /** How a write of the person's runs: its rows move (own-change). */
 const OWN = { beforeEmit: noteOwnChange };
+vi.mock("../activity/SwipeRow", () => ({
+  SwipeAction: ({
+    children,
+  }: {
+    children: (remove: () => void) => ReactNode;
+  }) => children(() => {}),
+}));
+vi.mock("../activity/useDelete", () => ({ useDelete: () => vi.fn() }));
+vi.mock("expo-clipboard", () => ({ setStringAsync: ui.copy }));
 vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
   useBackNow: () => () => false,
@@ -231,6 +251,7 @@ beforeEach(() => {
   ui.controls.clear();
   ui.pot = null;
   ui.focused = true;
+  sharedMonth.set(null);
   ledger = new TestStore(W);
   ui.state = ledger.state;
   ui.run.mockImplementation(
@@ -272,15 +293,21 @@ function potPage() {
   );
 }
 
-it("only links past rows, keeps the full history and starts both account sheets", async () => {
+it("links past and planned rows, keeps the full history and starts both account sheets", async () => {
   view = await mount(<AccountRoute />);
   expect(control("Corriger le solde").variant).toBe("tonal");
   expect(control("Virement").variant).toBe("text");
   await live(() => press("Plus d’actions"));
   expect(ui.controls.has("Visible à l’accueil")).toBe(false);
-  expect([...ui.controls.keys()].some((k) => k.includes("Électricité"))).toBe(
-    false,
-  );
+  const bill = [...ui.controls.keys()].find((k) => k.includes("Électricité"));
+  // Plan or Activité was left on another month: the bill opens on its own.
+  sharedMonth.set("2027-02" as MonthKey);
+  await live(() => press(required(bill)));
+  expect(sharedMonth.get()).toBe("2026-12");
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/plan/line/[id]",
+    params: { id: X.lines.electricite },
+  });
   const expense = [...ui.controls.keys()].find((k) => k.includes("Prêt auto"));
   expect(expense).toBeDefined();
   await live(() => press(required(expense)));
@@ -491,7 +518,10 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     params: { pot: voyage },
   });
   await live(() => press("Plus d’actions"));
+  // Comptes reads today: its editors open on the current month.
+  sharedMonth.set("2027-02" as MonthKey);
   await live(() => press("Modifier la ligne"));
+  expect(sharedMonth.get()).toBeNull();
   expect(ui.push).toHaveBeenLastCalledWith({
     pathname: "/plan/line/[id]",
     params: { id: line },
@@ -892,4 +922,156 @@ it.each([
   } finally {
     device.width = previous;
   }
+});
+
+/** Everything said and saved, with the store as it stands now. */
+const words = () => ui.show.mock.calls.at(-1)?.[0].message;
+const undoLast = () =>
+  live(() => ui.show.mock.calls.at(-1)?.[0].action.onPress());
+
+it("corrects the balance from the figure itself (AC-36)", async () => {
+  view = await mount(<AccountRoute />);
+  const figure = control(spokenMoney(148235));
+  expect(figure).toMatchObject({ accessibilityHint: "Corriger le solde" });
+  await live(() => figure.onPress());
+  expect(control("sheet").request).toEqual({ kind: "correct", id: main });
+});
+
+it("copies the balance as a bank's field takes it, and says why the main account stays", async () => {
+  view = await mount(<AccountRoute />);
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Copier le solde"));
+  expect(ui.copy).toHaveBeenCalledWith("1482,35");
+  expect(ui.haptic).toHaveBeenLastCalledWith("confirm");
+  expect(ui.show).not.toHaveBeenCalled();
+  // The main account holds operations: the press says why it stays.
+  await live(() => press("Supprimer"));
+  expect(words()).toBe(ACCOUNT_IN_USE);
+  expect(ui.controls.has("confirm")).toBe(false);
+  expect(ui.run).not.toHaveBeenCalled();
+});
+
+// Fails the day Add opens on `from`: take the filter out of subject-menu.tsx.
+it("offers an expense or an income only if Add opens on this account (AC-45)", async () => {
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  await live(() => press("Plus d’actions"));
+  expect(ui.controls.has("Copier le solde")).toBe(true);
+  for (const [label, type] of [
+    [copy.addExpense, "expense"],
+    [copy.addIncome, "income"],
+  ] as const) {
+    const draft = newDraft({
+      today: W.today,
+      ctx: {
+        lines: W.lines,
+        accounts: W.accounts,
+        pots: W.pots,
+        rules: W.rules,
+        defaultAccountId: main,
+      },
+      type,
+      from: bank,
+    });
+    expect(ui.controls.has(label)).toBe(draft.accountId === bank);
+  }
+});
+
+it("fills a pot or takes from it, each the right way round", async () => {
+  view = await mount(potPage());
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Mettre de l’argent"));
+  expect(control("sheet").request).toMatchObject({
+    draft: { accountId: main, toAccountId: bank, toPotId: voyage },
+  });
+  await live(() => press("Reprendre de l’argent"));
+  expect(control("sheet").request).toMatchObject({
+    draft: { accountId: bank, potId: voyage, toAccountId: main },
+  });
+  await live(() => press("Voir le virement à faire"));
+  expect(control("sheet").request).toEqual({
+    kind: "pending",
+    id: X.pendingTransfers.voyageBilletsDeTrain,
+  });
+});
+
+it("deletes an account made by mistake after its question, and gives it back (AC-78)", async () => {
+  const id = ledger.ctx.newId();
+  ledger.ok({
+    type: "account.create",
+    body: {
+      id,
+      name: "Doublon",
+      kind: "cash",
+      startingBalance: 0,
+      startingDate: W.today,
+    },
+  });
+  ui.state = ledger.state;
+  view = await mount(<ComptesDetail kind="account" id={id} />);
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Supprimer"));
+  expect(control("confirm")).toMatchObject({
+    title: "Supprimer « Doublon » ?",
+    confirm: "Supprimer",
+  });
+  expect(ui.run).not.toHaveBeenCalled();
+  await live(() => control("confirm").onConfirm());
+  expect(ui.state?.get("account", id)).toBeFalsy();
+  expect(ui.back).toHaveBeenCalledOnce();
+  expect(words()).toBe("Compte supprimé");
+  await undoLast();
+  expect(ui.state?.get("account", id)).toMatchObject({ name: "Doublon" });
+});
+
+it("leads a loan's address to its place on Comptes, and an archive's to the archives", async () => {
+  const { pretAuto, especes } = X.accounts;
+  view = await mount(<ComptesDetail kind="account" id={pretAuto} />);
+  expect(ui.replace).toHaveBeenLastCalledWith({
+    pathname: "/accounts",
+    params: { loan: pretAuto },
+  });
+  await view.unmount();
+  ledger.ok({ type: "account.archive", id: especes });
+  ui.state = ledger.state;
+  view = await mount(<ComptesDetail kind="account" id={especes} />);
+  expect(ui.replace).toHaveBeenLastCalledWith("/accounts/archived");
+  expect(ui.back).not.toHaveBeenCalled();
+  expect(ui.show).not.toHaveBeenCalled();
+});
+
+it("types a pot's exact monthly amount, from the one being tried (AC-57)", async () => {
+  view = await mount(potPage());
+  await live(() => press(`Chaque mois, ${spokenMoney(20000)}`));
+  expect(control("sheet").request).toEqual({ kind: "monthly", id: voyage });
+  await live(() => press("pot-increase"));
+  await live(() => press(`Chaque mois, ${spokenMoney(21000)}`));
+  expect(control("sheet").request).toEqual({
+    kind: "monthly",
+    id: voyage,
+    amount: 21000,
+  });
+  // Kept from the sheet: the amount tried on the page is over.
+  await live(() => control("sheet").onKept());
+  expect(required(ui.pot).editor?.change).toBeNull();
+});
+
+it("goes on stepping while − or + is held, and stops with the finger (AC-58)", async () => {
+  vi.useFakeTimers();
+  view = await mount(potPage());
+  const amount = () => required(ui.pot).editor?.amount;
+  await live(() => control("pot-increase").onLongPress());
+  expect(amount()).toBe(21000);
+  await live(() => vi.advanceTimersByTime(HOLD_REPEAT_MS * 3));
+  expect(amount()).toBe(24000);
+  await live(() => {
+    (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)();
+    vi.advanceTimersByTime(HOLD_REPEAT_MS * 5);
+  });
+  expect(amount()).toBe(24000);
+  // Down to ten euros, and no further.
+  await live(() => control("pot-decrease").onLongPress());
+  for (let i = 0; i < 40; i++)
+    await live(() => vi.advanceTimersByTime(HOLD_REPEAT_MS));
+  expect(amount()).toBe(1000);
+  expect(control("pot-decrease").disabled).toBe(true);
 });

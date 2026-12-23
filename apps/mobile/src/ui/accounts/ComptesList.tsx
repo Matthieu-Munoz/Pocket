@@ -1,7 +1,7 @@
 import {
   ACCOUNT_KIND_LABELS,
-  archiveChoice,
   balancesAsOf,
+  type ComptesSubject,
   type ComptesView,
   comptesPage,
   COMPTES_COPY as copy,
@@ -26,28 +26,26 @@ import { usePocketData } from "../plan/pocket-store";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { BAR_ACTION_END } from "../system/button-look";
-import { ConfirmDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
 import {
   BAR_MENU_ANCHOR,
   type MenuItem,
   OverflowMenu,
 } from "../system/OverflowMenu";
+import { Refreshable } from "../system/Refreshable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SharedAxis } from "../system/SharedAxis";
 import { StoreFailed } from "../system/StoreGate";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
-import { saveWithUndo, useAccountSave } from "./account-sheet-save";
+import { useAccountSave } from "./account-sheet-save";
 import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
+import { type DetailAction, saveDetail } from "./comptes-detail-save";
+import { SubjectMenuProvider } from "./hold-menu";
 import { RepaymentBar } from "./RepaymentBar";
-import {
-  openArchived,
-  openEditAccount,
-  openNewAccount,
-  openNewPot,
-} from "./routes";
+import { openArchived, openNewAccount, openNewPot } from "./routes";
+import { useSubjectMenu } from "./subject-menu";
 import { useComptesRequest, useLoanBack } from "./useComptesRequest";
 
 type PendingResult = "done" | "ignore" | false;
@@ -61,7 +59,7 @@ type ListProps = Pick<ComptesSectionsProps, "renderPot"> & {
   renderPocket: (p: ListPocketProps & { readerRef: ReaderRef }) => ReactNode;
   loading: ReactNode;
 };
-type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
+type RowSave = { subject: ComptesSubject; action: DetailAction };
 
 const inPlace = () => 0 as const;
 
@@ -84,24 +82,24 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
     result: PendingResult;
     resolve: (result: PendingResult) => void;
   } | null>(null);
-  const [ask, setAsk] = useState<Archive | null>(null);
   const read = useCallback(
     (state: LocalState) => comptesPage(state, today),
     [today],
   );
   const page = useBundle(read);
   const view = page?.view;
-  const remove = useAccountSave<Archive>(
-    (store, choice) =>
-      saveWithUndo(store, choice.save, {
-        message: choice.saved,
-        undo: choice.undo,
-      }),
-    () => {
+  const save = useAccountSave<RowSave>(
+    (store, { subject, action }) => saveDetail(store, subject, action),
+    ({ subject, action }) => {
+      if (subject.kind !== "loan" || action.kind !== "delete") return;
       setOpen(null);
       setFocus(null);
     },
   );
+  const subjectMenu = useSubjectMenu({
+    onSheet: (next) => void openSheet(next),
+    submit: (subject, action) => void save.submit({ subject, action }),
+  });
   const ids = view
     ? (view.debts?.rows.filter((d) => d.kind === "loan").map((d) => d.id) ?? [])
     : null;
@@ -131,7 +129,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
     setOpen(null);
     setFocus(active);
   }, [active]);
-  useLoanBack(!!active && !sheet && !ask && !menu, closeLoan);
+  useLoanBack(!!active && !sheet && !subjectMenu.asking && !menu, closeLoan);
   // A review finishes after native exit. The shared stack holds its
   // slip through the write and the close, including a failed retry.
   const openSheet: ListPocketProps["onSheet"] = (next) => {
@@ -201,67 +199,77 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
           style={styles.screen}
         >
           {page && view ? (
-            <Arrival>
-              <ScreenScrollView
-                ref={(node) => {
-                  scroll.current = node;
-                }}
-                contentContainerStyle={[styles.column, styles.content]}
-              >
-                <Arrive index={0}>
-                  {renderPocket({
-                    readerRef,
-                    view,
-                    onSheet: openSheet,
-                    request,
-                    onCreateAccount: () => {
-                      setFromBar(false);
-                      kinds();
-                    },
-                  })}
-                </Arrive>
-                <ComptesSections
-                  view={view}
-                  openLoan={active}
-                  focusLoan={active === focus ? focus : null}
-                  onToggleLoan={(id) => {
-                    setFocus(null);
-                    setOpen((active) => (active === id ? null : id));
-                  }}
-                  onCreatePot={openNewPot}
-                  onSheet={setSheet}
-                  onEditLoan={openEditAccount}
-                  onDeleteLoan={(id) =>
-                    setAsk(archiveChoice(page.bundle, "loan", id))
-                  }
-                  renderPot={renderPot}
-                  renderBar={(props) => (
-                    <RepaymentBar
-                      {...props}
-                      focus={props.focus || (!open && focus === props.row.id)}
-                      scroll={scroll}
-                    />
-                  )}
-                />
-                <FormError
-                  message={remove.error?.message ?? null}
-                  onRetry={remove.retry}
-                />
-                <RowMotion scope="archives">
-                  {view.archives ? (
-                    <Arrive key="archives" index={3} style={styles.archive}>
-                      <Button
-                        label={copy.archived}
-                        variant="text"
-                        tone="muted"
-                        flush="start"
-                        onPress={openArchived}
-                      />
+            <SubjectMenuProvider value={subjectMenu.items}>
+              <Arrival>
+                <Refreshable>
+                  <ScreenScrollView
+                    nestedScrollEnabled
+                    ref={(node) => {
+                      scroll.current = node;
+                    }}
+                    contentContainerStyle={[styles.column, styles.content]}
+                  >
+                    <Arrive index={0}>
+                      {renderPocket({
+                        readerRef,
+                        view,
+                        onSheet: openSheet,
+                        request,
+                        onCreateAccount: () => {
+                          setFromBar(false);
+                          kinds();
+                        },
+                      })}
                     </Arrive>
-                  ) : null}
-                </RowMotion>
-              </ScreenScrollView>
-            </Arrival>
+                    <ComptesSections
+                      view={view}
+                      openLoan={active}
+                      focusLoan={active === focus ? focus : null}
+                      onToggleLoan={(id) => {
+                        setFocus(null);
+                        setOpen((active) => (active === id ? null : id));
+                      }}
+                      onCreatePot={openNewPot}
+                      onSheet={setSheet}
+                      onKeepPayment={(id, lineId, amount) =>
+                        void save.submit({
+                          subject: { kind: "loan", id },
+                          action: { kind: "keepPayment", lineId, amount },
+                        })
+                      }
+                      keeping={save.busy?.action.kind === "keepPayment"}
+                      renderPot={renderPot}
+                      renderBar={(props) => (
+                        <RepaymentBar
+                          {...props}
+                          focus={
+                            props.focus || (!open && focus === props.row.id)
+                          }
+                          scroll={scroll}
+                        />
+                      )}
+                    />
+                    <FormError
+                      message={save.error?.message ?? null}
+                      onRetry={save.retry}
+                    />
+                    <RowMotion scope="archives">
+                      {view.archives ? (
+                        <Arrive key="archives" index={3} style={styles.archive}>
+                          <Button
+                            label={copy.archived}
+                            variant="text"
+                            tone="muted"
+                            flush="start"
+                            onPress={openArchived}
+                          />
+                        </Arrive>
+                      ) : null}
+                    </RowMotion>
+                  </ScreenScrollView>
+                </Refreshable>
+              </Arrival>
+            </SubjectMenuProvider>
           ) : failed ? (
             <StoreFailed />
           ) : (
@@ -276,18 +284,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
         onClose={() => setMenu(null)}
         groups={[menu === "kinds" ? types : add]}
       />
-      {ask ? (
-        <ConfirmDialog
-          title={[ask.question, ask.detail].filter(Boolean).join(" ")}
-          confirm={ask.confirm}
-          cancel={copy.undo}
-          onClose={() => setAsk(null)}
-          onConfirm={() => {
-            setAsk(null);
-            void remove.submit(ask);
-          }}
-        />
-      ) : null}
+      {subjectMenu.dialog}
       {sheet ? (
         <BalanceSheet
           request={sheet}

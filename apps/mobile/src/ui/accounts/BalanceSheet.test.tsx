@@ -2,6 +2,7 @@ import {
   type CommandInput,
   COMPTES_COPY as copy,
   type LocalState,
+  NBSP,
   newId,
   runCommand,
   type TransferDraft,
@@ -63,6 +64,8 @@ const ui = vi.hoisted(() => {
     close: vi.fn(),
     saved: vi.fn(),
     corrected: vi.fn(),
+    open: vi.fn(),
+    kept: vi.fn(),
     state: null as LocalState | null,
     meta: { lastHlc: "" },
     get current() {
@@ -158,6 +161,7 @@ vi.mock("../system/ConfirmDialog", () => ({
 vi.mock("../plan/useOnline", async () => ({
   writeErrorMessage: (e: Error) => e.message,
 }));
+vi.mock("./routes", () => ({ openTransaction: ui.open }));
 vi.mock("@/data/close", () => ({ QUEUED_AT_CLOSE: "queued" }));
 
 const { compteCourant: main, livretA: bank, pretAuto: loan } = X.accounts;
@@ -214,6 +218,7 @@ function sheet(request: AccountSheetRequest) {
       onClose={ui.close}
       onPendingSaved={ui.saved}
       onCorrected={ui.corrected}
+      onKept={ui.kept}
     />
   );
 }
@@ -496,8 +501,9 @@ it("keeps the warning reminder across endpoint changes and clears it on a fresh 
   const from = control("De");
   expect(control("Vers").options).toEqual(from.options);
   await live(() => control("Vers").onChange(from.value));
-  expect(control("Noter le virement").disabled).toBe(true);
-  expect(control("result").sentence).toContain("deux endroits");
+  // Turned round, not two of the same place (AN-47); still the bank's to do.
+  expect(control("Vers").value).toBe(from.value);
+  expect(control("De").value).not.toBe(from.value);
   expect(ui.words.has("Fais-le à ta banque, puis note-le ici.")).toBe(true);
   await view.unmount();
   ui.words.clear();
@@ -892,3 +898,76 @@ it.each([1, 2])(
     }
   },
 );
+
+it("turns the transfer round when Vers takes the pot it leaves from (AN-47)", async () => {
+  const view = await mount(sheet({ kind: "transfer", draft }));
+  const [pot, account] = [control("De").value, control("Vers").value];
+  await live(() => press("5"));
+  await live(() => control("Vers").onChange(pot));
+  expect(control("De").value).toBe(account);
+  expect(control("Vers").value).toBe(pot);
+  expect(ui.words.has(copy.samePlace)).toBe(false);
+  await live(() => press("Noter le virement"));
+  expect(ui.run.mock.calls[0]?.[0].body).toMatchObject({
+    amount: 500,
+    accountId: main,
+    potId: null,
+    toAccountId: bank,
+    toPotId: X.pots.voyage,
+  });
+  await view.unmount();
+});
+
+it("opens the purchase a transfer repays, once the sheet has left (AC-04)", async () => {
+  const view = await mount(sheet({ kind: "pending", id }));
+  const source = ledger.get("pendingTransfer", id)?.sourceTransactionId;
+  await live(() => {
+    press("Billets de train");
+    press("Billets de train");
+  });
+  expect(ui.close).toHaveBeenCalledOnce();
+  expect(ui.open).toHaveBeenCalledExactlyOnceWith(source);
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it("keeps an exact amount for a pot's month, with its undo (AC-57)", async () => {
+  const { voyage } = X.pots;
+  const view = await mount(sheet({ kind: "monthly", id: voyage }));
+  const line = () => ledger.get("line", X.lines.voyage)?.amount;
+  // As it is: nothing to keep.
+  expect(control(`Garder 200${NBSP}€`).disabled).toBe(true);
+  for (const key of ["2", "3", "5"]) await live(() => press(key));
+  const keep = control(`Garder 235${NBSP}€`);
+  expect(keep.disabled).toBe(false);
+  expect(control("result").sentence).toContain("de moins à dépenser par mois");
+  await live(() => keep.onPress());
+  expect(line()).toBe(23500);
+  expect(ui.kept).toHaveBeenCalledOnce();
+  expect(ui.close).toHaveBeenCalledOnce();
+  await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+  expect(line()).toBe(20000);
+  await view.unmount();
+});
+
+it("lets a savings account with every euro in its pots receive, not send", async () => {
+  ledger.ok({
+    type: "transaction.upsert",
+    id: newId(),
+    body: {
+      type: "transfer",
+      accountId: bank,
+      toAccountId: bank,
+      potId: null,
+      toPotId: X.pots.voyage,
+      amount: 20332,
+      date: W.today,
+    },
+  });
+  ui.state = ledger.state;
+  const view = await mount(sheet({ kind: "transfer", draft }));
+  const labels = (side: string) => control(side).options.map((o) => o.label);
+  expect(labels("Vers")).toContain("Livret A, sans poche");
+  expect(labels("De")).not.toContain("Livret A, sans poche");
+  await view.unmount();
+});

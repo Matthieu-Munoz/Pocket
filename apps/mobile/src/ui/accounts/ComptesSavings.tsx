@@ -32,6 +32,7 @@ import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { ComptesSectionsProps } from "./ComptesSections";
+import { useHoldMenu } from "./hold-menu";
 import { openAccount, openPot } from "./routes";
 
 type Accounts = ComptesView["savings"]["accounts"];
@@ -88,6 +89,77 @@ function CreatePot({
   );
 }
 
+/** One pot: a press opens it, a hold its menu. */
+function PotTile({
+  pot,
+  columns,
+  renderPot,
+}: {
+  pot: ComptesPot;
+  columns: number;
+  renderPot: Props["renderPot"];
+}) {
+  const { pocket } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < breakpoint.slim;
+  const { hold, menu } = useHoldMenu({ kind: "pot", id: pot.id });
+  return (
+    <View style={styles.grow}>
+      <RingPressable
+        {...hold}
+        accessibilityRole="button"
+        accessibilityLabel={pot.spoken}
+        ring={{ radius: corner.medium }}
+        android_ripple={{
+          color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+        }}
+        onPress={() => openPot(pot.id)}
+      >
+        <View
+          importantForAccessibility="no-hide-descendants"
+          style={styles.drawing}
+        >
+          {renderPot(pot)}
+        </View>
+        {/* The name wraps by words, whole (FY-01). */}
+        <Text
+          style={[
+            styles.label,
+            styles.center,
+            columns > 1 && {
+              minHeight: 2 * textStyle("bodyMedium").lineHeight * fontScale,
+              textAlignVertical: "bottom",
+            },
+            { color: pocket.ink },
+            narrow && textStyle("bodyMedium"),
+          ]}
+        >
+          {pot.name}
+        </Text>
+        <CrossFade value={pot.balance} align="center">
+          <MoneyInText
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[
+              styles.balance,
+              { color: pocket.ink },
+              narrow && amountTextStyle("pot", "real"),
+            ]}
+          >
+            {pot.balance}
+          </MoneyInText>
+        </CrossFade>
+        <CrossFade value={pot.fact} align="center" quiet>
+          <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
+            {pot.fact}
+          </MoneyInText>
+        </CrossFade>
+      </RingPressable>
+      {menu}
+    </View>
+  );
+}
+
 function PotGrid({
   pots,
   renderPot,
@@ -95,7 +167,6 @@ function PotGrid({
   pots: ComptesPot[];
   renderPot: Props["renderPot"];
 }) {
-  const { pocket } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < breakpoint.slim;
   const columns = scaleAtLeast(fontScale, ONE_COLUMN_AT_FONT_SCALE)
@@ -112,57 +183,12 @@ function PotGrid({
     lines.push(
       <View key={i} style={[styles.row, { gap: narrow ? space[2] : space[3] }]}>
         {row.map((pot) => (
-          <RingPressable
+          <PotTile
             key={pot.id}
-            accessibilityRole="button"
-            accessibilityLabel={pot.spoken}
-            ring={{ radius: corner.medium }}
-            android_ripple={{
-              color: withOpacity(pocket.ink, motion.stateLayer.pressed),
-            }}
-            style={styles.grow}
-            onPress={() => openPot(pot.id)}
-          >
-            <View
-              importantForAccessibility="no-hide-descendants"
-              style={styles.drawing}
-            >
-              {renderPot(pot)}
-            </View>
-            {/* The name wraps by words, whole (FY-01). */}
-            <Text
-              style={[
-                styles.label,
-                styles.center,
-                columns > 1 && {
-                  minHeight: 2 * textStyle("bodyMedium").lineHeight * fontScale,
-                  textAlignVertical: "bottom",
-                },
-                { color: pocket.ink },
-                narrow && textStyle("bodyMedium"),
-              ]}
-            >
-              {pot.name}
-            </Text>
-            <CrossFade value={pot.balance} align="center">
-              <MoneyInText
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={[
-                  styles.balance,
-                  { color: pocket.ink },
-                  narrow && amountTextStyle("pot", "real"),
-                ]}
-              >
-                {pot.balance}
-              </MoneyInText>
-            </CrossFade>
-            <CrossFade value={pot.fact} align="center" quiet>
-              <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
-                {pot.fact}
-              </MoneyInText>
-            </CrossFade>
-          </RingPressable>
+            pot={pot}
+            columns={columns}
+            renderPot={renderPot}
+          />
         ))}
         {row.length < columns ? <View style={styles.grow} /> : null}
         {row.length + 1 < columns ? <View style={styles.grow} /> : null}
@@ -191,46 +217,58 @@ function SavingsRow({
   const stacked = stacksAt(fontScale);
   // On more than one line: 16 to the dashed pot, not the one-line row's 12.
   const [tall, setTall] = useState(false);
+  const { hold, menu } = useHoldMenu({ kind: "account", id: account.id });
   return (
-    <RingPressable
-      accessibilityRole="button"
-      accessibilityLabel={account.spoken}
-      android_ripple={{
-        color: withOpacity(pocket.ink, motion.stateLayer.pressed),
-      }}
-      ring={{ radius: corner.medium }}
-      style={[styles.account, beforeOutline && tall && styles.tall]}
-      onPress={() => openAccount(account.id)}
-    >
-      <Icon name={account.icon as SymbolName} color={pocket.pencil} />
-      <View
-        onLayout={(e) =>
-          setTall(
-            e.nativeEvent.layout.height >
-              type.bodyLarge.lineHeight * fontScale * 1.5,
-          )
-        }
-        style={[styles.values, stacked && styles.stacked]}
+    <View>
+      <RingPressable
+        {...hold}
+        accessibilityRole="button"
+        accessibilityLabel={account.spoken}
+        android_ripple={{
+          color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+        }}
+        ring={{ radius: corner.medium }}
+        style={[styles.account, beforeOutline && tall && styles.tall]}
+        onPress={() => openAccount(account.id)}
       >
-        {/* FC-07: the name wraps, whole (not the amount; FY-01): one layout for every row. */}
-        <Text
-          style={[textStyle("bodyLarge"), { color: pocket.ink, flexShrink: 1 }]}
+        <Icon name={account.icon as SymbolName} color={pocket.pencil} />
+        <View
+          onLayout={(e) =>
+            setTall(
+              e.nativeEvent.layout.height >
+                type.bodyLarge.lineHeight * fontScale * 1.5,
+            )
+          }
+          style={[styles.values, stacked && styles.stacked]}
         >
-          {account.name}
-        </Text>
-        <CrossFade value={account.amount} align={stacked ? "start" : "end"}>
-          <MoneyInText
+          {/* FC-07: the name wraps, whole (not the amount; FY-01): one layout for every row. */}
+          <Text
             style={[
-              amountTextStyle("body", "real", true),
-              { color: pocket.ink },
+              textStyle("bodyLarge"),
+              { color: pocket.ink, flexShrink: 1 },
             ]}
           >
-            {account.amount}
-          </MoneyInText>
-        </CrossFade>
-      </View>
-      <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
-    </RingPressable>
+            {account.name}
+          </Text>
+          <CrossFade value={account.amount} align={stacked ? "start" : "end"}>
+            <MoneyInText
+              style={[
+                amountTextStyle("body", "real", true),
+                { color: pocket.ink },
+              ]}
+            >
+              {account.amount}
+            </MoneyInText>
+          </CrossFade>
+        </View>
+        <Icon
+          name="chevron_right"
+          size={size.iconDense}
+          color={pocket.pencil}
+        />
+      </RingPressable>
+      {menu}
+    </View>
   );
 }
 

@@ -130,16 +130,17 @@ _Ranger dans une poche_: an amount, filled with everything loose, then the accou
 
 - The heading carries what is left to pay, all rows under it included.
 - The bar is filled with what is repaid and ends with its last month. No start date known: an outline, no level.
-- **Open, in place, one at a time:** _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_ with _216 €_, _266 €_, _316 €_; _Fini en mars 2028_, or for a try _Fini vers déc. 2027, 3 mois plus tôt_ and _Calcul sans les intérêts_; then _Corriger le reste_, _Paiements_ and the menu (_Modifier la mensualité_, _Modifier_, _Supprimer_).
+- **Open, in place, one at a time:** _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_ with _216 €_, _266 €_, _316 €_; _Fini en mars 2028_, or for a try _Fini vers déc. 2027, 3 mois plus tôt_ and _Calcul sans les intérêts_; then _Corriger le reste_, _Paiements_ and [the menu](#menus). A try that changes the payment offers _Garder 266 €_ under its result (owner, 23 December 2026): it changes the loan’s line, with _Annuler_ in the snackbar.
 - A plan line that stops on another month by more than one: _Dans ton plan, il s’arrête en mai 2028._
+- Made without its payment: _Ajouter la mensualité_ in the menu opens the form, where _Mensualité_, _Prélevé le_ and _Jusqu’à_ show again.
 - One payment left, or no monthly payment: no try. Paid off: full, _remboursé_, archived at the next close.
-- **A purchase paid in several times** is the same bar. Open: what is left, _2 paiements sur 4_, _Voir la ligne_.
+- **A purchase paid in several times** is the same bar. Open: what is left, _2 paiements sur 4_, _Voir la ligne_, _Paiements_.
 
 ## An account's page
 
 ```
-│  ←  Compte courant                  ⋮    │ Visible à l’accueil, Modifier, Archiver
-│  1 482,35 €                              │
+│  ←  Compte courant                  ⋮    │ the menu, below
+│  1 482,35 €                              │ press: Solde à ta banque
 │  vérifié le 29 nov.                      │ nothing if never checked
 │  ( Corriger le solde )  Virement         │
 │  D’ici au 4 janvier          1 253,60 €  │ pencil; ends where the pocket's line ends
@@ -168,7 +169,7 @@ Opens with Pocket's figure. Type the bank's, or press _C’est le bon_.
 ## A pot's page
 
 ```
-│  ←  Voyage                          ⋮    │ Virement, Modifier, Archiver
+│  ←  Voyage                          ⋮    │ the menu, below
 │  ╭────────╮   1 800 €                    │
 │  │▒▒▒▒▒▒▒▒│   sur 3 000 €                │ paler: where it will be in June
 │  ╰████████╯   dont 180 € à reprendre     │
@@ -179,14 +180,32 @@ Opens with Pocket's figure. Type the bank's, or press _C’est le bon_.
 ```
 
 - While the amount is being changed, _Payer avec cette poche_ gives way to _30 € de moins à dépenser par mois, dès janvier_, _Garder 230 €_ and _Annuler_.
+- Pressing _200 €_ opens the keypad: an exact amount, the same sentence and the same _Garder_. Holding − or + goes on by tens until the finger lifts.
 - The stepper needs exactly one monthly savings line. None: _Mettre de côté_ opens the plan's form, filled in. Several, or another rhythm: one row per line, each opening its editor.
 - Goal reached: _Objectif atteint_, full, with its lid; the amount can still change. Goal month passed: _Il manquait 300 € en juin_ or _Objectif de juin dépassé de 120 €_. No goal month: the result is read six months ahead.
 - A pot that sets a bill aside names the bill when it has another name: _pour Assurance auto, 350 € en juillet_.
 - Empty: _Payer avec cette poche_ is disabled with _La poche est vide_.
 
+## Menus
+
+An account, a pot and a loan have one menu each, the same everywhere: ⋮ on its page (in a loan’s open bar), a hold on Android, a right click on the web, and _Plus d’actions_ in TalkBack. Both apps read it from `@pocket/shared` (`ui/comptes/menu.ts`): the items, their order, their words, and why one can’t be used now.
+
+| Object  | Items                                                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account | _Corriger le solde_, _Virement_, _Mettre de l’argent_, _Reprendre de l’argent_, _Créer une poche_ (savings); _Ajouter une dépense_, _Ajouter un revenu_; _Visible à l’accueil_, _Copier le solde_, _Modifier_, _Monter_, _Descendre_, _Archiver_, _Supprimer_ |
+| Pot     | _Virement_, _Mettre de l’argent_, _Reprendre de l’argent_, _Payer avec cette poche_, _Voir le virement à faire_; _Modifier la ligne_, _Les mois à venir_; _Copier le solde_, _Modifier_, _Monter_, _Descendre_, _Archiver_, _Supprimer_                       |
+| Loan    | _Corriger le reste_, _Paiements_; _Les mois à venir_, _Modifier la mensualité_ or _Ajouter la mensualité_, _Modifier_, _Monter_, _Descendre_, _Supprimer_                                                                                                     |
+
+- _Mettre de l’argent_ and _Reprendre de l’argent_ open the transfer filled in, each its way round. _Virement_ leaves from the object, or goes to it when it has nothing to send.
+- In the transfer, choosing for _De_ or _Vers_ the place the other one holds turns the transfer round.
+- _Monter_ and _Descendre_ move it among the rows of its own section, and are absent at its ends. The leading account doesn’t move.
+- _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it says why. A loan that was used is archived, as before.
+- _Copier le solde_ copies _1482,35_.
+- _Ajouter une dépense_ and _Ajouter un revenu_ open Add on this account. Android leaves them out until its Add takes the account for an expense and an income, not only for a transfer.
+
 ## Account form
 
-New or edit: full screen on Android, a dialog on the web. _Nom_, the balance today (new only: later _Corriger le solde_ writes it), _Début du mois_, _Compte par défaut_; a loan has its payment fields instead of the last two.
+New or edit: full screen on Android, a dialog on the web. _Nom_, _Type_ (edit only, not a loan; refused with its reason on a savings account that has pots), the balance today (new only: later _Corriger le solde_ writes it), _Début du mois_, _Compte par défaut_; a loan has its payment fields instead of the last two.
 
 ```
 │  Début du mois                           │
@@ -200,6 +219,7 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, the balance tod
 - _Début du mois_ gives the account [its own month](../../spec/02-concepts.md#budget-month): _Comme le budget_ (default), _Le 1er du mois_, _Le 2_ … _Le 31_. Both apps read the choices and the sentence from `@pocket/shared` (`ui/account-month.ts`).
 - The sentence names the first month, from the one today is in for the account, whose dates change (_ira_), read from what the save will store: with the month before closed, only this month's end moves (_Décembre ira du 5 décembre au 1er janvier._); back to _Comme le budget_ in Pocket's first month applies at once. When no date changes, it says the month as it is (_Décembre va du 5 décembre au 4 janvier._).
 - It is saved after the account's own changes, or after a new account is made, and only when the choice changed. If that second write fails, the form stays open with the choice kept, and _Réessayer_ finishes it. No _Annuler_ afterwards: going back is a change like any other.
+- Saved, the form says so: _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_ or _Compte modifié_, with _Annuler_ (except after a new _Début du mois_). Nothing changed: nothing said.
 
 ## Data
 
@@ -245,9 +265,15 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, the balance tod
 | Account row, heading, pot     | Press                                   | Its page, or the detail on a wide screen                              |
 | Loan                          | Press                                   | Opens in place and closes the other one                               |
 | Slip                          | Its button; its text; a slip behind     | Acts; its detail; comes forward                                       |
-| − and +                       | Press                                   | The next tens; nothing saved until _Garder_                           |
-| A past row                    | Press                                   | The operation                                                         |
-| Anything                      | Long press                              | Nothing                                                               |
+| − and +                       | Press; hold                             | The next tens, once or on and on; nothing saved until _Garder_        |
+| The pot's monthly amount      | Press                                   | The keypad                                                            |
+| The balance, on its page      | Press                                   | _Solde à ta banque_                                                   |
+| A planned row                 | Press                                   | Its line in Plan, or the transfer to make                             |
+| A past row                    | Press; swipe (Android)                  | The operation; deletes it, with _Annuler_                             |
+| A transfer's purchase         | Press, in its sheet                     | The operation                                                         |
+| Account, pot, loan            | Long press; right click (web)           | Its [menu](#menus)                                                    |
+| An archived account or pot    | Press                                   | Its operations                                                        |
+| The page (Android)            | Pull down                               | Syncs                                                                 |
 
 ## Motion
 

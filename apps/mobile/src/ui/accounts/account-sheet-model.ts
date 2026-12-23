@@ -1,12 +1,15 @@
 import {
   accountsBundle,
   allocationSheet,
+  type Cents,
+  comptesPage,
   COMPTES_COPY as copy,
   correctionSheet,
   type Id,
   type IsoDate,
   type LocalState,
   MAX_CENTS,
+  monthlySheet,
   parseMoney,
   pendingReview,
   type TransferDraft,
@@ -18,7 +21,9 @@ import { amountInputText } from "../system/amount";
 
 export type AccountSheetRequest =
   | { kind: "correct" | "allocate" | "pending"; id: Id }
-  | { kind: "transfer"; draft: TransferDraft };
+  | { kind: "transfer"; draft: TransferDraft }
+  /** A pot's _Chaque mois_, typed; `amount`: the one already being tried. */
+  | { kind: "monthly"; id: Id; amount?: Cents | undefined };
 
 export type SheetDraft = {
   request: AccountSheetRequest;
@@ -81,6 +86,18 @@ export function sheetRead(
         signed,
       };
     }
+    case "monthly": {
+      const { input } = comptesPage(state, today);
+      const typed = amount === undefined ? request.amount : amount;
+      const view = monthlySheet(input, today, request.id, typed);
+      return view
+        ? {
+            kind: "monthly" as const,
+            ...view,
+            text: text ?? amountInputText(view.amount),
+          }
+        : null;
+    }
     case "allocate": {
       const view = allocationSheet(b, request.id, transactionId, amount);
       return view
@@ -96,17 +113,22 @@ export function sheetRead(
         ...request.draft,
         amount: amount === undefined ? request.draft.amount : (amount ?? 0),
       };
-      const places = transferPlaces(b).map((p) => ({
-        ...p,
-        value: placeKey(p),
-      }));
+      const keyed = (side: "from" | "to") =>
+        transferPlaces(b, side).map((p) => ({ ...p, value: placeKey(p) }));
       const from = placeKey(draft);
+      const places = keyed("to");
+      // Nothing to send from it: a turned transfer keeps it in sight, and the
+      // sentence under it says how much is missing.
+      const sources = keyed("from");
+      const turned = places.find((p) => p.value === from);
+      if (turned && !sources.some((p) => p.value === from))
+        sources.push(turned);
       const to = draft.toAccountId
         ? placeKey({ accountId: draft.toAccountId, potId: draft.toPotId })
         : null;
       // Never silently substitute the first pot in the picker. A removed
       // endpoint can be replaced explicitly without losing the typed sum.
-      const sourceMissing = !places.some((p) => p.value === from);
+      const sourceMissing = !sources.some((p) => p.value === from);
       const destinationMissing = !places.some((p) => p.value === to);
       const preview =
         draft.amount > 0
@@ -132,6 +154,7 @@ export function sheetRead(
         text: text ?? amountInputText(draft.amount || null),
         from,
         to,
+        sources,
         places,
         warning: draft.origin === "warning",
         hint,

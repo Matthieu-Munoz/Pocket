@@ -6,6 +6,7 @@ import {
   exampleIds as X,
 } from "../../fixtures/example-world";
 import { stateFromWorld } from "../../fixtures/state-from-world";
+import { NBSP } from "../../format/money";
 import { accountsBundle } from "../../views/accounts";
 import { monthInputFor } from "../../views/month-input";
 import { debtViews } from "./debt";
@@ -136,6 +137,7 @@ describe("debtViews", () => {
       trials: [],
       actions: [
         { kind: "line", id: X.lines.ordinateur, label: "Voir la ligne" },
+        { kind: "payments", id: X.lines.ordinateur, label: "Paiements" },
       ],
       menu: [],
     });
@@ -163,4 +165,31 @@ describe("debtViews", () => {
       spoken: "Prêt auto, remboursé",
     });
   });
+});
+
+it("keeps the payment just tried on the loan's line, and puts it back (AC-29)", () => {
+  const car = views().find((r) => r.id === X.accounts.pretAuto);
+  expect(car?.trials[0]?.keep).toEqual({
+    label: `Garder 266${NBSP}€`,
+    spoken: "Garder 266 euros",
+    saved: `266${NBSP}€ par mois`,
+    save: {
+      type: "line.patch",
+      id: X.lines.pretAuto,
+      body: { amount: 26600 },
+    },
+    undo: {
+      type: "line.patch",
+      id: X.lines.pretAuto,
+      body: { amount: 21600 },
+    },
+  });
+});
+
+it("links a split purchase to its payments, as a loan (AC-34)", () => {
+  const split = views().find((r) => r.id === X.lines.ordinateur);
+  expect(split?.actions.map((a) => [a.label, a.id])).toEqual([
+    ["Voir la ligne", X.lines.ordinateur],
+    ["Paiements", X.lines.ordinateur],
+  ]);
 });

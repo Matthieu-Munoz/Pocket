@@ -27,8 +27,20 @@ export * from "./ui/accounts";
 export * from "./ui/checkin";
 // Lane close-shared (phase 5): the wording of a month close and of the months ahead.
 export * from "./ui/close";
+export {
+  accountKindOptions,
+  accountKindProblem,
+} from "./ui/comptes/account-kind";
 export { archiveChoice } from "./ui/comptes/archive";
 export { COMPTES_COPY } from "./ui/comptes/copy";
+export { formSaved } from "./ui/comptes/form-saved";
+export {
+  type ComptesAction,
+  type ComptesMenuItem,
+  type ComptesSubject,
+  comptesMenu,
+} from "./ui/comptes/menu";
+export { monthlySheet } from "./ui/comptes/monthly";
 export type { Selection as ComptesSelection } from "./ui/comptes/overview";
 export {
   type PotView as ComptesPot,
@@ -43,12 +55,15 @@ export {
   readDirection,
   readingAt,
 } from "./ui/comptes/reader";
+export { deleteChoice, loanRemoval } from "./ui/comptes/removal";
 export {
   allocationSheet,
+  chooseTransferEnd,
   correctionSaved,
   correctionSheet,
   transferPlaces,
   transferStart,
+  transferStarts,
 } from "./ui/comptes/sheets";
 export { type PendingShown, pendingReview } from "./ui/comptes/slips";
 export { accountUndoCheck, pendingGuard } from "./ui/comptes/undo";

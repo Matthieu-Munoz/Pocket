@@ -224,6 +224,8 @@ export function AccountRowItem({
   action,
   muted,
   header = false,
+  onPress,
+  hint,
 }: {
   item: Pick<AccountItem, "view" | "icon">;
   /**
@@ -235,8 +237,12 @@ export function AccountRowItem({
   muted?: boolean;
   /** Not pressable: the header of the pots under it (setup step 3). */
   header?: boolean;
+  /** An archived account opens its operations. */
+  onPress?: (() => void) | undefined;
+  hint?: string;
 }) {
   const theme = useTheme();
+  const ripple = useRipple();
   const { view } = item;
   const main = muted ? theme.colors.onSurfaceVariant : theme.colors.onSurface;
   const nameMin = useNameMin();
@@ -280,14 +286,29 @@ export function AccountRowItem({
   );
   return (
     <View style={styles.row}>
-      <View
-        accessible
-        accessibilityRole={header ? "header" : undefined}
-        accessibilityLabel={view.spoken}
-        style={styles.rowInner}
-      >
-        {content}
-      </View>
+      {onPress ? (
+        <RingPressable
+          ring={{ radius: 0, inside: true }}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={view.spoken}
+          accessibilityHint={hint}
+          onPress={onPress}
+          {...ripple}
+          style={styles.rowInner}
+        >
+          {content}
+        </RingPressable>
+      ) : (
+        <View
+          accessible
+          accessibilityRole={header ? "header" : undefined}
+          accessibilityLabel={view.spoken}
+          style={styles.rowInner}
+        >
+          {content}
+        </View>
+      )}
       {action ? <View style={styles.rowAction}>{action}</View> : null}
     </View>
   );

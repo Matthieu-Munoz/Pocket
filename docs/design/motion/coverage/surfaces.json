@@ -580,20 +580,20 @@
     "digest": "deb8a7665f4a0878526a4ff3e8a6c0c28139fb5e120fde7486e25fd74d475cd5"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.balance.local", "sync.remote.edit"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["home.balance.local", "sync.remote.edit", "controls.button.press"],
+    "reason": "The balance is pressable with the system ring and opens the existing sheet; its figure's motion is unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "b7d3e4bd88338189c6a79aca3412391a6c0a9d781e87821a74072b796bde98d1"
+    "digest": "d0270f3d0a541027526523d78efe12376cdadbf34e0fd03319175388ed4023b5"
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.line.read-a-day"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": ["accounts.line.read-a-day", "controls.menu.open-more-actions"],
+    "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "e7c4dc8a1756c6765351d9a6d1696235174bb53b6fd94b90ba8803052be74655"
+    "digest": "29f6fcd8c3d67d2c901c4b6e7875f3d20480890e606fdc8dcaa79be734e8309f"
   },
   "apps/mobile/src/ui/accounts/AccountDetails.tsx": {
     "decision": "reuse",
@@ -608,12 +608,15 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Copy only: default account reason from ACCOUNTS_COPY. Wave W (AP-08): its Switch is flush, the label on the fields' labels' edge; no motion changed",
-    "evidence": "AccountForms tests pass; emulator /private/tmp/pocket-shots/w-android-layout/account-form-1.0-light.png and account-form-2.0-dark.png",
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Type and the later loan payment are ordinary fields; saving shows the shared snackbar.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "1fec1e210619b8e828f0b76127d69b1ac0056d1291ede2175e7fd82a283d808c"
+    "digest": "b2bf002b2031c7b1cbf1f9d48aac353ae957906c79d46da5ed4808223f61b580"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "unchanged",
@@ -647,41 +650,62 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ArchivedPots.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Rows open their operations and a restore offers Annuler; the list's row motion is unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "3d8ada29f951ebe79537fce67db32811109854cf90340063ee63a0238c40f03d",
-    "baseline": true
+    "digest": "9da857fc5cab6c4be1eae4f1d2af61f061904447c7c70cd0636a908dd53d5ddc"
   },
   "apps/mobile/src/ui/accounts/ArchivedScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.insert.restore-from-comptes-archives"],
-    "reason": "Copy only: empty archive title from ACCOUNTS_COPY",
-    "evidence": "accounts suite pass",
+    "decision": "reuse",
+    "ids": [
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Rows open their operations and a restore offers Annuler; the list's row motion is unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "1e429af060b4cfbb53fffa335c5de25d6317dbad4da984d8d117984db25206e0"
+    "digest": "cf9bbe63c46e43bbd006470423759a188f343006e1db29466be48e815399a4ec"
   },
   "apps/mobile/src/ui/accounts/BalanceSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
-    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "Swapping De and Vers changes the two fields at once; the purchase's name is a link. The sheet's motion is unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "477ea869c57f01be7ec33d41744a39478a767e2e9d5179c93732bc5a437f48e9"
+    "digest": "943b46bd48ca40fcc51739297ea432ae6703ef450aba3340c1f98a6f1bf95a4a"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.loan.open-in-place", "controls.menu.open-more-actions"],
-    "reason": "Refactor only: kit homes and imports, token literals and font helpers. Wave W: the loan menu's Supprimer is danger (error, after the divider), as every menu's delete; the menu's own motion unchanged",
-    "evidence": "ComptesSections.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/loan-menu-2.0-dark.png",
+    "decision": "reuse",
+    "ids": [
+      "accounts.loan.open-in-place",
+      "controls.menu.open-more-actions",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Garder appears in the shared Reveal under a trial; the loan still opens in place.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "2ba55ddc36892d2bb6e68ce040599f4545f5c241d2dd7b7e4bf41361d8d0a828"
+    "digest": "8671a2a078297bccddaf0d7ac259bb1b33b2bf542373d2a6c8327bb6581e767b"
   },
   "apps/mobile/src/ui/accounts/ComptesDetail.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.menu.open-more-actions",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The page uses the shared menu and the existing sheets; its arrival is unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "164a3cc6c48986b84edcb6a5461de3ab0f8548648c41e1ee256ece82522fabc1"
+    "digest": "484473157598abca99e2da0428b021716d01d6bb4788aeffd4aef8264b84c140"
   },
   "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
     "decision": "unchanged",
@@ -692,28 +716,38 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.menu.choose-account-pocket-or-loan-from-ajouter"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "The menus are native. NOT APPROVED YET: pull to refresh through the shared Refreshable, asked by patterns.md. home.refresh and activity.refresh don't list Comptes; the motion session or the owner must add an entry before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "85a7dd2f26a59726b2280689500873f15fecef74ee8302cc8a5616fae4fc55c6"
+    "digest": "d6d00f0dd588c59b82071dd9014744b8f8e1b3ac21a460e2595e3e6d6e61bf4e"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "AS-01b: foot spoken label from cents; no motion touched",
-    "evidence": "ComptesPocket.test spoken foot",
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "168e0796 (motion round) put the A faire sheet's rows in the shared RowMotion: a transfer done or ignored leaves its row as the approved remove entry says; the sheet stays native. Diff read by this lane, source unchanged by it.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. ComptesPocket.test covers the sheet and its rows, not a row leaving it.",
     "area": "accounts",
-    "digest": "6900c53add77a384b815290924f67d0bfceaedc45db1a803819100966068a75a"
+    "digest": "a39eaae33deef420abf149ed5d9994aec21dd7e24b59be5f40b5a658b29c77d5"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "5a5c57dc45120c8931b30682e37dbec4210f2ce7c99ace274af7806420b59b8c"
+    "digest": "e105793f1d0a3565f64ba918f08e92384b4e7c37993825509bf3dc14d3fc49d1"
   },
   "apps/mobile/src/ui/accounts/ComptesScreen.tsx": {
     "decision": "reuse",
@@ -728,15 +762,16 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.button.press"
+      "controls.button.press",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "AM12: chevron on the total's line, stacked heading at the start; link press unchanged",
-    "evidence": "ComptesSections.test AM12; android-money/02-accounts-scrolled.png, 09-accounts-font2-savings.png",
+    "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "39816e85305f4c6306c3ff65e6fbe4eb53a2a7a7cc88287af2bc38e8f4ff4a3d"
+    "digest": "7702e99a0546d0982f0391e5bcb5287d16c2831fb3b01c46f1c99b9691bfe1f9"
   },
   "apps/mobile/src/ui/accounts/ComptesSkeleton.tsx": {
     "decision": "unchanged",
@@ -747,15 +782,18 @@
     "digest": "f1c6191e4361b4e97127df406e88684d97d4ae46939d7c7b0d405907a8d444a7"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
-    "decision": "unchanged",
-    "ids": ["accounts.detail.open-a-payment-or-history-row"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-a-payment-or-history-row",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Planned rows open their line on the month they fall in, no motion touched. NOT APPROVED YET: the swipe to delete on past rows (Activite's own SwipeAction). No catalogue entry covers it on Comptes; the motion session or the owner must add one before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "317d4ac2690d71843f8b86d4287ce14541dad7a08282963977d7a55e8e0d3265"
+    "digest": "16733371ec384d0e0c2a7f847f327d7798a6fe7ad17f40c0a2f8cbc1d27c567f"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "accounts.pot.change-the-monthly-amount",
       "accounts.add.payer-avec-cette-poche",
@@ -765,10 +803,10 @@
       "controls.result.update",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "A held step retargets the level as a press does; the repeat is a rate of input with its own constant, no longer the exit token. NOT APPROVED YET: holding - or + has no catalogue entry; the motion session or the owner must add one before merge.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "6bd98afbb87233a89367b3ed34fa6e2ad5dec482eb8bc1b1c84e9c403a2e07e3"
+    "digest": "69e1082816e419146186db0791ebfa1846bed0d8d5ca7369d6c16ebeec4a0de6"
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",
@@ -787,25 +825,29 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer",
       "controls.snack.undo-a-recent-change",
       "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Offline confirmations of a pending transfer share the same transaction ID until undo. The save callback, haptic, slip and undo timing are unchanged.",
-    "evidence": "Normal and reduced offline previews. Android Vitest src/ui/accounts passed 219 checks. Shared lifecycle tests passed concurrent settlement and undo plus 128 generated traces. Physical haptics, focus and TalkBack pending.",
+    "reason": "undoAction is exported for the new writes; callbacks and timing are unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "19870dc392e6642ebf38bd8ea59fc544fc68f8ab75df56398a3c1d63a84c23a1"
+    "digest": "b2c5d0722c1f38b301193fa55b4228ccba83dfc9f3511ce89630d6f10c89b7a7"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "controls.button.press",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
-    "digest": "adb3ab1868d26a4673728fb5cf6ec08214f816aa8a2aefdaf818f1ccb38babd8"
+    "digest": "6bf94a4dd01b934300ddf875a099c19d9fb82d6c7e6a8d9c124df1eb94c6d4e2"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
     "decision": "reuse",
@@ -5819,5 +5861,27 @@
     "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
     "area": "controls",
     "digest": "c0b736117ca4fa02803e38b9bad547432bc270daf799b0663ce2afc1b63aceec"
+  },
+  "apps/mobile/src/ui/accounts/hold-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "The shared Comptes menu is the native OverflowMenu, opened by its button or a hold on the object; its own motion is untouched. The hold's haptic is the app's long press.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "area": "accounts",
+    "digest": "947e60426f939b6973a73bd472f07b2a31ddfa679a7af44a6619e298c7cdf184"
+  },
+  "apps/mobile/src/ui/accounts/subject-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "The shared Comptes menu is the native OverflowMenu; two items are left out until Add takes the account. Its motion is untouched.",
+    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "area": "accounts",
+    "digest": "16bdd278259bf7857c3c2e6bab13bbd060834185c9fb015c3bcc7b303ebffdea"
   }
 }

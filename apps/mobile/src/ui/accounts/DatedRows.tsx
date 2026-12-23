@@ -2,10 +2,20 @@ import {
   type ComptesSelection,
   type ComptesView,
   COMPTES_COPY as copy,
+  type Id,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  type AccessibilityActionEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useLocalStore } from "@/data/local-store";
+import { SwipeAction } from "../activity/SwipeRow";
+import { useDelete } from "../activity/useDelete";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -17,7 +27,7 @@ import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { openActivityHistory, openTransaction } from "./routes";
+import { openActivityHistory, openLineEditor, openTransaction } from "./routes";
 
 type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 
@@ -26,6 +36,7 @@ export function DetailRow({
   amount,
   spoken,
   onPress,
+  onDelete,
   planned = false,
   date,
   divider,
@@ -33,7 +44,9 @@ export function DetailRow({
   label: string;
   amount?: string | undefined;
   spoken: string;
-  onPress?: () => void;
+  onPress?: (() => void) | undefined;
+  /** A past row, swiped away: TalkBack has it as _Supprimer_. */
+  onDelete?: () => void;
   planned?: boolean;
   /** A null date still occupies its column, undefined means an undated list. */
   date?: string | null;
@@ -81,11 +94,13 @@ export function DetailRow({
       ) : null}
     </>
   );
-  const minHeight = onPress
-    ? size.touchTarget
-    : date === null && !divider
-      ? size.datedRowSameDay
-      : size.datedRow;
+  // A planned row keeps its own height, pressed or not: the locked page.
+  const minHeight =
+    onPress && !(planned && date !== undefined)
+      ? size.touchTarget
+      : date === null && !divider
+        ? size.datedRowSameDay
+        : size.datedRow;
   const style = [
     stacked ? styles.stacked : styles.row,
     {
@@ -100,6 +115,8 @@ export function DetailRow({
             ),
           }),
     },
+    // Opaque over what a swipe uncovers.
+    onDelete && { backgroundColor: colors.surface },
     divider && {
       borderTopColor: colors.outlineVariant,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -110,6 +127,12 @@ export function DetailRow({
       ring={{ radius: corner.small, inside: true }}
       accessibilityRole="button"
       accessibilityLabel={spoken}
+      accessibilityActions={
+        onDelete ? [{ name: "delete", label: copy.delete }] : undefined
+      }
+      onAccessibilityAction={(e: AccessibilityActionEvent) => {
+        if (e.nativeEvent.actionName === "delete") onDelete?.();
+      }}
       android_ripple={{
         color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
       }}
@@ -162,14 +185,24 @@ export function DatedRows({
   from = 0,
   upcoming,
   history,
+  onPending,
 }: {
   subject: ComptesSelection;
   /** Its first row's place on the screen, as it arrives. */
   from?: number;
   upcoming: Account["upcoming"];
   history: Account["history"];
+  /** A transfer to make, pressed among the planned rows. */
+  onPending?: (id: Id) => void;
 }) {
   const { pocket } = useTheme();
+  const store = useLocalStore();
+  const remove = useDelete();
+  const opens = (row: NonNullable<Account["upcoming"]>["rows"][number]) => {
+    const { opens: to } = row;
+    if (to?.kind === "line") return () => openLineEditor(to.id, to.month);
+    return to && onPending ? () => onPending(to.id) : undefined;
+  };
   const past = from + (upcoming ? 1 + upcoming.rows.length : 0);
   return (
     <RowMotion scope={subject.id} gap={size.sectionGap}>
@@ -190,6 +223,7 @@ export function DatedRows({
                   spoken={row.spoken}
                   date={row.dayLabel}
                   planned
+                  onPress={opens(row)}
                   divider={i > 0 && row.day !== upcoming.rows[i - 1]?.day}
                 />
               </Arrive>
@@ -211,14 +245,26 @@ export function DatedRows({
           ) : null}
           {history.rows.map((row, i) => (
             <Arrive key={row.id} index={past + 1 + i}>
-              <DetailRow
-                label={row.label}
-                amount={row.amountLabel}
-                spoken={row.spoken}
-                date={row.dayLabel}
-                divider={i > 0 && row.dayLabel !== null}
-                onPress={() => openTransaction(row.id)}
-              />
+              {/* As Activité's rows: swiped end to start, it goes (AC-48). */}
+              <SwipeAction
+                onAction={(restore) => {
+                  const tx = store?.state.get("transaction", row.id);
+                  if (tx) remove(tx, restore);
+                  else restore();
+                }}
+              >
+                {(swipe) => (
+                  <DetailRow
+                    label={row.label}
+                    amount={row.amountLabel}
+                    spoken={row.spoken}
+                    date={row.dayLabel}
+                    divider={i > 0 && row.dayLabel !== null}
+                    onPress={() => openTransaction(row.id)}
+                    onDelete={swipe}
+                  />
+                )}
+              </SwipeAction>
             </Arrive>
           ))}
           {history.more ? (

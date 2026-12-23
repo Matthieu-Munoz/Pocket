@@ -18,6 +18,7 @@ const seen = vi.hoisted(() => ({
   error: null as string | null,
   left: 0,
   haptics: [] as string[],
+  show: vi.fn(),
   title: "",
   back: () => {},
   retry: () => {},
@@ -88,6 +89,9 @@ vi.mock("../system/FormError", () => ({
     return null;
   },
 }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: seen.show }),
+}));
 vi.mock("../plan/IconGrid", () => ({ IconGrid: () => null }));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: () => "Pocket n’a pas pu enregistrer",
@@ -156,6 +160,7 @@ beforeEach(async () => {
   seen.discard = null;
   seen.prevent = null;
   vi.restoreAllMocks();
+  seen.show.mockClear();
   // cachedLocalData is shared across mounts. Each fixture starts a new
   // controller with the same initial version, unlike the app's one store.
   const controller = seen.world.controller;
@@ -571,4 +576,114 @@ it("does not advance from a failed month write if the new savings account was ar
   } finally {
     await form.unmount();
   }
+});
+
+describe("what a saved form says, and takes back", () => {
+  const said = () => seen.show.mock.calls.at(-1)?.[0];
+  const undo = () => live(() => said().action.onPress());
+  const lines = () => seen.world?.store.state.all("line") ?? [];
+
+  it("changes a type, refuses it with the reason, and gives both back (AC-73, AC-74)", async () => {
+    let form = await mount(
+      <AccountFormScreen mode="edit" id={ids.accounts.livretA} />,
+    );
+    await call("Type", "onChange", "current");
+    expect(seen.byLabel.Type?.errorText).toBe(
+      "Une poche doit être dans un compte épargne",
+    );
+    const patch = vi.spyOn(localApi, "accountsPatch");
+    await call("Enregistrer", "onPress");
+    expect(patch).not.toHaveBeenCalled();
+    expect(seen.left).toBe(0);
+    await form.unmount();
+
+    form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    await call("Type", "onChange", "cash");
+    await call("Nom", "onChangeText", "Tickets");
+    await save();
+    expect(account(CARD)).toMatchObject({ name: "Tickets", kind: "cash" });
+    expect(said().message).toBe("Compte modifié");
+    await form.unmount();
+    await undo();
+    expect(account(CARD)).toMatchObject({
+      name: "Carte titres-restaurant",
+      kind: "mealVoucher",
+    });
+  });
+
+  it("says nothing when nothing changed, and offers no way back over a month start", async () => {
+    let form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    await save();
+    expect(seen.show).not.toHaveBeenCalled();
+    await form.unmount();
+    form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    await pick("2");
+    await save();
+    expect(said()).toMatchObject({ message: "Compte modifié" });
+    expect(said().action).toBeUndefined();
+    await form.unmount();
+  });
+
+  it("takes back an account made by mistake (AC-76)", async () => {
+    const form = await mount(<AccountFormScreen mode="new" kind="cash" />);
+    await call("Solde aujourd’hui", "onChange", 4000, null);
+    await call("Compte par défaut", "onChange", true);
+    const create = vi.spyOn(localApi, "accountsCreate");
+    await save();
+    const id = create.mock.calls[0]?.[0].body.id as Id;
+    expect(said().message).toBe("Compte ajouté");
+    await form.unmount();
+    await undo();
+    expect(account(id)).toBeUndefined();
+    expect(seen.world?.store.state.all("settings")[0]?.defaultAccountId).toBe(
+      ids.accounts.compteCourant,
+    );
+  });
+
+  it("adds the payment a loan was made without, once (AC-31)", async () => {
+    const loan = "01939a00-0000-7000-8000-0000000009a1" as Id;
+    await localApi.accountsCreate({
+      body: {
+        id: loan,
+        name: "Prêt travaux",
+        kind: "loan",
+        startingBalance: 100000,
+        startingDate: "2026-12-10" as IsoDate,
+      },
+    });
+    const form = await mount(<AccountFormScreen mode="edit" id={loan} />);
+    expect(seen.byLabel.Type).toBeUndefined();
+    await call("Mensualité", "onChange", 5000, null);
+    await call("Prélevé le", "onChange", "5");
+    await save();
+    const own = () => lines().filter((l) => l.loanAccountId === loan);
+    expect(own()).toMatchObject([
+      { name: "Prêt travaux", kind: "bill", amount: 5000, dueDay: 5 },
+    ]);
+    expect(account(loan)?.startingBalance).toBe(100000);
+    await form.unmount();
+    // It has one now: the form no longer asks.
+    seen.byLabel = {};
+    const again = await mount(<AccountFormScreen mode="edit" id={loan} />);
+    expect(seen.byLabel.Mensualité).toBeUndefined();
+    await again.unmount();
+    await undo();
+    expect(own()).toEqual([]);
+    expect(account(loan)).toMatchObject({ name: "Prêt travaux" });
+  });
+
+  it("takes back a pot with the money it was given", async () => {
+    const create = vi.spyOn(localApi, "potsCreate");
+    const form = await mount(
+      <PotFormScreen mode="new" accountId={ids.accounts.livretA} />,
+    );
+    await call("Nom", "onChangeText", "Vélo");
+    await call("Solde aujourd’hui", "onChange", 2000, null);
+    await save();
+    const id = create.mock.calls[0]?.[0].body.id as Id;
+    expect(said().message).toBe("Poche ajoutée");
+    await form.unmount();
+    await undo();
+    expect(seen.world?.store.state.get("pot", id)).toBeFalsy();
+  });
 });
