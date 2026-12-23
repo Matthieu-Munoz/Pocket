@@ -10,7 +10,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
-import { OneSlip } from "@/ui/close/slip-glide";
+import { OneSlip, type Slip } from "@/ui/close/slip-glide";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
@@ -105,7 +105,7 @@ export function ForecastPocket({
   index: number | null;
   onRead: (index: number | null) => void;
   /** The one slip in its mouth; settled here, it goes down into the pocket. */
-  slip?: ReactNode;
+  slip?: Slip | null;
   animate?: boolean;
   /** What the person tries (Abonnements): the columns move when it changes. */
   scope?: string;
@@ -131,7 +131,7 @@ export function ForecastPocket({
     return () => document.removeEventListener("keydown", clearReading);
   }, [onRead, index]);
   return (
-    <OneSlip slip={slip}>
+    <OneSlip slip={slip ?? null}>
       {(slips) => (
         <Pocket
           slips={slips}

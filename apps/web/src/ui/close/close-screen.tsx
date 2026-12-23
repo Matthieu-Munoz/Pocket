@@ -438,6 +438,7 @@ export function CloseScreen({
       <LeftoverChoice
         titleId={SLIP_TITLE}
         view={view}
+        scope={`${share.to} ${share.put}`}
         pots={extras.pots}
         month={word}
         nextMonth={next}
@@ -859,10 +860,9 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   // with reduced motion nothing falls and the swap is immediate (D14 XV2).
   // Kept from the event that starts the close, never written during render.
   // Reopening holds the closed month the same way while its dialog leaves.
-  const [held, setHeld] = useState<{
-    data: OpenData | ClosedData;
-    extras: CloseExtras;
-  } | null>(null);
+  type Month = { data: OpenData | ClosedData; extras: CloseExtras };
+  const [held, setHeld] = useState<Month | null>(null);
+  const latest = useRef<Month | null>(null);
   // One pocket for the two pages: it moves from where the other left it.
   const carry = useRef<SlipCarry>({ own: false, tops: null });
   const today = useToday();
@@ -881,10 +881,13 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   );
   if (!bundle) return <CloseLoading />;
   const now = closeDataOf(bundle.bundle);
+  const over = now.kind === "open" || now.kind === "closed";
+  if (over) latest.current = { data: now, extras: bundle.extras };
   const { data, extras } =
-    held && (now.kind === "open" || now.kind === "closed")
-      ? held
-      : { data: now, extras: bundle.extras };
+    held && over ? held : { data: now, extras: bundle.extras };
+  // Read as the hold starts: closing may have synced since the press.
+  const hold = (on: boolean, reduced: boolean) =>
+    setHeld(closeHold(on, () => latest.current, reduced));
   switch (data.kind) {
     case "notFound":
       return notFound();
@@ -898,7 +901,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
           data={data}
           extras={extras}
           onClosed={closed}
-          onClosing={(on) => setHeld(closeHold(on, { data, extras }, still()))}
+          onClosing={(on) => hold(on, still())}
           carry={carry}
         />
       );
@@ -908,7 +911,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
           data={data}
           extras={extras}
           confirmedId={confirmedId}
-          onReopening={(on) => setHeld(closeHold(on, { data, extras }, false))}
+          onReopening={(on) => hold(on, false)}
           carry={carry}
         />
       );

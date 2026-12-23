@@ -259,9 +259,19 @@
     min-block-size: 0;
   }
 
-  .cl-day > .cl-bar {
-    display: block;
+  /* The day's two parts, over its label (their lengths: BarFill). */
+  .cl-bars {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    min-block-size: 0;
     transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+  }
+
+  .cl-bar {
+    display: block;
     border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
     background-color: color-mix(
       in srgb,
@@ -270,11 +280,11 @@
     );
   }
 
-  .cl-day > .cl-bar[data-to-sort] {
+  .cl-bar[data-to-sort] {
     background-color: var(--color-hero-swipe);
   }
 
-  .cl-day > .cl-bar[data-none] {
+  .cl-bar[data-none] {
     background-color: color-mix(
       in srgb,
       var(--color-on-brand) 35%,
@@ -284,12 +294,12 @@
 
   /* Nothing of that kind: there still, so its first euro and its last one
      move, and without the gap that goes with it. */
-  .cl-day > .cl-bar[data-zero] {
+  .cl-bar[data-zero] {
     margin-block-end: -2px;
   }
 
   /* Reading a day dims the others' bars; the labels keep their contrast. */
-  .cl-days[data-reading] .cl-day:not([data-on]) > .cl-bar {
+  .cl-days[data-reading] .cl-day:not([data-on]) > .cl-bars {
     opacity: 0.45;
   }
 
@@ -307,25 +317,6 @@
         var(--easing-standard-spatial-slow) var(--duration-pot-projection)
         backwards;
     }
-
-    .cl-pots .obj-pot-level,
-    .cl-pots .obj-pot-later {
-      transition: block-size var(--budget-plan) var(--easing-budget-plan);
-    }
-
-    /* The later level is drawn once chosen: it grows out of today's. */
-    .cl-pots .obj-pot-later {
-      @starting-style {
-        block-size: var(--level);
-      }
-    }
-
-    /* A purchase filed: its yellow part goes, the day's own grows. */
-    .cl-day > .cl-bar {
-      transition:
-        opacity var(--duration-effects-fast) var(--easing-effects-fast),
-        block-size var(--budget-plan) var(--easing-budget-plan);
-    }
   }
 
   @keyframes cl-stroke {
@@ -336,7 +327,7 @@
 
   @media (forced-colors: active) {
     .cl-sg > i,
-    .cl-day > .cl-bar {
+    .cl-bar:not([data-zero]) {
       border: 1px solid CanvasText;
     }
   }

@@ -44,7 +44,6 @@ import { Reveal } from "@/ui/system/reveal";
 import { sharedAxis } from "@/ui/system/screen-arrival-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
-import { useSheet } from "@/ui/system/use-sheet";
 import { allRecords, sealBackup } from "./backup";
 import { useSyncMode } from "./gate";
 import {
@@ -64,7 +63,9 @@ const provider = webCryptoProvider(globalThis.crypto);
 /** The switch row: on, with the sync's meta under it; a tap opens the dialog. */
 export function SyncSwitch({ meta }: { meta: string }) {
   const online = useOnline();
-  const sheet = useSheet<true>();
+  // Closed, the dialog stays until it has left; a new round starts again.
+  const [open, setOpen] = useState(false);
+  const [round, setRound] = useState(0);
   return (
     <>
       <Switch
@@ -73,15 +74,13 @@ export function SyncSwitch({ meta }: { meta: string }) {
         checked
         disabled={!online}
         onChange={(on) => {
-          if (!on) sheet.show(true);
+          if (on) return;
+          setRound((n) => n + 1);
+          setOpen(true);
         }}
       />
-      {sheet.shown ? (
-        <TurnOffDialog
-          key={sheet.round}
-          open={sheet.open}
-          onClose={sheet.close}
-        />
+      {round > 0 ? (
+        <TurnOffDialog key={round} open={open} onClose={() => setOpen(false)} />
       ) : null}
     </>
   );

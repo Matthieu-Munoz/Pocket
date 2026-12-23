@@ -7,10 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { cx } from "@/ui/system/cx";
 import { clockValue } from "@/ui/system/motion-clock";
-import { reducedMotion, webSpring } from "@/ui/system/web-motion";
-import { fall, type SlipCarry, SlipGlide } from "./slip-glide";
+import { reducedMotion } from "@/ui/system/web-motion";
+import { fall, rise, type SlipCarry, SlipGlide } from "./slip-glide";
 import "./lock.css";
 
 /**
@@ -134,10 +135,7 @@ export function SlipPocket({
       control.root.current?.querySelector<HTMLElement>("[data-slip-front]");
     if (next) next.inert = false;
     if (still()) return;
-    next?.animate(
-      [{ translate: "0 1.75rem" }, { translate: "0 0" }],
-      webSpring("standard-spatial-slow"),
-    );
+    if (next) rise(next);
   }, [control.round]);
 
   const is = `${control.round} ${shown.slips.map((slip) => slip.id).join()}`;
@@ -181,16 +179,20 @@ export function SlipPocket({
 /**
  * A figure that counts from its painted value to a new one over 450 ms
  * (`check-in.chip.assign-a-line-to-an-unplanned-transaction`), up or down;
- * nothing counts when it doesn't change, nor on arrival. Reduced motion:
- * the new value at once.
+ * nothing counts when it doesn't change, nor on arrival. It counts for the
+ * person's own write, or for what they chose (another `scope`); a change from
+ * elsewhere (M4), and reduced motion, take the new value at once.
  */
-export function useCountTo(value: number): number {
+export function useCountTo(value: number, scope = ""): number {
   const [shown, setShown] = useState(value);
   const painted = useRef(value);
+  const chosen = useRef(scope);
   useLayoutEffect(() => {
+    const own = chosen.current !== scope || ownChangeNow();
+    chosen.current = scope;
     const from = painted.current;
     if (from === value) return;
-    if (still()) {
+    if (!own || still()) {
       painted.current = value;
       setShown(value);
       return;
@@ -208,6 +210,6 @@ export function useCountTo(value: number): number {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [value]);
+  }, [value, scope]);
   return shown;
 }

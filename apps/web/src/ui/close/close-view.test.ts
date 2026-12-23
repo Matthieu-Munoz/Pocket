@@ -661,12 +661,25 @@ describe("rollbackText: the bills a failed undo leaves as answered (D14 XV2)", (
 describe("the hold before the closed summary (D15, D14 XV2)", () => {
   const open = { data: "open novembre" };
   it("closing with motion: the open month as it was, until the slip is in", () => {
-    expect(closeHold(true, open, false)).toBe(open);
+    expect(closeHold(true, () => open, false)).toBe(open);
+  });
+  it("a sync between the press and the write: the month held is the synced one", async () => {
+    let latest = open;
+    let held: typeof open | null = null;
+    const press = async (ensure: () => Promise<void>) => {
+      await ensure();
+      held = closeHold(true, () => latest, false);
+    };
+    const synced = { data: "novembre, 100 € de moins" };
+    await press(async () => {
+      latest = synced;
+    });
+    expect(held).toBe(synced);
   });
   it("reduced motion: no fall, nothing held, the swap is immediate", () => {
-    expect(closeHold(true, open, true)).toBeNull();
+    expect(closeHold(true, () => open, true)).toBeNull();
   });
   it("done closing: nothing held", () => {
-    expect(closeHold(false, open, false)).toBeNull();
+    expect(closeHold(false, () => open, false)).toBeNull();
   });
 });

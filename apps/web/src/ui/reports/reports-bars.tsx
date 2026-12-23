@@ -11,6 +11,7 @@ import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DisclosurePanel } from "@/ui/system/disclosure";
@@ -73,6 +74,7 @@ export function ReportBar({
   icon,
   color,
   level,
+  scope,
   amount,
   label,
   open,
@@ -86,6 +88,8 @@ export function ReportBar({
   icon?: string;
   color: GroupColor | null;
   level: number;
+  /** The month read: the level moves when it changes. */
+  scope?: string;
   amount: string;
   label?: string;
   open: boolean;
@@ -114,9 +118,11 @@ export function ReportBar({
           onClick={onToggle}
         >
           <Said name={label}>
-            <span
+            <BarFill
+              big
+              scope={scope}
               data-level={barKey}
-              className="obj-level m-bar-plan"
+              className="obj-level"
               {...levelFill(level)}
             />
             {icon ? (
@@ -164,7 +170,7 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
               <i
                 key={c.month}
                 className={cx(
-                  "report-column mx-[0.09375rem] flex-1 rounded-t-extra-small",
+                  "mx-[0.09375rem] flex-1 rounded-t-extra-small transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
                   c.dim && "opacity-40",
                 )}
                 style={{
@@ -236,6 +242,7 @@ export function WhereBars({
               icon={b.icon}
               color={b.color}
               level={b.level}
+              scope={view.reading ?? ""}
               amount={b.amount}
               label={b.label}
               open={open === b.bar}

@@ -16,6 +16,7 @@ import {
   trial,
 } from "@pocket/shared";
 import { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useToday } from "@/local/react";
 import {
   BarDetails,
@@ -36,10 +37,12 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
 import { SCREEN_COPY } from "./copy";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
+import { useLoaded } from "./use-loaded";
 
 /** A list's title, as À venir's and Rapports' (FY-06). */
 const HEADING = "text-object-section-title text-on-surface";
@@ -50,30 +53,6 @@ const HEADING = "text-object-section-title text-on-surface";
 const loadForm = () => import("./subscription-form");
 // The tray too: it opens on _Tester sans_, never with the first paint.
 const loadTray = () => import("@/ui/objects/tray");
-
-/**
- * A part fetched after the first paint, asked for again when it is `wanted`
- * and isn't there. Not `lazy`: loaded or not, its first drawing suspends, and
- * React then holds the part back for 300 ms.
- */
-function useLoaded<T>(load: () => Promise<T>, wanted: boolean): T | null {
-  const [part, setPart] = useState<{ is: T } | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `wanted` asks again
-  useEffect(() => {
-    if (part) return;
-    let live = true;
-    load().then(
-      (is) => {
-        if (live) setPart({ is });
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [part, load, wanted]);
-  return part?.is ?? null;
-}
 
 export function SubscriptionList() {
   const today = useToday();
@@ -89,8 +68,16 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const [open, expand] = useState<string | null>(null);
   const { list, still, press } = useBarHold<HTMLDivElement>(open);
   const sheet = useSheet<"new" | Id>();
-  const form = useLoaded(loadForm, sheet.open);
-  const Tray = useLoaded(loadTray, stop !== null)?.Tray;
+  const snackbar = useSnackbar();
+  // It didn't come: say so, and leave the button ready for another press.
+  const form = useLoaded(loadForm, sheet.round, (error) => {
+    if (sheet.close()) snackbar.show(apiErrorMessage(error));
+  });
+  const Tray = useLoaded(loadTray, stop, (error) => {
+    if (!stop) return;
+    reset();
+    snackbar.show(apiErrorMessage(error));
+  })?.Tray;
   const { save, busy, message } = useFutureSave();
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
@@ -386,36 +373,42 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   animate={!!first}
                   scope={`${ids.join()} ${after}`}
                   slip={
-                    changed?.corrected ? (
-                      <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
-                        <div>
-                          <strong>
-                            {changed.corrected.amount > changed.line.amount
-                              ? C.rose(changed.line.name)
-                              : SCREEN_COPY.fell(changed.line.name)}
-                          </strong>
-                          <p>
-                            {formatMoney(changed.corrected.amount)} le{" "}
-                            {longDay(changed.corrected.date)}
-                          </p>
-                        </div>
-                        <Button
-                          size="object"
-                          variant="tonal"
-                          onClick={() =>
-                            changed.corrected &&
-                            save({
-                              kind: "price",
-                              id: changed.line.id,
-                              from: changed.line.amount,
-                              amount: changed.corrected.amount,
-                            })
-                          }
-                        >
-                          {C.update}
-                        </Button>
-                      </div>
-                    ) : null
+                    changed?.corrected
+                      ? {
+                          id: changed.line.id,
+                          node: (
+                            <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
+                              <div>
+                                <strong>
+                                  {changed.corrected.amount >
+                                  changed.line.amount
+                                    ? C.rose(changed.line.name)
+                                    : SCREEN_COPY.fell(changed.line.name)}
+                                </strong>
+                                <p>
+                                  {formatMoney(changed.corrected.amount)} le{" "}
+                                  {longDay(changed.corrected.date)}
+                                </p>
+                              </div>
+                              <Button
+                                size="object"
+                                variant="tonal"
+                                onClick={() =>
+                                  changed.corrected &&
+                                  save({
+                                    kind: "price",
+                                    id: changed.line.id,
+                                    from: changed.line.amount,
+                                    amount: changed.corrected.amount,
+                                  })
+                                }
+                              >
+                                {C.update}
+                              </Button>
+                            </div>
+                          ),
+                        }
+                      : null
                   }
                 />
               ) : (

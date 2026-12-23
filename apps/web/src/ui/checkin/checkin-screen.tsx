@@ -50,6 +50,7 @@ import { SpendingBar } from "@/ui/objects/spending-bar";
 import { Tickets } from "@/ui/objects/ticket";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -344,6 +345,7 @@ export function CheckInScreen({ data }: { data: Data }) {
           <WeekPocket
             data={data}
             answered={answered}
+            round={drop.round}
             read={read}
             onRead={setRead}
           />
@@ -589,20 +591,28 @@ function FixForm({
  * day with its yellow part still to file, then _Reste à dépenser_ and the
  * amount per day, counting to the engine's new value.
  */
+/** Four fifths of the days' 7rem at most, never a speck. */
+const tall = (part: number) => `max(${part * 5.6}rem, 4px)`;
+
 function WeekPocket({
   data,
   answered,
+  round,
   read,
   onRead,
 }: {
   data: Data;
   answered: ReadonlySet<string>;
+  /** Counts the answers that landed (SlipDrop). */
+  round: number;
   read: number | null;
   onRead: (day: number | null) => void;
 }) {
   const view = pointPocketView(data.point, answered, read);
-  const forecast = useCountTo(data.point.forecast);
-  const perDay = useCountTo(data.point.perDay);
+  // A slip that landed (its write settled before it had fallen), or its undo.
+  const scope = `${round} ${answered.size}`;
+  const forecast = useCountTo(data.point.forecast, scope);
+  const perDay = useCountTo(data.point.perDay, scope);
   const reader = useDayReader(read, onRead);
   return (
     <div className="px-pocket-inset pt-3.25">
@@ -638,27 +648,27 @@ function WeekPocket({
             className="cl-day"
             data-on={i === read || undefined}
           >
-            <i
-              className="cl-bar"
-              data-to-sort=""
-              data-zero={c.toSort <= 0 || undefined}
-              style={{
-                blockSize: c.toSort > 0 ? `max(${c.sortHeight * 80}%, 4px)` : 0,
-              }}
-            />
-            <i
-              className="cl-bar"
-              data-none={(c.height <= 0 && c.toSort <= 0) || undefined}
-              data-zero={(c.height <= 0 && c.toSort > 0) || undefined}
-              style={{
-                blockSize:
-                  c.height > 0
-                    ? `max(${c.height * 80}%, 4px)`
-                    : c.toSort > 0
-                      ? 0
-                      : 2,
-              }}
-            />
+            <span className="cl-bars">
+              <BarFill
+                big
+                scope={scope}
+                className="cl-bar"
+                data-to-sort=""
+                data-zero={c.toSort <= 0 || undefined}
+                style={{ blockSize: c.toSort > 0 ? tall(c.sortHeight) : 0 }}
+              />
+              <BarFill
+                big
+                scope={scope}
+                className="cl-bar"
+                data-none={(c.height <= 0 && c.toSort <= 0) || undefined}
+                data-zero={(c.height <= 0 && c.toSort > 0) || undefined}
+                style={{
+                  blockSize:
+                    c.height > 0 ? tall(c.height) : c.toSort > 0 ? 0 : 2,
+                }}
+              />
+            </span>
             <small className="pt-1 text-center text-body-small">
               <span className="max-narrow:hidden">{c.label}</span>
               <span className="narrow:hidden">{c.label[0]}</span>

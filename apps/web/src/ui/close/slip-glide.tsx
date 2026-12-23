@@ -6,6 +6,7 @@ import {
   type RefObject,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { clockValue } from "@/ui/system/motion-clock";
@@ -58,6 +59,13 @@ export const fall = (slip: HTMLElement, delay = 0) =>
     },
   );
 
+/** The next one comes up in front of it. */
+export const rise = (slip: HTMLElement) =>
+  slip.animate(
+    [{ translate: "0 1.75rem" }, { translate: "0 0" }],
+    webSpring("standard-spatial-slow"),
+  );
+
 /**
  * The pocket under its slips: when they change (`is`) by the person's own
  * answer, or its undo, it glides from where it was painted to its new place,
@@ -107,7 +115,9 @@ export class SlipGlide extends Component<{
     const { carry } = this.props;
     const was = carry.current.tops;
     carry.current.tops = null;
-    if (was) this.glide(was);
+    // Its own tops: this page was only hidden (Back, M6), nothing moved.
+    if (was?.[0] && !was[0][0].isConnected) this.glide(was);
+    else carry.current.own = false;
   }
 
   override componentWillUnmount() {
@@ -120,35 +130,66 @@ export class SlipGlide extends Component<{
   }
 }
 
+/** One slip, by its month's or its line's id: another id is another slip. */
+export type Slip = { id: string; node: ReactNode };
+
 /**
  * The one slip a pocket may hold (À venir's short month, Abonnements' new
- * price): settled here, it goes down behind the pocket, which then moves up;
- * undone, the pocket makes room for it again.
+ * price): settled here, it goes down behind the pocket, which then moves up,
+ * or the next one rises in its place; undone, the pocket makes room for it
+ * again.
  */
 export function OneSlip({
   slip,
   children,
 }: {
-  slip: ReactNode;
+  slip: Slip | null;
   /** The pocket, given the slip to hold. */
   children: (slip: ReactNode) => ReactNode;
 }) {
+  const id = slip?.id ?? null;
   const root = useRef<HTMLDivElement>(null);
   const node = useRef<HTMLDivElement>(null);
   const carry = useRef<SlipCarry>({ own: false, tops: null });
-  const { shown, leaving } = useKept(node, Boolean(slip), slip);
+  // The slip drawn: the next one waits until it has left.
+  const [front, setFront] = useState(id);
+  const { shown, leaving } = useKept(node, id !== null && id === front, slip);
+  if (!leaving && front !== id) setFront(id);
+  const fell = useRef(new Set<string>());
+  const rises = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per leaving
   useLayoutEffect(() => {
-    if (!leaving || !node.current || !ownChangeNow() || reducedMotion()) return;
+    if (!leaving) {
+      // It came back before it had left: nothing is owed to the pocket.
+      carry.current.own = false;
+      return;
+    }
+    // Undone: the slip that fell is back, the one in front wasn't settled.
+    const back = id !== null && fell.current.delete(id);
+    if (back || !node.current || !ownChangeNow()) return;
+    if (front !== null) fell.current.add(front);
+    if (reducedMotion()) return;
     carry.current.own = true;
+    rises.current = true;
     // Under a sheet: once it has left.
     const under = document.querySelector("dialog[open]");
     const down = fall(node.current, under ? clockValue("--duration-exit") : 0);
     return () => down.cancel();
   }, [leaving]);
+  useLayoutEffect(() => {
+    if (rises.current && front !== null && node.current) rise(node.current);
+    rises.current = false;
+  }, [front]);
   return (
-    <SlipGlide root={root} is={shown ? "slip" : ""} carry={carry}>
+    <SlipGlide root={root} is={shown ? (front ?? "") : ""} carry={carry}>
       <div ref={root}>
-        {children(shown ? <div ref={node}>{shown}</div> : null)}
+        {children(
+          shown ? (
+            <div key={front} ref={node}>
+              {shown.node}
+            </div>
+          ) : null,
+        )}
       </div>
     </SlipGlide>
   );

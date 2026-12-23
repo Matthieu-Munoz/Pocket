@@ -204,25 +204,34 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
           read(view.timeline.current + (i ?? 0));
         }}
         slip={
-          short ? (
-            <div className="obj-slip mx-2 flex items-center justify-between gap-2">
-              <div>
-                <strong>
-                  {C.tooTight(capitalize(monthWord(short.month)))}
-                </strong>
-                <p>
-                  <MoneyInText text={C.missing(formatMoney(-short.margin))} />
-                </p>
-              </div>
-              <Button
-                variant="tonal"
-                size="object"
-                onClick={() => (view.spread ? spread() : see(short.month))}
-              >
-                {view.spread ? C.prepare : C.see}
-              </Button>
-            </div>
-          ) : null
+          short
+            ? {
+                id: short.month,
+                node: (
+                  <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+                    <div>
+                      <strong>
+                        {C.tooTight(capitalize(monthWord(short.month)))}
+                      </strong>
+                      <p>
+                        <MoneyInText
+                          text={C.missing(formatMoney(-short.margin))}
+                        />
+                      </p>
+                    </div>
+                    <Button
+                      variant="tonal"
+                      size="object"
+                      onClick={() =>
+                        view.spread ? spread() : see(short.month)
+                      }
+                    >
+                      {view.spread ? C.prepare : C.see}
+                    </Button>
+                  </div>
+                ),
+              }
+            : null
         }
       />
       <div className="contents expanded:col-start-2 expanded:row-start-1 expanded:row-span-2 expanded:flex expanded:min-w-0 expanded:flex-col expanded:gap-7">

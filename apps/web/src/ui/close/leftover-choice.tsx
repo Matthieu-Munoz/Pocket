@@ -7,15 +7,8 @@ import {
   formatMoney,
   type ObjectPot,
 } from "@pocket/shared";
-import {
-  type CSSProperties,
-  type Ref,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { type Ref, useId, useLayoutEffect, useRef } from "react";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
-import { percent } from "@/ui/objects/look";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -41,6 +34,7 @@ const C = CLOTURE_COPY;
 export function LeftoverChoice({
   titleId,
   view,
+  scope,
   pots,
   month,
   nextMonth,
@@ -55,6 +49,8 @@ export function LeftoverChoice({
 }: {
   titleId: string;
   view: CloseShareView;
+  /** What the person chose and stepped to: figures and levels move for it alone. */
+  scope: string;
   /** Each pot's look, in the share's order. */
   pots: readonly ObjectPot[];
   /** _novembre_. */
@@ -135,11 +131,8 @@ export function LeftoverChoice({
                   aria-label={tile.spoken}
                   onChange={() => onChoose(tile.id)}
                 />
-                <span
-                  className="mb-2 w-full"
-                  style={{ "--level": percent(tile.level) } as CSSProperties}
-                >
-                  <PocketDrawing pot={tile} size="tile" />
+                <span className="mb-2 w-full">
+                  <PocketDrawing pot={tile} size="tile" showsLater={scope} />
                 </span>
                 <span
                   aria-hidden
@@ -151,7 +144,7 @@ export function LeftoverChoice({
                   aria-hidden
                   className="text-title-medium font-semibold whitespace-nowrap num-ink"
                 >
-                  <Counted cents={share.after as Cents} />
+                  <Counted cents={share.after as Cents} scope={scope} />
                 </b>
                 {tile.goal ? (
                   <span
@@ -228,8 +221,8 @@ export function LeftoverChoice({
 }
 
 /** A pot's balance counts with its level (450 ms), from what is painted. */
-function Counted({ cents }: { cents: Cents }) {
-  return formatMoney(useCountTo(cents));
+function Counted({ cents, scope }: { cents: Cents; scope: string }) {
+  return formatMoney(useCountTo(cents, scope));
 }
 
 /**

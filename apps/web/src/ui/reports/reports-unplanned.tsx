@@ -1,10 +1,9 @@
 "use client";
 import { REPORTS_COPY as C, type RapportsView } from "@pocket/shared";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useState } from "react";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { useBarHold } from "@/ui/system/use-bar-hold";
-import { useSheet } from "@/ui/system/use-sheet";
 import { ReportBar, SectionHead } from "./reports-bars";
 import {
   type HabitRow,
@@ -35,15 +34,19 @@ export function Unplanned({
   onToggle: (key: string) => void;
 }) {
   const all = unplannedRows(view, data);
-  const sheet = useSheet<HabitRow>();
+  // Closed, the sheet keeps what it was opened on while it leaves; `round`
+  // starts its form again.
+  const [sheet, setSheet] = useState<{
+    habit: HabitRow;
+    open: boolean;
+    round: number;
+  } | null>(null);
+  const close = () => setSheet((s) => s && { ...s, open: false });
   const { list, still, press } = useBarHold<HTMLUListElement>(open);
   // A sync can schedule this habit while its sheet is open. It closes, so a
   // later deletion cannot reopen an obsolete draft.
-  const habit = all?.rows.find((h) => h.key === sheet.shown?.key && h.plan);
-  const gone = sheet.open && !habit;
-  useEffect(() => {
-    if (gone) sheet.close();
-  }, [gone, sheet.close]);
+  const habit = all?.rows.find((h) => h.key === sheet?.habit.key && h.plan);
+  if (sheet?.open && !habit) close();
   const month = monthUnplannedRows(view);
   if (month)
     return (
@@ -117,7 +120,13 @@ export function Unplanned({
                   variant="tonal"
                   size="object"
                   aria-haspopup="dialog"
-                  onClick={() => sheet.show(h)}
+                  onClick={() =>
+                    setSheet((s) => ({
+                      habit: h,
+                      open: true,
+                      round: (s?.round ?? 0) + 1,
+                    }))
+                  }
                 >
                   {h.plan}
                 </Button>
@@ -130,14 +139,14 @@ export function Unplanned({
           </ReportBar>
         ))}
       </ul>
-      {sheet.shown ? (
+      {sheet ? (
         <Suspense fallback={null}>
           <Prevoir
             key={sheet.round}
-            open={sheet.open && !gone}
-            habit={habit ?? sheet.shown}
+            open={sheet.open}
+            habit={habit ?? sheet.habit}
             data={data}
-            close={sheet.close}
+            close={close}
           />
         </Suspense>
       ) : null}
