@@ -34,6 +34,7 @@ import { CrossFade } from "../system/CrossFade";
 import { Fade } from "../system/Fade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { StateLayer } from "../system/StateLayer";
 import {
   type Closing,
@@ -116,24 +117,27 @@ export function SpendingBars({
     };
   return (
     <View style={styles.list}>
-      {bars.map((bar) => (
-        <SpendingBar
-          key={bar.id}
-          view={bar}
-          open={open === bar.id}
-          onToggle={() => toggle(bar.id)}
-          onOpened={opened(bar.id)}
-          onAction={(action) => onAction(bar, action)}
-        />
-      ))}
-      {unplanned?.visible ? (
-        <UnplannedBar
-          view={unplanned}
-          open={open === UNPLANNED}
-          onToggle={() => toggle(UNPLANNED)}
-          onOpened={opened(UNPLANNED)}
-        />
-      ) : null}
+      <RowMotion scope="">
+        {bars.map((bar) => (
+          <SpendingBar
+            key={bar.id}
+            view={bar}
+            open={open === bar.id}
+            onToggle={() => toggle(bar.id)}
+            onOpened={opened(bar.id)}
+            onAction={(action) => onAction(bar, action)}
+          />
+        ))}
+        {unplanned?.visible ? (
+          <UnplannedBar
+            key={UNPLANNED}
+            view={unplanned}
+            open={open === UNPLANNED}
+            onToggle={() => toggle(UNPLANNED)}
+            onOpened={opened(UNPLANNED)}
+          />
+        ) : null}
+      </RowMotion>
     </View>
   );
 }

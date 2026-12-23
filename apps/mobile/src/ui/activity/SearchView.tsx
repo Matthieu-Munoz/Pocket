@@ -36,6 +36,7 @@ import { EmptyState } from "../pocket/EmptyState";
 import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { useListFade } from "../system/list-fade";
 import { RowMotion } from "../system/RowMotion";
 import { ScreenScrollView } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
@@ -54,7 +55,7 @@ import {
   setFilterCount,
 } from "./filters";
 import { pushMonths } from "./list-items";
-import { useListFade, useMovingRows } from "./list-motion";
+import { useMovingRows } from "./list-motion";
 import { useActivityReturn } from "./ReturnTint";
 import { useDelete } from "./useDelete";
 

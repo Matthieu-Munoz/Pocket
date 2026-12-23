@@ -62,6 +62,20 @@ describe("Reveal", () => {
     await root.unmount();
   });
 
+  it("clips while it opens, and no more once it has", async () => {
+    const root = await mount(line(null));
+    await root.rerender(line("Montant requis"));
+    await layOut(20);
+    expect(animatedView().style.overflow).toBe("hidden");
+    await live(() =>
+      vi.advanceTimersByTime(motion.webStandard.spatialDefault.duration),
+    );
+    expect(animatedView().style.overflow).toBeUndefined();
+    await root.rerender(line(null));
+    expect(animatedView().style.overflow).toBe("hidden");
+    await root.unmount();
+  });
+
   it("leaves within 150 ms, its words kept, inert and out of TalkBack", async () => {
     const root = await mount(line("Montant requis"));
     await layOut(20);

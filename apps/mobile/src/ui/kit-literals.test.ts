@@ -104,7 +104,7 @@ const ALLOWED: Record<string, string> = {
   "activity/ActivityChoices.tsx: borderWidth: 3": "the chosen tile's border",
   "activity/ActivityPocketView.tsx: const DIMMED = 0.32":
     "the lock's bar parts beside the one read",
-  "activity/list-motion.tsx: zIndex: 11":
+  "system/list-fade.tsx: zIndex: 11":
     "over a scroll view's pinned headers, at 10",
   "activity/ActivitySkeleton.tsx: width={120}": "a skeleton's text bar",
   "activity/ActivitySkeleton.tsx: width={56}": "a skeleton's text bar",
@@ -122,8 +122,6 @@ const ALLOWED: Record<string, string> = {
   "system/ConfirmDialog.tsx: width: 1": "the native dialog's invisible anchor",
   "system/ConfirmDialog.tsx: height: 1": "the native dialog's invisible anchor",
   "splash/AnimatedSplash.tsx: zIndex: 10": "above the app while it plays",
-  "system/fold.tsx: zIndex: 1":
-    "a leaving row, over the one that takes its place",
   "splash/AnimatedSplash.tsx: const NATIVE_IMAGE_DP = 96":
     "the native splash image's size, set by expo-splash-screen",
   "system/keyboard.ts: const SHEET_MAX_WIDTH = 640":

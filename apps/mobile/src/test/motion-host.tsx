@@ -58,6 +58,7 @@ function sharedValue(initial: number) {
     get value(): number {
       return current;
     },
+    get: () => current,
     set value(next: number | Animation) {
       const move: Move =
         typeof next === "number"
@@ -71,7 +72,15 @@ function sharedValue(initial: number) {
 
 export const reanimated = {
   default: { View: recorded("Animated.View"), Text: host.Text },
-  Easing: { bezier: (...points: number[]) => ({ bezier: points }) },
+  Easing: {
+    bezier: (...points: number[]) => ({ bezier: points }),
+    linear: "linear",
+  },
+  cancelAnimation: () => {},
+  withRepeat: (a: Animation, times: number): Animation => ({
+    ...a,
+    config: { ...a.config, times },
+  }),
   ReduceMotion: { Never: "never" },
   useReducedMotion: () => phone.reduced,
   useSharedValue: (initial: number) => {

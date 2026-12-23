@@ -40,11 +40,14 @@ const FILL = {
 export function Glyph({
   name,
   color,
+  filledColor = color,
   filled,
   size = sizes.icon,
 }: {
   name: GlyphName;
   color: string;
+  /** The filled glyph's own colour, which crosses over with it. */
+  filledColor?: string;
   filled: boolean;
   size?: number;
 }) {
@@ -88,7 +91,12 @@ export function Glyph({
           </Animated.Text>
           <Animated.Text
             allowFontScaling={false}
-            style={[styles.layer, text, { fontFamily: FILLED }, filledStyle]}
+            style={[
+              styles.layer,
+              text,
+              { fontFamily: FILLED, color: filledColor },
+              filledStyle,
+            ]}
           >
             {char}
           </Animated.Text>

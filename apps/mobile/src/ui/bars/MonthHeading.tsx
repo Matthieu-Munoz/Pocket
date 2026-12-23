@@ -9,7 +9,8 @@
 //
 // The name's state: the highlighter swipe under the current month (a state,
 // it doesn't draw in), filled `task_alt` after a closed one, pencil for a
-// future one, nothing for a past month not closed. No status dot.
+// future one, nothing for a past month not closed. No status dot. Another
+// month's name, its range and another sync state cross-fade in place.
 import type { MonthSwitcherText } from "@pocket/shared";
 import { corner, motion, size, space, type TypeRole } from "@pocket/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,13 +33,15 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { type RangeSyncView, SYNC_COPY } from "../sync/sync-status";
-import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
-import { Icon } from "../system/Icon";
-import { Pressable } from "../system/Pressable";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
+import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { Glyph } from "./Glyph";
 import { type MonthMark, swipeStep } from "./header";
+import { SyncIcon } from "./SyncIcon";
 
 const EASE = springFor(motion.expressive.effectsDefault);
 
@@ -101,7 +104,6 @@ export function MonthHeading({
       }),
     [],
   );
-  const { colors } = useTheme();
   const reduced = useReducedMotion();
   const scale = useSharedValue(nameScale);
   useEffect(() => {
@@ -110,14 +112,13 @@ export function MonthHeading({
   const scaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const { focused, focusProps } = useKeyboardFocus();
   const range = showRange ? text.range : null;
   const segment = showRange ? sync : null;
   const shownSync = segment ?? syncIcon;
   return (
     <View {...pan.panHandlers} style={[styles.root, style]}>
-      <Pressable
-        {...focusProps}
+      <RingPressable
+        ring={{ radius: corner.small }}
         onPress={onPress}
         accessibilityRole="header"
         accessibilityLabel={text.spoken}
@@ -137,29 +138,30 @@ export function MonthHeading({
       >
         <View style={styles.nameRow}>
           <Animated.View style={[styles.scaled, scaleStyle]}>
-            <MonthName
-              title={text.title}
-              mark={mark}
-              style={textStyle(nameRole)}
-            />
-            {syncIcon ? (
-              <View style={styles.mark}>
-                <Icon
-                  name={syncIcon.icon}
-                  color={
-                    syncIcon.error ? colors.error : colors.onSurfaceVariant
-                  }
-                  size={size.iconInline}
-                />
-              </View>
-            ) : null}
+            <CrossFade
+              quiet
+              value={`${text.title} ${mark}`}
+              style={styles.shrink}
+            >
+              <MonthName
+                title={text.title}
+                mark={mark}
+                style={textStyle(nameRole)}
+              />
+            </CrossFade>
+            <Fade shown={syncIcon !== null} style={styles.mark}>
+              {syncIcon ? (
+                <CrossFade quiet value={syncIcon.icon}>
+                  <SyncIcon view={syncIcon} size={size.iconInline} />
+                </CrossFade>
+              ) : null}
+            </Fade>
           </Animated.View>
         </View>
-        {range || segment ? (
+        <Reveal open={Boolean(range || segment)}>
           <RangeLine range={range} sync={segment} onSync={onSync} />
-        ) : null}
-        {focused ? <FocusRing radius={corner.small} /> : null}
-      </Pressable>
+        </Reveal>
+      </RingPressable>
     </View>
   );
 }
@@ -226,7 +228,6 @@ export function RangeLine({
   onSync: (() => void) | null;
 }) {
   const { colors } = useTheme();
-  const { focused, focusProps } = useKeyboardFocus();
   const muted = colors.onSurfaceVariant;
   const body = textStyle("bodySmall");
   const large = stacksAt(useWindowDimensions().fontScale);
@@ -236,19 +237,17 @@ export function RangeLine({
   const stacked = large || (both && room > 0 && natural > room);
   const lines = stacked ? undefined : 1;
   const words = sync ? (
-    <View style={styles.segment}>
-      <Icon
-        name={sync.icon}
-        color={sync.error ? colors.error : muted}
-        size={size.syncIcon}
-      />
-      <Text
-        numberOfLines={lines}
-        style={[body, styles.shrink, { color: muted }]}
-      >
-        {sync.text}
-      </Text>
-    </View>
+    <CrossFade quiet value={`${sync.icon} ${sync.text}`} style={styles.shrink}>
+      <View style={styles.segment}>
+        <SyncIcon view={sync} size={size.syncIcon} />
+        <Text
+          numberOfLines={lines}
+          style={[body, styles.shrink, { color: muted }]}
+        >
+          {sync.text}
+        </Text>
+      </View>
+    </CrossFade>
   ) : null;
   return (
     <View
@@ -258,27 +257,26 @@ export function RangeLine({
       importantForAccessibility="no-hide-descendants"
     >
       {range ? (
-        <Text
-          numberOfLines={lines}
-          style={[body, styles.shrink, { color: muted }]}
-        >
-          {sync && !stacked ? `${range} · ` : range}
-        </Text>
+        <CrossFade quiet value={range} style={styles.shrink}>
+          <Text numberOfLines={lines} style={[body, { color: muted }]}>
+            {sync && !stacked ? `${range} · ` : range}
+          </Text>
+        </CrossFade>
       ) : null}
-      {words && sync?.opensSheet && onSync ? (
-        <Pressable
-          {...focusProps}
-          onPress={onSync}
-          // Alone on its line, it has the month's keys above it.
-          hitSlop={range ? space[3] : UNDER_KEYS}
-          style={styles.shrink}
-        >
-          {words}
-          {focused ? <FocusRing radius={corner.extraSmall} /> : null}
-        </Pressable>
-      ) : (
-        words
-      )}
+      <Fade shown={sync !== null} style={styles.shrink}>
+        {sync?.opensSheet && onSync ? (
+          <RingPressable
+            ring={{ radius: corner.extraSmall }}
+            onPress={onSync}
+            // Alone on its line, it has the month's keys above it.
+            hitSlop={range ? space[3] : UNDER_KEYS}
+          >
+            {words}
+          </RingPressable>
+        ) : (
+          words
+        )}
+      </Fade>
       {both && !large ? (
         // Both on one line, unseen: what they need side by side.
         <View pointerEvents="none" style={styles.measure}>

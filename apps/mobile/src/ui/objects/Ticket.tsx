@@ -26,6 +26,7 @@ import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectTextStyle } from "./object-type";
@@ -104,14 +105,16 @@ export function Tickets({
           style={{ marginHorizontal: -bleed }}
           contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
         >
-          {view.days.map((day) => (
-            <Day
-              key={day.day}
-              day={day}
-              onTicket={onTicket}
-              onChoice={onChoice}
-            />
-          ))}
+          <RowMotion scope="" cell={beside}>
+            {view.days.map((day) => (
+              <Day
+                key={day.day}
+                day={day}
+                onTicket={onTicket}
+                onChoice={onChoice}
+              />
+            ))}
+          </RowMotion>
           <RingPressable
             ring={{ radius: corner.medium, inside: true }}
             accessibilityRole="button"
@@ -139,6 +142,9 @@ export function Tickets({
 /** A ticket is as much wider as the text is larger: its day stays on one line. */
 const useTicketWidth = () =>
   size.ticket * Math.max(1, useWindowDimensions().fontScale);
+
+/** A day in the strip: as wide as its tickets. */
+const beside = () => null;
 
 const ripple = (color: string) => ({
   color: withOpacity(color, motion.stateLayer.pressed),
@@ -359,7 +365,7 @@ const DATE = type.amount.ticketDate;
 const styles = StyleSheet.create({
   tickets: { gap: space[2] },
   row: { gap: size.objectGap, paddingVertical: space.half },
-  day: { flexDirection: "row" },
+  day: { flexDirection: "row", flexGrow: 1 },
   ticket: {
     borderRadius: corner.medium,
     overflow: "hidden",

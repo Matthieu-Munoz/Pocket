@@ -5,16 +5,23 @@
 // - In the flow (`flow`) the content has its own height and nothing drives
 //   it: drawn open, come in with a fade, or reduced motion.
 // - Folding (`fold`), the frame's height is animated over the content, which
-//   is laid out at its full height behind it.
+//   is laid out at its full height behind it. Once it has opened, the frame
+//   no longer clips: focus rings and bleeds show whole.
 // - Taken away by a sync (`over`), it fades where it stood, out of the flow,
-//   over what took its place.
+//   as what takes its place comes.
 //
 // Asked back on its way out, it turns round from where it is. The end of an
 // exit is a JS timer: an animation's callback has been seen not to reach JS
 // (activity/SwipeRow).
 import { motion } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -62,7 +69,7 @@ type Box = { top: number; left: number; width: number };
 type Place =
   | { at: "flow" }
   /** The frame's height until its animation has one. */
-  | { at: "fold"; height: number }
+  | { at: "fold"; height: number; opened?: boolean }
   | ({ at: "over"; height: number } & Box);
 
 type Change = { open: boolean; quiet: boolean; reduced: boolean };
@@ -71,7 +78,7 @@ type Change = { open: boolean; quiet: boolean; reduced: boolean };
 function placeAfter(place: Place, c: Change, height: number, box: Box): Place {
   if (c.open) return place.at === "over" ? { at: "flow" } : place;
   if (c.quiet) return { at: "over", height, ...box };
-  if (c.reduced || place.at !== "flow") return place;
+  if (c.reduced || place.at === "over") return place;
   return { at: "fold", height };
 }
 
@@ -88,6 +95,8 @@ export type FoldViewProps = {
   gap?: number;
   /** Follows its place in the parent, for a quiet exit. */
   tracked?: boolean;
+  /** Beside others, not above them: the layout of its box, which it fills. */
+  cell?: StyleProp<ViewStyle>;
   /** Once per opening, with the height it opens to; never drawn open. */
   onOpened?: (height: number) => void;
   /** Its exit has ended: stop drawing it. */
@@ -103,6 +112,7 @@ export function FoldView({
   plays = "now",
   gap = 0,
   tracked = false,
+  cell,
   onOpened,
   onGone,
   children,
@@ -206,6 +216,15 @@ export function FoldView({
     const timer = setTimeout(onGone, ms);
     return () => clearTimeout(timer);
   }, [open, plays]);
+  const folding = place.at === "fold" && !place.opened;
+  useEffect(() => {
+    if (!open || !folding || plays === "later") return;
+    const timer = setTimeout(
+      () => setPlace((p) => (p.at === "fold" ? { ...p, opened: true } : p)),
+      HEIGHT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [open, folding, plays]);
 
   const laidOut = (e: LayoutChangeEvent) => {
     const next = e.nativeEvent.layout.height;
@@ -252,9 +271,10 @@ export function FoldView({
           : undefined
       }
       style={[
+        cell,
         place.at === "fold"
           ? [
-              styles.folded,
+              place.opened ? null : styles.folded,
               {
                 height: place.height,
                 marginBottom: place.height === 0 ? -gap : 0,
@@ -275,7 +295,9 @@ export function FoldView({
       ]}
     >
       <View
-        style={place.at === "fold" ? styles.behind : null}
+        style={
+          place.at === "fold" ? styles.behind : cell ? styles.filling : null
+        }
         onLayout={laidOut}
       >
         {content}
@@ -306,6 +328,6 @@ export function Fold({
 const styles = StyleSheet.create({
   folded: { overflow: "hidden" },
   behind: { position: "absolute", top: 0, left: 0, right: 0 },
-  // Over the rows drawn after it, which took its place.
-  over: { position: "absolute", zIndex: 1 },
+  filling: { flexGrow: 1 },
+  over: { position: "absolute" },
 });

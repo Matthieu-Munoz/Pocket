@@ -36,7 +36,7 @@ export const reanimated = {
     ScrollView: View,
     createAnimatedComponent: (component: unknown) => component,
   },
-  Easing: { bezier: () => end },
+  Easing: { bezier: () => end, linear: end },
   ReduceMotion: { Never: "never" },
   LinearTransition: builder,
   FadeIn: builder,

@@ -21,6 +21,13 @@
 // `scope`: those are other rows, not a change. A change made under a pushed
 // screen (Add, a detail) plays when the list shows again; one made while
 // another tab is chosen is simply there. A new order is taken at once.
+//
+// `cell` is for rows that sit side by side (a grid, a strip): the layout of
+// the row's own box, which its content fills. No height can open there, so
+// they only fade, the others taking their places at once.
+//
+// `useRowMotion` gives the rows to a parent that must hold them itself (a
+// `ScrollView` pins only its direct children).
 import { motion } from "@pocket/tokens";
 import {
   Children,
@@ -29,6 +36,7 @@ import {
   type ReactNode,
   useState,
 } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
 import { withDelay, withSpring, withTiming } from "react-native-reanimated";
 import { EXIT, fadeFor, timedFadeFor, timingFor } from "../motion";
 import { ownChangeNow } from "../own-change";
@@ -63,11 +71,23 @@ export type RowMotionProps = {
   gap?: number;
   /** Whose change it is, where the screen knows better than `ownChangeNow`. */
   own?: boolean;
+  /** Side by side: the box of a row on the screen. */
+  cell?: (row: ReactElement) => StyleProp<ViewStyle>;
   /** The rows: elements with stable keys. */
   children: ReactNode;
 };
 
-export function RowMotion({ scope, gap, own, children }: RowMotionProps) {
+export function RowMotion(props: RowMotionProps) {
+  return useRowMotion(props);
+}
+
+export function useRowMotion({
+  scope,
+  gap,
+  own,
+  cell,
+  children,
+}: RowMotionProps): ReactElement[] {
   const { focused, chosen } = useScreenShown();
   const now = new Map<string, ReactElement>();
   for (const row of Children.toArray(children))
@@ -76,19 +96,23 @@ export function RowMotion({ scope, gap, own, children }: RowMotionProps) {
   const [state, setState] = useState(() => rowsAtRest(keys, scope));
   const next = rowsAfter(state, keys, scope, own ?? ownChangeNow());
   if (next !== state) setState(next);
-  return state.rows.map((row) => (
-    <FoldView
-      key={`${state.scope} ${row.key}`}
-      open={row.present}
-      entrance={row.entrance}
-      quiet={!row.own}
-      how={ROW}
-      gap={gap}
-      tracked
-      plays={focused ? "now" : chosen && row.own ? "later" : "never"}
-      onGone={() => setState((s) => withoutRow(s, row.key))}
-    >
-      {now.get(row.key)}
-    </FoldView>
-  ));
+  return state.rows.map((row) => {
+    const shown = now.get(row.key);
+    return (
+      <FoldView
+        key={`${state.scope} ${row.key}`}
+        open={row.present}
+        entrance={cell && row.entrance === "opens" ? "fades" : row.entrance}
+        quiet={!row.own || cell !== undefined}
+        cell={shown && cell?.(shown)}
+        how={ROW}
+        gap={gap}
+        tracked
+        plays={focused ? "now" : chosen && row.own ? "later" : "never"}
+        onGone={() => setState((s) => withoutRow(s, row.key))}
+      >
+        {shown}
+      </FoldView>
+    );
+  });
 }

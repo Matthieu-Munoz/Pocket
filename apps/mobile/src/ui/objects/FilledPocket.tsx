@@ -4,7 +4,7 @@
 import type { FilledPocketView, Id } from "@pocket/shared";
 import { pocketPath } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedProps,
@@ -20,13 +20,16 @@ import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { useLevel, useLevelGone } from "./level-motion";
 import { objectTextStyle } from "./object-type";
 
 const W = size.potPocketWidth;
 const H = size.potPocketHeight;
+const AnimatedG = Animated.createAnimatedComponent(G);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 const PROJECTION = timingFor(motion.duration.potProjection);
 const LEVEL = {
@@ -57,11 +60,16 @@ export function FilledPockets({
   return (
     <View style={styles.pots}>
       <View style={styles.grid}>
-        {pots.map((pot) => (
-          <View key={pot.id} style={{ width: `${100 / columns}%` }}>
-            <FilledPocket view={pot} lid={lids} onPress={() => onPot(pot.id)} />
-          </View>
-        ))}
+        <RowMotion scope="" cell={() => ({ width: `${100 / columns}%` })}>
+          {pots.map((pot) => (
+            <FilledPocket
+              key={pot.id}
+              view={pot}
+              lid={lids}
+              onPress={() => onPot(pot.id)}
+            />
+          ))}
+        </RowMotion>
       </View>
       {all && onAll ? (
         <Button variant="text" flush="start" label={all} onPress={onAll} />
@@ -277,22 +285,35 @@ function Level({
   fill: string;
   edge?: string;
 }) {
-  const reduced = useReducedMotion();
-  const previous = useRef(top);
-  const painted = useSharedValue(top);
-  useEffect(() => {
-    if (previous.current === top) return;
-    previous.current = top;
-    painted.value = reduced ? top : withSpring(top, LEVEL);
-  }, [painted, reduced, top]);
-  const area = useAnimatedProps(() => ({ y: painted.value }));
+  const { painted, shown, old, onGone } = useLevel(top, {
+    track: height,
+    slide: (to) => withSpring(to, LEVEL),
+  });
+  const area = useAnimatedProps(() => ({
+    y: painted.value ?? top,
+    opacity: shown.value,
+  }));
   // Empty, it has no edge left at its foot.
   const rim = useAnimatedProps(() => ({
-    y: painted.value - space.half,
-    height: painted.value < height ? space.half : 0,
+    y: (painted.value ?? top) - space.half,
+    height: (painted.value ?? top) < height ? space.half : 0,
+    opacity: shown.value,
   }));
   return (
     <>
+      {old ? (
+        <LeavingLevel key={old.id} onGone={onGone}>
+          <Rect y={old.at} width={width} height={height} fill={fill} />
+          {edge && old.at < height ? (
+            <Rect
+              y={old.at - space.half}
+              width={width}
+              height={space.half}
+              fill={edge}
+            />
+          ) : null}
+        </LeavingLevel>
+      ) : null}
       <AnimatedRect
         testID="pot-level"
         width={width}
@@ -305,6 +326,18 @@ function Level({
       ) : null}
     </>
   );
+}
+
+function LeavingLevel({
+  onGone,
+  children,
+}: {
+  onGone: () => void;
+  children: ReactNode;
+}) {
+  const opacity = useLevelGone(onGone);
+  const fading = useAnimatedProps(() => ({ opacity: opacity.value }));
+  return <AnimatedG animatedProps={fading}>{children}</AnimatedG>;
 }
 
 /** accounts.pot.change-the-monthly-amount. Retarget the same painted top even

@@ -26,7 +26,6 @@ import { amountInputText } from "../system/amount";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
-import { Reveal } from "../system/Reveal";
 import { SelectField } from "../system/SelectField";
 import { PLAN_COPY as C } from "./copy";
 import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
@@ -130,12 +129,11 @@ export function OverrideSheet({
       )}
     >
       {/* The sheet's own gap between its fields. */}
-      <Reveal open={formError !== null} gap={space[4]}>
-        <FormError
-          message={formError}
-          onRetry={() => void save(lastClose.current)}
-        />
-      </Reveal>
+      <FormError
+        message={formError}
+        gap={space[4]}
+        onRetry={() => void save(lastClose.current)}
+      />
       <SelectField<MonthKey>
         monthAnchor={current}
         label={C.month}

@@ -114,6 +114,24 @@ describe("RowMotion", () => {
     await root.unmount();
   });
 
+  it("side by side, rows only fade, in the box they are given", async () => {
+    const grid = (...names: string[]) => (
+      <RowMotion scope="" cell={() => ({ width: "50%" })}>
+        {names.map((name) => (
+          <Text key={name}>{name}</Text>
+        ))}
+      </RowMotion>
+    );
+    const root = await mount(grid("a"));
+    noteOwnChange();
+    await root.rerender(grid("a", "b"));
+    expect(played()).toEqual([["spring", 1]]);
+    expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+      width: "50%",
+    });
+    await root.unmount();
+  });
+
   it("under another screen, an own change waits for the list to show again", async () => {
     const root = await mount(list("a"));
     screen.focused = false;
