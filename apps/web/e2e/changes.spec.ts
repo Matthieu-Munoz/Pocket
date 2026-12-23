@@ -144,8 +144,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     ).toContainText("281,80");
     expect(names(await seen()).has("pocket-amount-lit")).toBe(false);
     expect(names(await seen()).has("pocket-amount-move")).toBe(false);
-    // Its own collapse, not a sync's fade.
-    expect(on(await seen(), "row-out")).toEqual([]);
+    // Its own collapse, not a sync's fade; reduced motion keeps the fade (M9),
+    // on that row alone.
+    const faded = on(await seen(), "row-out");
+    if (reducedMotion === "reduce") {
+      expect(faded).toHaveLength(1);
+      expect(faded[0]).toContain("Croquettes");
+    } else expect(faded).toEqual([]);
     // At rest the amounts are plain text again.
     await expect(page.locator("[data-crossfade]")).toHaveCount(0);
   });
