@@ -35,13 +35,14 @@ vi.mock("react-native-reanimated", async () => {
     ...reanimated,
     // The recorder's are numbers; a row's `lifted` and its heights aren't.
     useSharedValue: (value: unknown) => {
-      const plain = useRef({ value });
+      const plain = useRef({ value, get: () => plain.current.value });
       const number = reanimated.useSharedValue(0);
       const [first] = useState(() => {
         if (typeof value === "number") number.value = value;
         return typeof value === "number";
       });
-      return first ? number : plain.current;
+      if (!first) return plain.current;
+      return Object.assign(number, { get: () => number.value });
     },
     withSpring: (
       value: number,

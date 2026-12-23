@@ -164,7 +164,7 @@ function BandGroups({
     step.current = {
       from: a,
       to: b,
-      heights: [...heights.value],
+      heights: [...heights.get()],
       order: next.join(),
     };
     move(a, b);
@@ -255,7 +255,7 @@ function GroupRow({
     if (!asked || reduced) return;
     const shift = rowShift(asked.heights, was, asked.from, asked.to);
     if (shift === 0) return;
-    away.value = away.value - shift;
+    away.value = away.get() - shift;
     away.value = withSpring(0, ROOM);
   }, [order, index, step, reduced, away]);
 
