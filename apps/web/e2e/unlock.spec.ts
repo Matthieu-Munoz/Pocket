@@ -5,8 +5,10 @@
 // can be pasted, completed, corrected and left; a device renamed with Enter.
 // Screenshots with E2E_SHOTS in actions-keys: compact and expanded, light
 // and dark.
+import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { schema, sql } from "@pocket/db";
+import { notInList } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { fileDb } from "./db";
 import {
@@ -74,8 +76,23 @@ async function writeUnsent(page: Page, pocketId: string) {
   await expect.poll(() => unsent(page, pocketId)).toBe(1);
 }
 
-/** The key gone from this browser, as _Se souvenir_ unchecked then a reload. */
-async function loseKey(page: Page, pocketId: string, forgetful: boolean) {
+/**
+ * The key gone from this browser (as _Se souvenir_ unchecked, then a
+ * reload), on an account that has another device: this one then pairs.
+ */
+async function loseKey(
+  page: Page,
+  { pocketId, userId }: { pocketId: string; userId: string },
+  forgetful: boolean,
+) {
+  const db = await fileDb();
+  await db.insert(schema.devices).values({
+    pocketId: pocketId as never,
+    userId: userId as never,
+    platform: "android",
+    label: "Pixel 8",
+    publicKey: randomBytes(32),
+  });
   await page.goto("/confidentialite");
   await page.evaluate(
     async ({ pocketId, forgetful }) => {
@@ -125,7 +142,7 @@ test.describe("signing out without the key (design §8.5)", () => {
     account,
   }) => {
     await writeUnsent(page, account.pocketId);
-    await loseKey(page, account.pocketId, true);
+    await loseKey(page, account, true);
     await page.goto("/plan");
     await expect(
       page.getByRole("heading", { name: "Ce navigateur ne garde pas ta clé" }),
@@ -167,7 +184,7 @@ test.describe("signing out without the key (design §8.5)", () => {
     app: page,
     account,
   }) => {
-    await loseKey(page, account.pocketId, false);
+    await loseKey(page, account, false);
     await page.goto("/plan");
     await expect(page.getByRole("heading", { name: ADD_TITLE })).toBeVisible();
     await expect(page.locator("[data-pairing-code]")).toBeVisible();
@@ -197,7 +214,7 @@ test.describe("the 12 words", () => {
     app: page,
     account,
   }) => {
-    await loseKey(page, account.pocketId, false);
+    await loseKey(page, account, false);
     await page.goto("/plan");
     const words = page.getByRole("button", {
       name: "Je n’ai pas mon téléphone",
@@ -232,9 +249,7 @@ test.describe("the 12 words", () => {
     // The unknown word is named, each blank one says so, the first in
     // error has the focus.
     await page.getByRole("button", { name: "Ouvrir mon budget" }).click();
-    await expect(
-      page.getByText("« zzzzz » n’est pas dans la liste."),
-    ).toBeVisible();
+    await expect(page.getByText(notInList("zzzzz"))).toBeVisible();
     await expect(
       page.getByText("Les 4 premières lettres suffisent.", { exact: true }),
     ).toHaveCount(8);

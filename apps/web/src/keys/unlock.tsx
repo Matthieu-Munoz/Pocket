@@ -5,37 +5,31 @@
 // and _Se souvenir de ce navigateur_, or the 12 words; the locked page of a
 // browser that didn't remember its key; the first sync.
 import {
-  base64urlToBytes,
   KEYS_COPY as C,
   CryptoError,
-  dataKeyFromWords,
   type MeResponse,
   maskEmail,
-  NoEnvelopeError,
-  notInList,
   type OpenPairing,
   openPairing,
-  PhraseError,
   percentText,
   pollPairing,
-  resolveWord,
-  wordEntryErrors,
-  wordLabel,
-  wordsEntryNote,
 } from "@pocket/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Icon } from "@/ui/system/icon";
-import { TextField } from "@/ui/system/text-field";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
 import { forgetfulKey, noteRemember } from "./remember";
+import { RevokedSignOut, SignOutButton } from "./sign-out";
 
 const POLL_MS = 2_000;
 
 type Mode = "locked" | "code" | "words";
+
+const NO_WORDS = Array.from({ length: 12 }, () => "");
 
 /** The key came: the store opens with it (or, a stale key's store, moves under it). */
 export type OnKey = (
@@ -67,6 +61,7 @@ export function UnlockPage({
   });
   const [remember, setRemember] = useState(true);
   const email = me?.user.email ?? null;
+  const words = useWords(mode, setMode);
 
   return (
     <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
@@ -85,20 +80,21 @@ export function UnlockPage({
         {route === "dataHome" ? (
           <DataHomeNote />
         ) : mode === "locked" ? (
-          <LockedPanel
-            onCode={() => setMode("code")}
-            onWords={() => setMode("words")}
-          />
-        ) : mode === "code" ? (
+          <LockedPanel onCode={() => setMode("code")} onWords={words.open} />
+        ) : mode === "code" || !words.Panel ? (
           <CodePanel
             remember={remember}
             onRemember={setRemember}
-            onWords={() => setMode("words")}
+            onWords={words.open}
             onUnlocked={onUnlocked}
             onKey={onKey}
           />
         ) : (
-          <WordsPanel
+          <words.Panel
+            typed={words.typed}
+            onTyped={words.setTyped}
+            onBack={words.leave}
+            onOpened={words.done}
             remember={remember}
             onUnlocked={onUnlocked}
             onKey={onKey}
@@ -109,11 +105,46 @@ export function UnlockPage({
   );
 }
 
-function signOut() {
-  api
-    .authLogout()
-    .catch(() => undefined)
-    .finally(() => window.location.assign("/connexion"));
+/**
+ * _J’ai mes 12 mots_ over the page it was opened from: its own history
+ * entry, so _Retour_ and the browser's Back both lead there. What was typed
+ * stays while this page does. Its code comes when it is asked for, as the
+ * QR code's: the entry needs a connection anyway.
+ */
+function useWords(mode: Mode, setMode: (mode: Mode) => void) {
+  const snackbar = useSnackbar();
+  const [typed, setTyped] = useState(NO_WORDS);
+  const [Panel, setPanel] = useState<
+    typeof import("./words-panel").WordsPanel | null
+  >(null);
+  const from = useRef<Mode>(mode);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (mode !== "words") return;
+    const back = () => {
+      if (!opened.current) setMode(from.current);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [mode, setMode]);
+  const open = () => {
+    import("./words-panel").then(
+      ({ WordsPanel }) => {
+        from.current = mode;
+        setPanel(() => WordsPanel);
+        window.history.pushState(null, "");
+        setMode("words");
+      },
+      () => snackbar.show(C.online),
+    );
+  };
+  const leave = () => window.history.back();
+  /** The budget opened: the entry goes too, and no page shows meanwhile. */
+  const done = () => {
+    opened.current = true;
+    leave();
+  };
+  return { typed, setTyped, Panel, open, leave, done };
 }
 
 function LockedPanel({
@@ -135,9 +166,7 @@ function LockedPanel({
         <Button variant="secondary" onClick={onWords}>
           {C.haveWords}
         </Button>
-        <Button variant="text" icon="logout" onClick={signOut}>
-          {C.signOut}
-        </Button>
+        <SignOutButton />
       </div>
     </section>
   );
@@ -153,9 +182,7 @@ export function RevokedPanel() {
         <Button variant="primary" href="/">
           {C.addAgain}
         </Button>
-        <Button variant="text" icon="logout" onClick={signOut}>
-          {C.signOut}
-        </Button>
+        <RevokedSignOut />
       </div>
     </section>
   );
@@ -165,9 +192,7 @@ function DataHomeNote() {
   return (
     <section className="flex flex-col items-start gap-4">
       <h1 className="text-headline-medium">{C.dataHomeTitle}</h1>
-      <Button variant="text" icon="logout" onClick={signOut}>
-        {C.signOut}
-      </Button>
+      <SignOutButton flush="start" />
     </section>
   );
 }
@@ -303,6 +328,10 @@ function CodePanel({
             {C.rememberHelp}
           </p>
         </div>
+        {/* Signed in with the wrong Google account: the way out. */}
+        <div>
+          <SignOutButton flush="start" />
+        </div>
       </div>
       <div
         className="flex min-h-64 flex-col items-center gap-2"
@@ -344,106 +373,6 @@ function CodePanel({
         )}
       </div>
     </section>
-  );
-}
-
-const EMPTY = Array.from({ length: 12 }, () => "");
-
-function WordsPanel({
-  remember,
-  onUnlocked,
-  onKey,
-}: {
-  remember: boolean;
-  onUnlocked: () => void;
-  onKey: OnKey;
-}) {
-  const device = useKeysDevice();
-  const [typed, setTyped] = useState<string[]>(EMPTY);
-  const [errors, setErrors] = useState<(string | null)[]>(
-    EMPTY.map(() => null),
-  );
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    const unknown = wordEntryErrors(typed);
-    setErrors(unknown);
-    setNote(null);
-    if (unknown.some((e) => e !== null)) return;
-    setBusy(true);
-    try {
-      const { envelope } = await api.keysEnvelopeGet();
-      // The home hasn't put its envelope up yet (sync just turned back on).
-      if (!envelope) throw new NoEnvelopeError();
-      const dataKey = await dataKeyFromWords(
-        provider,
-        typed.map((t) => resolveWord(t) ?? t),
-        base64urlToBytes(envelope.blob),
-        envelope.epoch,
-      );
-      onUnlocked();
-      if (device) noteRemember(device.pocketId, remember);
-      await onKey({ dataKey, epoch: envelope.epoch }, remember);
-    } catch (error) {
-      if (error instanceof PhraseError && error.index !== null) {
-        const next = EMPTY.map(() => null as string | null);
-        next[error.index] = typed[error.index]?.trim() || " ";
-        setErrors(next);
-      } else {
-        setNote(wordsEntryNote(error) ?? C.wrongWords);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form
-      className="flex flex-col gap-4"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <h1 className="text-headline-medium">{C.entryTitle}</h1>
-      <p id="words-hint" className="text-body-medium text-on-surface-variant">
-        {C.entryHint}
-      </p>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 medium:grid-cols-3">
-        {typed.map((value, i) => (
-          <TextField
-            // biome-ignore lint/suspicious/noArrayIndexKey: the 12 fields are fixed, by position
-            key={i}
-            label={wordLabel(i + 1)}
-            value={value}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-describedby="words-hint"
-            errorText={errors[i] ? notInList(errors[i] as string) : null}
-            onChange={(event) => {
-              const next = [...typed];
-              next[i] = event.target.value;
-              setTyped(next);
-            }}
-          />
-        ))}
-      </div>
-      {note ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-medium border border-outline-variant p-3 text-body-medium"
-        >
-          <Icon name="info" size={20} />
-          {note}
-        </p>
-      ) : null}
-      <Button variant="primary" type="submit" loading={busy} fullWidth>
-        {C.openBudget}
-      </Button>
-    </form>
   );
 }
 

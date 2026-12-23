@@ -1,0 +1,53 @@
+// The Pocket a removed browser's page signs out of (B4): the one the gate
+// noted, else the browser's only store.
+import type { Id } from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import { noteThisBrowser, thisBrowser } from "./this-browser";
+
+const POCKET = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;
+const DEVICE = "0193a5b2-7c00-7000-8000-0000000000bb" as Id;
+
+function items() {
+  const kept = new Map<string, string>();
+  return {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => void kept.set(k, v),
+  };
+}
+const stores = (...names: string[]) => ({
+  databases: async () => names.map((name) => ({ name, version: 1 })),
+});
+
+describe("thisBrowser", () => {
+  it("is the Pocket and the device the gate noted last", async () => {
+    const kept = items();
+    noteThisBrowser({ pocketId: POCKET, deviceId: DEVICE }, kept);
+    expect(await thisBrowser(kept, stores())).toEqual({
+      pocketId: POCKET,
+      deviceId: DEVICE,
+    });
+  });
+
+  it("never noted: the browser's only store names its Pocket", async () => {
+    expect(
+      await thisBrowser(
+        items(),
+        stores("pocket-keys", `pocket-store-${POCKET}`),
+      ),
+    ).toEqual({ pocketId: POCKET, deviceId: null });
+  });
+
+  it("no store, two stores or storage refused: none it can name", async () => {
+    expect(await thisBrowser(items(), stores("pocket-keys"))).toBeNull();
+    expect(
+      await thisBrowser(items(), stores("pocket-store-a", "pocket-store-b")),
+    ).toBeNull();
+    expect(
+      await thisBrowser(items(), {
+        databases: async () => {
+          throw new Error("refused");
+        },
+      }),
+    ).toBeNull();
+  });
+});

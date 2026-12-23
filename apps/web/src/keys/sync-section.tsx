@@ -7,10 +7,11 @@
 import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
+import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
@@ -31,6 +32,8 @@ export function SyncSection() {
   useWordsCheck(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
+  const online = useOnline();
+  const offlineId = useId();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   // One value each: a pull's progress renders no section (Y3).
@@ -93,10 +96,19 @@ export function SyncSection() {
           variant="secondary"
           writes
           aria-haspopup="dialog"
+          aria-describedby={online ? undefined : offlineId}
           onClick={() => setAsking(true)}
         >
           {C.changeWords}
         </Button>
+        {online ? null : (
+          <p
+            id={offlineId}
+            className="pt-1 text-body-medium text-on-surface-variant"
+          >
+            {C.online}
+          </p>
+        )}
       </div>
       <Dialog
         open={asking}
