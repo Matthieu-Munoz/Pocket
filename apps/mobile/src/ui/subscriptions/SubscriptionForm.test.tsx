@@ -20,6 +20,7 @@ import { live, mount } from "@/test/live-render";
 const seen = vi.hoisted(() => ({
   keys: { cents: null as number | null, text: "", helper: null },
   save: vi.fn(),
+  haptic: vi.fn(),
   amountShown: 0,
   index: null as number | null,
   read: (_value: number | null) => {},
@@ -38,6 +39,17 @@ vi.mock("react-native", () =>
     BackHandler: { addEventListener: () => ({ remove() {} }) },
   })),
 );
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/haptics", () => ({ haptic: seen.haptic }));
 vi.mock("expo-router", () => ({ router: {}, useFocusEffect: () => {} }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -73,7 +85,7 @@ vi.mock("../ahead/Forecast", () => ({
     return null;
   },
   style: () => ({}),
-  useFutureSave: () => ({ save: seen.save, busy: false, error: null }),
+  useFutureSave: () => ({ save: seen.save, busy: false, error: "" }),
 }));
 vi.mock("../bars/chrome", () => ({ useHideBottomChrome: () => {} }));
 vi.mock("../home/store-data", () => ({

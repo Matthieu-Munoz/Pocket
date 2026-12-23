@@ -7,7 +7,10 @@
 //
 // - `check-in.chip.assign-a-line-to-an-unplanned-transaction`: _Reste à
 //   dépenser_ and the amount per day count from their painted values to the
-//   engine's new ones (450 ms, `useCount`); reduced: at once.
+//   engine's new ones (450 ms, `Counted`); a sync's, or reduced: they
+//   cross-fade.
+// - Reading a day: the other columns dim and × fades in; the figure follows
+//   the finger at once.
 import {
   type Cents,
   formatMoney,
@@ -18,22 +21,29 @@ import {
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useRef } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useCount } from "../close/CloseParts";
+import { Counted } from "../ahead/Counted";
+import { FadeTo } from "../ahead/FadeTo";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
 import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { Tickets } from "../objects/Ticket";
+import { ownChangeNow } from "../own-change";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { ToneTile } from "../system/ChoiceParts";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
+import { Reveal } from "../system/Reveal";
+import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 import type { DayColumnsView, PointChipView } from "./point-page";
 
 /** Seven captions side by side: larger, _mer._ breaks. The reader is spoken whole. */
 const CAPTION_CAP = 1.4;
+
+/** The × takes no other place than its own: it fades there. */
+const inPlace = () => 0 as const;
 
 // ---- the pocket ----
 
@@ -42,17 +52,14 @@ export function WeekPocketPage({
   forecast,
   perDay,
   read,
-  reduced,
 }: {
   view: DayColumnsView;
   forecast: Cents;
   perDay: Cents;
   read: (day: number | null) => void;
-  reduced: boolean;
 }) {
   const { pocket } = useTheme();
-  const rest = useCount(forecast, reduced);
-  const day = useCount(perDay, reduced);
+  const own = ownChangeNow();
   const reading = view.columns.some((c) => c.on);
   const label = textStyle("titleMedium");
   const pace = amountTextStyle("pace", "real");
@@ -72,38 +79,48 @@ export function WeekPocketPage({
             color={pocket.onBrand}
           />
         </View>
-        {reading ? (
-          <PocketClose
-            label={P.backToWeek}
-            color={pocket.onBrand}
-            onPress={() => read(null)}
-            testID="point-week"
-          />
-        ) : null}
+        <SharedAxis
+          at={reading ? "day" : "week"}
+          direction={inPlace}
+          style={styles.close}
+        >
+          {reading ? (
+            <PocketClose
+              label={P.backToWeek}
+              color={pocket.onBrand}
+              onPress={() => read(null)}
+              testID="point-week"
+            />
+          ) : null}
+        </SharedAxis>
       </View>
       <DayReader view={view} read={read} />
-      {view.key ? (
+      <Reveal open={Boolean(view.key)} gap={space[2]}>
         <View style={styles.key}>
           <View
             style={[styles.swatch, { backgroundColor: pocket.heroSwipe }]}
           />
           <MoneyInText style={[small, { color: pocket.brandPencil }]}>
-            {view.key}
+            {view.key ?? ""}
           </MoneyInText>
         </View>
-      ) : null}
+      </Reveal>
       <View style={styles.pace}>
         <View
           accessible
           accessibilityLabel={`${spokenMoney(forecast)}, ${P.remaining}`}
           style={styles.grow}
         >
-          <MoneyInText
-            style={[pace, { color: pocket.onBrand }]}
-            testID="point-rest"
-          >
-            {formatMoney(rest, { centsMode: "always" })}
-          </MoneyInText>
+          <Counted cents={forecast} counts={own}>
+            {(rest) => (
+              <MoneyInText
+                style={[pace, { color: pocket.onBrand }]}
+                testID="point-rest"
+              >
+                {formatMoney(rest, { centsMode: "always" })}
+              </MoneyInText>
+            )}
+          </Counted>
           <Text style={[small, { color: pocket.brandPencil }]}>
             {P.remaining}
           </Text>
@@ -113,9 +130,13 @@ export function WeekPocketPage({
           accessibilityLabel={`${spokenMoney(perDay)}, ${P.perDay}`}
           style={styles.grow}
         >
-          <MoneyInText style={[pace, { color: pocket.onBrand }]}>
-            {formatMoney(day, { centsMode: "always" })}
-          </MoneyInText>
+          <Counted cents={perDay} counts={own}>
+            {(day) => (
+              <MoneyInText style={[pace, { color: pocket.onBrand }]}>
+                {formatMoney(day, { centsMode: "always" })}
+              </MoneyInText>
+            )}
+          </Counted>
           <Text style={[small, { color: pocket.brandPencil }]}>{P.perDay}</Text>
         </View>
       </View>
@@ -224,20 +245,16 @@ function DayReader({
                   ]}
                 />
               ) : null}
-              <View
+              <FadeTo
+                opacity={
+                  now >= 0 && !c.on ? motion.stateLayer.disabledContent : 1
+                }
                 style={[
                   styles.bar,
                   c.filed > 0
                     ? { height: `${c.filed * 100}%`, minHeight: space[1] }
                     : styles.none,
-                  {
-                    backgroundColor: withOpacity(
-                      pocket.planSegmentBill,
-                      view.columns.some((x) => x.on) && !c.on
-                        ? motion.stateLayer.disabledContent
-                        : 1,
-                    ),
-                  },
+                  { backgroundColor: pocket.planSegmentBill },
                 ]}
               />
             </View>
@@ -450,12 +467,14 @@ export function NextWeek({
         onAll={onAll}
       />
       {remain ? (
-        <MoneyInText
-          accessibilityLabel={remain.spoken}
-          style={[small, { color: pocket.pencil }]}
-        >
-          {remain.text}
-        </MoneyInText>
+        <CrossFade value={remain.text} quiet>
+          <MoneyInText
+            accessibilityLabel={remain.spoken}
+            style={[small, { color: pocket.pencil }]}
+          >
+            {remain.text}
+          </MoneyInText>
+        </CrossFade>
       ) : null}
     </View>
   );
@@ -469,6 +488,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: "row", alignItems: "flex-start" },
   grow: { flex: 1 },
+  close: { alignSelf: "flex-start" },
   reader: { height: lock.size.spendingPanel + space[6] },
   columns: { flex: 1, flexDirection: "row", gap: space[2] },
   column: { flex: 1, alignItems: "center", gap: space[1] },
