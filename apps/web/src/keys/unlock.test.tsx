@@ -31,7 +31,7 @@ describe("FirstSync (pairing.md § Added: first sync)", () => {
     expect(html).toContain("Récupération de tes données…");
     expect(html).toContain("42 %");
     expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="42"/);
-    expect(html).toContain("width:42%");
+    expect(html).toContain("translate:-58%");
     expect(html).not.toContain("animate-pulse");
   });
 
