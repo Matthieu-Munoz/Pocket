@@ -66,8 +66,11 @@ describe("a refused delete (phone)", () => {
     const p = await open("/activity?extra=60");
     const id = (await ids(p))[30] ?? "";
     await op(p, id).scrollIntoViewIfNeeded();
-    const top = await p.evaluate(() => scrollY);
-    expect(top).toBeGreaterThan(300);
+    // The header has grown compact.
+    await p.waitForTimeout(500);
+    expect(await p.evaluate(() => scrollY)).toBeGreaterThan(300);
+    const top = async () => (await op(p, id).boundingBox())?.y ?? Number.NaN;
+    const before = await top();
     await op(p, id).click();
     await p.getByRole("article").waitFor();
     await act(p, (w) => {
@@ -79,7 +82,8 @@ describe("a refused delete (phone)", () => {
     await expect.poll(() => where(p)).toContain(`tx=${id}`);
     await p.getByRole("button", { name: "Retour à l’activité" }).click();
     await expect.poll(() => focused(p)).toBe(`operation-${id}`);
-    expect(Math.abs((await p.evaluate(() => scrollY)) - top)).toBeLessThan(2);
+    await p.waitForTimeout(500);
+    expect(Math.abs((await top()) - before)).toBeLessThan(2);
   });
 });
 

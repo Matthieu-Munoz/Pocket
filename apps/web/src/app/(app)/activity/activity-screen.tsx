@@ -359,7 +359,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       const { pathname, search } = window.location;
       if (leftTo.current.has(left) && left.href === pathname + search) {
         // As when its row was pressed: Retour finds the list where it is.
-        mobileScroll.current = window.scrollY;
+        // Refused before the list was drawn, that place is still kept.
+        mobileScroll.current ??= window.scrollY;
         focusEditor.current = true;
         go(latest, true);
       }
