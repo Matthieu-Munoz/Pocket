@@ -45,11 +45,12 @@ export function GroupsStep(props: StepData) {
     );
 
   const save = async () => {
-    // Ids first, kept in the draft: a retry after a failure reuses them.
+    // Ids first, kept in the draft until the next step is stored: a retry
+    // after a failure, there included, reuses them.
     const ready = setEdited((now) => withGroupIds(listOf(now)));
     await saveGroupItems(store, ready);
-    setEdited(() => null);
   };
+  const saved = () => void setEdited(() => null);
 
   return (
     <>
@@ -156,7 +157,7 @@ export function GroupsStep(props: StepData) {
         step="groups"
         busy={busy}
         missing={checked.length === 0 ? "Coche ceux qui te servent." : null}
-        onContinue={() => void advance("continue", save)}
+        onContinue={() => void advance("continue", save, saved)}
       />
     </>
   );

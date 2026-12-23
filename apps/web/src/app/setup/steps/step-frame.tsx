@@ -41,7 +41,8 @@ export type StepData = {
  * (`month.begin`) finishes setup, and the page then leaves for Home by
  * itself (`SetupStepPage`). A failed save keeps the step and its values, and its message
  * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
- * above the step's fields.
+ * above the step's fields. `done` runs once the next step is stored too, before
+ * it opens: what a retry of `save` needs is let go there, not in `save`.
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
@@ -57,10 +58,14 @@ export function useSetupNav(step: SetupPhaseStep) {
   }, []);
 
   const advance = useCallback(
-    async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
+    async (
+      kind: "continue" | "skip",
+      save?: () => Promise<unknown>,
+      done?: () => void,
+    ) => {
       if (advancing.current) return;
       advancing.current = true;
-      last.current = () => void advance(kind, save);
+      last.current = () => void advance(kind, save, done);
       setBusy(kind);
       setError(null);
       try {
@@ -68,6 +73,7 @@ export function useSetupNav(step: SetupPhaseStep) {
         const next = nextStep(step);
         if (next) {
           await run({ type: "setup.patch", body: { step: next } });
+          done?.();
           router.push(`/setup/${next}`);
         }
       } catch (error) {

@@ -83,7 +83,9 @@ export type Busy = "continue" | "skip" | null;
  * _Continuer_ / _Passer_ / _Commencer_: commands on the local store, offline
  * too (local-first plan, Task RMP1). A failed save keeps the step and
  * its values, its message at the top with _Réessayer_ (R13). `save` may
- * return false to stay (a field to fix).
+ * return false to stay (a field to fix). `done` runs once the next step is
+ * stored too, before it opens: what a retry of `save` needs is let go there,
+ * not in `save`.
  */
 export function useSetupNav() {
   const { step, steps } = useSetup();
@@ -94,10 +96,14 @@ export function useSetupNav() {
   const advancing = useRef(false);
 
   const advance = useCallback(
-    async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
+    async (
+      kind: "continue" | "skip",
+      save?: () => Promise<unknown>,
+      done?: () => void,
+    ) => {
       if (advancing.current) return;
       advancing.current = true;
-      last.current = () => void advance(kind, save);
+      last.current = () => void advance(kind, save, done);
       setBusy(kind);
       setError(null);
       try {
@@ -105,6 +111,7 @@ export function useSetupNav() {
         const next = nextStep(step, steps);
         if (next) {
           await api.setupPatch({ body: { step: next } });
+          done?.();
           router.replace(`/setup/${next}`);
         } else {
           // The last step's own command finished setup (`month.begin`).

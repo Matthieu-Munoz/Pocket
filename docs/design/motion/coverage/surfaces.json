@@ -1461,10 +1461,10 @@
       "controls.retry.retry-a-failed-request",
       "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "Continuer stays enabled; a press with something missing shows the shared form error with the reject haptic",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "Continuer stays enabled; a press with something missing shows the shared form error with the reject haptic. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (108 in ui/setup, the retry after a failed setupPatch included); not seen on a device",
     "area": "setup",
-    "digest": "c37cb07c949b09bfed0bb59c2cfcc730d1b0a5d99f1896792130941edba796cf"
+    "digest": "15c42bcc1a7ed2321b1aac50576d1aa3b1f9193b3f743d18c1cdd56ec5dc0db6"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "decision": "reuse",
@@ -1494,10 +1494,10 @@
       "setup.check.select-suggested-budget-groups",
       "setup.step.return-to-a-previous-step"
     ],
-    "reason": "Same checkbox and editor; the edited list is kept when the step is left",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "Same checkbox and editor; the edited list is kept when the step is left. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (108 in ui/setup, the retry after a failed setupPatch included); not seen on a device",
     "area": "setup",
-    "digest": "766c58084148ee1a6784125c88072479b4f484dc9893fec5f0193cce313dad6a"
+    "digest": "9ff702a48926707baf702a51c5a83981a43fa9c4bcdbd849c3bb43cb87e6be5f"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
     "decision": "reuse",
@@ -2389,10 +2389,10 @@
       "setup.sheet.edit-an-existing-setup-row",
       "setup.step.return-to-a-previous-step"
     ],
-    "reason": "Same checkbox and editor; the edited list is kept when the step is left, and a disabled box says why",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "Same checkbox and editor; the edited list is kept when the step is left, and a disabled box says why. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (95 in app/setup, the retry after a failed setup.patch included); setup-edits.spec.ts 6 passed on a production build with plan.spec.ts:397 temporarily set to toBeEnabled; earlier resting screenshots at 390 and 1280 px, light and dark; no motion recording",
     "area": "setup",
-    "digest": "c36ddc1ab04203678ab6649ce2d3d591e35fe6a204683cdb2ed3e6a65f984a1a"
+    "digest": "0067e26d90269d1ce5f9515c3bc350e2003185e8bb68b9a5cc0fca4b97131bf7"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
     "decision": "reuse",
@@ -2432,12 +2432,13 @@
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.validate.submit-missing-or-invalid-values",
-      "setup.step.continue-to-the-next-setup-step"
+      "setup.step.continue-to-the-next-setup-step",
+      "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Continuer stays enabled; a press with something missing shows the shared form error",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "Continuer stays enabled; a press with something missing shows the shared form error. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
+    "evidence": "vitest passed (95 in app/setup, the retry after a failed setup.patch included); setup-edits.spec.ts 6 passed on a production build with plan.spec.ts:397 temporarily set to toBeEnabled; earlier resting screenshots at 390 and 1280 px, light and dark; no motion recording",
     "area": "setup",
-    "digest": "64fa7092db2e8a1c37142eea72548bba0b75ee9a6f43fe9327a478d96e658a42"
+    "digest": "7a76469df175257dfc9433348938ca752652d3ab124059cb4ac8ad949530eac2"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
