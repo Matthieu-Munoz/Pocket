@@ -7,6 +7,7 @@ import {
   CLOSE_SHARE_START,
   type CloseShareInput,
   closeShareChoose,
+  closeShareSet,
   closeShareStep,
   closeShareView,
 } from "./close-share";
@@ -58,6 +59,47 @@ describe("closeShareView", () => {
     low = closeShareStep(left, low, "less");
     expect(low.put).toBe(1000);
     expect(closeShareView(left, low).step?.canLess).toBe(false);
+  });
+
+  it("a typed share: to the cent, held between nothing and its most", () => {
+    const s = closeShareChoose(left, V);
+    expect(closeShareSet(left, s, 4375)).toEqual({ to: V, put: 4375 });
+    expect(closeShareView(left, closeShareSet(left, s, 4375))).toMatchObject({
+      choice: { kind: "pot", potId: V, amount: 4375 },
+      nextMonth: { rest: 8265 },
+      step: { put: 4375, canLess: true, canMore: true },
+    });
+    expect(closeShareSet(left, s, 99999).put).toBe(12640);
+    // − and + go on from it, on the step.
+    const typed = closeShareSet(left, s, 4375);
+    expect(closeShareStep(left, typed, "less").put).toBe(4000);
+    expect(closeShareStep(left, typed, "more").put).toBe(5000);
+    // Nothing for the pot is no choice yet.
+    expect(closeShareView(left, closeShareSet(left, s, 0))).toMatchObject({
+      choice: null,
+      needsChoice: true,
+    });
+  });
+
+  it("a typed share changes nothing without a pot, or when it isn't an amount", () => {
+    expect(closeShareSet(left, CLOSE_SHARE_START, 4375)).toEqual(
+      CLOSE_SHARE_START,
+    );
+    const next = closeShareChoose(left, "nextMonth");
+    expect(closeShareSet(left, next, 4375)).toEqual(next);
+    const s = closeShareChoose(left, V);
+    for (const put of [-100, 12.5, Number.NaN])
+      expect(closeShareSet(left, s, put)).toEqual(s);
+  });
+
+  it("a typed share on a month that went over: at most what the pot has", () => {
+    const over: CloseShareInput = { ...left, leftover: -15000 };
+    const s = closeShareSet(over, closeShareChoose(over, A), 15000);
+    expect(s.put).toBe(11668);
+    expect(closeShareView(over, closeShareSet(over, s, 5050))).toMatchObject({
+      choice: { kind: "pot", potId: A, amount: -5050 },
+      nextMonth: { rest: -9950 },
+    });
   });
 
   it("December: the whole amount kept", () => {
