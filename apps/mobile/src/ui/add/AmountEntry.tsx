@@ -11,18 +11,16 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
-  Easing,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { cubicBezier } from "../activity/detail";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { EXIT, EXIT_FADE, fadeFor, springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -46,19 +44,11 @@ export type AmountEntryProps = {
   onPaste: (cents: Cents | null) => void;
 };
 
-const FADE = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+const FADE = fadeFor(motion.expressive.effectsFast);
 const ENTER = springFor(motion.expressive.spatialFast);
 const COMMA = {
   ...springFor(motion.standard.spatialFast),
   overshootClamping: true,
-};
-const EXIT = {
-  duration: motion.web.exit.duration,
-  easing: Easing.bezier(...cubicBezier(motion.web.exit.easing)),
-  reduceMotion: ReduceMotion.Never,
 };
 
 // Only the decorative layer is replaced. Its completion can't clear a newer
@@ -88,7 +78,7 @@ function MovingSuffix({
       if (finished) scheduleOnRN(settle);
     };
     if (leaving) {
-      opacity.value = withTiming(0, EXIT, done);
+      opacity.value = withTiming(0, EXIT_FADE, done);
       if (!reduced) y.value = withTiming(-motion.offset.arrive, EXIT);
     } else {
       opacity.value = withSpring(1, FADE, reduced ? done : undefined);
@@ -234,7 +224,12 @@ export function AmountEntry({
           </MovingSuffix>
         ) : null}
       </RingPressable>
-      <View style={styles.message}>
+      <CrossFade
+        value={error ?? helper ?? ""}
+        align="center"
+        quiet
+        style={styles.message}
+      >
         {error ? (
           <View style={styles.errorRow} accessibilityLiveRegion="assertive">
             <Icon
@@ -259,7 +254,7 @@ export function AmountEntry({
             {helper}
           </Text>
         ) : null}
-      </View>
+      </CrossFade>
     </View>
   );
 }

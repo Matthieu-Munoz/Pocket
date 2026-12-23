@@ -23,6 +23,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accountsFrom } from "@/data/accounts-data";
 import { deviceToday } from "@/data/today";
@@ -56,6 +57,7 @@ import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { Unfold } from "../objects/Unfold";
 import { MoreOptions } from "../plan/PlanEditorParts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -64,6 +66,7 @@ import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
+import { useValueFade } from "../system/CrossFade";
 import { EntryAmountField } from "../system/EntryAmountField";
 import { FieldRow } from "../system/FieldRow";
 import { FormSheet } from "../system/FormSheet";
@@ -76,6 +79,7 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import type { SelectOption } from "../system/SelectField";
 import { SelectMenu } from "../system/SelectMenu";
@@ -299,6 +303,7 @@ export function TransactionEditor({
   const wide = stacksAt(useWindowDimensions().fontScale);
   const transfer = draft.type === "transfer";
   const forecast = preview?.forecast;
+  const remains = next && selected && !closed && !draft.paidFromPotId;
   const pickLine = (id: Id | null) => {
     haptic("segmentTick");
     update({ lineId: id });
@@ -336,36 +341,40 @@ export function TransactionEditor({
               disabled={busy}
             />
           </View>
-          {closed ? (
+          <Reveal open={closed}>
             <Text style={sub}>
               {closedMonthNote(
                 capitalize(monthWords(month, current)),
                 monthWords(current, current),
               )}
             </Text>
-          ) : null}
+          </Reveal>
           {limited ? <Text style={sub}>{C.beforePocket}</Text> : null}
-          {next && selected && !closed && !draft.paidFromPotId ? (
-            <Text style={[sub, styles.note]}>
-              {lineLead(selected.name)}
-              {next.remaining < 0 ? "" : E.remains}
-              <MoneyInText
-                style={[textStyle("titleMedium"), { color: pocket.ink }]}
-              >
-                {formatMoney(Math.abs(next.remaining))}
-              </MoneyInText>
-              {next.remaining < 0 ? E.tooMuch : ""}
-              {E.on}
-              <MoneyInText widenWith={sub}>
-                {formatMoney(next.planned)}
-              </MoneyInText>
-            </Text>
-          ) : null}
+          <Reveal open={Boolean(remains)}>
+            {remains ? (
+              <Edited value={`${selected.id} ${next.remaining}`}>
+                <Text style={[sub, styles.note]}>
+                  {lineLead(selected.name)}
+                  {next.remaining < 0 ? "" : E.remains}
+                  <MoneyInText
+                    style={[textStyle("titleMedium"), { color: pocket.ink }]}
+                  >
+                    {formatMoney(Math.abs(next.remaining))}
+                  </MoneyInText>
+                  {next.remaining < 0 ? E.tooMuch : ""}
+                  {E.on}
+                  <MoneyInText widenWith={sub}>
+                    {formatMoney(next.planned)}
+                  </MoneyInText>
+                </Text>
+              </Edited>
+            ) : null}
+          </Reveal>
           {offer ? (
             <View style={styles.offer}>
-              {!selected ? (
+              <Reveal open={!selected}>
                 <Text style={[sub, styles.note]}>{E.whichLine}</Text>
-              ) : null}
+              </Reveal>
               <LineChoices
                 lines={data.lines}
                 ctx={rows}
@@ -447,83 +456,85 @@ export function TransactionEditor({
                 onPress={() => open("tags")}
               />
               <MoreOptions open={more} onOpen={setMore} />
-              {more ? (
-                <>
+              <Unfold open={more}>
+                <ChoiceRow
+                  label={E.countsFor}
+                  value={month}
+                  options={countsForChoices(draft, ctx).map((id) => ({
+                    value: id,
+                    label: capitalize(monthWords(id, current)),
+                  }))}
+                  disabled={busy}
+                  onChange={(v) => update({ countsFor: v })}
+                />
+                <Reveal
+                  open={
+                    !transfer &&
+                    draft.type === "expense" &&
+                    !draft.refund &&
+                    Boolean(pots.length || draft.paidFromPotId)
+                  }
+                >
                   <ChoiceRow
-                    label={E.countsFor}
-                    value={month}
-                    options={countsForChoices(draft, ctx).map((id) => ({
-                      value: id,
-                      label: capitalize(monthWords(id, current)),
-                    }))}
-                    disabled={busy}
-                    onChange={(v) => update({ countsFor: v })}
+                    label={E.paidWith}
+                    value={draft.paidFromPotId ?? ""}
+                    options={[
+                      { value: "", label: E.theAccount },
+                      ...pots
+                        .filter(
+                          (p) => !p.disabled || p.id === draft.paidFromPotId,
+                        )
+                        .map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                    disabled={busy || locked}
+                    onChange={(id) =>
+                      update({ paidFromPotId: id ? (id as Id) : null })
+                    }
                   />
-                  {!transfer &&
-                  draft.type === "expense" &&
-                  !draft.refund &&
-                  (pots.length || draft.paidFromPotId) ? (
+                </Reveal>
+                {!transfer ? (
+                  <>
                     <ChoiceRow
-                      label={E.paidWith}
-                      value={draft.paidFromPotId ?? ""}
-                      options={[
-                        { value: "", label: E.theAccount },
-                        ...pots
-                          .filter(
-                            (p) => !p.disabled || p.id === draft.paidFromPotId,
-                          )
-                          .map((p) => ({ value: p.id, label: p.name })),
-                      ]}
+                      label={E.type}
+                      value={
+                        draft.type === "income"
+                          ? "income"
+                          : draft.refund
+                            ? "refund"
+                            : "expense"
+                      }
+                      options={TYPES}
                       disabled={busy || locked}
-                      onChange={(id) =>
-                        update({ paidFromPotId: id ? (id as Id) : null })
+                      onChange={(t) =>
+                        update(
+                          setRefund(
+                            setType(
+                              draft,
+                              t === "income" ? "income" : "expense",
+                              ctx,
+                            ),
+                            t === "refund",
+                          ),
+                        )
                       }
                     />
-                  ) : null}
-                  {!transfer ? (
-                    <>
-                      <ChoiceRow
-                        label={E.type}
-                        value={
-                          draft.type === "income"
-                            ? "income"
-                            : draft.refund
-                              ? "refund"
-                              : "expense"
-                        }
-                        options={TYPES}
-                        disabled={busy || locked}
-                        onChange={(t) =>
-                          update(
-                            setRefund(
-                              setType(
-                                draft,
-                                t === "income" ? "income" : "expense",
-                                ctx,
-                              ),
-                              t === "refund",
-                            ),
-                          )
-                        }
-                      />
-                      <FieldRow
-                        label={E.emoji}
-                        value={draft.emoji ?? E.noEmoji}
-                        onPress={() => open("emoji")}
-                      />
-                    </>
-                  ) : null}
-                  <FieldRow label={E.note}>
-                    <InlineTextField
-                      multiline
-                      label={E.note}
-                      disabled={busy}
-                      value={draft.description}
-                      onChangeText={(description) => update({ description })}
+                    <FieldRow
+                      label={E.emoji}
+                      value={draft.emoji ?? E.noEmoji}
+                      onPress={() => open("emoji")}
                     />
-                  </FieldRow>
-                </>
-              ) : null}
+                  </>
+                ) : null}
+                <FieldRow label={E.note}>
+                  <InlineTextField
+                    multiline
+                    label={E.note}
+                    disabled={busy}
+                    value={draft.description}
+                    onChangeText={(description) => update({ description })}
+                  />
+                </FieldRow>
+              </Unfold>
             </>
           ) : null}
           <Text
@@ -535,37 +546,44 @@ export function TransactionEditor({
             {transactionDetail(tx, rows).footer}
           </Text>
           {children}
-          {!dirty && error ? (
+          <Reveal open={!dirty && error !== null}>
             <Text accessibilityLiveRegion="polite" style={body}>
               {error}
             </Text>
-          ) : null}
+          </Reveal>
         </ScreenScrollView>
         {dirty ? (
           <BottomBar tray>
-            {error || save.error ? (
+            <Reveal open={Boolean(error || save.error)} gap={space[2]}>
               <Text accessibilityLiveRegion="polite" style={body}>
                 {error ?? save.error}
               </Text>
-            ) : null}
-            {forecast !== undefined && forecast !== preview?.previous ? (
-              <View accessibilityLiveRegion="polite" style={styles.between}>
-                <Text style={body}>
-                  {forecast < 0 ? E.wouldMiss : E.leftToSpend}
-                </Text>
-                <MoneyInText
-                  style={[
-                    textStyle("titleLarge"),
-                    {
-                      fontFamily: amountFamily("real", true),
-                      color: pocket.ink,
-                    },
-                  ]}
-                >
-                  {formatMoney(Math.abs(forecast), full)}
-                </MoneyInText>
-              </View>
-            ) : null}
+            </Reveal>
+            <Reveal
+              open={forecast !== undefined && forecast !== preview?.previous}
+              gap={space[2]}
+            >
+              {forecast === undefined ? null : (
+                <Edited value={forecast}>
+                  <View accessibilityLiveRegion="polite" style={styles.between}>
+                    <Text style={body}>
+                      {forecast < 0 ? E.wouldMiss : E.leftToSpend}
+                    </Text>
+                    <MoneyInText
+                      style={[
+                        textStyle("titleLarge"),
+                        {
+                          fontFamily: amountFamily("real", true),
+                          color: pocket.ink,
+                        },
+                      ]}
+                    >
+                      {formatMoney(Math.abs(forecast), full)}
+                    </MoneyInText>
+                  </View>
+                </Edited>
+              )}
+            </Reveal>
             <View
               style={[
                 styles.between,
@@ -704,6 +722,17 @@ export function TransactionEditor({
       ) : null}
     </View>
   );
+}
+
+/** Words that follow the amount as it is typed: they dip and come back. */
+function Edited({
+  value,
+  children,
+}: {
+  value: string | number;
+  children: ReactNode;
+}) {
+  return <Animated.View style={useValueFade(value)}>{children}</Animated.View>;
 }
 
 /**

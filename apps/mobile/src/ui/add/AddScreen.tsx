@@ -30,7 +30,7 @@ import {
   type WhatSuggestion,
   whatSuggestions,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import {
   router,
   useFocusEffect,
@@ -55,14 +55,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, {
-  type EntryAnimationsValues,
-  type ExitAnimationsValues,
-  ReduceMotion,
-  type SharedValue,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accountsFrom } from "@/data/accounts-data";
 import { useRelaySync } from "@/data/local-store";
@@ -71,7 +63,6 @@ import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
-import { springFor } from "../motion";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
@@ -81,12 +72,14 @@ import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { ScrollPress } from "../system/Pressable";
+import { Reveal } from "../system/Reveal";
 import { useSheetKeyboard } from "../system/Screen";
 import {
   SegmentedButtons,
   type SegmentOptions,
 } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
+import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar, useSnackbarHeight } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -225,58 +218,8 @@ const TYPE_OPTIONS = [
   { value: "transfer", label: ADD_COPY.types.transfer },
 ] as const;
 
-const SPATIAL = springFor(motion.standard.spatialDefault);
-const EFFECTS = springFor(motion.standard.effectsDefault);
-const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
-
-/**
- * Shared axis X between the two screens (06 § Transitions; add.md § Screen
- * 2): the new screen comes in from `offset-shared-axis` on the side Add moves
- * to, the old one leaves the other way, both fading. `axis` is +1 going to
- * screen 2, −1 coming back, 0 on arrival (no slide). Reduced motion: the
- * fade alone.
- */
-function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
-  const distance = motion.offset.sharedAxis;
-  const entering = (_values: EntryAnimationsValues) => {
-    "worklet";
-    if (axis.value === 0) return { initialValues: {}, animations: {} };
-    if (reduced)
-      return {
-        initialValues: { opacity: 0 },
-        animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
-      };
-    return {
-      initialValues: {
-        opacity: 0,
-        transform: [{ translateX: axis.value * distance }],
-      },
-      animations: {
-        opacity: withSpring(1, EFFECTS),
-        transform: [{ translateX: withSpring(0, SPATIAL) }],
-      },
-    };
-  };
-  const exiting = (_values: ExitAnimationsValues) => {
-    "worklet";
-    if (axis.value === 0) return { initialValues: {}, animations: {} };
-    if (reduced)
-      return {
-        initialValues: { opacity: 1 },
-        animations: { opacity: withSpring(0, REDUCED_EFFECTS) },
-      };
-    return {
-      initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
-      animations: {
-        opacity: withSpring(0, EFFECTS),
-        transform: [
-          { translateX: withSpring(-axis.value * distance, SPATIAL) },
-        ],
-      },
-    };
-  };
-  return { entering, exiting };
-}
+/** Shared axis X between the two screens (add.md § Screen 2). */
+const stepSide = (_from: Step, to: Step) => (to === "what" ? 1 : -1);
 
 /** The saved body as a row of the figures (for the snackbar's _reste_). */
 function asSaved(id: Id, body: TransactionUpsert): Transaction {
@@ -344,12 +287,6 @@ export function AddScreen({ params }: { params: AddParams }) {
   );
   const [start, setStart] = useState<Draft>(draft);
   const [step, setStepState] = useState<Step>(() => firstStep({ editing }));
-  const axis = useSharedValue(0);
-  const slide = sharedAxis(axis, reduced);
-  // The first screen mounts with no entering animation at all (an empty
-  // custom one can leave content laid out but invisible on Android, as on
-  // Plan); only a change of step slides.
-  const slid = useRef(false);
   const stepNow = useRef(step);
   const [amountEdit, setAmountEdit] = useState<AmountEdit | null>(null);
   const finishEdit = useCallback((edit: AmountEdit) => {
@@ -373,16 +310,11 @@ export function AddScreen({ params }: { params: AddParams }) {
       },
     });
   }, [onPanelLayout, windowHeight, insets.bottom]);
-  const setStep = useCallback(
-    (next: Step) => {
-      setAmountEdit(null);
-      stepNow.current = next;
-      axis.value = next === "what" ? 1 : -1;
-      slid.current = true;
-      setStepState(next);
-    },
-    [axis],
-  );
+  const setStep = useCallback((next: Step) => {
+    setAmountEdit(null);
+    stepNow.current = next;
+    setStepState(next);
+  }, []);
 
   // Today is read again when the app comes back to the foreground and when
   // Add gets focus: a draft still on its default date follows the new day
@@ -626,7 +558,6 @@ export function AddScreen({ params }: { params: AddParams }) {
       else setAmountErr(r.message);
       return false;
     }
-    haptic("confirm");
     savingNow.current = true;
     setSaving(true);
     const id = target.id ?? newId();
@@ -663,29 +594,11 @@ export function AddScreen({ params }: { params: AddParams }) {
       left: data ? savedLineLeft(data, saved, now, fromPot) : null,
       due,
     });
+    let queuedOffline: boolean;
     try {
-      const { queuedOffline } = await writes.saveTransaction(id, r.body);
-      close();
-      // R3: an edit has no snackbar and no undo; nor does it use up the
-      // offline notice, which the next new operation then shows.
-      if (editing) return true;
-      if (OFFLINE.saved(queuedOffline))
-        snackbar.show({ message: ADD_COPY.savedOffline });
-      else if (queuedOffline)
-        return true; // Later saves while offline are silent.
-      else if (from === "what" || origin === "other") {
-        // A tap on screen 2 saves: always the snackbar and its undo, Home
-        // included (quick add § The flow, K2).
-        snackbar.show({
-          message,
-          action: {
-            label: ADD_COPY.undo,
-            onPress: () => settle(writes.deleteTransaction(id)),
-          },
-        });
-      }
-      return true;
+      ({ queuedOffline } = await writes.saveTransaction(id, r.body));
     } catch (e) {
+      haptic("reject");
       savingNow.current = false;
       setSaving(false);
       const text = e instanceof Error ? e.message : String(e);
@@ -693,6 +606,28 @@ export function AddScreen({ params }: { params: AddParams }) {
       else setAmountErr(text);
       return false;
     }
+    // Once the write is accepted, never before: one answer per save.
+    haptic("confirm");
+    close();
+    // R3: an edit has no snackbar and no undo; nor does it use up the
+    // offline notice, which the next new operation then shows.
+    if (editing) return true;
+    if (OFFLINE.saved(queuedOffline))
+      snackbar.show({ message: ADD_COPY.savedOffline });
+    else if (queuedOffline)
+      return true; // Later saves while offline are silent.
+    else if (from === "what" || origin === "other") {
+      // A tap on screen 2 saves: always the snackbar and its undo, Home
+      // included (quick add § The flow, K2).
+      snackbar.show({
+        message,
+        action: {
+          label: ADD_COPY.undo,
+          onPress: () => settle(writes.deleteTransaction(id)),
+        },
+      });
+    }
+    return true;
   };
   // One save at a time (Review focus 3): a double tap, or a row and the
   // keyboard's action key together, save once.
@@ -737,9 +672,13 @@ export function AddScreen({ params }: { params: AddParams }) {
   const answer = (pick: WhatPick) => {
     if (savingNow.current || stepNow.current !== "what") return;
     setWhatError(null);
-    const next = applyWhat(latestDraft(), pick, ctx);
+    const before = latestDraft();
+    const next = applyWhat(before, pick, ctx);
     setDraft(next);
     if (!editing) save(next, "what");
+    // The emoji's own choice ticked already (EmojiSheet).
+    else if (next.lineId !== before.lineId || next.name !== before.name)
+      haptic("segmentTick");
   };
 
   // Paying from a pot: what each pot can still cover (with the queue), the
@@ -985,20 +924,22 @@ export function AddScreen({ params }: { params: AddParams }) {
             );
           }}
         />
-        {transferChip ? (
-          <TransferLineChip
-            chip={transferChip}
-            selected={draft.lineId === transferChip.line.id}
-            group={lookOf(transferChip.line)}
-            onPress={() =>
-              setDraft((d) =>
-                d.lineId === transferChip.line.id
-                  ? selectLine(d, null, ctx, { due: false, planned: 0 })
-                  : selectLine(d, transferChip.line.id, ctx, transferChip),
-              )
-            }
-          />
-        ) : null}
+        <Reveal open={transferChip !== undefined} gap={space[2]}>
+          {transferChip ? (
+            <TransferLineChip
+              chip={transferChip}
+              selected={draft.lineId === transferChip.line.id}
+              group={lookOf(transferChip.line)}
+              onPress={() =>
+                setDraft((d) =>
+                  d.lineId === transferChip.line.id
+                    ? selectLine(d, null, ctx, { due: false, planned: 0 })
+                    : selectLine(d, transferChip.line.id, ctx, transferChip),
+                )
+              }
+            />
+          ) : null}
+        </Reveal>
       </>
     ) : null;
 
@@ -1013,11 +954,11 @@ export function AddScreen({ params }: { params: AddParams }) {
       ));
   const whatInfo = (
     <>
-      {potInfo}
-      {dateNote ? (
+      <Reveal open={potInfo !== null}>{potInfo}</Reveal>
+      <Reveal open={Boolean(dateNote)}>
         <View
           accessible
-          accessibilityLabel={dateNote}
+          accessibilityLabel={dateNote ?? undefined}
           accessibilityLiveRegion="polite"
           style={styles.potLine}
         >
@@ -1036,8 +977,8 @@ export function AddScreen({ params }: { params: AddParams }) {
             {dateNote}
           </Text>
         </View>
-      ) : null}
-      {whatError ? (
+      </Reveal>
+      <Reveal open={Boolean(whatError)}>
         <Text
           accessibilityLiveRegion="assertive"
           style={[
@@ -1048,7 +989,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         >
           {whatError}
         </Text>
-      ) : null}
+      </Reveal>
     </>
   );
 
@@ -1103,7 +1044,7 @@ export function AddScreen({ params }: { params: AddParams }) {
                 setAmountErr(null);
               }}
             />
-            {key === "save" ? potInfo : null}
+            <Reveal open={key === "save" && potInfo !== null}>{potInfo}</Reveal>
           </ScrollView>
         </ScrollPress>
         <Keypad
@@ -1185,14 +1126,9 @@ export function AddScreen({ params }: { params: AddParams }) {
       ]}
       accessibilityLabel={title}
     >
-      <Animated.View
-        key={step}
-        entering={slid.current ? slide.entering : undefined}
-        exiting={slide.exiting}
-        style={styles.step}
-      >
+      <SharedAxis at={step} direction={stepSide} style={styles.step}>
         {stepView}
-      </Animated.View>
+      </SharedAxis>
 
       {sheet?.kind === "line" ? (
         <LinePickerSheet

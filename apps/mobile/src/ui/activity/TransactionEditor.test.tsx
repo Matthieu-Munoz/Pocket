@@ -46,6 +46,12 @@ vi.mock("react-native", () =>
     TextInput: () => null,
   })),
 );
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };

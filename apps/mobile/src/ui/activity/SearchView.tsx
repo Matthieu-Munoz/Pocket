@@ -33,8 +33,10 @@ import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { RowMotion } from "../system/RowMotion";
 import { ScreenScrollView } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { StoreFailed } from "../system/StoreGate";
@@ -52,6 +54,7 @@ import {
   setFilterCount,
 } from "./filters";
 import { pushMonths } from "./list-items";
+import { useListFade, useMovingRows } from "./list-motion";
 import { useActivityReturn } from "./ReturnTint";
 import { useDelete } from "./useDelete";
 
@@ -162,10 +165,11 @@ export function SearchView({
     [model, today, ctx],
   );
   const { page, count } = searchPage(months, pages * PAGE);
+  // What stays above the list whatever is typed, and the list.
+  const head: ReactElement[] = [];
   const items: ReactElement[] = [];
-  const sticky: number[] = [];
   if (context)
-    items.push(
+    head.push(
       <Text
         key="scope"
         accessibilityRole="header"
@@ -192,18 +196,20 @@ export function SearchView({
             if (activityAmountMatches(tx.amount, query))
               amountMatches.add(tx.id);
     }
-    items.push(
-      <ActivityPocketView
-        key="summary"
-        board={model}
-        search={query}
-        ctx={ctx}
-        filter={filter}
-        onFilter={select}
-        month="current"
-      />,
+    head.push(
+      <Arrive key="summary" index={head.length}>
+        <ActivityPocketView
+          board={model}
+          search={query}
+          ctx={ctx}
+          filter={filter}
+          onFilter={select}
+          month="current"
+        />
+      </Arrive>,
     );
-    pushMonths(items, sticky, page, {
+    pushMonths(items, [], page, {
+      above: head.length,
       ctx,
       delivery: data.delivery,
       onDelete: remove,
@@ -260,6 +266,22 @@ export function SearchView({
         );
     }
   }
+  const {
+    scope,
+    items: listed,
+    cover,
+  } = useListFade({
+    // The words as searched, not each space typed.
+    scope: JSON.stringify([{ ...filters, query }, filter]),
+    items,
+  });
+  const list = useMovingRows(scope, listed);
+  const above = [
+    <RowMotion key="head" scope="head" own={false}>
+      {head}
+    </RowMotion>,
+    cover,
+  ];
   return (
     <View
       style={[
@@ -297,14 +319,14 @@ export function SearchView({
         ref={scroll}
         style={styles.results}
         keyboardShouldPersistTaps="handled"
-        stickyHeaderIndices={sticky}
+        stickyHeaderIndices={list.headers.map((i) => above.length + i)}
         contentContainerStyle={styles.list}
         onScrollY={(y, height, viewport) => {
           if (count < total && y + viewport > height - AHEAD)
             setPages(Math.floor(count / PAGE) + 1);
         }}
       >
-        {items}
+        {[...above, ...list.rows]}
       </ScreenScrollView>
     </View>
   );

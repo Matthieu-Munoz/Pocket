@@ -6,7 +6,7 @@
 // deleted row fades, then its height collapses (`exit`, 150 ms in all), and
 // the snackbar offers _Annuler_. TalkBack's custom action _Supprimer_ does
 // the same without the gesture (R30). Under _Remove animations_ the row
-// simply goes.
+// only fades.
 //
 // The gesture is ours (swipe-gesture.ts): a row moves only for a clearly
 // sideways finger, so a vertical or diagonal scroll always scrolls, and it
@@ -24,7 +24,6 @@ import {
   usePanGesture,
 } from "react-native-gesture-handler";
 import Animated, {
-  Easing,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
@@ -34,12 +33,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { springFor } from "../motion";
+import { EXIT, EXIT_FADE, springFor, timingFor } from "../motion";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { cubicBezier, swipeCrossing } from "./detail";
+import { swipeCrossing } from "./detail";
 import { actsAt, claimOf, offsetOf } from "./swipe-gesture";
 import { TransactionRow, type TransactionRowProps } from "./TransactionRow";
 
@@ -49,9 +48,12 @@ const ROW_SPRING = {
   ...springFor(motion.standard.spatialFast),
   overshootClamping: true,
 };
-const EXIT_EASING = Easing.bezier(...cubicBezier(motion.web.exit.easing));
 /** The fade, then the collapse: half of `exit` each. */
-const EXIT_HALF = motion.web.exit.duration / 2;
+const EXIT_HALF = EXIT.duration / 2;
+const HALF = timingFor({
+  duration: EXIT_HALF,
+  easing: motion.web.exit.easing,
+});
 
 function crossed(kind: "activate" | "deactivate") {
   haptic(kind === "activate" ? "toggleOn" : "toggleOff");
@@ -98,23 +100,24 @@ export function SwipeAction({
   const remove = useCallback(() => {
     if (removing) return;
     setRemoving(true);
-    if (reducedMotion) {
-      onAction(restore);
-      return;
-    }
     height.value = rowHeight.current;
-    opacity.value = withTiming(0, {
-      duration: EXIT_HALF,
-      easing: EXIT_EASING,
-    });
-    height.value = withSequence(
-      withTiming(rowHeight.current, { duration: EXIT_HALF }),
-      withTiming(0, { duration: EXIT_HALF, easing: EXIT_EASING }),
-    );
+    if (reducedMotion) {
+      opacity.value = withTiming(0, EXIT_FADE);
+    } else {
+      opacity.value = withTiming(0, HALF);
+      height.value = withSequence(
+        withTiming(rowHeight.current, HALF),
+        withTiming(0, HALF),
+      );
+    }
     // The action runs from a JS timer at the end of the exit, not from the
     // animation's completion callback: on the emulator that callback never
     // reached JS, so the row collapsed and nothing was deleted.
-    setTimeout(() => onAction(restore), EXIT_HALF * 2);
+    setTimeout(() => {
+      // Its room goes with it: the list has no more of it to put away.
+      height.value = 0;
+      onAction(restore);
+    }, EXIT.duration);
   }, [removing, reducedMotion, onAction, opacity, height, restore]);
 
   // Where the finger came down, how far it is from there (dp), whether the

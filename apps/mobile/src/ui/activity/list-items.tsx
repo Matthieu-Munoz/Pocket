@@ -9,6 +9,7 @@ import { memo, type ReactElement } from "react";
 import { View } from "react-native";
 import type { LocalData } from "@/data/view";
 import { sameValue } from "../same-value";
+import { Arrive } from "../system/Arrive";
 import { DayHeader, MonthHeader } from "./DayHeader";
 import {
   activityDay,
@@ -27,6 +28,8 @@ export type ListOptions = {
   closes?: LocalData["closes"];
   monthTitle?: string;
   returned?: { id: string } | null;
+  /** How many things are above the list, for its rows' turn to arrive. */
+  above?: number;
   ctx: RowContext;
   delivery: LocalData["delivery"];
   /** Search: the words to highlight, and the rows found by their amount. */
@@ -84,7 +87,11 @@ const ListRow = memo(
     sameValue(a.tx, b.tx),
 );
 
-/** Appends day headers (their indices to `sticky`) and rows to `items`. */
+/**
+ * Appends day headers (their indices to `sticky`) and rows to `items`. A
+ * header's key starts with `h-` or `m-`: `useMovingRows` pins it by that,
+ * on its way out too.
+ */
 export function pushDays(
   items: ReactElement[],
   sticky: number[],
@@ -96,36 +103,39 @@ export function pushDays(
   for (const day of days) {
     sticky.push(items.length);
     const header = (
-      <DayHeader
-        key={`h-${keyPrefix}${day.key}`}
-        label={day.label}
-        header={activityDay(day, o.ctx.pending)}
-      />
+      <DayHeader label={day.label} header={activityDay(day, o.ctx.pending)} />
     );
     // Android pins one scroll child at a time. Pair the first date and its
     // budget month so it doesn't disappear under the first sticky day.
+    const top = o.monthTitle && day === days[0];
     items.push(
-      o.monthTitle && day === days[0] ? (
-        <View key={`m-${keyPrefix}`}>
-          <MonthHeader title={o.monthTitle} query={o.query} />
-          {header}
-        </View>
-      ) : (
-        header
-      ),
+      <Arrive
+        key={top ? `m-${keyPrefix}` : `h-${keyPrefix}${day.key}`}
+        index={(o.above ?? 0) + items.length}
+      >
+        {top ? (
+          <View>
+            <MonthHeader title={o.monthTitle as string} query={o.query} />
+            {header}
+          </View>
+        ) : (
+          header
+        )}
+      </Arrive>,
     );
     for (const tx of day.transactions) {
       items.push(
-        <ListRow
-          key={tx.id}
-          tx={tx}
-          board
-          returned={o.returned?.id === tx.id ? o.returned : null}
-          text={activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)}
-          query={query}
-          amountMatch={o.amountMatches?.has(tx.id) ?? false}
-          onDelete={o.onDelete}
-        />,
+        <Arrive key={tx.id} index={(o.above ?? 0) + items.length}>
+          <ListRow
+            tx={tx}
+            board
+            returned={o.returned?.id === tx.id ? o.returned : null}
+            text={activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)}
+            query={query}
+            amountMatch={o.amountMatches?.has(tx.id) ?? false}
+            onDelete={o.onDelete}
+          />
+        </Arrive>,
       );
     }
   }

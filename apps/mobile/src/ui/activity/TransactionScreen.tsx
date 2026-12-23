@@ -28,6 +28,7 @@ import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -95,8 +96,14 @@ export function TransactionScreen({ id }: { id: Id }) {
         leave={goBack}
         onDelete={del}
       >
-        {failure ? <FailedNote reason={failure.reason} onDelete={del} /> : null}
-        {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+        <Reveal open={failure !== undefined}>
+          {failure ? (
+            <FailedNote reason={failure.reason} onDelete={del} />
+          ) : null}
+        </Reveal>
+        <Reveal open={Boolean(detail.pending)}>
+          {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+        </Reveal>
         {detail.note ? (
           <Text style={[styles.note, { color: pocket.pencil }]}>
             {detail.note}
@@ -149,9 +156,11 @@ function Detail({
 
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
-      {failure ? (
-        <FailedNote reason={failure.reason} onDelete={onDelete} />
-      ) : null}
+      <Reveal open={failure !== undefined}>
+        {failure ? (
+          <FailedNote reason={failure.reason} onDelete={onDelete} />
+        ) : null}
+      </Reveal>
       <View style={styles.head}>
         <ActivityAvatar avatar={detail.avatar} />
         <Text
@@ -184,7 +193,9 @@ function Detail({
       {detail.rows.map((row) => (
         <ReadRow key={row.key} row={row} />
       ))}
-      {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+      <Reveal open={Boolean(detail.pending)}>
+        {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+      </Reveal>
       {detail.note ? (
         <Text
           style={[
@@ -240,6 +251,7 @@ function PendingNote({
         });
       },
       failed: () => {
+        haptic("reject");
         saving.current = false;
         setBusy(false);
       },
