@@ -1067,16 +1067,15 @@
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "plan.dialog.confirm-archive-or-delete",
       "plan.menu.open-group-or-line-actions",
       "plan.detail.view-archived-lines",
-      "plan.insert.restore-an-archived-line",
-      "plan.dialog.confirm-archive-or-delete",
-      "controls.snack.undo-a-recent-change"
+      "plan.insert.restore-an-archived-line"
     ],
-    "reason": "Native menu and dialog, the app's snackbar; the list stays as it was",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "An archived line's delete always asks, in the same native dialog; Désarchiver's snackbar has no action. The undo left the file: it would have dated the archive today",
+    "evidence": "ArchivedLinesScreen.test.tsx and archived-writes.test.ts pass (the two write tests fail on the earlier code). No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "0d6613072254ed2eea14fef5060cb3808d304cf8e937fe90c9806f829a1c74ce"
+    "digest": "d68511f7938c722af349effb7afdd307c8cda3dbf83e5560eaf6b593b7b1eeec"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -5262,10 +5261,10 @@
       "plan.dialog.confirm-archive-or-delete",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The system dialog hosts the move form and Comptes' own forms; nothing of its own moves",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "The same system dialog, without a body for an archived line that has no operations",
+    "evidence": "plan-rollover.spec.ts 11/11 in the browser (axe on the dialog included); resting captures of the dialog at 390 and 1280, light and dark. No moving capture.",
     "area": "plan",
-    "digest": "2205b95cafb7fa1c9a2e30618d52127ae61e3f52108a8661eba00deca8f55a26"
+    "digest": "ebcd0e099aa35bafc6c657e31c53d689a2eabb119f3e144dc2db9d48d0fe6597"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
