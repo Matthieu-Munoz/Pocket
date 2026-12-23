@@ -6,8 +6,7 @@
 // copy.
 import {
   completeWord,
-  insertedText,
-  pasteWords,
+  pasteOver,
   resolveWord,
   wordEntryErrors,
   wordLabel,
@@ -63,8 +62,7 @@ export function useWordEntry(): WordEntry {
     },
     change: (i, text) => {
       const before = now.current;
-      // Android's fields don't say what was pasted: several words come at once.
-      const words = pasteWords(before, i, insertedText(before[i] ?? "", text));
+      const words = pasteOver(before, i, text);
       if (!words) return put(i, text);
       set(words);
       setErrors((all) =>

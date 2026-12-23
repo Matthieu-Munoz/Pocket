@@ -71,6 +71,17 @@ describe("the 12 word fields", () => {
     await root.unmount();
   });
 
+  it("a paste over a field that holds a word replaces it: no word lost or shifted (SY-46)", async () => {
+    const root = await form();
+    const four = ["abeille", "zeste", "école", "abandon"];
+    for (const held of ["abeille", "a", "abandon"]) {
+      await live(() => field(1).onChangeText(held));
+      await live(() => field(1).onChangeText("abeille zeste école abandon"));
+      expect(entry.typed.slice(0, 5)).toEqual([...four, ""]);
+    }
+    await root.unmount();
+  });
+
   it("typed letters, a space and one word pasted stay in their field", async () => {
     const root = await form();
     await live(() => field(1).onChangeText("abri"));

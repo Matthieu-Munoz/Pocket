@@ -54,18 +54,21 @@ export function completeWord(typed: string): string {
   return resolveWord(typed) ?? typed;
 }
 
+/** The words in a text; numbers and separators (_1. abri, 2. zinc_) don't count. */
+const wordsIn = (text: string): string[] =>
+  text.normalize("NFC").match(/[\p{L}\p{M}]+/gu) ?? [];
+
 /**
  * Several words pasted into the field at `from` fill the fields from there
- * on, each completed; what is past the last field is left out. Numbers and
- * separators (_1. abri, 2. zinc_) don't count. Null for one word or none:
- * the field takes the text itself.
+ * on, each completed; what is past the last field is left out. Null for one
+ * word or none: the field takes the text itself.
  */
 export function pasteWords(
   typed: readonly string[],
   from: number,
   text: string,
 ): string[] | null {
-  const words = text.normalize("NFC").match(/[\p{L}\p{M}]+/gu) ?? [];
+  const words = wordsIn(text);
   if (words.length < 2) return null;
   return typed.map((value, i) => {
     const word = words[i - from];
@@ -73,11 +76,8 @@ export function pasteWords(
   });
 }
 
-/**
- * What one change added to a field, for Android, whose fields don't say what
- * was pasted: the text between what `before` and `after` share.
- */
-export function insertedText(before: string, after: string): string {
+/** The text between what `before` and `after` share at their start and end. */
+function insertedText(before: string, after: string): string {
   let start = 0;
   while (start < before.length && before[start] === after[start]) start++;
   let end = 0;
@@ -87,6 +87,28 @@ export function insertedText(before: string, after: string): string {
   )
     end++;
   return after.slice(start, Math.max(start, after.length - end));
+}
+
+/**
+ * `pasteWords` for Android, whose fields say their new text (`after`), not
+ * what was pasted. Several words at once are a paste, and the field's whole
+ * new text fills the fields: what the change added can miss the letters a
+ * replaced word shares with the pasted ones. The added text counts only when
+ * it alone is all words of the list, as many: letters already there were
+ * stuck to a pasted word (_ab|abeille zeste_). Null when no paste is seen.
+ */
+export function pasteOver(
+  typed: readonly string[],
+  from: number,
+  after: string,
+): string[] | null {
+  const added = wordsIn(insertedText(typed[from] ?? "", after));
+  if (added.length < 2) return null;
+  const whole = wordsIn(after);
+  const known = (words: string[]) =>
+    words.every((word) => resolveWord(word) !== null);
+  const stuck = added.length === whole.length && !known(whole) && known(added);
+  return pasteWords(typed, from, (stuck ? added : whole).join(" "));
 }
 
 /** The kit's address: masked after its first letter (_m•••@gmail.com_). */

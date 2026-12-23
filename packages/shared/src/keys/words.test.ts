@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { notInList } from "./copy";
 import {
   completeWord,
-  insertedText,
   maskEmail,
+  pasteOver,
   pasteWords,
   resolveWord,
   shownWord,
@@ -95,12 +95,58 @@ describe("pasteWords", () => {
   });
 });
 
-describe("insertedText", () => {
-  it("is what one change added to a field", () => {
-    expect(insertedText("", "abri zinc")).toBe("abri zinc");
-    expect(insertedText("ab", "abri zincab")).toBe("ri zincab");
-    expect(insertedText("abri", "abri ")).toBe(" ");
-    expect(insertedText("abri", "abr")).toBe("");
+describe("pasteOver (Android: the field's new text, not what was pasted)", () => {
+  const twelve =
+    "abeille zeste école abandon abeille zeste école abandon abeille zeste école abeille";
+  const field = (value: string) => [
+    value,
+    ...Array.from({ length: 11 }, () => ""),
+  ];
+  const first = (value: string, after: string, n: number) =>
+    pasteOver(field(value), 0, after)?.slice(0, n);
+
+  it("a paste over the whole field keeps every word, whatever it held", () => {
+    const four = ["abeille", "zeste", "école", "abandon"];
+    for (const held of ["", "a", "ab", "abeille", "abandon", "zeste"]) {
+      expect(first(held, "abeille zeste école abandon", 4)).toEqual(four);
+    }
+  });
+
+  it("the whole phrase pasted again over the first field shifts nothing", () => {
+    const words = twelve.split(" ");
+    expect(pasteOver(words, 0, twelve)).toEqual(words);
+  });
+
+  it("a paste at the end or the start keeps the word already there", () => {
+    expect(first("abeille", "abeille zeste école", 3)).toEqual([
+      "abeille",
+      "zeste",
+      "école",
+    ]);
+    expect(first("zeste", "abeille école zeste", 3)).toEqual([
+      "abeille",
+      "école",
+      "zeste",
+    ]);
+  });
+
+  it("letters stuck to a pasted word are left out of it", () => {
+    expect(first("ab", "ababeille zeste", 2)).toEqual(["abeille", "zeste"]);
+  });
+
+  it("a word that isn't in the list stays, for its field to say so", () => {
+    expect(first("zzzz", "zzzz zeste école", 3)).toEqual([
+      "zzzz",
+      "zeste",
+      "école",
+    ]);
+  });
+
+  it("is null while typing, for one word, and when letters go", () => {
+    expect(pasteOver(field("abeille"), 0, "abeille ")).toBeNull();
+    expect(pasteOver(field("abeille "), 0, "abeille z")).toBeNull();
+    expect(pasteOver(field("abeille"), 0, "abeill")).toBeNull();
+    expect(pasteOver(field(""), 0, "abeille")).toBeNull();
   });
 });
 
