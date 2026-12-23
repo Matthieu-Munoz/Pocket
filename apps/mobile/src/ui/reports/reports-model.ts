@@ -21,6 +21,7 @@ import {
   parseMonthKey,
   plannedHabits,
   purchaseKey,
+  purchaseLabel,
   type RapportsBarLine,
   type RapportsBundle,
   type RapportsView,
@@ -35,7 +36,10 @@ import {
 /** What the screen reads from the store, once per change. */
 export type ReportsRead = {
   bundle: NonNullable<RapportsBundle>;
-  scheduled: Record<string, { amount: Cents; from: MonthKey | null }>;
+  scheduled: Record<
+    string,
+    { lineId: Id; amount: Cents; from: MonthKey | null }
+  >;
   /** Each line's name and its group's colour (the opened bars' rows). */
   lines: Record<Id, { name: string; color: GroupColor }>;
   /** Where _Prévoir_ puts a new line (see `prevoirGroup`). */
@@ -297,10 +301,19 @@ export type HabitText = {
   level: number;
   spoken: string;
   /** Opened: its months (a habit) or its five largest (_Achats ponctuels_). */
-  rows: { id: string; name: string; when: string | null; amount: string }[];
+  rows: {
+    id: string;
+    name: string;
+    when: string | null;
+    amount: string;
+    /** The operation; null for a habit's month. */
+    tx: Id | null;
+  }[];
   /** _Prévoir 440 € par mois_, or once planned _440 € par mois dans ton plan dès janvier._ */
   button: string | null;
   inPlan: string | null;
+  /** That line, and the month it starts. */
+  planned: { lineId: Id; from: MonthKey } | null;
 };
 
 /** _Ce qui n’était pas prévu_: the share of the margin, then what comes back. */
@@ -346,6 +359,9 @@ export function unplannedText(
         inPlan: saved?.from
           ? C.inPlanFrom(money(saved.amount), word(saved.from))
           : null,
+        planned: saved?.from
+          ? { lineId: saved.lineId, from: saved.from }
+          : null,
       };
     }),
   };
@@ -358,42 +374,55 @@ function habitRows(h: UnplannedHabit): HabitText["rows"] {
       .slice(0, 5)
       .map((p) => ({
         id: p.transactionId,
-        name: rowName({ lineId: null, name: p.name, emoji: null }, null)
-          .primary,
+        name: purchaseName(p),
         when: word(p.month),
         amount: money(p.amount),
+        tx: p.transactionId,
       }));
   return habitMonths(h).map(([month, amount]) => ({
     id: month,
     name: capitalize(word(month)),
     when: null,
     amount: money(amount),
+    tx: null,
   }));
 }
+
+/** Its name, else its description, else _Sans nom_. */
+const purchaseName = (p: Parameters<typeof purchaseLabel>[0]) =>
+  rowName({ lineId: null, name: purchaseLabel(p), emoji: null }, null).primary;
 
 /** _Pas prévu en octobre_: the four largest, the others together, what came late. */
 export function monthUnplannedText(view: RapportsView): {
   title: string;
-  rows: { id: string; name: string; amount: string }[];
+  month: MonthKey;
+  /** `tx` null: the others together. */
+  rows: { id: string; name: string; amount: string; tx: Id | null }[];
   late: string | null;
 } | null {
   const u = view.monthUnplanned;
   if (!u || (u.top.length === 0 && u.late === 0)) return null;
-  const rows: { id: string; name: string; amount: string }[] = u.top.map(
-    (p) => ({
-      id: p.transactionId,
-      name: rowName({ lineId: null, name: p.name, emoji: null }, null).primary,
-      amount: money(p.amount),
-    }),
-  );
+  const rows: {
+    id: string;
+    name: string;
+    amount: string;
+    tx: Id | null;
+  }[] = u.top.map((p) => ({
+    id: p.transactionId,
+    name: purchaseName(p),
+    amount: money(p.amount),
+    tx: p.transactionId,
+  }));
   if (u.others)
     rows.push({
       id: "others",
       name: C.others(u.others.count),
       amount: money(u.others.amount),
+      tx: null,
     });
   return {
     title: C.notPlannedIn(word(u.month)),
+    month: u.month,
     rows,
     late: u.late > 0 ? C.lateAdded(money(u.late)) : null,
   };

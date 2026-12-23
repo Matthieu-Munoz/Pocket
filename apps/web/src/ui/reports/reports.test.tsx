@@ -122,6 +122,18 @@ describe("Où sont passés tes 2 580 €", () => {
     expect(html).not.toContain("period=counted");
   });
 
+  it("a line is a link to its operations; what has nowhere to go stays text (HZ-35, 36)", () => {
+    const every = where(rapportsView(months, null), "everyday");
+    expect(every).toMatch(/<a [^>]*report-link[^>]*>.*?Courses/);
+    const saved = (month: string | null) =>
+      where(rapportsView(months, month as MonthKey | null))
+        .split("Restes du mois")[0]
+        ?.split("report-line")
+        .at(-1);
+    expect(saved(null)).toContain("<div");
+    expect(saved("2026-10")).toContain('href="/close/2026-10"');
+  });
+
   it("a bar with no associated lines never links to the whole ledger", () => {
     const blank = {
       ...data,

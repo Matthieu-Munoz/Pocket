@@ -58,13 +58,14 @@ Pocket's example budget on 10 December 2026: July to November closed, December i
 - **While reading a month** that section becomes _Pas prévu en octobre_: the four largest purchases, then _[n] autres_ together, and _Dont 12 € ajoutés après la clôture._ when some came later.
 - **A month to close:** a slip above the pocket, _Novembre est à clôturer_, _Il comptera ensuite ici_, _Clôturer_ (to [Clôture](month-close.md)). The month isn't counted until then.
 - **First month:** no pocket. _Ton premier rapport arrive quand tu clôtures décembre_, with _Voir le mois en cours_.
+- **Where the figures lead (23 December 2026):** every row leads to what it counts, with nothing added to the resting look. With all the months read, the operations opened start at the first month shown. A purchase without a name shows its description.
 
 ## Prévoir
 
 _Prévoir_ adds one of them to the plan from the next month, in Plan's tray (an object sheet):
 
 - Title _Prévoir [nom]_, or _Prévoir les imprévus_ for _Achats ponctuels_.
-- _Par mois, dès janvier_ with the amount, rounded up (5 € for a habit, 10 € for _Achats ponctuels_), with − (_Moins_) and + (_Plus_) by that step. + stops before the margin runs out.
+- _Par mois, dès janvier_ with the amount, rounded up (5 € for a habit, 10 € for _Achats ponctuels_), with − (_Moins_) and + (_Plus_) by that step. + stops before the margin runs out. Press the amount to type another one (437 €).
 - _Ta marge prévue passe de [montant] à [montant]._ before saving (the lock's example: 582,35 € to 142,35 € for 440 €).
 - _Ajouter au plan_ (primary, full width), _Plus tard_.
 - The snackbar _[nom], [montant] par mois dès janvier_ has _Annuler_. The section then says _[montant] par mois dans ton plan dès janvier._
@@ -109,7 +110,14 @@ Not drawn by the lock: more than twelve months, a partial first month, loading a
 | × in the pocket, Escape     | Tap, key                  | Back to all the months; focus returns to the columns                       |
 | A bar                       | Tap                       | Opens or closes it in place; one open at a time                            |
 | _Voir les opérations_       | Tap                       | Activité on those lines (and that month while one is read)                 |
+| A line in an opened bar     | Tap                       | Its operations, of the month read or of every month shown                  |
+| _Restes du mois_            | Tap                       | The close of the month read, once closed; only read otherwise              |
 | A habit, _Achats ponctuels_ | Tap                       | Opens it; _Prévoir…_ opens the tray                                        |
+| A purchase                  | Tap                       | The operation; a habit's months are only read                              |
+| _[n] autres_                | Tap                       | That month's _Hors plan_ operations                                        |
+| _Dont … après la clôture._  | Tap                       | The operations added after that close                                      |
+| _… dans ton plan dès …_     | Tap                       | The line, in the month it starts                                           |
+| _Prévoir_'s amount          | Tap                       | It is typed, to the cent; − and + stay                                     |
 | The slip's _Clôturer_       | Tap                       | [Clôture](month-close.md) for that month                                   |
 
 ## Motion

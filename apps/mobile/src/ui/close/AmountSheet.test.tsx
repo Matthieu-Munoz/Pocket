@@ -132,6 +132,29 @@ describe("Clôture's _Autre montant_: above 0 only", () => {
   });
 });
 
+describe("what else a sheet takes (HZ-53: the date and the account)", () => {
+  it("is under the amount, and counts as a change of its own", async () => {
+    const more = (changed: boolean) => (
+      <AmountSheet
+        title="Montant payé, Électricité"
+        label="Montant en euros"
+        start={6800}
+        hint={() => null}
+        button="Valider"
+        more={changed ? "changed" : "as is"}
+        moreChanged={changed}
+        onDone={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const root = await mount(more(false));
+    expect(seen.sheet?.dirty).toBe(false);
+    await root.rerender(more(true));
+    expect(seen.sheet?.dirty).toBe(true);
+    await root.unmount();
+  });
+});
+
 describe("Point's _Non, corriger_: any bank balance, signed as on Comptes (D15)", () => {
   const signKey = () => live(() => (seen.sign?.onSign as () => void)?.());
 

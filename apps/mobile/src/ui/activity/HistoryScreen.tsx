@@ -24,8 +24,11 @@ type ReportTarget = {
 
 export function HistoryScreen({
   subject,
+  since,
 }: {
   subject: HistoryTarget | ReportTarget;
+  /** The first month a figure of Rapports covers, when there may be older ones. */
+  since?: MonthKey;
 }) {
   function leave() {
     if (router.canGoBack()) router.back();
@@ -38,11 +41,13 @@ export function HistoryScreen({
     subject.kind === "reportBar"
       ? {
           ...NO_FILTERS,
+          ...(since && { since }),
           report: { bar: subject.bar, month: subject.month },
           lines: subject.bar === "unplanned" ? [UNPLANNED] : subject.lines,
         }
       : {
           ...NO_FILTERS,
+          ...(since && { since }),
           [`${subject.kind}s`]: [subject.id],
         },
   );

@@ -9,6 +9,7 @@ export default function HistoryRoute() {
     report?: string;
     lines?: string;
     month?: string;
+    since?: string;
     account?: string | string[];
     pot?: string | string[];
     line?: string | string[];
@@ -16,6 +17,8 @@ export default function HistoryRoute() {
   const kinds = (["account", "pot", "line"] as const).filter(
     (kind) => params[kind] !== undefined,
   );
+  const from = monthKeySchema.safeParse(params.since);
+  const since = from.success ? from.data : undefined;
   if (params.report !== undefined) {
     const bar = REPORT_BARS.find((b) => b === params.report);
     const month = monthKeySchema.optional().safeParse(params.month);
@@ -37,6 +40,7 @@ export default function HistoryRoute() {
     return (
       <HistoryScreen
         key={`${bar}:${params.month}:${params.lines}`}
+        since={since}
         subject={{
           kind: "reportBar",
           bar,
@@ -54,6 +58,10 @@ export default function HistoryRoute() {
   );
   if (!id.success) return <Redirect href="/accounts" />;
   return (
-    <HistoryScreen key={`${kind}:${id.data}`} subject={{ kind, id: id.data }} />
+    <HistoryScreen
+      key={`${kind}:${id.data}`}
+      since={since}
+      subject={{ kind, id: id.data }}
+    />
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure } from "@/ui/objects/total-figure";
@@ -216,6 +217,44 @@ function CloseSplit({
   );
 }
 
+/** Led to its operation when it is one: the same look, and a link. */
+function DetailLink({
+  href,
+  className,
+  children,
+}: {
+  href?: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <Link
+      href={href}
+      prefetch={false}
+      className={cx("state-layer focus-inset rounded-small", className)}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+/** A line of an opened group; a link's face reaches past its words. */
+function DetailRow({ href, children }: { href?: string; children: ReactNode }) {
+  return (
+    <DetailLink
+      href={href}
+      className={cx(
+        "flex flex-wrap justify-between gap-x-3",
+        href && "-mx-2 -my-1 px-2 py-1",
+      )}
+    >
+      {children}
+    </DetailLink>
+  );
+}
+
 /**
  * _Novembre en détail_: one sum, a row opens on its lines (a `<details>`),
  * the plan in pencil beside the amount only when they differ; then the
@@ -227,7 +266,7 @@ export function CloseDetail({
   open,
 }: {
   view: CloseDetailView;
-  late: string | null;
+  late: { text: string; href: string | null } | null;
   /** The groups open at first (a computer: _Au fil du mois_). */
   open?: readonly string[];
 }) {
@@ -279,24 +318,25 @@ export function CloseDetail({
                   <li
                     // biome-ignore lint/suspicious/noArrayIndexKey: names may repeat
                     key={i}
-                    className="flex flex-wrap justify-between gap-x-3"
                   >
-                    <span className="min-w-0 wrap-anywhere">
-                      {row.name}
-                      {row.note ? (
-                        <small className="block text-body-small text-pencil">
-                          <MoneyInText text={row.note} />
-                        </small>
-                      ) : null}
-                    </span>
-                    <span className="ms-auto shrink-0 text-end whitespace-nowrap num-ink">
-                      {row.plan ? (
-                        <small className="me-2 text-body-small num-pencil text-pencil italic">
-                          {row.plan}
-                        </small>
-                      ) : null}
-                      {row.amount}
-                    </span>
+                    <DetailRow href={row.href}>
+                      <span className="min-w-0 wrap-anywhere">
+                        {row.name}
+                        {row.note ? (
+                          <small className="block text-body-small text-pencil">
+                            <MoneyInText text={row.note} />
+                          </small>
+                        ) : null}
+                      </span>
+                      <span className="ms-auto shrink-0 text-end whitespace-nowrap num-ink">
+                        {row.plan ? (
+                          <small className="me-2 text-body-small num-pencil text-pencil italic">
+                            {row.plan}
+                          </small>
+                        ) : null}
+                        {row.amount}
+                      </span>
+                    </DetailRow>
                   </li>
                 ))}
               </ul>
@@ -317,7 +357,9 @@ export function CloseDetail({
       </div>
       {late ? (
         <p className="mt-2 text-body-medium text-on-surface-variant">
-          <MoneyInText text={late} />
+          <DetailLink href={late.href} className="-my-2 inline-block py-2">
+            <MoneyInText text={late.text} />
+          </DetailLink>
         </p>
       ) : null}
     </section>

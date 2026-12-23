@@ -40,6 +40,7 @@ const local = vi.hoisted(() => ({
     action?: { label: string; onPress: () => void };
   }[],
   reduced: false,
+  params: null as Record<string, string> | null,
 }));
 
 vi.mock("react-native", () =>
@@ -72,7 +73,8 @@ vi.mock("../system/useReducedMotion", () => ({
 vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
-  useLocalSearchParams: () => nav.push.mock.lastCall?.[0].params,
+  useLocalSearchParams: () =>
+    local.params ?? nav.push.mock.lastCall?.[0].params ?? {},
 
   router: { push: vi.fn(), setParams: vi.fn(), navigate: vi.fn() },
 }));
@@ -276,6 +278,7 @@ beforeEach(() => {
   local.runs = [];
   local.snacks = [];
   local.reduced = false;
+  local.params = null;
   nav.push.mockClear();
   nav.setParams.mockClear();
   nav.navigate.mockClear();
@@ -393,6 +396,70 @@ describe("Rapports, opened from Plan", () => {
     },
   );
 
+  const press = (tree: ReturnType<typeof render>, words: RegExp) => {
+    const row = tree.nodes.find(
+      (n) =>
+        n.props.onPress &&
+        (words.test(String(n.props.accessibilityLabel)) ||
+          tree.nodes.some(
+            (t) =>
+              t.type === "Text" &&
+              words.test(t.text) &&
+              tree.parentOf(t).id === n.id,
+          )),
+    );
+    if (!row) throw new Error(`nothing to press: ${words}`);
+    (row.props.onPress as () => void)();
+  };
+  const indexOf = (key: string) =>
+    read.bundle.months.findIndex((m) => m.month === key);
+
+  it("an opened bar's line opens its operations, of the month read or of all (HZ-35)", () => {
+    const at = (initial: number | null) =>
+      render(<Reports read={read} initial={initial} openBar="everyday" />);
+    press(at(indexOf("2026-10")), /^Courses, /);
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/line/[id]",
+      params: { id: ids.lines.courses, month: "2026-10" },
+    });
+    press(at(null), /^Courses, /);
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/activity/history",
+      params: { line: ids.lines.courses },
+    });
+  });
+
+  it("_Restes du mois_ opens the closed month's close, and is only read otherwise (HZ-36)", () => {
+    const at = (initial: number | null) =>
+      render(<Reports read={read} initial={initial} openBar="saved" />);
+    press(at(indexOf("2026-10")), /^Restes du mois, /);
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/close/[month]",
+      params: { month: "2026-10" },
+    });
+    expect(() => press(at(null), /^Restes du mois, /)).toThrow();
+  });
+
+  it("a month's purchase and what came late open theirs (HZ-38, HZ-40)", () => {
+    const tree = render(<Reports read={read} initial={indexOf("2026-11")} />);
+    press(tree, /^(Hors plan|Sans nom)$/);
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: ids.transactions.horsPlanApresCloture },
+    });
+    press(tree, /ajoutés après la clôture/);
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/after-close/[month]",
+      params: { month: "2026-11" },
+    });
+  });
+
+  it("a closed month's _Voir dans les rapports_ opens it on that month (HZ-76)", () => {
+    local.params = { view: "reports", month: "2026-10" };
+    const tree = render(<ReportsScreen />);
+    expect(tree.text("Épargné en octobre")).toBeDefined();
+  });
+
   it("renders the selected Hors plan history with its name, month and matching rows only", () => {
     const november = read.bundle.months.findIndex((m) => m.month === "2026-11");
     const tree = render(
@@ -463,6 +530,19 @@ describe("Prévoir", () => {
       false,
     );
     expect(local.runs).toHaveLength(0);
+  });
+
+  it("the figure is a button that turns into the amount typed (HZ-42)", () => {
+    const tree = render(
+      <PrevoirSheet habit={habit} read={read} onClose={() => {}} available />,
+    );
+    const figure = tree.nodes.find(
+      (n) => n.type === "Text" && /^440.€$/.test(n.text),
+    );
+    if (!figure) throw new Error("no figure");
+    let up = tree.parentOf(figure);
+    while (up && !up.props.onPress) up = tree.parentOf(up);
+    expect(up.props.accessibilityRole).toBe("button");
   });
 
   it("says the margin it leaves, adds the surprises line and undoes it", async () => {

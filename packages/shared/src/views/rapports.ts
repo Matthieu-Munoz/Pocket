@@ -11,7 +11,7 @@
 //   and `prevoirCommands` (the write and its undo).
 import type { CommandInput } from "../commands/types";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { addMonths, budgetMonthOf } from "../engine/calendar";
+import { addMonths, budgetMonthOf, budgetMonthRange } from "../engine/calendar";
 import {
   purchaseKey,
   REPORT_BARS,
@@ -118,6 +118,31 @@ function rapportsOverviewOnce(
         }
       : null,
   };
+}
+
+/**
+ * The first month _tous les mois_ covers, when Pocket may hold older ones:
+ * the operations a bar leads to start there, as its figure does. Null while
+ * every month is shown.
+ */
+export function rapportsSince(
+  months: readonly Pick<ReportMonth, "month">[],
+): MonthKey | null {
+  return months.length < RAPPORTS_MONTHS ? null : (months[0]?.month ?? null);
+}
+
+/** That month's first day, for a list read by dates. */
+export function rapportsSinceDay(
+  state: LocalState,
+  months: readonly Pick<ReportMonth, "month">[],
+): IsoDate | null {
+  const since = rapportsSince(months);
+  return since && budgetMonthRange(since, rulesOf(state)).start;
+}
+
+/** Whether Rapports has this month's column, read from `current`. */
+export function inRapports(month: MonthKey, current: MonthKey): boolean {
+  return month <= current && month > addMonths(current, -RAPPORTS_MONTHS);
 }
 
 /** A whole-euro average, as the lock's _par mois_ figures. */
@@ -585,7 +610,10 @@ export function plannedHabits(
       .find((m) => m.month === addMonths(current, -1))
       ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
   );
-  const planned = new Map<string, { amount: Cents; from: MonthKey | null }>();
+  const planned = new Map<
+    string,
+    { lineId: Id; amount: Cents; from: MonthKey | null }
+  >();
   for (const l of state.all("line")) {
     if (
       l.archivedAt !== null ||
@@ -609,7 +637,11 @@ export function plannedHabits(
             (wasBefore === undefined || wasBefore !== l.amount)
           ? lastingFrom(l, next)
           : null;
-    const at = { amount: from ? l.amount : amountIn(l, next), from };
+    const at = {
+      lineId: l.id,
+      amount: from ? l.amount : amountIn(l, next),
+      from,
+    };
     if (l.catchesUnplanned) planned.set("oneOff", at);
     else planned.set(purchaseKey(l.name), at);
   }

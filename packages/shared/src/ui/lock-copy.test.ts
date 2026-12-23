@@ -231,6 +231,7 @@ describe("CLOTURE_COPY (Clôture lock)", () => {
     expect(C.goal("3 000 €")).toBe("sur 3 000 €");
     expect(C.less).toBe("Moins");
     expect(C.more).toBe("Plus");
+    expect(C.shareTitle).toBe("Montant pour la poche");
     expect(C.noChoice).toBe("Choisis d’abord une poche ou décembre");
   });
 
@@ -248,6 +249,9 @@ describe("CLOTURE_COPY (Clôture lock)", () => {
     expect(C.toMove("50 €", true)).toBe("50 € à virer sur ton compte");
     expect(C.done).toBe("C’est fait");
     expect(C.potGoal("Voyage", "3 000 €")).toBe("Voyage, sur 3 000 €");
+    expect(C.seeReports).toBe("Voir dans les rapports");
+    expect(C.seeCurrent).toBe("Voir le mois en cours");
+    expect(C.seeBlocking).toBe("Voir");
   });
 
   it("has the reopen menu and sheet, the amount sheet and the snackbars", () => {

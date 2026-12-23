@@ -2,6 +2,7 @@
 
 import {
   type Cents,
+  CLOSE_COPY,
   CLOTURE_COPY,
   type CloseShareView,
   formatMoney,
@@ -45,6 +46,8 @@ export function LeftoverChoice({
   note,
   onChoose,
   onStep,
+  onType,
+  onCreate,
   onClose,
 }: {
   titleId: string;
@@ -66,6 +69,10 @@ export function LeftoverChoice({
   note: React.ReactNode;
   onChoose: (to: string) => void;
   onStep: (direction: "less" | "more") => void;
+  /** The share pressed: it is typed (HZ-57). */
+  onType: (put: Cents, max: Cents) => void;
+  /** No pot at all: _Créer une poche_ (HZ-59). */
+  onCreate?: () => void;
   onClose: () => void;
 }) {
   const name = useId();
@@ -176,6 +183,13 @@ export function LeftoverChoice({
           </small>
         </label>
       </div>
+      {onCreate ? (
+        <div className="mt-2 flex justify-center">
+          <Button variant="text" aria-haspopup="dialog" onClick={onCreate}>
+            {CLOSE_COPY.createPot}
+          </Button>
+        </div>
+      ) : null}
       <Reveal show={Boolean(view.step && chosenPot)}>
         {view.step && chosenPot ? (
           <div className="mt-3 flex min-h-12 items-center gap-1.5">
@@ -189,12 +203,23 @@ export function LeftoverChoice({
               disabled={!view.step.canLess}
               onClick={() => step("less")}
             />
-            <b
-              aria-live="polite"
-              className="min-w-19 text-center text-title-medium font-semibold whitespace-nowrap num-ink"
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={C.changeAmount(
+                chosenPot.name,
+                formatMoney(view.step.put),
+              )}
+              className="state-layer touch-target min-h-9.5 min-w-19 rounded-small text-center text-title-medium font-semibold whitespace-nowrap num-ink"
+              onClick={() =>
+                onType(view.step?.put as Cents, (chosen?.max ?? 0) as Cents)
+              }
             >
               {formatMoney(view.step.put)}
-            </b>
+            </button>
+            <span className="sr-only" aria-live="polite">
+              {formatMoney(view.step.put)}
+            </span>
             <StepButton
               ref={moreRef}
               label={C.more}

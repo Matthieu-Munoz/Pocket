@@ -4,7 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { useBarHold } from "@/ui/system/use-bar-hold";
-import { ReportBar, SectionHead } from "./reports-bars";
+import { ReportBar, Row, SectionHead } from "./reports-bars";
 import {
   type HabitRow,
   monthUnplannedRows,
@@ -15,6 +15,8 @@ import {
 const Prevoir = lazy(() => import("./prevoir"));
 
 const ROWS = "flex min-h-10 items-baseline justify-between gap-3 py-1.5";
+/** A sentence that leads to what it counts: its words where they were. */
+const SAID = "-my-2 inline-block py-2";
 
 /**
  * _Ce qui n’était pas prévu_ over the closed months: the margin's share,
@@ -54,17 +56,21 @@ export function Unplanned({
         <SectionHead title={month.title} perMonth={false} />
         <ul>
           {month.rows.map((r) => (
-            <li key={r.key} className={ROWS}>
-              <span className="min-w-0 text-body-large wrap-anywhere">
-                {r.name}
-              </span>
-              <b className="flex-none num-ink font-semibold">{r.amount}</b>
+            <li key={r.key}>
+              <Row href={r.href} className={ROWS}>
+                <span className="min-w-0 text-body-large wrap-anywhere">
+                  {r.name}
+                </span>
+                <b className="flex-none num-ink font-semibold">{r.amount}</b>
+              </Row>
             </li>
           ))}
         </ul>
         {month.late ? (
           <p className="mt-1 text-object-label-loose text-pencil">
-            <MoneyInText text={month.late} />
+            <Row href={month.lateHref} className={SAID}>
+              <MoneyInText text={month.late} />
+            </Row>
           </p>
         ) : null}
       </section>
@@ -100,17 +106,21 @@ export function Unplanned({
           >
             <ul>
               {h.purchases.map((p) => (
-                <li key={p.key} className={ROWS}>
-                  <span className="min-w-0 text-body-large wrap-anywhere">
-                    {p.name}
-                    {p.month ? " " : null}
-                    {p.month ? (
-                      <small className="text-object-detail text-pencil">
-                        {p.month}
-                      </small>
-                    ) : null}
-                  </span>
-                  <b className="flex-none num-ink font-semibold">{p.amount}</b>
+                <li key={p.key}>
+                  <Row href={p.href} className={ROWS}>
+                    <span className="min-w-0 text-body-large wrap-anywhere">
+                      {p.name}
+                      {p.month ? " " : null}
+                      {p.month ? (
+                        <small className="text-object-detail text-pencil">
+                          {p.month}
+                        </small>
+                      ) : null}
+                    </span>
+                    <b className="flex-none num-ink font-semibold">
+                      {p.amount}
+                    </b>
+                  </Row>
                 </li>
               ))}
             </ul>
@@ -133,7 +143,9 @@ export function Unplanned({
               </div>
             ) : h.inPlan ? (
               <p className="mt-3 text-object-label-loose text-pencil">
-                <MoneyInText text={h.inPlan} />
+                <Row href={h.inPlanHref} className={SAID}>
+                  <MoneyInText text={h.inPlan} />
+                </Row>
               </p>
             ) : null}
           </ReportBar>

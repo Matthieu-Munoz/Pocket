@@ -299,6 +299,8 @@ describe("the route's states", () => {
     const tree = screen(seed(), "2026-12");
     expect(hasText(tree, "Décembre se termine le 4 janvier.")).toBe(true);
     expect(byId(tree, "close-submit")).toBeUndefined();
+    // Back to the one lived (HZ-70).
+    expect(hasText(tree, "Voir le mois en cours")).toBe(true);
   });
 
   it("an earlier month open: _Clôture d’abord octobre._ with _Clôturer octobre_", () => {
@@ -441,6 +443,7 @@ describe("a closed month (D14)", () => {
     expect(byId(tree, "pocket-stroke")).toBeDefined();
     expect(byId(tree, "slip-front")).toBeUndefined();
     expect(hasText(tree, "Rouvrir novembre")).toBe(true);
+    expect(hasText(tree, "Voir dans les rapports")).toBe(true);
     expect(byId(tree, "close-more")?.props.accessibilityLabel).toBe(
       "Plus d’actions",
     );

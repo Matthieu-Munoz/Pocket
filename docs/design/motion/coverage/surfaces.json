@@ -83,12 +83,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/activity/history.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["navigation.detail.return"],
-    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
-    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
+    "reason": "Only one more route parameter",
+    "evidence": "HistoryScreen tests pass. No device check.",
     "area": "navigation",
-    "digest": "5542ceb9b66a07c3b6dfad63f5ec9ee28f73e9e873aca9e060878efa82b26614"
+    "digest": "1dc6801e39e855ffb67fc6d4d99d673e22d2a938518fe445fbd5ce3866cb50af"
   },
   "apps/mobile/src/app/add.tsx": {
     "decision": "reuse",
@@ -967,17 +967,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.search.open-search-and-enter-a-query",
       "activity.pocket.filter",
       "controls.skeleton.wait-for-a-list",
       "activity.filter.clear-filters-or-a-search"
     ],
-    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
-    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
+    "reason": "Only a first month bounds the list; nothing moves differently",
+    "evidence": "HistoryScreen tests pass. No device check.",
     "area": "activity",
-    "digest": "6c7a66c60f9f9036854db0f5e8ab478ff6af6dd730e9be17c43cc55af497a948"
+    "digest": "c9b0fa04d6c6a60fb7e178411f7ae1fb52fb36e9d4cbe78b79be7b668674f0ea"
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
     "decision": "reuse",
@@ -1363,12 +1363,15 @@
     "digest": "adf12cfa554bfdbbd954894a617e0eee51b9e52f5f6482b4e1bb5859cc4fc298"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
-    "decision": "native",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "XV2 Android: Dans Pocket hint in Point's correction. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.details.open"
+    ],
+    "reason": "Date et compte opens in Reveal under the amount, as Home's Valider sheet",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "close",
-    "digest": "5e2c950e2c50c13eb428fec98d8754595423aadc36506735c7a9cd9c50c2eb0e"
+    "digest": "0d4e90faddd1cc25c87d9b5ae61a0ee3b4ff59835f404eb75cc2552444241178"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "reuse",
@@ -1379,12 +1382,14 @@
       "controls.total.disclose",
       "controls.total.static",
       "close.expand.afficher-toutes-les-lignes",
-      "close.detail.view-changes-after-closing"
+      "close.detail.view-changes-after-closing",
+      "controls.state.layer",
+      "controls.dependent.open"
     ],
-    "reason": "Use static totals for empty rows, ordinary disclosure for populated groups and existing native change readout. Preserve label alignment.",
-    "evidence": "Keel close-review/fix mobile-follow tests cover independent carry, static October rows and opening. Device and integrated follow-up pending.",
+    "reason": "The share and purchases are pressable; Creer une poche is in Reveal; levels and rows move as before",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "close",
-    "digest": "424e75ee2b3fb81f14bcdc39a99842ad0f588033abd25249bf53472519524710"
+    "digest": "a0e0bbb9142a9be2d4f1afb52450a80dac2578c129057707e914a023c71715b3"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
@@ -1399,12 +1404,13 @@
       "close.expand.afficher-toutes-les-lignes",
       "close.detail.view-changes-after-closing",
       "close.menu.skip-the-current-occurrence",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.state.layer"
     ],
-    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
-    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
+    "reason": "Answers write through the page's own save path; the pot and the menu item inherit their feedback",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "close",
-    "digest": "ff93276b4a47b9bbd57410beef5267442f815e4894a3780d715ef7842a4cdb92"
+    "digest": "3b7b8e4fba52039a9cdb4df049c22c152dc205ce72286cc416b83e2fd76daaa9"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "unchanged",
@@ -2295,12 +2301,13 @@
     "decision": "reuse",
     "ids": [
       "reports.month.change-the-breakdown-month",
-      "reports.detail.choose-a-group-bar-or-hors-plan"
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.state.layer"
     ],
-    "reason": "XV: an opened bar's amount column is at least 80 dp and grows for a month's cents instead of wrapping; the opening (Unfold) and levels are unchanged",
-    "evidence": "ReportsScreen.test.tsx (column minWidth, no width); device: /private/tmp/pocket-shots/xv-android/reports-hors-plan-open-light-{1x,2x}.png, reports-fixed-open-{light,dark}-1x.png, reports-hors-plan-open-2x.mp4 (Hors plan bar opening, font 2.0)",
+    "reason": "Rows become RingPressable with the inherited press feedback, in the same place and size",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "reports",
-    "digest": "bc8c5b8389474bee09ee9ed57030c4eee33bfd03193d2166d2a819bd41af839b"
+    "digest": "f59c2d38b30e9f819ed13c88d800cc9fa60940e8c48103f9a3bbd138823f4218"
   },
   "apps/mobile/src/ui/reports/ReportsPocket.tsx": {
     "decision": "unchanged",
@@ -2318,12 +2325,13 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.state.layer"
     ],
-    "reason": "The existing button pushes scoped history and leaves report panels and the tab session intact.",
-    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
+    "reason": "The page can open on a month asked by the close; reading months is unchanged",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "reports",
-    "digest": "b721f092f87fb5e3dbcf26fb9fe9b81a82acf26cb14591ed25994d6c65e8a955"
+    "digest": "8b49a9bb5f0dcd503e1fd52a1b64c6a0568d70a5a0a5d58175d4b6a6adfccefe"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
@@ -2331,12 +2339,15 @@
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
-      "controls.button.press"
+      "controls.button.press",
+      "controls.state.layer",
+      "controls.dependent.open",
+      "controls.result.update"
     ],
-    "reason": "Apply the report lock's full-width primary above Plus tard in the existing native tray. The same load, press, disabled, dismissal and reduced-motion behavior applies.",
-    "evidence": "Keel K35. Rapports prototype, reports.md, primary-button normal and reduced, route-device 48 and 79 before, width-red and width-retest. Retest the full-width target and the cold-start reduced action on device.",
+    "reason": "Rows lead to operations; Prevoir's figure leaves and the typed field opens in Reveal",
+    "evidence": "ui/reports and ui/close vitest pass. No device: visual and device checks pending.",
     "area": "reports",
-    "digest": "d3d85a56e014a6dab093ba7ab184403d4f287018db8f35e8f28f61a196bcc6f2"
+    "digest": "1f29e7396a455330720c3cb47525dcb76f02c09b363ee531745ab36fb15f8b35"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",
@@ -4500,12 +4511,14 @@
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "controls.button.press",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.state.layer",
+      "controls.details.open"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "Date et compte opens as a disclosure in the amount sheet; the share is typed in the same sheet",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "close",
-    "digest": "31e37705b19faebc7197ec6fcd0847bfbcbc54476c896cfb9c487e684affcda9"
+    "digest": "796cdf4351be8d16ce3ba090cf5a01811be566f18a95b4d224dd3118048cc5ee"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -4517,15 +4530,17 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-parts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "controls.button.press"
+      "controls.button.press",
+      "controls.state.layer",
+      "close.expand.afficher-toutes-les-lignes"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "A purchase row becomes a link; the detail row opens as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "close",
-    "digest": "a1e5e4b4e56b7d3056c75d20afc8be23949d43516c7a6259e3ba514f400293b0"
+    "digest": "c29387f274cc947827cc62965ed16fb1d6caf5a04843b5531146a511d0cd15e3"
   },
   "apps/web/src/ui/close/close-screen.module.css": {
     "decision": "unchanged",
@@ -4543,12 +4558,14 @@
       "close.detail.inspect-a-line-or-hors-plan",
       "close.dialog.rouvrir-a-closed-month",
       "controls.snack.undo-a-recent-change",
-      "close.menu.skip-the-current-occurrence"
+      "close.menu.skip-the-current-occurrence",
+      "controls.state.layer",
+      "close.radio.choose-what-happens-to-the-leftover"
     ],
-    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
-    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
+    "reason": "Answers write through the page's own save path; one undo for all the bills; links and menu item inherit their feedback",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "close",
-    "digest": "be5fba53bd9939ac5fae0f6980e334013843c24d1a4aee3f4b91056a193fdae9"
+    "digest": "68031ed492709c8816a22b9eaf60f29a65fa7b8ce0ac2e5da3c4a48a7d79376b"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -4559,15 +4576,17 @@
     "digest": "removed"
   },
   "apps/web/src/ui/close/leftover-choice.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.radio.choose-what-happens-to-the-leftover",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.state.layer",
+      "controls.dependent.open"
     ],
-    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys, the one pressed to its end hands the focus to the other (as locked); nothing chosen in advance. XV2: restores controls.focus.tab-or-shift-tab-through-actions from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
-    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
+    "reason": "The share is a button with the press feedback; Creer une poche shows only without a pot; levels move as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "close",
-    "digest": "3dc6d20401e379c133bd8faa836c7eadd2d351e2da6e22def18a0b716c8ac698"
+    "digest": "6f68f799dafa2297ed8c476691fbfb037fdaeeee04aebef300c361319cf6a801"
   },
   "apps/web/src/ui/close/lock.css": {
     "decision": "unchanged",
@@ -4892,16 +4911,17 @@
     "digest": "a27153c08facad003d142bb735522bb40f70839ebc6b2f7f2147613b5cef6ce7"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.state.layer"
     ],
-    "reason": "Mark the existing keypad for the sheet scroll container. Preserve browser editing and key feedback.",
-    "evidence": "Keel K41 and K48, key-zoom, counter/retest4, focus-scroll keyboard typeahead. Normal and reduced Chromium with touch and keyboard simulation. Native phone hardware and assistive tech open.",
+    "reason": "Only a function that sets the typed amount from the step buttons; the keys draw and move as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "controls",
-    "digest": "89cc23b0345d276429ec5faa417fb3f87c0288c67cd53439e2564f98e08d8842"
+    "digest": "5b803abdd52ddb3c6164d5195e01368bbe5ba7e56433484ad889672459afa54b"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
     "decision": "unchanged",
@@ -5392,12 +5412,15 @@
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
-      "controls.tooltip.hover-or-focus-an-icon-button"
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.state.layer",
+      "controls.button.press",
+      "controls.result.update"
     ],
-    "reason": "Compute the group beside the margin on opening the same lazy sheet. Preserve dismissal, Undo, and the unobstructed stepper hint.",
-    "evidence": "Keel K25 K26 K33. Normal and reduced previews, tooltip-clip-red then route-final3. receipt-slim checks the actual purchase, margin, undo and unchanged JS limits. Enlarged hints and physical input remain open.",
+    "reason": "The figure pressed is typed in the sheet's own amount field with Pocket's keys; the margin sentence updates as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "reports",
-    "digest": "3ef0eefc7866a111f3a2112e3daa018b949b6c3862fe87680d36e767556d262e"
+    "digest": "395d56a1d79fa038fa23f94788b220c60d8c47c50abf1b12af4a15c936186256"
   },
   "apps/web/src/ui/reports/range-buttons.tsx": {
     "decision": "reuse",
@@ -5424,15 +5447,16 @@
     "digest": "removed"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
-      "reports.month.change-the-breakdown-month"
+      "reports.month.change-the-breakdown-month",
+      "controls.state.layer"
     ],
-    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
-    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
+    "reason": "Rows of an opened bar become pressable with the inherited press feedback; the bar opens as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "reports",
-    "digest": "39107e7680bf6fcb39e276af4018789f0b9dc6dd8512a0a38633021399d6818f"
+    "digest": "6670335fb6a811fb9cfd2048497edbc994e21fd35581ebca952ab28ef5177b53"
   },
   "apps/web/src/ui/reports/reports-content.tsx": {
     "decision": "reuse",
@@ -5463,23 +5487,25 @@
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.state.layer"
     ],
-    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
-    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
+    "reason": "Rows of an opened bar become pressable with the inherited press feedback; the bar opens as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "reports",
-    "digest": "c3c6c012ee1b812335f2d5e665f4da8e4d6effe24b93c253bf29b67cfee54a68"
+    "digest": "852b832d6263204b205e39d0b28fbe5c46af460c59c4073c85c663d595d4bbaa"
   },
   "apps/web/src/ui/reports/reports.css": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
-      "reports.month.change-the-breakdown-month"
+      "reports.month.change-the-breakdown-month",
+      "controls.state.layer"
     ],
-    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
-    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
+    "reason": "Rows of an opened bar become pressable with the inherited press feedback; the bar opens as before",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "reports",
-    "digest": "d248f446e1013f93b32599efaaf5fe59e55112d1fda05f1f2f9ab1015266bda0"
+    "digest": "91bc5bf702aa25b0a0067c5c9930bd8b0b2c84c798e69b68078f36badc8cdb06"
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "reuse",
@@ -6188,5 +6214,35 @@
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
+  },
+  "apps/web/src/ui/close/new-pot.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.dialog.close-an-edited-form", "controls.button.press"],
+    "reason": "Comptes' own new pot dialog, loaded on press",
+    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
+    "area": "close",
+    "digest": "f125113c62c068107d7c3d9cfcc3213b71c3b06e4b2b621728cb8407d0dd24f6"
+  },
+  "apps/mobile/src/ui/reports/LeadingRow.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "reports.detail.choose-a-group-bar-or-hors-plan"
+    ],
+    "reason": "Rows become RingPressable with the inherited press feedback, in the same place and size",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
+    "area": "reports",
+    "digest": "2d3b1bfe957e0ae176dbf6d67b56fef66e32217e7424e3f7453f1c19a761f75c"
+  },
+  "apps/mobile/src/ui/close/PaidSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.details.open",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "Date et compte opens in Reveal under the amount, as Home's Valider sheet",
+    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
+    "area": "close",
+    "digest": "abf75a0be6efbb0714fbafd3f8aba50e1edad7acc42ae060cd34b35cadf64f06"
   }
 }

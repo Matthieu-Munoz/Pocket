@@ -28,6 +28,7 @@ import {
 } from "./reports-model";
 
 const m = (k: string) => k as MonthKey;
+const LINE = "01939a00-0000-7000-8000-00000000f001" as Id;
 
 function month(key: string, over: Partial<ReportMonth> = {}): ReportMonth {
   const base = {
@@ -222,24 +223,31 @@ describe("unplannedText", () => {
     expect(pharmacie?.button).toBe(`Prévoir 25${NBSP}€ par mois`);
     expect(pharmacie?.inPlan).toBeNull();
     const planned = unplannedText(view, {
-      pharmacie: { amount: 2500, from: m("2027-01") },
+      pharmacie: { lineId: LINE, amount: 2500, from: m("2027-01") },
     });
     expect(planned?.habits[1]?.inPlan).toBe(
       `25${NBSP}€ par mois dans ton plan dès janvier.`,
     );
+    expect(planned?.habits[1]?.planned).toEqual({
+      lineId: LINE,
+      from: "2027-01",
+    });
+    // A one-off is an operation; a habit's month isn't one (HZ-37).
+    expect(oneOff?.rows.every((r) => r.tx === r.id)).toBe(true);
+    expect(pharmacie?.rows.every((r) => r.tx === null)).toBe(true);
   });
 
   it("a fresh visit uses scheduled habits instead of creating duplicates", () => {
     const view = rapportsView(months, null);
     const u = unplannedText(view, {
-      pharmacie: { amount: 2500, from: m("2027-01") },
-      oneOff: { amount: 4100, from: m("2027-02") },
+      pharmacie: { lineId: LINE, amount: 2500, from: m("2027-01") },
+      oneOff: { lineId: LINE, amount: 4100, from: m("2027-02") },
     });
     expect(u?.habits.map((h) => h.button)).toEqual([null, null]);
     expect(u?.habits[0]?.inPlan).toContain("dès février");
     expect(u?.habits[1]?.inPlan).toContain("dès janvier");
     const prior = unplannedText(view, {
-      pharmacie: { amount: 2000, from: null },
+      pharmacie: { lineId: LINE, amount: 2000, from: null },
     });
     expect(prior?.habits[1]?.button).toBeNull();
     expect(prior?.habits[1]?.inPlan).toBeNull();
