@@ -458,7 +458,10 @@ test("a read month's × sits at the pocket's top end, clear of its label", async
   await expect(close).toBeVisible();
   const { button, label, pocket } = await close.evaluate((el) => {
     const pocket = el.closest(".obj-pocket") as HTMLElement;
-    const text = el.parentElement?.querySelector("p");
+    // The page of the pocket they share: the × has a fade of its own around it.
+    const text = el
+      .closest("div:has(> p)")
+      ?.querySelector(":scope > p:first-child");
     const range = document.createRange();
     range.selectNodeContents(text as Node);
     return {
