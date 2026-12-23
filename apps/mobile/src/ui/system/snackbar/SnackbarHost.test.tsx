@@ -19,7 +19,10 @@ const layer = vi.hoisted(() => ({
 const native = vi.hoisted(() => ({
   shown: [] as { message: string; answer: (result: string) => void }[],
 }));
-/** The end of each fade out, called by hand. */
+/**
+ * The end of each fade out, called by hand. As the real one, a fade whose
+ * value is set meanwhile is cancelled: told so once, and never done.
+ */
 const fades = vi.hoisted(() => [] as ((done: boolean) => void)[]);
 const route = vi.hoisted(() => ({ path: "/add", segments: ["add"] }));
 vi.mock("react-native", async () => {
@@ -55,14 +58,32 @@ vi.mock("react-native-reanimated", async () => {
     runOnJS: (fn: unknown) => fn,
     useAnimatedStyle: (style: () => unknown) => style(),
     // The same object from render to render, as the real one.
-    useSharedValue: (value: unknown) => useState(() => ({ value }))[0],
-    withTiming: (
-      value: unknown,
-      _: unknown,
-      ended: (done: boolean) => void,
-    ) => {
-      fades.push(ended);
-      return value;
+    useSharedValue: (start: unknown) =>
+      useState(() => {
+        let now = start;
+        let running: ((done: boolean) => void) | null = null;
+        return {
+          get value() {
+            return now;
+          },
+          set value(next: unknown) {
+            running?.(false);
+            const fade = next as { to: unknown; end: typeof running } | null;
+            const moves = typeof fade === "object" && fade !== null;
+            now = moves ? fade.to : next;
+            running = moves ? fade.end : null;
+          },
+        };
+      })[0],
+    withTiming: (to: unknown, _: unknown, ended: (done: boolean) => void) => {
+      let over = false;
+      const end = (done: boolean) => {
+        if (over) return;
+        over = true;
+        ended(done);
+      };
+      fades.push(end);
+      return { to, end };
     },
   };
 });
@@ -405,6 +426,67 @@ describe("a snackbar asked for while another is up", () => {
     });
     expect(undo).toHaveBeenCalledTimes(1);
     expect(messages()).toEqual(["Première", "Deuxième"]);
+    await root.unmount();
+  });
+
+  /** _Annuler_ pressed on the first one, `then` run by its action. */
+  const pressed = (undo: ReturnType<typeof vi.fn>, then: () => void) =>
+    live(async () => {
+      undo.mockImplementation(then);
+      native.shown[0]?.answer("actionPerformed");
+      await new Promise((resolve) => setTimeout(resolve, TOUCH_LAG_MS + 20));
+    });
+
+  // An undo refused at once says so before the first one's dismissal has
+  // rendered: it waited behind a fade that nothing would end.
+  it("shows at once when the first is just being dismissed", async () => {
+    const { root, undo } = await first();
+    await pressed(undo, () =>
+      queueMicrotask(() => seen.show({ message: "Refusée" })),
+    );
+    expect(messages()).toEqual(["Première", "Refusée"]);
+    expect(layer.style.at(-1)).toMatchObject({ opacity: 1 });
+    await root.unmount();
+  });
+
+  it("asked for by the action itself, shows too", async () => {
+    const { root, undo } = await first();
+    await pressed(undo, () => seen.show({ message: "Refusée" }));
+    expect(messages()).toEqual(["Première", "Refusée"]);
+    await root.unmount();
+  });
+
+  it("two as the first is being dismissed: the last one shows", async () => {
+    const { root, undo } = await first();
+    await live(() => seen.show({ message: "Deuxième" }));
+    await pressed(undo, () =>
+      queueMicrotask(() => seen.show({ message: "Troisième" })),
+    );
+    expect(messages().at(-1)).toBe("Troisième");
+    // Nothing is left behind: the next one waits for this one's fade only.
+    await live(() => seen.show({ message: "Quatrième" }));
+    await live(() => fades.at(-1)?.(true));
+    expect(messages().at(-1)).toBe("Quatrième");
+    await root.unmount();
+  });
+
+  it("the first one's late end takes nothing from the next", async () => {
+    const { root } = await first();
+    // Its action pressed as it fades out: both end it, one after the other.
+    await live(() => seen.show({ message: "Deuxième" }));
+    await live(async () => {
+      native.shown[0]?.answer("actionPerformed");
+      await Promise.resolve();
+      fades.at(-1)?.(true);
+    });
+    expect(messages()).toEqual(["Première", "Deuxième"]);
+    await live(() => seen.show({ message: "Troisième" }));
+    await live(
+      () => new Promise((resolve) => setTimeout(resolve, TOUCH_LAG_MS + 20)),
+    );
+    expect(messages()).toEqual(["Première", "Deuxième"]);
+    await live(() => fades.at(-1)?.(true));
+    expect(messages()).toEqual(["Première", "Deuxième", "Troisième"]);
     await root.unmount();
   });
 });
