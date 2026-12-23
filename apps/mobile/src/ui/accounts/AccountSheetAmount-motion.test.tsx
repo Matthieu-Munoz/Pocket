@@ -78,6 +78,10 @@ it("a key over the amount filled in starts anew: nothing is erased", async () =>
   expect((await typed("203,32", "2", true)).words).toBe("2");
 });
 
+it("two keys between two drawings, 68 to 66: only the last digit moves", async () => {
+  expect((await typed("68", "66")).words).toBe("6");
+});
+
 it("still when it opens, and for the sign alone", async () => {
   const root = await mount(sheet("203,32", true));
   expect(layer()).toBeUndefined();
