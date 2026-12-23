@@ -1,12 +1,15 @@
 import {
   accountsBundle,
   allocationSheet,
+  type Cents,
+  comptesPage,
   COMPTES_COPY as copy,
   correctionSheet,
   type Id,
   type IsoDate,
   type LocalState,
   MAX_CENTS,
+  monthlySheet,
   parseMoney,
   pendingReview,
   type TransferDraft,
@@ -18,7 +21,9 @@ import { amountInputText } from "../system/amount";
 
 export type AccountSheetRequest =
   | { kind: "correct" | "allocate" | "pending"; id: Id }
-  | { kind: "transfer"; draft: TransferDraft };
+  | { kind: "transfer"; draft: TransferDraft }
+  /** A pot's _Chaque mois_, typed; `amount`: the one already being tried. */
+  | { kind: "monthly"; id: Id; amount?: Cents | undefined };
 
 export type SheetDraft = {
   request: AccountSheetRequest;
@@ -80,6 +85,18 @@ export function sheetRead(
         text: text ?? amountInputText(view.amount),
         signed,
       };
+    }
+    case "monthly": {
+      const { input } = comptesPage(state, today);
+      const typed = amount === undefined ? request.amount : amount;
+      const view = monthlySheet(input, today, request.id, typed);
+      return view
+        ? {
+            kind: "monthly" as const,
+            ...view,
+            text: text ?? amountInputText(view.amount),
+          }
+        : null;
     }
     case "allocate": {
       const view = allocationSheet(b, request.id, transactionId, amount);

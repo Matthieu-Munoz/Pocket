@@ -6,7 +6,7 @@ import {
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -17,14 +17,17 @@ import {
 import { useLatestState } from "../add/useLatestState";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { EXIT } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { SETTLE_MS } from "../pocket/result-strip";
 import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -107,12 +110,41 @@ type Props = {
   pot: ComptesPot;
   renderPot: (pot: ComptesPot) => ReactNode;
   onStep: (step: Step) => void;
+  /** _Chaque mois_ pressed: its exact amount, on the keypad. */
+  onType: () => void;
   onKeep: () => void;
   onCancel: () => void;
   busy: boolean;
   /** Its `FormError`, always mounted. */
   error: ReactNode;
 };
+
+/** One step at each beat while the finger stays down, until the limit. */
+function useHeldSteps(step: () => void, can: boolean) {
+  const beat = useRef<ReturnType<typeof setInterval> | null>(null);
+  const latest = useRef(step);
+  latest.current = step;
+  const stop = useCallback(() => {
+    if (beat.current) clearInterval(beat.current);
+    beat.current = null;
+  }, []);
+  useEffect(() => {
+    if (!can) stop();
+  }, [can, stop]);
+  useEffect(() => stop, [stop]);
+  return {
+    stop,
+    start: () => {
+      stop();
+      const next = () => {
+        haptic("segmentTick");
+        latest.current();
+      };
+      next();
+      beat.current = setInterval(next, EXIT.duration);
+    },
+  };
+}
 
 function StepButton({
   editor,
@@ -125,24 +157,30 @@ function StepButton({
 }) {
   const { pocket, colors } = useTheme();
   const step = editor[direction];
+  const can = !busy && !!step;
+  const held = useHeldSteps(() => onStep(direction), can);
   return (
-    <PressBase
-      // The neutral key base, as web, the lock and Plan's stepper (FC-09).
-      variant="key"
-      radius={corner.medium}
-      minTarget={size.touchTarget}
-      objectStyle={[styles.step, { backgroundColor: pocket.object }]}
-      stateLayer={pocket.ink}
-      accessibilityLabel={step?.spoken ?? copy[direction]}
-      disabled={busy || !step}
-      onPress={() => onStep(direction)}
-      testID={`pot-${direction}`}
-    >
-      <Icon
-        name={direction === "increase" ? "add" : "remove"}
-        color={step ? pocket.ink : colors.onSurfaceVariant}
-      />
-    </PressBase>
+    // A press down has no "up" of its own to stop on (`PressBase`).
+    <View onTouchEnd={held.stop} onTouchCancel={held.stop}>
+      <PressBase
+        // The neutral key base, as web, the lock and Plan's stepper (FC-09).
+        variant="key"
+        radius={corner.medium}
+        minTarget={size.touchTarget}
+        objectStyle={[styles.step, { backgroundColor: pocket.object }]}
+        stateLayer={pocket.ink}
+        accessibilityLabel={step?.spoken ?? copy[direction]}
+        disabled={!can}
+        onPress={() => onStep(direction)}
+        onLongPress={held.start}
+        testID={`pot-${direction}`}
+      >
+        <Icon
+          name={direction === "increase" ? "add" : "remove"}
+          color={step ? pocket.ink : colors.onSurfaceVariant}
+        />
+      </PressBase>
+    </View>
   );
 }
 
@@ -150,6 +188,7 @@ export function PotEditor({
   pot,
   renderPot,
   onStep,
+  onType,
   onKeep,
   onCancel,
   busy,
@@ -223,21 +262,28 @@ export function PotEditor({
                   onStep={onStep}
                 />
                 {/* A press of − or + is the person's, though nothing is saved. */}
-                <CrossFade
-                  value={editor.amount}
-                  own={change ? true : undefined}
-                  align="center"
+                <RingPressable
+                  ring={{ radius: corner.small }}
+                  accessibilityRole="button"
+                  accessibilityLabel={editor.spoken}
+                  disabled={busy}
+                  onPress={onType}
                   style={styles.monthly}
                 >
-                  <Text
-                    style={[monthly, styles.center, { color: pocket.pencil }]}
-                    accessibilityLabel={editor.spoken}
-                    adjustsFontSizeToFit
-                    numberOfLines={1}
+                  <CrossFade
+                    value={editor.amount}
+                    own={change ? true : undefined}
+                    align="center"
                   >
-                    {widenSeparators(editor.amountText, monthly)}
-                  </Text>
-                </CrossFade>
+                    <Text
+                      style={[monthly, styles.center, { color: pocket.pencil }]}
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                    >
+                      {widenSeparators(editor.amountText, monthly)}
+                    </Text>
+                  </CrossFade>
+                </RingPressable>
                 <StepButton
                   editor={editor}
                   direction="increase"
@@ -369,7 +415,11 @@ const styles = StyleSheet.create({
   // At the row's end, on a line of its own too.
   aim: { marginStart: "auto" },
   step: { height: size.button, alignItems: "center", justifyContent: "center" },
-  monthly: { flexShrink: 1 },
+  monthly: {
+    flexShrink: 1,
+    minHeight: size.touchTarget,
+    justifyContent: "center",
+  },
   center: { textAlign: "center" },
   actions: {
     marginTop: space[2],

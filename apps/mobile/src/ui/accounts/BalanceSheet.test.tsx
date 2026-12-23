@@ -2,6 +2,7 @@ import {
   type CommandInput,
   COMPTES_COPY as copy,
   type LocalState,
+  NBSP,
   newId,
   runCommand,
   type TransferDraft,
@@ -64,6 +65,7 @@ const ui = vi.hoisted(() => {
     saved: vi.fn(),
     corrected: vi.fn(),
     open: vi.fn(),
+    kept: vi.fn(),
     state: null as LocalState | null,
     meta: { lastHlc: "" },
     get current() {
@@ -216,6 +218,7 @@ function sheet(request: AccountSheetRequest) {
       onClose={ui.close}
       onPendingSaved={ui.saved}
       onCorrected={ui.corrected}
+      onKept={ui.kept}
     />
   );
 }
@@ -925,5 +928,24 @@ it("opens the purchase a transfer repays, once the sheet has left (AC-04)", asyn
   expect(ui.close).toHaveBeenCalledOnce();
   expect(ui.open).toHaveBeenCalledExactlyOnceWith(source);
   expect(ui.run).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it("keeps an exact amount for a pot's month, with its undo (AC-57)", async () => {
+  const { voyage } = X.pots;
+  const view = await mount(sheet({ kind: "monthly", id: voyage }));
+  const line = () => ledger.get("line", X.lines.voyage)?.amount;
+  // As it is: nothing to keep.
+  expect(control(`Garder 200${NBSP}€`).disabled).toBe(true);
+  for (const key of ["2", "3", "5"]) await live(() => press(key));
+  const keep = control(`Garder 235${NBSP}€`);
+  expect(keep.disabled).toBe(false);
+  expect(control("result").sentence).toContain("de moins à dépenser par mois");
+  await live(() => keep.onPress());
+  expect(line()).toBe(23500);
+  expect(ui.kept).toHaveBeenCalledOnce();
+  expect(ui.close).toHaveBeenCalledOnce();
+  await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+  expect(line()).toBe(20000);
   await view.unmount();
 });

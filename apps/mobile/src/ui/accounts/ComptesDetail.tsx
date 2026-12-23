@@ -236,6 +236,15 @@ function Page(props: Props) {
                     save.clearError();
                     step(direction);
                   }}
+                  onType={() => {
+                    if (save.isBusy()) return;
+                    save.clearError();
+                    setRequest({
+                      kind: "monthly",
+                      id,
+                      amount: latest()?.amount,
+                    });
+                  }}
                   onKeep={() => {
                     const trial = latest();
                     if (trial) void save.submit({ kind: "monthly", ...trial });
@@ -279,6 +288,7 @@ function Page(props: Props) {
         <BalanceSheet
           request={request}
           onCorrected={setCorrection}
+          onKept={cancel}
           onClose={() => setRequest(null)}
         />
       ) : null}

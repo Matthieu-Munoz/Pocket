@@ -27,7 +27,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
-import { drawn, motionOff, reactNative } from "../objects/testing";
+import { drawn, last, motionOff, reactNative } from "../objects/testing";
 import { noteOwnChange } from "../own-change";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
@@ -48,6 +48,8 @@ type Control = {
   message?: string;
   children?: ReactNode;
   request?: AccountSheetRequest;
+  onLongPress: () => void;
+  onKept: () => void;
   onClose: () => void;
   onCorrected: (result: AccountCorrectResponse) => void;
   checked?: boolean;
@@ -1004,4 +1006,41 @@ it("leads a loan's address to its place on Comptes, and an archive's to the arch
   expect(ui.replace).toHaveBeenLastCalledWith("/accounts/archived");
   expect(ui.back).not.toHaveBeenCalled();
   expect(ui.show).not.toHaveBeenCalled();
+});
+
+it("types a pot's exact monthly amount, from the one being tried (AC-57)", async () => {
+  view = await mount(potPage());
+  await live(() => press(`Chaque mois, ${spokenMoney(20000)}`));
+  expect(control("sheet").request).toEqual({ kind: "monthly", id: voyage });
+  await live(() => press("pot-increase"));
+  await live(() => press(`Chaque mois, ${spokenMoney(21000)}`));
+  expect(control("sheet").request).toEqual({
+    kind: "monthly",
+    id: voyage,
+    amount: 21000,
+  });
+  // Kept from the sheet: the amount tried on the page is over.
+  await live(() => control("sheet").onKept());
+  expect(required(ui.pot).editor?.change).toBeNull();
+});
+
+it("goes on stepping while − or + is held, and stops with the finger (AC-58)", async () => {
+  vi.useFakeTimers();
+  view = await mount(potPage());
+  const amount = () => required(ui.pot).editor?.amount;
+  await live(() => control("pot-increase").onLongPress());
+  expect(amount()).toBe(21000);
+  await live(() => vi.advanceTimersByTime(motion.web.exit.duration * 3));
+  expect(amount()).toBe(24000);
+  await live(() => {
+    (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)();
+    vi.advanceTimersByTime(motion.web.exit.duration * 5);
+  });
+  expect(amount()).toBe(24000);
+  // Down to ten euros, and no further.
+  await live(() => control("pot-decrease").onLongPress());
+  for (let i = 0; i < 40; i++)
+    await live(() => vi.advanceTimersByTime(motion.web.exit.duration));
+  expect(amount()).toBe(1000);
+  expect(control("pot-decrease").disabled).toBe(true);
 });
