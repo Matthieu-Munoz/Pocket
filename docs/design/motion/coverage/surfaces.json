@@ -94,7 +94,7 @@
     "decision": "reuse",
     "ids": ["controls.dialog.close-an-edited-form"],
     "reason": "Reads one more query parameter; the route's own transition is unchanged",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a403d765ee0f45e1383d090b1bb22dd058d95c6a2217570619526919e3e1a33a"
   },
@@ -974,7 +974,7 @@
       "activity.menu.open-the-transaction-overflow"
     ],
     "reason": "Known names open in Reveal with RowMotion; menu, line sheet and form sheet are the shared ones",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "activity",
     "digest": "2eb2628e12114058796de3b9b15899403b0e8ce2da3ea896ba318dccc0d1e301"
   },
@@ -1020,7 +1020,7 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Still by design: a refund opens on step two and a kept draft is there at once, with no entrance of its own",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "3a78e5a0f022d6d0018d28910632a334f6ca8d1e3e7969d4b298984a8e55a9b7"
   },
@@ -1045,7 +1045,7 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
     "reason": "Ligne… hides the native sheet, then the line sheet opens: never two at once",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "35d0dd85666e8738c2a84515c154bb09ac6f60d6240793e7c39172cbb0459c74"
   },
@@ -1085,7 +1085,7 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "A hold opens the native overflow menu; a press is unchanged and a hold never saves",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "22f69daf47a5a514c95f5c8144f1948d8dc089525d5db2c0534993368d45b04b"
   },
@@ -1097,12 +1097,13 @@
       "controls.date.open",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "controls.select.choose-an-item-from-a-picker",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "add.select.open-ligne-and-choose-a-line"
     ],
-    "reason": "The creation row is a keyed child of the list's RowMotion; tag suggestions keep theirs; the sheet hides before the new form",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "reason": "The creation row is a keyed child of the list's RowMotion; the line list is sent to the chosen line as it is laid out, unanimated, and the native sheet opens whole when its half can't show that line; the sheet hides before the new form.",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
-    "digest": "368648299273c808b4674a07a99c0dbb80f7c9aa8ae2f5ce27a662597f04113e"
+    "digest": "df20433dd3518d3aa9c447ee436720625bda10eea7a5ed6f8c5c8be502f6b647"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "reuse",
@@ -3016,7 +3017,7 @@
     "decision": "reuse",
     "ids": ["add.sidebar.open"],
     "reason": "Reads one more query parameter; what Add does as it opens is unchanged",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "aac51877f9ff7d6fe02dcf8a9c3e7b1254a0fda02579e1582fff34c32ee77e4d"
   },
@@ -3978,10 +3979,10 @@
       "activity.menu.open-the-transaction-overflow",
       "activity.select.choose-a-different-line-during-editing"
     ],
-    "reason": "Known names open in Reveal and swap by RowFades; the menu, the line sheet and the new-line dialog are the shared ones",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "reason": "Known names open in Reveal and swap by RowFades, which plays here; the menu, the line list (a new one at each opening) and the new-line dialog are the shared ones. Gap: the save tray comes and goes in one frame, as before this lane.",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "activity",
-    "digest": "4207a84d0fc8a15e0741ae979f7cb83127fc2864574b161436bb7d9e9eeffedd"
+    "digest": "37c02e6579ad937e73338244026acc7c64701920f778742ddff38b4534ae359b"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4032,7 +4033,7 @@
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list", "add.sidebar.open"],
     "reason": "Reads one more query parameter; what Add does as it opens is unchanged",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "009c411417925b26b52395fc3984c3812b436e4fede7f489067454ffb7363fdc"
   },
@@ -4052,7 +4053,7 @@
       "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
     "reason": "The date sheet's day rows close it by its own exit; the date field and OK open in Reveal; Escape on the page asks through the existing dialog",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "c2e81df3607d52442f8026dad9a898bc76a3a3a4dc8f68d75228770d61562904"
   },
@@ -4094,7 +4095,7 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "The named row's menu is the system Menu, opened at the pointer; the dialog leaves before the line sheet",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "e5c15ed9e06704ceadf7578af81912e3789dcb7485fb734d62913848767f1570"
   },
@@ -4113,10 +4114,11 @@
     "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "controls.select.choose-an-item-from-a-picker"
+      "controls.select.choose-an-item-from-a-picker",
+      "add.select.open-ligne-and-choose-a-line"
     ],
-    "reason": "Rows of the line sheet fade by the existing RowFades; the highlight and the chosen mark are the option list's own, no new motion",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "reason": "The list opens in the system Dialog on the line chosen now, scrolled there with no travel; filtered rows are left to the shared RowFades. Gap: these fades do not play inside a dialog, because the shared RowFades skips every row under one (ui/system/row-fades.tsx, asked for).",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "028fdbec2517146f34ad4fc4f5292d315e7d6a1dfb95f254f89d966218515757"
   },
@@ -4136,8 +4138,8 @@
   "apps/web/src/ui/add/tags-field.tsx": {
     "decision": "reuse",
     "ids": ["add.chip.add-or-remove-an-etiquette"],
-    "reason": "Suggestions that follow the typing fade by the RowFades already there",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "reason": "Suggestions that follow the typing are left to the RowFades already there. Gap: these fades do not play inside a dialog, because the shared RowFades skips every row under one (ui/system/row-fades.tsx, asked for).",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "4d25bcf6d0cba0b433539ada623a326ba27fae456eb1211c7ad3fc487a0d986f"
   },
@@ -4147,10 +4149,11 @@
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji",
       "controls.focus.tab-or-shift-tab-through-actions",
-      "controls.menu.open-more-actions"
+      "controls.menu.open-more-actions",
+      "add.search.type-a-name-or-line"
     ],
-    "reason": "The named row's menu is the system Menu, opened at the pointer; the dialog leaves before the line sheet",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "reason": "The named row's menu is the system Menu, opened at the pointer; filtered rows are left to the RowFades already there. Gap: these fades do not play inside a dialog, because the shared RowFades skips every row under one (ui/system/row-fades.tsx, asked for).",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "b4e3f2f99ba16b5145a97a88e5b158de667d68bb5a94d92ba887eba2203fbb6f"
   },
@@ -5829,8 +5832,8 @@
       "controls.select.choose-an-item-from-a-picker",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Rows of the line sheet fade by the existing RowFades; the highlight and the chosen mark are the option list's own, no new motion",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "reason": "The highlight and the chosen mark are the option list's own, no new motion. Gap: the mark moves in one frame when Autre date… is pressed and the sheet stays open.",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "f1d275fa0bb683b11b10b2fac9d63de31d8267e47430fff4e29a5bfd64c5ddec"
   },
@@ -5841,7 +5844,7 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Plan's own line editor in the system Dialog, over the form; the chosen line then changes the row as a pick does",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "799ed5e2b147a90fc017096b7ab17bb496d86a0e619e5aaacc41613cb5d3710f"
   },
@@ -5852,7 +5855,7 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Plan's own line editor in the system Dialog, over the form; the chosen line then changes the row as a pick does",
-    "evidence": "e2e add.spec.ts 45 passed (compact, 1280, light, dark, reduced motion shots); vitest ui/add and ui/activity pass",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, frames looked at: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
     "digest": "b52aa615f448bdc974c66e1009235bf0172fbdf6d08a36bdc47c707bb9204ce5"
   },
@@ -5863,7 +5866,7 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Setup's quick line form on the shared FormSheet, FormError and LineFields; no motion of its own",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "4bf17eb27afc4ee566d382c23430b18007bd7a6038624a5f60bb43a7debb47eb"
   },
@@ -5874,7 +5877,7 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Setup's quick line form on the shared FormSheet, FormError and LineFields; no motion of its own",
-    "evidence": "vitest src/ui/add and src/ui/activity pass; not seen on a device or emulator (not this lane's)",
+    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
   }
