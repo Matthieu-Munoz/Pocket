@@ -1392,9 +1392,12 @@
     "digest": "13568c9ccd6edbda9d997ee6e397a22051f31bb2f7cce2210909f32a5cef0d2a"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
-    "area": "home",
-    "digest": "07abe5bdcb6c31f1c23c283f5398acd99e184a3580390aa60388ae2c285b81d2",
-    "baseline": true
+    "decision": "reuse",
+    "ids": ["navigation.month.press-previous-or-next-month"],
+    "reason": "Removed in 4c473d8a: HomeScreen moves its months with the shared SharedAxis, which owns the slide and its reduced cross-fade",
+    "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/home (HomeScreen.test); no device or emulator capture: visual and reduced motion unverified",
+    "area": "navigation",
+    "digest": "removed"
   },
   "apps/mobile/src/ui/home/MonthRows.tsx": {
     "decision": "extend",
