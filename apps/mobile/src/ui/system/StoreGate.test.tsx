@@ -3,7 +3,9 @@
 // (not about the server) with _Réessayer_, which opens the store again;
 // the screen once the data is there.
 import { FAILURE_COPY } from "@pocket/shared";
+import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
 const open = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -35,9 +37,22 @@ vi.mock("./Button", async () => {
   };
 });
 
-const { Delayed, StoreGate, storePhase } = await import("./StoreGate");
+const { SKELETON_AFTER_MS, StoreGate, storePhase } = await import(
+  "./StoreGate"
+);
 const { View, Text } = await import("@/test/native-host");
 const skeleton = <View testID="skeleton" />;
+/** How many skeletons are drawn now. */
+const gate = { skeletons: 0 };
+function Skeleton() {
+  useEffect(() => {
+    gate.skeletons++;
+    return () => {
+      gate.skeletons--;
+    };
+  }, []);
+  return null;
+}
 
 describe("StoreGate", () => {
   it("is blank under 300 ms, then the skeleton", () => {
@@ -47,15 +62,34 @@ describe("StoreGate", () => {
       </StoreGate>,
     );
     expect(early.nodes).toHaveLength(0);
-    // What shows once the 300 ms are up: the skeleton, through `Delayed`.
-    const waiting = StoreGate({
-      data: null,
-      failed: false,
-      skeleton,
-      children: () => null,
-    }) as { type: unknown; props: { children: unknown } };
-    expect(waiting.type).toBe(Delayed);
-    expect(waiting.props.children).toBe(skeleton);
+  });
+
+  it("hands a skeleton that had shown over to the content (AF3)", async () => {
+    vi.useFakeTimers();
+    gate.skeletons = 0;
+    const at = (data: string | null) => (
+      <StoreGate data={data} failed={false} skeleton={<Skeleton />}>
+        {(d) => <Text>{d}</Text>}
+      </StoreGate>
+    );
+    const root = await mount(at(null));
+    await live(() => vi.advanceTimersByTime(SKELETON_AFTER_MS - 1));
+    expect(gate.skeletons).toBe(0);
+    await live(() => vi.advanceTimersByTime(1));
+    expect(gate.skeletons).toBe(1);
+    await root.rerender(at("Courses"));
+    expect(gate.skeletons).toBe(1);
+    await live(() => vi.advanceTimersByTime(150));
+    expect(gate.skeletons).toBe(0);
+    await root.unmount();
+
+    // Data within the 300 ms: no skeleton, before or after.
+    const quick = await mount(at(null));
+    await quick.rerender(at("Courses"));
+    await live(() => vi.advanceTimersByTime(1000));
+    expect(gate.skeletons).toBe(0);
+    await quick.unmount();
+    vi.useRealTimers();
   });
 
   it("says the store failed, not the server, and Réessayer opens it again", async () => {

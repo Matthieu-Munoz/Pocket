@@ -4,9 +4,18 @@
 import { size } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { flatten, type HostNode, render } from "@/test/native-host";
+import { type HostNode, render } from "@/test/native-host";
 
-const latest = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+const latest = vi.hoisted(() => ({
+  props: {} as Record<string, unknown>,
+  line: null as string | null,
+}));
+vi.mock("./FocusLine", () => ({
+  FocusLine: (p: { color: string | null; height: number }) => {
+    latest.line = p.color && `${p.height} ${p.color}`;
+    return null;
+  },
+}));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
@@ -56,7 +65,7 @@ describe("InlineTextField", () => {
       fontSize: textStyle("bodyLarge").fontSize,
       color: pocket.ink,
       minHeight: size.touchTarget,
-      borderBottomColor: "transparent",
+      borderColor: "transparent",
     });
     expect(field.style.backgroundColor).toBeUndefined();
     expect(field.props.multiline).toBe(false);
@@ -85,16 +94,13 @@ describe("InlineTextField", () => {
     );
     expect(latest.props.multiline).toBe(true);
     await live(() => (latest.props.onFocus as () => void)());
-    expect(flatten(latest.props.style)).toMatchObject({
-      borderBottomColor: pocket.action,
-      borderBottomWidth: 2,
-    });
+    expect(latest.line).toBe(`2 ${pocket.action}`);
     await live(() =>
       (latest.props.onChangeText as (t: string) => void)("Pour Léa et Tom"),
     );
     expect(typed).toEqual(["Pour Léa et Tom"]);
     await live(() => (latest.props.onBlur as () => void)());
-    expect(flatten(latest.props.style).borderBottomColor).toBe("transparent");
+    expect(latest.line).toBeNull();
     await root.unmount();
   });
 

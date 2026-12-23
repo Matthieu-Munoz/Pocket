@@ -127,7 +127,7 @@ describe("A label with an amount", () => {
 // ends on `expand_more`, and TalkBack says it is a menu and whether it is
 // open.
 describe("A button that opens a menu", () => {
-  it("ends on expand_more and says menu and expanded", () => {
+  it("ends on a chevron, turned while open, and says menu and expanded", () => {
     const tree = render(
       <Button
         variant="tonal"
@@ -138,7 +138,12 @@ describe("A button that opens a menu", () => {
       />,
     );
     const ids = tree.nodes.map((n) => n.props.testID).filter(Boolean);
-    expect(ids).toEqual(["press-base", "icon-add", "icon-expand_more"]);
+    expect(ids).toEqual([
+      "press-base",
+      "icon-add",
+      "icon-expand_more",
+      "icon-expand_less",
+    ]);
     const base = tree.nodes.find((n) => n.props.testID === "press-base");
     expect(base?.props.accessibilityRole).toBe("menu");
     expect(base?.props.accessibilityState).toMatchObject({ expanded: true });
@@ -194,6 +199,8 @@ it("keeps fast saves still and clears the old delay on interruption", async () =
     await live(() => vi.advanceTimersByTime(1));
     expect(spinner).toHaveBeenCalledTimes(1);
     await root.rerender(button(false));
+    // The label is back at once; the spinner under it goes with its fade.
+    await live(() => vi.advanceTimersByTime(150));
     expect(vi.getTimerCount()).toBe(0);
   } finally {
     await root.unmount();

@@ -320,7 +320,7 @@ export type SharePot = {
   /** _sur 3 000 €_; empty without a goal. */
   goal: string;
   name: string;
-  /** The pot drawn at its balance, `laterLevel` where the share takes it. */
+  /** The pot at the lower of its balance and `after`, `laterLevel` the higher. */
   view: FilledPocketView;
   spoken: string;
 };
@@ -334,7 +334,7 @@ export type ShareSource = {
   goal: Cents | null;
 };
 
-/** Comptes' filled pots for the choice: their level now and after the share. */
+/** Comptes' filled pots for the choice: their levels now and after the share. */
 export function sharePots(
   pots: CloseShareView["pots"],
   sources: readonly ShareSource[],
@@ -342,7 +342,11 @@ export function sharePots(
   return pots.flatMap((p) => {
     const pot = sources.find((s) => s.id === p.id);
     if (!pot) return [];
-    const base = filledPocket({ ...pot, balance: pot.balance });
+    // The lock's `share()`: solid to the lower of now and after, light to the
+    // higher. Without a goal, the higher is the full pot.
+    const high = Math.max(pot.balance, p.after);
+    const low = Math.min(pot.balance, p.after);
+    const full = pot.goal ?? high;
     return [
       {
         id: p.id,
@@ -351,7 +355,11 @@ export function sharePots(
         after: p.after,
         goal: pot.goal === null ? "" : C.goal(formatMoney(pot.goal)),
         name: pot.name,
-        view: { ...base, laterLevel: pocketLevel(p.after, pot.goal) },
+        view: {
+          ...filledPocket(pot),
+          level: pocketLevel(low, full),
+          laterLevel: pocketLevel(high, full),
+        },
         spoken: C.potLabel(pot.name, spokenMoney(p.after)),
       },
     ];

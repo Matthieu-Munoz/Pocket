@@ -6,27 +6,26 @@
 // No layout animation (`entering`): on a cold start its frames can all run
 // before the view is mounted, Reanimated drops them, and the badge stayed at
 // scale 0 for as long as the app ran (G-35). It is drawn whole, and only a new
-// badge pops. Later count changes fade inside the same mounted badge.
+// badge pops. Later counts cross-fade inside the same mounted badge, and the
+// last one shrinks away (`exit`; reduced motion: fades).
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated, {
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { EXIT, EXIT_FADE, fadeFor, springFor } from "../motion";
+import { CrossFade } from "../system/CrossFade";
+import { useLastShown } from "../system/last-shown";
 import { useTheme } from "../theme";
 
 const POP = springFor(motion.expressive.spatialFast);
 /** Opacity, which reduced motion keeps (06-motion § Reduced motion). */
-const FADE = {
-  ...springFor(motion.expressive.effectsDefault),
-  reduceMotion: ReduceMotion.Never,
-};
+const FADE = fadeFor(motion.expressive.effectsDefault);
 
 /**
  * Whether the badge's label is a change the owner sees. `undefined`: nothing
@@ -41,10 +40,34 @@ export function badgePops(
 
 export function CountBadge({
   label,
+  ...rest
+}: {
+  /** Null: nothing to count. */
+  label: string | null;
+  /** `badgePops` when the badge first mounts. */
+  pops: boolean;
+  reduced: boolean;
+}) {
+  const here = label !== null;
+  const last = useLastShown(label, here);
+  const [drawn, setDrawn] = useState(here);
+  if (here && !drawn) setDrawn(true);
+  if (!drawn || last === null) return null;
+  return (
+    <Badge label={last} here={here} onGone={() => setDrawn(false)} {...rest} />
+  );
+}
+
+function Badge({
+  label,
+  here,
+  onGone,
   pops,
   reduced,
 }: {
   label: string;
+  here: boolean;
+  onGone: () => void;
   /** `badgePops` when the badge first mounts. */
   pops: boolean;
   reduced: boolean;
@@ -55,15 +78,21 @@ export function CountBadge({
   useLayoutEffect(() => {
     if (pops) shown.value = withSpring(1, reduced ? FADE : POP);
   }, []);
-  const last = useRef(label);
-  const tint = useSharedValue(1);
+  const was = useRef(here);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as it leaves or comes back
   useLayoutEffect(() => {
-    if (last.current === label) return;
-    last.current = label;
-    tint.value = withSequence(withSpring(0.75, FADE), withSpring(1, FADE));
-  }, [label, tint]);
+    if (was.current === here) return;
+    was.current = here;
+    if (here) {
+      shown.value = withSpring(1, reduced ? FADE : POP);
+      return;
+    }
+    shown.value = withTiming(0, reduced ? EXIT_FADE : EXIT);
+    const timer = setTimeout(onGone, EXIT.duration);
+    return () => clearTimeout(timer);
+  }, [here]);
   const pop = useAnimatedStyle(() => ({
-    opacity: (reduced ? shown.value : 1) * tint.value,
+    opacity: reduced ? shown.value : 1,
     transform: [{ scale: reduced ? 1 : shown.value }],
   }));
   return (
@@ -73,16 +102,18 @@ export function CountBadge({
       pointerEvents="none"
       style={[styles.badge, { backgroundColor: pocket.brand }, pop]}
     >
-      <Text
-        allowFontScaling={false}
-        style={[
-          textStyle("labelSmall"),
-          styles.figure,
-          { color: pocket.onBrand },
-        ]}
-      >
-        {label}
-      </Text>
+      <CrossFade quiet value={label} align="center">
+        <Text
+          allowFontScaling={false}
+          style={[
+            textStyle("labelSmall"),
+            styles.figure,
+            { color: pocket.onBrand },
+          ]}
+        >
+          {label}
+        </Text>
+      </CrossFade>
     </Animated.View>
   );
 }

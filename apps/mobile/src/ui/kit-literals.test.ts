@@ -104,7 +104,7 @@ const ALLOWED: Record<string, string> = {
   "activity/ActivityChoices.tsx: borderWidth: 3": "the chosen tile's border",
   "activity/ActivityPocketView.tsx: const DIMMED = 0.32":
     "the lock's bar parts beside the one read",
-  "activity/list-motion.tsx: zIndex: 11":
+  "system/list-fade.tsx: zIndex: 11":
     "over a scroll view's pinned headers, at 10",
   "activity/ActivitySkeleton.tsx: width={120}": "a skeleton's text bar",
   "activity/ActivitySkeleton.tsx: width={56}": "a skeleton's text bar",
@@ -147,7 +147,6 @@ const ALLOWED: Record<string, string> = {
   "add/keypad-size.ts: const ROWS = 4": "rows",
   "add/lines.ts: const MAX_CHIPS = 5": "chips",
   "settings/open-export.ts: const GRANT_READ_URI = 1": "an Android intent flag",
-  "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/Pressable.tsx: const MOVE_SLOP = 8": "a finger's distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",
   "pocket/separator.ts: const SEPARATOR_WIDEN_EM = 0.12": "em, not dp",

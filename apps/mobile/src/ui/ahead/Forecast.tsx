@@ -31,21 +31,21 @@ import { ownChangeNow } from "../own-change";
 import { boardRing, boardStyle } from "../plan/board-style";
 import { PLAN_COPY } from "../plan/copy";
 import { runOn } from "../plan/local-api";
-import { PickFill } from "../plan/PickFill";
 import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount, spokenSentence } from "../pocket/spoken";
+import { Counted, useJustChanged } from "../system/Counted";
 import { CrossFade } from "../system/CrossFade";
+import { FadeTo } from "../system/FadeTo";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
+import { SelectedLayer } from "../system/SelectedLayer";
 import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { Counted, useJustChanged } from "./Counted";
-import { FadeTo } from "./FadeTo";
 
 export const ring = boardRing;
 /** À venir's and Abonnements' rows, with Plan's shared look (AS-10c). */
@@ -529,15 +529,15 @@ export function ForecastBar({
           },
         ]}
       >
-        <PickFill picked={short} style={{ backgroundColor: track }}>
+        <SelectedLayer on={short} style={{ backgroundColor: track }}>
           <FadedHatch ground={track} whole strong />
-        </PickFill>
-        <PickFill
-          picked={!short && !outline}
+        </SelectedLayer>
+        <SelectedLayer
+          on={!short && !outline}
           style={{ backgroundColor: track }}
         >
           <SlantedLevel level={ratio} color={fill} />
-        </PickFill>
+        </SelectedLayer>
         <FadeTo
           layer
           opacity={outline ? 1 : 0}

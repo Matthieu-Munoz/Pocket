@@ -10,7 +10,6 @@ import { Chevron } from "./Chevron";
 import { FieldFrame } from "./FieldFrame";
 import { useKeyboardFocus } from "./FocusRing";
 import { useFieldFocus } from "./field-focus";
-import { haptic } from "./haptics";
 import { Pressable } from "./Pressable";
 import { SelectMenu } from "./SelectMenu";
 import { selectMenuWidth } from "./select-field";
@@ -121,10 +120,7 @@ export function SelectField<V extends string>({
           value={value}
           options={options}
           onClose={() => setOpen(false)}
-          onChoose={(next) => {
-            haptic("segmentTick");
-            onChange(next);
-          }}
+          onChoose={onChange}
         />
       ) : null}
     </>

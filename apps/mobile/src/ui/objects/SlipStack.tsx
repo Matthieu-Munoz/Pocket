@@ -41,7 +41,7 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  Easing,
+  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -49,10 +49,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { EXIT, springFor } from "../motion";
 import { writeErrorMessage } from "../plan/useOnline";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -61,12 +62,9 @@ import { HiddenHeading } from "./HiddenHeading";
 import { objectSize, objectTextStyle } from "./object-type";
 
 const RISE = springFor(motion.standard.spatialFast);
+const SHIFT = { ...RISE, overshootClamping: true };
 const CLOSE = springFor(motion.standard.spatialDefault);
 const CLOSE_MS = motion.webStandard.spatialDefault.duration;
-const LEAVE = {
-  duration: motion.web.exit.duration,
-  easing: Easing.bezier(0.3, 0, 0.8, 0.15),
-};
 /** The part of a slip the pocket hides. */
 const HIDDEN = lock.size.slipHidden;
 /** Where the next slip, and a chosen one, come from. */
@@ -281,7 +279,7 @@ export function SlipStack({
     if (!active()) return;
     if (!still) {
       setHeld((current) => current && { ...current, step: "leaving" });
-      await wait(LEAVE.duration);
+      await wait(EXIT.duration);
       if (!active()) return;
       if (latest.current.every((s) => s === slip)) {
         setHeld((current) => current && { ...current, step: "closing" });
@@ -316,6 +314,9 @@ export function SlipStack({
   };
 
   if (!front) return null;
+  // Undo brings a slip back still: only what was pressed here moves.
+  const shifts =
+    !!arrival?.from && (arrival.id === null || arrival.id === front.id);
   const last = held?.step === "closing";
   const failed = failure?.id === front.id && !held ? failure : undefined;
   const retry = failed?.retry;
@@ -360,6 +361,7 @@ export function SlipStack({
           <Behind
             key={slip.id}
             depth={i + 1}
+            shifts={shifts}
             title={slip.title}
             onPress={() => bring(slip)}
           />
@@ -367,6 +369,7 @@ export function SlipStack({
         {rest > 0 ? (
           <Behind
             depth={behind.length + 1}
+            shifts={shifts}
             title={moreSlips(rest)}
             onPress={() => {
               if (!busy.current) onAll(review);
@@ -447,7 +450,7 @@ function Front({
   const tall = useRef(size.slip + HIDDEN);
   useEffect(() => {
     if (!leaving) return;
-    y.value = withTiming(tall.current, LEAVE);
+    y.value = withTiming(tall.current, EXIT);
     return () => {
       y.value = 0;
     };
@@ -509,7 +512,7 @@ function Front({
             {text}
           </View>
         )}
-        {error ? (
+        <Reveal open={error !== null}>
           <Text
             accessibilityLiveRegion="polite"
             style={[
@@ -520,16 +523,18 @@ function Front({
           >
             {error}
           </Text>
-        ) : null}
-        {retry ? (
-          <Button
-            variant="text"
-            flush="start"
-            label={retry.label}
-            accessibilityLabel={retry.label}
-            onPress={retry.press}
-          />
-        ) : null}
+        </Reveal>
+        <Reveal open={retry !== undefined}>
+          {retry ? (
+            <Button
+              variant="text"
+              flush="start"
+              label={retry.label}
+              accessibilityLabel={retry.label}
+              onPress={retry.press}
+            />
+          ) : null}
+        </Reveal>
       </View>
       <View ref={button} collapsable={false}>
         <Button
@@ -547,41 +552,66 @@ function Front({
 
 function Behind({
   depth,
+  shifts,
   title,
   onPress,
 }: {
   /** 1 just behind the front slip, 2 behind that. */
   depth: number;
+  /** Something was pressed here: it slides to its new place in the stack. */
+  shifts: boolean;
   title: string;
   onPress: () => void;
 }) {
   const { pocket, highContrast } = useTheme();
+  const reduced = useReducedMotion();
+  const place = useSharedValue(depth);
+  const was = useRef(depth);
+  useLayoutEffect(() => {
+    if (was.current === depth) return;
+    was.current = depth;
+    place.value = shifts && !reduced ? withSpring(depth, SHIFT) : depth;
+  }, [depth, shifts, reduced, place]);
+  const { slipBehind, slipFar } = pocket;
+  const back = useAnimatedStyle(() => ({
+    marginHorizontal: place.value * space["1half"],
+    backgroundColor: interpolateColor(
+      place.value,
+      [1, 2],
+      [slipBehind, slipFar],
+    ),
+  }));
+  // The titles keep the front slip's edge, and every one has at least 6dp
+  // before it, the far slip's too (D16.38, the owner's word).
+  const edge = useAnimatedStyle(() => ({
+    paddingLeft: Math.max(
+      space[3] - place.value * space["1half"],
+      space["1half"],
+    ),
+  }));
   return (
-    <RingPressable
-      ring={{ radius: corner.medium, inside: true }}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={onPress}
+    <Animated.View
       style={[
         styles.behind,
-        {
-          zIndex: -depth,
-          marginHorizontal: depth * space["1half"],
-          // The titles keep the front slip's edge, and every one has at least
-          // 6dp before it, the far slip's too (D16.38, the owner's word).
-          paddingLeft: Math.max(
-            space[3] - depth * space["1half"],
-            space["1half"],
-          ),
-          backgroundColor: depth > 1 ? pocket.slipFar : pocket.slipBehind,
-        },
+        { zIndex: -depth },
         highContrast && { ...styles.outlined, borderColor: pocket.pencilLine },
+        back,
       ]}
     >
-      <Text style={[textStyle("labelLarge"), { color: pocket.pencil }]}>
-        {widenSeparators(title, textStyle("labelLarge"))}
-      </Text>
-    </RingPressable>
+      <RingPressable
+        ring={{ radius: corner.medium, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        onPress={onPress}
+        style={styles.behindTitle}
+      >
+        <Animated.View style={edge}>
+          <Text style={[textStyle("labelLarge"), { color: pocket.pencil }]}>
+            {widenSeparators(title, textStyle("labelLarge"))}
+          </Text>
+        </Animated.View>
+      </RingPressable>
+    </Animated.View>
   );
 }
 
@@ -609,12 +639,15 @@ const styles = StyleSheet.create({
   more: { minHeight: lock.size.slipMore, justifyContent: "center" },
   title: { lineHeight: lock.lineHeight.slipTitle },
   behind: {
-    minHeight: size.slipBehind + space[10],
     marginBottom: -space[10],
+    borderTopLeftRadius: corner.medium,
+    borderTopRightRadius: corner.medium,
+    overflow: "hidden",
+  },
+  behindTitle: {
+    minHeight: size.slipBehind + space[10],
     paddingTop: lock.space.rowPadV,
     paddingBottom: space[10] + 5,
     paddingRight: space[3],
-    borderTopLeftRadius: corner.medium,
-    borderTopRightRadius: corner.medium,
   },
 });

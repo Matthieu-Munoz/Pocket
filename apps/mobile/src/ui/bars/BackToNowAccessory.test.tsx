@@ -8,14 +8,6 @@ import { render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    ReduceMotion: { Never: "never" },
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("../system/Icon", async () => {
   const { View } = await import("@/test/native-host");
   return { Icon: ({ name }: { name: string }) => <View icon={name} /> };

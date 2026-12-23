@@ -30,6 +30,7 @@ import {
 import { haptic } from "../system/haptics";
 import { useTheme } from "../theme";
 import { BackToNowAccessory } from "./BackToNowAccessory";
+import { ChromeLayer } from "./ChromeLayer";
 import {
   accessoryFor,
   backHandlers,
@@ -103,7 +104,6 @@ function Chrome({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const [unset] = useSessionStore(beforeSetup);
   const second = useSecondAction(useMemo(() => addShortcuts(test), [test]));
 
-  if (chrome[current].hidden) return null;
   const accessory = accessoryFor(chrome, current);
 
   // False when the tab didn't change (a listener prevented it): the dock,
@@ -123,18 +123,16 @@ function Chrome({ state, emitter, navigateToTab }: BottomTabBarProps) {
   };
 
   return (
-    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    <ChromeLayer shown={!chrome[current].hidden}>
       <ScrollEdgeFade />
-      {accessory ? (
-        <BackToNowAccessory
-          label={accessory}
-          bottom={accessoryBottom(insets.bottom)}
-          onPress={() => {
-            haptic("segmentTick");
-            backHandlers.call(current);
-          }}
-        />
-      ) : null}
+      <BackToNowAccessory
+        label={accessory}
+        bottom={accessoryBottom(insets.bottom)}
+        onPress={() => {
+          haptic("segmentTick");
+          backHandlers.call(current);
+        }}
+      />
       <SecondActionLayers
         state={second}
         dock={
@@ -152,7 +150,7 @@ function Chrome({ state, emitter, navigateToTab }: BottomTabBarProps) {
         }
         addBox={{ bottom: addBottom(insets.bottom), right: space[4] }}
       />
-    </View>
+    </ChromeLayer>
   );
 }
 

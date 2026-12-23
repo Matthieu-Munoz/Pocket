@@ -29,6 +29,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
+import { useCount } from "../system/useCount";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -207,38 +208,6 @@ function Segment({
   );
 }
 
-// Keep the painted value across the one-page / two-page change. Only
-// a local filter or query counts. A background change lands quietly.
-function useFigure(total: number, query: string) {
-  const reduced = useReducedMotion();
-  const [value, setValue] = useState(total);
-  const from = useRef(total);
-  const last = useRef(query);
-  const animate = reduced ? null : query;
-  useEffect(() => {
-    const change = last.current !== query;
-    last.current = query;
-    if (!change || reduced || from.current === total) {
-      from.current = total;
-      setValue(total);
-      return;
-    }
-    const start = performance.now(),
-      initial = from.current;
-    let id: number;
-    const step = () => {
-      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
-      from.current = Math.round(
-        initial + (total - initial) * (1 - (1 - t) ** 3),
-      );
-      setValue(from.current);
-      if (t < 1) id = requestAnimationFrame(step);
-    };
-    id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
-  }, [total, query, reduced]);
-  return { value: reduced ? total : value, animate };
-}
 function Spending({
   board,
   filter,
@@ -408,10 +377,11 @@ export function ActivityPocketView({
   week = null,
 }: Props) {
   const { pocket } = useTheme();
-  const { value, animate } = useFigure(
-    board.total,
-    JSON.stringify([search, filter]),
-  );
+  // Kept across the one-page / two-page change. Only a local filter or query
+  // counts: a background change lands quietly.
+  const query = JSON.stringify([search, filter]);
+  const value = useCount(board.total, query);
+  const animate = useReducedMotion() ? null : query;
   const tall = !filter && search === undefined && board.flows.length > 0;
   const pages: { key: string; name: string; content: ReactNode }[] = [
     {

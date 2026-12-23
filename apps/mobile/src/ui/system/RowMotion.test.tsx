@@ -114,6 +114,118 @@ describe("RowMotion", () => {
     await root.unmount();
   });
 
+  it("side by side, rows only fade, in the box they are given", async () => {
+    const grid = (...names: string[]) => (
+      <RowMotion scope="" cell={() => ({ width: "50%" })}>
+        {names.map((name) => (
+          <Text key={name}>{name}</Text>
+        ))}
+      </RowMotion>
+    );
+    const root = await mount(grid("a"));
+    noteOwnChange();
+    await root.rerender(grid("a", "b"));
+    expect(played()).toEqual([["spring", 1]]);
+    expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+      width: "50%",
+    });
+    await root.unmount();
+  });
+
+  it.each([80, 40])(
+    "an own row laid out at %i dp while covered has that height on return",
+    async (tall) => {
+      const root = await mount(list("a"));
+      noteOwnChange();
+      await root.rerender(list("a", "b"));
+      await layOut(56);
+      await later();
+      screen.focused = false;
+      await root.rerender(list("a", "b"));
+      played();
+      await layOut(tall);
+      // At rest: nothing is left to play in view.
+      expect(played()).toEqual([
+        ["set", tall],
+        ["set", tall],
+      ]);
+      screen.focused = true;
+      await root.rerender(list("a", "b"));
+      await later();
+      expect(played()).toEqual([]);
+      expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+        height: tall,
+        opacity: 1,
+      });
+      await root.unmount();
+    },
+  );
+
+  it.each([
+    ["before its exit shows", 0],
+    ["halfway through it", 75],
+  ])(
+    "a removed row put back under another screen, %s, is in view on return",
+    async (_, after) => {
+      const root = await mount(list("a", "b"));
+      await layOut(56);
+      if (after === 0) screen.focused = false;
+      noteOwnChange();
+      await root.rerender(list("a"));
+      await live(() => vi.advanceTimersByTime(after));
+      screen.focused = false;
+      await root.rerender(list("a"));
+      await later();
+      noteOwnChange();
+      await root.rerender(list("a", "b"));
+      screen.focused = true;
+      await root.rerender(list("a", "b"));
+      await later();
+      drawn.length = 0;
+      await root.rerender(list("a", "b"));
+      expect(frames()).toHaveLength(2);
+      const row = flatten(frames().at(-1)?.props.style);
+      expect(row.opacity).toBe(1);
+      expect(row.height ?? 56).toBe(56);
+      await root.unmount();
+    },
+  );
+
+  it("across a strip, the person's row opens and closes its width", async () => {
+    const strip = (...names: string[]) => (
+      <RowMotion scope="" across gap={8}>
+        {names.map((name) => (
+          <Text key={name}>{name}</Text>
+        ))}
+      </RowMotion>
+    );
+    const wide = () =>
+      live(() => {
+        for (const { type, props } of [...drawn])
+          if (type === "View" && props.onLayout)
+            (props.onLayout as (e: object) => void)({
+              nativeEvent: { layout: { width: 180, height: 90 } },
+            });
+      });
+    const root = await mount(strip("a"));
+    noteOwnChange();
+    await root.rerender(strip("a", "b"));
+    expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+      width: 0,
+      marginRight: -8,
+    });
+    await wide();
+    expect(played()).toContainEqual(["spring", 180]);
+    noteOwnChange();
+    await root.rerender(strip("a"));
+    const out = moves.filter((m) => m.how === "timing");
+    expect(out.map((m) => [m.to, m.after])).toEqual([
+      [0, 0],
+      [0, 75],
+    ]);
+    await root.unmount();
+  });
+
   it("under another screen, an own change waits for the list to show again", async () => {
     const root = await mount(list("a"));
     screen.focused = false;

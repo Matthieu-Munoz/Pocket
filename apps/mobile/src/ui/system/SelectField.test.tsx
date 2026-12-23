@@ -151,7 +151,13 @@ describe("The field's supporting line", () => {
         {...p}
       />,
     );
-  const below = (tree: Tree, text: string) => tree.parentOf(tree.text(text));
+  /** The line's box, around what cross-fades in it. */
+  const below = (tree: Tree, text: string) => {
+    let at = tree.text(text);
+    while (at.props.accessibilityLiveRegion === undefined)
+      at = tree.parentOf(at);
+    return at;
+  };
 
   it("is hidden from TalkBack: the hint says it", () => {
     device.fontScale = 1;

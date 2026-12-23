@@ -38,13 +38,14 @@ const host = vi.hoisted(() => ({
   content: vi.fn(),
   loading: vi.fn(),
   ready: true,
+  reduced: true,
   failed: false,
 }));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
 vi.mock("../system/useReducedMotion", () => ({
-  useReducedMotion: () => true,
+  useReducedMotion: () => host.reduced,
 }));
 vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
@@ -195,6 +196,18 @@ vi.mock("./AccountDayReader", () => ({
     onStartShouldSetResponderCapture: () => false,
   }),
 }));
+// Asked once for each row that arrives.
+const arrived = vi.hoisted(() => vi.fn());
+vi.mock("../plan/choreography", async (original) => {
+  const real = await original<typeof import("../plan/choreography")>();
+  return {
+    ...real,
+    arrivalDelay: (index: number) => {
+      arrived(index);
+      return real.arrivalDelay(index);
+    },
+  };
+});
 let root: Live;
 let pocket: ListPocketProps;
 beforeEach(() => {
@@ -233,6 +246,22 @@ function Loading() {
   host.loading();
   return null;
 }
+it("its rows arrive after the skeleton", async () => {
+  host.ready = false;
+  host.reduced = false;
+  await render();
+  expect(arrived).not.toHaveBeenCalled();
+  host.ready = true;
+  await root.rerender(
+    <ComptesList
+      renderPot={() => null}
+      renderPocket={() => null}
+      loading={<Loading />}
+    />,
+  );
+  expect(arrived).toHaveBeenCalledWith(0);
+  host.reduced = true;
+});
 it("keeps the single column as wide as the account detail on a large display", async () => {
   await render();
   expect(flatten(host.content.mock.calls.at(-1)?.[0])).toMatchObject({

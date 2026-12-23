@@ -7,6 +7,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { withOpacity } from "../theme-map";
@@ -75,9 +76,11 @@ function Worth({
   const style = amountTextStyle("pace", planned ? "planned" : "real");
   return (
     <View style={wide ? styles.wide : styles.column}>
-      <Text style={[style, { color: planned ? ink.pencil : ink.content }]}>
-        {widenSeparators(amount, style)}
-      </Text>
+      <CrossFade quiet value={amount}>
+        <Text style={[style, { color: planned ? ink.pencil : ink.content }]}>
+          {widenSeparators(amount, style)}
+        </Text>
+      </CrossFade>
       <Text style={[objectTextStyle("detail"), { color: ink.pencil }]}>
         {label}
       </Text>

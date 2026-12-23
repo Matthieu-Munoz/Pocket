@@ -5,11 +5,11 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { SelectedLayer } from "../system/SelectedLayer";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C } from "./copy";
 import type { RowContext } from "./days";
-import { SelectedLayer } from "./SelectedLayer";
 
 type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
 export function Choices({

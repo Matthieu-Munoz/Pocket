@@ -15,7 +15,6 @@ import {
 } from "@pocket/shared";
 import { corner, lock, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
-import { FadeTo } from "../ahead/FadeTo";
 import { Reader } from "../ahead/Forecast";
 import { textStyle } from "../fonts";
 import { LegendLine } from "../objects/LegendLine";
@@ -28,6 +27,7 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount } from "../pocket/spoken";
 import { Button } from "../system/Button";
+import { FadeTo } from "../system/FadeTo";
 import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";

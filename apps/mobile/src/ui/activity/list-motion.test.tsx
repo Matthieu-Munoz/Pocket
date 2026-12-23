@@ -26,7 +26,8 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { useListFade, useMovingRows } = await import("./list-motion");
+const { useListFade } = await import("../system/list-fade");
+const { useMovingRows } = await import("./list-motion");
 
 let headers: number[] = [];
 let count = 0;
