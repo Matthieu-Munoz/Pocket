@@ -389,6 +389,31 @@ describe("Add's save says it once", () => {
     await root.unmount();
   });
 
+  // The tapped line may save on its own account: the other rows named theirs
+  // at once, and the list grew under the thumb (seen on the emulator).
+  it("keeps every row as it was tapped while the save is held", async () => {
+    let settle = () => {};
+    seen.answer = () =>
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      });
+    const root = await mount(<AddScreen params={{}} />);
+    await call("keypad", "onKey", "4");
+    await call("keypad", "onSave");
+    type Row = { key: string; subtitle: string | null };
+    const rows = () => props("what").rows as Row[];
+    const read = () => rows().map((r) => [r.key, r.subtitle]);
+    const before = read();
+    const other = rows().find((r) => r.subtitle !== null);
+    if (!other) throw new Error("no row saves on another account");
+    await call("what", "onRow", other);
+    expect(props("what").saving).toBe(true);
+    expect(seen.saved).toHaveLength(1);
+    expect(read()).toEqual(before);
+    await live(() => settle());
+    await root.unmount();
+  });
+
   it("rejects a failed save, without a confirm, and stays", async () => {
     seen.answer = () => Promise.reject(new Error("Ligne introuvable"));
     const root = await typed();
