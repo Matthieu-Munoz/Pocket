@@ -3,12 +3,13 @@
 // field (not focused on arrival), the rows, _Toutes les lignes_, the
 // options row at the bottom. A row tap is the answer: it saves a new
 // operation, it selects in an edit (the screen decides). Rows are two-line
-// list items with separate emoji and save actions. Named rows also have the
-// long-press _Changer l’émoji_, and _Créer « … »_ a trailing _Ligne…_;
+// list items with separate emoji and save actions. A hold on a named row
+// opens its menu, _Ligne…_ and _Changer l’émoji_ (LG-14; both also behind
+// _Émoji_), and _Créer « … »_ has a trailing _Ligne…_;
 // _Sans nom_'s avatar is its emoji button (D14.7).
 // A transfer shows its ends instead of the search, and a full-width
 // _Enregistrer_; an edit ends with _Enregistrer les modifications_.
-import { ADD_NONAME_COPY } from "@pocket/shared";
+import { ADD_NONAME_COPY, whatRowActions } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import {
@@ -27,6 +28,7 @@ import { OverTag } from "../pocket/Overspend";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { OverflowMenu } from "../system/OverflowMenu";
 import { Pressable, ScrollPress } from "../system/Pressable";
 import { RowMotion } from "../system/RowMotion";
 import { SearchField } from "../system/SearchField";
@@ -52,10 +54,10 @@ export type WhatStepProps = {
   onSubmitQuery: () => void;
   rows: WhatRow[];
   onRow: (row: WhatRow) => void;
-  /** The emoji button or a hold on a named row opens the sheet. */
+  /** The emoji button, or a named row's menu, opens the sheet. */
   onEmoji: (row: WhatRow) => void;
-  /** _Ligne…_ on _Créer « … »_: _Toutes les lignes_, the pick saves with the name. */
-  onCreateLine: () => void;
+  /** _Ligne…_ on a named row: _Toutes les lignes_, the pick saves with the name. */
+  onLine: (row: WhatRow) => void;
   /** _Toutes les lignes_; null when there is no line to pick. */
   onAllLines: (() => void) | null;
   /** Lines under the amount (a pot payment, an error). */
@@ -145,7 +147,11 @@ export function WhatStep(p: WhatStepProps) {
                       ? () => p.onEmoji(row)
                       : undefined
                   }
-                  onLine={row.key === "create" ? p.onCreateLine : undefined}
+                  onLine={
+                    row.key === "create" || (row.named && p.onAllLines !== null)
+                      ? () => p.onLine(row)
+                      : undefined
+                  }
                 />
               ))}
             </RowMotion>
@@ -192,6 +198,9 @@ export function WhatStep(p: WhatStepProps) {
   );
 }
 
+/** A hold with nothing to show: the release is no tap. */
+const keepHold = () => {};
+
 function Row({
   row,
   disabled,
@@ -207,7 +216,17 @@ function Row({
 }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
-  const onLongPress = row.named ? onEmoji : undefined;
+  // Every row takes a hold, even with nothing to show: without a handler
+  // React Native reads the release as a tap, and a tap here saves (AN-36).
+  const [menu, setMenu] = useState(false);
+  const does = { line: onLine, emoji: onEmoji };
+  const actions = whatRowActions({
+    named: row.named,
+    anyLine: onLine !== undefined,
+  });
+  const onHold = actions.length > 0 ? () => setMenu(true) : undefined;
+  // _Créer « … »_ shows its _Ligne…_; a known name's is in its menu.
+  const lineButton = row.key === "create" ? onLine : undefined;
   // _Sans nom_'s avatar is its emoji button (D14.7, add.md § Sans nom):
   // its own 48dp target, and TalkBack's _Choisir l’émoji_ on the row.
   const avatarButton = row.key === "none" ? onEmoji : undefined;
@@ -216,7 +235,8 @@ function Row({
   // From 130 % font, what's left goes under the texts and nothing is cut
   // (font-scale.ts, as Plan's rows do).
   const { fontScale, width } = useWindowDimensions();
-  const stacked = stacksAt(fontScale) || (onLine !== undefined && width < 380);
+  const stacked =
+    stacksAt(fontScale) || (lineButton !== undefined && width < 380);
   const trailing = row.trailing?.over ? (
     // Over its plan: the overspend tag, the swatch then _20 € de plus_
     // (round 2, item 7). Not spoken on its own: the row's label says it.
@@ -258,16 +278,16 @@ function Row({
       ) : null}
       <Pressable
         onPress={disabled ? undefined : onPress}
-        onLongPress={disabled ? undefined : onLongPress}
+        onLongPress={disabled ? undefined : (onHold ?? keepHold)}
         accessible
         accessibilityRole="button"
         accessibilityLabel={row.spoken}
         accessibilityState={{ selected: row.selected, busy: disabled }}
         accessibilityActions={
-          onLongPress
+          onHold
             ? [
                 { name: "activate" },
-                { name: "longpress", label: ADD_COPY.changeEmoji },
+                ...actions.map((a) => ({ name: a.key, label: a.label })),
               ]
             : avatarButton
               ? [
@@ -279,8 +299,7 @@ function Row({
         onAccessibilityAction={(e) => {
           if (disabled) return;
           const action = e.nativeEvent.actionName;
-          if (action === "longpress") onLongPress?.();
-          else if (action === "emoji") avatarButton?.();
+          if (action === "line" || action === "emoji") does[action]?.();
           else onPress();
         }}
         android_ripple={{
@@ -336,16 +355,29 @@ function Row({
             disabled={disabled}
             testID={`what-emoji-${row.key}`}
           />
-          {onLine ? (
+          {lineButton ? (
             <Button
               variant="text"
               label={ADD_COPY.lineButton}
-              onPress={onLine}
+              onPress={lineButton}
               disabled={disabled}
               testID="what-create-line"
             />
           ) : null}
         </View>
+      ) : null}
+      {menu ? (
+        <OverflowMenu
+          open
+          onClose={() => setMenu(false)}
+          groups={[
+            actions.map((a) => ({
+              label: a.label,
+              onPress: () => does[a.key]?.(),
+            })),
+          ]}
+          anchor={styles.menu}
+        />
       ) : null}
     </View>
   );
@@ -373,6 +405,8 @@ const styles = StyleSheet.create({
   },
   list: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center" },
+  // Under the row held, where its words start.
+  menu: { top: "100%", start: space[4], end: space[4] },
   rowMain: {
     flex: 1,
     minHeight: size.listOneLine,

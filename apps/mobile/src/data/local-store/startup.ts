@@ -18,6 +18,7 @@ import { createMigrationProgress } from "@/keys/migration-progress";
 import { createPhraseVault } from "@/keys/phrase-vault";
 import { createPendingWords } from "@/keys/words-change";
 import { onlyRecords } from "@/sync-mode/unsent-export";
+import { keptDraft } from "@/ui/add/kept-draft-device";
 import { prepareLocalExport } from "@/ui/settings/local-export";
 import {
   auth,
@@ -111,6 +112,7 @@ bindLocalData(
       forget: async () => {
         await createPhraseVault(SecureStore).forget();
         await createPendingWords(SecureStore).clear();
+        await keptDraft.forget();
       },
     },
   ),

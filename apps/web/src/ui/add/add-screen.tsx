@@ -6,6 +6,7 @@ import {
   budgetMonthOf,
   type Cents,
   capitalize,
+  countsForMonths,
   formatMoney,
   formatMonth,
   type Id,
@@ -14,6 +15,7 @@ import {
   type MonthKey,
   NBSP,
   newId,
+  newLineStart,
   recentEmojis,
   spendFromPot,
   type Transaction,
@@ -95,7 +97,7 @@ import {
   typeAmount,
 } from "./amount";
 import { AmountLayer, amountEdit, figureClass } from "./amount-motion";
-
+import { ChoiceButton } from "./choice-row";
 import {
   type AddDraft,
   type AddErrors,
@@ -141,6 +143,7 @@ import { leaveDialog } from "./leave-dialog";
 import { LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
 import { TagsField } from "./tags-field";
+import { useNewLine } from "./use-new-line";
 import { oneAtATime, WhatList } from "./what-list";
 import {
   editRowFor,
@@ -213,6 +216,9 @@ let maxHelperShown = false;
 
 type Step = "amount" | "what";
 
+/** What the line sheet answers for: a name's row, or the operation alone. */
+type LineAsk = { kind: "all" } | { kind: "row"; row: WhatRow };
+
 export type AddScreenProps = {
   data: AddData;
   params: AddParams;
@@ -275,7 +281,7 @@ function AddForm({
     planned: plannedByLine(data),
   }));
   const [start] = useState<AddDraft>(() =>
-    edit ? draftFromTransaction(edit, ctx) : newDraft(ctx, params),
+    edit ? draftFromTransaction(edit, ctx) : newDraft(ctx, params, data.refund),
   );
   const [draft, setDraft] = useState<AddDraft>(start);
   const [id] = useState<Id>(() => edit?.id ?? newId());
@@ -321,12 +327,16 @@ function AddForm({
 
   // ---- C’était quoi ? (quick add § Screen 2) ----
   /** A line or a pot known on opening: the tall key saves from screen 1. */
+  const refunding = edit === null && Boolean(data.refund);
   const known =
-    edit === null && (start.lineId !== null || start.paidFromPotId !== null);
+    edit === null &&
+    (refunding || start.lineId !== null || start.paidFromPotId !== null);
   /** Rows select rather than save: an edit, or a known line or pot. */
   const selecting = edit !== null || known;
   const twoStep = keypad;
-  const [step, setStep] = useState<Step>(edit ? "what" : "amount");
+  // An edit and a refund open on what they already know, the amount above it.
+  const onWhatFirst = edit !== null || refunding;
+  const [step, setStep] = useState<Step>(onWhatFirst ? "what" : "amount");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   // Emojis chosen before saving, by row key.
@@ -340,8 +350,8 @@ function AddForm({
   const [selectedKey, setSelectedKey] = useState<string | null>(() =>
     selecting ? keyOf(editRowFor(start)) : null,
   );
-  /** The line sheet: _Toutes les lignes_, or _Ligne…_ for a new name. */
-  const picker = useSheet<{ kind: "all" } | { kind: "create"; row: WhatRow }>();
+  /** The line sheet: _Toutes les lignes_, or _Ligne…_ for a name. */
+  const picker = useSheet<LineAsk>();
 
   const amountOnly = limits?.fields === "amountAndLine";
   const dirty =
@@ -349,8 +359,8 @@ function AddForm({
     (edit
       ? draftChanged(start, draft)
       : // A new operation asks only once something was typed (quick add §
-        // Screen 1): an amount, a note, tags.
-        draft.amountText !== "" ||
+        // Screen 1): an amount, a note, tags. A refund's comes with it.
+        draft.amountText !== start.amountText ||
         draft.description.trim() !== "" ||
         draft.tags.length > 0);
   useLeaveGuard(dirty);
@@ -407,7 +417,7 @@ function AddForm({
       event.preventDefault();
       return;
     }
-    if (twoStep && step === "what" && !edit) {
+    if (twoStep && step === "what" && !onWhatFirst) {
       event.preventDefault();
       goTo("amount");
       return;
@@ -607,10 +617,9 @@ function AddForm({
       saved.current = true;
       if (edit) {
         leave();
-      } else if (!online) {
-        leave(() => snackbar.show(SAVED_OFFLINE));
       } else {
-        const message = messageFor(next, result.body);
+        // Offline too the save is here, so its undo is as well (LG-30).
+        const message = online ? messageFor(next, result.body) : SAVED_OFFLINE;
         leave(() =>
           snackbar.show(message, {
             label: "Annuler",
@@ -636,8 +645,11 @@ function AddForm({
   );
   const save = () => void saveOnce(draft);
 
-  /** A row (or the line sheet) answered _C’était quoi ?_: save, or select. */
-  const choose = (pick: WhatPick, key: string) => {
+  /**
+   * A row (or the line sheet) answered _C’était quoi ?_: save, or select.
+   * `moved`: a known name put on another line, so its row shows that one.
+   */
+  const choose = (pick: WhatPick, key: string, moved = false) => {
     if (saving) return;
     const next = applyWhat(draft, pick, ctx);
     if (selecting) {
@@ -645,9 +657,9 @@ function AddForm({
       setSelectedKey(key);
       // A pick the list doesn't show as such (a line from the sheet, a new
       // name with its line) joins the rows at the top, selected.
-      if (pick.kind === "create") {
+      if (pick.kind === "create" || moved) {
         setFirstPicks((picks) => [
-          ...picks.filter((p) => p.kind !== "create"),
+          ...picks.filter((p) => keyOf(p) !== keyOf(pick)),
           pick,
         ]);
       } else if (!rows.some((r) => r.key === key)) {
@@ -667,7 +679,7 @@ function AddForm({
   /** _Suivant_ (or _Enregistrer_ with the line known): on to screen 2, or save. */
   const onNext = () => {
     if (rejectedAmount) return;
-    if (known) {
+    if (known && !onWhatFirst) {
       save();
       return;
     }
@@ -691,6 +703,25 @@ function AddForm({
     else leave();
   };
 
+  // As a page Add has no dialog to hear Escape (WB-45): it leaves as _Fermer_
+  // does, unless something over it, or a field, has taken the key.
+  const onEscape = useRef(askToLeave);
+  onEscape.current = askToLeave;
+  const asPage = container === "page" && !compact;
+  useEffect(() => {
+    if (!asPage) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing)
+        return;
+      if (document.querySelector("dialog[open], [popover]:popover-open"))
+        return;
+      event.preventDefault();
+      onEscape.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [asPage]);
+
   const typeOptions = (limits?.types ?? ["expense", "income", "transfer"]).map(
     (t) => TYPE_OPTIONS[t],
   );
@@ -701,14 +732,18 @@ function AddForm({
     data,
   );
   const sides = sideOptions(accounts, data.pots);
+  const closedMonths = data.closes
+    .filter((c) => c.reopenedAt === null)
+    .map((c) => c.month);
   // The select shows exactly the month that will be saved.
   const countsForSelect = (
     <Select
       label="Compte pour"
-      options={countsForChoices(draft, ctx).map((m) => ({
-        value: m,
-        label: monthLabel(m),
-      }))}
+      options={countsForMonths(
+        countsForChoices(draft, ctx),
+        edit ? closedMonths : [],
+        monthLabel,
+      )}
       value={countsForOf(draft, ctx)}
       readOnly={saving}
       onChange={(event) =>
@@ -966,7 +1001,7 @@ function AddForm({
         onPick={(row) => choose(row.pick, row.key)}
         onEmoji={onEmoji}
         recentEmojis={recent}
-        onLine={(row) => picker.show({ kind: "create", row })}
+        onLine={(row) => picker.show({ kind: "row", row })}
         onAllLines={() => picker.show({ kind: "all" })}
         showAllLines={anyLine}
         disabled={saving}
@@ -988,6 +1023,12 @@ function AddForm({
         }
       />
     ) : null;
+  const closeSheet = () => {
+    setSheet(null);
+    // A refused day leaves with the sheet's DateField: the kept day stands,
+    // as its chip says.
+    setDateRefused(false);
+  };
   const pickDate = (value: string) => {
     if (value === "other") {
       setCustomDate(true);
@@ -1022,6 +1063,38 @@ function AddForm({
       readOnly={saving}
       onChange={(event) => pickDate(event.target.value)}
     />
+  );
+  // A phone's sheet has the three answers as rows (patterns § Pickers): a
+  // press on a day is the answer; _Autre date…_ opens the field under them.
+  const dateRows = (
+    <>
+      <fieldset className="flex flex-col">
+        <legend className="sr-only">Date</legend>
+        {dateChoices.map((o) => (
+          <ChoiceButton
+            key={o.value}
+            selected={
+              o.value === "other"
+                ? customDate
+                : !customDate && draft.date === o.value
+            }
+            disabled={saving}
+            onClick={() => {
+              if (o.value === "other") {
+                pickDate("other");
+                return;
+              }
+              setCustomDate(false);
+              pickDate(o.value);
+              closeSheet();
+            }}
+          >
+            {o.label}
+          </ChoiceButton>
+        ))}
+      </fieldset>
+      <Reveal show={customDate}>{customDate ? dateField : null}</Reveal>
+    </>
   );
   // The start note takes precedence over a later close.
   const dateNote =
@@ -1265,16 +1338,11 @@ function AddForm({
                       ? "Date"
                       : "Plus d’options"
                 }
-                onClose={() => {
-                  setSheet(null);
-                  // A refused day leaves with the sheet's DateField: the
-                  // kept day stands, as its chip says.
-                  setDateRefused(false);
-                }}
+                onClose={closeSheet}
               >
                 <div className="flex flex-col gap-2 pt-2">
                   {sheet === "account" ? accountField : null}
-                  {sheet === "date" ? dateField : null}
+                  {sheet === "date" ? dateRows : null}
                   {sheet === "more" ? (
                     <>
                       <TextField
@@ -1303,22 +1371,25 @@ function AddForm({
                       {countsForSelect}
                     </>
                   ) : null}
-                  <div className="pt-2">
-                    <Button
-                      fullWidth
-                      size="medium"
-                      onClick={() => {
-                        // A refused day stays in its field, with its error.
-                        if (sheet === "date" && dateRefused) {
-                          document.getElementById(fieldId("date"))?.focus();
-                          return;
-                        }
-                        setSheet(null);
-                      }}
-                    >
-                      OK
-                    </Button>
-                  </div>
+                  {/* A day of the list needs no _OK_: the press was it. */}
+                  <Reveal show={sheet !== "date" || customDate}>
+                    <div className="pt-2">
+                      <Button
+                        fullWidth
+                        size="medium"
+                        onClick={() => {
+                          // A refused day stays in its field, with its error.
+                          if (sheet === "date" && dateRefused) {
+                            document.getElementById(fieldId("date"))?.focus();
+                            return;
+                          }
+                          setSheet(null);
+                        }}
+                      >
+                        OK
+                      </Button>
+                    </div>
+                  </Reveal>
                 </div>
               </ObjectSheet>
             </div>,
@@ -1353,7 +1424,7 @@ function AddForm({
   // screen 1; an edit closes from here (it opens here).
   const whatTop = (
     <div className="flex items-center gap-2 pb-2">
-      {edit ? null : (
+      {onWhatFirst ? null : (
         <IconButton
           id={`${uid}-back`}
           icon="arrow_back"
@@ -1366,9 +1437,9 @@ function AddForm({
         {title}
       </h1>
       <button
-        id={edit ? `${uid}-back` : undefined}
+        id={onWhatFirst ? `${uid}-back` : undefined}
         type="button"
-        data-autofocus={edit ? true : undefined}
+        data-autofocus={onWhatFirst ? true : undefined}
         onClick={() => goTo("amount")}
         className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-narrow:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
       >
@@ -1382,7 +1453,7 @@ function AddForm({
           {amountLabel(draft.amountText, prefill)}
         </span>
       </button>
-      {edit ? closeButton : null}
+      {onWhatFirst ? closeButton : null}
     </div>
   );
 
@@ -1485,7 +1556,31 @@ function AddForm({
     );
   }
 
+  /** The line sheet's answer: for the name it was opened on, or on its own. */
+  const answerLine = (asked: LineAsk, lineId: Id | null) => {
+    if (asked.kind === "row") {
+      const { pick, key } = asked.row;
+      if (pick.kind === "create") choose({ ...pick, lineId }, key);
+      else if (pick.kind === "name")
+        choose({ ...pick, memory: { ...pick.memory, lineId } }, key, true);
+      return;
+    }
+    const pick: WhatPick =
+      lineId === null
+        ? { kind: "none" }
+        : {
+            kind: "line",
+            lineId,
+            due: likely.some((l) => l.line.id === lineId && l.due),
+            planned: frozen.planned.get(lineId) ?? 0,
+          };
+    choose(pick, keyOf(pick));
+  };
+  // The line just made answers as a pick would.
+  const newLine = useNewLine<LineAsk>(data.lines, answerLine);
+
   const asked = picker.shown;
+  const askedPick = asked?.kind === "row" ? asked.row.pick : null;
   const lineSheet = asked ? (
     <LinePickerDialog
       key={picker.round}
@@ -1494,28 +1589,39 @@ function AddForm({
       mode={mode}
       planned={frozen.planned}
       offerUnplanned={asked.kind === "all"}
+      current={
+        askedPick?.kind === "name"
+          ? askedPick.memory.lineId
+          : askedPick === null && selecting
+            ? draft.lineId
+            : undefined
+      }
       onClose={picker.close}
       onPick={(lineId) => {
         picker.close();
-        if (asked.kind === "create" && asked.row.pick.kind === "create") {
-          const pick: WhatPick = { ...asked.row.pick, lineId };
-          choose(pick, "create");
-          return;
-        }
-        const pick: WhatPick =
-          lineId === null
-            ? { kind: "none" }
-            : {
-                kind: "line",
-                lineId,
-                due: likely.some((l) => l.line.id === lineId && l.due),
-                planned: frozen.planned.get(lineId) ?? 0,
-              };
-        choose(pick, keyOf(pick));
+        answerLine(asked, lineId);
+      }}
+      onNew={(name) => {
+        if (mode === "transfer") return;
+        picker.close();
+        const now = budgetMonthOf(data.today, ctx.rules);
+        const month = countsForOf(draft, ctx);
+        newLine.show({
+          asked,
+          start: newLineStart({
+            mode,
+            name,
+            date: draft.date,
+            // From the operation's month, so the line plans it; a closed or a
+            // coming month waits for this one.
+            month: month > now || closedMonths.includes(month) ? now : month,
+            groups: data.groups,
+            lines: data.lines,
+          }),
+        });
       }}
     />
   ) : null;
-
   const column = (
     <>
       <div
@@ -1531,7 +1637,7 @@ function AddForm({
           onKey={onKey}
           onSave={onNext}
           // In an edit, ✓ goes back to screen 2: _OK_, as on the phone.
-          saveLabel={known ? "Enregistrer" : edit ? "OK" : "Suivant"}
+          saveLabel={onWhatFirst ? "OK" : known ? "Enregistrer" : "Suivant"}
           saveIcon={known || edit ? "check" : "arrow_forward"}
           saving={saving}
         />
@@ -1569,6 +1675,7 @@ function AddForm({
         column
       )}
       {lineSheet}
+      {newLine.dialog}
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -1582,7 +1689,7 @@ function AddForm({
 
   // A direct load is a page from medium up; on compact windows it is the
   // same full-screen modal as from inside the app, over the navigation bar.
-  if (container === "page" && !compact) {
+  if (asPage) {
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-var(--spacing-navigation-bar))] w-full max-w-dialog-max-width flex-col medium:min-h-0 medium:pt-10">
         {content}

@@ -156,6 +156,30 @@ describe("WhatList", () => {
     expect(options).not.toContain("<button");
   });
 
+  // Decision 3: right click and the context-menu key open it (e2e add.spec).
+  it("a row with a name has a menu, its line then its emoji; without lines the emoji alone (LG-14)", () => {
+    const menus = (out: string) =>
+      [...out.matchAll(/role="menu" aria-label="([^"]+)"/g)].map((m) => m[1]);
+    const items = (out: string) =>
+      [
+        ...out.matchAll(
+          /role="menuitem"[^>]*>(?:<span[\s\S]*?<\/span>)?([^<]+)</g,
+        ),
+      ].map((m) => m[1]);
+    const out = html();
+    expect(menus(out)).toEqual(["Carrefour", "Créer « Pressing »"]);
+    expect(items(out)).toEqual([
+      "Ligne…",
+      "Changer l’émoji",
+      "Ligne…",
+      "Changer l’émoji",
+    ]);
+    expect(items(html({ showAllLines: false }))).toEqual([
+      "Changer l’émoji",
+      "Changer l’émoji",
+    ]);
+  });
+
   describe("Sans nom, hors plan: its avatar is the emoji button (D14.7)", () => {
     const none = ROWS.findIndex((r) => r.key === "none");
     const button = (out: string) =>

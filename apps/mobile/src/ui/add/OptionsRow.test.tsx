@@ -100,7 +100,7 @@ describe("entryOptions: the options row (add.md § Screen 2)", () => {
     expect(off.calls.refund).toHaveBeenCalledTimes(1);
     expect(off.calls.open).not.toHaveBeenCalled();
 
-    const on = optionsFor(setRefund(fresh(), true));
+    const on = optionsFor(setRefund(fresh(), true, ctx));
     const chip = on.chips.find((c) => c.key === "refund");
     expect(chip?.selected).toBe(true);
     chip?.onPress();
@@ -142,7 +142,7 @@ describe("entryOptions: the options row (add.md § Screen 2)", () => {
       locked: false,
       open: () => {},
       onRefund: () => {
-        draft = setRefund(draft, !draft.refund);
+        draft = setRefund(draft, !draft.refund, ctx);
       },
     });
     chips.find((c) => c.key === "refund")?.onPress();
@@ -194,7 +194,7 @@ describe("entryOptions: Note and Étiquettes (add.md § Screen 2, the options ro
 
 describe("OptionsRow", () => {
   it("a toggle chip shows and says its state", () => {
-    const { chips } = optionsFor(setRefund(fresh(), true));
+    const { chips } = optionsFor(setRefund(fresh(), true, ctx));
     const tree = render(<OptionsRow chips={chips} />);
     const chip = tree.nodes.find((n) => n.props.testID === "option-refund");
     expect(chip?.props.selected).toBe(true);

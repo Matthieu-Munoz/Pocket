@@ -15,6 +15,8 @@ import { type AddParams, editLimits } from "./draft";
 
 export type AddOnStoreProps = {
   editId: Id | undefined;
+  /** _Rembourser_: the purchase paid back. One gone opens a plain Add. */
+  refundId?: Id;
   params: AddParams;
   container: "dialog" | "page";
   /** The query as asked: a new one starts a fresh form. */
@@ -29,11 +31,17 @@ export function AddOnStore(props: AddOnStoreProps) {
   );
 }
 
-function AddRead({ editId, params, container, formKey }: AddOnStoreProps) {
+function AddRead({
+  editId,
+  refundId,
+  params,
+  container,
+  formKey,
+}: AddOnStoreProps) {
   const today = useToday();
   const data = useBundle(
-    (state) => addDataFrom(addBundle(state, { today, editId })),
-    [today, editId],
+    (state) => addDataFrom(addBundle(state, { today, editId, refundId })),
+    [today, editId, refundId],
   );
   if (!data) return <AddSkeleton container={container} />;
   if (editId && (!data.edit || !editLimits(data.edit, data)))

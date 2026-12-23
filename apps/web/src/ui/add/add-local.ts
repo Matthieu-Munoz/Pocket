@@ -4,6 +4,7 @@
 import {
   type AddBundle,
   progressToday,
+  refundStart,
   type Transaction,
 } from "@pocket/shared";
 import type { AddData } from "./add-view";
@@ -30,6 +31,7 @@ export function addDataFrom(bundle: AddBundle): AddData {
     ...(edit !== undefined
       ? { edit: edit && edit.deletedAt === null ? edit : null }
       : {}),
+    refund: refundStart(bundle.refundOf, bundle),
   };
 }
 

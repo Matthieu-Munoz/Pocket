@@ -1083,3 +1083,76 @@ it("validates the planned prefill against the transaction cap", () => {
     errors: { amount: "Montant trop élevé" },
   });
 });
+
+describe("newDraft on a given account (AC-45)", () => {
+  it("an expense or an income opened from an account is on it, and a line keeps it", () => {
+    for (const type of ["expense", "income"] as const) {
+      const d = newDraft(ctx, { type, from: A.livretA });
+      expect(d.accountId).toBe(A.livretA);
+      expect(d.accountByHand).toBe(true);
+    }
+    const d = newDraft(ctx, { from: A.livretA, lineId: L.courses });
+    expect(d.accountId).toBe(A.livretA);
+    expect(selectLine(d, L.sorties, ctx).accountId).toBe(A.livretA);
+  });
+  it("an account that can't pay is ignored", () => {
+    const d = newDraft(ctx, { from: "gone" as Id });
+    expect(d.accountId).toBe(A.compteCourant);
+    expect(d.accountByHand).toBe(false);
+  });
+});
+
+describe("newDraft as a refund (LG-57)", () => {
+  const start = {
+    amount: 4590,
+    name: "Carrefour",
+    emoji: "🛒",
+    lineId: L.courses,
+    accountId: A.livretA,
+  };
+  it("takes the purchase's amount, name, emoji, line and account, dated today", () => {
+    const d = newDraft(ctx, {}, start);
+    expect(d).toMatchObject({
+      type: "expense",
+      refund: true,
+      amountText: "45,90",
+      date: ctx.today,
+      lineId: L.courses,
+      accountId: A.livretA,
+      accountByHand: true,
+      name: "Carrefour",
+      emoji: "🛒",
+      paidFromPotId: null,
+      tags: [],
+    });
+    const saved = validateDraft(d, ctx);
+    expect(saved.ok && saved.body.type).toBe("refund");
+    expect(saved.ok && saved.body.amount).toBe(4590);
+  });
+  it("without an account or a line, the default account and Hors plan", () => {
+    const d = newDraft(ctx, {}, { ...start, lineId: null, accountId: null });
+    expect(d.lineId).toBeNull();
+    expect(d.accountId).toBe(A.compteCourant);
+    expect(d.accountByHand).toBe(false);
+  });
+});
+
+describe("Compte pour in an edit: any month (LG-58)", () => {
+  const editing = { ...ctx, storedCountsFor: null, anyMonth: true };
+  it("offers every month from the first, the closed ones too", () => {
+    const d = newDraft(ctx);
+    const first = [...ctx.rules].map((r) => r.fromMonth).sort()[0];
+    const months = countsForChoices(d, editing);
+    expect(months[0]).toBe(first);
+    expect(months).toContain("2026-11");
+    expect(months.at(-1)).toBe("2027-01");
+    // Adding keeps the short list.
+    expect(countsForChoices(d, ctx)).toEqual(["2026-12", "2027-01"]);
+  });
+  it("a month picked by hand stays when the date changes", () => {
+    const d = setCountsFor(newDraft(ctx), "2026-11" as MonthKey);
+    expect(setDate(d, "2026-12-01" as IsoDate, editing).countsFor).toBe(
+      "2026-11",
+    );
+  });
+});

@@ -1,15 +1,25 @@
 "use client";
 import {
   activityEditPreview,
+  addBundle,
   addedText,
+  addPath,
   type CommandInput,
+  countsForMonths,
+  createLineLabel,
   DESCRIPTION_MAX,
+  type EditorAction,
   EXPENSE_NAME_MAX,
+  editorActions,
   formatMoney,
   type Id,
   lineIcon,
   type MonthKey,
+  monthInputWithRules,
+  nameSuggestions,
   newId,
+  newLineOffer,
+  newLineStart,
   type Transaction,
 } from "@pocket/shared";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -17,6 +27,8 @@ import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
 import { accountHref } from "@/ui/accounts/accounts-view";
+import { addDataFrom } from "@/ui/add/add-local";
+import { plannedByLine } from "@/ui/add/add-view";
 import { preventJoinedAmounts, rawCents, typeAmount } from "@/ui/add/amount";
 import {
   type AddDraft,
@@ -39,14 +51,18 @@ import {
   validateDraft,
 } from "@/ui/add/draft";
 import { EmojiPicker } from "@/ui/add/emoji-picker";
+import { LinePickerDialog } from "@/ui/add/line-picker";
 import { TagsField } from "@/ui/add/tags-field";
+import { useNewLine } from "@/ui/add/use-new-line";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { groupVars, iconOf } from "@/ui/objects/look";
 import { PickRow } from "@/ui/objects/pick-row";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { NEW_OPTION } from "@/ui/plan/creations";
 import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { Chip } from "@/ui/system/chip";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Chevron } from "@/ui/system/disclosure";
@@ -55,7 +71,9 @@ import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useSheet } from "@/ui/system/use-sheet";
 import type { ActivityData } from "./activity-local";
 import { DatePickRow } from "./date-pick-row";
 import { monthTitle } from "./days";
@@ -80,6 +98,8 @@ const STACK_ROW =
   "max-narrow:grid-cols-1 max-narrow:h-auto max-narrow:min-h-12 max-narrow:py-1 max-narrow:[&>.obj-pick-icon]:col-start-1 max-narrow:[&>.obj-pick-icon]:justify-self-end";
 /** A field's row: the field full width under the name, a select's chevron on it. */
 const STACK = `${STACK_ROW} max-narrow:[&>:is(input,select)]:col-span-full max-narrow:[&>:is(input,select)]:row-auto max-narrow:[&>:is(input,select)]:h-10 max-narrow:[&>.obj-pick-icon]:row-start-2`;
+
+const NO_PLAN: ReadonlyMap<Id, number> = new Map();
 
 type Action = Extract<CommandInput, { type: "transaction.activity" }>["action"];
 function LineChoices({
@@ -138,7 +158,7 @@ export function Editor({
   const id = useId();
   const [tx, setOriginal] = useState(live);
   const [pendingTransferId] = useState<Id>(newId);
-  const ctx = { ...data, storedCountsFor: tx.countsFor };
+  const ctx = { ...data, storedCountsFor: tx.countsFor, anyMonth: true };
   const legacy =
     !tx.name &&
     tx.description &&
@@ -159,6 +179,31 @@ export function Editor({
   const changed = draftChanged(start, draft);
   useLeaveGuard(changed && !busy);
   const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
+  // The name as typed here, until one of the known ones is taken (LG-61).
+  const [typedName, setTypedName] = useState("");
+  const names =
+    useBundle(
+      (state) =>
+        typedName.trim() === ""
+          ? []
+          : nameSuggestions({
+              mode: modeOf(draft),
+              typed: typedName,
+              today: data.today,
+              month: data.current,
+              ctx: monthInputWithRules(state, data.rules, data.current),
+            }),
+      [typedName, draft.type, draft.refund, data.today],
+    ) ?? [];
+  const picker = useSheet<true>();
+  const planned =
+    useBundle(
+      (state) =>
+        picker.open
+          ? plannedByLine(addDataFrom(addBundle(state, { today: data.today })))
+          : null,
+      [picker.open, data.today],
+    ) ?? NO_PLAN;
   const valid = validateDraft(draft, ctx, { original: tx, pendingTransferId });
   if (valid.ok && legacy && draft.name === start.name && !draft.description) {
     valid.body.name = null;
@@ -183,6 +228,7 @@ export function Editor({
       data,
     );
     setOriginal(live);
+    setTypedName("");
     setStart(next);
     setDraft(next);
   }
@@ -192,8 +238,6 @@ export function Editor({
   const limited = limits?.fields === "amountAndLine";
   const transfer = tx.type === "transfer";
   const locked = potLocked(data, tx);
-  const daily =
-    tx.type === "expense" && (!tx.lineId || originalLine?.kind === "spending");
   const options = data.lines.filter(
     (l) =>
       (!l.archivedAt || l.id === draft.lineId) && lineFits(l, modeOf(draft)),
@@ -207,6 +251,12 @@ export function Editor({
     !data.closedMonths.includes(countsForOf(start, ctx)) &&
     !limited &&
     spending.length > 0;
+  const canMakeLine = newLineOffer({
+    mode: modeOf(draft),
+    query: "",
+    lines: data.lines,
+    groups: data.groups,
+  });
   const splitLines = data.lines.filter(
     (l) => !l.archivedAt && l.kind === "spending" && l.id !== tx.lineId,
   );
@@ -296,36 +346,58 @@ export function Editor({
       `${formatMoney(cents)} ${lineName ? `dans ${lineName}` : "hors plan"}`,
     );
   };
-  const menu: MenuItem[] = [];
-  if (daily && !tx.beforePocket) {
-    if (
-      !originalLine?.archivedAt &&
-      accounts.some((a) => a.id === tx.accountId)
-    )
-      menu.push({
-        label: "Refaire aujourd’hui",
-        icon: "add",
-        onSelect: () =>
-          leave(
-            () =>
-              void submit(
-                { kind: "repeat" },
-                `${rowView(tx, data).primary}, ${formatMoney(tx.amount)} aujourd’hui`,
-              ),
-          ),
-      });
-    if (!locked && (tx.lineId || splitLines.length) && tx.amount > 1)
-      menu.push({
-        label: "Séparer une partie",
-        icon: "edit",
-        onSelect: () =>
-          leave(() => {
-            reset();
-            setPart("");
-            setSplit(true);
-          }),
-      });
-  }
+  const pickLine = (lineId: Id | null) =>
+    setDraft((now) => selectLine(now, lineId, data));
+  const newLine = useNewLine<null>(data.lines, (_, lineId) => pickLine(lineId));
+  const makeLine = (name: string) => {
+    const mode = modeOf(draft);
+    if (mode === "transfer") return;
+    newLine.show({
+      asked: null,
+      start: newLineStart({
+        mode,
+        name,
+        date: draft.date,
+        // From the operation's month; a closed or a coming one, from now.
+        month: month > data.current || closed ? data.current : month,
+        groups: data.groups,
+        lines: data.lines,
+      }),
+    });
+  };
+  const does: Record<EditorAction, Omit<MenuItem, "label">> = {
+    repeat: {
+      icon: "add",
+      onSelect: () =>
+        leave(
+          () =>
+            void submit(
+              { kind: "repeat" },
+              `${rowView(tx, data).primary}, ${formatMoney(tx.amount)} aujourd’hui`,
+            ),
+        ),
+    },
+    split: {
+      icon: "edit",
+      onSelect: () =>
+        leave(() => {
+          reset();
+          setPart("");
+          setSplit(true);
+        }),
+    },
+    // A link: leaving with changes asks, as any other does.
+    refund: { icon: "undo", href: addPath({ refund: tx.id }) },
+    line: { icon: "edit_note", onSelect: () => picker.show(true) },
+  };
+  const menu: MenuItem[] = editorActions({
+    tx,
+    line: originalLine ?? null,
+    accountOpen: accounts.some((a) => a.id === tx.accountId),
+    potLocked: locked,
+    otherLines: splitLines.length > 0,
+    lineRow: !suggest,
+  }).map(({ key, label }) => ({ label, ...does[key] }));
   menu.push({
     label: "Supprimer",
     icon: "delete",
@@ -488,30 +560,55 @@ export function Editor({
               FL-11). */}
           <div className="mt-4">
             {!limited && !transfer ? (
-              <PickRow label="Nom" className={STACK}>
-                <input
-                  type="text"
-                  autoComplete="off"
-                  maxLength={EXPENSE_NAME_MAX}
-                  placeholder="Facultatif"
-                  value={draft.name}
-                  onChange={(e) => update({ name: e.target.value })}
-                />
-              </PickRow>
+              <>
+                <PickRow label="Nom" className={STACK}>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    maxLength={EXPENSE_NAME_MAX}
+                    placeholder="Facultatif"
+                    value={draft.name}
+                    onChange={(e) => {
+                      update({ name: e.target.value });
+                      setTypedName(e.target.value);
+                    }}
+                  />
+                </PickRow>
+                <Reveal show={names.length > 0}>
+                  <RowFades scope="" rows="[data-names] > *">
+                    {/* Under the row's value column, as its tags are. */}
+                    <div
+                      data-names=""
+                      className="flex flex-wrap gap-2 pb-3 ps-29 max-slim:ps-25 max-narrow:ps-0"
+                    >
+                      {names.map((known) => (
+                        <Chip
+                          key={known.name}
+                          pill
+                          onClick={() => {
+                            update({
+                              name: known.name,
+                              emoji: draft.emoji ?? known.emoji,
+                            });
+                            setTypedName("");
+                          }}
+                        >
+                          {known.name}
+                        </Chip>
+                      ))}
+                    </div>
+                  </RowFades>
+                </Reveal>
+              </>
             ) : null}
             {!suggest && !transfer ? (
               <PickRow label="Ligne" className={STACK}>
                 <select
                   value={draft.lineId ?? ""}
-                  onChange={(e) =>
-                    setDraft(
-                      selectLine(
-                        draft,
-                        (e.target.value || null) as Id | null,
-                        data,
-                      ),
-                    )
-                  }
+                  onChange={(e) => {
+                    if (e.target.value === NEW_OPTION) makeLine("");
+                    else pickLine((e.target.value || null) as Id | null);
+                  }}
                 >
                   <option value="">Hors plan</option>
                   {options.map((l) => (
@@ -519,6 +616,9 @@ export function Editor({
                       {l.name}
                     </option>
                   ))}
+                  {canMakeLine ? (
+                    <option value={NEW_OPTION}>{createLineLabel("")}</option>
+                  ) : null}
                 </select>
               </PickRow>
             ) : null}
@@ -630,9 +730,13 @@ export function Editor({
                           update({ countsFor: e.target.value as MonthKey })
                         }
                       >
-                        {countsForChoices(draft, ctx).map((m) => (
-                          <option value={m} key={m}>
-                            {monthTitle(m, data.today)}
+                        {countsForMonths(
+                          countsForChoices(draft, ctx),
+                          data.closedMonths,
+                          (m) => monthTitle(m, data.today),
+                        ).map((o) => (
+                          <option value={o.value} key={o.value}>
+                            {o.label}
                           </option>
                         ))}
                       </select>
@@ -747,6 +851,25 @@ export function Editor({
           </div>
         ) : null}
       </form>
+      <LinePickerDialog
+        // A new one each time: it opens on the line chosen now.
+        key={picker.round}
+        open={picker.open}
+        data={data}
+        mode={modeOf(draft)}
+        planned={planned}
+        current={draft.lineId}
+        onClose={picker.close}
+        onPick={(lineId) => {
+          picker.close();
+          pickLine(lineId);
+        }}
+        onNew={(name) => {
+          picker.close();
+          makeLine(name);
+        }}
+      />
+      {newLine.dialog}
       <ObjectSheet
         open={split}
         onClose={() => setSplit(false)}

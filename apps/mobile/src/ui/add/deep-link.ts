@@ -18,15 +18,29 @@ export function isAddLink(url: string | null): boolean {
 /** The `via` parameter the shortcut's `/add` carries. */
 export const SHORTCUT_VIA = "shortcut";
 
+/** Whether the Add on screen holds something typed; null with none open. */
+let holds: (() => boolean) | null = null;
+
+/** Said by the Add on screen while it is there; returns its end. */
+export function holdAdd(typed: () => boolean): () => void {
+  holds = typed;
+  return () => {
+    if (holds === typed) holds = null;
+  };
+}
+
 /**
  * `+native-intent`: the shortcut's link becomes `/add?via=shortcut`, so Add
  * opened over Activity or Plan on a warm start behaves like the cold start
- * (Home after saving, no snackbar); anything else is left as is.
+ * (Home after saving, no snackbar); anything else is left as is. Over an
+ * Add with something typed it goes nowhere (an empty address): that Add
+ * comes back as it was (AN-39).
  */
 export function addIntentPath(path: string): string {
   if (!isAddLink(path)) return path;
   const pot = potParam(path);
-  return pot ? `/add?pot=${pot}` : `/add?via=${SHORTCUT_VIA}`;
+  if (pot) return `/add?pot=${pot}`;
+  return holds?.() ? "" : `/add?via=${SHORTCUT_VIA}`;
 }
 
 /** A client id (UUID): nothing else is passed on from a link. */

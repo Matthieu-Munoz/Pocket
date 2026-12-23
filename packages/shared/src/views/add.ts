@@ -52,6 +52,8 @@ export type AddBundle = {
   monthInput: MonthInput;
   /** The row being edited, null when unknown; undefined when adding. */
   edit: Transaction | null | undefined;
+  /** _Rembourser_: the purchase paid back, as `edit`; undefined when none is asked. */
+  refundOf: Transaction | null | undefined;
 };
 
 export function addBundle(
@@ -64,7 +66,7 @@ export function addBundle(
 // addBundle, outside its read scope.
 function addBundleOnce(
   state: LocalState,
-  { today, editId }: { today: IsoDate; editId?: Id },
+  { today, editId, refundId }: { today: IsoDate; editId?: Id; refundId?: Id },
 ): AddBundle {
   const { settings, rules: stored } = settingsResponseOf(state);
   const rules: MonthStartRule[] =
@@ -97,5 +99,6 @@ function addBundleOnce(
     recent: transactionsDatedSinceOf(state, addDays(today, -ADD_WINDOW_DAYS)),
     monthInput: monthInputWithRules(state, rules, current),
     edit: editId ? getTransactionOf(state, editId) : undefined,
+    refundOf: refundId ? getTransactionOf(state, refundId) : undefined,
   };
 }

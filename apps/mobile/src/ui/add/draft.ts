@@ -8,6 +8,7 @@ import {
   budgetMonthOf,
   type Cents,
   countsForMonth,
+  countsForRange,
   ERROR_MESSAGES,
   EXPENSE_NAME_MAX,
   formatDayMonth,
@@ -18,6 +19,7 @@ import {
   type MonthStartRule,
   monthOf,
   type Pot,
+  type RefundStart,
   SCHEMA_MESSAGES,
   type Transaction,
   type TransactionUpsert,
@@ -81,6 +83,11 @@ export type DraftContext = {
   rules: MonthStartRule[];
   /** Settings' _Compte par défaut_. */
   defaultAccountId: Id | null;
+  /**
+   * An edit: _Compte pour_ offers every month, the stored one with them
+   * (patterns § Counts-for suggestion; LG-58).
+   */
+  edit?: { today: IsoDate; stored: MonthKey | null };
 };
 
 /** What the chip said about the line chosen: due, and its planned amount. */
@@ -144,20 +151,22 @@ function followLine(
   return usableAccount(ctx, line?.defaultAccountId, ctx.defaultAccountId);
 }
 
-/** A fresh Add (query parameters as on the web: `type`, `from`, `line`). */
+/** A fresh Add (query parameters as on the web: `type`, `from`, `line`, `refund`). */
 export function newDraft(i: {
   today: IsoDate;
   ctx: DraftContext;
   type?: AddType;
-  /** `from`: a transfer's _De_ account. */
+  /** `from`: the account; a transfer's _De_. */
   from?: Id | null;
   lineId?: Id | null;
   /** `pot`: _Payer avec cette poche_ (an expense paid from this pot). */
   pot?: Id | null;
+  /** `refund`: _Rembourser_, what the purchase gives its refund (LG-57). */
+  refund?: RefundStart | null;
 }): Draft {
-  const type = i.type ?? "expense";
+  const type = i.refund ? "expense" : (i.type ?? "expense");
   const pot =
-    type === "expense" && i.pot
+    type === "expense" && i.pot && !i.refund
       ? i.ctx.pots.find((p) => p.id === i.pot && p.archivedAt === null)
       : undefined;
   const base: Draft = {
@@ -180,7 +189,26 @@ export function newDraft(i: {
     name: "",
     emoji: null,
   };
+  if (i.refund) {
+    const { amount, name, emoji, lineId, accountId } = i.refund;
+    return {
+      ...base,
+      refund: true,
+      amount: amountText(amount),
+      name,
+      emoji,
+      lineId,
+      // The money comes back where it left from.
+      accountId: accountId ?? base.accountId,
+      accountByHand: accountId !== null,
+    };
+  }
   if (type === "transfer" && i.from) base.accountId = i.from;
+  // Opened from an account (AC-45): a line no longer moves it.
+  else if (i.from && usableAccount(i.ctx, i.from) === i.from) {
+    base.accountId = i.from;
+    base.accountByHand = true;
+  }
   const line = lineById(i.ctx, i.lineId ?? null);
   if (line && lineFits(line, type)) {
     return {
@@ -214,12 +242,23 @@ export function setType(draft: Draft, type: AddType, ctx: DraftContext): Draft {
   };
 }
 
-/** A refund is money back: it isn't paid from a pot. */
-export function setRefund(draft: Draft, on: boolean): Draft {
+/**
+ * A refund is money back: it isn't paid from a pot, and it goes on an
+ * everyday line or none (patterns § Refund), so a bill's is left.
+ */
+export function setRefund(
+  draft: Draft,
+  on: boolean,
+  ctx: Pick<DraftContext, "lines">,
+): Draft {
   if (draft.type !== "expense") return draft;
+  const line = ctx.lines.find((l) => l.id === draft.lineId);
+  const leaves = on && line !== undefined && line.kind !== "spending";
   return {
     ...draft,
     refund: on,
+    lineId: leaves ? null : draft.lineId,
+    prefill: leaves ? null : draft.prefill,
     paidFromPotId: on ? null : draft.paidFromPotId,
   };
 }
@@ -434,11 +473,19 @@ export function showCountsForChip(draft: Draft, ctx: DraftContext): boolean {
 /**
  * The months Add offers: the date's own, the next one and the suggested one
  * (the month before, for an account that starts its months later than the
- * budget), oldest first.
+ * budget), oldest first; an edit, any month (`ctx.edit`).
  */
 export function countsForChoices(draft: Draft, ctx: DraftContext): MonthKey[] {
   const own = budgetMonthOf(draft.date, ctx.rules);
   const suggested = effectiveCountsFor({ ...draft, countsFor: null }, ctx);
+  if (ctx.edit)
+    return countsForRange({
+      rules: ctx.rules,
+      today: ctx.edit.today,
+      date: draft.date,
+      suggested,
+      stored: draft.countsFor ?? ctx.edit.stored,
+    });
   return [...new Set([own, addMonths(own, 1), suggested])].sort();
 }
 
@@ -672,9 +719,9 @@ export function addTitle(draft: Draft, editing: boolean): string {
 /** Screen 1, the amount; screen 2, _C’était quoi ?_. */
 export type Step = "amount" | "what";
 
-/** A new operation opens on the amount; an edit on screen 2. */
-export function firstStep(i: { editing: boolean }): Step {
-  return i.editing ? "what" : "amount";
+/** A new operation opens on the amount; an edit and a refund of a purchase on screen 2. */
+export function firstStep(i: { editing: boolean; refund?: boolean }): Step {
+  return i.editing || i.refund ? "what" : "amount";
 }
 
 /**
@@ -705,8 +752,8 @@ function checkedAmountError(cents: Cents | null) {
 
 /**
  * Whether leaving asks _Abandonner les modifications ?_: a new operation
- * only once an amount is typed (a line chosen at 0 € is nothing to lose);
- * an edit on any change.
+ * only once something is typed, an amount, a note or a tag (a line chosen at
+ * 0 € is nothing to lose); an edit on any change.
  */
 export function closeAsks(
   draft: Draft,
@@ -714,8 +761,11 @@ export function closeAsks(
   editing: boolean,
 ): boolean {
   if (editing) return isDirty(draft, start);
-  const cents = keypadCents(draft.amount);
-  return cents !== null && cents > 0;
+  return (
+    (keypadCents(draft.amount) ?? 0) !== (keypadCents(start.amount) ?? 0) ||
+    draft.description.trim() !== start.description.trim() ||
+    draft.tags.join("\n") !== start.tags.join("\n")
+  );
 }
 
 /** A screen 2 row, as the draft takes it. */

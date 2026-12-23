@@ -29,6 +29,7 @@ type MenuProps = {
 type SheetProps = {
   selectedId: Id | null;
   sections: { rows: { line: { id: Id; name: string } }[] }[];
+  create?: { label: string; onPress: () => void } | null;
   onPick: (chip: { line: { id: Id } } | null) => void;
   onClose: () => void;
 };
@@ -38,6 +39,11 @@ const seen = vi.hoisted(() => ({
   sheet: null as SheetProps | null,
   more: null as ((open: boolean) => void) | null,
   preview: null as unknown,
+  pushed: [] as string[],
+  chips: new Map<string, () => void>(),
+  fields: new Map<string, { onChangeText: (t: string) => void }>(),
+  newLine: null as unknown,
+  actions: [] as { label: string; onPress: () => void }[],
 }));
 
 vi.mock("react-native", () =>
@@ -76,8 +82,39 @@ vi.mock("../system/RingPressable", async () => ({
 vi.mock("../system/BottomBar", () => ({ BottomBar: () => null }));
 vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/IconButton", () => ({ IconButton: () => null }));
+vi.mock("expo-router", () => ({
+  router: {
+    push: (href: string) => {
+      seen.pushed.push(href);
+    },
+  },
+}));
+vi.mock("../system/Chip", () => ({
+  Chip: (p: { label: string; onPress: () => void }) => {
+    seen.chips.set(p.label, p.onPress);
+    return null;
+  },
+}));
+vi.mock("../system/InlineTextField", () => ({
+  InlineTextField: (p: {
+    label: string;
+    onChangeText: (t: string) => void;
+  }) => {
+    seen.fields.set(p.label, p);
+    return null;
+  },
+}));
+vi.mock("../add/NewLineSheet", () => ({
+  NewLineSheet: (p: { start: unknown }) => {
+    seen.newLine = p.start;
+    return null;
+  },
+}));
 vi.mock("../system/OverflowMenu", () => ({
-  OverflowMenu: () => null,
+  OverflowMenu: (p: { groups: { label: string; onPress: () => void }[][] }) => {
+    seen.actions = p.groups.flat();
+    return null;
+  },
   BAR_MENU_ANCHOR: {},
 }));
 vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
@@ -143,14 +180,14 @@ const unplanned = find(
   (t) => t.type === "expense" && t.lineId === null && !t.beforePocket,
 );
 
-async function open(tx: Transaction) {
+async function open(tx: Transaction, on: LocalData = data) {
   seen.rows.clear();
   seen.menus = [];
   seen.sheet = null;
   await mount(
     <TransactionEditor
       transaction={tx}
-      data={data}
+      data={on}
       leave={() => {}}
       onDelete={() => {}}
     />,
@@ -249,5 +286,65 @@ describe("TransactionEditor's rows", () => {
     if (!note) throw new Error("no note");
     expect(tree.parentOf(tree.text(formatMoney(1_760))).id).toBe(note.id);
     expect(tree.parentOf(tree.text(formatMoney(2_500))).id).toBe(note.id);
+  });
+
+  it("the menu refunds the purchase in Add (LG-57)", async () => {
+    await open(planned);
+    expect(seen.actions.map((a) => a.label)).toEqual([
+      "Refaire aujourd’hui",
+      "Séparer une partie",
+      "Rembourser",
+      "Supprimer",
+    ]);
+    seen.pushed = [];
+    await live(() =>
+      seen.actions.find((a) => a.label === "Rembourser")?.onPress(),
+    );
+    expect(seen.pushed).toEqual([`/add?refund=${planned.id}`]);
+  });
+
+  it("with no line, the menu changes it; the sheet can make one (LG-60)", async () => {
+    await open(unplanned);
+    const change = seen.actions.find((a) => a.label === "Changer de ligne");
+    await live(() => change?.onPress());
+    expect(seen.sheet?.create?.label).toBe("Nouvelle ligne…");
+    await live(() => seen.sheet?.create?.onPress());
+    expect(seen.newLine).toMatchObject({ name: "", kind: "spending" });
+  });
+
+  it("offers the known names that hold what is typed (LG-61)", async () => {
+    const known = data.transactions.find(
+      (t) => t.type === "expense" && t.name && t.id !== planned.id,
+    );
+    const withName = known
+      ? data
+      : {
+          ...data,
+          transactions: data.transactions.map((t) =>
+            t.id === unplanned.id ? { ...t, name: "Carrefour" } : t,
+          ),
+        };
+    const name = known?.name ?? "Carrefour";
+    await open(planned, withName);
+    seen.chips.clear();
+    await live(() => seen.fields.get("Nom")?.onChangeText(name.slice(0, 4)));
+    await live(() => seen.chips.get(name)?.());
+    expect((seen.fields.get("Nom") as { value?: string }).value).toBe(name);
+  });
+
+  it("an archived account and any month stay named, never blank", async () => {
+    const archivedAt = "2026-11-01T00:00:00.000Z";
+    await open(
+      { ...planned, countsFor: "2026-08" as never },
+      {
+        ...data,
+        accounts: data.accounts.map((a) =>
+          a.id === planned.accountId ? { ...a, archivedAt } : a,
+        ),
+      },
+    );
+    expect(row("Compte").value).toBeTruthy();
+    await live(() => seen.more?.(true));
+    expect(row("Compte pour").value).toBe("Août, clôturé");
   });
 });

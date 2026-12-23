@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { addIntentPath, addWithPot, isAddLink } from "./deep-link";
+import { addIntentPath, addWithPot, holdAdd, isAddLink } from "./deep-link";
+
+describe("the shortcut over an Add being typed (AN-39)", () => {
+  it("leaves it as it is, and opens a new one once it is gone", () => {
+    let typed = true;
+    const release = holdAdd(() => typed);
+    // An empty address: expo-router goes nowhere.
+    expect(addIntentPath("pocket://ajouter")).toBe("");
+    typed = false;
+    expect(addIntentPath("pocket://ajouter")).toBe("/add?via=shortcut");
+    typed = true;
+    release();
+    expect(addIntentPath("pocket://ajouter")).toBe("/add?via=shortcut");
+  });
+});
 
 describe("the quick-add deep link (R25: pocket://ajouter)", () => {
   it("recognises ajouter, with or without slashes and a query", () => {

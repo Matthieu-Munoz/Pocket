@@ -252,6 +252,8 @@ describe("startup binds the local store and the session", () => {
     });
 
     // The session expired (a 401): no server call, the outbox can't be sent.
+    // What was typed in Add is the owner's budget too (AN-40).
+    secureItems.set("pocket.addDraft.v1", "{}");
     auth.unauthorized();
     expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
     await expect(auth.signOut()).rejects.toBeInstanceOf(

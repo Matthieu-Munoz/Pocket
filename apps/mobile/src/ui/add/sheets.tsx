@@ -11,18 +11,28 @@ import {
 import {
   ACCOUNTS_COPY,
   type AccountWithBalance,
+  countsForMonths,
   type Id,
   type IsoDate,
   type LikelyLine,
   type MonthKey,
   spokenMoney,
+  tagSuggestions,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  type HostInstance,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -61,6 +71,7 @@ import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { opensWhole, rowsAround, useChosenInView } from "./chosen-line";
 import { ADD_COPY } from "./copy";
 import { type PickerSection, withTypedTag } from "./lines";
 import { PotAvatar } from "./PotAvatar";
@@ -69,7 +80,7 @@ import type { PotChoice } from "./pot-payment";
 type SheetProps = {
   title: string;
   /** Pinned under the title: the search field. */
-  header?: ReactNode;
+  header?: ReactNode | ((close: () => void) => ReactNode);
   /** Pinned under the content, in view above the keyboard too: _Terminé_. */
   footer?: (close: () => void) => ReactNode;
   onClose: () => void;
@@ -233,7 +244,7 @@ export function AddSheet({
                 >
                   {title}
                 </Text>
-                {header}
+                {typeof header === "function" ? header(close) : header}
               </View>
               {children(close, scroll)}
               {footer ? (
@@ -272,18 +283,21 @@ function PickRow({
   onPress,
   leading,
   trailing,
+  box,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** Its place in the list (`useChosenInView`). */
+  box?: { ref: RefObject<HostInstance | null>; onLayout: () => void };
 }) {
   const theme = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
     // Under the row, so its ripple still shows on the chosen one.
-    <View>
+    <View {...box}>
       <SelectedLayer
         on={selected}
         style={{ backgroundColor: theme.colors.secondaryContainer }}
@@ -558,16 +572,26 @@ export function DateSheet({
   );
 }
 
-/** _Toutes les lignes_: search, _Hors plan_ first, lines by group in plan order. */
+/**
+ * _Toutes les lignes_: search, _Hors plan_ first, lines by group in plan
+ * order, then the line that isn't there (`create`, patterns § Pickers).
+ * Opens on the line chosen now, checked and in view.
+ */
 export function LinePickerSheet({
   sections,
   query,
   onQuery,
   selectedId,
+  create = null,
   onPick,
   onClose,
 }: {
   sections: PickerSection[];
+  /**
+   * _Nouvelle ligne…_, or _Créer la ligne « … »_; null: not offered. Its
+   * form opens once this sheet is gone (never a sheet in a sheet).
+   */
+  create?: { label: string; onPress: () => void } | null;
   query: string;
   onQuery: (q: string) => void;
   selectedId: Id | null;
@@ -575,12 +599,27 @@ export function LinePickerSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const making = useRef<(() => void) | null>(null);
+  const { height: window, fontScale } = useWindowDimensions();
+  // As it opens: typing filters the rows, the sheet stays as it is.
+  const [whole] = useState(() =>
+    opensWhole({ around: rowsAround(sections, selectedId), window, fontScale }),
+  );
+  const list = useRef<ScrollViewInstance>(null);
+  const chosen = useChosenInView(list);
+  const type = (next: string) => {
+    chosen.leave();
+    onQuery(next);
+  };
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
     <AddSheet
       title={ADD_COPY.allLines}
-      onClose={onClose}
-      long
+      onClose={() => {
+        onClose();
+        making.current?.();
+      }}
+      long={!whole}
       reveal={false}
       header={
         <>
@@ -588,8 +627,8 @@ export function LinePickerSheet({
             <SearchField
               label={ADD_COPY.searchLine}
               value={query}
-              onChange={onQuery}
-              onClear={() => onQuery("")}
+              onChange={type}
+              onClear={() => type("")}
             />
           </View>
           <Text accessibilityLiveRegion="polite" style={styles.hidden}>
@@ -601,6 +640,8 @@ export function LinePickerSheet({
       {(close, { maxHeight }) => (
         <ScrollPress>
           <ScrollView
+            ref={list}
+            {...chosen.list}
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
             style={{ maxHeight }}
@@ -656,6 +697,9 @@ export function LinePickerSheet({
                         key={row.line.id}
                         label={row.line.name}
                         selected={row.line.id === selectedId}
+                        box={
+                          row.line.id === selectedId ? chosen.row : undefined
+                        }
                         trailing={
                           <MoneyText
                             cents={row.planned}
@@ -672,6 +716,24 @@ export function LinePickerSheet({
                   </RowMotion>
                 </View>
               ))}
+              {create ? (
+                <PickRow
+                  key="create"
+                  label={create.label}
+                  selected={false}
+                  leading={
+                    <Icon
+                      name="add"
+                      size={size.iconInline}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                  }
+                  onPress={() => {
+                    making.current = create.onPress;
+                    close();
+                  }}
+                />
+              ) : null}
             </RowMotion>
           </ScrollView>
         </ScrollPress>
@@ -692,6 +754,7 @@ export function OptionsSheet({
   countsFor,
   currentMonth,
   countsForChoices,
+  closedMonths,
   onCountsFor,
   pot,
   focus,
@@ -719,6 +782,8 @@ export function OptionsSheet({
   countsFor: MonthKey;
   currentMonth: MonthKey;
   countsForChoices: MonthKey[];
+  /** The closed ones among them, which say so. */
+  closedMonths: readonly MonthKey[];
   onCountsFor: (month: MonthKey) => void;
   focus: "description" | "tags" | null;
   onClose: () => void;
@@ -737,14 +802,8 @@ export function OptionsSheet({
     addTag(draftTag);
     onClose();
   };
-  const suggestions = recentTags
-    .filter(
-      (t) =>
-        !tags.some(
-          (s) => s.toLocaleLowerCase("fr") === t.toLocaleLowerCase("fr"),
-        ),
-    )
-    .slice(0, 6);
+  // Nothing typed, the recent ones; then every tag that holds it (LG-23).
+  const suggestions = tagSuggestions(recentTags, tags, draftTag, 6);
   return (
     <AddSheet
       title={ADD_COPY.moreOptions}
@@ -878,10 +937,11 @@ export function OptionsSheet({
               label={ADD_COPY.countsForLabel}
               monthAnchor={currentMonth}
               value={countsFor}
-              options={countsForChoices.map((m) => ({
-                value: m,
-                label: ADD_COPY.countsFor(m),
-              }))}
+              options={countsForMonths(
+                countsForChoices,
+                closedMonths,
+                ADD_COPY.countsFor,
+              )}
               onChange={(m) => onCountsFor(m as MonthKey)}
             />
           </ScrollView>
