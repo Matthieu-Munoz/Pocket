@@ -2,7 +2,20 @@
 import { type ComponentProps, useLayoutEffect, useRef } from "react";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { cx } from "./cx";
-import { swapFade, webSpring } from "./web-motion";
+import { webSpring } from "./web-motion";
+
+/**
+ * `el`, drawn anew, fades in over `old`, a copy of what it was, which leaves:
+ * a change the person didn't cause, or a drawing that can't travel.
+ */
+export function swapFade(el: Element, old: Element): Animation[] {
+  const time = webSpring("effects-default");
+  old.setAttribute("data-row-out", "");
+  el.before(old);
+  const out = old.animate([{}, { opacity: 0 }], { ...time, fill: "forwards" });
+  out.onfinish = () => old.remove();
+  return [el.animate([{ opacity: 0 }, {}], time), out];
+}
 
 /**
  * A bar's fill, level or stripes, always mounted, at zero too, so the first

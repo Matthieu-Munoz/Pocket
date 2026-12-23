@@ -20,10 +20,11 @@ import { apiErrorMessage } from "@/lib/api";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { glideHeight } from "@/ui/system/glide-height";
 import { clockValue } from "@/ui/system/motion-clock";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
-import { glideHeight, reducedMotion, webSpring } from "@/ui/system/web-motion";
+import { reducedMotion, webSpring } from "@/ui/system/web-motion";
 import { SheetError } from "./sheet-error";
 import { orderSlips, slipAfter, slipPassage, stillDone } from "./slip-logic";
 

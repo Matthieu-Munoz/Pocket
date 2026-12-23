@@ -2,10 +2,10 @@
 
 import { type AccountPathView, formatMoney, pathScale } from "@pocket/shared";
 import { useLayoutEffect, useRef } from "react";
+import { swapFade } from "@/ui/system/bar-fill";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { swapFade } from "@/ui/system/web-motion";
 import { iconOf, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 
