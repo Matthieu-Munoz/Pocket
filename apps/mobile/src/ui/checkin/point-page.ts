@@ -17,6 +17,7 @@ import {
   isoWeekday,
   lineIcon,
   monthName,
+  OPERATIONS,
   POINT_COPY as P,
   type PointChip,
   type PointSlip,
@@ -197,7 +198,7 @@ export function weekBudgetBars(
         sentence: [{ text: of, look: "amount" }],
         second: null,
         history: null,
-        actions: [],
+        actions: [OPERATIONS],
       },
     };
   });

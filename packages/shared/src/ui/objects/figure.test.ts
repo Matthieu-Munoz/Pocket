@@ -93,6 +93,22 @@ describe("figureView", () => {
       opens: "close",
     });
   });
+  it("names the sentence that opens what changed after the close", () => {
+    const close = {
+      snapshot: { leftover: 12640 },
+      leftoverChoice: { kind: "pot", potId: "p" },
+    } as unknown as FigureInput["close"];
+    const changed = view({ kind: "closed", close, lateChange: -1200 });
+    expect(plain(changed.late?.text ?? "")).toBe(
+      "Modifié après clôture : −12 €",
+    );
+    expect(changed.under.at(-1)).toBe(plain(changed.late?.text ?? ""));
+    expect(plain(changed.late?.spoken ?? "")).toBe(
+      "Modifié après clôture : moins 12 euros",
+    );
+    expect(view({ kind: "closed", close }).late).toBeNull();
+    expect(view({}).late ?? null).toBeNull();
+  });
   it("a shared leftover says both amounts (D14)", () => {
     const shared = {
       snapshot: { leftover: 12640 },

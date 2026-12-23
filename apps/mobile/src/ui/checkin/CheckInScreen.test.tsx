@@ -28,6 +28,7 @@ vi.mock("react-native", async () => {
   return {
     ...m.reactNative,
     BackHandler: { addEventListener: () => ({ remove() {} }) },
+    AppState: { addEventListener: () => ({ remove() {} }) },
   };
 });
 vi.mock("react-native-reanimated", async () => {
@@ -109,7 +110,7 @@ vi.mock("@/data/today", async (actual) => ({
   deviceToday: () => "2026-12-13",
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show: local.show }),
+  useSnackbar: () => ({ show: local.show, dismiss: () => {} }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/screen-shown", () => ({
@@ -176,6 +177,7 @@ vi.mock("../system/RingPressable", async () => {
   const { Pressable } = await import("@/test/native-host");
   return { RingPressable: Pressable };
 });
+vi.mock("../plan/pocket-store", () => ({}));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: (e: unknown) => String(e),
 }));
@@ -305,6 +307,7 @@ function bundle(
       {
         kind: "purchase",
         transaction: PHARMACIE,
+        month: DEC,
         chips: [
           { lineId: X.lines.courses as Id, left: 7820, delta: 740 },
           { lineId: X.lines.sorties as Id, left: -500, delta: 0 },
@@ -313,6 +316,7 @@ function bundle(
       {
         kind: "purchase",
         transaction: BOULANGERIE,
+        month: DEC,
         chips: [],
       },
       {

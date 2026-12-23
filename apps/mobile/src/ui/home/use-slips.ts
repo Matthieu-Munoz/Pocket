@@ -59,8 +59,11 @@ export function useSlips(facts: SlipFacts, today: IsoDate) {
     slips,
     /** _Compris_. */
     see,
-    /** _Plus tard_: until the next launch, or for good. */
-    later: (id: string, forGood: boolean) =>
-      forGood ? offer.later() : putOff.add(id),
+    /** _Plus tard_: until the next launch, or for good. Answers its _Annuler_. */
+    later: (id: string, forGood: boolean) => {
+      if (forGood) return offer.later();
+      putOff.add(id);
+      return () => putOff.remove(id);
+    },
   };
 }

@@ -24,15 +24,28 @@ type Snack = {
 const local = vi.hoisted(() => ({
   reduced: false,
   shows: [] as Snack[],
+  /** The snackbar on screen: the app's own, it outlives the page. */
+  up: null as Snack | null,
   moves: [] as { to: unknown; duration?: number; delay?: number }[],
   ends: [] as ((finished: boolean) => void)[],
   felt: [] as string[],
   sheet: null as Props | null,
+  appState: null as null | ((state: string) => void),
+  focused: true,
+  went: [] as unknown[],
+  bars: [] as Props[],
+  tickets: null as Props | null,
 }));
 
-vi.mock("react-native", () =>
-  import("../objects/testing").then((m) => m.reactNative),
-);
+vi.mock("react-native", async () => ({
+  ...(await import("../objects/testing")).reactNative,
+  AppState: {
+    addEventListener: (_: string, listener: (state: string) => void) => {
+      local.appState = listener;
+      return { remove() {} };
+    },
+  },
+}));
 vi.mock("react-native-reanimated", async () => {
   const m = await (await import("../objects/testing")).reanimated();
   return {
@@ -65,14 +78,14 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("@expo/ui/jetpack-compose", () => ({ LoadingIndicator: () => null }));
 vi.mock("expo-router", () => ({
   router: {
-    push: vi.fn(),
+    push: (to: unknown) => local.went.push(to),
     replace: vi.fn(),
     back: vi.fn(),
     navigate: vi.fn(),
     canGoBack: () => true,
   },
   useFocusEffect: () => {},
-  useIsFocused: () => true,
+  useIsFocused: () => local.focused,
 }));
 vi.mock("@/data/local-store", () => ({
   useRelaySync: () => ({
@@ -104,7 +117,15 @@ vi.mock("@/data/today", async (actual) => ({
   deviceToday: () => "2026-12-13",
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show: (s: Snack) => local.shows.push(s) }),
+  useSnackbar: () => ({
+    show: (s: Snack) => {
+      local.shows.push(s);
+      local.up = s;
+    },
+    dismiss: () => {
+      local.up = null;
+    },
+  }),
 }));
 vi.mock("../system/haptics", () => ({
   haptic: (kind: string) => local.felt.push(kind),
@@ -165,8 +186,16 @@ vi.mock("../system/Button", async () => {
 vi.mock("../system/Screen", async () => {
   const { reactNative: RN } = await import("../objects/testing");
   return {
-    Screen: (p: { navIcon?: string; children: ReactNode }) => (
-      <RN.View testID="screen" navIcon={p.navIcon ?? "back"}>
+    Screen: (p: {
+      navIcon?: string;
+      titleContent?: { props: { subtitle?: string } };
+      children: ReactNode;
+    }) => (
+      <RN.View
+        testID="screen"
+        navIcon={p.navIcon ?? "back"}
+        subtitle={p.titleContent?.props.subtitle}
+      >
         {p.children}
       </RN.View>
     ),
@@ -192,11 +221,22 @@ vi.mock("../close/AmountSheet", () => ({
     return null;
   },
 }));
+vi.mock("../plan/pocket-store", () => ({}));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: (e: unknown) => String(e),
 }));
-vi.mock("../objects/Ticket", () => ({ Tickets: () => null }));
-vi.mock("../objects/SpendingBar", () => ({ SpendingBar: () => null }));
+vi.mock("../objects/Ticket", () => ({
+  Tickets: (p: Props) => {
+    local.tickets = p;
+    return null;
+  },
+}));
+vi.mock("../objects/SpendingBar", () => ({
+  SpendingBar: (p: Props) => {
+    local.bars.push(p);
+    return null;
+  },
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -204,6 +244,8 @@ vi.mock("../theme", async () => {
 
 const { PointPage } = await import("./CheckInScreen");
 const { writes } = await import("../home/writes");
+const { sharedMonth } = await import("../shared-month");
+const { noteSaved, takeSaved } = await import("../plan/board-data");
 const DROP_MS = motion.budget.slipFall;
 const LIFT_MS = motion.budget.slipLift;
 const STROKE_MS = motion.budget.pending;
@@ -269,6 +311,7 @@ const ACCOUNT = X.accounts.compteCourant as Id;
 const PURCHASE = {
   kind: "purchase" as const,
   transaction: PHARMACIE,
+  month: DEC,
   chips: [{ lineId: COURSES, left: 7820, delta: 740 }],
 };
 const BALANCE = {
@@ -315,9 +358,9 @@ function bundle(
   } as NonNullable<PointBundle>;
 }
 
-async function page(state: NonNullable<PointBundle>) {
+async function page(state: NonNullable<PointBundle>, data = DATA) {
   let now = state;
-  const el = () => <PointPage bundle={now} data={DATA} day={SUNDAY} />;
+  const el = () => <PointPage bundle={now} data={data} day={SUNDAY} />;
   const root = await mount(el());
   const look = async () => {
     drawn.length = 0;
@@ -383,10 +426,18 @@ const snack = () => local.shows[local.shows.length - 1];
 beforeEach(() => {
   local.reduced = false;
   local.shows.length = 0;
+  local.up = null;
   local.moves.length = 0;
   local.ends.length = 0;
   local.felt.length = 0;
   local.sheet = null;
+  local.appState = null;
+  local.focused = true;
+  local.went.length = 0;
+  local.bars.length = 0;
+  local.tickets = null;
+  sharedMonth.set(null);
+  takeSaved();
   vi.clearAllMocks();
 });
 
@@ -433,8 +484,6 @@ describe("the balance, last", () => {
     await layout(p, 420);
     await p.press("slip-primary");
     expect(writes.correctBalance).toHaveBeenCalledWith(ACCOUNT, -4520);
-    expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);
-    await p.becomes(bundle([], true));
     await land();
     expect(await p.byId("pocket-stroke")).toBeDefined();
     expect(timed(STROKE_MS).at(-1)?.delay).toBe(STROKE_DELAY_MS);
@@ -448,8 +497,8 @@ describe("the balance, last", () => {
     const p = await page(bundle([BALANCE]));
     await p.press("slip-third");
     expect(writes.correctBalance).not.toHaveBeenCalled();
-    expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);
     await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);
   });
 
   it("_Non, corriger_ asks for any balance, below zero included", async () => {
@@ -466,19 +515,320 @@ describe("the balance, last", () => {
     });
     await live(() => (local.sheet?.onDone as (c: number) => unknown)?.(0));
     expect(writes.correctBalance).toHaveBeenCalledWith(ACCOUNT, 0);
-    expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);
     await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);
   });
 
   it("reduced motion: the week finishes at once, the stroke drawn still", async () => {
     local.reduced = true;
     const p = await page(bundle([BALANCE]));
     await p.press("slip-primary");
-    await p.becomes(bundle([], true));
     expect(await p.byId("pocket-stroke")).toBeDefined();
     expect(
       [DROP_MS, LIFT_MS, STROKE_MS, motion.budget.plan].flatMap(timed),
     ).toEqual([]);
+    await p.unmount();
+  });
+});
+
+describe("the week is done once its last answer can't be taken back", () => {
+  it("the page says it is done at once; it is written when the page is left, once", async () => {
+    const p = await page(bundle([BALANCE]));
+    await p.press("slip-primary");
+    await land();
+    expect((await p.byId("screen"))?.navIcon).toBe("back");
+    expect((await p.byId("screen"))?.subtitle).toMatch(/^Fait dimanche à /);
+    expect(local.felt).toEqual(["confirm"]);
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("_Annuler_ on the last answer brings its question back, and the week stays open", async () => {
+    const p = await page(bundle([BALANCE]));
+    await p.press("slip-second");
+    await live(() =>
+      (local.sheet as { onDone: (c: number) => void }).onDone(0),
+    );
+    await land();
+    expect(await p.front()).toEqual([]);
+    await live(() => snack()?.action?.onPress());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.deleteTransaction).toHaveBeenCalledWith("tx-fix");
+    expect(await p.front()).toContain("Oui");
+    expect((await p.byId("screen"))?.navIcon).toBe("close");
+    expect(await p.byId("pocket-stroke")).toBeUndefined();
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+  });
+
+  it("a balance found right can be asked again too", async () => {
+    vi.mocked(writes.correctBalance).mockResolvedValueOnce({
+      transactionId: null,
+      queuedOffline: false,
+    });
+    const p = await page(bundle([BALANCE]));
+    await p.press("slip-primary");
+    await land();
+    expect(snack()).toMatchObject({
+      message: "Solde vérifié",
+      action: { label: "Annuler" },
+    });
+    await live(() => snack()?.action?.onPress());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(await p.front()).toContain("Oui");
+    await p.unmount();
+  });
+
+  it("the last purchase, undone: its slip is back", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    expect((await p.byId("screen"))?.navIcon).toBe("back");
+    await live(() => snack()?.action?.onPress());
+    await p.becomes(bundle([PURCHASE]));
+    expect(await p.front()).toContain("Pharmacie");
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+  });
+
+  it("the app put away: written then, a screen over it changes nothing", async () => {
+    const p = await page(bundle([BALANCE]));
+    await p.press("slip-third");
+    await land();
+    await live(() => local.appState?.("inactive"));
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+    await live(() => local.appState?.("background"));
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    await p.becomes(bundle([], true));
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("left right after the last answer: its _Annuler_ goes with the page", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    expect(local.up?.action?.label).toBe("Annuler");
+    const fading = local.up;
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    expect(local.up).toBeNull();
+    // Pressed as it fades: the week is done, its question couldn't return.
+    await live(() => fading?.action?.onPress());
+    expect(writes.unkeepUnplanned).not.toHaveBeenCalled();
+  });
+
+  it("the app put away within its 8 seconds: no _Annuler_ on coming back", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    const fading = local.up;
+    await live(() => local.appState?.("background"));
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    expect(local.up).toBeNull();
+    await live(() => fading?.action?.onPress());
+    expect(writes.unkeepUnplanned).not.toHaveBeenCalled();
+    await p.unmount();
+  });
+
+  it("left with a question still open: the answer's _Annuler_ stays, and works", async () => {
+    const p = await page(bundle([PURCHASE, BALANCE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([BALANCE]));
+    await land();
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+    await live(() => local.up?.action?.onPress());
+    expect(writes.unkeepUnplanned).toHaveBeenCalledWith(PHARMACIE.id);
+  });
+
+  it("the week refused: it says why, and the answer can be taken back again", async () => {
+    vi.mocked(writes.markCheckInDone).mockRejectedValueOnce(
+      new Error("refusé"),
+    );
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    const kept = local.up;
+    await live(() => local.appState?.("background"));
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(local.up?.message).toBe("Error: refusé");
+    await live(() => kept?.action?.onPress());
+    expect(writes.unkeepUnplanned).toHaveBeenCalledWith(PHARMACIE.id);
+    await p.unmount();
+  });
+
+  it("nothing to ask on arrival: leaving writes nothing", async () => {
+    const p = await page(bundle([]));
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the page names opens", () => {
+  const named = async (
+    p: Awaited<ReturnType<typeof page>>,
+    label: string | RegExp,
+  ) => {
+    const found = (await p.look()).findLast(
+      (d) =>
+        d.props.onPress !== undefined &&
+        plain(d.props.accessibilityLabel).match(label),
+    );
+    if (!found) throw new Error(`nothing to press: ${label}`);
+    await live(() => (found.props.onPress as () => void)());
+  };
+  const PHARMACIE_SCREEN = {
+    pathname: "/transaction/[id]",
+    params: { id: PHARMACIE.id },
+  };
+
+  it("the slip's purchase, and a day's: their operation", async () => {
+    const p = await page(bundle([PURCHASE, BALANCE]));
+    await named(p, /^Pharmacie, 7 euros 40, Mercredi 9, pas dans ton plan$/);
+    expect(local.went).toEqual([PHARMACIE_SCREEN]);
+    // Sunday to Wednesday, a day at a time.
+    for (let n = 0; n < 5; n++) {
+      const days = (await p.byId("point-days")) as {
+        onAccessibilityAction: (e: unknown) => void;
+      };
+      await live(() =>
+        days.onAccessibilityAction({
+          nativeEvent: { actionName: "decrement" },
+        }),
+      );
+    }
+    await named(p, /^Pharmacie, à ranger, 7 euros 40$/);
+    expect(local.went).toEqual([PHARMACIE_SCREEN, PHARMACIE_SCREEN]);
+    await p.unmount();
+  });
+
+  it("filed from its operation, the last purchase finishes the week too", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await named(p, /^Pharmacie, 7 euros 40/);
+    await p.becomes(bundle([]));
+    expect((await p.byId("screen"))?.navIcon).toBe("back");
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("a weekly bar: _Opérations_, on its month", async () => {
+    const b = bundle([BALANCE]);
+    b.review.weeklyLines = [{ lineId: COURSES, planned: 3500, spent: 3450 }];
+    const p = await page(b);
+    await p.look();
+    const bar = local.bars.at(-1) as {
+      view: { panel: { actions: { kind: string; label: string }[] } };
+      onAction: (a: unknown) => void;
+    };
+    expect(bar.view.panel.actions.map((a) => a.label)).toEqual(["Opérations"]);
+    bar.onAction(bar.view.panel.actions[0]);
+    expect(local.went).toEqual([
+      { pathname: "/line/[id]", params: { id: COURSES, month: DEC } },
+    ]);
+    await p.unmount();
+  });
+
+  it("next week's ticket: its line, on the payment's month", async () => {
+    sharedMonth.set(month("2026-11"));
+    const b = bundle([BALANCE]);
+    b.review.dueNextWeek = [
+      {
+        lineId: X.lines.loyer as Id,
+        kind: "bill",
+        month: month("2027-01"),
+        dueDate: date("2026-12-16"),
+        planned: 75000,
+        actual: null,
+        status: "upcoming",
+        automatic: true,
+        transactionId: null,
+      },
+    ];
+    const p = await page(b);
+    await p.look();
+    const view = local.tickets as {
+      view: { days: { tickets: unknown[] }[] };
+      onTicket: (t: unknown) => void;
+    };
+    view.onTicket(view.view.days[0]?.tickets[0]);
+    expect(sharedMonth.get()).toBe("2027-01");
+    expect(local.went).toEqual([
+      { pathname: "/plan/line/[id]", params: { id: X.lines.loyer } },
+    ]);
+    await p.unmount();
+  });
+
+  it("a month that ended in the week: _Clôturer novembre_", async () => {
+    const none = await page(bundle([BALANCE]));
+    expect((await none.text()).some((t) => /est terminé/.test(t))).toBe(false);
+    await none.unmount();
+    const open = {
+      ...DATA,
+      closes: DATA.closes.filter((c) => c.month !== "2026-11"),
+    };
+    const b = bundle([BALANCE]);
+    b.review.week = { start: date("2026-11-30"), end: date("2026-12-06") };
+    const p = await page(b, open);
+    expect(await p.text()).toContain("Novembre est terminé.");
+    await named(p, /^Clôturer novembre$/);
+    expect(local.went).toEqual([
+      { pathname: "/close/[month]", params: { month: "2026-11" } },
+    ]);
+    await p.unmount();
+  });
+});
+
+describe("_Nouvelle ligne_ (owner, 23 December)", () => {
+  const NEW = tid("new-line") as Id;
+  const withNew = {
+    ...PURCHASE,
+    chips: [...PURCHASE.chips, { lineId: NEW, left: 5000, delta: 740 }],
+  };
+  /** The form covers the page, then it is back on it. */
+  const formClosed = async (
+    p: Awaited<ReturnType<typeof page>>,
+    after: NonNullable<PointBundle>,
+  ) => {
+    local.focused = false;
+    await live(() => p.look());
+    await p.becomes(after);
+    local.focused = true;
+    await live(() => p.look());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+  };
+
+  it("the last tile opens the form on the purchase's month; the line made gets the purchase", async () => {
+    sharedMonth.set(month("2026-11"));
+    const p = await page(bundle([PURCHASE, BALANCE]));
+    await p.press("point-new-line");
+    expect(sharedMonth.get()).toBe(DEC);
+    expect(local.went).toEqual([
+      { pathname: "/plan/line/[id]", params: { id: "new", kind: "spending" } },
+    ]);
+    noteSaved(NEW);
+    await formClosed(p, bundle([withNew, BALANCE]));
+    expect(writes.assignLine).toHaveBeenCalledWith(PHARMACIE.id, NEW);
+    // Plan still has its outline to show.
+    expect(takeSaved()).toBe(NEW);
+    await p.unmount();
+  });
+
+  it("left without saving, or made for something else: the question stays", async () => {
+    noteSaved("saved-before");
+    const p = await page(bundle([PURCHASE, BALANCE]));
+    await p.press("point-new-line");
+    await formClosed(p, bundle([PURCHASE, BALANCE]));
+    await p.press("point-new-line");
+    noteSaved(tid("a-bill"));
+    await formClosed(p, bundle([PURCHASE, BALANCE]));
+    expect(writes.assignLine).not.toHaveBeenCalled();
+    expect(await p.front()).toContain("Pharmacie");
     await p.unmount();
   });
 });

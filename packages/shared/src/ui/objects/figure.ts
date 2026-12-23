@@ -24,6 +24,8 @@ export type FigureView = {
   look: FigureLook;
   /** Under it when the pace isn't: _Ton plan utilise tout le budget._; a past month's outcome. */
   under: string[];
+  /** Of `under`, _Modifié après clôture_: a press shows what changed since. */
+  late?: { text: string; spoken: string } | null;
   pace: PaceView | null;
   /** What a press opens; null: text, not a button. */
   opens: "rest" | "close" | null;
@@ -77,10 +79,13 @@ export function figureView(input: FigureInput): FigureView {
       figures.leftToSpend;
     const label = amount < 0 ? "Il a manqué" : "Il restait";
     const under = closed ? outcomeOf(input, amount) : [];
+    const late = closed ? lateOf(input) : null;
+    if (late) under.push(late);
     return of(amount, {
       label,
       look: "past",
       under: under.map((u) => u.text),
+      late,
       pace: null,
       opens: closed && input.close ? "close" : null,
       spoken: [say(label, amount), ...under.map((u) => `${u.spoken}.`)].join(
@@ -112,7 +117,7 @@ export function figureView(input: FigureInput): FigureView {
   });
 }
 
-/** Where a closed month's leftover went, then what changed since. */
+/** Where a closed month's leftover went. */
 function outcomeOf(
   input: FigureInput,
   amount: Cents,
@@ -154,12 +159,17 @@ function outcomeOf(
           : null;
     if (text) lines.push({ text, spoken: text });
   }
-  if (input.lateChange) {
-    const changed = `Modifié après clôture${NBSP}: `;
-    lines.push({
-      text: changed + formatMoney(input.lateChange, { sign: "ledger" }),
-      spoken: changed + spokenMoney(input.lateChange, { sign: "ledger" }),
-    });
-  }
   return lines;
+}
+
+/** _Modifié après clôture : −12 €_. */
+function lateOf({
+  lateChange,
+}: FigureInput): { text: string; spoken: string } | null {
+  if (!lateChange) return null;
+  const changed = `Modifié après clôture${NBSP}: `;
+  return {
+    text: changed + formatMoney(lateChange, { sign: "ledger" }),
+    spoken: changed + spokenMoney(lateChange, { sign: "ledger" }),
+  };
 }

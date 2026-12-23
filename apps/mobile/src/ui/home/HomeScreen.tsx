@@ -14,6 +14,7 @@
 
 import {
   backToNowLabel,
+  type Cents,
   ERROR_MESSAGES,
   HOME_COPY,
   type HomeSlip,
@@ -23,8 +24,10 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
+  restOpens,
   type SlipChoice,
   type TicketChoice,
+  transferAmountSheet,
 } from "@pocket/shared";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -35,12 +38,14 @@ import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAccount, openPot } from "../accounts/routes";
+import { openAfterClose, openTransaction } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { openProjection, useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
 import { useCheckInBanner, useMinuteClock } from "../checkin/useCheckInBanner";
+import { AmountSheet } from "../close/AmountSheet";
 import { monthDirection } from "../plan/choreography";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
@@ -59,6 +64,7 @@ import { SharedAxis } from "../system/SharedAxis";
 import { StoreFailed } from "../system/StoreGate";
 import { useScreenShown } from "../system/screen-shown";
 import { useSnackbar } from "../system/snackbar";
+import { useMonthBack } from "./back";
 import { type HomeActions, HomeContent, HomeLoading } from "./HomeContent";
 import { type HomeSheet, HomeSheets } from "./HomeSheets";
 import {
@@ -69,6 +75,7 @@ import {
   upcomingRowFor,
 } from "./home-model";
 import { homeReady } from "./home-ready";
+import { openLineIn, openNewLine, openOperations } from "./line-routes";
 import { beforeSetup, homeMonth } from "./purchase";
 import { relayFailed } from "./relay-status";
 import { useStoreData, useTodayBundle } from "./store-data";
@@ -166,7 +173,8 @@ function HomeMonth({
     return () => homeMonth.set(null);
   }, [month]);
   const another = month !== bounds.current;
-  const backToNow = () => setPicked(null);
+  const backToNow = useCallback(() => setPicked(null), []);
+  useMonthBack(another ? backToNow : null);
   useBackToNow(
     "index",
     another ? backToNowLabel(today, rules) : null,
@@ -299,6 +307,13 @@ function HomeShown({
     month: MonthKey;
   }> | null>(null);
 
+  // _Autre montant_ on a transfer to make, as it was when it was asked.
+  const [correcting, setCorrecting] = useState<{
+    id: Id;
+    amount: Cents;
+    slip: HomeSlip;
+  } | null>(null);
+
   // Whether the sheet open now saved what it was for.
   const saved = useRef(false);
 
@@ -307,13 +322,6 @@ function HomeShown({
       message:
         e instanceof Error && e.message ? e.message : ERROR_MESSAGES.network,
     });
-  const openLine = (lineId: Id, lineMonth: MonthKey = month) =>
-    router.push({
-      pathname: "/line/[id]",
-      params: { id: lineId, month: lineMonth },
-    });
-  const openEditor = (lineId: Id) =>
-    router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
 
   /** Opens _Montant de la facture_; resolves once it has left. */
   const askValidate = (lineId: Id, dueMonth: MonthKey) =>
@@ -382,8 +390,18 @@ function HomeShown({
   ): Promise<boolean> => {
     const { action } = slip;
     if (choice.kind === "later") {
-      later(slip.id, choice.forGood === true);
+      const undo = later(slip.id, choice.forGood === true);
+      snackbar.show({
+        message: choice.label,
+        action: { label: HOME_COPY.undo, onPress: undo },
+      });
       return true;
+    }
+    if (choice.kind === "amount" && action.kind === "transfer") {
+      const { id } = action;
+      const to = data.pendingTransfers.find((t) => t.id === id);
+      if (to) setCorrecting({ id, amount: to.amount, slip });
+      return false;
     }
     if (choice.kind === "ignore" && action.kind === "transfer") {
       await write.transferIgnore(action.id, today);
@@ -391,7 +409,7 @@ function HomeShown({
     }
     if (action.kind !== "validate") return false;
     if (choice.kind === "edit") {
-      openEditor(action.lineId);
+      openLineIn(action.month, action.lineId);
       return false;
     }
     await write.skip(action.lineId, action.month);
@@ -402,24 +420,27 @@ function HomeShown({
     { kind }: TicketChoice,
   ) => {
     if (kind === "validate") void askValidate(lineId, dueMonth);
-    else if (kind === "edit") openEditor(lineId);
+    else if (kind === "edit") openLineIn(dueMonth, lineId);
     else settle(write.skip(lineId, dueMonth), { failed });
   };
+
+  const onSlipMore = (slip: HomeSlip) =>
+    setSheet(
+      slip.more?.opens === "unsent"
+        ? { kind: "unsent" }
+        : { kind: "slip", id: slip.id },
+    );
 
   const actions: HomeActions = {
     onSlip,
     onSlipChoice,
-    onSlipMore: (slip) =>
-      setSheet(
-        slip.more?.opens === "unsent"
-          ? { kind: "unsent" }
-          : { kind: "slip", id: slip.id },
-      ),
+    onSlipMore,
     onAllSlips: () => setSheet({ kind: "toDo" }),
     onFigure: () => {
       if (objects.figure.opens === "close") openClose(month);
       else setSheet({ kind: "rest" });
     },
+    onLateChange: () => openAfterClose({ month }),
     onPace: () => setSheet({ kind: "pace" }),
     onAccount: (id) => setSheet({ kind: "account", id }),
     onBar: (bar, action) => {
@@ -430,10 +451,9 @@ function HomeShown({
         void askMove({ lineId: bar.id, amount: action.amount }, lineMonth);
       else if (action.kind === "add")
         router.navigate({ pathname: "/add", params: { line: bar.id } });
-      else openLine(bar.id, lineMonth);
+      else openOperations(bar.id, lineMonth);
     },
-    onAddLine: () =>
-      router.push({ pathname: "/plan/line/[id]", params: { id: "new" } }),
+    onAddLine: () => openNewLine(month),
     onTicket: (ticket) => setSheet({ kind: "ticket", id: ticket.id }),
     onTicketChoice,
     onAhead: () => openProjection(),
@@ -464,10 +484,15 @@ function HomeShown({
         slips={slips.all}
         end={home.info.range.end}
         onClose={() => setSheet(null)}
-        onRestDetail={(detail) => detail.lineId && openLine(detail.lineId)}
+        onRestDetail={(detail) => {
+          const opens = restOpens(detail);
+          if (opens?.kind === "transaction") openTransaction(opens.id);
+          else if (opens) openOperations(opens.id, month);
+        }}
         onOperations={openAccount}
         onTicketChoice={onTicketChoice}
         onSlip={onSlip}
+        onSlipMore={onSlipMore}
         onSlipChoice={(slip, choice) =>
           settle(onSlipChoice(slip, choice), { failed })
         }
@@ -486,6 +511,14 @@ function HomeShown({
             await write.validate(validating.row.item, r);
             saved.current = true;
           }}
+        />
+      ) : null}
+      {correcting ? (
+        <AmountSheet
+          {...transferAmountSheet(correcting.slip, correcting.amount)}
+          start={correcting.amount}
+          onDone={(amount) => write.transferAmount(correcting.id, amount)}
+          onClose={() => setCorrecting(null)}
         />
       ) : null}
       {moving ? (

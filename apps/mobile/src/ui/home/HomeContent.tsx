@@ -17,8 +17,8 @@ import {
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { corner, objectType, size, space } from "@pocket/tokens";
-import { type ReactNode, useRef } from "react";
+import { corner, lock, objectType, size, space } from "@pocket/tokens";
+import { type ReactNode, useMemo, useRef } from "react";
 import { type HostInstance, StyleSheet, Text, View } from "react-native";
 import { amountFamily, pencilTextStyle, textStyle } from "../fonts";
 import {
@@ -33,10 +33,13 @@ import {
   SpendingBars,
   Tickets,
 } from "../objects";
+import { usePocketInk } from "../objects/tone";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -48,6 +51,8 @@ export type HomeActions = {
   onSlipMore: (slip: HomeSlip) => void;
   onAllSlips: () => void;
   onFigure: () => void;
+  /** _Modifié après clôture_: what changed since. */
+  onLateChange: () => void;
   onPace: () => void;
   onAccount: (id: Id) => void;
   onBar: (bar: BarView, action: BarAction) => void;
@@ -91,6 +96,15 @@ export function HomeContent({
   const { figure, lines, tickets, accounts, pots } = objects;
   const body = useRef<ViewInstance | null>(null);
   useSplashTarget(body, kind === "current" ? pocket.brand : null);
+  // Under a closed month's figure, what changed since is pressed apart.
+  const { late } = figure;
+  const plain = useMemo(
+    () =>
+      late
+        ? { ...figure, under: figure.under.filter((u) => u !== late.text) }
+        : figure,
+    [figure, late],
+  );
   const figureButton = useRef<HostInstance | null>(null);
   const month1 = {
     key: "month",
@@ -99,11 +113,19 @@ export function HomeContent({
       <>
         <FigureButton
           ref={figureButton}
-          view={figure}
+          view={plain}
           month={month}
           writeKey={writeKey}
           onPress={actions.onFigure}
         />
+        {late ? (
+          <LateChange
+            text={late.text}
+            spoken={late.spoken}
+            alone={plain.under.length === 0}
+            onPress={actions.onLateChange}
+          />
+        ) : null}
         {figure.pace ? (
           <PaceRow pace={figure.pace} onPress={actions.onPace} />
         ) : null}
@@ -224,6 +246,45 @@ export function HomeContent({
   );
 }
 
+/** _Modifié après clôture : −12 €_, drawn as the figure's other sentences. */
+function LateChange({
+  text,
+  spoken,
+  alone,
+  onPress,
+}: {
+  text: string;
+  spoken: string;
+  /** The first sentence under the figure. */
+  alone: boolean;
+  onPress: () => void;
+}) {
+  const ink = usePocketInk();
+  const style = textStyle("bodyLarge");
+  return (
+    <RingPressable
+      ring={{ radius: corner.small, color: ink.content, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      hitSlop={{ top: space[3], bottom: space[4] }}
+      onPress={onPress}
+      style={alone && styles.firstLate}
+    >
+      <CrossFade quiet value={text}>
+        <Text
+          style={[
+            style,
+            styles.late,
+            { color: withOpacity(ink.content, 0.77) },
+          ]}
+        >
+          {widenSeparators(text, style)}
+        </Text>
+      </CrossFade>
+    </RingPressable>
+  );
+}
+
 /** A part of the page under its title, with what it is about at the end. */
 function Section({
   title,
@@ -322,6 +383,13 @@ const styles = StyleSheet.create({
     fontSize: objectType.sectionTitle.fontSize,
     lineHeight: objectType.sectionTitle.lineHeight,
     flexShrink: 1,
+  },
+  // `FigureButton`'s own, for the sentence it is given apart.
+  firstLate: { marginTop: lock.space.inner },
+  late: {
+    fontSize: lock.fontSize.figureUnder,
+    lineHeight: lock.lineHeight.figureUnder,
+    paddingHorizontal: space[5],
   },
   noLines: { alignItems: "flex-start", gap: space[2] },
   accounts: { gap: size.objectGap },

@@ -15,7 +15,7 @@ import { buildMonthInput } from "../fixtures/month-input";
 import { monthInputFor } from "../views/month-input";
 import { planBundle } from "../views/plan";
 import { TestStore } from "../views/testing";
-import { breakdownView, PACE_COPY, paceView } from "./home-forecast";
+import { breakdownView, PACE_COPY, paceView, restOpens } from "./home-forecast";
 
 const plain = (s: string | null | undefined) =>
   s?.replace(/[\u00a0\u202f]/g, " ");
@@ -173,6 +173,22 @@ describe("breakdownView (D’où vient ton reste)", () => {
     expect(v.note).toBe(
       "Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés.",
     );
+  });
+
+  it("a detail opens its line, or the operation that has none", () => {
+    const v = view(decembre);
+    const opens = (key: string, label: string) => {
+      const found = v.rows
+        .find((r) => r.key === key)
+        ?.details.find((x) => x.label === label);
+      return found && restOpens(found);
+    };
+    expect(opens("unplanned", "Pharmacie")).toEqual({
+      kind: "transaction",
+      id: X.transactions.pharmacie,
+    });
+    expect(opens("over", "Sorties")).toEqual({ kind: "line", id: L.sorties });
+    expect(opens("margin", "Épargne")).toBeNull();
   });
 
   it("a bill, an income and a saving that came in different: a row each, alone", () => {

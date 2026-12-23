@@ -1,7 +1,13 @@
 // Point de la semaine as locked (D14), pure: the header, the slips by their
 // name, a purchase's slip and its chips, the pocket's day columns and what a
 // day reads, the week's budget bars (docs/design/prototypes/cloture-point).
-import type { Id, IsoDate, PointChip, Transaction } from "@pocket/shared";
+import type {
+  Id,
+  IsoDate,
+  MonthKey,
+  PointChip,
+  Transaction,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   dayColumns,
@@ -47,7 +53,12 @@ describe("pointHeader", () => {
 describe("the slips", () => {
   it("names a purchase by its name, the balance by the account", () => {
     expect(
-      pointSlipName({ kind: "purchase", transaction: tx({}), chips: [] }),
+      pointSlipName({
+        kind: "purchase",
+        transaction: tx({}),
+        month: "2026-12" as MonthKey,
+        chips: [],
+      }),
     ).toBe("Pharmacie");
     expect(
       pointSlipName({ kind: "balance", accountId: id("cc"), balance: 1 }),

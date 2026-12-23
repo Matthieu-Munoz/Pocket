@@ -3,6 +3,7 @@
 // each the app's own `InfoSheet` over a view of `homeObjects`. A choice runs
 // once, when the sheet has left.
 import {
+  capitalize,
   type HomeObjects,
   type HomeSlip,
   type Id,
@@ -12,10 +13,11 @@ import {
   type RestBreakdown,
   type RestDetail,
   type SlipChoice,
+  slipChoices,
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
@@ -27,6 +29,7 @@ import { RelaySyncSheet } from "../sync/RelaySyncSheet";
 import { Button } from "../system/Button";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 
@@ -51,6 +54,8 @@ export type HomeSheetsProps = {
   onOperations: (account: Id) => void;
   onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
   onSlip: (slip: HomeSlip) => Promise<boolean>;
+  /** Opens the slip's detail, from _À faire_. */
+  onSlipMore: (slip: HomeSlip) => void;
   onSlipChoice: (slip: HomeSlip, choice: SlipChoice) => void;
 };
 
@@ -71,6 +76,7 @@ function OpenSheet({
   onOperations,
   onTicketChoice,
   onSlip,
+  onSlipMore,
   onSlipChoice,
 }: HomeSheetsProps & { sheet: HomeSheet }) {
   const status = useRelaySync();
@@ -155,6 +161,7 @@ function OpenSheet({
           slips={slips}
           onClose={onClose}
           onSlip={onSlip}
+          onMore={onSlipMore}
           leave={leave}
         />
       );
@@ -171,13 +178,20 @@ function SlipDetail({
   slip: HomeSlip;
   onChoice: (choice: SlipChoice) => void;
 }) {
-  const { colors } = useTheme();
-  const { text, choices } = slip.more ?? { text: null, choices: [] };
+  const { colors, pocket } = useTheme();
+  const text = slip.more?.text;
+  const choices = slipChoices(slip);
   return (
     <View style={styles.detail}>
+      {/* A transfer's says where the money goes, then why. */}
       <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-        {text ?? slip.detail}
+        {capitalize(slip.detail)}
       </Text>
+      {text ? (
+        <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
+          {text}
+        </Text>
+      ) : null}
       {choices.length > 0 ? (
         <View style={styles.choices}>
           {choices.map((choice) => (
@@ -195,7 +209,10 @@ function SlipDetail({
   );
 }
 
-/** Done where it stands: the list stays open, and the row goes with the data. */
+/**
+ * Done where it stands, with its progress and its error; the row goes with
+ * the data. A transfer then closes the list, which would cover _Annuler_.
+ */
 const IN_PLACE = new Set(["retry", "tip", "transfer"]);
 
 /** _À faire_: everything that waits, in order, each with its button. */
@@ -203,11 +220,13 @@ function ToDoSheet({
   slips,
   onClose,
   onSlip,
+  onMore,
   leave,
 }: {
   slips: readonly HomeSlip[];
   onClose: () => void;
   onSlip: (slip: HomeSlip) => Promise<boolean>;
+  onMore: (slip: HomeSlip) => void;
   leave: (close: CloseSheet, act: () => void) => void;
 }) {
   const [saving, setSaving] = useState<string | null>(null);
@@ -222,7 +241,8 @@ function ToDoSheet({
     setError(null);
     try {
       const done = await onSlip(slip);
-      if (done && slips.length === 1) close();
+      if (done && (slips.length === 1 || slip.action.kind === "transfer"))
+        close();
     } catch (e) {
       setError({ id: slip.id, text: writeErrorMessage(e) });
     } finally {
@@ -244,6 +264,11 @@ function ToDoSheet({
                 saving={saving === slip.id}
                 error={error?.id === slip.id ? error.text : null}
                 onPress={() => void act(slip, close)}
+                onMore={
+                  slip.more && !saving
+                    ? () => leave(close, () => onMore(slip))
+                    : undefined
+                }
               />
             ))}
           </RowMotion>
@@ -259,12 +284,15 @@ function ToDoRow({
   saving,
   error,
   onPress,
+  onMore,
 }: {
   slip: HomeSlip;
   first: boolean;
   saving: boolean;
   error: string | null;
   onPress: () => void;
+  /** Its detail, as from the pocket; none: words only. */
+  onMore?: () => void;
 }) {
   const { colors, pocket } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
@@ -279,17 +307,22 @@ function ToDoRow({
         },
       ]}
     >
-      <View
-        accessible
-        accessibilityLabel={`${slip.title}, ${slip.detail}`}
-        style={large ? null : styles.words}
-      >
-        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
-          {slip.title}
-        </Text>
-        <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-          {slip.detail}
-        </Text>
+      <View style={large ? null : styles.words}>
+        <RingPressable
+          ring={{ radius: corner.small }}
+          accessible
+          accessibilityRole={onMore ? "button" : undefined}
+          accessibilityLabel={`${slip.title}, ${slip.detail}`}
+          hitSlop={{ top: space[2], bottom: space[2] }}
+          onPress={onMore}
+        >
+          <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+            {slip.title}
+          </Text>
+          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+            {slip.detail}
+          </Text>
+        </RingPressable>
         <Reveal open={error !== null}>
           <Text
             accessibilityLiveRegion="polite"

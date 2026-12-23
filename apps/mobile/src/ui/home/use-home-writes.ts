@@ -1,11 +1,12 @@
 // What Home writes on the phone, each with its words and _Annuler_: a due
 // item confirmed or skipped, money moved, a transfer to make done or put
-// aside. Every one is a command on the local store, so it works offline. A
+// aside, or its amount put right. Every one is a command on the local store, so it works offline. A
 // second call for the same thing while the first runs is the first one: two
 // fast presses write once (home redesign, Review focus 4).
 import {
   ACCOUNTS_COPY,
   budgetMonthOf,
+  type Cents,
   COMPTES_COPY,
   type DueItem,
   dueSkippedMessage,
@@ -133,6 +134,15 @@ export function useHomeWrites(data: LocalData) {
             );
             haptic("confirm");
             say(said, () => writes.undoTransferDone(transactionId));
+          },
+          refused,
+        ),
+      /** _Autre montant_: another sum was moved. One field, so nothing is said (patterns § Undo). */
+      transferAmount: (id: Id, amount: Cents) =>
+        once(
+          `transfer:${id}`,
+          async () => {
+            await writes.run({ type: "transfer.update", id, body: { amount } });
           },
           refused,
         ),

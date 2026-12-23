@@ -17,8 +17,10 @@ import { monthsBetween } from "../../engine/calendar";
 import { parisDayOf } from "../../engine/paris-day";
 import { capitalize } from "../../format/dates";
 import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
+import { CLOTURE_COPY } from "../close-copy";
 import type { HomeMonthKind } from "../home";
 import { withDe } from "../schedule";
+import { againstPlan } from "./sheet-copy";
 import {
   agree,
   count,
@@ -44,7 +46,7 @@ export type SlipKey =
   | "low";
 
 export type SlipChoice = {
-  kind: "later" | "edit" | "skip" | "ignore";
+  kind: "later" | "edit" | "skip" | "ignore" | "amount";
   label: string;
   /** _Plus tard_ for good on this device, not until the next launch. */
   forGood?: boolean;
@@ -486,4 +488,38 @@ export function transferSlip(t: SlipTransfer) {
     },
     action: { kind: "transfer", id: t.id },
   } satisfies HomeSlip;
+}
+
+/**
+ * What a slip's detail offers, in order. A transfer to make can be corrected
+ * first (_Autre montant_, `transfer.update`): another sum was moved. Kept out
+ * of `more.choices` while the web's Home takes any choice on a transfer for
+ * _Ignorer_.
+ */
+export function slipChoices(slip: HomeSlip): SlipChoice[] {
+  const choices = slip.more?.choices ?? [];
+  return slip.action.kind === "transfer"
+    ? [{ kind: "amount", label: CLOTURE_COPY.otherAmount }, ...choices]
+    : choices;
+}
+
+/** The sheet _Autre montant_ opens on a transfer to make of `amount`. */
+export function transferAmountSheet(
+  slip: Pick<HomeSlip, "title" | "detail">,
+  amount: Cents,
+) {
+  const text = `${slip.title} ${slip.detail}`;
+  return {
+    title: CLOTURE_COPY.otherAmount,
+    /** The amount's accessible name. */
+    label: CLOTURE_COPY.amountField,
+    /** _Reprendre 180 € de la poche Voyage_. */
+    note: {
+      text,
+      spoken: text.replace(formatMoney(amount), spokenMoney(amount)),
+    },
+    /** _30 € de moins que prévu_; null for the same amount, or none. */
+    hint: (typed: Cents | null) => againstPlan(typed, amount)?.text ?? null,
+    button: "Enregistrer",
+  };
 }

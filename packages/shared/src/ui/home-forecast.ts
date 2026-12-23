@@ -146,9 +146,20 @@ export type RestDetail = {
   planned: boolean;
   /** The line it is about, if one. */
   lineId: Id | null;
+  /** The operation it is, when the month has no line for it. */
+  transactionId?: Id | null;
 };
 
-export type RestRow = Omit<RestDetail, "lineId"> & {
+/** What a detail opens: its line's month, or the operation, which can be given a line. */
+export function restOpens(
+  detail: Pick<RestDetail, "lineId" | "transactionId">,
+): { kind: "line" | "transaction"; id: Id } | null {
+  if (detail.transactionId)
+    return { kind: "transaction", id: detail.transactionId };
+  return detail.lineId ? { kind: "line", id: detail.lineId } : null;
+}
+
+export type RestRow = Omit<RestDetail, "lineId" | "transactionId"> & {
   key:
     | "margin"
     | "carried"
@@ -262,7 +273,7 @@ export function breakdownView(
   };
   for (const { tx, amount } of loose) {
     (tx.type === "income" ? differences.income : unplanned).push(
-      detail(looseLabel(tx), amount),
+      detail(looseLabel(tx), amount, { transactionId: tx.id }),
     );
   }
   for (const { line, planned, counted, remaining } of lines) {

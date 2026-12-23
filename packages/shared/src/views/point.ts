@@ -12,10 +12,15 @@
 // - The pocket: _Dépensé cette semaine_, one column per day (yellow: no line
 //   yet), _Reste à dépenser_ and the amount per day.
 import type { WeekReview } from "../api/checkin";
-import type { Id, IsoDate } from "../domain/primitives";
+import type { Line } from "../domain/lines";
+import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { countedMonthOf } from "../engine/account-months";
-import { weekOf } from "../engine/calendar";
+import {
+  type CalendarContext,
+  countedMonthOf,
+  lineMonthOf,
+} from "../engine/account-months";
+import { type DateRange, weekOf } from "../engine/calendar";
 import { assignDelta, type WeekDay, weekDays } from "../engine/checkin";
 import { lineProgress } from "../engine/month";
 import type { MonthInput } from "../engine/types";
@@ -35,7 +40,13 @@ export type PointChip = {
 };
 
 export type PointSlip =
-  | { kind: "purchase"; transaction: Transaction; chips: PointChip[] }
+  | {
+      kind: "purchase";
+      transaction: Transaction;
+      /** The month it counts for: a line made for it starts there. */
+      month: MonthKey;
+      chips: PointChip[];
+    }
   | { kind: "balance"; accountId: Id; balance: Cents };
 
 export type PointBundle = {
@@ -72,17 +83,15 @@ function pointBundleOnce(
   const slips: PointSlip[] = done
     ? []
     : [
-        ...review.unplanned.map(
-          (transaction): PointSlip => ({
+        ...review.unplanned.map((transaction): PointSlip => {
+          const counted = monthOf(months, transaction);
+          return {
             kind: "purchase",
             transaction,
-            chips: pointChips(
-              monthOf(months, transaction),
-              today,
-              transaction.id,
-            ),
-          }),
-        ),
+            month: counted.month,
+            chips: pointChips(counted, today, transaction.id),
+          };
+        }),
         ...(review.balanceCheck
           ? [
               {
@@ -126,4 +135,14 @@ export function pointChips(
       left: p.planned - p.spent,
       delta: assignDelta(input, today, transactionId, p.lineId),
     }));
+}
+
+/** The month _Opérations_ opens on, from a line of _Budget de la semaine_: its own, on the week's last day so far. */
+export function weekLineMonth(
+  line: Pick<Line, "defaultAccountId">,
+  week: DateRange,
+  today: IsoDate,
+  calendar: CalendarContext,
+): MonthKey {
+  return lineMonthOf(line, today < week.end ? today : week.end, calendar);
 }

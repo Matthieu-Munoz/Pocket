@@ -17,8 +17,8 @@ const setupOf = (state: LocalState) =>
 export type RestartOfferState = {
   home: boolean;
   settings: { until: IsoDate } | null;
-  /** _Plus tard_. */
-  later: () => void;
+  /** _Plus tard_; answers its _Annuler_. */
+  later: () => () => void;
 };
 
 export function useRestartOffer(today: IsoDate): RestartOfferState {
@@ -34,13 +34,16 @@ export function useRestartOffer(today: IsoDate): RestartOfferState {
     [today, dismissed],
   );
   const offer = useStoreView(build);
+  const keep = (setup: string) => {
+    Storage.setItemSync(KEY, setup);
+    setDismissed(setup);
+  };
   return {
     home: offer?.home ?? false,
     settings: offer?.settings ?? null,
     later: () => {
-      if (!offer?.setup) return;
-      Storage.setItemSync(KEY, offer.setup);
-      setDismissed(offer.setup);
+      if (offer?.setup) keep(offer.setup);
+      return () => keep("");
     },
   };
 }

@@ -263,9 +263,13 @@ describe("a bar of another month", () => {
     });
   });
 
-  it.each(["closed", "pastOpen"] as const)(
-    "%s: its final level, the sentence alone",
-    (kind) => {
+  // _Opérations_ to fix a month before its close (owner, 23 December).
+  it.each([
+    ["closed", []],
+    ["pastOpen", ["Opérations"]],
+  ] as const)(
+    "%s: its final level, the sentence; _Opérations_ until it is closed",
+    (kind, actions) => {
       expect(bar(weekly({}, { planned: 15000, spent: 14130 }), kind)).toEqual({
         level: 870 / 15000,
         over: false,
@@ -275,13 +279,13 @@ describe("a bar of another month", () => {
         spoken: "Courses, il restait 8 euros 70",
         first: "Il restait 8,70 € sur 150 €",
         second: null,
-        actions: [],
+        actions,
       });
       expect(bar(month({ spent: 9000 }), kind)).toMatchObject({
         over: true,
         end: "dépassé",
         first: "10 € de trop, 90 € sur 80 €",
-        actions: [],
+        actions,
       });
     },
   );
@@ -443,6 +447,15 @@ describe("_Hors plan_", () => {
     expect(view).toMatchObject({ end: null, rows: [] });
     expect(plain(view.spoken)).toBe("Hors plan, 512 euros 05");
     expect(said(view.sentence)).toBe("512,05 € dépensés");
+  });
+
+  it("_Opérations_ this month and in a past one not closed yet", () => {
+    const labels = (kind: HomeMonthKind) =>
+      off({ amount: 4250, count: 3 }, kind).actions?.map((a) => a.label);
+    expect(labels("current")).toEqual(["Opérations"]);
+    expect(labels("pastOpen")).toEqual(["Opérations"]);
+    expect(labels("closed")).toEqual([]);
+    expect(labels("future")).toEqual([]);
   });
 
   it("not in a month ahead", () => {

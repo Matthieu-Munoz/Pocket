@@ -12,7 +12,7 @@ import {
 } from "../../domain/primitives";
 import { monthName } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
-import { waitsToday } from "./slips";
+import { type HomeSlip, waitsToday } from "./slips";
 import { dayNumber, dayWords, lineLook, sameMonth, weekDay } from "./words";
 
 export type TicketChoice = {
@@ -148,4 +148,24 @@ function ticketOf(item: DueItem, line: Line, input: TicketsInput): TicketView {
       ],
     },
   };
+}
+
+/**
+ * What a row of an account's sheet opens: the ticket or the slip of the same
+ * payment, by its id (`accountPath`'s: `line:month`, with `:in` or `:pot` on
+ * the other side of a transfer, or a transfer to make's own). Null: today,
+ * the end, or what has no day.
+ */
+export function accountRowOpens(
+  rowId: string,
+  tickets: TicketsView | null,
+  slips: readonly Pick<HomeSlip, "id">[],
+): { kind: "ticket" | "slip"; id: string } | null {
+  const payment = rowId.replace(/:(in|pot)$/, "");
+  if (tickets?.days.some((d) => d.tickets.some((t) => t.id === payment)))
+    return { kind: "ticket", id: payment };
+  const slip = slips.find(
+    (s) => s.id === `due:${payment}` || s.id === `transfer:${payment}`,
+  );
+  return slip ? { kind: "slip", id: slip.id } : null;
 }
