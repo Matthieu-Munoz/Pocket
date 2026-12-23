@@ -7,10 +7,10 @@ import {
 } from "@pocket/shared";
 import type { KeyboardEvent, ReactNode } from "react";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { detailRows, detailSubtitle, pendingNote } from "./detail";
+import { PendingTransferNote } from "./pending-transfer";
 import { RowAvatarView } from "./row-avatar";
 import { type ActivityWorld, rowView } from "./rows";
 
@@ -118,12 +118,14 @@ export function TransactionDetail({
           : [],
       )}
       {note ? (
-        // The linked pending transfer, pencil, and the way to it on Comptes.
-        <div className="flex flex-wrap items-center gap-x-4 px-4 ps-14">
-          <p className="num-pencil text-body-large text-pencil">{note.text}</p>
-          <Button flush="start" variant="text" href={note.href}>
-            {note.action}
-          </Button>
+        // The linked pending transfer: _C’est fait_ here, or Comptes.
+        <div className="px-4 ps-14">
+          <PendingTransferNote
+            tx={tx}
+            pending={pending}
+            world={world}
+            today={world.today}
+          />
         </div>
       ) : null}
       <p className="mt-6 px-4 text-body-small text-pencil">{addedText(tx)}</p>

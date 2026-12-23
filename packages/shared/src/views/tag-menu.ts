@@ -10,6 +10,8 @@ export const TAG_MENU_COPY = {
   delete: "Supprimer l’étiquette",
   renamed: "Étiquette renommée",
   deleted: "Étiquette supprimée",
+  /** A rename left empty. */
+  nameMissing: "Donne un nom à cette étiquette",
 } as const;
 
 /** The menu's items, in order. */

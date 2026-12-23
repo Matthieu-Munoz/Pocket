@@ -7,9 +7,11 @@ import {
   duplicateMeta,
   formatMoney,
   type Group,
+  type Tag,
   type Transaction,
 } from "@pocket/shared";
 import {
+  type MouseEvent,
   type Ref,
   useEffect,
   useRef,
@@ -61,11 +63,13 @@ function Comparison({
   pair,
   data,
   remove,
+  open: openOperation,
   dismiss,
 }: {
   pair: ActivityDuplicate;
   data: ActivityData;
   remove: (tx: Transaction) => void;
+  open: (tx: Transaction) => void;
   dismiss: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -88,21 +92,26 @@ function Comparison({
       </div>
       <ObjectSheet open={open} title={title} onClose={() => setOpen(false)}>
         {[first, second].map((tx) => (
-          <div
+          <button
             key={tx.id}
-            className="flex flex-wrap items-center justify-between gap-x-3 py-2"
+            type="button"
+            className="flex w-full flex-wrap items-center justify-between gap-x-3 py-2 text-start"
+            onClick={() => {
+              setOpen(false);
+              openOperation(tx);
+            }}
           >
-            <div className="min-w-0 flex-1 wrap-anywhere">
+            <span className="min-w-0 flex-1 wrap-anywhere">
               {rowView(tx, data).primary}
-              <p className="text-body-medium text-pencil">
+              <span className="block text-body-medium text-pencil">
                 {duplicateMeta(
                   tx.createdAt,
                   tx === first ? pair.firstDevice : pair.secondDevice,
                 )}
-              </p>
-            </div>
+              </span>
+            </span>
             <b className="num-ink">{full(tx.amount)}</b>
-          </div>
+          </button>
         ))}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
@@ -261,7 +270,12 @@ export function SpendingPocket({
   query,
   filter,
   remove,
-}: Props & { remove: (tx: Transaction) => void }) {
+  open,
+}: Props & {
+  remove: (tx: Transaction) => void;
+  /** Opens an operation's page. */
+  open: (tx: Transaction) => void;
+}) {
   const { label, total, hint, flows, duplicates } = data.pocket;
   const snackbar = useSnackbar();
   const pair = useSyncExternalStore(
@@ -410,6 +424,7 @@ export function SpendingPocket({
                 pair={pair}
                 data={data}
                 remove={remove}
+                open={open}
                 dismiss={() => {
                   keepPair(pair.key, true);
                   snackbar.show("Les deux sont gardés", {
@@ -481,9 +496,12 @@ export function Breakdown({ data, query, filter }: Props) {
 export function SearchIdeas({
   data,
   choose,
+  onTagMenu,
 }: {
   data: ActivityData;
   choose: (word: string) => void;
+  /** A right click on a tag: its menu. */
+  onTagMenu?: (tag: Tag, event: MouseEvent<HTMLElement>) => void;
 }) {
   const lines = data.lines.filter(
     (l) => l.kind === "spending" && !l.archivedAt,
@@ -524,6 +542,11 @@ export function SearchIdeas({
                       group ? "bg-(--track)" : "border border-pencil-line",
                     )}
                     onClick={() => choose(item.name)}
+                    onContextMenu={
+                      title === "Étiquettes"
+                        ? (event) => onTagMenu?.(item as Tag, event)
+                        : undefined
+                    }
                   >
                     <Icon
                       name={

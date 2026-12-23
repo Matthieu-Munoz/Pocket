@@ -7,6 +7,7 @@ import { fixtureRecord } from "../fixtures/state-from-world";
 import {
   type OperationMenuItem,
   operationLineEdit,
+  operationLines,
   operationMenu,
   operationTitle,
 } from "./operation-menu";
@@ -207,6 +208,24 @@ describe("an operation's menu, one list for both apps", () => {
       }
     }
   });
+});
+
+it("offers an operation the live lines of its kind, never its own", () => {
+  const ledger = new Ledger();
+  const resto = read(ledger, transactions.sortiesResto);
+  const names = (tx: Transaction) =>
+    operationLines(ledger.state, tx).map((l) => l.kind);
+  expect(operationLines(ledger.state, resto).map((l) => l.id)).not.toContain(
+    lines.sorties,
+  );
+  expect(new Set(names(resto))).toEqual(new Set(["spending", "bill"]));
+  expect(new Set(names({ ...resto, type: "refund" }))).toEqual(
+    new Set(["spending"]),
+  );
+  expect(new Set(names({ ...resto, type: "income" }))).toEqual(
+    new Set(["income"]),
+  );
+  expect(names({ ...resto, type: "transfer" })).toEqual([]);
 });
 
 describe("changing an operation's line from its row", () => {

@@ -6,6 +6,7 @@ import {
   type ActivitySummary,
   ApiError,
   activityBundle,
+  activityFilterMonths,
   activityMonthTotals,
   activityPocket,
   activitySummary,
@@ -119,6 +120,7 @@ export function activityOnStore(
     pocketRows = "error" in all ? [] : all.filter(isListed);
   }
 
+  let held: Set<MonthKey> | undefined;
   return {
     // A single traversal of history when the chooser opens.
     spending: () => activityMonthTotals(state),
@@ -149,6 +151,12 @@ export function activityOnStore(
     pendingTransfers: bundle.pendingTransfers,
     searching,
     request,
+    /** Whether a month has rows for the pocket's filter: another month keeps it there. */
+    holds: (month: MonthKey) => {
+      if (query.focus === undefined) return false;
+      held ??= activityFilterMonths(state, query.focus);
+      return held.has(month);
+    },
     /** The month the search is kept to, by the month its rows count for. */
     counted,
     transactions,

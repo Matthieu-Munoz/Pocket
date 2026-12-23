@@ -6,6 +6,7 @@
 import { activityEditBody } from "../commands/activity-edits";
 import { ledgerCalendar } from "../commands/late-changes";
 import type { CommandOf } from "../commands/types";
+import type { Line } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { countedMonthOf } from "../engine/account-months";
@@ -13,7 +14,7 @@ import { isCounted } from "../engine/first-month";
 import type { LocalState } from "../local/types";
 import { rowName } from "../ui/row-name";
 import { pendingTransfersOf } from "./rows";
-import { getTransactionOf } from "./services";
+import { getTransactionOf, listLinesOf } from "./services";
 
 /** What an operation leads to. A line opens on the month it counts for. */
 export type OperationTarget =
@@ -64,6 +65,7 @@ export function operationMenu(
   if (!tx || tx.deletedAt !== null) return null;
   const items: OperationMenuItem[] = [];
   const line = tx.lineId ? state.get("line", tx.lineId) : null;
+  const lines = operationLines(state, tx);
   const calendar = ledgerCalendar(state);
 
   const place = (
@@ -101,13 +103,13 @@ export function operationMenu(
       items.push({ kind: "repeat", label: C.repeat });
     if (tx.type === "expense" && !tx.beforePocket)
       items.push({ kind: "refund", label: C.refund });
-    if (tx.type !== "transfer" && (tx.lineId || hasLine(state, tx)))
+    if (tx.type !== "transfer" && (tx.lineId || lines.length > 0))
       items.push({ kind: "changeLine", label: C.changeLine });
     if (
       everyday &&
       tx.amount > 1 &&
       isCounted(tx, calendar) &&
-      (tx.lineId || hasLine(state, tx, "spending")) &&
+      (tx.lineId || lines.some((l) => l.kind === "spending")) &&
       // Once its pot was paid back, what the pot paid can't be shared out.
       !pendingTransfersOf(state).some(
         (p) =>
@@ -145,19 +147,23 @@ export function operationMenu(
   };
 }
 
-/** Whether a live line other than its own takes this operation. */
-function hasLine(state: LocalState, tx: Transaction, only?: "spending") {
-  return state
-    .all("line")
-    .some(
-      (l) =>
-        l.archivedAt === null &&
-        l.id !== tx.lineId &&
-        (tx.type === "income"
-          ? l.kind === "income"
-          : l.kind === "spending" ||
-            (l.kind === "bill" && tx.type === "expense" && !only)),
-    );
+/**
+ * The live lines an operation can go to from its own, in the plan's order: a
+ * purchase to a spending line or a bill, a refund to a spending line, an
+ * income to an income line. A part split off goes to the spending ones.
+ */
+export function operationLines(state: LocalState, tx: Transaction): Line[] {
+  const fits: readonly Line["kind"][] =
+    tx.type === "expense"
+      ? ["spending", "bill"]
+      : tx.type === "refund"
+        ? ["spending"]
+        : tx.type === "income"
+          ? ["income"]
+          : [];
+  return listLinesOf(state).lines.filter(
+    (l) => l.id !== tx.lineId && fits.includes(l.kind),
+  );
 }
 
 /** The edit that only moves an operation to another line, or out of the plan. */
