@@ -100,6 +100,8 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 3. **Wave C:** `shell`, `fields`, `ledger-rows`, `ledger-add`.
 4. **Wave D:** `plan-android`, `horizon`, `lookback`, then the gaps the hands-on passes added.
 
+**Android first.** The motion session handed over Android's screens in `19c3abf9` (merged as `2e6b2b12`; its tests pass, nothing seen on a device) and not yet the web's. Waves B to D therefore run in two passes: Android on that base, then the same rows on web from its web hash. A decision that both apps share (menu items, their order, words, when an item is disabled) goes in `packages/shared` in the first pass, so the second only draws it. `home` and `point` are one Android lane.
+
 **Rules from the motion session for the folders it hands over** (Android Home and Comptes at `115f05fb` on `motion-round`), to repeat in each lane's brief:
 
 - A new row in a list is a keyed child of the existing `RowMotion`.
