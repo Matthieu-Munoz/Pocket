@@ -111,14 +111,15 @@
   },
   {
     "id": "reports.slip.leave",
-    "preview": "remove",
+    "preview": "slip",
     "action": "Close the month the report asked to close",
-    "outcome": "The slip fades and its room closes",
+    "outcome": "The slip goes behind the pocket and its room closes",
     "web": "none",
     "android": "custom",
     "origin": "own",
-    "components": ["SlipStack"],
+    "components": ["MouthSlip"],
     "context": "The month closes on another page. Web comes back to the report at rest, without the slip.",
+    "reduced": "The slip only fades, in its place.",
     "haptic": "none",
     "implementation": {
       "web": "unverified",

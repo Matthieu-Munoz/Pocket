@@ -50,7 +50,6 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { syncLocalNow, useRelaySync } from "@/data/local-store";
 import { monthInputFor } from "@/data/month-input";
@@ -860,7 +859,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         <ScreenScrollView contentContainerStyle={styles.content}>
           <Arrival>
             <Arrive index={0}>
-              <SlipsPlace onLayout={lift.onLayout}>
+              <SlipsPlace lift={lift}>
                 {shown.length > 0 ? (
                   <TallSlips
                     slips={shown}
@@ -876,7 +875,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
                 ) : null}
               </SlipsPlace>
             </Arrive>
-            <Animated.View style={[styles.below, lift.style]}>
+            <View style={styles.below}>
               <Arrive index={0}>
                 <Pocket
                   month="current"
@@ -911,7 +910,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
               <Arrive index={1}>
                 <CloseDetail view={detail} late={late} />
               </Arrive>
-            </Animated.View>
+            </View>
           </Arrival>
         </ScreenScrollView>
       </Screen>

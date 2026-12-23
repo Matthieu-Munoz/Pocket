@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { flatten, render } from "@/test/native-host";
+import { themeFor, unseenText } from "../theme-map";
 import { drawn, motionOff, named } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
@@ -38,6 +39,8 @@ const { AmountEntry, entrySize } = await import("./AmountEntry");
 const { SheetKeypad, useKeypadAmount } = await import("./SheetKeypad");
 
 let at: ReturnType<typeof useKeypadAmount>;
+const UNSEEN = unseenText(themeFor("light"));
+
 function Sheet({ filled, ink }: { filled: number | null; ink: boolean }) {
   at = useKeypadAmount(filled);
   return (
@@ -104,7 +107,7 @@ async function painted(
         (d) =>
           d.type === "Text" &&
           d.props.children !== "€" &&
-          flatten(d.props.style).color !== "transparent",
+          flatten(d.props.style).color !== UNSEEN,
       )
       .flatMap((d) => d.props.children)
       .filter((c) => typeof c === "string")

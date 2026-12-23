@@ -500,6 +500,32 @@ describe("what the phone answers to _Enregistrer_ (AS40)", () => {
   });
 });
 
+// Its fields came back on for ten frames before the page left (seen on the
+// emulator, 23 December).
+describe("a saved form leaves as it is", () => {
+  it.each([
+    [
+      "account",
+      <AccountFormScreen key="account" mode="new" kind="cash" />,
+      "Solde aujourd’hui",
+    ],
+    [
+      "pot",
+      <PotFormScreen key="pot" mode="new" accountId={ids.accounts.livretA} />,
+      "Solde aujourd’hui",
+    ],
+  ])("%s: every field still off once it has left", async (_, form, balance) => {
+    const root = await mount(form);
+    await call("Nom", "onChangeText", "Vélo");
+    await call(balance, "onChange", 5000, null);
+    await save();
+    expect(seen.left).toBe(1);
+    expect(seen.byLabel.Enregistrer?.loading).toBe(true);
+    expect(seen.byLabel[balance]?.disabled).toBe(true);
+    await root.unmount();
+  });
+});
+
 describe("optional monetary fields", () => {
   const decimals = "Deux chiffres après la virgule au maximum";
 

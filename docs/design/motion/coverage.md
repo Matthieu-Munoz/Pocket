@@ -5,7 +5,7 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-378 approved interactions across 18 areas. 72 registered components.
+378 approved interactions across 18 areas. 73 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 278 unverified.
 - android — 0 verified, 52 partial, 6 missing, 293 unverified.
@@ -5760,24 +5760,6 @@ Fade the row as its height closes. Undo restores the original position.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
-<a id="interaction-reports.slip.leave"></a>
-
-### reports.slip.leave
-
-[Close the month the report asked to close](../motion-library.html#interaction-reports.slip.leave) · [Rapports](../screens/reports.md) · own · SlipStack
-
-The slip fades and its room closes
-
-The month closes on another page. Web comes back to the report at rest, without the slip.
-
-- web — none · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
-- Reduced — Fade out and back on Undo. Collapse space in one step.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-
 <a id="interaction-accounts.remove.ignorer-and-undo-a-transfer"></a>
 
 ### accounts.remove.ignorer-and-undo-a-transfer
@@ -7198,15 +7180,15 @@ Nothing is done or lost. The order comes back on the next visit.
 
 ### plan.slip.fall-short
 
-[Bring a month under zero, or back above it](../motion-library.html#interaction-plan.slip.fall-short) · [Plan · Lignes](../screens/plan.md) · own · SlipStack
+[Bring a month under zero, or back above it](../motion-library.html#interaction-plan.slip.fall-short) · [Plan · Lignes](../screens/plan.md) · own · MouthSlip
 
 The « trop juste » slip comes up from behind the pocket, or goes back down
 
 It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.
 
-- web — custom · partial · [plan-pocket.tsx](<../../../apps/web/src/ui/plan/plan-pocket.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
-- Reduced — The slip is replaced at once.
+- web — custom · partial · [plan-pocket.tsx](<../../../apps/web/src/ui/plan/plan-pocket.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — custom · unverified · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — The slip only fades, in its place.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
@@ -7235,19 +7217,37 @@ Offer a price update or open subscriptions from Home. Reuse the host treatment o
 
 ### ahead.slip.leave
 
-[Answer the slip in À venir or Abonnements, or change what it speaks of](../motion-library.html#interaction-ahead.slip.leave) · [À venir & Abonnements](../screens/ahead.md) · own · SlipStack
+[Answer the slip in À venir or Abonnements, or change what it speaks of](../motion-library.html#interaction-ahead.slip.leave) · [À venir & Abonnements](../screens/ahead.md) · own · MouthSlip
 
 The slip goes behind the pocket and its room closes
 
 One slip at most. Another month's slip, or none, on arrival is at rest.
 
-- web — custom · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
-- Reduced — The slip is replaced at once.
+- web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — The slip only fades, in its place.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-reports.slip.leave"></a>
+
+### reports.slip.leave
+
+[Close the month the report asked to close](../motion-library.html#interaction-reports.slip.leave) · [Rapports](../screens/reports.md) · own · MouthSlip
+
+The slip goes behind the pocket and its room closes
+
+The month closes on another page. Web comes back to the report at rest, without the slip.
+
+- web — none · unverified · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · unverified · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
+- Reduced — The slip only fades, in its place.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
 
 <a id="interaction-accounts.ink.cest-fait"></a>
 

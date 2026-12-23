@@ -16,6 +16,7 @@ import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
+import { unseenText } from "../theme-map";
 import { amountLabel, typedAmountText } from "./keypad-input";
 
 /** The smallest the figure shrinks to (pocket-components § Amount entry, Tokens). */
@@ -68,6 +69,7 @@ export function AmountEntry({
     return () => clearTimeout(timer);
   }, [label]);
 
+  const unseen = unseenText(theme);
   const entry = type.amount.entry;
   const active = edit && edit.to === text && edit.from !== text ? edit : null;
   const leaving = active && active.from.length > text.length;
@@ -100,7 +102,7 @@ export function AmountEntry({
         <Text
           style={{
             color: overlay
-              ? "transparent"
+              ? unseen
               : planned
                 ? theme.pocket.pencil
                 : theme.pocket.ink,
@@ -109,14 +111,14 @@ export function AmountEntry({
           {widenSeparators(value.slice(0, split), figureStyle)}
         </Text>
         {split < value.length ? (
-          <Text style={{ color: overlay ? theme.pocket.ink : "transparent" }}>
+          <Text style={{ color: overlay ? theme.pocket.ink : unseen }}>
             {widenSeparators(value.slice(split), figureStyle)}
           </Text>
         ) : null}
         <Text
           style={{
             color: overlay
-              ? "transparent"
+              ? unseen
               : planned
                 ? theme.pocket.pencil
                 : theme.colors.onSurfaceVariant,

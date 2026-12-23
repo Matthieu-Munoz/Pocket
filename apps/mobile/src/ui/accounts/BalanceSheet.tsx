@@ -310,6 +310,7 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
             <>
               <AccountSheetAmount
                 text={view.text}
+                filled={draft.text === undefined || draft.prefilled === true}
                 signed={view.kind === "correct" && view.signed}
                 onKey={onKey}
                 disabled={busy}

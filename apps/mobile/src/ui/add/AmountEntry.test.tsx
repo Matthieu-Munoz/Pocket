@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 import type { AmountEdit } from "../objects/MovingSuffix";
+import { themeFor, unseenText } from "../theme-map";
 import { AmountEntry } from "./AmountEntry";
 import { type KeypadKey, pressKey } from "./keypad-input";
 
@@ -29,6 +30,8 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+const UNSEEN = unseenText(themeFor("light"));
+
 function paint(text: string, edit: AmountEdit | null, reduced = false) {
   const tree = render(
     <AmountEntry
@@ -48,10 +51,7 @@ function paint(text: string, edit: AmountEdit | null, reduced = false) {
   const glyphs = tree.nodes
     .filter(
       (n) =>
-        layer &&
-        n.id > layer.id &&
-        n.style.color &&
-        n.style.color !== "transparent",
+        layer && n.id > layer.id && n.style.color && n.style.color !== UNSEEN,
     )
     .map((n) => n.text)
     .join("");
@@ -95,7 +95,7 @@ it("typed fast then erased, each key paints the exact amount at once, before any
           (!layer || n.id < layer.id) &&
           n.type === "Text" &&
           n.style.color &&
-          n.style.color !== "transparent",
+          n.style.color !== UNSEEN,
       )
       .map((n) => n.text)
       .join("")

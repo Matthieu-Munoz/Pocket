@@ -252,11 +252,11 @@ function AskSheet({
         close();
         onUncertain(writeErrorMessage(e));
       } else {
+        // Saved, the sheet leaves as it is: only a failure gives it back.
+        setSaving(false);
         haptic("reject");
         setFormError(writeErrorMessage(e));
       }
-    } finally {
-      setSaving(false);
     }
   };
 

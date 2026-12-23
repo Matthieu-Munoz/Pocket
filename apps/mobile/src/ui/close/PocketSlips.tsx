@@ -15,7 +15,14 @@
 //   (300 ms after 250 ms). Reduced, or opened done: drawn at once. Undo or
 //   _Rouvrir_ takes it away at once.
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, type Ref, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type HostInstance,
   type LayoutChangeEvent,
@@ -201,49 +208,76 @@ export function SlipQuestion({
   );
 }
 
+/** The place is as tall as its content: no lift runs. */
+const OWN = -1;
+/** A lift no new height starts (the next slip is as tall) lets go. */
+const LET_GO_MS = 1000;
+
 /**
  * The pocket and what follows it move up into the place of the slip that
- * went in (FLIP from the slips' height before and after). `arm()` once the
- * slip is in; `onLayout` on `SlipsPlace`, which stays when the last slip
- * goes and the stroke takes its place (so that lift runs too).
+ * went in. `arm()` once the slip is in: the commit that takes it away keeps
+ * a room as tall in `SlipsPlace`, so the page is still where it was when
+ * the new height is known, then the room closes onto it. The place stays
+ * when the last slip goes and the stroke comes (so that lift runs too).
  */
 export function useLift(reduced: boolean) {
-  const y = useSharedValue(0);
+  const [room, setRoom] = useState<number | null>(null);
+  const height = useSharedValue(OWN);
   const last = useRef(0);
-  const armed = useRef(false);
+  const release = () => setRoom(null);
+  useLayoutEffect(() => {
+    if (room === null && height.value !== OWN) height.value = OWN;
+  }, [room, height]);
+  useEffect(() => {
+    if (room === null) return;
+    const timer = setTimeout(() => {
+      if (height.value === OWN) setRoom(null);
+    }, LET_GO_MS);
+    return () => clearTimeout(timer);
+  }, [room, height]);
   const onLayout = (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    if (armed.current && !reduced && h < last.current) {
-      y.value = last.current - h;
-      y.value = withTiming(0, SLIP_LIFT);
-    }
-    armed.current = false;
-    last.current = h;
+    const from = last.current;
+    const to = e.nativeEvent.layout.height;
+    last.current = to;
+    if (room === null) return;
+    // A slip put back (Annuler) is there at once.
+    if (to >= from) return release();
+    if (height.value === OWN) height.value = room;
+    height.value = withTiming(to, SLIP_LIFT, (finished) => {
+      if (finished) scheduleOnRN(release);
+    });
   };
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.value }],
-  }));
   return {
+    room,
+    height,
     onLayout,
     arm: () => {
-      armed.current = true;
+      if (!reduced && last.current > 0) setRoom(last.current);
     },
-    style,
   };
 }
 
-/** Where the slips sit, then the stroke: the lift measures it. */
+/** Where the slips sit, then the stroke: the lift closes it. */
 export function SlipsPlace({
-  onLayout,
+  lift,
   children,
 }: {
-  onLayout: (e: LayoutChangeEvent) => void;
+  lift: ReturnType<typeof useLift>;
   children: ReactNode;
 }) {
+  const { height, room, onLayout } = lift;
+  const tall = useAnimatedStyle(() => ({
+    height: height.value === OWN ? "auto" : height.value,
+  }));
   return (
-    <View onLayout={onLayout} testID="slips-place">
-      {children}
-    </View>
+    <Animated.View style={[styles.place, tall]}>
+      <View style={styles.placed} onLayout={onLayout} testID="slips-place">
+        {children}
+      </View>
+      {room === null ? null : (
+        <View style={{ height: room }} testID="slips-room" />
+      )}
+    </Animated.View>
   );
 }
 
@@ -272,7 +306,16 @@ export function ClosingStroke({ animate }: { animate: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { paddingHorizontal: space[2] },
+  place: { flexDirection: "row", alignItems: "flex-start" },
+  placed: { flex: 1 },
+  // A falling slip can be taller than the pocket: it is cut at the foot it
+  // hides under the pocket's edge, so it never comes out below.
+  stack: {
+    paddingHorizontal: space[2],
+    paddingBottom: lock.size.slipHidden,
+    marginBottom: -lock.size.slipHidden,
+    overflow: "hidden",
+  },
   front: {
     paddingTop: space[4],
     paddingHorizontal: space[4],

@@ -135,6 +135,15 @@ function hex(value: string): Hex {
   return value as Hex;
 }
 
+/**
+ * The colour of letters that take their room unseen (the digits another layer
+ * moves). Never `"transparent"` on a `Text`: Android reads a colour of 0 as
+ * none given, and draws the letters black.
+ */
+export function unseenText(theme: { pocket: { brand: string } }): Hex {
+  return withOpacity(theme.pocket.brand, 0);
+}
+
 /** A token color at an opacity from the tokens (state layers, scrims): `#RRGGBBAA`. */
 export function withOpacity(color: string, opacity: number): Hex {
   const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255);

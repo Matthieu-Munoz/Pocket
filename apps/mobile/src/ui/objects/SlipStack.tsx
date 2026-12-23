@@ -59,11 +59,11 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { focusOn } from "./focus";
 import { HiddenHeading } from "./HiddenHeading";
+import { Mouth } from "./Mouth";
 import { objectSize, objectTextStyle } from "./object-type";
 
 const RISE = springFor(motion.standard.spatialFast);
 const SHIFT = { ...RISE, overshootClamping: true };
-const CLOSE = springFor(motion.standard.spatialDefault);
 const CLOSE_MS = motion.webStandard.spatialDefault.duration;
 /** The part of a slip the pocket hides. */
 const HIDDEN = lock.size.slipHidden;
@@ -388,34 +388,6 @@ export function SlipStack({
   );
 }
 
-/** The last slip gone, the page comes up by the mouth's height. */
-function Mouth({
-  closing,
-  children,
-}: {
-  closing: boolean;
-  children: React.ReactNode;
-}) {
-  const tall = useRef(0);
-  const height = useSharedValue(0);
-  useLayoutEffect(() => {
-    if (!closing) return;
-    height.value = tall.current;
-    height.value = withSpring(0, CLOSE);
-  }, [closing, height]);
-  const style = useAnimatedStyle(() => ({ height: Math.max(0, height.value) }));
-  return (
-    <Animated.View
-      style={[styles.mouth, closing && style]}
-      onLayout={(e) => {
-        if (!closing) tall.current = e.nativeEvent.layout.height;
-      }}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
 function Front({
   slip,
   saving,
@@ -623,7 +595,6 @@ function Behind({
 }
 
 const styles = StyleSheet.create({
-  mouth: { paddingHorizontal: space[2], justifyContent: "flex-end" },
   stack: { flexDirection: "column-reverse" },
   slip: {
     flexDirection: "row",
