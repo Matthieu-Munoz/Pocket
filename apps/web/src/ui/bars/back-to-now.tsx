@@ -35,7 +35,7 @@ function toNow(
 export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   const shown = nav.month !== nav.current;
   const ref = useRef<HTMLElement>(null);
-  useShownMark(ref, "data-back-to-now", shown);
+  const mark = useShownMark(ref, "data-back-to-now", shown);
   const was = useRef(shown);
   useLayoutEffect(() => {
     if (was.current === shown) return;
@@ -50,7 +50,7 @@ export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
       }
   }, [shown]);
   const state = shown
-    ? { "data-back-to-now": "" }
+    ? mark
     : { "aria-hidden": true, inert: true, tabIndex: -1 };
   const label = backToNowLabel(nav.today, nav.rules);
   const classes =

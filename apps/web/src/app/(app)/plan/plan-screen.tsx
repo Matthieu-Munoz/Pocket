@@ -453,7 +453,7 @@ export function PlanScreen(props: PlanScreenProps) {
     panel === "split" ||
     panel === "provision" ||
     panel === "groups";
-  useShownMark(detailRef, "data-plan-detail", Boolean(hasDetail));
+  const mark = useShownMark(detailRef, "data-plan-detail", Boolean(hasDetail));
   useEffect(() => {
     if (hasDetail) warmDialogs();
   }, [hasDetail]);
@@ -961,7 +961,7 @@ export function PlanScreen(props: PlanScreenProps) {
         <section
           ref={detailRef}
           aria-label="Détail"
-          data-plan-detail={hasDetail ? "" : undefined}
+          {...mark}
           data-full-screen-form={hasDetail ? "" : undefined}
           className={cx(
             "min-w-0 large:sticky large:top-6 large:-mx-2 large:max-h-[max(12rem,100dvh-9rem)] large:overflow-y-auto large:px-2 large:pb-6 large:[scrollbar-width:none]",

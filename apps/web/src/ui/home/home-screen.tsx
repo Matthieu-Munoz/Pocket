@@ -549,9 +549,9 @@ export function HomeBeforeSetup({
   href: string;
 }) {
   const page = useRef<HTMLDivElement>(null);
-  useShownMark(page, "data-no-add");
+  const mark = useShownMark(page, "data-no-add");
   return (
-    <div ref={page} data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
+    <div ref={page} {...mark} className={cx(MONTH_COLUMN, "pt-10")}>
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

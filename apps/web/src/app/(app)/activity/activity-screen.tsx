@@ -532,13 +532,9 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const future = data.month > data.current;
   const none = noResults(query);
   const mobileFull = !!selected || searching;
-  useShownMark(full, "data-activity-full", mobileFull);
+  const mark = useShownMark(full, "data-activity-full", mobileFull);
   const screen = (
-    <div
-      ref={full}
-      data-activity-full={mobileFull ? "" : undefined}
-      className={MONTH_COLUMN}
-    >
+    <div ref={full} {...mark} className={MONTH_COLUMN}>
       <div
         ref={header}
         className={cx("contents", selected && "max-large:hidden")}

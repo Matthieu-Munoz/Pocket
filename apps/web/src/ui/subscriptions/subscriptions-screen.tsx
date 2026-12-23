@@ -210,14 +210,14 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   // to the page's edges, is what opens, so on a phone it comes up from there.
   const trayShown = Boolean(first && stop && Tray);
   const trayMark = useRef<HTMLDivElement>(null);
-  useShownMark(trayMark, "data-plan-detail", trayShown);
+  const mark = useShownMark(trayMark, "data-plan-detail", trayShown);
   const tray = (
     <Reveal
       show={trayShown}
       className="max-large:-mx-4 max-large:order-4 max-large:mt-4.5 max-large:[--reveal-gap:--spacing(11.5)] large:[--reveal-gap:--spacing(4)] max-large:[@media(min-height:28.0625rem)]:sticky max-large:bottom-0 max-large:z-(--z-sticky)"
     >
       {first && stop && Tray ? (
-        <div ref={trayMark} data-plan-detail="" data-full-screen-form="">
+        <div ref={trayMark} {...mark} data-full-screen-form="">
           <Tray
             className="max-large:static max-large:mx-0 max-large:mt-0 [&_[data-tray-primary]]:max-w-full"
             staticWide

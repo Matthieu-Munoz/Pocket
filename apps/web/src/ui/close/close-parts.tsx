@@ -37,11 +37,11 @@ export function LockPage({
   children?: ReactNode;
 }) {
   const page = useRef<HTMLDivElement>(null);
-  useShownMark(page, "data-plan-detail");
+  const mark = useShownMark(page, "data-plan-detail");
   return (
     <div
       ref={page}
-      data-plan-detail=""
+      {...mark}
       className="mx-auto flex w-full max-w-310 flex-col px-4 pb-10 medium:px-6 expanded:px-8"
     >
       {header}

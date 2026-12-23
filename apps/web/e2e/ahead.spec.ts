@@ -136,6 +136,19 @@ test("Back finds a pot's year where it was left", async ({ page }) => {
     page.getByRole("navigation").getByRole("link", { name: "Accueil" }),
   ).toBeVisible();
 });
+test("Back before Plan has opened still finds the dock", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/ahead");
+  const line = page.locator("#lines a").last();
+  await line.click();
+  await page.waitForURL(/\/plan/);
+  await page.evaluate(() => history.back());
+  await page.waitForURL(/\/ahead/);
+  await page.waitForTimeout(1500);
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Accueil" }),
+  ).toBeVisible();
+});
 test("the compact keypad corrects refused input without accepting a suffix", async ({
   page,
 }) => {
