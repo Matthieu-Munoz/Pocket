@@ -81,11 +81,11 @@ import {
   ForecastPocket,
   Reader,
   ring,
-  SheetActions,
   style,
   useFutureSave,
 } from "./Forecast";
 import { aheadToLines, backFromAhead } from "./open-month";
+import { SheetActions } from "./SheetActions";
 import { takeViewSwitch } from "./view-switch";
 
 /** The one view here: what matters is the side it enters from. */
@@ -126,17 +126,21 @@ export function AheadScreen({ projection }: { projection?: string }) {
       <StoreGate data={view} failed={failed} skeleton={<AheadSkeleton />}>
         {(view) =>
           view.kind === "empty" ? (
-            <EmptyState
-              variant="lock"
-              title={OUTLOOK_COPY.empty}
-              action={
-                <Button
-                  variant="tonal"
-                  label={OUTLOOK_COPY.openPlan}
-                  onPress={aheadToLines}
+            <Arrival>
+              <Arrive index={0} style={styles.root}>
+                <EmptyState
+                  variant="lock"
+                  title={OUTLOOK_COPY.empty}
+                  action={
+                    <Button
+                      variant="tonal"
+                      label={OUTLOOK_COPY.openPlan}
+                      onPress={aheadToLines}
+                    />
+                  }
                 />
-              }
-            />
+              </Arrive>
+            </Arrival>
           ) : (
             <>
               <Year

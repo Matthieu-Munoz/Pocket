@@ -37,7 +37,6 @@ import { spokenAmount, spokenSentence } from "../pocket/spoken";
 import { CrossFade } from "../system/CrossFade";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
-import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
@@ -126,62 +125,6 @@ export function useFutureSave() {
     }
   }
   return { save, busy, error };
-}
-
-/** Why a save was refused: it opens over what follows, and leaves when tried again. */
-export function SaveError({
-  message,
-  gap,
-  middle = false,
-}: {
-  message: string;
-  /** Its parent's `gap`. */
-  gap?: number;
-  /** In the middle, as a sheet's actions are. */
-  middle?: boolean;
-}) {
-  const { pocket } = useTheme();
-  return (
-    <Reveal open={message !== ""} gap={gap}>
-      <View style={middle ? { alignItems: "center" } : null}>
-        <Text
-          accessibilityRole="alert"
-          style={[textStyle("bodyMedium"), { color: pocket.ink }]}
-        >
-          {message}
-        </Text>
-      </View>
-    </Reveal>
-  );
-}
-
-/**
- * An object sheet's actions under what refused them: the error needs the
- * sheet's width to open its height, the buttons stay side by side as the
- * sheet sets them (`FormSheet` `cross`).
- */
-export function SheetActions({
-  error,
-  children,
-}: {
-  error: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={{ width: "100%", gap: space[2] }}>
-      <SaveError message={error} gap={space[2]} middle />
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: space[2],
-        }}
-      >
-        {children}
-      </View>
-    </View>
-  );
 }
 
 export function Reader({
