@@ -29,7 +29,7 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 | Account and pot menus | _Ajouter une dépense_, _Ajouter un revenu_, _Mettre de l’argent_, _Reprendre de l’argent_, _Copier le solde_, _Ajouter la mensualité_, _Monter_, _Descendre_                        |
 | Pickers               | _Nouveau groupe_, _Nouvelle ligne…_, _Créer la ligne « [nom] »_, _Nouvelle poche_, _Nouveau compte_                                                                                 |
 | Plan menus            | _Voir les opérations_, _Dupliquer_, _Renommer_, _Pas ce mois-ci_, _Prendre sur une autre ligne_, _Groupes archivés_                                                                 |
-| Tags                  | _Renommer l’étiquette_, _Supprimer l’étiquette_; snackbars _Étiquette renommée_, _Étiquette supprimée_                                                                              |
+| Tags                  | _Renommer l’étiquette_, _Supprimer l’étiquette_; snackbars _Étiquette renommée_, _Étiquette supprimée_; error _Donne un nom à cette étiquette_ |
 | Snackbars             | _Compte modifié_, _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte supprimé_, _Poche supprimée_, _Compte désarchivé_, _Ligne désarchivée_, _Groupe archivé_, _Plan modifié_ |
 | Clôture, Rapports     | _Montant pour la poche_, _Voir dans les rapports_, _Voir le mois en cours_                                                                                                          |
 
@@ -164,6 +164,38 @@ On `actions/act-fields`, over Keel `4c8e2f1e` and motion `2cea52bc`. Each lane h
 **Checked:** both typechecks, lint, and the touched folders' tests on the merged tree (web: keys, setup, plan, pocket; Android: data, account, setup, plan, keys; shared: commands, keys). **Not checked:** browser tests on the merged tree (held while Keel's gate runs), any device, TalkBack. `motion:check` still lists 99 files, all from the motion merge.
 
 **Cost:** wave A used 12 agents and 2.1 M tokens in 1 h 51.
+
+### Waves B1 and C1 (23 December)
+
+On `actions/act-fields`, over motion `a6b43c54`. Four lanes side by side: `act-comptes` and `act-today` (Android only), `act-rows` and `act-add` (both apps), each with one review, one round of fixes and a second review.
+
+**What a person can now do**
+
+- **Comptes (Android):** hold an account or a pot for its menu, or press ⋮ (a loan: ⋮): order, copy the balance, create a pot, put money in or take it back, add an expense or an income on it, delete with _Annuler_; type a pot's monthly amount or hold − and +; keep the loan payment just tried; change an account's type; add a loan's payment later; swap a transfer's two sides; open a planned row's line; swipe a past row away or hold it for the operation's menu; undo an edit, an archive and a restore.
+- **Accueil (Android):** correct a transfer's amount, then _C'est fait_; take _Plus tard_ back; see what changed after a close; open a past month's operations from its bars; Back returns to the current month first.
+- **Point de la semaine (Android):** open the purchases it lists, make a line for one, open the week's operations, undo the last answer.
+- **Activité (both apps):** one menu on every operation (repeat, refund, change its line, split, go to its line or account, correct, delete) by hold or right click; rename and delete a tag; search a day; each year's total in a long search; add on the line and month shown; ↓ into the results, ⌫ to delete and open in a new tab on web.
+- **Add and the editor (both apps):** refund a past purchase; make a line without losing the amount; open on an account or on a past month's day; known names under _Nom_, tags that follow the typing; an edit can count for any month. On Android, what is typed is kept for 24 hours when the app goes away, and cleared at sign-out.
+- **C'était quoi:** holding a line never saves the expense any more.
+
+**Fixed by the round session while merging:** the draft kept in Add was not cleared at sign-out; a tag renamed beside an open form blocked its saving; a new pot's undo could empty the pot and then be refused; a week left while its last answer was being saved was never closed; a detail of _D'où vient ton reste_ opened the wrong month for an account with its own month start; a monthly amount under 10 € now says why it can't be kept (_Indique au moins 10 €_).
+
+**Left for the next lanes**
+
+- Android, `act-wire` (shared parts the motion round has now freed): TD-22, TD-26, TD-27, TD-39, AN-09, WB-66, SY-32, a hold on loans and on Accueil's account rows (AC-18), _Autre montant_ on Comptes' own transfer (AC-03), LG-68, and the operation's menu on the Point.
+- Web: `comptes`, `home` and `point` from the shared rules. _Autre montant_ must not be added to a slip's `more.choices`: web takes any choice on a transfer as _Ignorer_.
+- AN-02 is not built: the design says a coming month's figure is text, and a test holds it.
+
+**Known limits, accepted**
+
+- Android 12 and older show no message after _Copier le solde_, only a vibration.
+- Comptes' planned rows are pressable at their locked height, under 48 dp.
+- _Annuler_ on the Point is gone once the page is left: a done week can't be reopened.
+- A split amount typed in Activité's sheet on web is dropped without asking when the sheet is closed.
+
+**Checked:** three typechecks, lint, `motion:test`, and the touched folders' tests on the merged tree. In the lanes, 96 browser tests (Add, Activité, first load) and 67 (Activité, first load) passed. **Not checked:** browser tests on the merged tree (held for the motion round's timings), any device, TalkBack.
+
+**Cost:** 16 agents and 3.1 M tokens, 1 h 37 side by side.
 
 ## Gate
 

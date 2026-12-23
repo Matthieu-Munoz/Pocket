@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-381 approved interactions across 18 areas. 72 registered components.
+382 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 57 partial, 1 missing, 278 unverified.
-- android — 0 verified, 52 partial, 6 missing, 296 unverified.
+- web — 0 verified, 57 partial, 1 missing, 279 unverified.
+- android — 0 verified, 52 partial, 6 missing, 297 unverified.
 
 ## Outside the backlog
 
@@ -67,7 +67,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Activité
 
-[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list) · [activity.pocket.filter](#interaction-activity.pocket.filter) · [activity.pocket.page](#interaction-activity.pocket.page) · [activity.search.suggest](#interaction-activity.search.suggest) · [activity.duplicate.compare](#interaction-activity.duplicate.compare) · [activity.duplicate.keep](#interaction-activity.duplicate.keep) · [activity.transaction.repeat](#interaction-activity.transaction.repeat) · [activity.transaction.split](#interaction-activity.transaction.split) · [activity.transaction.undo](#interaction-activity.transaction.undo) · [activity.transaction.preview](#interaction-activity.transaction.preview) · [activity.swipe.touch](#interaction-activity.swipe.touch) · [activity.pocket.month](#interaction-activity.pocket.month) · [activity.tags.open](#interaction-activity.tags.open) · [activity.options.open](#interaction-activity.options.open) · [activity.list.filter](#interaction-activity.list.filter)
+[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list) · [activity.pocket.filter](#interaction-activity.pocket.filter) · [activity.pocket.page](#interaction-activity.pocket.page) · [activity.search.suggest](#interaction-activity.search.suggest) · [activity.duplicate.compare](#interaction-activity.duplicate.compare) · [activity.duplicate.keep](#interaction-activity.duplicate.keep) · [activity.transaction.repeat](#interaction-activity.transaction.repeat) · [activity.transaction.split](#interaction-activity.transaction.split) · [activity.transaction.undo](#interaction-activity.transaction.undo) · [activity.transaction.preview](#interaction-activity.transaction.preview) · [activity.swipe.touch](#interaction-activity.swipe.touch) · [activity.pocket.month](#interaction-activity.pocket.month) · [activity.tags.open](#interaction-activity.tags.open) · [activity.options.open](#interaction-activity.options.open) · [activity.list.filter](#interaction-activity.list.filter) · [activity.slip.duplicate](#interaction-activity.slip.duplicate)
 
 ### Plan · Lignes
 
@@ -7231,6 +7231,25 @@ Nothing is done or lost. The order comes back on the next visit.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
+
+<a id="interaction-activity.slip.duplicate"></a>
+
+### activity.slip.duplicate
+
+[Bring two alike operations into the month, or keep both](../motion-library.html#interaction-activity.slip.duplicate) · [Activité](../screens/activity.md) · own · SlipStack
+
+The slip Noté deux fois ? comes up from behind the pocket, or goes back down
+
+The same slip as plan.slip.fall-short: it comes from the figures, a sync only fades it. Filtering the pocket puts it away.
+
+- web — custom · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Gap — Android uses MouthSlip since 23 December 2026, at the motion round's request. Not seen on a phone.
 
 <a id="interaction-plan.slip.fall-short"></a>
 

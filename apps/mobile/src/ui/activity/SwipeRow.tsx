@@ -208,7 +208,11 @@ export function SwipeAction({
 }
 
 /** The menu under the row's end, as Plan's rows have it. */
-const MENU = { right: 0, top: size.touchTarget, width: size.touchTarget };
+export const ROW_MENU = {
+  right: 0,
+  top: size.touchTarget,
+  width: size.touchTarget,
+};
 
 /**
  * An operation's row in a list: swiped it deletes; held, it opens the
@@ -241,7 +245,7 @@ export function SwipeRow({
             <OperationMenu
               id={operation}
               hide={hide}
-              anchor={MENU}
+              anchor={ROW_MENU}
               onDelete={remove}
               onClose={close}
             />

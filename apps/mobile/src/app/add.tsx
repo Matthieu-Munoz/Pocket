@@ -3,7 +3,8 @@
 // mode, a transaction's _Modifier_ (`/add?edit=<id>`). Query parameters
 // pre-fill it as on the web: `type`, `from`, `line`, `edit`, `pot`
 // (_Payer avec cette poche_, also `pocket://ajouter?pot=<id>`), `refund`
-// (_Rembourser_: the purchase paid back); `from` is the account of an expense
+// (_Rembourser_: the purchase paid back), `date` (a past month's last);
+// `from` is the account of an expense
 // or an income too. Made with `addPath` (shared);
 // `via=shortcut` marks the launcher shortcut.
 import type { Id } from "@pocket/shared";
@@ -27,6 +28,7 @@ export default function AddRoute() {
     edit?: string;
     pot?: string;
     refund?: string;
+    date?: string;
     via?: string;
   }>();
   const reducedMotion = useReducedMotion();
@@ -38,6 +40,7 @@ export default function AddRoute() {
     edit: one(raw.edit) as Id | undefined,
     pot: one(raw.pot) as Id | undefined,
     refund: one(raw.refund) as Id | undefined,
+    date: one(raw.date),
     via: one(raw.via) === SHORTCUT_VIA ? "shortcut" : undefined,
   };
   return (

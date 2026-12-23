@@ -9,6 +9,7 @@ import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import {
   addPath,
+  addStartDate,
   countsForMonths,
   countsForRange,
   createLineLabel,
@@ -251,6 +252,23 @@ describe("addPath (AC-45, LG-57)", () => {
     expect(addPath({ refund: "t1" as Id })).toBe("/add?refund=t1");
     expect(addPath({ line: "l1" as Id })).toBe("/add?line=l1");
     expect(addPath({ pot: "p1" as Id })).toBe("/add?pot=p1");
+    expect(addPath({ line: "l1" as Id, date: "2026-11-30" as IsoDate })).toBe(
+      "/add?line=l1&date=2026-11-30",
+    );
+    expect(addPath({ date: null })).toBe("/add");
+  });
+  it("opens on a past day only (LG-42, LG-45)", () => {
+    const today = "2026-12-10" as IsoDate;
+    expect(addStartDate("2026-11-30", today)).toBe("2026-11-30");
+    for (const day of [
+      "2026-12-10",
+      "2026-12-11",
+      "2026-02-30",
+      "hier",
+      "",
+      undefined,
+    ])
+      expect(addStartDate(day, today)).toBeNull();
   });
 });
 

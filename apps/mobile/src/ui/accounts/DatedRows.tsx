@@ -6,6 +6,7 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
+import { useCallback, useState } from "react";
 import {
   type AccessibilityActionEvent,
   StyleSheet,
@@ -14,7 +15,9 @@ import {
   View,
 } from "react-native";
 import { useLocalStore } from "@/data/local-store";
-import { SwipeAction } from "../activity/SwipeRow";
+import { ACTIVITY_COPY } from "../activity/copy";
+import { OperationMenu } from "../activity/OperationMenu";
+import { ROW_MENU, SwipeAction } from "../activity/SwipeRow";
 import { useDelete } from "../activity/useDelete";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
@@ -29,6 +32,8 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { openActivityHistory, openLineEditor, openTransaction } from "./routes";
 
+const ACTIONS = ACTIVITY_COPY.moreActions;
+
 type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 
 export function DetailRow({
@@ -37,6 +42,7 @@ export function DetailRow({
   spoken,
   onPress,
   onDelete,
+  onMore,
   planned = false,
   date,
   divider,
@@ -47,6 +53,8 @@ export function DetailRow({
   onPress?: (() => void) | undefined;
   /** A past row, swiped away: TalkBack has it as _Supprimer_. */
   onDelete?: () => void;
+  /** Held, or TalkBack's _Plus d’actions_: the operation's menu. */
+  onMore?: () => void;
   planned?: boolean;
   /** A null date still occupies its column, undefined means an undated list. */
   date?: string | null;
@@ -128,15 +136,22 @@ export function DetailRow({
       accessibilityRole="button"
       accessibilityLabel={spoken}
       accessibilityActions={
-        onDelete ? [{ name: "delete", label: copy.delete }] : undefined
+        onDelete || onMore
+          ? [
+              ...(onMore ? [{ name: "more", label: ACTIONS }] : []),
+              ...(onDelete ? [{ name: "delete", label: copy.delete }] : []),
+            ]
+          : undefined
       }
       onAccessibilityAction={(e: AccessibilityActionEvent) => {
         if (e.nativeEvent.actionName === "delete") onDelete?.();
+        if (e.nativeEvent.actionName === "more") onMore?.();
       }}
       android_ripple={{
         color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
       }}
       onPress={onPress}
+      onLongPress={onMore}
       style={style}
     >
       {content}
@@ -180,6 +195,58 @@ export function DetailHeading({
   );
 }
 
+/**
+ * As Activité's rows: swiped end to start it goes (AC-48); held, it opens the
+ * operation's menu (AC-49, AC-63), which leads nowhere to this same `page`.
+ */
+function PastRow({
+  row,
+  page,
+  divider,
+}: {
+  row: Account["history"]["rows"][number];
+  page: Id;
+  divider: boolean;
+}) {
+  const store = useLocalStore();
+  const remove = useDelete();
+  const [menu, setMenu] = useState(false);
+  const close = useCallback(() => setMenu(false), []);
+  return (
+    <SwipeAction
+      onAction={(restore) => {
+        const tx = store?.state.get("transaction", row.id);
+        if (tx) remove(tx, restore);
+        else restore();
+      }}
+    >
+      {(swipe) => (
+        <>
+          <DetailRow
+            label={row.label}
+            amount={row.amountLabel}
+            spoken={row.spoken}
+            date={row.dayLabel}
+            divider={divider}
+            onPress={() => openTransaction(row.id)}
+            onDelete={swipe}
+            onMore={() => setMenu(true)}
+          />
+          {menu ? (
+            <OperationMenu
+              id={row.id}
+              hide={page}
+              anchor={ROW_MENU}
+              onDelete={swipe}
+              onClose={close}
+            />
+          ) : null}
+        </>
+      )}
+    </SwipeAction>
+  );
+}
+
 export function DatedRows({
   subject,
   from = 0,
@@ -196,8 +263,6 @@ export function DatedRows({
   onPending?: (id: Id) => void;
 }) {
   const { pocket } = useTheme();
-  const store = useLocalStore();
-  const remove = useDelete();
   const opens = (row: NonNullable<Account["upcoming"]>["rows"][number]) => {
     const { opens: to } = row;
     if (to?.kind === "line") return () => openLineEditor(to.id, to.month);
@@ -245,26 +310,11 @@ export function DatedRows({
           ) : null}
           {history.rows.map((row, i) => (
             <Arrive key={row.id} index={past + 1 + i}>
-              {/* As Activité's rows: swiped end to start, it goes (AC-48). */}
-              <SwipeAction
-                onAction={(restore) => {
-                  const tx = store?.state.get("transaction", row.id);
-                  if (tx) remove(tx, restore);
-                  else restore();
-                }}
-              >
-                {(swipe) => (
-                  <DetailRow
-                    label={row.label}
-                    amount={row.amountLabel}
-                    spoken={row.spoken}
-                    date={row.dayLabel}
-                    divider={i > 0 && row.dayLabel !== null}
-                    onPress={() => openTransaction(row.id)}
-                    onDelete={swipe}
-                  />
-                )}
-              </SwipeAction>
+              <PastRow
+                row={row}
+                page={subject.id}
+                divider={i > 0 && row.dayLabel !== null}
+              />
             </Arrive>
           ))}
           {history.more ? (

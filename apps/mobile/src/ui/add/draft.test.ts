@@ -118,6 +118,17 @@ describe("newDraft (patterns § Defaults)", () => {
     expect(gone.accountByHand).toBe(false);
   });
 
+  it("opens on a past month's last day (LG-42, LG-45)", () => {
+    expect(fresh({ date: "2026-11-30" })).toMatchObject({
+      date: "2026-11-30",
+      dateByHand: true,
+    });
+    expect(fresh({ date: "2027-01-02" })).toMatchObject({
+      date: TODAY,
+      dateByHand: false,
+    });
+  });
+
   it("opens as a purchase's refund, dated today (LG-57)", () => {
     const refund = {
       amount: 4590,

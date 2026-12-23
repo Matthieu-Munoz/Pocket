@@ -37,7 +37,7 @@ export type TagChanged = (was: string, name: string | null) => void;
 /**
  * `open` on a tag's `onContextMenu`, `trigger` its ⋮, `menu` once on the
  * screen. `leave` asks before a delete, which closes what is open beside the
- * search; a rename keeps it.
+ * search; a rename keeps it, and the form follows (`retagged`).
  */
 export function useTagMenu({
   onChanged,

@@ -7,6 +7,7 @@ import {
   ACCOUNTS_COPY,
   type Account,
   addMonths,
+  addStartDate,
   beforeStartNote,
   budgetMonthOf,
   type Cents,
@@ -115,6 +116,8 @@ export type AddParams = {
   from?: Id;
   /** `?pot=`: _Payer avec cette poche_ (Comptes), an expense paid from it. */
   pot?: Id;
+  /** `?date=`: a past month's last day (Activité's empty month, a line). */
+  date?: string;
 };
 
 /** Accounts that can pay or receive (loans are repaid through bills). */
@@ -198,7 +201,7 @@ export function newDraft(
     type,
     refund: false,
     amountText: "",
-    date: ctx.today,
+    date: addStartDate(params.date, ctx.today) ?? ctx.today,
     lineId,
     accountId: from ?? defaultAccountFor(ctx, lineId),
     accountByHand: from !== null,

@@ -18,6 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { amountFamily, textStyle } from "../fonts";
 import { fadeFor, timingFor } from "../motion";
+import { MouthSlip } from "../objects/MouthSlip";
 import { Pocket } from "../objects/Pocket";
 import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
@@ -27,7 +28,6 @@ import { spokenSentence } from "../pocket/spoken";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
-import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
 import { useCount } from "../system/useCount";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -427,16 +427,12 @@ export function ActivityPocketView({
     ) : null;
   return (
     <View style={styles.wrap}>
-      {/* Put away or filtered out here, the slip fades and its room closes;
-          back (_Annuler_), it is at its place, under the pocket's edge. */}
+      {/* It comes from the figures: up from behind the pocket, and back in
+          when put away or filtered out here (`plan.slip.fall-short`). */}
       <Pocket
         pages={pages}
         month={month}
-        slips={
-          <RowMotion scope="duplicate" own={slip ? false : undefined}>
-            {slip}
-          </RowMotion>
-        }
+        slips={<MouthSlip scope="duplicate">{slip}</MouthSlip>}
       />
     </View>
   );

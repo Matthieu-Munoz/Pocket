@@ -201,7 +201,7 @@ An account, a pot and a loan have one menu each, the same everywhere: ⋮ on its
 - _Monter_ and _Descendre_ move it among the rows of its own section, and are absent at its ends. The leading account doesn’t move.
 - _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it says why. A loan that was used is archived, as before.
 - _Copier le solde_ copies _1482,35_.
-- _Ajouter une dépense_ and _Ajouter un revenu_ open Add on this account. Android leaves them out until its Add takes the account for an expense and an income, not only for a transfer.
+- _Ajouter une dépense_ and _Ajouter un revenu_ open Add on this account.
 
 ## Account form
 
@@ -269,7 +269,7 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, _Type_ (edit on
 | The pot's monthly amount      | Press                                   | The keypad                                                            |
 | The balance, on its page      | Press                                   | _Solde à ta banque_                                                   |
 | A planned row                 | Press                                   | Its line in Plan, or the transfer to make                             |
-| A past row                    | Press; swipe (Android)                  | The operation; deletes it, with _Annuler_                             |
+| A past row                    | Press; swipe or hold (Android)          | The operation; deletes it, with _Annuler_; the operation’s menu       |
 | A transfer's purchase         | Press, in its sheet                     | The operation                                                         |
 | Account, pot, loan            | Long press; right click (web)           | Its [menu](#menus)                                                    |
 | An archived account or pot    | Press                                   | Its operations                                                        |

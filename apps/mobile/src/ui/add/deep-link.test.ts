@@ -7,6 +7,12 @@ describe("the shortcut over an Add being typed (AN-39)", () => {
     const release = holdAdd(() => typed);
     // An empty address: expo-router goes nowhere.
     expect(addIntentPath("pocket://ajouter")).toBe("");
+    // Nor for the pot it names: what was typed comes first.
+    expect(
+      addIntentPath(
+        "pocket://ajouter?pot=01939a00-0000-7000-8000-000000000405",
+      ),
+    ).toBe("");
     typed = false;
     expect(addIntentPath("pocket://ajouter")).toBe("/add?via=shortcut");
     typed = true;

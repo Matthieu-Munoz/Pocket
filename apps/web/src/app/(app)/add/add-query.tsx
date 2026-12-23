@@ -15,7 +15,7 @@ const id = (v: string | string[] | undefined) => {
  * Add for its query (add.md § Routes): `?type=income`,
  * `?type=transfer&from=<id>`, `?line=<id>`, `?edit=<id>`, `?pot=<id>`
  * (_Payer avec cette poche_), `?refund=<id>` (_Rembourser_: the purchase
- * paid back); `from` is the account of an expense or an income too. Links
+ * paid back), `?date=<day>` (a past month's last); `from` is the account of an expense or an income too. Links
  * are made with `addPath` (shared). An edit that isn't an id is a 404; whether an
  * id is a transaction Add can edit is the browser's store's to say
  * (`AddOnStore`). The page reads the query on the server (`AddRoute`), the
@@ -38,6 +38,7 @@ export function AddOnQuery({
     lineId: id(query.line),
     from: id(query.from),
     pot: id(query.pot),
+    date: one(query.date),
   };
   return (
     <AddOnStore

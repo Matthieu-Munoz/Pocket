@@ -468,5 +468,21 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "activity.slip.duplicate",
+    "preview": "slip",
+    "action": "Bring two alike operations into the month, or keep both",
+    "outcome": "The slip Noté deux fois ? comes up from behind the pocket, or goes back down",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "The same slip as plan.slip.fall-short: it comes from the figures, a sync only fades it. Filtering the pocket puts it away.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Android uses MouthSlip since 23 December 2026, at the motion round's request. Not seen on a phone."
   }
 ]

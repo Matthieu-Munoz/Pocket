@@ -105,3 +105,9 @@ export const useStoreSelect = (f: (s: ReturnType<typeof ready>) => unknown) =>
 export const useOptionalStoreActions = () => store;
 export const useOptionalStore = ready;
 export const useOptionalStoreSelect = useStoreSelect;
+export const usePinnedToday = () => today;
+// The rest of `@/local`, which re-exports the module this one stands in for.
+const inside = ({ children }: { children?: unknown }) => children;
+export const LocalStoreHost = inside;
+export const LocalStoreIdentity = inside;
+export const LocalStoreProvider = inside;

@@ -32,8 +32,14 @@ const act = (p: Page, what: (w: Control) => void) =>
   p.evaluate(`(${what.toString()})(window)`);
 const focused = (p: Page) => p.evaluate(() => document.activeElement?.id);
 const op = (p: Page, id: string) => p.locator(`[id="operation-${id}"]`);
+/** The open operation's own ⋮: the list's rows and tags have theirs. */
+const openMenu = (p: Page) =>
+  p
+    .getByRole("article")
+    .getByRole("button", { name: "Plus d’actions" })
+    .click();
 async function deleteOpen(p: Page) {
-  await p.getByRole("button", { name: "Plus d’actions" }).first().click();
+  await openMenu(p);
   await p.getByRole("menuitem", { name: "Supprimer" }).click();
   await expect.poll(() => where(p)).not.toContain("tx=");
 }
@@ -76,7 +82,7 @@ describe("a refused delete (phone)", () => {
     await act(p, (w) => {
       w.control.refuse = true;
     });
-    await p.getByRole("button", { name: "Plus d’actions" }).first().click();
+    await openMenu(p);
     await p.getByRole("menuitem", { name: "Supprimer" }).click();
     await p.getByText("Refus de test").waitFor();
     await expect.poll(() => where(p)).toContain(`tx=${id}`);
@@ -147,7 +153,7 @@ describe("the person's own change", () => {
       1280,
     );
     await p.getByRole("option").first().click();
-    await p.getByRole("button", { name: "Plus d’actions" }).first().click();
+    await openMenu(p);
     await watchRows(p);
     await p.getByRole("menuitem", { name: /Refaire/ }).click();
     await expect.poll(() => where(p)).not.toContain("focus=");
@@ -163,7 +169,7 @@ describe("the person's own change", () => {
   it("in the list they are looking at, a row still opens", async () => {
     const p = await open("/activity", 1280);
     await p.getByRole("option").first().click();
-    await p.getByRole("button", { name: "Plus d’actions" }).first().click();
+    await openMenu(p);
     await watchRows(p);
     await p.getByRole("menuitem", { name: /Refaire/ }).click();
     await p.waitForTimeout(700);

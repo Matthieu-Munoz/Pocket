@@ -46,7 +46,9 @@ vi.mock("./routes", () => ({
 }));
 const state = stateFromWorld(W);
 vi.mock("@/data/local-store", () => ({ useLocalStore: () => ({ state }) }));
+vi.mock("../activity/OperationMenu", () => ({ OperationMenu: () => null }));
 vi.mock("../activity/SwipeRow", () => ({
+  ROW_MENU: {},
   SwipeAction: ({
     onAction,
     children,
@@ -152,6 +154,7 @@ it("renders each day once, planned amounts in pencil and ten linked past operati
   // Swiped away, or TalkBack's _Supprimer_: the operation goes (AC-48).
   const [past] = historyButtons;
   expect(past?.props.accessibilityActions).toEqual([
+    { name: "more", label: "Plus d’actions" },
     { name: "delete", label: "Supprimer" },
   ]);
   tapped(past, "onAccessibilityAction", {

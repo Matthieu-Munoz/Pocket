@@ -2,6 +2,7 @@
 import {
   type ActivityFilter,
   addDateIn,
+  addPath,
   formatMoney,
   type Id,
   monthName,
@@ -24,7 +25,6 @@ import {
   useTransition,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { addHref } from "@/ui/activity/action-links";
 import type { ActivityData } from "@/ui/activity/activity-local";
 import {
   Breakdown,
@@ -425,20 +425,25 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   });
   // The search follows the tag it named, with the open operation kept.
   // Waits here while another screen hides this one (_Annuler_ pressed there).
-  const [renamed, setRenamed] = useState<string | null>(null);
+  const [renamed, setRenamed] = useState<{ was: string; name: string } | null>(
+    null,
+  );
   useEffect(() => {
     if (renamed === null) return;
     setRenamed(null);
-    applied.current = renamed;
-    setTyped(renamed);
-    go({ ...latest, q: renamed }, true);
+    // A search left since, on this page or another, isn't opened again.
+    const q = searchWithTag(latest.q ?? "", renamed.was, renamed.name);
+    if (!q) return;
+    applied.current = q;
+    setTyped(q);
+    go({ ...latest, q }, true);
   }, [renamed, latest, go]);
   const tagMenu = useTagMenu({
     leave: leaveForm,
     onChanged: (was, name) => {
       const q = searchWithTag(typed, was, name);
       if (q === null) return;
-      if (q) setRenamed(q);
+      if (q) setRenamed({ was, name: q });
       else clear();
     },
   });
@@ -676,7 +681,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                   ) : (
                     <Button
                       variant="tonal"
-                      href={addHref({
+                      href={addPath({
                         date: addDateIn(data.month, data.rules, data.today),
                       })}
                     >

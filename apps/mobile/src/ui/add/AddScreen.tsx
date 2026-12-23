@@ -202,6 +202,8 @@ export type AddParams = {
   pot?: Id;
   /** _Rembourser_ (`/add?refund=<id>`): the purchase paid back (LG-57). */
   refund?: Id;
+  /** The day it is on (`/add?date=<day>`): a past month's last (LG-45). */
+  date?: string;
   /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
   via?: "shortcut";
 };
@@ -305,6 +307,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       from: params.from,
       lineId: params.line,
       pot: params.pot,
+      date: params.date,
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
@@ -393,6 +396,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       from: params.from,
       lineId: params.line,
       pot: params.pot,
+      date: params.date,
       refund,
     });
     setStart(fresh);
@@ -439,6 +443,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     params.from,
     params.line,
     params.pot,
+    params.date,
     params.refund,
     setDraft,
     setStep,
@@ -524,6 +529,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     !params.line &&
     !params.edit &&
     !params.pot &&
+    !params.date &&
     !params.refund;
   const typed = useRef<() => boolean>(() => false);
   typed.current = () =>

@@ -4,6 +4,7 @@ import {
   type AccountCorrectResponse,
   type CommandInput,
   type ComptesPot,
+  comptesPage,
   COMPTES_COPY as copy,
   type LocalState,
   type MonthKey,
@@ -93,7 +94,14 @@ const ui = vi.hoisted(() => {
 });
 /** How a write of the person's runs: its rows move (own-change). */
 const OWN = { beforeEmit: noteOwnChange };
+vi.mock("../activity/OperationMenu", () => ({
+  OperationMenu: (props: Control) => {
+    ui.controls.set("operation-menu", props);
+    return null;
+  },
+}));
 vi.mock("../activity/SwipeRow", () => ({
+  ROW_MENU: {},
   SwipeAction: ({
     children,
   }: {
@@ -952,7 +960,7 @@ it("copies the balance as a bank's field takes it, and says why the main account
 });
 
 // Fails the day Add opens on `from`: take the filter out of subject-menu.tsx.
-it("offers an expense or an income only if Add opens on this account (AC-45)", async () => {
+it("adds an expense or an income on this account (AC-45)", async () => {
   view = await mount(<ComptesDetail kind="account" id={bank} />);
   await live(() => press("Plus d’actions"));
   expect(ui.controls.has("Copier le solde")).toBe(true);
@@ -972,8 +980,32 @@ it("offers an expense or an income only if Add opens on this account (AC-45)", a
       type,
       from: bank,
     });
-    expect(ui.controls.has(label)).toBe(draft.accountId === bank);
+    expect(ui.controls.has(label)).toBe(true);
+    expect(draft.accountId).toBe(bank);
   }
+});
+
+it("holds a past row for the operation's own menu, which TalkBack has too (AC-49)", async () => {
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  const row = required(
+    comptesPage(required(ui.state), W.today, { kind: "account", id: bank }).view
+      .detail as { history: { rows: { id: string; spoken: string }[] } } | null,
+  ).history.rows[0];
+  const held = control(required(row).spoken) as Control & {
+    accessibilityActions: { name: string; label: string }[];
+  };
+  expect(held.accessibilityActions.map((a) => a.label)).toEqual([
+    "Plus d’actions",
+    copy.delete,
+  ]);
+  expect(ui.controls.has("operation-menu")).toBe(false);
+  await live(() => held.onLongPress());
+  // It leads nowhere to the page it is on.
+  expect(control("operation-menu")).toMatchObject({
+    id: required(row).id,
+    hide: bank,
+  });
+  await live(() => control("operation-menu").onClose());
 });
 
 it("fills a pot or takes from it, each the right way round", async () => {

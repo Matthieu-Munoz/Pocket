@@ -344,7 +344,7 @@ async function typeBesideTag(page: Page) {
 test("a tag's rename beside an open form keeps the typing; Annuler brings the name back to the search", async ({
   page,
 }) => {
-  const { search, rows, amount, more } = await typeBesideTag(page);
+  const { search, rows, form, amount, more } = await typeBesideTag(page);
   await more.click();
   await pick(page, "Renommer l’étiquette");
   const dialog = page.getByRole("dialog", { name: "Renommer l’étiquette" });
@@ -359,6 +359,10 @@ test("a tag's rename beside an open form keeps the typing; Annuler brings the na
   await expect(page).toHaveURL(/q=Anniversaire/);
   await expect(rows.first()).toBeVisible();
   await expect(amount).toHaveValue("14,50");
+  // The person's own rename isn't a change to look at again: it still saves.
+  await expect(form).not.toContainText("Cette opération a changé");
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(rows.first()).toContainText("14,50");
 });
 
 test("a tag's delete beside an open form asks before it drops the typing", async ({

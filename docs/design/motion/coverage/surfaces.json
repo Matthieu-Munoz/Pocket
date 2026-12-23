@@ -93,10 +93,10 @@
   "apps/mobile/src/app/add.tsx": {
     "decision": "reuse",
     "ids": ["controls.dialog.close-an-edited-form"],
-    "reason": "Reads one more query parameter; the route's own transition is unchanged",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
+    "reason": "No movement touched: Add can open on a past day.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "add",
-    "digest": "a403d765ee0f45e1383d090b1bb22dd058d95c6a2217570619526919e3e1a33a"
+    "digest": "a3de9ae873d11a09d626a2d778a0637574e20cca2feb9298caa1905eb428173e"
   },
   "apps/mobile/src/app/after-close/[month].tsx": {
     "area": "controls",
@@ -790,12 +790,13 @@
     "ids": [
       "accounts.detail.open-a-payment-or-history-row",
       "controls.snack.undo-a-recent-change",
-      "accounts.swipe.delete-a-past-row"
+      "accounts.swipe.delete-a-past-row",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Past rows use Activité's own SwipeRow, its approved threshold, exit and haptics.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No visual, device, reduced-motion or TalkBack review yet.",
+    "reason": "Past rows use Activité's own SwipeRow, its approved threshold, exit and haptics; held, they open its native operation menu.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "accounts",
-    "digest": "16733371ec384d0e0c2a7f847f327d7798a6fe7ad17f40c0a2f8cbc1d27c567f"
+    "digest": "7b46a62efeb3f14f7c01baf343218febad022128d25a6a3f038a6ccbe8d8339f"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
     "decision": "reuse",
@@ -890,12 +891,16 @@
     "digest": "f32eaf3d910fc26b07e4714405f78ed05dd65da09029f4eeed8040c13b180288"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.pocket.filter", "activity.pocket.page"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.pocket.page",
+      "activity.slip.duplicate"
+    ],
+    "reason": "The possible-duplicate slip rises from behind the pocket and goes back in (MouthSlip), as the motion round asked; the rest is unchanged.",
+    "evidence": "vitest ui/activity passed on Android. No device review yet.",
     "area": "activity",
-    "digest": "d7d52859dec77e48bc68cd9dbb047befada0432362109511e7bf03e6f1cfd166"
+    "digest": "a2d4793f209848f5317aa6c071caa57cca7a1bdcc23ba88ebc885da646b3b91c"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
@@ -1029,10 +1034,10 @@
       "activity.transaction.split",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The operation's menu is the native dropdown, now held on a row too; its writes use the list's own insertion and the existing notice, its line and split sheets the shared sheets. Nothing hand-written.",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
+    "reason": "No movement touched: the menu's place is exported for Comptes.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "controls",
-    "digest": "aacb15e742e4a403d100ac0cda3d604e6a6ea564ddfe17b74266544aa0450df5"
+    "digest": "7e156d5ca230bce5cfdc0cde8bcd750c41912d05ac42de80c2f52d3fec870965"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
@@ -1104,10 +1109,10 @@
       "sign-in.shortcut.open",
       "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Still by design: a refund opens on step two and a kept draft is there at once, with no entrance of its own",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
+    "reason": "No movement touched: Add can open on a past day.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "add",
-    "digest": "3a78e5a0f022d6d0018d28910632a334f6ca8d1e3e7969d4b298984a8e55a9b7"
+    "digest": "2560a8c9606f00332b08937e2c3debb723a53f913762e56e36fe93c834340fbf"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -3106,10 +3111,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
-    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check. Recorded again on the merge with the motion round.",
+    "reason": "No movement touched: a tag's undo no longer reopens a search left since.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "02151eee90fb65ff35c2fb38880516c5e0844fa0386bf03bb48a60cffa50659d"
+    "digest": "350b3d06d6f79cad07479ee81f239618f8c924cb0be9d230cdec8472e655b973"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -3127,10 +3132,10 @@
   "apps/web/src/app/(app)/add/add-query.tsx": {
     "decision": "reuse",
     "ids": ["add.sidebar.open"],
-    "reason": "Reads one more query parameter; what Add does as it opens is unchanged",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
+    "reason": "No movement touched: Add can open on a past day.",
+    "evidence": "web ui/add and ui/activity vitest passed. No browser review of this change yet.",
     "area": "add",
-    "digest": "aac51877f9ff7d6fe02dcf8a9c3e7b1254a0fda02579e1582fff34c32ee77e4d"
+    "digest": "b17e43209b157c290b2af3f58d71566942d3ff58a384ea1819a7a2845ad3d34d"
   },
   "apps/web/src/app/(app)/add/add-route.tsx": {
     "area": "add",
@@ -4098,10 +4103,10 @@
       "activity.menu.open-the-transaction-overflow",
       "activity.select.choose-a-different-line-during-editing"
     ],
-    "reason": "Known names open in Reveal and swap by RowFades, which plays here; the menu, the line list (a new one at each opening) and the new-line dialog are the shared ones. Gap: the save tray comes and goes in one frame, as before this lane.",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
+    "reason": "No movement touched: the form follows its tag's rename, C'est fait is on the pot's note, a refund drops the draft it asked about.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "37c02e6579ad937e73338244026acc7c64701920f778742ddff38b4534ae359b"
+    "digest": "2505f6916174d0401e220a5ca6ee3f618e450f3bed78d526265fd8b318f00029"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -5974,10 +5979,10 @@
       "controls.menu.open-more-actions",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "The shared Comptes menu is the native OverflowMenu; two items are left out until Add takes the account. Its motion is untouched.",
-    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "Two more items in the native menu.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "accounts",
-    "digest": "16bdd278259bf7857c3c2e6bab13bbd060834185c9fb015c3bcc7b303ebffdea"
+    "digest": "0b8b0e0460c05f2da01226325005f40dbcded006c5d86892a479f608c64f7865"
   },
   "apps/mobile/src/ui/activity/OperationMenu.tsx": {
     "decision": "reuse",
@@ -6042,10 +6047,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The shared Menu, Dialog and sheets on press or right click; writes go through the folder's save path and its rows move by RowFades",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No movement touched: one address builder for Add.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "09182d5856929a51f3781a863dabff47fbba359f3dd0a76b1990e73ffbcdf365"
+    "digest": "9fc82b8845762fc9b190a24ef163b76b634bc95e4cf2536da77cda771edd627e"
   },
   "apps/web/src/ui/activity/line-sheets.tsx": {
     "decision": "reuse",
@@ -6072,10 +6077,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The shared Menu, Dialog and sheets on press or right click; writes go through the folder's save path and its rows move by RowFades",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No movement touched: one address builder for Add.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "759dd9b33bf025068734d6fbafcd347ead20c6da9ea2a09f58d00265a0d361d0"
+    "digest": "a7f2ff94f4ce090ae215c2db50eae3f02963d999f8f708578c309b86376e069c"
   },
   "apps/web/src/ui/activity/use-operation-menu.tsx": {
     "decision": "reuse",
@@ -6113,10 +6118,10 @@
       "activity.search.suggest",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
-    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "No movement touched: a comment.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "56066cb1697d4a1a3961514b352b94eca95e764621234cb2e42b63ac9006b8f6"
+    "digest": "781737e1646dfbd7cccf87b9c83c869ee59e2458e5d9234bf3c3a0c05ceca04e"
   },
   "apps/web/src/ui/activity/pending-transfer.tsx": {
     "decision": "reuse",

@@ -1,6 +1,6 @@
 // A tag's menu (_Renommer l’étiquette_, _Supprimer l’étiquette_), the same on
 // both apps, and the words its writes answer with. Pure.
-import type { Tag } from "../domain/transactions";
+import type { Tag, Transaction } from "../domain/transactions";
 import { searchKey } from "../format/search";
 
 export type TagAction = "rename" | "delete";
@@ -24,6 +24,31 @@ export const TAG_MENU: readonly { kind: TagAction; label: string }[] = [
 export function searchedTag(tags: readonly Tag[], query: string): Tag | null {
   const key = searchKey(query.trim());
   return (key && tags.find((t) => searchKey(t.name.trim()) === key)) || null;
+}
+
+/** Whether only its tags changed: a tag renamed or deleted while it was open. */
+export function onlyTagsChanged(was: Transaction, now: Transaction): boolean {
+  const rest = ({ tags: _, updatedAt: __, ...tx }: Transaction) =>
+    JSON.stringify(tx);
+  return was.id === now.id && rest(was) === rest(now);
+}
+
+/**
+ * The tags of an open form once its operation went from `was` to `now`: the
+ * same change on what was typed, so nothing else in the form is lost.
+ */
+export function retagged(
+  typed: readonly string[],
+  was: readonly string[],
+  now: readonly string[],
+): string[] {
+  const gone = was.filter((t) => !now.includes(t));
+  const added = now.filter((t) => !was.includes(t));
+  const renamed = gone.length === 1 && added.length === 1 ? added[0] : null;
+  const next = typed.flatMap((t) =>
+    gone.includes(t) ? (renamed ? [renamed] : []) : [t],
+  );
+  return [...new Set(renamed ? next : [...next, ...added])];
 }
 
 /**

@@ -120,7 +120,7 @@ export function operationMenu(
       )
     )
       items.push({ kind: "split", label: C.split });
-    if (line)
+    if (line && !line.archivedAt)
       items.push({
         kind: "see",
         label: C.see(line.name),

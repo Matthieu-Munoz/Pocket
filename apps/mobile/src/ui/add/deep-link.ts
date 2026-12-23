@@ -38,9 +38,9 @@ export function holdAdd(typed: () => boolean): () => void {
  */
 export function addIntentPath(path: string): string {
   if (!isAddLink(path)) return path;
+  if (holds?.()) return "";
   const pot = potParam(path);
-  if (pot) return `/add?pot=${pot}`;
-  return holds?.() ? "" : `/add?via=${SHORTCUT_VIA}`;
+  return pot ? `/add?pot=${pot}` : `/add?via=${SHORTCUT_VIA}`;
 }
 
 /** A client id (UUID): nothing else is passed on from a link. */

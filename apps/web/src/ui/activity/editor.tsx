@@ -20,8 +20,11 @@ import {
   newId,
   newLineOffer,
   newLineStart,
+  onlyTagsChanged,
+  retagged,
   type Transaction,
 } from "@pocket/shared";
+import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
@@ -77,7 +80,7 @@ import { useSheet } from "@/ui/system/use-sheet";
 import type { ActivityData } from "./activity-local";
 import { DatePickRow } from "./date-pick-row";
 import { monthTitle } from "./days";
-import { pendingNote } from "./detail";
+import { PendingTransferNote } from "./pending-transfer";
 import { rowView } from "./rows";
 import { TransactionDetail } from "./transaction-detail";
 
@@ -151,6 +154,7 @@ export function Editor({
   onDelete,
 }: Props) {
   useLayoutEffect(onReady, [onReady]);
+  const router = useRouter();
   const store = useStoreActions();
   const revision = useRecordRevision();
   const snackbar = useSnackbar();
@@ -217,6 +221,12 @@ export function Editor({
     [draft, tx, data.today],
   );
   const stale = live.updatedAt !== tx.updatedAt;
+  // Its tag renamed beside it: the form goes on, with what was typed.
+  if (stale && !busy && onlyTagsChanged(tx, live)) {
+    setOriginal(live);
+    setStart({ ...start, tags: live.tags });
+    setDraft({ ...draft, tags: retagged(draft.tags, tx.tags, live.tags) });
+  }
   function reset() {
     const next = draftFromTransaction(
       !live.name &&
@@ -273,7 +283,6 @@ export function Editor({
         : suggest
           ? "which"
           : null;
-  const pending = pendingNote(tx, data.pendingTransfers, data);
   const accounts = usableAccounts(data);
   const accountOptions = data.accounts
     .filter(
@@ -386,8 +395,15 @@ export function Editor({
           setSplit(true);
         }),
     },
-    // A link: leaving with changes asks, as any other does.
-    refund: { icon: "undo", href: addPath({ refund: tx.id }) },
+    // Add opens over this page: what was dropped to go there stays dropped.
+    refund: {
+      icon: "undo",
+      onSelect: () =>
+        leave(() => {
+          reset();
+          router.push(addPath({ refund: tx.id }));
+        }),
+    },
     line: { icon: "edit_note", onSelect: () => picker.show(true) },
   };
   const menu: MenuItem[] = editorActions({
@@ -792,14 +808,12 @@ export function Editor({
               </>
             ) : null}
           </div>
-          {pending ? (
-            <div className="mt-2 text-pencil">
-              {pending.text}
-              <Button variant="text" href={pending.href}>
-                {pending.action}
-              </Button>
-            </div>
-          ) : null}
+          <PendingTransferNote
+            tx={tx}
+            pending={data.pendingTransfers}
+            world={data}
+            today={data.today}
+          />
           <p className="mt-5 text-body-medium text-pencil">{addedText(tx)}</p>
         </fieldset>
         {changed ? (

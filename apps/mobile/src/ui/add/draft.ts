@@ -5,6 +5,7 @@ import {
   type Account,
   addDays,
   addMonths,
+  addStartDate,
   budgetMonthOf,
   type Cents,
   countsForMonth,
@@ -163,12 +164,15 @@ export function newDraft(i: {
   pot?: Id | null;
   /** `refund`: _Rembourser_, what the purchase gives its refund (LG-57). */
   refund?: RefundStart | null;
+  /** `date`: the day it is on, a past month's last. */
+  date?: string | null;
 }): Draft {
   const type = i.refund ? "expense" : (i.type ?? "expense");
   const pot =
     type === "expense" && i.pot && !i.refund
       ? i.ctx.pots.find((p) => p.id === i.pot && p.archivedAt === null)
       : undefined;
+  const on = addStartDate(i.date, i.today);
   const base: Draft = {
     type,
     refund: false,
@@ -181,8 +185,8 @@ export function newDraft(i: {
     fromPotId: null,
     toAccountId: null,
     toPotId: null,
-    date: i.today,
-    dateByHand: false,
+    date: on ?? i.today,
+    dateByHand: on !== null,
     countsFor: null,
     description: "",
     tags: [],

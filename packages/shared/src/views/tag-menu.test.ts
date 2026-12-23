@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
-import type { Tag } from "../domain/transactions";
-import { searchedTag, searchWithTag, TAG_MENU } from "./tag-menu";
+import type { Tag, Transaction } from "../domain/transactions";
+import {
+  onlyTagsChanged,
+  retagged,
+  searchedTag,
+  searchWithTag,
+  TAG_MENU,
+} from "./tag-menu";
 
 const tag = (name: string) => ({ id: name, name }) as unknown as Tag;
 const tags = [tag("Léa"), tag("vacances été")];
@@ -25,4 +31,26 @@ it("a search that names a tag follows its rename and its undo, and is cleared by
   expect(searchWithTag(" Léa ", "Léa", null)).toBe("");
   for (const q of ["", "Léa 42", "courses"])
     expect(searchWithTag(q, "Léa", "Travaux")).toBeNull();
+});
+
+it("an open form follows its tag's rename, its undo and its delete, with what was typed", () => {
+  const was = ["Léa", "Noël"];
+  expect(retagged(["Léa", "Neuf"], was, ["Travaux", "Noël"])).toEqual([
+    "Travaux",
+    "Neuf",
+  ]);
+  // Taken off in the form: it stays off.
+  expect(retagged(["Noël"], was, ["Travaux", "Noël"])).toEqual(["Noël"]);
+  // Onto a tag it has already.
+  expect(retagged(was, was, ["Noël"])).toEqual(["Noël"]);
+  expect(retagged([], ["Noël"], was)).toEqual(["Léa"]);
+});
+
+it("tells a change of tags alone from any other", () => {
+  const tx = { id: "t", amount: 100, tags: ["Léa"], updatedAt: "1" };
+  const of = (over: object) => ({ ...tx, ...over }) as unknown as Transaction;
+  const change = { tags: ["Travaux"], updatedAt: "2" };
+  expect(onlyTagsChanged(of({}), of(change))).toBe(true);
+  expect(onlyTagsChanged(of({}), of({ ...change, amount: 200 }))).toBe(false);
+  expect(onlyTagsChanged(of({}), of({ ...change, id: "u" }))).toBe(false);
 });

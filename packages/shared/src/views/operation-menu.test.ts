@@ -126,6 +126,13 @@ describe("an operation's menu, one list for both apps", () => {
     expect(labels(ledger, transactions.sortiesResto)).not.toContain(
       "Voir Compte courant",
     );
+    const line = ledger.state.get("line", lines.sorties);
+    if (!line) throw new Error("missing line");
+    expect(labels(ledger, transactions.sortiesResto)).toContain("Voir Sorties");
+    ledger.put(fixtureRecord("line", { ...line, archivedAt: ARCHIVED }));
+    expect(labels(ledger, transactions.sortiesResto)).not.toContain(
+      "Voir Sorties",
+    );
   });
 
   it("leads from an adjustment to the correction: an account's, a loan's reste, none once archived", () => {

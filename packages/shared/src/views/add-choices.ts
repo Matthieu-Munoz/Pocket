@@ -11,6 +11,7 @@ import {
   type Cents,
   type Id,
   type IsoDate,
+  isoDateSchema,
   type MonthKey,
   parseIsoDate,
 } from "../domain/primitives";
@@ -210,11 +211,22 @@ export type AddStart = {
   pot?: Id;
   /** _Rembourser_: the purchase paid back, by its id alone. */
   refund?: Id;
+  /** The day it is on: a past month's last (LG-42, LG-45). Today when left out. */
+  date?: IsoDate | null;
 };
+
+/** The day Add was asked to open on: never one to come, nor what isn't a day. */
+export function addStartDate(
+  raw: string | null | undefined,
+  today: IsoDate,
+): IsoDate | null {
+  const day = isoDateSchema.safeParse(raw);
+  return day.success && day.data < today ? day.data : null;
+}
 
 /** Add's address, the same path on both apps (`/add?type=income&from=…`). */
 export function addPath(start: AddStart = {}): `/add${string}` {
-  const query = (["type", "from", "line", "pot", "refund"] as const)
+  const query = (["type", "from", "line", "pot", "refund", "date"] as const)
     .flatMap((k) =>
       start[k] ? [`${k}=${encodeURIComponent(start[k] as string)}`] : [],
     )

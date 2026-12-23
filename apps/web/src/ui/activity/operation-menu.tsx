@@ -4,6 +4,7 @@
 // Which items, their order and words: the shared `operationMenu`. Loaded on
 // the first press (`use-operation-menu.tsx`): no page carries it.
 import {
+  addPath,
   type CommandInput,
   formatMoney,
   type Id,
@@ -26,7 +27,7 @@ import { useStoreWriter } from "@/ui/plan/local-data";
 import type { IconName } from "@/ui/system/icon-names";
 import { Menu, type MenuHandle, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { addHref, targetHref } from "./action-links";
+import { targetHref } from "./action-links";
 import { LineChoices } from "./line-choices";
 import type { OperationMenuOptions } from "./use-operation-menu";
 
@@ -153,7 +154,7 @@ export function useOperationActions(
             ),
         };
       case "refund":
-        return { ...base, href: addHref({ refund: id }) };
+        return { ...base, href: addPath({ refund: id }) };
       case "changeLine":
         return { ...base, onSelect: () => leave(id, () => setSheet("line")) };
       case "split":

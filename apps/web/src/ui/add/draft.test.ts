@@ -1102,6 +1102,11 @@ describe("newDraft on a given account (AC-45)", () => {
   });
 });
 
+it("newDraft opens on a past month's last day (LG-42, LG-45)", () => {
+  expect(newDraft(ctx, { date: "2026-11-30" }).date).toBe("2026-11-30");
+  expect(newDraft(ctx, { date: "2027-01-02" }).date).toBe(ctx.today);
+});
+
 describe("newDraft as a refund (LG-57)", () => {
   const start = {
     amount: 4590,
