@@ -13,6 +13,7 @@ import {
   monthName,
   monthOf,
   parseMonthKey,
+  plural,
   type SetupPatch,
   type SetupState,
   type SetupStep,
@@ -205,7 +206,7 @@ export type GroupItem = {
 
 /** _Utilisé par 2 lignes_: why a group can't be unticked (audit S10). */
 export const usedByLines = (n: number): string =>
-  n === 1 ? "Utilisé par 1 ligne" : `Utilisé par ${n} lignes`;
+  `Utilisé par ${n} ${plural(n, "ligne")}`;
 
 const lookOf = (g: Group): GroupLook => ({
   name: g.name,
