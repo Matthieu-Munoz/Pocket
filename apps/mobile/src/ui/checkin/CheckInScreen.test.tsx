@@ -110,7 +110,7 @@ vi.mock("@/data/today", async (actual) => ({
   deviceToday: () => "2026-12-13",
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show: local.show }),
+  useSnackbar: () => ({ show: local.show, dismiss: () => {} }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/screen-shown", () => ({

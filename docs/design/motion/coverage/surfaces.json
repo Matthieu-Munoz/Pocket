@@ -1256,10 +1256,10 @@
       "check-in.detail.open-a-weekly-line-or-upcoming-bill",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Same slip drop and closing stroke; an undone last answer takes the stroke away and its slip returns by the existing arrival; the month-ended line opens in Reveal; new presses use RingPressable and ToneTile",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "Same slip drop, stroke and reveals; the week written done dismisses the answer's snackbar by the host's own fade, no motion of its own",
+    "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/checkin src/ui/home (20 files, 233 passed); no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "check-in",
-    "digest": "74edbb023793bb31c7718459278c259565b74847d837b3524c874c84d96ce0e3"
+    "digest": "df872ca81415c1cdbbef1aa33ade2377fc5c4d20300a80d131e491ddd90c9a3c"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
@@ -1405,16 +1405,18 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.result.update",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Earlier commits 4c473d8a and b008665b, read in this lane: the failed save's message opens in FormError's own Reveal, CONFIRM and REJECT haptics follow the actual save; sheet, digits and result keep their shared owners",
+    "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/checkin src/ui/home (20 files, 233 passed); no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
     "area": "home",
-    "digest": "68ede5331662b9d4e09bde52fdee3f37e7971b3e5da72d0db3ec804689c62ec5"
+    "digest": "7391106844ff26dd1691f30bb3558a906aeb07c5fc4d7a3cec5e3322f4d4eb61"
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
     "decision": "extend",

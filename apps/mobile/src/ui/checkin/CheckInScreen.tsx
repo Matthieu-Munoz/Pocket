@@ -5,7 +5,8 @@
 // plan_ remembered), then the bank balance (_Oui_, _Non, corriger_, _Plus
 // tard_). An answer is written, then its slip falls into the pocket; the
 // last one (or _Plus tard_) finishes the week: no _Terminer_
-// (`useWeekDone`: written once _Annuler_ is out of reach). The pocket
+// (`useWeekDone`: written as the page is left or the app put away, and the
+// answer's _Annuler_ goes with it). The pocket
 // is _Dépensé cette semaine_ with a column a day, then _Reste à dépenser_
 // and the amount per day, which count to the engine's new figures as a
 // purchase gets its line. Under it: the day read's purchases, _Budget de la
@@ -168,8 +169,11 @@ export function PointPage({
   const [touched, setTouched] = useState(false);
   const pending = touched && live.length === 0 && !bundle.done;
   const undoing = useRef(0);
-  const settleWeek = useWeekDone(pending, undoing, () =>
-    settle(writes.markCheckInDone(day), { failed }),
+  const { settleWeek, written } = useWeekDone(
+    pending,
+    undoing,
+    () => writes.markCheckInDone(day),
+    failed,
   );
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
   useEffect(() => {
@@ -189,6 +193,8 @@ export function PointPage({
       action: {
         label: CHECKIN_COPY.undo,
         onPress: () => {
+          // Pressed as it faded out: a done week asks nothing again.
+          if (written.current) return;
           undoing.current += 1;
           settle(undo(), {
             done: () => setStroke(false),

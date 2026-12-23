@@ -24,6 +24,8 @@ type Snack = {
 const local = vi.hoisted(() => ({
   reduced: false,
   shows: [] as Snack[],
+  /** The snackbar on screen: the app's own, it outlives the page. */
+  up: null as Snack | null,
   moves: [] as { to: unknown; duration?: number; delay?: number }[],
   ends: [] as ((finished: boolean) => void)[],
   felt: [] as string[],
@@ -115,7 +117,15 @@ vi.mock("@/data/today", async (actual) => ({
   deviceToday: () => "2026-12-13",
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show: (s: Snack) => local.shows.push(s) }),
+  useSnackbar: () => ({
+    show: (s: Snack) => {
+      local.shows.push(s);
+      local.up = s;
+    },
+    dismiss: () => {
+      local.up = null;
+    },
+  }),
 }));
 vi.mock("../system/haptics", () => ({
   haptic: (kind: string) => local.felt.push(kind),
@@ -416,6 +426,7 @@ const snack = () => local.shows[local.shows.length - 1];
 beforeEach(() => {
   local.reduced = false;
   local.shows.length = 0;
+  local.up = null;
   local.moves.length = 0;
   local.ends.length = 0;
   local.felt.length = 0;
@@ -593,6 +604,63 @@ describe("the week is done once its last answer can't be taken back", () => {
     await p.becomes(bundle([], true));
     await p.unmount();
     expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("left right after the last answer: its _Annuler_ goes with the page", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    expect(local.up?.action?.label).toBe("Annuler");
+    const fading = local.up;
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    expect(local.up).toBeNull();
+    // Pressed as it fades: the week is done, its question couldn't return.
+    await live(() => fading?.action?.onPress());
+    expect(writes.unkeepUnplanned).not.toHaveBeenCalled();
+  });
+
+  it("the app put away within its 8 seconds: no _Annuler_ on coming back", async () => {
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    const fading = local.up;
+    await live(() => local.appState?.("background"));
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    expect(local.up).toBeNull();
+    await live(() => fading?.action?.onPress());
+    expect(writes.unkeepUnplanned).not.toHaveBeenCalled();
+    await p.unmount();
+  });
+
+  it("left with a question still open: the answer's _Annuler_ stays, and works", async () => {
+    const p = await page(bundle([PURCHASE, BALANCE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([BALANCE]));
+    await land();
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+    await live(() => local.up?.action?.onPress());
+    expect(writes.unkeepUnplanned).toHaveBeenCalledWith(PHARMACIE.id);
+  });
+
+  it("the week refused: it says why, and the answer can be taken back again", async () => {
+    vi.mocked(writes.markCheckInDone).mockRejectedValueOnce(
+      new Error("refusé"),
+    );
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.becomes(bundle([]));
+    await land();
+    const kept = local.up;
+    await live(() => local.appState?.("background"));
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(local.up?.message).toBe("Error: refusé");
+    await live(() => kept?.action?.onPress());
+    expect(writes.unkeepUnplanned).toHaveBeenCalledWith(PHARMACIE.id);
+    await p.unmount();
   });
 
   it("nothing to ask on arrival: leaving writes nothing", async () => {
