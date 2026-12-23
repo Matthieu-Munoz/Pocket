@@ -5,6 +5,7 @@
 // rectangle out of a view whose background has a focused state, as a ripple
 // does: the button's is transparent.
 import { corner, size, space } from "@pocket/tokens";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
@@ -97,6 +98,72 @@ describe("a focused button", () => {
     drawn.views = [];
     await live(pressable.last.onFocus as () => void);
     expect(ring()?.borderColor).toBe(colors.light.surface);
+    await root.unmount();
+  });
+});
+
+let answer = () => {};
+function SaveKey({ travel }: { travel: { value: number } }) {
+  const [saving, setSaving] = useState(false);
+  answer = () => setSaving(false);
+  return (
+    <PressBase
+      variant="keySave"
+      held={saving}
+      accessibilityState={{ busy: saving }}
+      faceTravel={travel as never}
+      onPress={() => setSaving(true)}
+    >
+      {null}
+    </PressBase>
+  );
+}
+
+// Add's save key (add.md § Interactions): down on its base until the save
+// has answered. The finger leaves as the save starts, in either order.
+describe("a key the app holds down", () => {
+  /** Where the key was sent, one after the other. */
+  const watched = () => {
+    const went: number[] = [];
+    let at = 0;
+    return {
+      went,
+      travel: {
+        get value() {
+          return at;
+        },
+        set value(to: number) {
+          at = to;
+          went.push(to);
+        },
+      },
+    };
+  };
+  const down = size.pressDepth;
+  const touch = (name: "onPressIn" | "onPressOut" | "onPress") =>
+    (pressable.last[name] as () => void)();
+
+  it.each([
+    ["the finger leaves first", ["onPressOut", "onPress"]],
+    ["the press comes first", ["onPress", "onPressOut"]],
+  ] as const)("stays down until the answer (%s)", async (_, order) => {
+    const { went, travel } = watched();
+    const root = await mount(<SaveKey travel={travel} />);
+    await live(() => touch("onPressIn"));
+    expect(went).toEqual([down]);
+    await live(() => order.forEach(touch));
+    expect(went).toEqual([down]);
+    await live(() => answer());
+    expect(went).toEqual([down, 0]);
+    await root.unmount();
+  });
+
+  it("comes back up when the finger slides off it", async () => {
+    const { went, travel } = watched();
+    const root = await mount(<SaveKey travel={travel} />);
+    await live(() => touch("onPressIn"));
+    await live(() => touch("onPressOut"));
+    expect(went).toEqual([down, 0]);
     await root.unmount();
   });
 });
