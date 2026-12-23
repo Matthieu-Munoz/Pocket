@@ -13,7 +13,12 @@ import {
   tx,
   worldWithNovembre,
 } from "./close.testkit";
-import { type ReportPurchase, reportMonths, unplannedHabits } from "./rapports";
+import {
+  purchaseLabel,
+  type ReportPurchase,
+  reportMonths,
+  unplannedHabits,
+} from "./rapports";
 import { monthlyTotals } from "./reports";
 
 const JUL = "2026-07" as MonthKey;
@@ -65,6 +70,43 @@ describe("reportMonths", () => {
       "2027-01-10" as IsoDate,
     );
     expect(later[0]?.status).toBe("toClose");
+  });
+});
+
+describe("a purchase with a description and no name", () => {
+  it("is shown by its description, and stays unnamed for what comes back", () => {
+    const month = "2026-12" as MonthKey;
+    const base = W.transactions.find(
+      (t) => t.type === "expense" && t.lineId === null && !t.beforePocket,
+    );
+    if (!base) throw new Error("no purchase outside the plan");
+    const described = {
+      ...base,
+      id: "described" as never,
+      name: null,
+      description: " Clé de la cave ",
+      date: "2026-12-08" as IsoDate,
+      countsFor: null,
+      paidFromPotId: null,
+    };
+    const blank = { ...described, id: "blank" as never, description: "  " };
+    const input = inputOf(
+      { ...W, transactions: [...W.transactions, described, blank] },
+      month,
+    );
+    const [dec] = reportMonths(input, month, month, "2026-12-10" as IsoDate);
+    const of = (id: string) =>
+      dec?.purchases.find((p) => p.transactionId === id);
+    expect(of("described")).toMatchObject({
+      name: null,
+      description: "Clé de la cave",
+    });
+    expect(of("blank")).toMatchObject({ name: null, description: null });
+    expect(purchaseLabel({ name: "Lampe", description: "Bureau" })).toBe(
+      "Lampe",
+    );
+    expect(purchaseLabel({ name: null, description: "Bureau" })).toBe("Bureau");
+    expect(purchaseLabel({ name: null })).toBeNull();
   });
 });
 

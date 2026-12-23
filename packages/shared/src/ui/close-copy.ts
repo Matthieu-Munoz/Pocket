@@ -116,6 +116,8 @@ export const CLOTURE_COPY = {
   goal: (amount: string) => `sur ${amount}`,
   less: "Moins",
   more: "Plus",
+  /** The sheet that takes the share typed: its title, over _sur 126,40 €_. */
+  shareTitle: "Montant pour la poche",
   noChoice: "Choisis d’abord une poche ou décembre",
 
   // Novembre en détail
@@ -134,6 +136,11 @@ export const CLOTURE_COPY = {
     `${amount} à virer ${over ? "sur ton compte" : "dans la poche"}`,
   done: "C’est fait",
   potGoal: (pot: string, goal: string) => `${pot}, sur ${goal}`,
+  seeReports: "Voir dans les rapports",
+  /** The month isn't over: back to the one that is lived. */
+  seeCurrent: "Voir le mois en cours",
+  /** _Rouvre d’abord décembre_, then: to that month's close. */
+  seeBlocking: "Voir",
   reopen: (month: string) => `Rouvrir ${month}`,
   reopenTitle: (month: string) => `Rouvrir ${month}${NARROW_NBSP}?`,
   reopenBody: (transfer: string | null) =>

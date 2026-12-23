@@ -7,6 +7,8 @@ import { monthInputFor } from "./month-input";
 import { planPocket } from "./plan-board";
 import {
   euroAverage,
+  inRapports,
+  plannedHabits,
   prevoirCommands,
   prevoirDraft,
   prevoirSet,
@@ -14,6 +16,7 @@ import {
   rapportsBarLines,
   rapportsBundle,
   rapportsOverview,
+  rapportsSince,
   rapportsView,
 } from "./rapports";
 import { TestStore } from "./testing";
@@ -73,6 +76,35 @@ describe("rapportsBundle", () => {
     expect(view.closedCount).toBe(5);
     expect(view.span).toEqual({ from: "2026-07", to: "2026-11" });
     expect(view.columns).toHaveLength(6);
+  });
+});
+
+describe("what a row leads to", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) =>
+    month(i < 6 ? `2026-${String(i + 7).padStart(2, "0")}` : `2027-0${i - 5}`),
+  );
+  it("all months: from the first month shown, once older ones may exist (HZ-33)", () => {
+    expect(rapportsSince(twelve)).toBe("2026-07");
+    expect(rapportsSince(twelve.slice(1))).toBeNull();
+    expect(rapportsSince([])).toBeNull();
+  });
+
+  it("a month has a column for twelve months, today's among them (HZ-76)", () => {
+    const now = m("2026-12");
+    expect(inRapports(now, now)).toBe(true);
+    expect(inRapports(m("2026-01"), now)).toBe(true);
+    expect(inRapports(m("2025-12"), now)).toBe(false);
+    expect(inRapports(m("2027-01"), now)).toBe(false);
+  });
+
+  it("a planned habit names its line (HZ-44)", () => {
+    const s = new TestStore(W, today);
+    const b = rapportsBundle(s.state, { today });
+    if (!b) throw new Error("no bundle");
+    const sorties = W.lines.find((l) => l.id === X.lines.sorties);
+    expect(
+      plannedHabits(s.state, b).get(sorties?.name.toLowerCase() ?? ""),
+    ).toMatchObject({ lineId: X.lines.sorties });
   });
 });
 
