@@ -31,7 +31,6 @@ const W = size.potPocketWidth;
 const H = size.potPocketHeight;
 const AnimatedG = Animated.createAnimatedComponent(G);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const PROJECTION = timingFor(motion.duration.potProjection);
 const LEVEL = {
   ...springFor(motion.standard.spatialDefault),
   overshootClamping: true,
@@ -139,6 +138,8 @@ type ArtProps = {
   /** A full pot may have no goal. Comptes supplies its actual reached flag. */
   lid?: boolean;
   laterLevel?: number | null;
+  /** How long `laterLevel` takes: Clôture's goes with its count (AS31). */
+  laterMs?: number;
 };
 
 const shapes = {
@@ -165,6 +166,7 @@ export function FilledPocketArt({
   variant,
   lid = false,
   laterLevel,
+  laterMs,
 }: ArtProps) {
   const theme = useTheme();
   const { pocket, highContrast } = theme;
@@ -217,6 +219,7 @@ export function FilledPocketArt({
               target={height * (1 - (laterLevel ?? view.level))}
               fill={group.fill}
               edge={highContrast ? pocket.ink : undefined}
+              ms={laterMs}
             />
           )}
           <Level
@@ -348,12 +351,14 @@ function Projection({
   target,
   fill,
   edge,
+  ms = motion.duration.potProjection,
 }: {
   width: number;
   actual: number;
   target: number;
   fill: string;
   edge?: string;
+  ms?: number;
 }) {
   const reduced = useReducedMotion();
   const top = Math.min(actual, target);
@@ -362,9 +367,9 @@ function Projection({
   useEffect(() => {
     if (reduced) painted.value = top;
     else if (previous.current !== top)
-      painted.value = withTiming(top, PROJECTION);
+      painted.value = withTiming(top, timingFor(ms));
     previous.current = top;
-  }, [painted, reduced, top]);
+  }, [painted, reduced, top, ms]);
   const area = useAnimatedProps(() => ({
     y: painted.value,
     height: Math.max(0, actual - painted.value),

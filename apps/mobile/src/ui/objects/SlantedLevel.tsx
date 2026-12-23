@@ -93,22 +93,24 @@ export function SlantedLevel({
   // under the fill where the parent's clip meets it (FH-03).
   const tall = height + 2 * size.hairline;
   const room = { width: end + 1, height: tall, marginTop: -size.hairline };
-  const drawing = (
-    <Svg width={end + 1} height={tall}>
-      <Path
-        d={`M0 0H${end}L${width} ${tall}H0Z`}
-        fill={color}
-        fillOpacity={faded ? 0.5 : 1}
-      />
-      {highContrast ? (
+  // Nothing to draw before the track has its size.
+  const drawing =
+    width > 0 ? (
+      <Svg width={end + 1} height={tall}>
         <Path
-          d={`M${end - 1} 0L${width - 1} ${tall}`}
-          stroke={colors.onSurface}
-          strokeWidth={size.fieldBorderFocus}
+          d={`M0 0H${end}L${width} ${tall}H0Z`}
+          fill={color}
+          fillOpacity={faded ? 0.5 : 1}
         />
-      ) : null}
-    </Svg>
-  );
+        {highContrast ? (
+          <Path
+            d={`M${end - 1} 0L${width - 1} ${tall}`}
+            stroke={colors.onSurface}
+            strokeWidth={size.fieldBorderFocus}
+          />
+        ) : null}
+      </Svg>
+    ) : null;
   return (
     <View
       pointerEvents="none"

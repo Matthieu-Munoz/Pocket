@@ -14,13 +14,20 @@ import { motion } from "@pocket/tokens";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "./useReducedMotion";
 
-export function useCount(to: number, cause: unknown, plays = true): number {
+export function useCount<T extends number>(
+  to: T,
+  cause: unknown,
+  plays = true,
+): T {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(to);
   const painted = useRef(to);
   const last = useRef(cause);
+  // Read as a change comes: a count goes on once its moment is over.
+  const may = useRef(plays);
+  may.current = plays && !reduced;
   useLayoutEffect(() => {
-    const counts = plays && !reduced && last.current !== cause;
+    const counts = may.current && last.current !== cause;
     last.current = cause;
     if (!counts || painted.current === to) {
       painted.current = to;
@@ -31,11 +38,13 @@ export function useCount(to: number, cause: unknown, plays = true): number {
     const start = performance.now();
     let frame = requestAnimationFrame(function step() {
       const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
-      painted.current = Math.round(from + (to - from) * (1 - (1 - t) ** 3));
+      painted.current = Math.round(
+        from + (to - from) * (1 - (1 - t) ** 3),
+      ) as T;
       setShown(painted.current);
       if (t < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [to, cause, plays, reduced]);
+  }, [to, cause]);
   return reduced ? to : shown;
 }

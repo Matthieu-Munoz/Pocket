@@ -132,6 +132,41 @@ describe("RowMotion", () => {
     await root.unmount();
   });
 
+  it("across a strip, the person's row opens and closes its width", async () => {
+    const strip = (...names: string[]) => (
+      <RowMotion scope="" across gap={8}>
+        {names.map((name) => (
+          <Text key={name}>{name}</Text>
+        ))}
+      </RowMotion>
+    );
+    const wide = () =>
+      live(() => {
+        for (const { type, props } of [...drawn])
+          if (type === "View" && props.onLayout)
+            (props.onLayout as (e: object) => void)({
+              nativeEvent: { layout: { width: 180, height: 90 } },
+            });
+      });
+    const root = await mount(strip("a"));
+    noteOwnChange();
+    await root.rerender(strip("a", "b"));
+    expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+      width: 0,
+      marginRight: -8,
+    });
+    await wide();
+    expect(played()).toContainEqual(["spring", 180]);
+    noteOwnChange();
+    await root.rerender(strip("a"));
+    const out = moves.filter((m) => m.how === "timing");
+    expect(out.map((m) => [m.to, m.after])).toEqual([
+      [0, 0],
+      [0, 75],
+    ]);
+    await root.unmount();
+  });
+
   it("under another screen, an own change waits for the list to show again", async () => {
     const root = await mount(list("a"));
     screen.focused = false;

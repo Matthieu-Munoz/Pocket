@@ -752,7 +752,8 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.press("close-next-month");
     await p.press("close-submit");
     expect(writes.closeMonth).toHaveBeenCalledWith(NOV, { kind: "carry" });
-    expect(local.felt).toEqual(["confirm"]);
+    // The choice ticks, the close confirms.
+    expect(local.felt).toEqual(["segmentTick", "confirm"]);
     await p.becomes(closed());
     await land();
     // Nothing left to answer: the stroke in the slips' place.

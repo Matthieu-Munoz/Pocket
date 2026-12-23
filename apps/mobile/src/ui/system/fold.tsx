@@ -10,6 +10,8 @@
 // - Taken away by a sync (`over`), it fades where it stood, out of the flow,
 //   as what takes its place comes.
 //
+// `across`: beside others in a strip, it is the width that opens and closes.
+//
 // Asked back on its way out, it turns round from where it is. The end of an
 // exit is a JS timer: an animation's callback has been seen not to reach JS
 // (activity/SwipeRow).
@@ -65,19 +67,19 @@ export const REVEAL: FoldHow = {
   relayoutSprings: false,
 };
 
-type Box = { top: number; left: number; width: number };
+type Box = { top: number; left: number; width: number; height: number };
 type Place =
   | { at: "flow" }
   /** The frame's height until its animation has one. */
   | { at: "fold"; height: number; opened?: boolean }
-  | ({ at: "over"; height: number } & Box);
+  | ({ at: "over" } & Box);
 
 type Change = { open: boolean; quiet: boolean; reduced: boolean };
 
 /** Where the content goes when it opens again or starts to leave. */
 function placeAfter(place: Place, c: Change, height: number, box: Box): Place {
   if (c.open) return place.at === "over" ? { at: "flow" } : place;
-  if (c.quiet) return { at: "over", height, ...box };
+  if (c.quiet) return { at: "over", ...box };
   if (c.reduced || place.at === "over") return place;
   return { at: "fold", height };
 }
@@ -97,6 +99,8 @@ export type FoldViewProps = {
   tracked?: boolean;
   /** Beside others, not above them: the layout of its box, which it fills. */
   cell?: StyleProp<ViewStyle>;
+  /** In a strip: it opens its width. */
+  across?: boolean;
   /** Once per opening, with the height it opens to; never drawn open. */
   onOpened?: (height: number) => void;
   /** Its exit has ended: stop drawing it. */
@@ -113,6 +117,7 @@ export function FoldView({
   gap = 0,
   tracked = false,
   cell,
+  across = false,
   onOpened,
   onGone,
   children,
@@ -126,7 +131,7 @@ export function FoldView({
   );
   const [was, setWas] = useState(open);
   const tall = useRef(0);
-  const box = useRef<Box>({ top: 0, left: 0, width: 0 });
+  const box = useRef<Box>({ top: 0, left: 0, width: 0, height: 0 });
   if (was !== open) {
     setWas(open);
     setPlace(
@@ -227,7 +232,8 @@ export function FoldView({
   }, [open, folding, plays]);
 
   const laidOut = (e: LayoutChangeEvent) => {
-    const next = e.nativeEvent.layout.height;
+    const { layout } = e.nativeEvent;
+    const next = across ? layout.width : layout.height;
     if (!open || next === tall.current) return;
     tall.current = next;
     if (plays === "later") return;
@@ -249,12 +255,14 @@ export function FoldView({
   const folded = place.at === "fold";
   const frame = useAnimatedStyle(() => {
     if (!folded || height.value < 0) return { opacity: opacity.value };
-    if (gap === 0) return { opacity: opacity.value, height: height.value };
+    const size = across ? { width: height.value } : { height: height.value };
+    if (gap === 0) return { opacity: opacity.value, ...size };
     const share = full.value > 0 ? Math.min(1, height.value / full.value) : 0;
+    const taken = -gap * (1 - share);
     return {
       opacity: opacity.value,
-      height: height.value,
-      marginBottom: -gap * (1 - share),
+      ...size,
+      ...(across ? { marginRight: taken } : { marginBottom: taken }),
     };
   });
 
@@ -265,20 +273,25 @@ export function FoldView({
       onLayout={
         tracked
           ? (e: LayoutChangeEvent) => {
-              const { x, y, width } = e.nativeEvent.layout;
-              if (open) box.current = { top: y, left: x, width };
+              const { x, y, width, height } = e.nativeEvent.layout;
+              if (open) box.current = { top: y, left: x, width, height };
             }
           : undefined
       }
       style={[
-        cell,
+        across ? styles.across : cell,
         place.at === "fold"
           ? [
               place.opened ? null : styles.folded,
-              {
-                height: place.height,
-                marginBottom: place.height === 0 ? -gap : 0,
-              },
+              across
+                ? {
+                    width: place.height,
+                    marginRight: place.height === 0 ? -gap : 0,
+                  }
+                : {
+                    height: place.height,
+                    marginBottom: place.height === 0 ? -gap : 0,
+                  },
             ]
           : place.at === "over"
             ? [
@@ -296,7 +309,13 @@ export function FoldView({
     >
       <View
         style={
-          place.at === "fold" ? styles.behind : cell ? styles.filling : null
+          across
+            ? [styles.across, place.at === "fold" && styles.beside]
+            : place.at === "fold"
+              ? styles.behind
+              : cell
+                ? styles.filling
+                : null
         }
         onLayout={laidOut}
       >
@@ -329,5 +348,9 @@ const styles = StyleSheet.create({
   folded: { overflow: "hidden" },
   behind: { position: "absolute", top: 0, left: 0, right: 0 },
   filling: { flexGrow: 1 },
+  // A row: its content keeps its own width however narrow the frame is, and
+  // is as tall as the strip.
+  across: { flexDirection: "row" },
+  beside: { position: "absolute", top: 0, bottom: 0, left: 0 },
   over: { position: "absolute" },
 });

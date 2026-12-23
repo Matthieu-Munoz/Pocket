@@ -70,6 +70,7 @@ import { settle } from "../settle";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
@@ -165,16 +166,29 @@ export function CloseScreen({ month }: { month: string }) {
   );
 }
 
-/** The screen for a state (split out so tests can render each one). */
-export function CloseStateView({
-  state,
-  data,
-  param,
-}: {
+type StateProps = {
   state: CloseScreenState;
   data: LocalData | null;
   param: string;
-}) {
+};
+
+/**
+ * The screen for a state (split out so tests can render each one). The one
+ * that waits fades out over the page as it arrives, as a skeleton does.
+ */
+export function CloseStateView(props: StateProps) {
+  const waits = props.state.kind === "loading";
+  return (
+    <View style={styles.root}>
+      {waits ? null : <StateScreen {...props} />}
+      <Fade shown={waits} style={StyleSheet.absoluteFill}>
+        {waits ? <StateScreen {...props} /> : null}
+      </Fade>
+    </View>
+  );
+}
+
+function StateScreen({ state, data, param }: StateProps) {
   const title = /^\d{4}-\d{2}$/.test(param)
     ? C.title(monthWord(param as MonthKey))
     : A.close;

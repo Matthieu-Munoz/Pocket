@@ -33,7 +33,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Counted } from "../ahead/Counted";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { timingFor } from "../motion";
@@ -51,6 +50,7 @@ import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
 import { Chevron } from "../system/Chevron";
 import { ChoiceCard } from "../system/ChoiceParts";
+import { Counted } from "../system/Counted";
 import { CrossFade } from "../system/CrossFade";
 import { IconButton } from "../system/IconButton";
 import { Reveal } from "../system/Reveal";
@@ -431,6 +431,7 @@ export function ShareChoice({
                   variant="detail"
                   view={p.view}
                   laterLevel={p.view.laterLevel ?? null}
+                  laterMs={motion.budget.plan}
                 />
                 <Text
                   style={[name, styles.center, { color: colors.onSurface }]}

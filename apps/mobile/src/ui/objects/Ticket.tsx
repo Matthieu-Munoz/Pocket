@@ -105,7 +105,7 @@ export function Tickets({
           style={{ marginHorizontal: -bleed }}
           contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
         >
-          <RowMotion scope="" cell={beside}>
+          <RowMotion scope="" across gap={size.objectGap}>
             {view.days.map((day) => (
               <Day
                 key={day.day}
@@ -143,9 +143,6 @@ export function Tickets({
 const useTicketWidth = () =>
   size.ticket * Math.max(1, useWindowDimensions().fontScale);
 
-/** A day in the strip: as wide as its tickets. */
-const beside = () => null;
-
 const ripple = (color: string) => ({
   color: withOpacity(color, motion.stateLayer.pressed),
   foreground: true,
@@ -158,21 +155,23 @@ function Day({
 }: { day: TicketDay } & Pick<TicketsProps, "onTicket" | "onChoice">) {
   return (
     <View style={styles.day}>
-      {day.tickets.map((ticket, i) => (
-        <Ticket
-          key={ticket.id}
-          view={ticket}
-          date={
-            i === 0
-              ? { number: day.number, small: day.month ?? day.weekday }
-              : null
-          }
-          first={i === 0}
-          last={i === day.tickets.length - 1}
-          onPress={() => onTicket(ticket)}
-          onChoice={(choice) => onChoice(ticket, choice)}
-        />
-      ))}
+      <RowMotion scope="" across>
+        {day.tickets.map((ticket, i) => (
+          <Ticket
+            key={ticket.id}
+            view={ticket}
+            date={
+              i === 0
+                ? { number: day.number, small: day.month ?? day.weekday }
+                : null
+            }
+            first={i === 0}
+            last={i === day.tickets.length - 1}
+            onPress={() => onTicket(ticket)}
+            onChoice={(choice) => onChoice(ticket, choice)}
+          />
+        ))}
+      </RowMotion>
     </View>
   );
 }
@@ -365,7 +364,7 @@ const DATE = type.amount.ticketDate;
 const styles = StyleSheet.create({
   tickets: { gap: space[2] },
   row: { gap: size.objectGap, paddingVertical: space.half },
-  day: { flexDirection: "row", flexGrow: 1 },
+  day: { flexDirection: "row" },
   ticket: {
     borderRadius: corner.medium,
     overflow: "hidden",

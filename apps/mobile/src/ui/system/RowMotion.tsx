@@ -26,6 +26,9 @@
 // the row's own box, which its content fills. No height can open there, so
 // they only fade, the others taking their places at once.
 //
+// `across` is for a strip that scrolls sideways: a row opens and closes its
+// width as a list's opens its height.
+//
 // `useRowMotion` gives the rows to a parent that must hold them itself (a
 // `ScrollView` pins only its direct children).
 import { motion } from "@pocket/tokens";
@@ -73,6 +76,8 @@ export type RowMotionProps = {
   own?: boolean;
   /** Side by side: the box of a row on the screen. */
   cell?: (row: ReactElement) => StyleProp<ViewStyle>;
+  /** In a strip, one row beside the other: their widths open and close. */
+  across?: boolean;
   /** The rows: elements with stable keys. */
   children: ReactNode;
 };
@@ -86,6 +91,7 @@ export function useRowMotion({
   gap,
   own,
   cell,
+  across,
   children,
 }: RowMotionProps): ReactElement[] {
   const { focused, chosen } = useScreenShown();
@@ -105,6 +111,7 @@ export function useRowMotion({
         entrance={cell && row.entrance === "opens" ? "fades" : row.entrance}
         quiet={!row.own || cell !== undefined}
         cell={shown && cell?.(shown)}
+        across={across}
         how={ROW}
         gap={gap}
         tracked

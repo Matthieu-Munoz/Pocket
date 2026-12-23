@@ -151,8 +151,7 @@ function withSpringCalls(code: string): string[][] {
 }
 
 /** Curves still written in a screen; the round's second task empties this. */
-const OWN_CURVES: string[] = [
-];
+const OWN_CURVES: string[] = [];
 /** Lengths still written in a screen; the same. */
 const OWN_LENGTHS: string[] = [];
 

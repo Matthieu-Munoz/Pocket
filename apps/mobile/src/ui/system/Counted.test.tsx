@@ -11,12 +11,17 @@ vi.mock("react-native", () =>
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
-vi.mock("../system/screen-shown", () => ({
+vi.mock("./screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
 }));
-vi.mock("../system/useReducedMotion", () => ({
+vi.mock("./useReducedMotion", () => ({
   useReducedMotion: () => local.reduced,
 }));
+
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
 
 const { Counted } = await import("./Counted");
 

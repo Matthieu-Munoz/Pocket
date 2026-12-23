@@ -9,46 +9,11 @@
 //
 // The control that holds it says the final amount: what counts is only seen.
 import type { Cents } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import { CrossFade } from "../system/CrossFade";
-import { useReducedMotion } from "../system/useReducedMotion";
-
-/** What to paint on the way to `cents`; `counts` is read when it changes. */
-function useCount(cents: Cents, counts: boolean): Cents {
-  const [shown, setShown] = useState(cents);
-  const painted = useRef(cents);
-  const moves = useRef(counts);
-  moves.current = counts;
-  // Before the paint: a figure that fades in is the new one from the start.
-  useLayoutEffect(() => {
-    const from = painted.current;
-    if (from === cents) return;
-    if (!moves.current) {
-      painted.current = cents;
-      setShown(cents);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
-      painted.current = Math.round(cents + (from - cents) * (1 - t) ** 3);
-      setShown(painted.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [cents]);
-  return shown;
-}
+import { CrossFade } from "./CrossFade";
+import { useCount } from "./useCount";
+import { useReducedMotion } from "./useReducedMotion";
 
 export function Counted({
   cents,
@@ -67,7 +32,8 @@ export function Counted({
 }) {
   const reduced = useReducedMotion();
   const moves = counts && !reduced;
-  const shown = useCount(cents, moves);
+  // Each new amount is its own cause.
+  const shown = useCount(cents, cents, moves);
   // A count is another `scope` of the fade: the two never play together.
   const [{ value, runs }, set] = useState({ value: cents, runs: 0 });
   if (value !== cents) set({ value: cents, runs: moves ? runs + 1 : runs });
