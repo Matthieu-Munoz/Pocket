@@ -1,6 +1,7 @@
 // Step 4, _Groupes_ (setup.md § Step 4): check the groups that serve. The
 // checkbox toggles; the edit button opens the group editor sheet to rename
-// or recolour the group (kept in the list until _Continuer_ stores it).
+// or recolour the group. What is changed waits for _Continuer_, kept if the
+// step is left before (SY-39).
 // _Nouveau groupe_ adds one, checked. A group with lines stays checked and
 // says why: _Utilisé par 2 lignes_ (audit S10).
 import { space } from "@pocket/tokens";
@@ -15,16 +16,20 @@ import { Button } from "../../system/Button";
 import { Checkbox } from "../../system/Checkbox";
 import { IconButton } from "../../system/IconButton";
 import { SETUP_COPY as C, usedByLines } from "../copy";
+import { useSetupDraft } from "../drafts";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
-import { type GroupItem, initialGroupItems } from "../steps";
+import { type GroupItem, initialGroupItems, resumeGroupItems } from "../steps";
 import { saveGroupItems, withGroupIds } from "../writes";
 
 export function GroupsStep() {
-  const { data } = useSetup();
+  const { groups, lines } = useSetup().data;
   const { busy, advance, errorBox } = useSetupNav();
-  const [items, setItems] = useState(() =>
-    initialGroupItems(data.groups, data.lines),
-  );
+  const [edited, setEdited] = useSetupDraft("groups");
+  const listOf = (now: readonly GroupItem[] | null) =>
+    now
+      ? resumeGroupItems(now, groups, lines)
+      : initialGroupItems(groups, lines);
+  const items = listOf(edited);
   const [editing, setEditing] = useState<{
     key: string | null;
     look: GroupLook;
@@ -32,13 +37,15 @@ export function GroupsStep() {
   const checked = items.filter((i) => i.checked);
 
   const update = (key: string, patch: Partial<GroupItem>) =>
-    setItems((all) => all.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    setEdited((now) =>
+      listOf(now).map((i) => (i.key === key ? { ...i, ...patch } : i)),
+    );
 
   const save = async () => {
-    // Ids first, kept in state: a retry after a failure reuses them.
-    const ready = withGroupIds(items);
-    setItems(ready);
+    // Ids first, kept in the draft: a retry after a failure reuses them.
+    const ready = setEdited((now) => withGroupIds(listOf(now)));
     await saveGroupItems(api, ready);
+    setEdited(() => null);
   };
 
   return (
@@ -47,7 +54,7 @@ export function GroupsStep() {
       bottom={
         <StepButtons
           busy={busy}
-          continueDisabled={checked.length === 0}
+          missing={checked.length === 0 ? C.noGroup : null}
           onContinue={() => void advance("continue", save)}
         />
       }
@@ -104,10 +111,10 @@ export function GroupsStep() {
           onSave={(look) => {
             if (editing.key) update(editing.key, { look });
             else {
-              setItems((all) => [
-                ...all,
+              setEdited((now) => [
+                ...listOf(now),
                 {
-                  key: `new-${all.length}-${look.name}`,
+                  key: `new-${listOf(now).length}-${look.name}`,
                   id: null,
                   existing: null,
                   look,

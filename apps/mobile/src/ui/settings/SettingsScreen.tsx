@@ -5,12 +5,13 @@
 // backup tools), _Sécurité_ (device-safety's app lock), _Mes données_ (the
 // two exports, built from the local store, and the line saying the file is
 // readable by anyone), the version row in a block of its own, and
-// the footer: the last sync. Back goes to Home.
+// the footer: _Confidentialité_, then the last sync. Back goes to Home.
 import { FIRST_MONTH_COPY, type Id, type IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
+import { API_URL } from "@/data/api";
 import { EXPORT_MIME_TYPES, type ExportKind } from "@/data/export";
 import { pickExportFolder, saveExport } from "@/data/export-device";
 import { useLocalStore, useRelaySync } from "@/data/local-store";
@@ -20,12 +21,14 @@ import { RemindersSection } from "@/notifications";
 import { PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
+import { ACCOUNT_COPY } from "../account/copy";
 import { textStyle } from "../fonts";
 import { useRestartOffer } from "../home/restart-offer";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
+import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -178,6 +181,14 @@ export function SettingsContent({
           <View style={styles.version}>{version}</View>
         </SettingsBlock>
         <View style={styles.footerText}>
+          {/* The sign-in screen's words and page. */}
+          <Button
+            variant="text"
+            flush="start"
+            label={ACCOUNT_COPY.privacy}
+            style={styles.privacy}
+            onPress={() => void Linking.openURL(`${API_URL}/confidentialite`)}
+          />
           {synced ? <Text style={footer}>{synced}</Text> : null}
         </View>
       </View>
@@ -354,4 +365,5 @@ const styles = StyleSheet.create({
   footer: { gap: space[3] },
   version: { paddingHorizontal: space[4], paddingVertical: space[3] },
   footerText: { paddingHorizontal: space[4], gap: space[1] },
+  privacy: { alignSelf: "flex-start" },
 });

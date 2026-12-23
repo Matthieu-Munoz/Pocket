@@ -6,6 +6,7 @@ import {
   type Id,
   type IsoDate,
   type Line,
+  type LineOverride,
   type MonthKey,
   newId,
   type Pot,
@@ -18,6 +19,8 @@ import {
   type AccountSave,
   type AccountsApi,
   type GroupsApi,
+  removeLine,
+  removePot,
   saveAccount,
   saveGroupItems,
   withGroupIds,
@@ -522,5 +525,58 @@ describe("a single create retried after a lost response (review: duplicate rows)
     server.heal();
     await press();
     expect(server.groups.map((g) => g.id)).toEqual([id]);
+  });
+});
+
+// SY-33, SY-34: added by mistake, removed from its own sheet.
+describe("a line or a pot removed in setup", () => {
+  const recorder = () => {
+    const calls: [string, unknown][] = [];
+    const api = new Proxy({} as ApiClient, {
+      get: (_, name: string) => async (input: unknown) => {
+        calls.push([name, input]);
+      },
+    });
+    return { calls, api };
+  };
+
+  it("deletes the line, and Annuler puts it back with its own months", async () => {
+    const { calls, api } = recorder();
+    const line = {
+      ...rowFields,
+      id: newId(),
+      name: "Loyer",
+      amount: 78000,
+      sortOrder: 2,
+    } as unknown as Line;
+    const month = "2027-02" as MonthKey;
+    const overrides = [
+      { lineId: line.id, month, amount: 80000 },
+      { lineId: newId(), month, amount: 1 },
+    ] as unknown as LineOverride[];
+    const undo = await removeLine(api, line, overrides);
+    expect(calls).toEqual([["linesDelete", { params: { id: line.id } }]]);
+    await undo();
+    expect(calls.slice(1)).toEqual([
+      [
+        "linesCreate",
+        { body: { id: line.id, name: "Loyer", amount: 78000, sortOrder: 2 } },
+      ],
+      [
+        "lineOverridesPut",
+        { params: { id: line.id, month }, body: { amount: 80000 } },
+      ],
+    ]);
+  });
+
+  it("takes the pot away, and Annuler brings it back", async () => {
+    const { calls, api } = recorder();
+    const id = newId();
+    const undo = await removePot(api, id);
+    await undo();
+    expect(calls).toEqual([
+      ["potsArchive", { params: { id } }],
+      ["potsUnarchive", { params: { id } }],
+    ]);
   });
 });

@@ -194,44 +194,58 @@ export function StepLayout({
   );
 }
 
-/** _Passer_ (where the step may be empty) beside _Continuer_ / _Commencer_. */
+/**
+ * _Passer_ (where the step may be empty) beside _Continuer_ / _Commencer_.
+ * With something `missing`, _Continuer_ stays enabled and a press says what,
+ * above the buttons (patterns § The save button).
+ */
 export function StepButtons({
   busy,
   onContinue,
   onSkip,
-  continueDisabled = false,
+  missing = null,
   label,
 }: {
   busy: Busy;
   onContinue: () => void;
   onSkip?: () => void;
-  continueDisabled?: boolean;
+  /** What the step still needs. */
+  missing?: string | null;
   /** In place of _Continuer_ / _Commencer_ (the restart). */
   label?: string;
 }) {
   const { step, steps } = useSetup();
   const last = nextStep(step, steps) === null;
+  const [told, setTold] = useState(false);
+  const go = () => {
+    if (missing === null) return onContinue();
+    haptic("reject");
+    setTold(true);
+  };
   return (
-    <View style={styles.buttons}>
-      {onSkip ? (
+    <>
+      <FormError message={told ? missing : null} icon="error" />
+      <View style={styles.buttons}>
+        {onSkip ? (
+          <Button
+            variant="text"
+            flush="start"
+            label={C.skip}
+            loading={busy === "skip"}
+            disabled={busy === "continue"}
+            onPress={onSkip}
+          />
+        ) : null}
+        <View style={styles.spacer} />
         <Button
-          variant="text"
-          flush="start"
-          label={C.skip}
-          loading={busy === "skip"}
-          disabled={busy === "continue"}
-          onPress={onSkip}
+          variant="primary"
+          label={label ?? (last ? C.start : C.continue)}
+          loading={busy === "continue"}
+          disabled={busy === "skip"}
+          onPress={go}
         />
-      ) : null}
-      <View style={styles.spacer} />
-      <Button
-        variant="primary"
-        label={label ?? (last ? C.start : C.continue)}
-        loading={busy === "continue"}
-        disabled={continueDisabled || busy === "skip"}
-        onPress={onContinue}
-      />
-    </View>
+      </View>
+    </>
   );
 }
 

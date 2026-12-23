@@ -1,9 +1,11 @@
 // Step 3 nests pockets under their savings account. The last row shows
 // _Sans poche_ or the excess when their total exceeds the balance.
-// _Continuer_ names the account in its error. Tapping a pocket edits it.
+// _Continuer_ names the account in its error. Tapping a pocket edits it; its
+// sheet's _Supprimer_ takes it away, with _Annuler_ (SY-33).
 import {
   type AccountWithBalance,
   type Cents,
+  COMPTES_COPY,
   type Id,
   type MonthKey,
   newId,
@@ -35,7 +37,9 @@ import { TextField } from "../../system/TextField";
 import { useTheme } from "../../theme";
 import { SETUP_COPY as C } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
+import { RemoveButton, useRemoval } from "../removal";
 import { potsCheck } from "../steps";
+import { removePot } from "../writes";
 
 type Sheet = { pot: PotWithBalance | null };
 
@@ -44,6 +48,7 @@ export function PotsStep() {
   const { data, today } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const removal = useRemoval();
   const savings = data.accounts.filter(
     (a) => a.kind === "savings" && a.archivedAt === null,
   );
@@ -142,6 +147,9 @@ export function PotsStep() {
           pot={sheet.pot}
           savings={savings}
           onClose={() => setSheet(null)}
+          onRemove={(id) =>
+            void removal(COMPTES_COPY.potArchived, () => removePot(api, id))
+          }
         />
       ) : null}
     </StepLayout>
@@ -152,10 +160,12 @@ function NewPotSheet({
   pot,
   savings,
   onClose,
+  onRemove,
 }: {
   pot: PotWithBalance | null;
   savings: readonly AccountWithBalance[];
   onClose: () => void;
+  onRemove: (id: Id) => void;
 }) {
   const { current } = useSetup();
   const [name, setName] = useState(pot?.name ?? "");
@@ -231,11 +241,22 @@ function NewPotSheet({
       dirty={dirty && !saving}
       onClose={onClose}
       action={(close) => (
-        <SheetButton
-          label={C.save}
-          loading={saving}
-          onPress={() => void save(close)}
-        />
+        <>
+          {pot ? (
+            <RemoveButton
+              disabled={saving}
+              onPress={() => {
+                close();
+                onRemove(pot.id);
+              }}
+            />
+          ) : null}
+          <SheetButton
+            label={C.save}
+            loading={saving}
+            onPress={() => void save(close)}
+          />
+        </>
       )}
     >
       <FormError

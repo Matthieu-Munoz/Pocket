@@ -33,6 +33,10 @@ vi.mock("../../system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
 }));
+vi.mock("../removal", () => ({
+  RemoveButton: () => null,
+  useRemoval: () => async () => {},
+}));
 vi.mock("../../plan/IconGrid", () => ({ IconGrid: () => null }));
 vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../../plan/line-form", () => ({ targetMonthOptions: () => [] }));

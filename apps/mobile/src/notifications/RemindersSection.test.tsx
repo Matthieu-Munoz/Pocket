@@ -73,12 +73,24 @@ vi.mock("@/ui/system/Icon", () => ({ Icon: () => null }));
 vi.mock("./device", () => ({
   askPermission: vi.fn(),
   openNotificationSettings: vi.fn(),
-  permissionStore: { get: () => null, subscribe: () => () => {} },
+  permissionStore: { get: () => phone.permission, subscribe: () => () => {} },
+}));
+const phone = vi.hoisted(() => ({
+  data: null as unknown,
+  permission: null as string | null,
+  save: vi.fn(async () => {}),
+  said: vi.fn(),
 }));
 vi.mock("@/ui/home/store-data", () => ({
-  useStoreData: () => ({ data: null }),
+  useStoreData: () => ({ data: phone.data }),
 }));
-vi.mock("@/ui/home/writes", () => ({ writes: { patchSettings: vi.fn() } }));
+vi.mock("@/ui/home/writes", () => ({ writes: { patchSettings: phone.save } }));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show: phone.said }),
+}));
+vi.mock("@/ui/plan/useOnline", () => ({
+  writeErrorMessage: (e: Error) => e.message,
+}));
 vi.mock("@/ui/system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
@@ -87,7 +99,9 @@ vi.mock("@/ui/system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("./TimeDialog", () => ({ TimeDialog: () => null }));
 vi.mock("./TimeField", () => ({ TimeField: () => null }));
 
-const { RemindersSectionContent } = await import("./RemindersSection");
+const { RemindersSection, RemindersSectionContent } = await import(
+  "./RemindersSection"
+);
 
 type Calls = {
   toggle: [string, boolean][];
@@ -316,5 +330,32 @@ describe("weekDayOptions", async () => {
       "Dimanche",
     ]);
     expect(weekDayOptions()[6]?.value).toBe("7");
+  });
+});
+
+// SY-05: as every other write.
+describe("a change that fails to save", () => {
+  it("says so in a snackbar; one that saves says nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Android has asked already: the switch only saves.
+    phone.permission = "granted";
+    phone.data = { settings: { reminders: DEFAULT_REMINDERS } };
+    const toggle = async () => {
+      const tree = render(<RemindersSection />);
+      const row = tree.nodes.find((n) =>
+        String(n.props.testID).startsWith("switch:"),
+      );
+      if (!row) throw new Error("no switch");
+      press(row);
+      await new Promise((done) => setTimeout(done, 0));
+    };
+    await toggle();
+    expect(phone.save).toHaveBeenCalledOnce();
+    expect(phone.said).not.toHaveBeenCalled();
+    phone.save.mockRejectedValueOnce(new Error("Pas enregistré"));
+    await toggle();
+    expect(phone.said).toHaveBeenCalledExactlyOnceWith({
+      message: "Pas enregistré",
+    });
   });
 });

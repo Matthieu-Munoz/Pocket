@@ -1,7 +1,7 @@
 // Step 2, _Comptes_ (setup.md § Step 2): the accounts with today's balance
 // (the default one says so in its meta, which never repeats the name: audit
 // S8), the loans under a small _Prêts_ heading with what's left to pay (S7),
-// one add chip per type. A chip or `✎` opens the account sheet: _Nom_,
+// one add chip per type. A chip, a row or its `✎` opens the account sheet: _Nom_,
 // _Solde aujourd’hui_ (_Reste à payer_ for a loan), and for a new loan
 // _Mensualité_, _Prélevé le_, _Jusqu’à_ (its bill line goes into _Prêts_).
 // At least one account to go on.
@@ -16,7 +16,7 @@ import {
   SCHEMA_MESSAGES,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../../font-scale";
@@ -35,10 +35,12 @@ import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
 import { Icon, type SymbolName } from "../../system/Icon";
 import { IconButton } from "../../system/IconButton";
+import { RingPressable } from "../../system/RingPressable";
 import { SelectField } from "../../system/SelectField";
 import { Switch } from "../../system/Switch";
 import { TextField } from "../../system/TextField";
 import { useTheme } from "../../theme";
+import { withOpacity } from "../../theme-map";
 import {
   ACCOUNT_KIND_LOOK,
   ACCOUNT_KIND_ORDER,
@@ -76,7 +78,7 @@ export function AccountsStep() {
       bottom={
         <StepButtons
           busy={busy}
-          continueDisabled={accounts.length === 0}
+          missing={accounts.length === 0 ? C.noAccount : null}
           onContinue={() => void advance("continue")}
         />
       }
@@ -146,9 +148,17 @@ function AccountRow({
   const balance = <MoneyText cents={account.balance} kind="real" />;
   return (
     <View style={styles.row}>
-      {/* One TalkBack stop: name, meta, balance (MP-A3); then the button. */}
-      <View
+      {/* One TalkBack stop: name, meta, balance (MP-A3), which opens the
+          sheet as the pots' and the lines' rows do; then the button. */}
+      <RingPressable
+        ring={{ radius: 0, inside: true }}
         accessible
+        accessibilityRole="button"
+        accessibilityHint={editBalanceOf(account.name)}
+        onPress={onEdit}
+        android_ripple={{
+          color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+        }}
         accessibilityLabel={[account.name, meta, spokenMoney(account.balance)]
           .filter(Boolean)
           .join(", ")}
@@ -185,7 +195,7 @@ function AccountRow({
           ) : null}
         </View>
         {stacked ? null : balance}
-      </View>
+      </RingPressable>
       <IconButton
         icon="edit"
         label={editBalanceOf(account.name)}
@@ -394,7 +404,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     minHeight: size.listTwoLine,
-    paddingStart: space[4],
     paddingEnd: space[1],
     gap: space[3],
   },
@@ -407,7 +416,9 @@ const styles = StyleSheet.create({
   },
   rowMain: {
     flex: 1,
+    alignSelf: "stretch",
     minWidth: 0,
+    paddingStart: space[4],
     flexDirection: "row",
     alignItems: "center",
     gap: space[3],
