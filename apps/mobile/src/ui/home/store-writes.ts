@@ -36,6 +36,7 @@ import {
 import type { RelaySyncStatus } from "@/data/local-store";
 import { upsertOf } from "@/data/store";
 import { CLOSE_ANDROID_COPY } from "../close/copy";
+import { noteOwnChange } from "../own-change";
 
 export type WritesDeps = {
   /** The open store, null while it opens (or has no key). */
@@ -70,12 +71,14 @@ export function createWrites(deps: WritesDeps) {
    * with the figure, and cross-fades on a change it didn't cause (a sync,
    * an automatic entry). Counted by the store just before it tells the
    * screens of the write (`beforeEmit`), so a change queued ahead of it
-   * still reads the old count, and a refused write never counts.
+   * still reads the old count, and a refused write never counts. The rows
+   * and the amounts ask the same of `own-change`, told there too.
    */
   let own = 0;
   const counted = {
     beforeEmit: () => {
       own++;
+      noteOwnChange();
     },
   };
 

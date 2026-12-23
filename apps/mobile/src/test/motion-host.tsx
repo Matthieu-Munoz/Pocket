@@ -1,0 +1,130 @@
+// Test only: Reanimated and React Native as recorders, to read what a motion
+// helper plays without a device. A shared value takes its animation's end at
+// once; every write is kept in `moves`, in order, with how it was asked to
+// go. No layout runs either: `layOut` gives a view its size.
+//
+//   vi.mock("react-native", () => import("@/test/motion-host").then((m) => m.reactNative));
+//   vi.mock("react-native-reanimated", () => import("@/test/motion-host").then((m) => m.reanimated));
+import { type ReactNode, useRef } from "react";
+import { live } from "./live-render";
+import { flatten, reactNative as host, type Style, View } from "./native-host";
+
+type Props = Record<string, unknown> & { children?: ReactNode };
+
+/** Every element drawn since `reset`, as given. */
+export const drawn: { type: string; props: Props }[] = [];
+const recorded = (type: string) => (props: Props) => {
+  drawn.push({ type, props });
+  return View(props);
+};
+
+const texts: string[] = [];
+/** The words drawn since `reset`. */
+export const shownTexts = () => [...texts];
+
+type Animation = {
+  how: "spring" | "timing";
+  to: number;
+  config: Record<string, unknown>;
+  after: number;
+};
+export type Move = Omit<Animation, "how"> & { how: Animation["how"] | "set" };
+
+/** Every write to a shared value since `reset`. */
+export const moves: Move[] = [];
+/** Whether the phone removes animations. */
+export const phone = { reduced: false };
+
+export function reset() {
+  drawn.length = 0;
+  texts.length = 0;
+  moves.length = 0;
+  phone.reduced = false;
+}
+
+const animation =
+  (how: Animation["how"]) =>
+  (to: number, config: Record<string, unknown> = {}): Animation => ({
+    how,
+    to,
+    // Read now: a config's curve and reduceMotion are getters.
+    config: { ...config },
+    after: 0,
+  });
+
+function sharedValue(initial: number) {
+  let current = initial;
+  return {
+    get value(): number {
+      return current;
+    },
+    set value(next: number | Animation) {
+      const move: Move =
+        typeof next === "number"
+          ? { how: "set", to: next, config: {}, after: 0 }
+          : next;
+      moves.push(move);
+      current = move.to;
+    },
+  };
+}
+
+export const reanimated = {
+  default: { View: recorded("Animated.View"), Text: host.Text },
+  Easing: { bezier: (...points: number[]) => ({ bezier: points }) },
+  ReduceMotion: { Never: "never" },
+  useReducedMotion: () => phone.reduced,
+  useSharedValue: (initial: number) => {
+    const ref = useRef<ReturnType<typeof sharedValue> | null>(null);
+    ref.current ??= sharedValue(initial);
+    return ref.current;
+  },
+  useAnimatedStyle: (style: () => unknown) => style(),
+  withSpring: animation("spring"),
+  withTiming: animation("timing"),
+  withDelay: (after: number, a: Animation): Animation => ({ ...a, after }),
+};
+
+export const reactNative = {
+  ...host,
+  View: recorded("View"),
+  Text: (props: Props) => {
+    texts.push(String(props.children));
+    return (host.Text as (p: Props) => ReactNode)(props);
+  },
+  AccessibilityInfo: {
+    ...host.AccessibilityInfo,
+    isReduceMotionEnabled: () => Promise.resolve(phone.reduced),
+    addEventListener: () => ({ remove() {} }),
+  },
+};
+
+/** The latest drawing of the view `match` finds, its style flattened. */
+export function lastDrawn(
+  match: (props: Props, type: string) => boolean,
+): Props & { style: Style } {
+  const found = drawn.findLast((d) => match(d.props, d.type));
+  if (!found) throw new Error("not drawn");
+  return { ...found.props, style: flatten(found.props.style) };
+}
+
+/** The last `Animated.View` drawn. */
+export const animatedView = () =>
+  lastDrawn((_, type) => type === "Animated.View");
+
+/** The last plain view that listens is laid out this tall. */
+export async function layOut(height: number) {
+  const { onLayout } = lastDrawn(
+    (p, type) => type === "View" && typeof p.onLayout === "function",
+  );
+  await live(() =>
+    (onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height } } }),
+  );
+}
+
+/** The moves since the last call, as `[how, to]` (`[how, to, after]` when delayed). */
+export function played(): (string | number)[][] {
+  return moves
+    .splice(0)
+    .map((m) => (m.after ? [m.how, m.to, m.after] : [m.how, m.to]));
+}

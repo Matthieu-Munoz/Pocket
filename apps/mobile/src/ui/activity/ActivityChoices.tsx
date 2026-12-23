@@ -9,6 +9,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C } from "./copy";
 import type { RowContext } from "./days";
+import { SelectedLayer } from "./SelectedLayer";
 
 type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
 export function Choices({
@@ -33,6 +34,7 @@ export function Choices({
         const { id, name, group, icon } = item;
         const on = selected === id;
         const color = group ? theme.group(group.color) : null;
+        const border = on ? 3 : 1;
         return (
           <RingPressable
             key={id}
@@ -46,13 +48,9 @@ export function Choices({
               styles.choice,
               {
                 width: single || stacksAt(fontScale) ? "100%" : "48.5%",
-                borderWidth: on ? 3 : 1,
+                borderWidth: border,
                 paddingHorizontal: on ? 9 : 11,
-                borderColor: on
-                  ? pocket.action
-                  : color
-                    ? "transparent"
-                    : pocket.divider,
+                borderColor: on || color ? "transparent" : pocket.divider,
                 backgroundColor: color
                   ? withOpacity(color.fill, 0.5)
                   : "transparent",
@@ -60,6 +58,19 @@ export function Choices({
               },
             ]}
           >
+            {/* The chosen one's border, over the tile's own edge. */}
+            <SelectedLayer
+              on={on}
+              style={{
+                top: -border,
+                right: -border,
+                bottom: -border,
+                left: -border,
+                borderWidth: 3,
+                borderRadius: corner.small,
+                borderColor: pocket.action,
+              }}
+            />
             <Icon
               name={(group?.icon as SymbolName) ?? icon ?? "more_horiz"}
               size={size.iconDense}

@@ -25,8 +25,10 @@ import {
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { ComptesSectionsProps } from "./ComptesSections";
@@ -105,11 +107,10 @@ function PotGrid({
   for (let i = 0; i < pots.length; i += columns) {
     const row = pots.slice(i, i + columns);
     // A short final row keeps the same column widths and start alignment.
+    // By place, not by pot: with one gone the others move up a cell, and only
+    // the last line comes or goes.
     lines.push(
-      <View
-        key={row[0]?.id}
-        style={[styles.row, { gap: narrow ? space[2] : space[3] }]}
-      >
+      <View key={i} style={[styles.row, { gap: narrow ? space[2] : space[3] }]}>
         {row.map((pot) => (
           <RingPressable
             key={pot.id}
@@ -143,20 +144,24 @@ function PotGrid({
             >
               {pot.name}
             </Text>
-            <MoneyInText
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[
-                styles.balance,
-                { color: pocket.ink },
-                narrow && amountTextStyle("pot", "real"),
-              ]}
-            >
-              {pot.balance}
-            </MoneyInText>
-            <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
-              {pot.fact}
-            </MoneyInText>
+            <CrossFade value={pot.balance} align="center">
+              <MoneyInText
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[
+                  styles.balance,
+                  { color: pocket.ink },
+                  narrow && amountTextStyle("pot", "real"),
+                ]}
+              >
+                {pot.balance}
+              </MoneyInText>
+            </CrossFade>
+            <CrossFade value={pot.fact} align="center" quiet>
+              <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
+                {pot.fact}
+              </MoneyInText>
+            </CrossFade>
           </RingPressable>
         ))}
         {row.length < columns ? <View style={styles.grow} /> : null}
@@ -164,7 +169,13 @@ function PotGrid({
       </View>,
     );
   }
-  return <View style={styles.grid}>{lines}</View>;
+  return (
+    <View style={styles.grid}>
+      <RowMotion scope={`${columns}`} gap={space[4]}>
+        {lines}
+      </RowMotion>
+    </View>
+  );
 }
 
 function SavingsRow({
@@ -207,11 +218,16 @@ function SavingsRow({
         >
           {account.name}
         </Text>
-        <MoneyInText
-          style={[amountTextStyle("body", "real", true), { color: pocket.ink }]}
-        >
-          {account.amount}
-        </MoneyInText>
+        <CrossFade value={account.amount} align={stacked ? "start" : "end"}>
+          <MoneyInText
+            style={[
+              amountTextStyle("body", "real", true),
+              { color: pocket.ink },
+            ]}
+          >
+            {account.amount}
+          </MoneyInText>
+        </CrossFade>
       </View>
       <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
     </RingPressable>
@@ -231,58 +247,78 @@ export function ComptesSavings({
 }: Props) {
   const { pocket } = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  if (!accounts.length) return <CreatePot onCreatePot={onCreatePot} />;
   return (
-    <>
+    <RowMotion scope="savings">
+      {accounts.length ? null : (
+        <CreatePot key="create" onCreatePot={onCreatePot} />
+      )}
       {accounts.map((account, i) => (
         <View key={account.id} style={i > 0 && styles.nextAccount}>
-          {accounts.length > 1 ? (
-            <SavingsRow
-              account={account}
-              beforeOutline={!account.pots.length}
-            />
-          ) : null}
-          {account.pots.length ? (
-            <PotGrid pots={account.pots} renderPot={renderPot} />
-          ) : (
-            <CreatePot accountId={account.id} onCreatePot={onCreatePot} />
-          )}
-          {account.pots.length && account.loose !== 0 ? (
-            <View style={[styles.loose, stacked && styles.stacked]}>
-              <Text
-                accessibilityLabel={account.looseSpoken}
-                style={[styles.label, { color: pocket.pencil, flexShrink: 1 }]}
+          <RowMotion scope={account.id}>
+            {accounts.length > 1 ? (
+              <SavingsRow
+                key="account"
+                account={account}
+                beforeOutline={!account.pots.length}
+              />
+            ) : null}
+            {account.pots.length ? (
+              <PotGrid key="pots" pots={account.pots} renderPot={renderPot} />
+            ) : (
+              <CreatePot
+                key="create"
+                accountId={account.id}
+                onCreatePot={onCreatePot}
+              />
+            )}
+            {account.pots.length && account.loose !== 0 ? (
+              <View
+                key="loose"
+                style={[styles.loose, stacked && styles.stacked]}
               >
-                {account.loose > 0 ? (
-                  <>
-                    <MoneyInText
-                      style={[
-                        amountTextStyle("body", "real", true),
-                        { color: pocket.ink },
-                      ]}
-                    >
-                      {formatMoney(account.loose)}
-                    </MoneyInText>
-                    {looseWords(account)}
-                  </>
-                ) : (
-                  <MoneyInText widenWith={styles.label}>
-                    {account.looseText}
-                  </MoneyInText>
-                )}
-              </Text>
-              {account.allocate ? (
-                <Button
-                  variant="tonal"
-                  label={copy.allocate}
-                  onPress={() => onSheet({ kind: "allocate", id: account.id })}
-                />
-              ) : null}
-            </View>
-          ) : null}
+                <CrossFade
+                  value={account.looseText}
+                  quiet
+                  style={styles.looseText}
+                >
+                  <Text
+                    accessibilityLabel={account.looseSpoken}
+                    style={[styles.label, { color: pocket.pencil }]}
+                  >
+                    {account.loose > 0 ? (
+                      <>
+                        <MoneyInText
+                          style={[
+                            amountTextStyle("body", "real", true),
+                            { color: pocket.ink },
+                          ]}
+                        >
+                          {formatMoney(account.loose)}
+                        </MoneyInText>
+                        {looseWords(account)}
+                      </>
+                    ) : (
+                      <MoneyInText widenWith={styles.label}>
+                        {account.looseText}
+                      </MoneyInText>
+                    )}
+                  </Text>
+                </CrossFade>
+                {account.allocate ? (
+                  <Button
+                    variant="tonal"
+                    label={copy.allocate}
+                    onPress={() =>
+                      onSheet({ kind: "allocate", id: account.id })
+                    }
+                  />
+                ) : null}
+              </View>
+            ) : null}
+          </RowMotion>
         </View>
       ))}
-    </>
+    </RowMotion>
   );
 }
 
@@ -345,5 +381,6 @@ const styles = StyleSheet.create({
     minHeight: size.touchTarget,
     gap: space[2],
   },
+  looseText: { flexShrink: 1 },
   stacked: { flexDirection: "column", alignItems: "flex-start" },
 });

@@ -819,6 +819,8 @@
   --budget-pending: 300ms;
   --budget-arrival: 400ms;
   --budget-balance: 700ms;
+  --budget-slip-fall: 260ms;
+  --budget-slip-lift: 350ms;
   --stagger-list: 20ms;
   --stagger-digit: 30ms;
   --stagger-menu: 15ms;

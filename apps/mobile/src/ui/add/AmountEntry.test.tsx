@@ -13,6 +13,9 @@ vi.mock("react-native-reanimated", async () => ({
   useAnimatedStyle: (read: () => unknown) => read(),
   useSharedValue: (value: number) => ({ value }),
 }));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
 vi.mock("react-native-worklets", () => ({}));
 vi.mock("expo-clipboard", () => ({}));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));

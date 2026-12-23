@@ -28,12 +28,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import type { Haptic } from "./haptic-kinds";
 import { haptic as playHaptic } from "./haptics";
 import { Pressable } from "./Pressable";
 import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
+import { StateLayer } from "./StateLayer";
 import { useReducedMotion } from "./useReducedMotion";
 
 const GLEAM = springFor(motion.expressive.effectsFast);
@@ -67,7 +67,7 @@ export type PressBaseProps = {
   focusCorners?: ViewStyle;
   /** Draws a base that isn't a rounded rectangle (the pocket Add button). */
   renderBase?: (color: string) => ReactNode;
-  /** The pressed state layer's color (10 %); none when omitted. */
+  /** The pressed state layer's color (`StateLayer`); none when omitted. */
   stateLayer?: string;
   /**
    * The smallest the pressable may be, both ways (`size.touchTarget` for a
@@ -217,19 +217,11 @@ export function PressBase({
               ]}
             />
           ) : null}
-          {stateLayer && pressed && !disabled ? (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  borderRadius: radius,
-                  backgroundColor: withOpacity(
-                    stateLayer,
-                    motion.stateLayer.pressed,
-                  ),
-                },
-              ]}
+          {stateLayer ? (
+            <StateLayer
+              color={stateLayer}
+              pressed={pressed && !disabled}
+              radius={radius}
             />
           ) : null}
         </Animated.View>

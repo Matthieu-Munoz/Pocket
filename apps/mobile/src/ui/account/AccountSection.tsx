@@ -23,6 +23,7 @@ import {
 import { textStyle } from "../fonts";
 import { useOnline } from "../plan/useOnline";
 import { SettingsRow, SettingsSection } from "../settings/SettingsBlock";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -58,11 +59,13 @@ export function AccountSection() {
   if (state.status !== "signedIn" && state.status !== "expired") return null;
   const { user } = state;
   const rows = accountRows(state, { online });
-  const failed = (error: unknown) =>
+  const failed = (error: unknown) => {
+    haptic("reject");
     snackbar.show({
       message:
         error instanceof ApiError ? error.message : ERROR_MESSAGES.server,
     });
+  };
 
   const startSignOut = async (everywhere: boolean) => {
     if (busy) return;
@@ -83,6 +86,7 @@ export function AccountSection() {
     setStage(null);
     try {
       await auth.signOut({ everywhere, confirm });
+      haptic("confirm");
       toSignIn();
     } catch (error) {
       // Changes came in since the dialog opened: ask again, with SUPPRIMER.
@@ -107,6 +111,7 @@ export function AccountSection() {
     setStage(null);
     try {
       await auth.deleteAccount();
+      haptic("confirm");
       setStage({ step: "keepData" });
     } catch (error) {
       failed(error);
@@ -117,6 +122,7 @@ export function AccountSection() {
     setStage(null);
     try {
       await auth.forgetThisPhone();
+      haptic("confirm");
       toSignIn();
     } catch (error) {
       failed(error);

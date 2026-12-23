@@ -29,6 +29,7 @@ import {
 } from "@/data/local-store/test-support";
 import { upsertBody } from "@/data/test-fixtures";
 import { type HeroState, heroChange } from "../objects/roll";
+import { ownChangeNow } from "../own-change";
 import { CAUGHT_UP_WAIT_MS, createWrites, type Writes } from "./store-writes";
 
 vi.mock("@/data/local-store", () => ({}));
@@ -534,5 +535,51 @@ describe("ownWrites (the hero rolls on this phone's writes)", () => {
       writes.deleteTransaction("01939a00-0000-7000-8000-0000000cdead" as Id),
     ).rejects.toBeInstanceOf(ApiError);
     expect(writes.ownWrites()).toBe(before);
+  });
+});
+
+describe("own-change (rows move on this phone's writes, and only fade on a sync)", () => {
+  /** What the screens read as the store tells them of each change. */
+  const told: boolean[] = [];
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    told.length = 0;
+    stops.push(
+      store.subscribe(() => {
+        told.push(ownChangeNow());
+      }),
+      () => {
+        vi.runAllTimers();
+        vi.useRealTimers();
+      },
+    );
+  });
+  /** The screens have drawn the last change. */
+  const drawn = () => vi.advanceTimersByTime(100);
+  const id = "01939a00-0000-7000-8000-0000000c0201" as Id;
+  const expense = () => upsertBody({ date: today, lineId: null, amount: 2500 });
+
+  it("a tap and its undo are the person's own", async () => {
+    await writes.saveTransaction(id, expense());
+    drawn();
+    expect(ownChangeNow()).toBe(false);
+    await writes.deleteTransaction(id);
+    expect(told).toEqual([true, true]);
+  });
+
+  it("a refused write moves nothing", async () => {
+    await expect(writes.deleteTransaction(id)).rejects.toBeInstanceOf(ApiError);
+    expect(told).toEqual([]);
+    expect(ownChangeNow()).toBe(false);
+  });
+
+  it("a pull and an automatic entry are nobody's", async () => {
+    await syncFixture();
+    drawn();
+    told.length = 0;
+    await store.run({ type: "transaction.upsert", id, body: expense() });
+    await syncFixture();
+    expect(told.length).toBeGreaterThan(0);
+    expect(told).not.toContain(true);
   });
 });

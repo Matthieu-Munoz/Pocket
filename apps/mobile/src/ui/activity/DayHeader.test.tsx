@@ -8,6 +8,9 @@ import type { DayHeaderText } from "./days";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("../system/CrossFade", () => ({
+  CrossFade: (p: { children: unknown }) => p.children,
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };

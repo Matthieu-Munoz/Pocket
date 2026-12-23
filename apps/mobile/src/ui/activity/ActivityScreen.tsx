@@ -33,6 +33,8 @@ import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { useStoreData, useTodayBundle } from "../home/store-data";
+import { noteOwnChange } from "../own-change";
+import { monthDirection } from "../plan/choreography";
 import {
   type MonthBounds,
   monthBounds,
@@ -41,10 +43,13 @@ import {
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
+import { Arrival, Arrive } from "../system/Arrive";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { Delayed, StoreFailed } from "../system/StoreGate";
+import { SharedAxis } from "../system/SharedAxis";
+import { StoreGate } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
@@ -55,6 +60,7 @@ import { EmptyMonth } from "./EmptyMonth";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import type { HeaderProgress } from "./line-header-model";
 import { pushDays } from "./list-items";
+import { useListFade, useMovingRows } from "./list-motion";
 import { boardParts, filterChange } from "./month-board";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
@@ -66,6 +72,9 @@ import {
 } from "./session";
 import { useDelete } from "./useDelete";
 import { NO_OLDER } from "./useOlderMonth";
+
+/** Search and the month aren't beside each other: one fades to the other. */
+const inPlace = () => 0 as const;
 
 /** No fetched row is hidden: every month is in the store. */
 const NO_HIDDEN: ReadonlySet<Id> = new Set();
@@ -114,62 +123,73 @@ export function ActivityScreen() {
   // Search is a full-screen view: no dock, Add or accessory over it.
   useHideBottomChrome("activity", searching);
 
+  const board =
+    data && rules && bounds && month ? { data, rules, bounds, month } : null;
+  const search = searching && data && first;
+
   return (
     <GestureHandlerRootView style={styles.root}>
-      {searching && data && first ? (
-        <SearchView
-          data={data}
-          today={today}
-          filters={filters}
-          onFilters={setFilters}
-          onClose={closeSearch}
-        />
-      ) : (
-        <Screen
-          tab="activity"
-          title={data ? undefined : COPY.tabs.activity}
-          header={
-            data && rules && bounds && month ? (
-              <HomeHeader
-                actions={
-                  <IconButton
-                    icon="search"
-                    label={C.search}
-                    onPress={() => setSearchOpen(true)}
-                  />
-                }
-                model={{
-                  month,
-                  today,
-                  rules,
-                  bounds,
-                  closed,
-                  onChange: setPicked,
-                  sync: data,
-                  activityTotals: totals ?? undefined,
-                }}
-              />
-            ) : undefined
-          }
+      <Arrival ready={board !== null}>
+        <SharedAxis
+          at={search ? "search" : "month"}
+          direction={inPlace}
+          style={styles.root}
         >
-          {data && rules && bounds && month ? (
-            <MonthView
+          {search ? (
+            <SearchView
               data={data}
               today={today}
-              rules={rules}
-              bounds={bounds}
-              month={month}
-              key={month}
+              filters={filters}
+              onFilters={setFilters}
+              onClose={closeSearch}
             />
-          ) : loading ? (
-            <Delayed>
-              <ActivitySkeleton />
-            </Delayed>
           ) : (
-            <StoreFailed />
+            <Screen
+              tab="activity"
+              title={data ? undefined : COPY.tabs.activity}
+              header={
+                data && rules && bounds && month ? (
+                  <HomeHeader
+                    actions={
+                      <IconButton
+                        icon="search"
+                        label={C.search}
+                        onPress={() => setSearchOpen(true)}
+                      />
+                    }
+                    model={{
+                      month,
+                      today,
+                      rules,
+                      bounds,
+                      closed,
+                      onChange: setPicked,
+                      sync: data,
+                      activityTotals: totals ?? undefined,
+                    }}
+                  />
+                ) : undefined
+              }
+            >
+              <StoreGate
+                data={board}
+                failed={!loading}
+                skeleton={<ActivitySkeleton />}
+              >
+                {(b) => (
+                  <SharedAxis
+                    at={b.month}
+                    direction={monthDirection}
+                    style={styles.root}
+                  >
+                    <MonthView today={today} {...b} key={b.month} />
+                  </SharedAxis>
+                )}
+              </StoreGate>
+            </Screen>
           )}
-        </Screen>
-      )}
+        </SharedAxis>
+      </Arrival>
     </GestureHandlerRootView>
   );
 }
@@ -223,6 +243,7 @@ export function MonthView({
   const [filter, setFilter] = useState<ActivityFilter | null>(focus);
   const changeFilter = (next: ActivityFilter | null) => {
     const change = filterChange(focus, filter, next);
+    noteOwnChange();
     if ("close" in change) onClose?.();
     else setFilter(change.filter as ActivityFilter | null);
   };
@@ -246,6 +267,8 @@ export function MonthView({
     () => groupByDay(model?.rows ?? [], today),
     [model, today],
   );
+  // What stays above the days whatever the filter, and the days.
+  const head: ReactElement[] = [];
   const items: ReactElement[] = [];
   const text = monthSwitcherText(month, today, rules, { menu: false });
   const note = activityNote(text.note, future, rows?.length ?? 0);
@@ -255,20 +278,28 @@ export function MonthView({
     focus,
     filter,
   });
-  if (note && rows?.length) items.push(<MonthNote key="note" note={note} />);
+  if (note && rows?.length)
+    head.push(
+      <Arrive key="note" index={0}>
+        <MonthNote note={note} />
+      </Arrive>,
+    );
   if (model && parts.pocket)
-    items.push(
-      <ActivityPocketView
-        key="board"
-        board={model}
-        ctx={ctx}
-        filter={filter}
-        onFilter={changeFilter}
-        week={filter !== null && filter === focus ? week : null}
-        month={future ? "future" : month < bounds.current ? "past" : "current"}
-        duplicate={duplicate}
-        compare={compare}
-      />,
+    head.push(
+      <Arrive key="board" index={head.length}>
+        <ActivityPocketView
+          board={model}
+          ctx={ctx}
+          filter={filter}
+          onFilter={changeFilter}
+          week={filter !== null && filter === focus ? week : null}
+          month={
+            future ? "future" : month < bounds.current ? "past" : "current"
+          }
+          duplicate={duplicate}
+          compare={compare}
+        />
+      </Arrive>,
     );
   useEffect(() => {
     if (returned?.repeat) {
@@ -282,7 +313,6 @@ export function MonthView({
     if (model && filter && filter !== focus && !model.rows.length)
       setFilter(focus);
   }, [filter, focus, model]);
-  const sticky: number[] = [];
   if (rows === null) {
     items.push(<ActivitySkeleton key="older" />);
   } else if (parts.empty === "filtered") {
@@ -291,15 +321,17 @@ export function MonthView({
     );
   } else if (parts.empty === "month") {
     items.push(
-      <EmptyMonth
-        key="empty"
-        month={month}
-        future={future}
-        planLabel={seePlanOf(monthWords(month, bounds.current))}
-      />,
+      <Arrive key="empty" index={head.length}>
+        <EmptyMonth
+          month={month}
+          future={future}
+          planLabel={seePlanOf(monthWords(month, bounds.current))}
+        />
+      </Arrive>,
     );
   } else {
-    pushDays(items, sticky, days, {
+    pushDays(items, [], days, {
+      above: head.length,
       ctx,
       delivery: data.delivery,
       onDelete: remove,
@@ -308,15 +340,31 @@ export function MonthView({
     });
   }
 
+  const {
+    scope,
+    items: listed,
+    cover,
+  } = useListFade({
+    scope: filter ?? "",
+    items,
+  });
+  const list = useMovingRows(scope, listed);
+  const above = [
+    <RowMotion key="head" scope="head">
+      {head}
+    </RowMotion>,
+    cover,
+  ];
+
   return (
     <>
       <Refreshable>
         <ScreenScrollView
           ref={scroll}
           nestedScrollEnabled
-          stickyHeaderIndices={sticky}
+          stickyHeaderIndices={list.headers.map((i) => above.length + i)}
         >
-          {items}
+          {[...above, ...list.rows]}
         </ScreenScrollView>
       </Refreshable>
       {selected ? (
@@ -326,6 +374,7 @@ export function MonthView({
           onClose={() => compare(null)}
           onRemove={remove}
           onKeep={(key) => {
+            noteOwnChange();
             keptDuplicates.add(key);
             snackbar.show({
               message: C.keptBoth,

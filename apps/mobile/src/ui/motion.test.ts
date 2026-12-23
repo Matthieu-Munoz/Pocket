@@ -1,8 +1,15 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { motion } from "@pocket/tokens";
-import { describe, expect, it } from "vitest";
-import { springFor, springLayout } from "./motion";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("react-native-reanimated", () => ({
+  Easing: { bezier: (...points: number[]) => ({ bezier: points }) },
+  ReduceMotion: { Never: "never" },
+}));
+
+const { EXIT, EXIT_FADE, fadeFor, springFor, springLayout, timingFor } =
+  await import("./motion");
 
 describe("springFor", () => {
   it("turns a token spring into Reanimated's stiffness and damping (mass 1)", () => {
@@ -17,6 +24,41 @@ describe("springFor", () => {
     const s = springFor(motion.standard.spatialFast);
     expect(s.stiffness).toBe(1400);
     expect(s.damping).toBeCloseTo(0.9 * 2 * Math.sqrt(1400), 6);
+  });
+});
+
+describe("timingFor", () => {
+  it("reads a token's duration and its curve", () => {
+    expect(timingFor(motion.web.exit)).toEqual({
+      duration: 150,
+      easing: { bezier: [0.3, 0, 0.8, 0.15] },
+    });
+  });
+
+  it("plays a duration alone on the emphasized curve", () => {
+    expect(timingFor(motion.budget.plan)).toEqual({
+      duration: 450,
+      easing: { bezier: [0.2, 0, 0, 1] },
+    });
+  });
+
+  it("refuses a spring's sampled curve: that motion is a spring here", () => {
+    expect(() => timingFor(motion.web.spatialFast).easing).toThrow(/spring/);
+  });
+
+  it("EXIT is the exit token, and EXIT_FADE its opacity, kept by Remove animations", () => {
+    expect(EXIT).toEqual(timingFor(motion.web.exit));
+    expect(EXIT_FADE).toEqual({ ...EXIT, reduceMotion: "never" });
+  });
+});
+
+describe("fadeFor", () => {
+  it("is the token's spring, and plays with Remove animations on", () => {
+    const token = motion.expressive.effectsDefault;
+    expect(fadeFor(token)).toEqual({
+      ...springFor(token),
+      reduceMotion: "never",
+    });
   });
 });
 
@@ -108,6 +150,23 @@ function withSpringCalls(code: string): string[][] {
   return calls;
 }
 
+/** Curves still written in a screen; the round's second task empties this. */
+const OWN_CURVES: string[] = [
+  "ui/ahead/Forecast.tsx",
+  "ui/close/CloseParts.tsx",
+  "ui/close/PocketSlips.tsx",
+  "ui/objects/FilledPocket.tsx",
+  "ui/objects/SlantedLevel.tsx",
+  "ui/objects/SlipStack.tsx",
+  "ui/system/AddButtonSecond.tsx",
+  "ui/system/snackbar/SnackbarHost.tsx",
+];
+/** Lengths still written in a screen; the same. */
+const OWN_LENGTHS: string[] = [
+  "ui/close/CloseParts.tsx",
+  "ui/close/PocketSlips.tsx",
+];
+
 describe("every spring in apps/mobile/src", () => {
   const files = sources(SRC).filter((f) => f !== MOTION);
   const read = (f: string) => [relative(SRC, f), readFileSync(f, "utf8")];
@@ -151,5 +210,44 @@ describe("every spring in apps/mobile/src", () => {
       .filter(([, code]) => /\b(damping|stiffness|mass)\s*:/.test(code))
       .map(([f]) => f);
     expect(hand).toEqual([]);
+  });
+
+  // One author for every curve and length (motion round, M1). The files
+  // below still write their own; the list only ever gets shorter.
+  it("writes no curve by hand: they come from EXIT and timingFor", () => {
+    const hand = files
+      .map(read)
+      .filter(([, code]) => /\bEasing\.\w+\(/.test(code))
+      .map(([f]) => f);
+    expect(hand).toEqual(OWN_CURVES);
+  });
+
+  it("names no length by hand either", () => {
+    const hand = files
+      .map(read)
+      .filter(([, code]) => handTimed(code))
+      .map(([f]) => f);
+    expect(hand).toEqual(OWN_LENGTHS);
+  });
+});
+
+/** Whether a duration in `code` is a number, or a constant that is one. */
+function handTimed(code = ""): boolean {
+  if (/(\.duration|\btimingFor)\(\s*\d/.test(code)) return true;
+  return [
+    ...code.matchAll(/\bduration\s*:\s*([A-Za-z_]\w*)\b(?!\s*[.(])/g),
+  ].some(([, name]) => new RegExp(`\\bconst ${name}\\s*=\\s*\\d`).test(code));
+}
+
+describe("handTimed", () => {
+  it.each([
+    ["withTiming(0, { duration: RISE_MS });\nconst RISE_MS = 350;", true],
+    ["FadeIn.duration(200)", true],
+    ["timingFor(450)", true],
+    ["const HALF = motion.web.exit.duration / 2; x({ duration: HALF })", false],
+    ["withTiming(0, { duration: motion.budget.plan })", false],
+    ["timingFor(motion.budget.plan)", false],
+  ])("%s: %s", (code, wrong) => {
+    expect(handTimed(code)).toBe(wrong);
   });
 });

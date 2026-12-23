@@ -17,6 +17,7 @@ import {
   overrideAmountLabel,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { ResultStrip } from "../pocket/ResultStrip";
@@ -24,6 +25,8 @@ import { AmountField } from "../system/AmountField";
 import { amountInputText } from "../system/amount";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { SelectField } from "../system/SelectField";
 import { PLAN_COPY as C } from "./copy";
 import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
@@ -83,14 +86,17 @@ export function OverrideSheet({
     lastClose.current = close;
     setFormError(null);
     if (amount === null) {
+      haptic("reject");
       setError(parseError ?? SCHEMA_MESSAGES.amountMissing);
       return;
     }
     setSaving(true);
     try {
       await onSave(m, amount);
+      haptic("confirm");
       close();
     } catch (e) {
+      haptic("reject");
       setFormError(writeErrorMessage(e));
       setSaving(false);
     }
@@ -123,10 +129,13 @@ export function OverrideSheet({
         </>
       )}
     >
-      <FormError
-        message={formError}
-        onRetry={() => void save(lastClose.current)}
-      />
+      {/* The sheet's own gap between its fields. */}
+      <Reveal open={formError !== null} gap={space[4]}>
+        <FormError
+          message={formError}
+          onRetry={() => void save(lastClose.current)}
+        />
+      </Reveal>
       <SelectField<MonthKey>
         monthAnchor={current}
         label={C.month}

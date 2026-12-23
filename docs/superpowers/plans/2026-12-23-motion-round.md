@@ -1,0 +1,39 @@
+# Motion round
+
+The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
+
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+
+## Decisions
+
+- **M1. Fix it once, in the shared part.** A screen gets motion by using a shared helper. A screen never writes its own duration, curve, keyframes or height measurement.
+- **M2. The resting look is locked.** No layout, copy, size, colour or resting opacity changes. Nothing loops, no new gesture, no decoration.
+- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. Rows still rise. The principles get corrected.
+- **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
+- **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
+- **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.
+- **M7. The slip falls in 260 ms and lifts in 350 ms**, as the owner approved in the prototypes, as named tokens on both platforms (`budget.slipFall`, `budget.slipLift`), with one matching curve each. Home's slips keep their own approved springs: they are shorter and fall less far.
+- **M8. A completed money move plays `confirm`**, like a validated bill and a finished transfer: it is the same kind of key action. A refused save plays `reject` everywhere.
+- **M9. Reduced motion keeps the fade and drops the movement**, from the first frame.
+- **M10. One author for the catalogue.** Lanes do not edit `docs/design/motion/**`, generated previews or receipts. Each lane reports its IDs, decisions and evidence per file; the integrator records them once on the merged tree. A trigger with no ID is reported as a proposed entry that names the approved pattern it applies.
+
+- **M11. The selected segment's tint slides** like the dock's pill (spatial.fast, no check mark, D16.9 stands), on both platforms; it cross-fades when reduced. The approved preview already shows it sliding.
+- **M12. Two bar timings, each with a name.** The pocket's big split and level bars keep the locks' 450 ms (`budget.plan`) with one named curve; every other bar uses standard.spatial.default. Where a lock gives no 450 ms, it is the second.
+- **M13. No View Transitions on web this round.** `ScreenArrival` stays the one owner of a page's entrance; the principles are corrected to say so.
+- **M14. Segments, chips, dock and tabs change their icon, colour and label on effects springs**, never at once.
+
+## Files shared with other work
+
+- `actions-round` (another session) holds, until it says they are merged: web `src/keys`, `app/setup`, `ui/settings`, `ui/plan`, `app/(app)/plan`; Android `src/keys/screens`, the restore screen in `src/safety`, `ui/setup`, `ui/settings`, and `ui/plan/{ArchivedLinesScreen,GroupActions,LineFields}.tsx`, `ui/plan/plan-actions.ts`. No lane edits those.
+- Motion holds Home, Comptes, Ajouter, Activité (both apps) and the rest of Android's Plan, then tells `actions-round` the commit per folder.
+- Keep diffs small in every screen file: wrap, don't rewrite or reformat.
+
+## Waves
+
+1. **Shared parts.** `android-base`, `web-base`.
+2. **Accueil, Comptes, Ajouter, Activité**, both apps, and Android's Plan.
+3. **À venir, Rapports, Clôture, Point, Abonnements**, agreed with `actions-round`.
+4. **Web Plan, Réglages, setup, keys**, after `actions-round` merges them.
+5. **Integration.** Receipts, catalogue, principles, the web frame probe before and after, the emulator pass, independent review, then the full `pnpm verify`.
+
+Nothing is merged into main, pushed or deployed without the owner's word.

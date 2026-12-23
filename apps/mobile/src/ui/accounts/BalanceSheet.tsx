@@ -20,6 +20,7 @@ import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
@@ -292,16 +293,18 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
     >
       {(leave) => (
         <View style={styles.body}>
-          <FormError
-            message={(save.error ?? pending.error)?.message ?? null}
-            onRetry={
-              pending.error
-                ? pending.retry
-                : () => {
-                    if (save.error) submit(leave, save.error.action.potId);
-                  }
-            }
-          />
+          <Reveal open={Boolean(save.error ?? pending.error)} gap={space[3]}>
+            <FormError
+              message={(save.error ?? pending.error)?.message ?? null}
+              onRetry={
+                pending.error
+                  ? pending.retry
+                  : () => {
+                      if (save.error) submit(leave, save.error.action.potId);
+                    }
+              }
+            />
+          </Reveal>
           {view.kind === "pending" ? (
             <PendingDetails view={view} />
           ) : (
@@ -349,15 +352,24 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
                     <ResultStrip kind="real" sentence={view.hint} />
                   ) : null}
                 </View>
-              ) : view.hint ? (
-                <ResultStrip
-                  kind={
-                    view.kind === "transfer" && view.valid ? "planned" : "real"
-                  }
-                  sentence={view.hint}
-                />
-              ) : null}
-              {view.kind === "transfer" && view.warning ? (
+              ) : (
+                <Reveal open={Boolean(view.hint)} gap={space[3]}>
+                  {view.hint ? (
+                    <ResultStrip
+                      kind={
+                        view.kind === "transfer" && view.valid
+                          ? "planned"
+                          : "real"
+                      }
+                      sentence={view.hint}
+                    />
+                  ) : null}
+                </Reveal>
+              )}
+              <Reveal
+                open={view.kind === "transfer" && Boolean(view.warning)}
+                gap={space[3]}
+              >
                 <Text
                   style={[
                     textStyle("bodyMedium"),
@@ -366,7 +378,7 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
                 >
                   {copy.bankReminder}
                 </Text>
-              ) : null}
+              </Reveal>
 
               {view.kind === "allocate" ? (
                 <PotChoices

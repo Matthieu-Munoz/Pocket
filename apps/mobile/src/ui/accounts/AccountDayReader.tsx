@@ -52,6 +52,7 @@ import { ROW_CORNER, rowRipple } from "../objects/PaceRow";
 import { clearTop, stepBand } from "../objects/path-label";
 import { usePocketInk } from "../objects/tone";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -255,10 +256,13 @@ function Balance({
       <View
         style={{ minHeight: Math.ceil(styles.amount.lineHeight * fontScale) }}
       >
-        <Text style={amount} numberOfLines={1} adjustsFontSizeToFit>
-          {widenSeparators(euros, amount)}
-          <Text style={styles.cents}>{cents}</Text>
-        </Text>
+        {/* A day read follows the finger at once: only today's amount fades. */}
+        <CrossFade value={lead.amount} quiet>
+          <Text style={amount} numberOfLines={1} adjustsFontSizeToFit>
+            {widenSeparators(euros, amount)}
+            <Text style={styles.cents}>{cents}</Text>
+          </Text>
+        </CrossFade>
       </View>
     </RingPressable>
   );

@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -29,21 +30,21 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  Easing,
-  FadeIn,
-  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { aheadOrigin } from "../ahead/open-month";
 import { textStyle } from "../fonts";
-import { springLayout } from "../motion";
+import { timingFor } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SourceBar } from "../objects/SpendingBar";
+import { Unfold } from "../objects/Unfold";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
@@ -53,6 +54,7 @@ import {
   OverflowMenu,
 } from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { screenTransitions } from "../system/snackbar/transition";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -60,13 +62,17 @@ import { withOpacity } from "../theme-map";
 import { euros, monthLabel } from "./board-data";
 import { bandSpoken, changeSpoken } from "./board-spoken";
 import { boardStyle, boardRing as ring } from "./board-style";
+import { bandPlaces } from "./choreography";
 import { PLAN_COPY } from "./copy";
 import { PlanBar } from "./PlanBar";
 import { limitWords, PlanSplit } from "./PlanSplit";
+import type { Saved } from "./shown-board";
 
-const slide = springLayout(LinearTransition, motion.standard.spatialDefault);
-const fade = springLayout(FadeIn, motion.expressive.effectsDefault);
-type Save = { id: string } | null;
+/** The saved outline holds, then goes: twice the count (plan.save, 17 Dec). */
+const OUTLINE = timingFor({
+  duration: motion.budget.plan * 2,
+  easing: motion.web.exit.easing,
+});
 type Menu = (group: Group, line?: Line) => (MenuSection | MenuItem[])[];
 
 /** The pots at hand, for a savings line's icon (FY-04). */
@@ -83,20 +89,23 @@ function openLine(id: string, proposed?: number) {
 }
 
 // A local return owns both the count and the saved outline. Other store
-// changes replace the figure directly and never replay a confirmation.
+// changes cross-fade the figure and never replay a confirmation.
 function Margin({
   amount,
   color,
   saved,
+  saves,
 }: {
   amount: number;
   color: string;
-  saved: Save;
+  saved: Saved;
+  saves: number;
 }) {
   const [shown, setShown] = useState(amount);
   const frame = useRef(amount);
   const last = useRef(saved);
-  useEffect(() => {
+  // Before the paint: a figure that fades in is the new one from the start.
+  useLayoutEffect(() => {
     const animate = !!saved && saved !== last.current;
     last.current = saved;
     if (!animate || amount === frame.current) {
@@ -121,14 +130,19 @@ function Margin({
       accessible
       accessibilityLabel={`${amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
     >
-      <Text style={[textStyle("titleMedium"), { color }]}>
-        {amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}
-      </Text>
-      <PocketFigure
-        cents={Math.abs(shown) as Cents}
-        kind="planned"
-        color={color}
-      />
+      <CrossFade value={amount < 0 ? 0 : 1} scope={saves} quiet>
+        <Text style={[textStyle("titleMedium"), { color }]}>
+          {amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}
+        </Text>
+      </CrossFade>
+      {/* A save counts it (another `scope`), anything else fades it. */}
+      <CrossFade value={amount} scope={saves} quiet>
+        <PocketFigure
+          cents={Math.abs(shown) as Cents}
+          kind="planned"
+          color={color}
+        />
+      </CrossFade>
     </View>
   );
 }
@@ -138,6 +152,7 @@ function Overview({
   month,
   current,
   saved,
+  saves,
   jump,
   go,
   cover,
@@ -145,7 +160,8 @@ function Overview({
   board: PlanBoard;
   month: MonthKey;
   current: MonthKey;
-  saved: Save;
+  saved: Saved;
+  saves: number;
   jump: (kind: LineKind) => void;
   go: (month: MonthKey) => void;
   cover: () => void;
@@ -199,7 +215,12 @@ function Overview({
           key: "margin",
           content: (
             <View style={boardStyle.inside}>
-              <Margin amount={margin} color={color} saved={saved} />
+              <Margin
+                amount={margin}
+                color={color}
+                saved={saved}
+                saves={saves}
+              />
               {board.pocket.opening !== 0 ? (
                 <MoneyInText style={[textStyle("bodyMedium"), { color }]}>
                   {PLAN_COPY.openingOn(euros(board.pocket.opening, true))}
@@ -244,6 +265,7 @@ function Bar({
   first,
   last,
   saved,
+  own,
   focusTarget,
   future,
   menu,
@@ -258,7 +280,8 @@ function Bar({
   count?: number;
   first: boolean;
   last: boolean;
-  saved: Save;
+  saved: Saved;
+  own: boolean;
   focusTarget?: RefObject<HostInstance | null>;
   future: boolean;
   menu: Menu;
@@ -276,10 +299,7 @@ function Bar({
       return;
     }
     mark.value = 1;
-    mark.value = withTiming(0, {
-      duration: motion.budget.plan * 2,
-      easing: Easing.in(Easing.quad),
-    });
+    mark.value = withTiming(0, OUTLINE);
   }, [selected, mark]);
   const outline = useAnimatedStyle(() => ({ opacity: mark.value }));
   const name = row?.line.name ?? group.name;
@@ -305,6 +325,7 @@ function Bar({
         outline={row?.outline}
         future={future}
         expanded={expanded}
+        own={own}
         onPress={onPress}
         onLongPress={
           group.archivedAt === null ? () => setOpen(true) : undefined
@@ -336,7 +357,9 @@ function Bar({
 
 function Cluster({
   cluster,
+  month,
   saved,
+  own,
   savedRow,
   future,
   menu,
@@ -344,7 +367,9 @@ function Cluster({
   pots,
 }: {
   cluster: PlanCluster;
-  saved: Save;
+  month: MonthKey;
+  saved: Saved;
+  own: boolean;
   savedRow: RefObject<HostInstance | null>;
   future: boolean;
   menu: Menu;
@@ -353,12 +378,15 @@ function Cluster({
 }) {
   const { group, total, rows, foldable } = cluster;
   const [expanded, setExpanded] = useState(false);
+  // A line more or less can fold a group's rows under a header, or bring them
+  // out. The person's own: one opens as the other closes, on one spring. A
+  // sync's: the cluster as it was fades out over the new one.
+  const [{ was, synced }, setWas] = useState({ was: foldable, synced: 0 });
+  if (was !== foldable)
+    setWas({ was: foldable, synced: own ? synced : synced + 1 });
   return (
-    <Animated.View
-      layout={reduced ? undefined : slide}
-      style={{ gap: space.half }}
-    >
-      {foldable ? (
+    <CrossFade value={synced} quiet>
+      <Unfold open={foldable}>
         <Bar
           group={group}
           level={cluster.ratio}
@@ -368,49 +396,55 @@ function Cluster({
           last={!expanded}
           expanded={expanded}
           saved={saved}
+          own={own}
           future={future}
           menu={menu}
           onPress={() => setExpanded(!expanded)}
         />
-      ) : null}
-      {!foldable || expanded ? (
-        <Animated.View
-          entering={foldable && !reduced ? fade : undefined}
+      </Unfold>
+      <Unfold open={!foldable || expanded}>
+        <View
           style={{
             gap: space.half,
+            paddingTop: foldable ? space.half : 0,
             paddingLeft: foldable ? space[4] + space.half : 0,
           }}
         >
-          {rows.map((row, i) => (
-            <Bar
-              key={row.line.id}
-              group={group}
-              row={row}
-              amount={row.amount}
-              first={!foldable && i === 0}
-              last={i === rows.length - 1}
-              level={foldable ? row.amount / Math.max(1, total) : row.ratio}
-              future={future}
-              saved={reduced ? null : saved}
-              focusTarget={saved?.id === row.line.id ? savedRow : undefined}
-              menu={menu}
-              pots={pots}
-              onPress={() => openLine(row.line.id)}
-            />
-          ))}
-        </Animated.View>
-      ) : null}
-    </Animated.View>
+          <RowMotion scope={month} gap={space.half} own={own}>
+            {rows.map((row, i) => (
+              <Bar
+                key={row.line.id}
+                group={group}
+                row={row}
+                amount={row.amount}
+                first={!foldable && i === 0}
+                last={i === rows.length - 1}
+                level={foldable ? row.amount / Math.max(1, total) : row.ratio}
+                future={future}
+                saved={reduced ? null : saved}
+                own={own}
+                focusTarget={saved?.id === row.line.id ? savedRow : undefined}
+                menu={menu}
+                pots={pots}
+                onPress={() => openLine(row.line.id)}
+              />
+            ))}
+          </RowMotion>
+        </View>
+      </Unfold>
+    </CrossFade>
   );
 }
 
 function Projection({
   board,
   month,
+  own,
   go,
 }: {
   board: PlanBoard;
   month: MonthKey;
+  own: boolean;
   go: (m: MonthKey) => void;
 }) {
   const { pocket } = useTheme();
@@ -435,9 +469,11 @@ function Projection({
           color={pocket.pencil}
         />
       </RingPressable>
-      <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
-        {board.caption}
-      </Text>
+      <CrossFade value={board.caption} quiet>
+        <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
+          {board.caption}
+        </Text>
+      </CrossFade>
       <View style={styles.months}>
         {board.months.map((p) => (
           <RingPressable
@@ -479,60 +515,67 @@ function Projection({
           </RingPressable>
         ))}
       </View>
-      {board.changes.length ? (
-        <Text
-          accessibilityRole="header"
-          style={[
-            textStyle("titleMedium"),
-            { marginTop: space[5], color: pocket.ink },
-          ]}
-        >
-          {PLAN_COPY.changes}
-        </Text>
-      ) : null}
-      {board.changes.slice(0, 8).map((change, i) => {
-        const again = board.changes[i - 1]?.month === change.month;
-        return (
-          <RingPressable
-            key={change.line.id + change.month + change.hint}
-            ring={ring}
-            accessibilityRole="button"
-            accessibilityLabel={changeSpoken(change)}
+      <RowMotion scope={month} own={own}>
+        {board.changes.length ? (
+          <Text
+            key="title"
+            accessibilityRole="header"
             style={[
-              styles.row,
-              {
-                borderTopWidth: !i || again ? 0 : StyleSheet.hairlineWidth,
-                borderColor: pocket.divider,
-              },
+              textStyle("titleMedium"),
+              { marginTop: space[5], color: pocket.ink },
             ]}
-            onPress={() => openLine(change.line.id)}
           >
-            <Text
+            {PLAN_COPY.changes}
+          </Text>
+        ) : null}
+        {board.changes.slice(0, 8).map((change, i) => {
+          const again = board.changes[i - 1]?.month === change.month;
+          return (
+            <RingPressable
+              key={change.line.id + change.month + change.hint}
+              ring={ring}
+              accessibilityRole="button"
+              accessibilityLabel={changeSpoken(change)}
               style={[
-                textStyle("bodyMedium"),
-                { width: monthColumn, color: pocket.pencil },
+                styles.row,
+                {
+                  borderTopWidth: !i || again ? 0 : StyleSheet.hairlineWidth,
+                  borderColor: pocket.divider,
+                },
               ]}
+              onPress={() => openLine(change.line.id)}
             >
-              {again ? "" : monthLabel(change.month, true)}
-            </Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
-                {change.line.name}
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  { width: monthColumn, color: pocket.pencil },
+                ]}
+              >
+                {again ? "" : monthLabel(change.month, true)}
               </Text>
-              {change.hint ? (
-                <Text
-                  style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
-                >
-                  {change.hint}
+              <View style={{ flex: 1 }}>
+                <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+                  {change.line.name}
                 </Text>
-              ) : null}
-            </View>
-            <MoneyInText style={[boardStyle.money, { color: pocket.pencil }]}>
-              {change.amountLabel}
-            </MoneyInText>
-          </RingPressable>
-        );
-      })}
+                {change.hint ? (
+                  <Text
+                    style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+                  >
+                    {change.hint}
+                  </Text>
+                ) : null}
+              </View>
+              <CrossFade value={change.amountLabel} align="end" own={own}>
+                <MoneyInText
+                  style={[boardStyle.money, { color: pocket.pencil }]}
+                >
+                  {change.amountLabel}
+                </MoneyInText>
+              </CrossFade>
+            </RingPressable>
+          );
+        })}
+      </RowMotion>
       <View
         style={{
           marginTop: space[3] + space.half,
@@ -586,6 +629,8 @@ export function Board({
   current,
   groups,
   saved,
+  saves,
+  own,
   choose,
   scroll,
   add,
@@ -597,7 +642,11 @@ export function Board({
   month: MonthKey;
   current: MonthKey;
   groups: Group[];
-  saved: Save;
+  saved: Saved;
+  /** How many saves the board has shown (`useShownBoard`). */
+  saves: number;
+  /** The last change to the board is the person's own: it moves. */
+  own: boolean;
   choose: (month: MonthKey) => void;
   scroll: RefObject<ScrollViewInstance | null>;
   add: (kind: LineKind) => void;
@@ -649,22 +698,29 @@ export function Board({
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [saved]);
+  const bands = board.sections.filter(
+    (section) => section.clusters.length > 0 || month >= current,
+  );
+  const places = bandPlaces(bands.map((band) => band.clusters.length));
   return (
     <>
-      {children}
-      <Overview
-        board={board}
-        month={month}
-        current={current}
-        saved={mark}
-        jump={jump}
-        go={go}
-        cover={() => setCover(true)}
-      />
-      {board.sections.map((section) =>
-        !section.clusters.length && month < current ? null : (
-          <Animated.View
-            layout={reduced ? undefined : slide}
+      <Arrive index={0}>{children}</Arrive>
+      <Arrive index={1}>
+        <Overview
+          board={board}
+          month={month}
+          current={current}
+          saved={mark}
+          saves={saves}
+          jump={jump}
+          go={go}
+          cover={() => setCover(true)}
+        />
+      </Arrive>
+      {bands.map((section, band) => {
+        const place = places[band] ?? 0;
+        return (
+          <View
             key={section.kind}
             onLayout={(e) =>
               targets.current.set(section.kind, {
@@ -674,62 +730,81 @@ export function Board({
             }
             style={{
               paddingTop: space[6] + space.half,
-              gap: space["1half"] + size.hairline,
+              gap: groupGap,
             }}
           >
-            <View
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel={bandSpoken(section)}
-              ref={(node) => {
-                targets.current.set(section.kind, {
-                  y: targets.current.get(section.kind)?.y ?? 0,
-                  node,
-                });
-              }}
-              style={[styles.row, styles.bandHead]}
-            >
-              <Text style={[boardStyle.title, { color: pocket.ink, flex: 1 }]}>
-                {section.title}
-              </Text>
-              {section.clusters.length ? (
-                <MoneyInText
-                  style={[styles.bandTotal, { color: pocket.pencil }]}
-                >
-                  {euros(section.total)}
-                </MoneyInText>
-              ) : null}
-            </View>
-            {section.clusters.map((cluster) => (
-              <Cluster
-                key={cluster.group.id}
-                cluster={cluster}
-                future={month > current}
-                menu={menu}
-                saved={saved}
-                savedRow={savedRow}
-                reduced={reduced}
-                pots={pots}
-              />
-            ))}
-            {!section.clusters.length ? (
-              <RingPressable
-                accessibilityRole="button"
-                ring={ring}
-                style={[styles.addBar, { borderColor: pocket.pencilLine }]}
-                onPress={() => add(section.kind)}
+            <Arrive index={place}>
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={bandSpoken(section)}
+                ref={(node) => {
+                  targets.current.set(section.kind, {
+                    y: targets.current.get(section.kind)?.y ?? 0,
+                    node,
+                  });
+                }}
+                style={[styles.row, styles.bandHead]}
               >
-                <Icon name="add" size={size.iconDense} color={pocket.action} />
-                <Text style={[boardStyle.label, { color: pocket.pencil }]}>
-                  {section.emptyLabel}
+                <Text
+                  style={[boardStyle.title, { color: pocket.ink, flex: 1 }]}
+                >
+                  {section.title}
                 </Text>
-              </RingPressable>
-            ) : null}
-          </Animated.View>
-        ),
-      )}
+                {section.clusters.length ? (
+                  <CrossFade value={section.total} align="end" own={own}>
+                    <MoneyInText
+                      style={[styles.bandTotal, { color: pocket.pencil }]}
+                    >
+                      {euros(section.total)}
+                    </MoneyInText>
+                  </CrossFade>
+                ) : null}
+              </View>
+            </Arrive>
+            <RowMotion scope={month} gap={groupGap} own={own}>
+              {section.clusters.map((cluster, i) => (
+                <Arrive key={cluster.group.id} index={place + 1 + i}>
+                  <Cluster
+                    cluster={cluster}
+                    month={month}
+                    future={month > current}
+                    menu={menu}
+                    saved={saved}
+                    own={own}
+                    savedRow={savedRow}
+                    reduced={reduced}
+                    pots={pots}
+                  />
+                </Arrive>
+              ))}
+              {!section.clusters.length ? (
+                <Arrive key="add" index={place + 1}>
+                  <RingPressable
+                    accessibilityRole="button"
+                    ring={ring}
+                    style={[styles.addBar, { borderColor: pocket.pencilLine }]}
+                    onPress={() => add(section.kind)}
+                  >
+                    <Icon
+                      name="add"
+                      size={size.iconDense}
+                      color={pocket.action}
+                    />
+                    <Text style={[boardStyle.label, { color: pocket.pencil }]}>
+                      {section.emptyLabel}
+                    </Text>
+                  </RingPressable>
+                </Arrive>
+              ) : null}
+            </RowMotion>
+          </View>
+        );
+      })}
       {board.sections.some((s) => s.clusters.length) || board.changes.length ? (
-        <Projection board={board} month={month} go={go} />
+        <Arrive index={places.at(-1) ?? 0}>
+          <Projection board={board} month={month} own={own} go={go} />
+        </Arrive>
       ) : null}
       {cover && need > 0 ? (
         <FormSheet
@@ -774,6 +849,8 @@ export function Board({
   );
 }
 
+/** Between a band's title and its groups, and from one to the next. */
+const groupGap = space["1half"] + size.hairline;
 /** _Mois après mois_' sticks, 72 high at the most; none under 3. */
 const stickHeight = space[16] + space[2];
 const sliceLeast = space.half + size.hairline;

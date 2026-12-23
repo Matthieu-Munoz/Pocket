@@ -2,8 +2,11 @@
 // twice at launch). The card must appear once: the splash fades out only
 // when it is nearly the card, and never comes back.
 import { motion } from "@pocket/tokens";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EXIT_FADE_FROM, exitFrame, FADE, SHRINK } from "./exit";
+
+// ui/motion reads its curves there; the splash's springs need none.
+vi.mock("react-native-reanimated", () => ({}));
 
 const W = { width: 412, height: 915 };
 const CARD = { x: 16, y: 230, width: 380, height: 190 };

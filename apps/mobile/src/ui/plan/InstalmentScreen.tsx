@@ -26,6 +26,7 @@ import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
 import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { Screen } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
@@ -34,6 +35,7 @@ import { TextField } from "../system/TextField";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
+import { onceDrawn } from "./field-anchors";
 import { invalidAnnouncement } from "./form-errors";
 import { groupBands } from "./group-order";
 import {
@@ -120,13 +122,15 @@ function InstalmentEditor({ data }: { data: LocalData }) {
     const result = validateInstalment(form);
     setSubmitted(true);
     if (!result.ok) {
-      if (result.errors.paymentAt || result.errors.payments) setMore(true);
+      const opens =
+        !more && !!(result.errors.paymentAt || result.errors.payments);
+      if (opens) setMore(true);
       haptic("reject");
       setErrors(result.errors);
       const said = invalidAnnouncement(result.fields.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
       const first = result.fields[0];
-      if (first) requestAnimationFrame(() => anchors.reveal(first));
+      if (first) onceDrawn(() => anchors.reveal(first), opens);
       return;
     }
     setErrors({});
@@ -295,7 +299,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
-            {more ? (
+            <Reveal open={more}>
               <View>
                 {accounts.length > 0 ? (
                   <SelectField<Id>
@@ -316,7 +320,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                   disabled={readOnly}
                   onChange={(mode) => update(setMode(form, mode))}
                 />
-                {form.mode === "payments" ? (
+                <Reveal open={form.mode === "payments"}>
                   <FieldAnchor name="payments">
                     <View style={styles.fields}>
                       {form.payments.map((p, i) => {
@@ -338,9 +342,9 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                       })}
                     </View>
                   </FieldAnchor>
-                ) : null}
+                </Reveal>
               </View>
-            ) : null}
+            </Reveal>
           </InlineFields>
         </View>
       </FieldAnchors>

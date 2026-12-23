@@ -24,6 +24,18 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
 vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock("../system/haptics", () => ({ haptic }));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 vi.mock("../system/Screen", async () => {
@@ -280,6 +292,7 @@ describe("instalment and set-aside navigation", () => {
       );
       expect(h.form.saving).toBe(false);
       expect(h.form.formError).toContain("retry");
+      expect(haptic.mock.calls).toEqual([["reject"]]);
       expect(nav.back).not.toHaveBeenCalled();
       await h.save();
       await h.finish();

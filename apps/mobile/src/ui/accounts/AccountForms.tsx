@@ -57,12 +57,16 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { ACCOUNT_KIND_LOOK, SETUP_COPY as C } from "../setup/copy";
 import { saveAccount } from "../setup/writes";
 import { AmountField } from "../system/AmountField";
+import { Arrival, Arrive } from "../system/Arrive";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
+import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
+import { SharedAxis } from "../system/SharedAxis";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
@@ -126,8 +130,10 @@ function FormFrame({
     locked.current = true;
     if (!(await onSave())) {
       locked.current = false;
+      haptic("reject");
       return;
     }
+    haptic("confirm");
     if (!mounted.current) return;
     if (onSaved) onSaved();
     else leave();
@@ -147,8 +153,12 @@ function FormFrame({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          <FormError message={error} onRetry={() => void submit()} />
-          {children}
+          <Arrive index={0} style={styles.fields}>
+            <Reveal open={error !== null} gap={space[4]}>
+              <FormError message={error} onRetry={() => void submit()} />
+            </Reveal>
+            {children}
+          </Arrive>
         </ScreenScrollView>
         <BottomBar>
           <Button
@@ -194,15 +204,17 @@ export function AccountFormScreen(
     return <Screen navIcon="close" onBack={goBack} />;
   const rules = rulesOrDefault(data.rules, deviceToday());
   return (
-    <AccountForm
-      account={account}
-      kind={account?.kind ?? (props.mode === "new" ? props.kind : "current")}
-      defaultAccountId={data.settings.defaultAccountId}
-      firstGroupId={data.groups[0]?.id ?? null}
-      rules={rules}
-      closes={data.closes}
-      current={budgetMonthOf(deviceToday(), rules)}
-    />
+    <Arrival>
+      <AccountForm
+        account={account}
+        kind={account?.kind ?? (props.mode === "new" ? props.kind : "current")}
+        defaultAccountId={data.settings.defaultAccountId}
+        firstGroupId={data.groups[0]?.id ?? null}
+        rules={rules}
+        closes={data.closes}
+        current={budgetMonthOf(deviceToday(), rules)}
+      />
+    </Arrival>
   );
 }
 
@@ -493,23 +505,30 @@ export function PotFormScreen(
   const current = budgetMonthOf(deviceToday(), rules);
   if (props.mode === "new")
     return (
-      <NewPot
-        data={data}
-        savings={savings}
-        requested={props.accountId}
-        rules={rules}
-        current={current}
-      />
+      <Arrival>
+        <NewPot
+          data={data}
+          savings={savings}
+          requested={props.accountId}
+          rules={rules}
+          current={current}
+        />
+      </Arrival>
     );
   return (
-    <PotForm
-      pot={pot}
-      savings={savings}
-      startAccount={pot?.accountId ?? null}
-      current={current}
-    />
+    <Arrival>
+      <PotForm
+        pot={pot}
+        savings={savings}
+        startAccount={pot?.accountId ?? null}
+        current={current}
+      />
+    </Arrival>
   );
 }
+
+/** The account first, then its pot. */
+const onward = () => 1 as const;
 
 /** Decide only once the store is ready. Creating the account publishes it
  * before its optional month-start write finishes. Wait for explicit success
@@ -530,26 +549,32 @@ function NewPot({
   const [parent, setParent] = useState<Id | null>(
     () => savings.find((a) => a.id === requested)?.id ?? savings[0]?.id ?? null,
   );
-  if (parent === null)
-    return (
-      <AccountForm
-        account={null}
-        kind="savings"
-        defaultAccountId={data.settings.defaultAccountId}
-        firstGroupId={data.groups[0]?.id ?? null}
-        rules={rules}
-        closes={data.closes}
-        current={current}
-        onCreated={setParent}
-      />
-    );
   return (
-    <PotForm
-      pot={null}
-      savings={savings}
-      startAccount={parent}
-      current={current}
-    />
+    <SharedAxis
+      at={parent === null ? "account" : "pot"}
+      direction={onward}
+      style={styles.screen}
+    >
+      {parent === null ? (
+        <AccountForm
+          account={null}
+          kind="savings"
+          defaultAccountId={data.settings.defaultAccountId}
+          firstGroupId={data.groups[0]?.id ?? null}
+          rules={rules}
+          closes={data.closes}
+          current={current}
+          onCreated={setParent}
+        />
+      ) : (
+        <PotForm
+          pot={null}
+          savings={savings}
+          startAccount={parent}
+          current={current}
+        />
+      )}
+    </SharedAxis>
   );
 }
 
@@ -713,7 +738,7 @@ function PotForm({
           setTargetError(error);
         }}
       />
-      {target !== null ? (
+      <Reveal open={target !== null} gap={space[4]}>
         <SelectField<MonthKey>
           monthAnchor={current}
           label={C.month}
@@ -723,7 +748,7 @@ function PotForm({
           disabled={readOnly}
           onChange={setTargetMonth}
         />
-      ) : null}
+      </Reveal>
       <IconGrid legend={C.icon} value={icon} onChange={setIcon} />
     </FormFrame>
   );
@@ -735,6 +760,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingTop: space[2],
     paddingBottom: space[8],
-    gap: space[4],
   },
+  fields: { gap: space[4] },
 });

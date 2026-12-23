@@ -2056,6 +2056,8 @@ export const motion = {
     pending: 300,
     arrival: 400,
     balance: 700,
+    slipFall: 260,
+    slipLift: 350,
   },
   stagger: {
     list: 20,

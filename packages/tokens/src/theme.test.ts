@@ -212,6 +212,8 @@ describe("mobile theme", () => {
       balance: 700,
       pending: 300,
       plan: 450,
+      slipFall: 260,
+      slipLift: 350,
     });
     expect(motion.stagger.list).toBe(20);
   });

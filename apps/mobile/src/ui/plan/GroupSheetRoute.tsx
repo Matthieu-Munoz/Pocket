@@ -6,6 +6,7 @@
 import { type Id, newId } from "@pocket/shared";
 import { useEffect, useState } from "react";
 import { deviceToday } from "@/data/today";
+import { haptic } from "../system/haptics";
 import { createOrPatch } from "./create-or-patch";
 import { GroupEditorSheet } from "./GroupEditorSheet";
 import type { GroupLook } from "./group-style";
@@ -55,6 +56,7 @@ export function GroupSheetRoute({ id }: { id: string }) {
               }),
           });
         }
+        haptic("confirm");
       }}
     />
   );

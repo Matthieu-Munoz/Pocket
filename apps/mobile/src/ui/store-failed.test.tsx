@@ -30,6 +30,11 @@ const { anyModule, builder } = vi.hoisted(() => {
     );
   return { anyModule, builder };
 });
+// The arrival asks the navigator whether its screen shows; there is none here.
+vi.mock("./system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("expo-font", () => ({ useFonts: () => [true, null] }));
 vi.mock("@expo-google-fonts/material-symbols", () => anyModule());
 vi.mock("expo-symbols", () => anyModule());

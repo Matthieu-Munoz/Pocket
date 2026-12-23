@@ -1,0 +1,101 @@
+// Activité's list in motion (the motion round, AS7, AS19): the headers a
+// scroll view pins stay pinned with their day on its way out, and another
+// filter's list comes from under the page's colour, the old one kept until
+// it is covered.
+import type { ReactElement } from "react";
+import { Text } from "react-native";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { drawn, phone, played, reset, shownTexts } from "@/test/motion-host";
+import { noteOwnChange } from "../own-change";
+
+vi.mock("react-native", () =>
+  import("@/test/motion-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => phone.reduced,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { useListFade, useMovingRows } = await import("./list-motion");
+
+let headers: number[] = [];
+let count = 0;
+function List({ scope, keys }: { scope: string; keys: string[] }) {
+  const items: ReactElement[] = keys.map((k) => <Text key={k}>{k}</Text>);
+  const list = useListFade({ scope, items });
+  const moving = useMovingRows(list.scope, list.items);
+  headers = moving.headers;
+  count = moving.rows.length;
+  return [list.cover, ...moving.rows];
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(1000);
+  reset();
+});
+afterEach(() => {
+  vi.runAllTimers();
+  vi.useRealTimers();
+});
+
+it("finds the day and month headers, whatever the scope holds", async () => {
+  const root = await mount(
+    <List scope='["h-"]' keys={["m-2026-12-", "a", "h-2026-12-09", "b"]} />,
+  );
+  expect(headers).toEqual([0, 2]);
+  await root.unmount();
+});
+
+it("a day's last row takes its header with it, pinned until it is gone", async () => {
+  const root = await mount(
+    <List scope="" keys={["h-2026-12-10", "a", "h-2026-12-09", "b"]} />,
+  );
+  // Laid out: only a row with a height has an exit.
+  for (const { type, props } of [...drawn])
+    if (type === "View" && typeof props.onLayout === "function")
+      props.onLayout({ nativeEvent: { layout: { height: 56 } } });
+  noteOwnChange();
+  await root.rerender(<List scope="" keys={["h-2026-12-09", "b"]} />);
+  expect([headers, count]).toEqual([[0, 2], 4]);
+  await live(() => vi.advanceTimersByTime(1000));
+  expect([headers, count]).toEqual([[0], 2]);
+  await root.unmount();
+});
+
+it("another filter: the old list is covered, then the new one uncovered", async () => {
+  const root = await mount(<List scope="" keys={["a", "b"]} />);
+  expect(played()).toEqual([]);
+  await root.rerender(<List scope="income" keys={["c"]} />);
+  expect(played()).toEqual([["timing", 1]]);
+  expect(shownTexts().slice(-2)).toEqual(["a", "b"]);
+  await live(() => vi.advanceTimersByTime(75));
+  expect(played()).toEqual([["spring", 0]]);
+  expect(count).toBe(1);
+  expect(shownTexts().at(-1)).toBe("c");
+  await root.unmount();
+});
+
+it("back to the first filter meanwhile: uncovered from where it is", async () => {
+  const root = await mount(<List scope="" keys={["a"]} />);
+  await root.rerender(<List scope="income" keys={["c"]} />);
+  await root.rerender(<List scope="" keys={["a"]} />);
+  expect(played()).toEqual([
+    ["timing", 1],
+    ["spring", 0],
+  ]);
+  await live(() => vi.advanceTimersByTime(1000));
+  expect(played()).toEqual([]);
+  expect(shownTexts()).not.toContain("c");
+  await root.unmount();
+});

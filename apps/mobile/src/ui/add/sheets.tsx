@@ -30,6 +30,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SelectedLayer } from "../activity/SelectedLayer";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../pocket/GroupAvatar";
@@ -38,6 +39,7 @@ import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateDialog } from "../system/DateField";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
 import {
@@ -50,6 +52,8 @@ import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
 import { Pressable, ScrollPress } from "../system/Pressable";
 import type { PocketTone } from "../system/pocket-shape";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { useSheetKeyboard } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { SelectField } from "../system/SelectField";
@@ -249,6 +253,15 @@ export function AddSheet({
 }
 
 /**
+ * Another choice than the one that was on (06-motion § Haptics). The line
+ * list doesn't: its pick saves a new operation, which confirms, and an
+ * edit's screen ticks itself.
+ */
+function tickOn(changed: boolean) {
+  if (changed) haptic("segmentTick");
+}
+
+/**
  * A row in a picker sheet; the chosen one carries `check`. The label wraps,
  * never clamped (owner round 3, item 2); from 130 % its amount goes under it,
  * as a pot's does.
@@ -269,43 +282,47 @@ function PickRow({
   const theme = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      android_ripple={{
-        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
-      }}
-      style={[
-        styles.row,
-        selected ? { backgroundColor: theme.colors.secondaryContainer } : null,
-      ]}
-    >
-      {leading}
-      <View style={styles.rowLabel}>
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            {
-              color: selected
-                ? theme.colors.onSecondaryContainer
-                : theme.colors.onSurface,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-        {stacked ? trailing : null}
-      </View>
-      {stacked ? null : trailing}
-      {selected ? (
-        <Icon
-          name="check"
-          size={size.iconDense}
-          color={theme.colors.onSecondaryContainer}
-        />
-      ) : null}
-    </Pressable>
+    // Under the row, so its ripple still shows on the chosen one.
+    <View>
+      <SelectedLayer
+        on={selected}
+        style={{ backgroundColor: theme.colors.secondaryContainer }}
+      />
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        android_ripple={{
+          color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+        }}
+        style={styles.row}
+      >
+        {leading}
+        <View style={styles.rowLabel}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              {
+                color: selected
+                  ? theme.colors.onSecondaryContainer
+                  : theme.colors.onSurface,
+              },
+            ]}
+          >
+            {label}
+          </Text>
+          {stacked ? trailing : null}
+        </View>
+        {stacked ? null : trailing}
+        {selected ? (
+          <Icon
+            name="check"
+            size={size.iconDense}
+            color={theme.colors.onSecondaryContainer}
+          />
+        ) : null}
+      </Pressable>
+    </View>
   );
 }
 
@@ -333,6 +350,7 @@ export function AccountPickerSheet({
               <MoneyText cents={a.balance} kind="real" amountStyle="small" />
             }
             onPress={() => {
+              tickOn(a.id !== selectedId);
               onPick(a.id);
               close();
             }}
@@ -371,51 +389,57 @@ function PotPickRow({
     ? `${pot.name}, ${ACCOUNTS_COPY.potEmpty}`
     : `${pot.name}, ${spokenMoney(pot.available)}`;
   return (
-    <Pressable
-      onPress={pot.disabled ? undefined : onPress}
-      disabled={pot.disabled}
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      accessibilityState={{ selected, disabled: pot.disabled }}
-      android_ripple={{
-        color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
-      }}
-      style={[
-        styles.potRow,
-        selected ? { backgroundColor: theme.colors.secondaryContainer } : null,
-        pot.disabled ? { opacity: motion.stateLayer.disabledContent } : null,
-      ]}
-    >
-      <PotAvatar tone={pot.tone} size="row" />
-      <View style={styles.rowLabel}>
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            {
-              color: selected
-                ? theme.colors.onSecondaryContainer
-                : theme.colors.onSurface,
-            },
-          ]}
-        >
-          {pot.name}
-        </Text>
-        {pot.supporting ? (
-          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {pot.supporting}
+    // Under the row, so its ripple still shows on the chosen one.
+    <View>
+      <SelectedLayer
+        on={selected}
+        style={{ backgroundColor: theme.colors.secondaryContainer }}
+      />
+      <Pressable
+        onPress={pot.disabled ? undefined : onPress}
+        disabled={pot.disabled}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        accessibilityState={{ selected, disabled: pot.disabled }}
+        android_ripple={{
+          color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
+        }}
+        style={[
+          styles.potRow,
+          pot.disabled ? { opacity: motion.stateLayer.disabledContent } : null,
+        ]}
+      >
+        <PotAvatar tone={pot.tone} size="row" />
+        <View style={styles.rowLabel}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              {
+                color: selected
+                  ? theme.colors.onSecondaryContainer
+                  : theme.colors.onSurface,
+              },
+            ]}
+          >
+            {pot.name}
           </Text>
+          {pot.supporting ? (
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {pot.supporting}
+            </Text>
+          ) : null}
+          {stacked ? amount : null}
+        </View>
+        {stacked ? null : amount}
+        {selected ? (
+          <Icon
+            name="check"
+            size={size.iconDense}
+            color={theme.colors.onSecondaryContainer}
+          />
         ) : null}
-        {stacked ? amount : null}
-      </View>
-      {stacked ? null : amount}
-      {selected ? (
-        <Icon
-          name="check"
-          size={size.iconDense}
-          color={theme.colors.onSecondaryContainer}
-        />
-      ) : null}
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
@@ -436,7 +460,10 @@ function PotRows({
           key={p.id}
           pot={p}
           selected={p.id === selectedId}
-          onPress={() => onPick(p.id)}
+          onPress={() => {
+            tickOn(p.id !== selectedId);
+            onPick(p.id);
+          }}
         />
       ))}
     </View>
@@ -494,6 +521,7 @@ export function DateSheet({
             label={ADD_COPY.today}
             selected={value === today}
             onPress={() => {
+              tickOn(value !== today);
               onPick(today);
               close();
             }}
@@ -502,6 +530,7 @@ export function DateSheet({
             label={ADD_COPY.yesterday}
             selected={value === yesterday}
             onPress={() => {
+              tickOn(value !== yesterday);
               onPick(yesterday);
               close();
             }}
@@ -576,68 +605,74 @@ export function LinePickerSheet({
             keyboardShouldPersistTaps="handled"
             style={{ maxHeight }}
           >
-            {query === "" ? (
-              <PickRow
-                label={ADD_COPY.unplanned}
-                selected={selectedId === null}
-                leading={
-                  <Icon
-                    name="block"
-                    size={size.iconInline}
-                    color={theme.colors.onSurfaceVariant}
-                  />
-                }
-                onPress={() => {
-                  onPick(null);
-                  close();
-                }}
-              />
-            ) : null}
-            {sections.length === 0 ? (
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  styles.empty,
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-              >
-                {ADD_COPY.noLineFor(query)}
-              </Text>
-            ) : null}
-            {sections.map((section) => (
-              <View key={section.group.id}>
-                <View style={styles.groupHeader} accessibilityRole="header">
-                  <GroupAvatar group={section.group} size="chip" />
-                  <Text
-                    style={[
-                      textStyle("titleSmall"),
-                      styles.rowLabel,
-                      { color: theme.colors.onSurface },
-                    ]}
-                  >
-                    {section.group.name}
-                  </Text>
-                </View>
-                {section.rows.map((row) => (
-                  <PickRow
-                    key={row.line.id}
-                    label={row.line.name}
-                    selected={row.line.id === selectedId}
-                    trailing={
-                      <MoneyText
-                        cents={row.planned}
-                        kind="planned"
-                        amountStyle="small"
+            <RowMotion scope="lines" own={false}>
+              {query === "" ? (
+                <PickRow
+                  key="unplanned"
+                  label={ADD_COPY.unplanned}
+                  selected={selectedId === null}
+                  leading={
+                    <Icon
+                      name="block"
+                      size={size.iconInline}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                  }
+                  onPress={() => {
+                    onPick(null);
+                    close();
+                  }}
+                />
+              ) : null}
+              {sections.length === 0 ? (
+                <Text
+                  key="none"
+                  style={[
+                    textStyle("bodyMedium"),
+                    styles.empty,
+                    { color: theme.colors.onSurfaceVariant },
+                  ]}
+                >
+                  {ADD_COPY.noLineFor(query)}
+                </Text>
+              ) : null}
+              {sections.map((section) => (
+                <View key={section.group.id}>
+                  <View style={styles.groupHeader} accessibilityRole="header">
+                    <GroupAvatar group={section.group} size="chip" />
+                    <Text
+                      style={[
+                        textStyle("titleSmall"),
+                        styles.rowLabel,
+                        { color: theme.colors.onSurface },
+                      ]}
+                    >
+                      {section.group.name}
+                    </Text>
+                  </View>
+                  <RowMotion scope="lines" own={false}>
+                    {section.rows.map((row) => (
+                      <PickRow
+                        key={row.line.id}
+                        label={row.line.name}
+                        selected={row.line.id === selectedId}
+                        trailing={
+                          <MoneyText
+                            cents={row.planned}
+                            kind="planned"
+                            amountStyle="small"
+                          />
+                        }
+                        onPress={() => {
+                          onPick(row);
+                          close();
+                        }}
                       />
-                    }
-                    onPress={() => {
-                      onPick(row);
-                      close();
-                    }}
-                  />
-                ))}
-              </View>
-            ))}
+                    ))}
+                  </RowMotion>
+                </View>
+              ))}
+            </RowMotion>
           </ScrollView>
         </ScrollPress>
       )}
@@ -750,14 +785,16 @@ export function OptionsSheet({
               maxLength={200}
             />
             <View style={styles.tags}>
-              {tags.map((t) => (
-                <Chip
-                  key={t}
-                  label={t}
-                  wrap
-                  onRemove={() => onTags((all) => all.filter((x) => x !== t))}
-                />
-              ))}
+              <RowMotion scope="tags" own={false}>
+                {tags.map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    wrap
+                    onRemove={() => onTags((all) => all.filter((x) => x !== t))}
+                  />
+                ))}
+              </RowMotion>
             </View>
             <TextField
               label={ADD_COPY.tags}
@@ -768,60 +805,74 @@ export function OptionsSheet({
               autoFocus={focus === "tags"}
               maxLength={60}
             />
-            {suggestions.length > 0 ? (
+            <Reveal open={suggestions.length > 0} gap={space[4]}>
               <View style={styles.tags}>
-                {suggestions.map((t) => (
-                  <Chip
-                    key={t}
-                    label={t}
-                    wrap
-                    leading={
-                      <Icon
-                        name="sell"
-                        size={size.iconInline}
-                        color={theme.colors.onSurfaceVariant}
-                      />
-                    }
-                    onPress={() => addTag(t)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {pot && !refund ? (
-              <>
-                <Switch
-                  label={ADD_COPY.payWithPot}
-                  checked={potOpen || pot.selectedId !== null}
-                  disabled={pot.locked}
-                  onChange={(on) => {
-                    setPotOpen(on);
-                    if (!on) pot.onPick(null);
-                  }}
-                />
-                {potOpen || pot.selectedId !== null ? (
-                  <View style={styles.potRows}>
-                    <PotRows
-                      pots={
-                        pot.locked
-                          ? pot.pots.filter((p) => p.id === pot.selectedId)
-                          : pot.pots
+                <RowMotion scope="suggestions" own={false}>
+                  {suggestions.map((t) => (
+                    <Chip
+                      key={t}
+                      label={t}
+                      wrap
+                      leading={
+                        <Icon
+                          name="sell"
+                          size={size.iconInline}
+                          color={theme.colors.onSurfaceVariant}
+                        />
                       }
-                      selectedId={pot.selectedId}
-                      onPick={(id) => {
-                        if (!pot.locked) pot.onPick(id);
-                      }}
+                      onPress={() => addTag(t)}
+                    />
+                  ))}
+                </RowMotion>
+              </View>
+            </Reveal>
+            {/* Edge to edge, so what opens isn't cut at the form's padding. */}
+            {pot || refund !== null ? (
+              <View style={styles.bleed}>
+                <Reveal open={pot !== null && !refund} gap={space[4]}>
+                  {pot ? (
+                    <View style={styles.section}>
+                      <View style={styles.inset}>
+                        <Switch
+                          label={ADD_COPY.payWithPot}
+                          checked={potOpen || pot.selectedId !== null}
+                          disabled={pot.locked}
+                          onChange={(on) => {
+                            setPotOpen(on);
+                            if (!on) pot.onPick(null);
+                          }}
+                        />
+                      </View>
+                      <Reveal
+                        open={potOpen || pot.selectedId !== null}
+                        gap={space[4]}
+                      >
+                        <PotRows
+                          pots={
+                            pot.locked
+                              ? pot.pots.filter((p) => p.id === pot.selectedId)
+                              : pot.pots
+                          }
+                          selectedId={pot.selectedId}
+                          onPick={(id) => {
+                            if (!pot.locked) pot.onPick(id);
+                          }}
+                        />
+                      </Reveal>
+                    </View>
+                  ) : null}
+                </Reveal>
+                {refund !== null ? (
+                  <View style={styles.inset}>
+                    <Switch
+                      label={ADD_COPY.refund}
+                      checked={refund}
+                      disabled={pot?.locked === true && pot.selectedId !== null}
+                      onChange={onRefund}
                     />
                   </View>
                 ) : null}
-              </>
-            ) : null}
-            {refund !== null ? (
-              <Switch
-                label={ADD_COPY.refund}
-                checked={refund}
-                disabled={pot?.locked === true && pot.selectedId !== null}
-                onChange={onRefund}
-              />
+              </View>
             ) : null}
             <SelectField
               label={ADD_COPY.countsForLabel}
@@ -861,7 +912,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space[4],
   },
-  potRows: { marginHorizontal: -space[4] },
+  section: { gap: space[4] },
+  bleed: { marginHorizontal: -space[4], gap: space[4] },
+  inset: { paddingHorizontal: space[4] },
   field: { paddingHorizontal: space[4], paddingBottom: space[2] },
   groupHeader: {
     flexDirection: "row",

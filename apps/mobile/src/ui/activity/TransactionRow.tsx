@@ -21,6 +21,7 @@ import {
 import { stacksAt } from "../font-scale";
 import { textFamily, textStyle } from "../fonts";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -75,20 +76,22 @@ export function TransactionRow({
           : null,
       ]}
     >
-      <MoneyText
-        cents={text.amount.cents}
-        kind="real"
-        amountStyle="body"
-        strong={!text.amount.neutral}
-        sign={text.amount.sign}
-        style={
-          amountMatch
-            ? { color: pocket.onHighlight }
-            : text.amount.neutral
-              ? { color: colors.onSurfaceVariant }
-              : null
-        }
-      />
+      <CrossFade value={text.amount.cents} align={stacked ? "start" : "end"}>
+        <MoneyText
+          cents={text.amount.cents}
+          kind="real"
+          amountStyle="body"
+          strong={!text.amount.neutral}
+          sign={text.amount.sign}
+          style={
+            amountMatch
+              ? { color: pocket.onHighlight }
+              : text.amount.neutral
+                ? { color: colors.onSurfaceVariant }
+                : null
+          }
+        />
+      </CrossFade>
     </View>
   );
   const content = (

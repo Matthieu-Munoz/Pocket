@@ -36,6 +36,16 @@ vi.mock("@/data/today", async (real) => ({
 vi.mock("../shared-month", () => ({ useSharedMonth: () => ["2028-01"] }));
 const pass = ({ children }: { children: ReactNode }) => children;
 const nothing = () => null;
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
 vi.mock("../system/Button", () => ({ Button: nothing }));
 vi.mock("../system/BottomBar", () => ({ BottomBar: pass }));
