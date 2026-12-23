@@ -227,7 +227,8 @@ function Layer({
         // The mark is as wide as the value, not as its column.
         marked ? { alignSelf: SIDE[align] } : null,
         live ? null : leavingAt(align, width.current),
-        fading,
+        // At rest since it was drawn: a plain view (`StateLayer` says why).
+        live && enters === null ? null : fading,
       ]}
     >
       {marked && live ? <Mark /> : null}

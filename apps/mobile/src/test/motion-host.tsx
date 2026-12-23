@@ -85,6 +85,14 @@ function sharedValue(initial: number | null) {
   };
 }
 
+const driving = new WeakSet<object>();
+/** Whether a drawn view has an animated style: Reanimated then writes it
+ *  again at each icon drawn, for every such view of the screen. */
+export const isDriven = (props: Props): boolean =>
+  [props.style]
+    .flat(Number.POSITIVE_INFINITY)
+    .some((s) => typeof s === "object" && s !== null && driving.has(s));
+
 export const reanimated = {
   default: { View: recorded("Animated.View"), Text: host.Text },
   Easing: {
@@ -103,7 +111,11 @@ export const reanimated = {
     ref.current ??= sharedValue(initial);
     return ref.current;
   },
-  useAnimatedStyle: (style: () => unknown) => style(),
+  useAnimatedStyle: (style: () => object) => {
+    const now = style();
+    driving.add(now);
+    return now;
+  },
   withSpring: animation("spring"),
   withTiming: animation("timing"),
   withDelay: (after: number, a: Animation): Animation => ({ ...a, after }),

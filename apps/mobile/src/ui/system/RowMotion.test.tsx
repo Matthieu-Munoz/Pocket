@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import {
   drawn,
+  isDriven,
   layOut,
   moves,
   phone,
@@ -56,6 +57,21 @@ describe("RowMotion", () => {
     const root = await mount(list("a", "b"));
     await root.rerender(list("a", "b"));
     expect(moves).toEqual([]);
+    await root.unmount();
+  });
+
+  // An animated style on every row of a long list costs each icon's drawing
+  // a pass over all of them: seconds, on a month of 200 operations.
+  it("a row at rest is a plain view, animated only once it leaves", async () => {
+    const animated = () => frames().map((d) => isDriven(d.props));
+    const root = await mount(list("a", "b"));
+    await root.rerender(list("a", "b"));
+    expect(new Set(animated())).toEqual(new Set([false]));
+    await layOut(56);
+    drawn.length = 0;
+    noteOwnChange();
+    await root.rerender(list("a"));
+    expect(animated().slice(-2)).toEqual([false, true]);
     await root.unmount();
   });
 
