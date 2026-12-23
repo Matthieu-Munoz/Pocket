@@ -4,14 +4,17 @@ import {
   FIRST_MONTH_COPY,
   type Id,
   KEYS_COPY,
+  type MonthKey,
+  type MonthStartRule,
   settingsBundle,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
+import { useToday as useStoreToday } from "@/local/react";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
-import { Button } from "@/ui/system/button";
+import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
 import { APP_DOWNLOAD } from "@/ui/system/nav-items";
@@ -21,7 +24,9 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { AccountSection } from "./account-actions";
 import { ACCOUNT_COPY } from "./account-copy";
+import { Bone } from "./bone";
 import { ExportButtons, ExportSkeleton } from "./export-section";
+import { noteLastRows, useLastRows } from "./last-rows";
 import { ListRow } from "./list-row";
 import {
   SETTINGS_COPY as C,
@@ -63,6 +68,19 @@ export function SettingsScreen({
   // `/settings#appareils` (from /devices): the browser looked for it before
   // the store's rows showed, so it comes on screen once they do.
   const loaded = data !== null;
+  const startDay = data !== null && showsStartDay(data);
+  const restart = data?.restartUntil != null;
+  // What the next visit waits with.
+  useEffect(() => {
+    if (!loaded) return;
+    noteLastRows({
+      budget: [
+        ...(startDay ? (["startDay"] as const) : []),
+        "account",
+        ...(restart ? (["restart"] as const) : []),
+      ],
+    });
+  }, [loaded, startDay, restart]);
   useEffect(() => {
     if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
     document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();
@@ -73,10 +91,7 @@ export function SettingsScreen({
         waiting
         budget={
           <>
-            <div aria-hidden data-skeleton="" className="flex flex-col">
-              <RowSkeleton described />
-              <RowSkeleton />
-            </div>
+            <BudgetSkeleton />
             <p className="sr-only" role="status">
               Chargement…
             </p>
@@ -88,7 +103,6 @@ export function SettingsScreen({
     );
   }
   const day = latestStartDay(data.rules);
-  const startDay = showsStartDay(data);
   return (
     <SettingsFrame
       budget={
@@ -288,23 +302,62 @@ function Row({
   );
 }
 
-/** A setting's row before the store has opened: the same lines, the same field. */
-function RowSkeleton({ described = false }: { described?: boolean }) {
-  const line = "inline-block h-[0.75em] rounded-small align-middle";
+/** The start day isn't known yet: the usual one's dates are as long. */
+const USUAL: MonthStartRule[] = [
+  { fromMonth: "2026-01" as MonthKey, startDay: latestStartDay([]) },
+];
+
+/**
+ * The Budget rows before the store has opened: those this browser last
+ * showed, their own words unseen, so they wrap as the rows will.
+ */
+function BudgetSkeleton() {
+  const { budget } = useLastRows();
+  // Without the months' store: a page with no key yet draws this too.
+  const today = useStoreToday();
   const tint = "bg-surface-container-high";
+  // The field's box, and the line it keeps under it.
+  const field = (
+    <div className="flex flex-col expanded:w-72">
+      <div className={cx("min-h-text-field rounded-medium", tint)} />
+      <div className="mt-1 min-h-4" />
+    </div>
+  );
   return (
-    <Row
-      title={<span className={cx(line, tint, "w-36")} />}
-      description={
-        described ? <span className={cx(line, tint, "w-52")} /> : undefined
-      }
-    >
-      {/* The field's box, and the line it keeps under it. */}
-      <div className="flex flex-col expanded:w-72">
-        <div className={cx("min-h-text-field rounded-medium", tint)} />
-        <div className="mt-1 min-h-4" />
-      </div>
-    </Row>
+    <div aria-hidden data-skeleton="" className="flex flex-col">
+      {budget.map((row) =>
+        row === "startDay" ? (
+          <Row
+            key={row}
+            title={<Bone>{C.startDay}</Bone>}
+            description={<Bone>{startDayRange(USUAL, today)}</Bone>}
+          >
+            {field}
+          </Row>
+        ) : row === "account" ? (
+          <Row key={row} title={<Bone>{C.defaultAccount}</Bone>}>
+            {field}
+          </Row>
+        ) : (
+          <Row
+            key={row}
+            title={<Bone>{FIRST_MONTH_COPY.settingsTitle}</Bone>}
+            description={<Bone>{FIRST_MONTH_COPY.settingsUntil(today)}</Bone>}
+          >
+            <span className={cx("inline-flex rounded-full", tint)}>
+              <span
+                className={buttonClasses({
+                  variant: "tonal",
+                  className: "invisible",
+                })}
+              >
+                {FIRST_MONTH_COPY.offerAccept}
+              </span>
+            </span>
+          </Row>
+        ),
+      )}
+    </div>
   );
 }
 

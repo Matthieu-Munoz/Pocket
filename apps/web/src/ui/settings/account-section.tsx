@@ -29,6 +29,7 @@ import {
   deleteConfirmed,
   signOutUnsentLine,
 } from "./account-copy";
+import { forgetLastRows } from "./last-rows-item";
 
 /** Leaves the app for the sign-in page (a full load: nothing of the session stays in memory). */
 export function toSignIn() {
@@ -170,7 +171,7 @@ export function SignOutDialog({
       await signOutAndWipe({
         unsent: () => countUnsent({ push: online }),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
-        wipe: () => wipe({ through }),
+        wipe: () => wipe({ through }).finally(forgetLastRows),
         lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });

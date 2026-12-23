@@ -13,6 +13,8 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import { ACCOUNT_COPY as C, deleteConfirmed } from "./account-copy";
 import { SignOutDialog, toSignIn } from "./account-section";
+import { Bone } from "./bone";
+import { forgetLastRows } from "./last-rows-item";
 import { ListRow } from "./list-row";
 
 type Action = "signOut" | "signOutEverywhere" | "delete";
@@ -95,8 +97,19 @@ export function AccountView({
             <div
               aria-hidden
               data-skeleton=""
-              className="h-11 w-56 max-w-full rounded-small bg-surface-container-high"
-            />
+              className="flex min-w-0 items-center gap-4"
+            >
+              <div className="size-10 shrink-0 rounded-full bg-surface-container-high" />
+              <div className="flex min-w-0 flex-col">
+                <p className="text-body-large">
+                  <Bone>{"0".repeat(8)}</Bone>
+                </p>
+                {/* As long as most addresses: two lines where they take two. */}
+                <p className="break-all text-body-medium">
+                  <Bone>{"0".repeat(16)}</Bone>
+                </p>
+              </div>
+            </div>
           )}
         </Reveal>
       </div>
@@ -254,6 +267,7 @@ export function DeleteAccountDialog({
         onDelete={() => {
           void wipe()
             .catch(() => undefined)
+            .then(forgetLastRows)
             .then(toSignIn);
         }}
       />

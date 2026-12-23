@@ -277,9 +277,25 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
     // The version is there for support, the store or not (settings.md).
     expect(text(html)).toContain("Pocket 0.1.0");
     // The store's rows wait: no start day, no default account, no export.
-    const t = text(html);
-    expect(t).not.toContain("Compte par défaut");
-    expect(t).not.toContain("Exporter en CSV");
+    // Their words hold their place, unseen and unread; nothing to press.
+    const budget = html.slice(
+      html.indexOf("Budget</h2>"),
+      html.indexOf("Rappels</h2>"),
+    );
+    expect(budget).not.toMatch(/<select|<label|<button/);
+    const labels = buttons(html).map((b) => b.label);
+    expect(labels).not.toContain("Exporter en CSV");
+    for (const words of [
+      "Début du mois",
+      "Compte par défaut",
+      "Exporter en CSV",
+    ])
+      expect(html).toContain(`<span class="invisible">${words}</span>`);
+    const shown = text(
+      html.replace(/<span class="invisible">[^<]*<\/span>/g, ""),
+    );
+    expect(shown).not.toContain("Compte par défaut");
+    expect(shown).not.toContain("Exporter en CSV");
   });
 
   it("while the store opens, the page has its title, Rappels and the account", () => {

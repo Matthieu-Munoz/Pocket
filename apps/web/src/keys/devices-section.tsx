@@ -32,6 +32,8 @@ import { useRecordRevision, useToday } from "@/local/react";
 import { useSyncMode } from "@/sync-mode";
 import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
+import { Bone } from "@/ui/settings/bone";
+import { noteLastRows, useLastRows } from "@/ui/settings/last-rows";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { CrossFade } from "@/ui/system/cross-fade";
@@ -55,6 +57,8 @@ type Open =
   | { kind: "rename"; row: DeviceRow }
   | { kind: "revoke"; row: DeviceRow }
   | null;
+
+const ROW = "flex min-h-list-two-line items-center gap-4";
 
 export function DevicesSection() {
   const device = useKeysDevice();
@@ -149,6 +153,7 @@ export function DevicesSection() {
     }
   };
 
+  const last = useLastRows();
   const percent = Math.floor((rotating ?? 0) * 100);
   const rows = me
     ? tellApart(
@@ -156,6 +161,11 @@ export function DevicesSection() {
         me.devices,
       )
     : null;
+  // What the next visit waits with.
+  const count = rows?.length ?? 0;
+  useEffect(() => {
+    if (count > 0) noteLastRows({ devices: count });
+  }, [count]);
 
   return (
     <div className="flex flex-col">
@@ -188,20 +198,29 @@ export function DevicesSection() {
         {rows === null && !online ? (
           <p className="text-body-medium text-on-surface-variant">{C.online}</p>
         ) : rows === null ? (
-          <div
-            aria-hidden
-            data-skeleton=""
-            className="h-list-two-line rounded-medium bg-surface-container"
-          />
+          // As many as last time, their usual words unseen.
+          <div aria-hidden data-skeleton="">
+            {Array.from({ length: last.devices }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows with nothing of their own
+              <div key={i} className={ROW}>
+                <div className="size-10 shrink-0 rounded-full bg-surface-container-high" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-body-large">
+                    <Bone>Pixel 8</Bone>
+                  </span>
+                  <span className="text-body-medium">
+                    <Bone>{i === 0 ? "Cet appareil" : "Vu aujourd’hui"}</Bone>
+                  </span>
+                </div>
+                <div className="size-12 shrink-0" />
+              </div>
+            ))}
+          </div>
         ) : (
           <RowFades scope="devices" rows="[data-row]" own>
             <ul ref={list} aria-label={C.devicesTitle}>
               {rows.map((row) => (
-                <li
-                  key={row.id}
-                  data-row=""
-                  className="flex min-h-list-two-line items-center gap-4"
-                >
+                <li key={row.id} data-row="" className={ROW}>
                   <span
                     aria-hidden
                     className={

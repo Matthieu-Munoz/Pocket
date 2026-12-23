@@ -1,19 +1,13 @@
 // Premiers pas, Réglages and the pages of a browser without its key, in
 // Chromium with the app's CSS: what each change plays, what it never moves,
 // and that a word or a code is gone from the page with the frame it leaves.
-import { chromium, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { answerModules } from "@/keys/browser-modules.testing";
 import {
   type BrowserHarness,
   browserHarness,
 } from "@/ui/system/browser-harness.testing";
-
-// The harness has no Next: its router, answered to each page it opens.
-const router = `const router = { push() {}, replace() {}, refresh() {} };
-  export const useRouter = () => router;
-  export const usePathname = () => "/settings";
-  export const useSearchParams = () => new URLSearchParams();
-  export const useSelectedLayoutSegments = () => [];`;
 
 const entry = `
   import { createElement as h, useState } from "react";
@@ -46,13 +40,18 @@ const entry = `
     appVersion: null, createdAt: at, lastSeenAt: at, revokedAt: null });
   let devices = [device(1), device(2), device(3)];
   const user = { id: ID(9), name: "Camille", email: "camille@example.fr", pictureUrl: null };
-  window.hold = null;
+  // An answer held back ("me", "session") until the test lets it go.
+  const held = {};
+  window.hold = (name) => { held[name] = Promise.withResolvers(); };
+  window.release = (name) => { held[name].resolve(); delete held[name]; };
+  for (const name of (query.get("hold") ?? "").split(",")) if (name) window.hold(name);
   window.fetch = async (url, init = {}) => {
     const path = String(url);
     const method = init.method ?? "GET";
-    if (window.hold) await window.hold;
+    await held[path.split("/").at(-1)]?.promise;
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     if (path.endsWith("/api/auth/session")) return json({ client: "web", user, deviceId: ID(1), expiresAt: "2027-01-01T00:00:00.000Z" });
+    if (path.endsWith("/api/auth/logout")) return json({ ok: true });
     if (path.endsWith("/api/me/delete")) return json({ ok: true });
     if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: 1, pendingKeyEpoch: null }, deviceId: ID(1), devices });
     if (path.includes("/api/devices/") && method === "DELETE") { devices = devices.filter((d) => !path.endsWith(d.id)); return json({ ok: true }); }
@@ -90,10 +89,21 @@ const entry = `
   }
   const settings = { today: W.today, rules: W.rules, setupDone: true, restartUntil: null,
     defaultAccountId: exampleIds.accounts.compteCourant, accounts: settingsAccounts(W.accounts), footer: "Pocket 1.0.0, synchronisé à 14 h 32" };
+  const states = {
+    full: settings,
+    unfinished: { ...settings, setupDone: false },
+    restart: { ...settings, restartUntil: "2027-01-04" },
+  };
   function Settings() {
     const [data, setData] = useState(null);
-    set("load", () => setData(settings));
+    set("load", (state = "full") => setData(states[state]));
     return h(SettingsScreen, { data, version: "1.0.0" });
+  }
+  /** The page left, then opened again: only what the browser keeps is left. */
+  function Visits() {
+    const [visit, setVisit] = useState(0);
+    set("leave", () => setVisit(-1)); set("open", () => setVisit((n) => n + 2));
+    return visit < 0 ? h("p", null, "Accueil") : h(Settings, { key: visit });
   }
   function StartDay() {
     const [open, setOpen] = useState(false);
@@ -111,18 +121,21 @@ const entry = `
     groups: () => h(GroupsStep, bundle),
     day: () => h(StartDayStep, { today: "2026-12-10", startDay: 5 }),
     missing: () => h(Missing),
-    settings: () => h(Settings),
+    settings: () => h(Visits),
     start: () => h(StartDay),
     delete: () => h(Delete),
     devices: () => h("div", null, h(DevicesSection), h("p", { id: "under" }, "Dessous")),
     unlock: () => h(UnlockPage, { route: "pair", me: null, onUnlocked() {}, onKey: async () => {} }),
     first: () => h(FirstSync, { progress: 0.42 }),
   }[query.get("mode")];
+  // With "store": open and settled, for what asks it (the unsent changes).
+  const settled = query.has("store");
+  if (settled) window.store({ phase: "ready", sync: { state: "idle", lastSyncedAt: at, lastPulledAt: at, pulled: true, quarantine: 0, unsent: 0, error: null, progress: null } });
   // The harness adds the CSS after the page: what plays on arrival reads it.
   while (!getComputedStyle(document.documentElement).getPropertyValue("--duration-exit"))
     await new Promise(requestAnimationFrame);
   createRoot(document.getElementById("root")).render(
-    h(LocalStoreProvider, { pocketId: null, deviceId: null, pinnedToday: "2026-12-10" },
+    h(LocalStoreProvider, { pocketId: settled ? ID(8) : null, deviceId: settled ? ID(1) : null, pinnedToday: "2026-12-10" },
       h(MonthsStore, null, h(SnackbarProvider, null, h("div", { id: "app" }, view())))));
 `;
 
@@ -130,20 +143,7 @@ let harness: BrowserHarness;
 let page: Page | undefined;
 
 beforeAll(async () => {
-  const launch = chromium.launch.bind(chromium);
-  vi.spyOn(chromium, "launch").mockImplementation(async (options) => {
-    const browser = await launch(options);
-    const newPage = browser.newPage.bind(browser);
-    browser.newPage = async (settings) => {
-      const opened = await newPage(settings);
-      await opened.route(/\/next\/navigation\.js/, (route) =>
-        route.fulfill({ contentType: "text/javascript", body: router }),
-      );
-      //DEBUG
-      return opened;
-    };
-    return browser;
-  });
+  answerModules();
   harness = await browserHarness({
     name: "setup-settings-keys",
     entry,
@@ -157,7 +157,7 @@ beforeAll(async () => {
       "src/keys/unlock.tsx",
       "src/keys/words-panel.tsx",
       "src/ui/plan/setup-progress.tsx",
-      ...["account-actions", "account-section", "export-section"].map(
+      ...["account-actions", "account-section", "bone", "export-section"].map(
         (f) => `src/ui/settings/${f}.tsx`,
       ),
       ...["list-row", "settings-screen", "start-day-dialog"].map(
@@ -399,50 +399,149 @@ describe("what depends on a choice (WB15, WB37)", () => {
   });
 });
 
-describe("Réglages while the store opens (WR32, 4c8e2f1e)", () => {
-  it.each([390, 1280])("nothing under the rows moves at %i", async (width) => {
-    const p = await at("settings", { width });
-    await p.getByText("camille@example.fr").waitFor();
-    await p.getByText("Pixel 3", { exact: true }).waitFor();
-    await rest(p);
-    const tops = () =>
-      p.evaluate(() =>
-        [...document.querySelectorAll("h2, h2 ~ div button, a[href]")]
-          .filter((el) => el.closest("section, div")?.checkVisibility())
-          .filter(
-            (el) =>
-              el.tagName === "H2" ||
-              /déconnecter|Supprimer|Confidentialité/.test(
-                el.textContent ?? "",
-              ),
-          )
-          .map((el) => `${el.textContent} ${el.getBoundingClientRect().top}`),
-      );
-    const before = await tops();
-    expect(before.length).toBeGreaterThan(8);
-    const loaded = await act(p, "load()", "#app");
-    expect(loaded.plays).toEqual(["opacity"]);
-    expect(await tops()).toEqual(before);
-    await rest(p);
-    expect(await tops()).toEqual(before);
-    await p.getByRole("combobox", { name: "Compte par défaut" }).waitFor();
+/** Where each title and row of _Compte Google_ stands, and the page's end. */
+const places = (p: Page) =>
+  p.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll("h2, section button, a[href]")]
+        .filter((el) => el.checkVisibility())
+        .filter(
+          (el) =>
+            el.tagName === "H2" ||
+            /déconnecter|Supprimer mon|Confidentialité/.test(
+              el.textContent ?? "",
+            ),
+        )
+        .map((el) => [
+          // Without its icon's name.
+          el.textContent?.replace(/^[a-z_]+/, ""),
+          Math.round(el.getBoundingClientRect().top * 100) / 100,
+        ]),
+    ),
+  );
+
+const KEPT = "pocket.settings.rows";
+const kept = (p: Page) =>
+  p.evaluate((item) => window.localStorage.getItem(item), KEPT);
+
+/** Réglages seen whole once, left, and opened again with nothing answered. */
+async function secondVisit(
+  state: string,
+  width: number,
+  { zoom = false, store = false } = {},
+) {
+  const p = await at(store ? "settings&store" : "settings", { width });
+  if (zoom) await p.addStyleTag({ content: ":root { font-size: 200% }" });
+  await p.getByText("Pixel 3", { exact: true }).waitFor();
+  await p.evaluate(`load("${state}")`);
+  await rest(p);
+  await p.evaluate(`leave(); hold("me"); hold("session"); open()`);
+  await p.getByRole("heading", { name: "Appareils" }).waitFor();
+  return p;
+}
+
+describe("Réglages while the store and the server answer (WR32, 4c8e2f1e)", () => {
+  it.each([
+    ["full", 390, "100%"],
+    ["full", 1280, "100%"],
+    ["unfinished", 390, "100%"],
+    ["unfinished", 1280, "100%"],
+    ["restart", 390, "100%"],
+    ["restart", 1280, "100%"],
+    ["full", 195, "100%"],
+    ["restart", 195, "100%"],
+    ["full", 390, "200%"],
+    ["restart", 390, "200%"],
+  ] as const)(
+    "nothing moves: %s at %i, root font at %s",
+    async (state, width, font) => {
+      const p = await secondVisit(state, width, { zoom: font === "200%" });
+      const waiting = await places(p);
+      expect(Object.keys(waiting).length).toBeGreaterThan(8);
+      // Each answer on its own: what it moves is its own.
+      await p.evaluate(`load("${state}")`);
+      const loaded = await places(p);
+      await p.evaluate(`release("session")`);
+      await p.getByText("camille@example.fr").waitFor();
+      const named = await places(p);
+      await p.evaluate(`release("me")`);
+      await p.getByText("Pixel 3", { exact: true }).waitFor();
+      await rest(p);
+      const whole = await places(p);
+      expect(loaded, "the store's rows").toEqual(waiting);
+      expect(named, "the account").toEqual(waiting);
+      expect(whole, "the devices").toEqual(waiting);
+      await p.getByRole("combobox", { name: "Compte par défaut" }).waitFor();
+    },
+  );
+
+  it("never seen here: two Budget rows and one device wait", async () => {
+    const p = await at("settings&hold=me,session");
+    const bones = (section: string) =>
+      p
+        .locator("section", { has: p.getByRole("heading", { name: section }) })
+        .locator("[data-skeleton] > *")
+        .count();
+    expect(await bones("Budget")).toBe(2);
+    expect(await bones("Appareils")).toBe(1);
+    expect(await kept(p)).toBeNull();
   });
 
-  it("the account's name takes its skeleton's place", async () => {
-    const p = await at("settings");
-    await p.getByText("camille@example.fr").waitFor();
-    const name = await p
-      .locator("section", { hasText: "Compte Google" })
-      .locator("[aria-busy], .px-4.py-3")
-      .first()
-      .evaluate((el) => {
-        const now = el.getBoundingClientRect().height;
-        const content = el.firstElementChild as HTMLElement;
-        content.innerHTML = '<div class="h-11 w-56 max-w-full"></div>';
-        return [now, el.getBoundingClientRect().height];
-      });
-    expect(name[0]).toBe(name[1]);
+  it("keeps a count and the rows' names, no more", async () => {
+    const p = await secondVisit("restart", 390);
+    expect(JSON.parse((await kept(p)) ?? "")).toEqual({
+      devices: 3,
+      budget: ["startDay", "account", "restart"],
+    });
   });
+
+  it("what isn't readable any more counts as never seen", async () => {
+    const p = await secondVisit("full", 390);
+    for (const raw of ["{", "null", "[]", `{"devices":"3","budget":["x",1]}`]) {
+      await p.evaluate(
+        ([item, value]) => window.localStorage.setItem(item, value),
+        [KEPT, raw] as const,
+      );
+      await p.evaluate("leave(); open()");
+      expect(
+        await p.locator("#appareils [data-skeleton] > *").count(),
+        raw,
+      ).toBe(1);
+    }
+  });
+
+  it("signing out takes it away", async () => {
+    const p = await secondVisit("full", 390, { store: true });
+    await p.evaluate(`release("me"); release("session")`);
+    expect(await kept(p)).not.toBeNull();
+    await p
+      .getByRole("button", { name: "Se déconnecter", exact: true })
+      .click();
+    await p
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Se déconnecter" })
+      .click();
+    await p.waitForURL("**/connexion");
+    expect(await kept(p)).toBeNull();
+  });
+
+  it.each([
+    ["Garder", false],
+    ["Supprimer", true],
+  ])(
+    "the account deleted, %s: gone is %s, as this browser's data",
+    async (answer, gone) => {
+      const p = await secondVisit("full", 390, { store: true });
+      await p.evaluate(`release("me"); release("session")`);
+      await p.getByRole("button", { name: "Supprimer mon compte" }).click();
+      await p.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+      await p.getByRole("button", { name: "Supprimer", exact: true }).click();
+      await p.getByRole("button", { name: "Garder" }).waitFor();
+      await p.getByRole("button", { name: answer, exact: true }).last().click();
+      await p.waitForURL("**/connexion");
+      expect((await kept(p)) === null).toBe(gone);
+    },
+  );
 });
 
 describe("Supprimer mon compte (WB32)", () => {

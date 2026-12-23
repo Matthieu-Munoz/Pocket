@@ -6,6 +6,7 @@ import { useStoreSelect } from "@/local";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { Bone } from "./bone";
 import { type ExportKind, exportFile, runExport, saveFile } from "./export-run";
 import { ListRow } from "./list-row";
 import { SETTINGS_COPY as C } from "./settings-copy";
@@ -93,18 +94,27 @@ export function ExportButtons({ today }: { today: IsoDate }) {
   );
 }
 
-/** The two rows and the note while the store opens: the same room. */
+/** The two rows and the note while the store opens: their own words, unseen. */
 export function ExportSkeleton() {
   return (
     <div aria-hidden data-skeleton="" className="flex flex-col">
-      {["csv", "json"].map((row) => (
-        <div key={row} className="flex min-h-14 items-center px-4">
-          <div className="h-6 w-56 max-w-full rounded-small bg-surface-container-high" />
+      {[C.exportCsv, C.exportJson].map((label) => (
+        <div
+          key={label}
+          className="flex min-h-14 items-center gap-4 px-4 text-body-large"
+        >
+          <span className="size-6 shrink-0 rounded-small bg-surface-container-high" />
+          <span className="min-w-0 flex-1">
+            <Bone>{label}</Bone>
+          </span>
         </div>
       ))}
-      <div className="px-4 py-3">
-        <div className="h-4.5 w-64 max-w-full rounded-small bg-surface-container-high" />
-      </div>
+      <p className="flex items-center gap-2 px-4 py-3 text-body-small">
+        <span className="size-4.5 shrink-0 rounded-small bg-surface-container-high" />
+        <span>
+          <Bone>{C.plainWarning}</Bone>
+        </span>
+      </p>
     </div>
   );
 }
