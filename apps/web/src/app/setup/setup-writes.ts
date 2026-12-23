@@ -8,12 +8,16 @@
 // before the retry is saved too.
 import {
   type AccountKind,
+  ApiError,
   type Cents,
+  COMPTES_COPY,
+  type CommandInput,
   type Id,
   type IsoDate,
   type Line,
   type LocalState,
   newId,
+  setupAccountRemoval,
 } from "@pocket/shared";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { LOANS_GROUP } from "@/ui/plan/group-style";
@@ -134,6 +138,19 @@ export async function saveAccount(
     });
   }
   if (!loan || save.account) return;
+  await saveLoanLine(store, accountId, save);
+}
+
+/**
+ * A loan's bill line in _Prêts_, made with the loan or added to it later
+ * (_Ajouter la mensualité_, Comptes). Pressed again, it patches its own row.
+ */
+export async function saveLoanLine(
+  store: SetupStore,
+  accountId: Id,
+  save: Pick<AccountSave, "ids" | "loanLine">,
+): Promise<void> {
+  const { run, state } = store;
   const lineId = save.ids.line;
   const line = save.loanLine
     ? save.loanLine(await loansGroupId(store, save.ids.group))
@@ -161,7 +178,26 @@ async function loansGroupId({ run, state }: SetupStore, id: Id): Promise<Id> {
   return group.id;
 }
 
-// ---- steps 3 and 5: a row added by mistake ----
+// ---- steps 2, 3 and 5: a row added by mistake ----
+
+/** _Supprimer_ on an account or a loan, with its bill line. The answer is its undo. */
+export async function removeAccount(
+  { run, state }: SetupStore,
+  id: Id,
+): Promise<() => Promise<void>> {
+  const removal = setupAccountRemoval(state(), id);
+  if (!removal || removal.blocked)
+    throw new ApiError(
+      409,
+      "conflict",
+      removal?.blocked ?? COMPTES_COPY.goneAccount,
+    );
+  const all = async (commands: readonly CommandInput[]) => {
+    for (const command of commands) await run(command);
+  };
+  await all(removal.commands);
+  return () => all(removal.undo);
+}
 
 /** _Supprimer_ on a line: gone with its months. The answer is its undo, the same line back in its place. */
 export async function removeLine(

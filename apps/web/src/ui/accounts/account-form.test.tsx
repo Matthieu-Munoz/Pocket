@@ -195,3 +195,36 @@ describe("creating a pot", () => {
     expect(html).not.toContain("Ajouter un compte");
   });
 });
+
+describe("editing what an account is", () => {
+  const TYPE = /<option value="savings"[^>]*>Compte épargne<\/option>/;
+  it("puts an account's type right, never a loan's (AC-73)", () => {
+    const html = render(edit(CARD));
+    expect(html).toContain(
+      '<option value="mealVoucher" selected="">Carte titres-restaurant</option>',
+    );
+    expect(html).toMatch(TYPE);
+    expect(render(edit(X.accounts.pretAuto))).not.toMatch(TYPE);
+  });
+  it("says why the default account can't be turned off (AC-77)", () => {
+    const why = "C’est ton compte par défaut.";
+    expect(render(edit(X.accounts.compteCourant))).toContain(why);
+    expect(render(edit(CARD))).not.toContain(why);
+  });
+  it("asks a loan for its payment only while it has none (AC-31)", () => {
+    expect(render(edit(X.accounts.pretAuto))).not.toContain("Mensualité");
+    const html = renderToStaticMarkup(
+      <WithLocalStore>
+        <SnackbarProvider>
+          <AccountDialog
+            sheet={edit(X.accounts.pretAuto)}
+            data={{ ...seed, lines: [] }}
+            onClose={() => {}}
+          />
+        </SnackbarProvider>
+      </WithLocalStore>,
+    );
+    for (const label of ["Mensualité", "Prélevé le", "Jusqu’à"])
+      expect(html).toContain(label);
+  });
+});

@@ -1,45 +1,49 @@
 "use client";
 import {
-  accountUndoCheck,
-  archiveChoice,
   type ComptesPot,
-  type ComptesSelection,
+  type ComptesSubject,
   type ComptesView,
   COMPTES_COPY as copy,
   formatMoney,
   type Id,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
-import { useLatestStore } from "@/lib/latest-store";
 import { TitleHeader } from "@/ui/bars/title-header";
 import { SpendingBar } from "@/ui/objects/spending-bar";
-import { useStoreWriter } from "@/ui/plan/local-data";
+import { useRun } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
-import { useDialogGuard } from "@/ui/system/form-feedback";
-import { Menu, type MenuItem } from "@/ui/system/menu";
-import { Reveal } from "@/ui/system/reveal";
+import { Menu, type MenuHandle, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
-import {
-  type AccountSheetRequest,
-  AccountSheets,
-  usePendingSave,
-} from "./account-sheet";
-import type { PendingAction } from "./account-sheet-model";
+import type { AccountSheetRequest, SheetClose } from "./account-sheet";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
 import { ComptesDialogs, type PotSheet } from "./comptes-dialogs";
+import { ARCHIVES_HREF } from "./comptes-links";
 import { useComptesReturn } from "./comptes-return";
 import styles from "./comptes-screen.module.css";
 import { ComptesSections } from "./comptes-sections";
-import { useRequiredWrite } from "./comptes-write";
+import { ComptesSheets } from "./comptes-sheets";
+import { useLatestState, useSaid } from "./comptes-write";
 import type { AccountSheet } from "./dialogs";
-
-type SheetClose = (saved?: PendingAction) => void;
+import { usePendingSave } from "./pending-save";
+import {
+  type SubjectRun,
+  subjectOf,
+  subjectPage,
+  subjectSections,
+} from "./subject-menu";
+import { useSubjectRemoval } from "./use-subject-removal";
 
 export type ComptesPocketProps = {
   view: ComptesView;
@@ -49,24 +53,34 @@ export type ComptesPocketProps = {
 };
 type Props = {
   request: ComptesRequest;
+  /** The address asks for _Comptes archivés_. */
+  archives?: boolean;
   renderPocket: (props: ComptesPocketProps) => ReactNode;
   drawPot: (pot: ComptesPot, detail: boolean, trial?: string) => ReactNode;
 };
 
-type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
+/** A right click on a subject, held until its menu can open. */
+type Pointed = {
+  subject: ComptesSubject;
+  at: { clientX: number; clientY: number; currentTarget: HTMLElement };
+};
 
-export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
-  const { page, loan, detail, missing } = request;
+export function ComptesScreen({
+  request,
+  archives = false,
+  renderPocket,
+  drawPot,
+}: Props) {
+  const { state, page, loan, detail, missing, instead } = request;
   const { view, bundle } = page;
   // The list marks a selection only when the matching pane is visible.
   const paired = useMedia("(min-width:1200px)");
   const list = detail || paired ? view : { ...view, detail: null };
   const router = useRouter();
   const bar = useSnackbar();
-  const { run, state } = useStoreWriter();
-  const latest = useLatestStore();
-  const write = useRequiredWrite();
-  const confirmBody = useRef<HTMLDivElement>(null);
+  const run = useRun();
+  const latest = useLatestState();
+  const said = useSaid();
   const pending = usePendingSave();
   const headingId = useId();
   const [openLoan, setLoan] = useState(loan);
@@ -79,80 +93,129 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const [account, setAccount] = useState<AccountSheet | null>(null);
   const [pot, setPot] = useState<PotSheet | null>(null);
   const [archived, setArchived] = useState(false);
-  const [archive, setArchive] = useState<Archive | null>(null);
-  const [error, setError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  useDialogGuard(confirmBody, saving, () => {});
+  const [pointed, setPointed] = useState<Pointed | null>(null);
+  const pointer = useRef<MenuHandle>(null);
   const writing = useRef(false);
   const leaving = useRef(false);
 
+  /** Shown here once: it went while its page was open. */
+  const seen = useRef(false);
+  if (!missing) seen.current = true;
+  const { today } = page.bundle;
+  const to = instead?.kind;
+  const toLoan = instead?.kind === "loan" ? instead.id : null;
   useEffect(() => {
     if (!missing || leaving.current || writing.current) return;
     leaving.current = true;
-    bar.show(missing);
-    router.replace("/accounts");
-  }, [bar, missing, router]);
+    if (toLoan) router.replace(`/accounts/loans/${toLoan}`);
+    else if (to === "archived" && !seen.current) router.replace(ARCHIVES_HREF);
+    else {
+      bar.show(missing);
+      router.replace("/accounts");
+    }
+  }, [bar, missing, router, to, toLoan]);
+  // Asked for by its address: an archived account's old one leads here.
+  const [asked, setAsked] = useState(false);
+  if (archives !== asked) {
+    setAsked(archives);
+    if (archives && view.archives) setArchived(true);
+  }
+  useEffect(() => {
+    if (pointed) pointer.current?.openAt(pointed.at);
+  }, [pointed]);
   const navigation = useComptesReturn(detail, headingId);
   function openSheet(request: AccountSheetRequest, finish?: SheetClose) {
     setAdjusted(null);
     setSheet({ ...request, finish });
   }
-  function edit(choice: ComptesSelection) {
-    if (choice.kind === "pot") {
-      const pot = bundle.pots.find((p) => p.id === choice.id && !p.archivedAt);
+  function edit({ kind, id }: ComptesSubject) {
+    if (kind === "pot") {
+      const pot = bundle.pots.find((p) => p.id === id && !p.archivedAt);
       if (pot) setPot({ pot });
     } else {
-      const account = bundle.accounts.find(
-        (a) => a.id === choice.id && !a.archivedAt,
-      );
+      const account = bundle.accounts.find((a) => a.id === id && !a.archivedAt);
       if (account) setAccount({ mode: "edit", account });
     }
   }
-  function ask(kind: ComptesSelection["kind"] | "loan", id: Id) {
-    setError(undefined);
-    setArchive(archiveChoice(bundle, kind, id));
-  }
-  async function confirm() {
-    if (!archive || writing.current) return;
-    writing.current = true;
-    setSaving(true);
-    setError(undefined);
-    try {
-      await write(
-        archive.save,
-        archive.save.type === "pot.archive" ? copy.gonePot : copy.goneAccount,
-      );
-      setArchive(null);
-      if (archive.save.id === openLoan) setLoan(null);
-      if (
-        (detail &&
-          view.detail?.kind === "pot" &&
-          view.detail.pot.id === archive.save.id) ||
-        (detail &&
-          view.detail?.kind === "account" &&
-          view.detail.account.id === archive.save.id) ||
-        loan === archive.save.id
-      ) {
+  const removal = useSubjectRemoval({
+    writing,
+    onRemoved: (id) => {
+      if (id === openLoan) setLoan(null);
+      const shown = view.detail;
+      const open =
+        shown?.kind === "pot"
+          ? shown.pot.id
+          : shown?.kind === "account"
+            ? shown.account.id
+            : null;
+      if ((detail && open === id) || loan === id) {
         leaving.current = true;
         router.replace("/accounts");
       }
-      const check = accountUndoCheck(latest().state ?? state(), archive.undo);
-      bar.show(archive.saved, {
-        label: copy.undo,
-        onAction: async () => {
-          try {
-            await run({ ...archive.undo, ...check.guard });
-          } catch (e) {
-            bar.show(apiErrorMessage(e));
-          }
-        },
-      });
+    },
+  });
+  /** One write at a time, its refusal said: whether it was made. */
+  const act = async (write: () => Promise<void>) => {
+    if (writing.current) return false;
+    writing.current = true;
+    try {
+      await write();
+      return true;
     } catch (e) {
-      setError(apiErrorMessage(e));
+      bar.show(apiErrorMessage(e));
+      return false;
     } finally {
       writing.current = false;
-      setSaving(false);
     }
+  };
+  const onItem: SubjectRun = (subject, { action, blocked }) => {
+    const { id } = subject;
+    if (blocked) return bar.show(blocked);
+    switch (action.kind) {
+      case "correct":
+        return openSheet({ kind: "correct", id });
+      case "transfer":
+      case "putIn":
+      case "takeOut":
+        return openSheet({ kind: "transfer", draft: action.draft });
+      case "pending":
+        return openSheet({ kind: "pending", id: action.id });
+      case "createPot":
+        return newPot(id);
+      case "addPayment":
+      case "edit":
+        return edit(subject);
+      case "archive":
+      case "delete":
+        return removal.ask(subject, action.kind);
+      case "copyBalance":
+        return void act(() => navigator.clipboard.writeText(action.text));
+      case "move":
+        return void act(async () => {
+          for (const write of action.writes) await run(write);
+        });
+      case "visibility":
+        return void act(async () => {
+          const { detail } = subjectPage(latest(), today, subject).view;
+          const shown = detail?.kind === "account" ? detail.visibility : null;
+          if (!shown) return;
+          await run(shown.command);
+          said(shown.message, shown.undo);
+        });
+    }
+  };
+  const menuOf = (subject: ComptesSubject, from = page) =>
+    subjectSections(state, today, subject, onItem, from);
+  function onContextMenu(event: MouseEvent) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    const found = subjectOf(state, event.target);
+    if (!found) return;
+    // The browser's own menu stays where there is nothing to offer.
+    const { subject, row } = found;
+    if (!subjectSections(state, today, subject, onItem).length) return;
+    event.preventDefault();
+    const { clientX, clientY } = event;
+    setPointed({ subject, at: { clientX, clientY, currentTarget: row } });
   }
   const newAccount = () => setAccount({ mode: "new", loan: false });
   const newPot = (accountId?: Id) => setPot({ pot: null, accountId });
@@ -166,9 +229,11 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
     },
   ];
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: every item is behind a ⋮ too
     <div
       ref={navigation.root}
       onClickCapture={navigation.remember}
+      onContextMenu={onContextMenu}
       className={styles.page}
       data-detail={detail || undefined}
     >
@@ -197,8 +262,13 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
             onToggleLoan={(id) => setLoan((open) => (open === id ? null : id))}
             onCreatePot={newPot}
             onSheet={openSheet}
-            onEditLoan={(id) => edit({ kind: "account", id })}
-            onDeleteLoan={(id) => ask("loan", id)}
+            loanMenu={(id) => menuOf({ kind: "loan", id })}
+            onKeepPayment={(keep) =>
+              act(async () => {
+                await run(keep.save);
+                said(keep.saved, keep.undo);
+              })
+            }
             drawPot={(p) => drawPot(p, false)}
             renderBar={({ row, children, ...bar }) => (
               <SpendingBar bar={row.bar} {...bar}>
@@ -236,8 +306,12 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
               }
               headingId={headingId}
               onSheet={openSheet}
-              onEdit={edit}
-              onArchive={({ kind, id }) => ask(kind, id)}
+              menu={menuOf(
+                view.detail.kind === "pot"
+                  ? { kind: "pot", id: view.detail.pot.id }
+                  : { kind: "account", id: view.detail.account.id },
+              )}
+              onCreatePot={newPot}
               onBack={navigation.back}
               onCreateLine={(id) =>
                 router.push(`/plan?line=new&kind=savings&pot=${id}`)
@@ -247,7 +321,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
           </div>
         ) : null}
       </div>
-      <AccountSheets
+      <ComptesSheets
         sheet={sheet}
         corrected={(id, amount) =>
           setAdjusted({
@@ -269,40 +343,22 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
         data={bundle}
         onAccount={setAccount}
         onPot={setPot}
-        onArchived={setArchived}
-      />
-      <Dialog
-        open={!!archive}
-        alert
-        title={archive?.question ?? ""}
-        onClose={() => {
-          if (!writing.current) setArchive(null);
+        onArchived={(leaving) => {
+          // Closed by the row that was pressed, it says so again as it goes.
+          if (!archived) return;
+          setArchived(false);
+          if (archives && !leaving) router.replace("/accounts");
         }}
-        actions={
-          <>
-            <Button
-              variant="text"
-              autoFocus
-              disabled={saving}
-              onClick={() => setArchive(null)}
-            >
-              {copy.undo}
-            </Button>
-            <Button loading={saving} onClick={() => void confirm()}>
-              {error ? copy.retry : archive?.confirm}
-            </Button>
-          </>
-        }
-      >
-        <div ref={confirmBody}>
-          {archive?.detail ? <p>{archive.detail}</p> : null}
-        </div>
-        <Reveal show={Boolean(error)} swap={error}>
-          <p role="alert" className="text-error">
-            {error}
-          </p>
-        </Reveal>
-      </Dialog>
+      />
+      {pointed ? (
+        <Menu
+          contextOnly
+          ref={pointer}
+          label={copy.actions}
+          sections={subjectSections(state, today, pointed.subject, onItem)}
+        />
+      ) : null}
+      {removal.dialog}
     </div>
   );
 }

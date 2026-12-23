@@ -55,7 +55,11 @@ export {
   readDirection,
   readingAt,
 } from "./ui/comptes/reader";
-export { deleteChoice, loanRemoval } from "./ui/comptes/removal";
+export {
+  deleteChoice,
+  loanRemoval,
+  setupAccountRemoval,
+} from "./ui/comptes/removal";
 export {
   allocationSheet,
   chooseTransferEnd,

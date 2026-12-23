@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import type { AccountsData } from "./accounts-view";
-import { archivedList } from "./archived";
+import { archivedList, restoreSteps } from "./archived";
 import { ArchivedDialog } from "./dialogs";
 import { seedAccountsData } from "./seed-data.testing";
 
@@ -78,12 +78,24 @@ describe("ArchivedDialog", () => {
     expect(html).toContain("Livret A");
   });
 
+  it("leads from each row to its operations (AC-83)", () => {
+    expect(html).toContain(
+      `href="/activity?period=all&amp;account=${X.accounts.especes}"`,
+    );
+    expect(html).toContain(
+      `href="/activity?period=all&amp;pot=${X.pots.voyage}"`,
+    );
+    expect(html).toContain("Voir les opérations");
+    // The active account that only heads its pots leads nowhere from here.
+    expect(html).not.toContain(`account=${X.accounts.livretA}`);
+  });
+
   it("gives a pot the meta _Archivée_ and an account _Archivé_", () => {
     expect(html).toMatch(/>Voyage<\/span><span[^>]*>Archivée</);
     expect(html).toMatch(/>Espèces<\/span><span[^>]*>Archivé</);
   });
 
-  it("offers no _Désarchiver_ for a pot while its account is archived", () => {
+  it("offers _Désarchiver_ on a pot of an archived account, which brings both back (AC-82)", () => {
     const both: AccountsData = {
       ...seed,
       accounts: seed.accounts.map((a) =>
@@ -101,7 +113,21 @@ describe("ArchivedDialog", () => {
       </WithLocalStore>,
     );
     expect(out).toContain('aria-label="Désarchiver Livret A"');
-    expect(out).not.toContain('aria-label="Désarchiver Voyage"');
-    expect(out).toContain(">Voyage<");
+    expect(out).toContain('aria-label="Désarchiver Voyage"');
   });
+});
+
+it("brings the account back before its pot", () => {
+  const livret = { id: X.accounts.livretA, archivedAt: AT };
+  expect(restoreSteps("pot", X.pots.voyage, livret)).toEqual([
+    { kind: "account", id: livret.id },
+    { kind: "pot", id: X.pots.voyage },
+  ]);
+  const active = { ...livret, archivedAt: null };
+  expect(restoreSteps("pot", X.pots.voyage, active)).toEqual([
+    { kind: "pot", id: X.pots.voyage },
+  ]);
+  expect(restoreSteps("account", livret.id, livret)).toEqual([
+    { kind: "account", id: livret.id },
+  ]);
 });

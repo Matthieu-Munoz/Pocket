@@ -8,6 +8,7 @@ import {
   type CommandType,
   type Id,
   type IsoDate,
+  type MonthKey,
   newId,
 } from "@pocket/shared";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
+import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
 import { commandResult, type Run } from "@/ui/plan/local-data";
 import {
   type AccountFormSave,
@@ -55,7 +57,11 @@ const stored = (local: TestStore, id: Id = CARD) =>
 
 const edit = (over: Partial<AccountFormSave> = {}): AccountFormSave => ({
   ids: { account: newId(), group: newId(), line: newId() },
-  account: { id: CARD, name: "Carte titres-restaurant" },
+  account: {
+    id: CARD,
+    name: "Carte titres-restaurant",
+    kind: "mealVoucher",
+  },
   name: "Carte titres-restaurant",
   kind: "mealVoucher",
   balance: null,
@@ -350,5 +356,51 @@ describe("saving a pot against the latest records", () => {
       startingBalance: before,
     });
     expect(t.ran).toEqual(["pot.patch"]);
+  });
+});
+
+describe("what an edit can put right", () => {
+  it("an account's type, with its name, in one write", async () => {
+    const t = setUp();
+    await saveAccountForm(t.store, edit({ name: "Swile", kind: "current" }));
+    expect(t.ran).toEqual(["account.patch"]);
+    expect(stored(t.local)).toMatchObject({ name: "Swile", kind: "current" });
+    // Pressed again after a lost answer: already so.
+    await saveAccountForm(t.store, edit({ name: "Swile", kind: "current" }));
+    expect(t.ran).toEqual(["account.patch"]);
+  });
+
+  it("a loan's payment, added later, once", async () => {
+    const t = setUp();
+    const LOAN = exampleIds.accounts.pretAuto;
+    for (const line of t.local.all("line"))
+      if (line.loanAccountId === LOAN)
+        t.local.ok({ type: "line.delete", id: line.id });
+    const loan = stored(t.local, LOAN);
+    if (!loan) throw Error("no loan");
+    const save = edit({
+      account: loan,
+      name: loan.name,
+      kind: "loan",
+      loanLine: (groupId) => {
+        const line = validateLineForm({
+          ...emptyLineForm({
+            groupId,
+            kind: "bill",
+            startMonth: "2026-12" as MonthKey,
+            defaultAccountId: exampleIds.accounts.compteCourant,
+          }),
+          name: loan.name,
+          amount: 21600,
+          dueDay: "5",
+        });
+        return line.ok ? line.body : null;
+      },
+    });
+    await saveAccountForm(t.store, save);
+    await saveAccountForm(t.store, save);
+    expect(
+      t.local.all("line").filter((l) => l.loanAccountId === LOAN),
+    ).toMatchObject([{ id: save.ids.line, amount: 21600, kind: "bill" }]);
   });
 });

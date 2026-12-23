@@ -240,19 +240,19 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, _Type_ (edit on
 
 ## States
 
-| State                         | What shows                                                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Nothing waiting**           | No slip, no message                                                                                                  |
-| **Going below zero**          | The warning in front, a zero line on the drawing. No red                                                             |
-| **Just started**              | One account: no total, no past on its line; _Créer une poche_; no _Prêts_                                            |
-| **Loading**                   | The pocket with its blocks, three pots, two bars, still                                                              |
-| **Store didn't open**         | [Whole screen failed](../patterns.md#errors), _Réessayer_                                                            |
-| **Offline**                   | Everything works and is sent later. _Soldes au 10 déc. · hors ligne_                                                 |
-| **A save failed**             | Nothing moved; the sheet, the slip or the stepper keeps its value, with the error and _Réessayer_                    |
-| **Changed on another device** | The page follows; an amount being edited is kept. Gone: back to the list, _Ce compte n’existe plus_                  |
-| **Archived**                  | Off the page. _Comptes archivés_ lists accounts and pots, read only, with _Désarchiver_. They can't be picked in Add |
-| **Large text**                | Pots in two columns, then one; amounts under names; the drawing keeps its height, its labels stack. Checked at 200 % |
-| **High contrast**             | Planned as strong as past, still dotted; the marker has an ink ring                                                  |
+| State                         | What shows                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nothing waiting**           | No slip, no message                                                                                                                                                                                                                                                                                                              |
+| **Going below zero**          | The warning in front, a zero line on the drawing. No red                                                                                                                                                                                                                                                                         |
+| **Just started**              | One account: no total, no past on its line; _Créer une poche_; no _Prêts_                                                                                                                                                                                                                                                        |
+| **Loading**                   | The pocket with its blocks, three pots, two bars, still                                                                                                                                                                                                                                                                          |
+| **Store didn't open**         | [Whole screen failed](../patterns.md#errors), _Réessayer_                                                                                                                                                                                                                                                                        |
+| **Offline**                   | Everything works and is sent later. _Soldes au 10 déc. · hors ligne_                                                                                                                                                                                                                                                             |
+| **A save failed**             | Nothing moved; the sheet, the slip or the stepper keeps its value, with the error and _Réessayer_                                                                                                                                                                                                                                |
+| **Changed on another device** | The page follows; an amount being edited is kept. Gone: back to the list, _Ce compte n’existe plus_                                                                                                                                                                                                                              |
+| **Archived**                  | Off the page. _Comptes archivés_ lists accounts and pots, read only, with _Désarchiver_. They can't be picked in Add. A pot of an archived account brings the account back with it; on the web the list then closes, so _Annuler_ can be pressed. An archived account's or pot's address opens this list; a loan's opens its bar |
+| **Large text**                | Pots in two columns, then one; amounts under names; the drawing keeps its height, its labels stack. Checked at 200 %                                                                                                                                                                                                             |
+| **High contrast**             | Planned as strong as past, still dotted; the marker has an ink ring                                                                                                                                                                                                                                                              |
 
 ## Interactions
 
@@ -269,7 +269,9 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, _Type_ (edit on
 | The pot's monthly amount      | Press                                   | The keypad                                                            |
 | The balance, on its page      | Press                                   | _Solde à ta banque_                                                   |
 | A planned row                 | Press                                   | Its line in Plan, or the transfer to make                             |
-| A past row                    | Press; swipe or hold (Android)          | The operation; deletes it, with _Annuler_; the operation’s menu       |
+| A past row                    | Press                                   | The operation                                                         |
+| A past row                    | Swipe; `Delete` (web)                   | Deletes it, with _Annuler_                                            |
+| A past row                    | Hold; right click (web)                 | The operation’s menu                                                  |
 | A transfer's purchase         | Press, in its sheet                     | The operation                                                         |
 | Account, pot, loan            | Long press; right click (web)           | Its [menu](#menus)                                                    |
 | An archived account or pot    | Press                                   | Its operations                                                        |

@@ -16,6 +16,7 @@ import { commandResult, type Run } from "@/ui/plan/local-data";
 import { initialGroupItems } from "./setup-steps";
 import {
   type AccountSave,
+  removeAccount,
   removeLine,
   removePot,
   type SetupStore,
@@ -514,5 +515,53 @@ describe("a line or a pot removed in setup", () => {
     expect(archived()).not.toBeNull();
     await undo();
     expect(archived()).toBeNull();
+  });
+});
+
+describe("an account removed in setup (SY-32)", () => {
+  it("takes a loan's bill line with it, and gives both back", async () => {
+    const server = fakeServer();
+    const { store } = server;
+    const ids = { account: newId(), group: newId(), line: newId() };
+    await saveAccount(store, {
+      ids,
+      account: null,
+      name: "Prêt auto",
+      kind: "loan",
+      balance: 324000,
+      today: "2026-12-08" as IsoDate,
+      isDefault: false,
+      defaultAccountId: null,
+      loanLine: (groupId) => {
+        const line = validateLineForm({
+          ...emptyLineForm({
+            groupId,
+            kind: "bill",
+            startMonth: "2026-12" as MonthKey,
+            defaultAccountId: null,
+          }),
+          name: "Prêt auto",
+          amount: 21600,
+          dueDay: "5",
+        });
+        return line.ok ? line.body : null;
+      },
+    });
+    expect(server.lines).toHaveLength(1);
+    const undo = await removeAccount(store, ids.account);
+    expect(server.accounts).toEqual([]);
+    expect(server.lines).toEqual([]);
+    await undo();
+    expect(server.accounts).toMatchObject([{ id: ids.account }]);
+    expect(server.lines).toMatchObject([
+      { id: ids.line, loanAccountId: ids.account },
+    ]);
+  });
+
+  it("refuses with the reason, and for one already gone", async () => {
+    const { store } = fakeServer();
+    await expect(removeAccount(store, newId())).rejects.toThrow(
+      "Ce compte n’existe plus",
+    );
   });
 });

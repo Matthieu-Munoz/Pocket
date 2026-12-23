@@ -1,3 +1,4 @@
+import type { Id } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -49,4 +50,30 @@ it("marks the right pending transfer even when coming from another section", () 
   expect(readComptes(state, W.today, null, id).page.view.slips.focusId).toBe(
     `transfer:${id}`,
   );
+});
+
+it("sends a loan's or an archived account's address where it lives now", () => {
+  const read = (kind: "account" | "pot" | "loan", id: Id, on = state) =>
+    readComptes(on, W.today, { kind, id });
+  expect(read("account", X.accounts.pretAuto).instead).toEqual({
+    kind: "loan",
+    id: X.accounts.pretAuto,
+  });
+  const at = "2026-12-09T10:00:00.000Z";
+  const archived = stateFromWorld({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === X.accounts.especes || a.id === X.accounts.pretAuto
+        ? { ...a, archivedAt: at }
+        : a,
+    ),
+    pots: W.pots.map((p) => ({ ...p, archivedAt: at })),
+  });
+  for (const [kind, id] of [
+    ["account", X.accounts.especes],
+    ["pot", X.pots.voyage],
+    ["loan", X.accounts.pretAuto],
+  ] as const)
+    expect(read(kind, id, archived).instead).toEqual({ kind: "archived" });
+  expect(read("account", X.lines.pretAuto).instead).toBeUndefined();
 });

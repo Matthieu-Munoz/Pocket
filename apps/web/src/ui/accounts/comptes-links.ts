@@ -27,3 +27,11 @@ export function accountActivity(
     tx: tx ?? null,
   });
 }
+
+/** One operation's page, over every period: nothing else is filtered. */
+export function transactionHref(tx: Id) {
+  return activityHref(EMPTY_QUERY, { period: "all", tx });
+}
+
+/** _Comptes archivés_, open over the list. */
+export const ARCHIVES_HREF = "/accounts?archived=1";

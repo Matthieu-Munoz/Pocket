@@ -18,10 +18,10 @@ import {
 } from "@/ui/objects";
 import { Button } from "@/ui/system/button";
 import { AccountDayReader } from "./account-day-reader";
-import type { PendingAction } from "./account-sheet-model";
 import { accountHref } from "./accounts-view";
 import styles from "./comptes-pocket.module.css";
 import type { ComptesPocketProps } from "./comptes-screen";
+import type { PendingAction } from "./pending-write";
 
 type Slip = ComptesView["slips"]["all"][number];
 
@@ -41,7 +41,9 @@ export function slipActions(
       // The detail owns retry. It only releases the held stack on close,
       // after a successful local write or with no result on dismissal.
       return new Promise<PendingAction | undefined>((finish) =>
-        onSheet({ kind: "pending", id: slip.action.id }, finish),
+        onSheet({ kind: "pending", id: slip.action.id }, (end) =>
+          finish(end === "kept" ? undefined : end),
+        ),
       );
     },
     act(slip: Slip) {
