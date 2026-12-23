@@ -2,6 +2,7 @@ import type { Group, Line } from "@pocket/shared";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../system/ConfirmDialog";
+import { haptic } from "../system/haptics";
 import type { MenuItem } from "../system/OverflowMenu";
 import { useSnackbar } from "../system/snackbar";
 import { PLAN_COPY } from "./copy";
@@ -23,30 +24,36 @@ export function useGroupActions(
     group: Group;
     lines: number;
   } | null>(null);
+  const refused = (error: unknown) => {
+    haptic("reject");
+    snackbar.show({ message: writeErrorMessage(error) });
+  };
   /** `asked`: the dialog confirmed it, so nothing offers to undo it too. */
   const archiveGroup = async (group: Group, asked: boolean) => {
     const params = { id: group.id };
     try {
       await api.groupsArchive({ params });
-      if (asked) return;
+      if (asked) {
+        haptic("confirm");
+        return;
+      }
       snackbar.show({
         message: PLAN_MENU_COPY.groupArchived,
         action: {
           label: PLAN_COPY.undo,
           onPress: () => {
-            api
-              .groupsUnarchive({ params })
-              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+            api.groupsUnarchive({ params }).catch(refused);
           },
         },
       });
     } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
+      refused(error);
     }
   };
   const deleteGroup = async (group: Group) => {
     // Its lines first: said when pressed, as on the web.
     if (!groupDeletable(group.id, lines)) {
+      haptic("reject");
       snackbar.show({ message: PLAN_MENU_COPY.groupHasLines });
       return;
     }
@@ -67,12 +74,12 @@ export function useGroupActions(
                   sortOrder: group.sortOrder,
                 },
               })
-              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+              .catch(refused);
           },
         },
       });
     } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
+      refused(error);
     }
   };
   const archiveGroupAsking = (group: Group) => {

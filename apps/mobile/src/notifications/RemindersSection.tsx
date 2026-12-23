@@ -26,9 +26,12 @@ import { PLAN_COPY } from "@/ui/plan/copy";
 import { writeErrorMessage } from "@/ui/plan/useOnline";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
 import { settle } from "@/ui/settle";
+import { Arrive } from "@/ui/system/Arrive";
 import { Button } from "@/ui/system/Button";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
+import { CrossFade } from "@/ui/system/CrossFade";
 import { FormSheet, SheetButton } from "@/ui/system/FormSheet";
+import { haptic } from "@/ui/system/haptics";
 import { RingPressable } from "@/ui/system/RingPressable";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
@@ -65,12 +68,15 @@ export function weekDayOptions(): SelectOption<string>[] {
 export function RemindersSectionContent({
   reminders,
   permission,
+  own,
   onToggle,
   onEdit,
   onPermission,
 }: {
   reminders: Reminders;
   permission: NotificationPermission;
+  /** Whether the person answers Android's question now, so its row moves. */
+  own?: boolean;
   onToggle: (kind: ReminderKind, on: boolean) => void;
   /** The daily row's time, or the weekly row's day and time. */
   onEdit: (kind: "daily" | "weekly") => void;
@@ -81,9 +87,9 @@ export function RemindersSectionContent({
   const shown = shownReminders(reminders, permission);
   // Réglages' own frame: its title, one block, a divider between two rows.
   return (
-    <SettingsSection title={COPY.section}>
+    <SettingsSection title={COPY.section} own={own}>
       {row ? (
-        <View style={styles.permission}>
+        <View key="permission" style={styles.permission}>
           <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
             {row.text}
           </Text>
@@ -122,14 +128,16 @@ export function RemindersSectionContent({
               }}
               style={styles.value}
             >
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  { color: colors.onSurfaceVariant },
-                ]}
-              >
-                {reminderRowText(kind, reminders)}
-              </Text>
+              <CrossFade quiet value={reminderRowText(kind, reminders)}>
+                <Text
+                  style={[
+                    textStyle("bodyMedium"),
+                    { color: colors.onSurfaceVariant },
+                  ]}
+                >
+                  {reminderRowText(kind, reminders)}
+                </Text>
+              </CrossFade>
             </RingPressable>
           )}
         </View>
@@ -193,32 +201,44 @@ export function RemindersSection() {
     permissionStore.get,
   );
   const [editing, setEditing] = useState<"daily" | "weekly" | null>(null);
+  /** Android's question is up: its answer is the person's. */
+  const [asking, setAsking] = useState(false);
   const reminders = data?.settings.reminders;
   if (!reminders) return null;
   const save = (patch: Partial<Reminders>) => {
     // A command on the local store (offline too); the store merges it.
     settle(writes.patchSettings({ reminders: patch }), {
-      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+      failed: (e) => {
+        haptic("reject");
+        snackbar.show({ message: writeErrorMessage(e) });
+      },
     });
   };
   const known = permission ?? "undetermined";
   const open = (does: "ask" | "settings") => {
-    if (does === "ask") void askPermission().catch(() => {});
-    else void openNotificationSettings().catch(() => {});
+    if (does === "ask") {
+      setAsking(true);
+      void askPermission()
+        .catch(() => {})
+        .finally(() => setAsking(false));
+    } else void openNotificationSettings().catch(() => {});
   };
   return (
     <>
-      <RemindersSectionContent
-        reminders={reminders}
-        permission={known}
-        onToggle={(kind, on) => {
-          const toggled = toggleReminder(kind, on, known);
-          save(toggled.patch);
-          if (toggled.open) open(toggled.open);
-        }}
-        onEdit={setEditing}
-        onPermission={open}
-      />
+      <Arrive index={1}>
+        <RemindersSectionContent
+          reminders={reminders}
+          permission={known}
+          own={asking || undefined}
+          onToggle={(kind, on) => {
+            const toggled = toggleReminder(kind, on, known);
+            save(toggled.patch);
+            if (toggled.open) open(toggled.open);
+          }}
+          onEdit={setEditing}
+          onPermission={open}
+        />
+      </Arrive>
       {editing === "daily" ? (
         <TimeDialog
           value={reminders.dailyTime}
