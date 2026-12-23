@@ -8,6 +8,9 @@
 // place, TalkBack's focus on the chosen kind), _Groupe_. Then the kind's own switches, then _Plus d’options_
 // expanding in place: in the line editor _Icône_ (D14.6), then _À partir de_
 // / _Jusqu’à_, _Automatique_, _Report_, _Compte_. The state and its checks are `line-form`'s.
+// A field that another choice brings opens its height under it and leaves
+// with its last value (`Reveal`); one that takes another's place cross-fades
+// with it. _Plus d’options_ opens in place and comes into view.
 import {
   type AccountWithBalance,
   addMonths,
@@ -37,17 +40,24 @@ import {
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useContext, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import { type HostInstance, StyleSheet, Text, View } from "react-native";
 import { fieldValueStyle, textStyle } from "../fonts";
+import { Unfold } from "../objects/Unfold";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { InlineFields } from "../system/FieldFrame";
 import { FieldRow } from "../system/FieldRow";
 import { RadioGroup } from "../system/RadioGroup";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
+import { revealBy } from "../system/reveal";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
+import { ScreenScrollContext } from "../system/screen-scroll";
 import { TextField } from "../system/TextField";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
@@ -199,6 +209,10 @@ export function LineFields({
   // An existing line's _Genre_ is one row until _Changer_ opens the group.
   const [kindOpen, setKindOpen] = useState(order === "new");
   const inline = useContext(InlineFields);
+  // What a field that opens takes with it: inline rows sit on each other.
+  const stack = editor || inline ? styles.inline : styles.fields;
+  const { gap } = stack;
+  const more = useScrollToOptions();
   // A line's own icon falls back on its group's (D14.6, `lineIcon`).
   const group = groups.find((g) => g.id === form.groupId);
 
@@ -219,7 +233,7 @@ export function LineFields({
     set(formWithKind(form, kind, usablePots[0]?.id ?? null));
   const timing = timingOfKind(form.kind);
   const kindRadio = (
-    <>
+    <View style={stack}>
       <RadioGroup<LineGenre>
         legend={C.kind}
         // An existing line's group replaces _Changer_, which had TalkBack's
@@ -230,20 +244,20 @@ export function LineFields({
         value={genreOfKind(form.kind)}
         onChange={(genre) => setKind(kindOfGenre(genre, form))}
       />
-      {timing ? (
-        <RadioGroup<ExpenseTiming>
-          legend={TIMING_LEGEND}
-          disabled={readOnly}
-          options={EXPENSE_TIMINGS}
-          value={timing}
-          onChange={(when) => setKind(kindOfTiming(when))}
-        />
-      ) : null}
-    </>
+      <Reveal open={timing !== null} gap={gap}>
+        {timing ? (
+          <RadioGroup<ExpenseTiming>
+            legend={TIMING_LEGEND}
+            disabled={readOnly}
+            options={EXPENSE_TIMINGS}
+            value={timing}
+            onChange={(when) => setKind(kindOfTiming(when))}
+          />
+        ) : null}
+      </Reveal>
+    </View>
   );
-  const kindField = kindOpen ? (
-    kindRadio
-  ) : inline ? (
+  const kindRow = inline ? (
     // The line editor's inline rows: _Genre_ is a field row (AS-09) that
     // opens the kinds in place, as _Changer_ does in a sheet.
     <FieldRow
@@ -259,8 +273,13 @@ export function LineFields({
       onChange={() => setKindOpen(true)}
     />
   );
+  const kindField = (
+    <CrossFade quiet value={kindOpen ? "radio" : "row"}>
+      {kindOpen ? kindRadio : kindRow}
+    </CrossFade>
+  );
   const groupField = (
-    <FieldAnchor name="groupId">
+    <FieldAnchor key="group" name="groupId">
       <SelectField
         label={C.group}
         value={form.groupId === "" ? null : form.groupId}
@@ -280,6 +299,49 @@ export function LineFields({
       />
     </FieldAnchor>
   );
+  const everyFew =
+    form.frequency === "every2" ||
+    form.frequency === "every3" ||
+    form.frequency === "every6";
+  const once = form.frequency === "once";
+  const frequencyField =
+    form.frequency === "weekly" ? (
+      <FieldAnchor key="weekDay" name="weekDay">
+        <SelectField
+          label={C.weekDay}
+          value={form.weekDay === null ? NO_DAY : String(form.weekDay)}
+          options={WEEK_DAYS}
+          errorText={errors.weekDay ?? null}
+          disabled={readOnly}
+          onChange={(day) =>
+            set({ weekDay: day === NO_DAY ? null : Number(day) })
+          }
+        />
+      </FieldAnchor>
+    ) : form.frequency === "yearly" ? (
+      <SelectField
+        key="yearMonth"
+        label={C.month}
+        value={String(form.yearMonth)}
+        options={MONTH_OF_YEAR}
+        disabled={readOnly}
+        onChange={(m) => set({ yearMonth: Number(m) })}
+      />
+    ) : everyFew || once ? (
+      // One field for both: a second one leaving would take the anchor's
+      // name away from the one that stays.
+      <FieldAnchor key="month" name="anchorMonth">
+        <SelectField<MonthKey>
+          monthAnchor={current}
+          label={once ? C.month : C.firstMonth}
+          value={once ? form.onceMonth : form.firstMonth}
+          options={months}
+          errorText={errors.anchorMonth ?? null}
+          disabled={readOnly}
+          onChange={(m) => set(once ? { onceMonth: m } : { firstMonth: m })}
+        />
+      </FieldAnchor>
+    ) : null;
   const scheduleFields = (
     <>
       {!editor ? (
@@ -314,59 +376,14 @@ export function LineFields({
           }
         />
       </FieldAnchor>
-      {form.frequency === "weekly" ? (
-        <FieldAnchor name="weekDay">
-          <SelectField
-            label={C.weekDay}
-            value={form.weekDay === null ? NO_DAY : String(form.weekDay)}
-            options={WEEK_DAYS}
-            errorText={errors.weekDay ?? null}
-            disabled={readOnly}
-            onChange={(day) =>
-              set({ weekDay: day === NO_DAY ? null : Number(day) })
-            }
-          />
-        </FieldAnchor>
-      ) : null}
-      {form.frequency === "yearly" ? (
-        <SelectField
-          label={C.month}
-          value={String(form.yearMonth)}
-          options={MONTH_OF_YEAR}
-          disabled={readOnly}
-          onChange={(m) => set({ yearMonth: Number(m) })}
-        />
-      ) : null}
-      {form.frequency === "every2" ||
-      form.frequency === "every3" ||
-      form.frequency === "every6" ? (
-        <FieldAnchor name="anchorMonth">
-          <SelectField<MonthKey>
-            monthAnchor={current}
-            label={C.firstMonth}
-            value={form.firstMonth}
-            options={months}
-            errorText={errors.anchorMonth ?? null}
-            disabled={readOnly}
-            onChange={(firstMonth) => set({ firstMonth })}
-          />
-        </FieldAnchor>
-      ) : null}
-      {form.frequency === "once" ? (
-        <FieldAnchor name="anchorMonth">
-          <SelectField<MonthKey>
-            monthAnchor={current}
-            label={C.month}
-            value={form.onceMonth}
-            options={months}
-            errorText={errors.anchorMonth ?? null}
-            disabled={readOnly}
-            onChange={(onceMonth) => set({ onceMonth })}
-          />
-        </FieldAnchor>
-      ) : null}
-      {dated ? (
-        editor ? (
+      <Reveal open={frequencyField !== null} gap={gap}>
+        {/* Another frequency's field fades in where the last one was. */}
+        <RowMotion scope="frequency" own={false}>
+          {frequencyField}
+        </RowMotion>
+      </Reveal>
+      <Reveal open={dated} gap={gap}>
+        {editor ? (
           editor.day
         ) : (
           <View style={styles.day}>
@@ -383,8 +400,8 @@ export function LineFields({
               />
             </FieldAnchor>
           </View>
-        )
-      ) : null}
+        )}
+      </Reveal>
     </>
   );
   const potOptions = withNew(
@@ -418,71 +435,66 @@ export function LineFields({
         }
       />
     ) : null;
+  const savings = form.kind === "savings";
   const potField = (
-    <>
-      {form.kind === "savings" ? (
-        <FieldAnchor name="potId">
-          <SelectField
-            label={C.toPot}
-            value={form.potId}
-            options={potOptions}
-            errorText={errors.potId ?? null}
-            disabled={readOnly || potOptions.length === 0}
-            onChange={(value) =>
-              pickOrCreate(value, onNewPot, (potId) => set({ potId }))
-            }
-          />
-        </FieldAnchor>
-      ) : null}
-    </>
+    <FieldAnchor key="pot" name="potId">
+      <SelectField
+        label={C.toPot}
+        value={form.potId}
+        options={potOptions}
+        errorText={errors.potId ?? null}
+        disabled={readOnly || potOptions.length === 0}
+        onChange={(value) =>
+          pickOrCreate(value, onNewPot, (potId) => set({ potId }))
+        }
+      />
+    </FieldAnchor>
   );
   const bills = (
-    <>
-      {form.kind === "bill" ? (
-        <>
-          <Switch
-            label={C.subscription}
-            checked={form.subscription}
-            disabled={readOnly}
-            onChange={(subscription) => set({ subscription })}
-          />
-          {onShowSubscriptions ? (
-            <View style={styles.more}>
-              <Button
-                variant="text"
-                label={C.seeAllSubscriptions}
-                onPress={onShowSubscriptions}
-              />
-            </View>
-          ) : null}
-          <Switch
-            label={C.paidFromPot}
-            checked={form.paidFromPotId !== null}
-            disabled={readOnly || potOptions.length === 0}
-            onChange={(on) => {
-              // No pot yet: made first, then the switch is on with it.
-              if (on && usablePots.length === 0)
-                onNewPot?.((paidFromPotId) => set({ paidFromPotId }));
-              else
-                set({ paidFromPotId: on ? (usablePots[0]?.id ?? null) : null });
-            }}
-          />
-          {form.paidFromPotId !== null ? (
-            <SelectField
-              label={C.pot}
-              value={form.paidFromPotId}
-              options={potOptions}
-              disabled={readOnly}
-              onChange={(value) =>
-                pickOrCreate(value, onNewPot, (paidFromPotId) =>
-                  set({ paidFromPotId }),
-                )
-              }
+    <Reveal open={form.kind === "bill"} gap={gap}>
+      <View style={stack}>
+        <Switch
+          label={C.subscription}
+          checked={form.subscription}
+          disabled={readOnly}
+          onChange={(subscription) => set({ subscription })}
+        />
+        {onShowSubscriptions ? (
+          <View style={styles.more}>
+            <Button
+              variant="text"
+              label={C.seeAllSubscriptions}
+              onPress={onShowSubscriptions}
             />
-          ) : null}
-        </>
-      ) : null}
-    </>
+          </View>
+        ) : null}
+        <Switch
+          label={C.paidFromPot}
+          checked={form.paidFromPotId !== null}
+          disabled={readOnly || potOptions.length === 0}
+          onChange={(on) => {
+            // No pot yet: made first, then the switch is on with it.
+            if (on && usablePots.length === 0)
+              onNewPot?.((paidFromPotId) => set({ paidFromPotId }));
+            else
+              set({ paidFromPotId: on ? (usablePots[0]?.id ?? null) : null });
+          }}
+        />
+        <Reveal open={form.paidFromPotId !== null} gap={gap}>
+          <SelectField
+            label={C.pot}
+            value={form.paidFromPotId}
+            options={potOptions}
+            disabled={readOnly}
+            onChange={(value) =>
+              pickOrCreate(value, onNewPot, (paidFromPotId) =>
+                set({ paidFromPotId }),
+              )
+            }
+          />
+        </Reveal>
+      </View>
+    </Reveal>
   );
   if (editor)
     return (
@@ -494,7 +506,7 @@ export function LineFields({
         <View testID="line-fields" style={styles.inline}>
           {order === "new" ? nameField : null}
           {scheduleFields}
-          {dated ? (
+          <Reveal open={dated}>
             <SelectField
               label={PS.recorded}
               value={form.automatic ? "auto" : "manual"}
@@ -505,24 +517,36 @@ export function LineFields({
               disabled={readOnly}
               onChange={(v) => set({ automatic: v === "auto" })}
             />
-          ) : null}
-          {form.kind === "savings" ? potField : groupField}
-          {editor.more}
-          {moreOpen ? (
-            <>
+          </Reveal>
+          <RowMotion scope="place" own={false}>
+            {savings ? potField : groupField}
+          </RowMotion>
+          <View ref={more.row} testID="line-more" collapsable={false}>
+            {editor.more}
+          </View>
+          <Unfold
+            open={moreOpen}
+            onOpened={(tall) => {
+              // A refused save opened it: that one goes to the field.
+              if (!Object.values(errors).some(Boolean)) more.scroll(tall);
+            }}
+          >
+            <View>
               {order === "existing" ? nameField : null}
-              {form.kind === "savings" ? groupField : null}
-              {group ? (
-                <LineIconField
-                  value={form.icon}
-                  groupIcon={group.icon}
-                  name={form.name}
-                  disabled={readOnly}
-                  onChange={(icon) => set({ icon })}
-                />
-              ) : null}
-              {form.frequency !== "once" ? (
-                <>
+              <Reveal open={savings}>{groupField}</Reveal>
+              <Reveal open={group !== undefined}>
+                {group ? (
+                  <LineIconField
+                    value={form.icon}
+                    groupIcon={group.icon}
+                    name={form.name}
+                    disabled={readOnly}
+                    onChange={(icon) => set({ icon })}
+                  />
+                ) : null}
+              </Reveal>
+              <Reveal open={!once}>
+                <View>
                   <SelectField<MonthKey>
                     monthAnchor={current}
                     label={C.from}
@@ -544,17 +568,17 @@ export function LineFields({
                       }
                     />
                   </FieldAnchor>
-                </>
-              ) : null}
+                </View>
+              </Reveal>
               {bills}
-              {form.kind === "spending" ? (
+              <Reveal open={form.kind === "spending"}>
                 <Switch
                   label={C.rollover}
                   checked={form.rollover}
                   disabled={readOnly}
                   onChange={(rollover) => set({ rollover })}
                 />
-              ) : null}
+              </Reveal>
               {accountField}
               <SelectField<LineKind>
                 label={C.kind}
@@ -565,14 +589,14 @@ export function LineFields({
                 disabled={readOnly}
                 onChange={setKind}
               />
-            </>
-          ) : null}
+            </View>
+          </Unfold>
         </View>
       </>
     );
   return (
     // Inline rows sit on each other, a hairline apart (RC28, AP-07).
-    <View testID="line-fields" style={inline ? styles.inline : styles.fields}>
+    <View testID="line-fields" style={stack}>
       {order === "existing" ? (
         <>
           {scheduleFields}
@@ -588,65 +612,99 @@ export function LineFields({
           {scheduleFields}
         </>
       )}
-      {potField}
+      <Reveal open={savings} gap={gap}>
+        {potField}
+      </Reveal>
       {bills}
-      <View style={styles.more}>
-        <Button
-          variant="text"
-          icon={moreOpen ? "expand_less" : "expand_more"}
-          label={C.moreOptions}
-          onPress={() => onMoreOpen(!moreOpen)}
-        />
-      </View>
-      {moreOpen ? (
-        <>
-          {form.frequency !== "once" ? (
-            <>
-              <SelectField<MonthKey>
-                monthAnchor={current}
-                label={C.from}
-                value={form.startMonth}
-                options={months}
-                disabled={readOnly}
-                onChange={(startMonth) => set({ startMonth })}
-              />
-              <FieldAnchor name="endMonth">
-                <SelectField<string>
-                  label={C.until}
+      {/* One block: `Unfold` opens with the gap over its fields. */}
+      <View>
+        <View style={styles.more}>
+          <Button
+            variant="text"
+            icon={moreOpen ? "expand_less" : "expand_more"}
+            label={C.moreOptions}
+            onPress={() => onMoreOpen(!moreOpen)}
+          />
+        </View>
+        <Unfold open={moreOpen}>
+          <View style={[stack, { paddingTop: gap }]}>
+            <Reveal open={!once} gap={gap}>
+              <View style={stack}>
+                <SelectField<MonthKey>
                   monthAnchor={current}
-                  value={form.endMonth ?? NO_END}
-                  options={[{ value: NO_END, label: C.noEnd }, ...months]}
-                  errorText={errors.endMonth ?? null}
+                  label={C.from}
+                  value={form.startMonth}
+                  options={months}
                   disabled={readOnly}
-                  onChange={(m) =>
-                    set({ endMonth: m === NO_END ? null : (m as MonthKey) })
-                  }
+                  onChange={(startMonth) => set({ startMonth })}
                 />
-              </FieldAnchor>
-            </>
-          ) : null}
-          {dated ? (
-            <Switch
-              label={C.automatic}
-              supportingText={C.automaticHelp}
-              checked={form.automatic}
-              disabled={readOnly}
-              onChange={(automatic) => set({ automatic })}
-            />
-          ) : null}
-          {form.kind === "spending" ? (
-            <Switch
-              label={C.rollover}
-              checked={form.rollover}
-              disabled={readOnly}
-              onChange={(rollover) => set({ rollover })}
-            />
-          ) : null}
-          {accountField}
-        </>
-      ) : null}
+                <FieldAnchor name="endMonth">
+                  <SelectField<string>
+                    label={C.until}
+                    monthAnchor={current}
+                    value={form.endMonth ?? NO_END}
+                    options={[{ value: NO_END, label: C.noEnd }, ...months]}
+                    errorText={errors.endMonth ?? null}
+                    disabled={readOnly}
+                    onChange={(m) =>
+                      set({ endMonth: m === NO_END ? null : (m as MonthKey) })
+                    }
+                  />
+                </FieldAnchor>
+              </View>
+            </Reveal>
+            <Reveal open={dated} gap={gap}>
+              <Switch
+                label={C.automatic}
+                supportingText={C.automaticHelp}
+                checked={form.automatic}
+                disabled={readOnly}
+                onChange={(automatic) => set({ automatic })}
+              />
+            </Reveal>
+            <Reveal open={form.kind === "spending"} gap={gap}>
+              <Switch
+                label={C.rollover}
+                checked={form.rollover}
+                disabled={readOnly}
+                onChange={(rollover) => set({ rollover })}
+              />
+            </Reveal>
+            {accountField}
+          </View>
+        </Unfold>
+      </View>
     </View>
   );
+}
+
+/**
+ * _Plus d’options_ comes into view as it opens, its row staying in sight
+ * (`revealBy`): smoothly, at once when motion is reduced. `row` is the row
+ * that opens it. In a sheet nothing scrolls: the screen is behind it.
+ */
+function useScrollToOptions() {
+  const screen = useContext(ScreenScrollContext);
+  const reduced = useReducedMotion();
+  const row = useRef<HostInstance | null>(null);
+  const scroll = (tall: number) => {
+    const view = screen?.scroller.current;
+    if (!screen || !view) return;
+    view.measureInWindow((_x, viewTop, _w, viewHeight) => {
+      row.current?.measureInWindow((_rx, top, _rw, height) => {
+        const by = revealBy({
+          top,
+          height: height + tall,
+          viewTop,
+          viewHeight,
+          clearance: 0,
+        });
+        if (by > 0)
+          view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
+      });
+    });
+  };
+  return { row, scroll };
 }
 
 /**
