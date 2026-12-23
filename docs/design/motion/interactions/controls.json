@@ -669,6 +669,26 @@
     }
   },
   {
+    "id": "controls.menu.leave-with-its-owner",
+    "preview": "menu",
+    "action": "Choose an action that takes away the row or page its menu belongs to",
+    "outcome": "The menu fades away as it would have, over what comes next",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "components": ["Menus"],
+    "owners": {
+      "web": "apps/web/src/ui/system/menu.tsx",
+      "android": "apps/mobile/src/ui/system/OverflowMenu.tsx"
+    },
+    "context": "What leaves is a still copy: out of the reading order, touching nothing. A menu already closed, or never opened, leaves nothing behind.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
     "id": "controls.notice.lose-the-connection",
     "preview": "banner",
     "action": "Lose or find the connection",

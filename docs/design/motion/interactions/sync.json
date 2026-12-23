@@ -1,7 +1,9 @@
 [
   {
     "id": "sync.sync.inspect-the-sync-label",
-    "owners": { "web": "apps/web/src/ui/bars/title-header.tsx" },
+    "owners": {
+      "web": "apps/web/src/ui/bars/title-header.tsx"
+    },
     "preview": "sync",
     "action": "Inspect the sync label",
     "outcome": "Connection status is shown with an icon and text",
@@ -276,6 +278,24 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.cover.let-the-app-back",
+    "preview": "quiet",
+    "action": "Get the app back after another device held the data",
+    "outcome": "The screen over the app fades away, and the app is there",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "remote",
+    "components": ["SyncStatus"],
+    "owners": {
+      "web": "apps/web/src/sync-mode/data-home.tsx"
+    },
+    "context": "It covers in the frame it is asked for, with no fade: nothing of the budget shows through. It takes no press while it leaves.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified"
     }
   }
 ]

@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-376 approved interactions across 18 areas. 72 registered components.
+378 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 57 partial, 1 missing, 276 unverified.
-- android — 0 verified, 53 partial, 7 missing, 290 unverified.
+- web — 0 verified, 57 partial, 1 missing, 278 unverified.
+- android — 0 verified, 53 partial, 7 missing, 291 unverified.
 
 ## Outside the backlog
 
@@ -43,7 +43,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Shared controls
 
-[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer) · [controls.months.choose-a-form-month](#interaction-controls.months.choose-a-form-month) · [controls.row.add](#interaction-controls.row.add) · [controls.row.remove](#interaction-controls.row.remove) · [controls.row.receive](#interaction-controls.row.receive) · [controls.amount.change](#interaction-controls.amount.change) · [controls.value.update](#interaction-controls.value.update) · [controls.dependent.open](#interaction-controls.dependent.open) · [controls.details.open](#interaction-controls.details.open) · [controls.message.open](#interaction-controls.message.open) · [controls.save.refused](#interaction-controls.save.refused) · [controls.save.accepted](#interaction-controls.save.accepted) · [controls.skeleton.give-way](#interaction-controls.skeleton.give-way) · [controls.row.wait-for-its-value](#interaction-controls.row.wait-for-its-value) · [controls.select.show-the-choice](#interaction-controls.select.show-the-choice) · [controls.check.change-its-label](#interaction-controls.check.change-its-label) · [controls.notice.lose-the-connection](#interaction-controls.notice.lose-the-connection) · [controls.secret.leave](#interaction-controls.secret.leave) · [controls.amount.type](#interaction-controls.amount.type)
+[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer) · [controls.months.choose-a-form-month](#interaction-controls.months.choose-a-form-month) · [controls.row.add](#interaction-controls.row.add) · [controls.row.remove](#interaction-controls.row.remove) · [controls.row.receive](#interaction-controls.row.receive) · [controls.amount.change](#interaction-controls.amount.change) · [controls.value.update](#interaction-controls.value.update) · [controls.dependent.open](#interaction-controls.dependent.open) · [controls.details.open](#interaction-controls.details.open) · [controls.message.open](#interaction-controls.message.open) · [controls.save.refused](#interaction-controls.save.refused) · [controls.save.accepted](#interaction-controls.save.accepted) · [controls.skeleton.give-way](#interaction-controls.skeleton.give-way) · [controls.row.wait-for-its-value](#interaction-controls.row.wait-for-its-value) · [controls.select.show-the-choice](#interaction-controls.select.show-the-choice) · [controls.check.change-its-label](#interaction-controls.check.change-its-label) · [controls.menu.leave-with-its-owner](#interaction-controls.menu.leave-with-its-owner) · [controls.notice.lose-the-connection](#interaction-controls.notice.lose-the-connection) · [controls.secret.leave](#interaction-controls.secret.leave) · [controls.amount.type](#interaction-controls.amount.type)
 
 ### Navigation
 
@@ -107,7 +107,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Synchronisation
 
-[sync.sync.inspect-the-sync-label](#interaction-sync.sync.inspect-the-sync-label) · [sync.sheet.open-the-sync-status](#interaction-sync.sheet.open-the-sync-status) · [sync.offlineflow.reconnect-with-pending-transactions](#interaction-sync.offlineflow.reconnect-with-pending-transactions) · [sync.remote.edit](#interaction-sync.remote.edit) · [sync.quiet.receive-an-automatic-date-or-list-change](#interaction-sync.quiet.receive-an-automatic-date-or-list-change) · [sync.retry.retry-a-failed-sync-or-reconnect](#interaction-sync.retry.retry-a-failed-sync-or-reconnect) · [sync.toggle.enable-synchronization-on-the-data-phone](#interaction-sync.toggle.enable-synchronization-on-the-data-phone) · [sync.progress.activer-and-upload-the-local-budget](#interaction-sync.progress.activer-and-upload-the-local-budget) · [sync.step.begin-switching-synchronization-off](#interaction-sync.step.begin-switching-synchronization-off) · [sync.radio.choose-which-phone-retains-the-data](#interaction-sync.radio.choose-which-phone-retains-the-data) · [sync.check.acknowledge-the-backup-step](#interaction-sync.check.acknowledge-the-backup-step) · [sync.dialog.confirm-turning-sync-off](#interaction-sync.dialog.confirm-turning-sync-off) · [sync.download.export-unsent-edits-from-the-old-device](#interaction-sync.download.export-unsent-edits-from-the-old-device) · [sync.dialog.delete-data-remaining-on-the-old-device](#interaction-sync.dialog.delete-data-remaining-on-the-old-device) · [sync.retry.jai-active-la-synchronisation](#interaction-sync.retry.jai-active-la-synchronisation) · [sync.sheet.je-nai-plus-ce-telephone](#interaction-sync.sheet.je-nai-plus-ce-telephone) · [sync.validate.recommencer-a-zero-or-discard-local-data](#interaction-sync.validate.recommencer-a-zero-or-discard-local-data) · [sync.dialog.garder-les-donnees-de-cet-appareil](#interaction-sync.dialog.garder-les-donnees-de-cet-appareil) · [sync.outbox.retry](#interaction-sync.outbox.retry) · [sync.cached.open](#interaction-sync.cached.open)
+[sync.sync.inspect-the-sync-label](#interaction-sync.sync.inspect-the-sync-label) · [sync.sheet.open-the-sync-status](#interaction-sync.sheet.open-the-sync-status) · [sync.offlineflow.reconnect-with-pending-transactions](#interaction-sync.offlineflow.reconnect-with-pending-transactions) · [sync.remote.edit](#interaction-sync.remote.edit) · [sync.quiet.receive-an-automatic-date-or-list-change](#interaction-sync.quiet.receive-an-automatic-date-or-list-change) · [sync.retry.retry-a-failed-sync-or-reconnect](#interaction-sync.retry.retry-a-failed-sync-or-reconnect) · [sync.toggle.enable-synchronization-on-the-data-phone](#interaction-sync.toggle.enable-synchronization-on-the-data-phone) · [sync.progress.activer-and-upload-the-local-budget](#interaction-sync.progress.activer-and-upload-the-local-budget) · [sync.step.begin-switching-synchronization-off](#interaction-sync.step.begin-switching-synchronization-off) · [sync.radio.choose-which-phone-retains-the-data](#interaction-sync.radio.choose-which-phone-retains-the-data) · [sync.check.acknowledge-the-backup-step](#interaction-sync.check.acknowledge-the-backup-step) · [sync.dialog.confirm-turning-sync-off](#interaction-sync.dialog.confirm-turning-sync-off) · [sync.download.export-unsent-edits-from-the-old-device](#interaction-sync.download.export-unsent-edits-from-the-old-device) · [sync.dialog.delete-data-remaining-on-the-old-device](#interaction-sync.dialog.delete-data-remaining-on-the-old-device) · [sync.retry.jai-active-la-synchronisation](#interaction-sync.retry.jai-active-la-synchronisation) · [sync.sheet.je-nai-plus-ce-telephone](#interaction-sync.sheet.je-nai-plus-ce-telephone) · [sync.validate.recommencer-a-zero-or-discard-local-data](#interaction-sync.validate.recommencer-a-zero-or-discard-local-data) · [sync.dialog.garder-les-donnees-de-cet-appareil](#interaction-sync.dialog.garder-les-donnees-de-cet-appareil) · [sync.outbox.retry](#interaction-sync.outbox.retry) · [sync.cached.open](#interaction-sync.cached.open) · [sync.cover.let-the-app-back](#interaction-sync.cover.let-the-app-back)
 
 ### Sécurité & sauvegarde
 
@@ -4349,6 +4349,24 @@ Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
+<a id="interaction-controls.menu.leave-with-its-owner"></a>
+
+### controls.menu.leave-with-its-owner
+
+[Choose an action that takes away the row or page its menu belongs to](../motion-library.html#interaction-controls.menu.leave-with-its-owner) · [Shared controls](../patterns.md) · own · Menus
+
+The menu fades away as it would have, over what comes next
+
+What leaves is a still copy: out of the reading order, touching nothing. A menu already closed, or never opened, leaves nothing behind.
+
+- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>)
+- Reduced — Fade all items together. Skip scaling and stagger.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-activity.menu.open-the-transaction-overflow"></a>
 
 ### activity.menu.open-the-transaction-overflow
@@ -6460,6 +6478,24 @@ Render stored values immediately. Fade changed values only, with no second arriv
 
 - web — custom · unverified · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — custom · unverified · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
+
+<a id="interaction-sync.cover.let-the-app-back"></a>
+
+### sync.cover.let-the-app-back
+
+[Get the app back after another device held the data](../motion-library.html#interaction-sync.cover.let-the-app-back) · [Synchronisation](../screens/sync.md) · remote · SyncStatus
+
+The screen over the app fades away, and the app is there
+
+It covers in the frame it is asked for, with no fade: nothing of the budget shows through. It takes no press while it leaves.
+
+- web — custom · unverified · [data-home.tsx](<../../../apps/web/src/sync-mode/data-home.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- android — not applicable
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
