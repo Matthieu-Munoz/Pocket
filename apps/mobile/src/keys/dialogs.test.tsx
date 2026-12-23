@@ -76,13 +76,11 @@ it("offline: the note under the field, the name still there to save again", asyn
   expect(seen.dialog.confirmEnabled).toBe(true);
 
   // Refused by the server: its own words.
-  answer = new ApiError(400, {
-    code: "invalid",
-    message: "Trop long.",
-  } as never);
+  answer = new ApiError(400, "invalid", "Trop long.");
   seen.texts = [];
   await confirm();
   expect(saved).toHaveLength(2);
+  expect(seen.texts).toContain("Trop long.");
   expect(seen.texts).not.toContain("Disponible en ligne");
   expect(seen.field.isError).toBe(true);
   await root.unmount();
