@@ -10,13 +10,15 @@ import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { ComptesDetail } from "./comptes-detail";
 import styles from "./comptes-detail.module.css";
+import { subjectSections } from "./subject-menu";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/accounts",
   useRouter: () => ({ push() {} }),
 }));
-function render(choice: ComptesSelection) {
-  const page = comptesPage(stateFromWorld(W), W.today, choice);
+function render(choice: ComptesSelection, world = W) {
+  const state = stateFromWorld(world);
+  const page = comptesPage(state, W.today, choice);
   return renderToStaticMarkup(
     <WithLocalStore>
       <SnackbarProvider>
@@ -24,8 +26,8 @@ function render(choice: ComptesSelection) {
           page={page}
           headingId="chosen"
           onBack={() => {}}
-          onEdit={() => {}}
-          onArchive={() => {}}
+          menu={subjectSections(state, W.today, choice, () => {}, page)}
+          onCreatePot={() => {}}
           onSheet={() => {}}
           onCreateLine={() => {}}
           drawPot={(pot) => (
@@ -36,19 +38,19 @@ function render(choice: ComptesSelection) {
     </WithLocalStore>,
   );
 }
-it("keeps the forecast passive and turns each past operation into an all-period link", () => {
+it("opens each planned row's line, and turns each past operation into an all-period link", () => {
   const html = render({ kind: "account", id: X.accounts.compteCourant });
   expect(html).toContain("Corriger le solde");
-  expect(html).not.toContain("Visible à l’accueil");
   expect(html).toContain("D’ici au 4 janvier");
   expect(html).toContain("Dépenses du plan");
   expect(html).toContain("Passé");
   expect(html).toContain(
     `period=all&amp;account=${X.accounts.compteCourant}&amp;tx=`,
   );
-  expect(
-    html.slice(html.indexOf("D’ici au"), html.indexOf("Passé")),
-  ).not.toContain("href=");
+  const planned = html.slice(html.indexOf("D’ici au"), html.indexOf("Passé"));
+  expect(planned).toMatch(/href="\/plan\?month=\d{4}-\d\d&amp;line=/);
+  // At the locked height: only a past row takes a finger's 44px.
+  expect(planned).not.toContain(styles.past);
   expect(html).not.toContain("Historique");
 });
 it("makes the saving account’s visible state an accessible menu choice and links each pot", () => {
@@ -88,5 +90,31 @@ it("bolds the pot's figure in its sentence (FY-03)", () => {
   const html = render({ kind: "pot", id: X.pots.voyage });
   expect(html).toMatch(
     /<b class="font-semibold text-ink">2<span class="money-sep"[^>]*>[^<]*<\/span>820/,
+  );
+});
+
+it("opens the balance's correction from the figure itself (AC-36)", () => {
+  const html = render({ kind: "account", id: X.accounts.compteCourant });
+  expect(html).toMatch(
+    /<button[^>]*aria-haspopup="dialog"[^>]*><span class="sr-only">1482 euros 35, Corriger le solde/,
+  );
+});
+it("offers a pocket on a savings account that has none (AC-52)", () => {
+  const choice = { kind: "account", id: X.accounts.livretA } as const;
+  const button = /<button(?![^>]*role=)[^>]*>Créer une poche/;
+  expect(render(choice)).not.toMatch(button);
+  const bare = { ...W, pots: [] };
+  expect(render(choice, bare)).toMatch(button);
+});
+it("types a pocket's monthly amount from the amount itself (AC-57)", () => {
+  expect(render({ kind: "pot", id: X.pots.voyage })).toMatch(
+    /<button[^>]*aria-haspopup="dialog"[^>]*><span class="sr-only">[^<]*200 euros/,
+  );
+});
+it("takes a past operation out by the keyboard, and says so (AC-48)", () => {
+  const html = render({ kind: "account", id: X.accounts.compteCourant });
+  const past = html.slice(html.indexOf("Passé"));
+  expect(past).toMatch(
+    /data-past="[^"]+" aria-keyshortcuts="Delete Backspace"/,
   );
 });

@@ -41,7 +41,9 @@ export function slipActions(
       // The detail owns retry. It only releases the held stack on close,
       // after a successful local write or with no result on dismissal.
       return new Promise<PendingAction | undefined>((finish) =>
-        onSheet({ kind: "pending", id: slip.action.id }, finish),
+        onSheet({ kind: "pending", id: slip.action.id }, (end) =>
+          finish(end === "kept" ? undefined : end),
+        ),
       );
     },
     act(slip: Slip) {

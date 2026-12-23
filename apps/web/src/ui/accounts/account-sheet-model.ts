@@ -3,6 +3,7 @@ import {
   accountsBundle,
   accountUndoCheck,
   allocationSheet,
+  comptesPage,
   COMPTES_COPY as copy,
   correctionSaved,
   correctionSheet,
@@ -11,6 +12,7 @@ import {
   inReadScope,
   type LocalState,
   MINUS,
+  monthlySheet,
   type PendingShown,
   pendingGuard,
   pendingReview,
@@ -25,11 +27,14 @@ import {
   formatMoneyInput,
   readMoneyInput,
 } from "@/ui/system/money-field-logic";
+import { saveTrial } from "./save-trial";
 
 export type AccountSheetRequest =
   | { kind: "correct"; id: Id }
   | { kind: "allocate"; id: Id }
   | { kind: "pending"; id: Id }
+  /** A pot's monthly amount, typed: from the one being tried, if any. */
+  | { kind: "monthly"; id: Id; amount?: number }
   | { kind: "transfer"; draft: TransferDraft };
 
 export type SheetWriter = {
@@ -41,9 +46,12 @@ export type SheetWriter = {
   show: (message: string, undo?: () => Promise<void>) => void;
 };
 export type PendingAction = "done" | "ignore";
+/** What a sheet did before it closed, for who opened it. */
+export type SheetEnd = PendingAction | "kept";
 export type SheetAction = "submit" | Id | PendingAction;
 
 export function amountKey(raw: string, key: string, fresh: boolean) {
+  if (key === "clear") return "";
   if (key === "sign") return /^[−-]/.test(raw) ? raw.slice(1) : MINUS + raw;
   const text = fresh ? "" : raw;
   if (key === "back") return text.slice(0, -1);
@@ -68,6 +76,24 @@ export function readSheet(
   text?: string,
 ) {
   return inReadScope(state, () => {
+    if (sheet.kind === "monthly") {
+      const parsed = text === undefined ? null : readMoneyInput(text);
+      const typed =
+        parsed === null
+          ? sheet.amount
+          : "cents" in parsed
+            ? parsed.cents
+            : null;
+      const { input } = comptesPage(state, today);
+      const form = monthlySheet(input, today, sheet.id, typed);
+      if (!form) return gone(copy.goneLine);
+      return {
+        ...form,
+        kind: sheet.kind,
+        raw: text ?? formatMoneyInput(form.amount),
+        error: text && parsed && "error" in parsed ? parsed.error : null,
+      };
+    }
     const b = accountsBundle(state, { today });
     if (sheet.kind === "pending") {
       const review = pendingReview(b, sheet.id, tx);
@@ -116,23 +142,23 @@ export function readSheet(
     }
     const { draft } = sheet;
     const { accountId, potId, toAccountId, toPotId } = draft;
-    const places = transferPlaces(b);
-    for (const [account, pot] of [
-      [accountId, potId],
-      [toAccountId, toPotId],
+    // _De_ holds back an account with nothing to send; _Vers_ has them all.
+    const sources = transferPlaces(b, "from");
+    const places = transferPlaces(b, "to");
+    for (const [account, pot, offered] of [
+      [accountId, potId, sources],
+      [toAccountId, toPotId, places],
     ] as const) {
       const current = b.accounts.find((a) => a.id === account && !a.archivedAt);
       if (!current) return gone(copy.goneAccount);
-      if (!places.some((p) => p.accountId === account && p.potId === pot)) {
-        if (pot) return gone(copy.gonePot);
-        // No loose money left. Keep this picker on its original account.
-        if (current.kind !== "savings") return gone(copy.goneAccount);
-        places.push({
-          accountId: current.id,
-          potId: null,
-          label: current.name,
-        });
-      }
+      if (offered.some((p) => p.accountId === account && p.potId === pot))
+        continue;
+      if (pot) return gone(copy.gonePot);
+      // A turned transfer keeps its account in sight, though it has nothing
+      // to send: the sentence under it says how much is missing.
+      const place = places.find((p) => p.accountId === account && !p.potId);
+      if (!place) return gone(copy.goneAccount);
+      offered.push(place);
     }
     const amount = cents === undefined ? draft.amount : cents;
     const preview = amount
@@ -143,6 +169,7 @@ export function readSheet(
       kind: sheet.kind,
       title: copy.transfer,
       raw: text ?? (amount ? formatMoneyInput(amount) : ""),
+      sources,
       places,
       draft,
       preview,
@@ -209,6 +236,21 @@ export async function saveSheet(
   if (view.kind === "gone") throw conflict(view.message);
   if (view.kind === "pending") throw conflict(copy.goneTransfer);
   if (view.error) throw conflict(view.error);
+  if (view.kind === "monthly") {
+    if (sheet.kind !== "monthly" || !view.valid || view.amount === null)
+      throw conflict(view.hint ?? SCHEMA_MESSAGES.amountMissing);
+    const kept = await saveTrial(
+      writer.latest,
+      writer.today,
+      sheet.id,
+      view.lineId,
+      view.amount,
+      writer.run,
+    );
+    return writer.show(kept.message, async () => {
+      await kept.undo();
+    });
+  }
   if (view.kind === "correct") {
     if (!view.command) throw conflict(SCHEMA_MESSAGES.amountMissing);
     const result = correctionSaved(

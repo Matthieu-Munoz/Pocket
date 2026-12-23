@@ -15,7 +15,7 @@ import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
-import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Menu, type MenuSection } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { useBarHold } from "@/ui/system/use-bar-hold";
@@ -27,6 +27,8 @@ import styles from "./comptes-sections.module.css";
 type Savings = ComptesView["savings"];
 type Account = Savings["accounts"][number];
 type Debt = NonNullable<ComptesView["debts"]>["rows"][number];
+
+export type Keep = NonNullable<Debt["trials"][number]["keep"]>;
 
 export type ComptesBarProps = {
   row: Debt;
@@ -43,8 +45,10 @@ export type ComptesSectionsProps = {
   /** Only a direct loan link should move focus and bring the bar into view. */
   focusLoan?: Id | null;
   onToggleLoan: (id: Id) => void;
-  onEditLoan: (id: Id) => void;
-  onDeleteLoan: (id: Id) => void;
+  /** A loan's ⋮: the same items as a right click on its bar. */
+  loanMenu: (id: Id) => readonly MenuSection[];
+  /** _Garder_ on the payment tried. */
+  onKeepPayment: (keep: Keep) => Promise<void>;
   onCreatePot: (accountId?: Id) => void;
   onSheet: (request: AccountSheetRequest) => void;
   drawPot: (pot: Account["pots"][number]) => ReactNode;
@@ -241,11 +245,14 @@ export function LoanTrial({
   row,
   selected,
   onChange,
+  onKeep,
 }: {
   row: Debt;
   selected: string;
   onChange: (value: string) => void;
+  onKeep: (keep: Keep) => Promise<void>;
 }) {
+  const [saving, setSaving] = useState(false);
   const [first, second] = row.trials;
   const trial = row.trials.find((t) => String(t.payment) === selected);
   const sentence = trial?.result ?? row.result;
@@ -284,20 +291,39 @@ export function LoanTrial({
           {trial?.note}
         </p>
       </Reveal>
+      <Reveal show={Boolean(trial?.keep)}>
+        {trial?.keep ? (
+          <Button
+            className="mt-2"
+            loading={saving}
+            onClick={async () => {
+              if (saving || !trial.keep) return;
+              setSaving(true);
+              await onKeep(trial.keep);
+              setSaving(false);
+            }}
+          >
+            <span className="sr-only">{trial.keep.spoken}</span>
+            <span aria-hidden>
+              <MoneyInText text={trial.keep.label} />
+            </span>
+          </Button>
+        ) : null}
+      </Reveal>
     </>
   );
 }
 
 type LoanActions = Pick<
   ComptesSectionsProps,
-  "onEditLoan" | "onDeleteLoan" | "onSheet"
+  "loanMenu" | "onKeepPayment" | "onSheet"
 >;
 
 function DebtPanel({
   row,
   open,
-  onEditLoan,
-  onDeleteLoan,
+  loanMenu,
+  onKeepPayment,
   onSheet,
 }: LoanActions & { row: Debt; open: boolean }) {
   const [selected, setSelected] = useState("");
@@ -307,24 +333,6 @@ function DebtPanel({
     setWas(open);
     if (open) setSelected("");
   }
-  const items = row.menu.map<MenuItem>(({ kind, id, label }) => {
-    if (kind === "editPayment")
-      return { label, icon: "edit_note", href: `/plan?line=${id}` };
-    if (kind === "delete")
-      return {
-        label,
-        icon: "delete",
-        destructive: true,
-        onSelect: () => onDeleteLoan(id),
-      };
-    return { label, icon: "edit", onSelect: () => onEditLoan(id) };
-  });
-  if (row.kind === "loan")
-    items.unshift({
-      label: copy.monthsAhead,
-      icon: "calendar_view_month",
-      href: `/ahead#loan-${row.id}`,
-    });
   return (
     <div className={styles.panel}>
       {row.remainingLabel && (
@@ -334,7 +342,12 @@ function DebtPanel({
       )}
       {row.countLabel && <p>{boldEnd(row.countLabel)}</p>}
       {row.kind === "loan" && (
-        <LoanTrial row={row} selected={selected} onChange={setSelected} />
+        <LoanTrial
+          row={row}
+          selected={selected}
+          onChange={setSelected}
+          onKeep={onKeepPayment}
+        />
       )}
       {row.discrepancyLabel && (
         <p className={styles.note}>{row.discrepancyLabel}</p>
@@ -366,7 +379,7 @@ function DebtPanel({
         {/* The menu ends the action row, as on Android (FC-10). */}
         {row.menuLabel && (
           <div className={styles.rowMenu} data-row-menu="">
-            <Menu items={items} label={row.menuLabel} />
+            <Menu sections={loanMenu(row.id)} label={row.menuLabel} />
           </div>
         )}
       </div>
@@ -449,8 +462,8 @@ export function ComptesSections(props: ComptesSectionsProps) {
                     <DebtPanel
                       row={row}
                       open={openLoan === row.id}
-                      onEditLoan={props.onEditLoan}
-                      onDeleteLoan={props.onDeleteLoan}
+                      loanMenu={props.loanMenu}
+                      onKeepPayment={props.onKeepPayment}
                       onSheet={props.onSheet}
                     />
                   ),

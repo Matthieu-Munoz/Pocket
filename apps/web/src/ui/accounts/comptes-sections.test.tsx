@@ -18,6 +18,7 @@ import {
   ComptesSections,
   LoanTrial,
 } from "./comptes-sections";
+import { subjectSections } from "./subject-menu";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/accounts",
@@ -35,15 +36,12 @@ function required<T>(row: T | null | undefined): T {
   return row;
 }
 
+const state = stateFromWorld({ ...W, baselineExcludes: [] });
 function view(choice?: ComptesSelection) {
-  return comptesPage(
-    stateFromWorld({ ...W, baselineExcludes: [] }),
-    W.today,
-    choice,
-  ).view;
+  return comptesPage(state, W.today, choice).view;
 }
 
-function render(data = view(), openLoan: Id | null = null) {
+function render(data = view(), openLoan: Id | null = null, from = state) {
   const bars: ComptesBarProps[] = [];
   const onToggleLoan = vi.fn();
   const html = renderToStaticMarkup(
@@ -53,8 +51,10 @@ function render(data = view(), openLoan: Id | null = null) {
       onToggleLoan={onToggleLoan}
       onCreatePot={vi.fn()}
       onSheet={vi.fn()}
-      onEditLoan={vi.fn()}
-      onDeleteLoan={vi.fn()}
+      loanMenu={(id) =>
+        subjectSections(from, W.today, { kind: "loan", id }, vi.fn())
+      }
+      onKeepPayment={vi.fn()}
       drawPot={(pot) => <span data-level={pot.level} />}
       renderBar={(bar) => {
         bars.push(bar);
@@ -187,7 +187,12 @@ it("announces the chosen estimate and falls back when that try disappears", () =
   const trial = required(row.trials[0]);
   const selected = String(trial.payment);
   const before = renderToStaticMarkup(
-    <LoanTrial row={row} selected={selected} onChange={vi.fn()} />,
+    <LoanTrial
+      row={row}
+      selected={selected}
+      onChange={vi.fn()}
+      onKeep={vi.fn()}
+    />,
   );
   // The sentence, its date in bold (FY-03).
   expect(words(before)).toContain(trial.result);
@@ -196,16 +201,20 @@ it("announces the chosen estimate and falls back when that try disappears", () =
   );
   expect(before).toContain(trial.spoken);
   expect(before).toContain(trial.note);
+  // Kept only once another amount is tried (AC-29).
+  expect(before).toContain(required(trial.keep).spoken);
   const after = renderToStaticMarkup(
     <LoanTrial
       row={{ ...row, trials: [], trialPrompt: null }}
       selected={selected}
       onChange={vi.fn()}
+      onKeep={vi.fn()}
     />,
   );
   expect(words(after)).toContain(row.result);
   expect(after).not.toContain("Calcul sans les intérêts");
   expect(after).not.toContain('role="radio"');
+  expect(after).not.toContain("Garder ");
 });
 
 it("sends a split purchase to its line and never gives it loan controls", () => {
@@ -232,14 +241,15 @@ it("reports a different plan end once, inside the open panel", () => {
 
 it("keeps an unknown start as an outline with no imaginary date or payment actions", () => {
   const lines = W.lines.filter((line) => line.id !== X.lines.pretAuto);
-  const data = comptesPage(stateFromWorld({ ...W, lines }), W.today).view;
-  const { html, bars } = render(data, auto);
+  const from = stateFromWorld({ ...W, lines });
+  const { html, bars } = render(comptesPage(from, W.today).view, auto, from);
   expect(bars.find((bar) => bar.open)?.row).toMatchObject({
     level: null,
     endLabel: null,
   });
   expect(html).toContain("Corriger le reste");
   expect(html).not.toContain("Paiements");
+  expect(html).toContain("Ajouter la mensualité");
   expect(html).not.toContain("Modifier la mensualité");
   expect(html).not.toContain("Fini en");
   expect(html).not.toContain('role="radio"');

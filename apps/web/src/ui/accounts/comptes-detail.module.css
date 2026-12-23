@@ -123,7 +123,9 @@
   font-size: var(--text-object-label-loose);
   line-height: 1.3125rem;
 }
-a.row {
+/* A past row opens its operation, and swipes. A planned one opens its line
+   at the locked height (AC-46). */
+.past {
   --row: max(var(--spacing-dated-row), 2.75rem);
 }
 .same {
@@ -168,12 +170,13 @@ a.row {
   margin-inline-start: auto;
   flex-wrap: wrap;
 }
-.step b {
+.step .monthly {
   min-width: 4.875rem;
   text-align: center;
   color: var(--color-pencil);
   font-size: var(--text-amount-step);
   font-weight: 450;
+  border-radius: var(--radius-small);
 }
 /* The projection is real money: bold ink, its sentence regular (FC-08). */
 .estimate p span {
@@ -181,6 +184,9 @@ a.row {
 }
 .key {
   position: relative;
+  /* Held down, it repeats: no selection, no zoom. */
+  user-select: none;
+  touch-action: manipulation;
   display: grid;
   place-items: center;
   min-width: 2.75rem;
@@ -279,7 +285,7 @@ a.row {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.125rem;
   }
-  .step b {
+  .step .monthly {
     min-width: 0;
     font-size: min(var(--text-amount-step), 10cqi);
   }

@@ -387,3 +387,77 @@ it("cannot undo an adjustment over a newer version of the same record", async ()
   await expect(notices[0].undo?.()).rejects.toThrow("Les données ont changé");
   expect(submitted).toHaveLength(1);
 });
+
+describe("a pot's monthly amount, typed (AC-57)", () => {
+  const sheet = { kind: "monthly", id: pot } as const;
+  const read = (raw?: string, on: AccountSheetRequest = sheet) =>
+    readSheet(store.state, today, store.ctx.newId(), on, raw);
+  it("starts on the line's amount, or on the one being tried", () => {
+    expect(read()).toMatchObject({
+      title: "Chaque mois",
+      raw: "200",
+      valid: false,
+    });
+    expect(read(undefined, { ...sheet, amount: 23000 })).toMatchObject({
+      raw: "230",
+      valid: true,
+    });
+    expect(read("")).toMatchObject({ raw: "", valid: false, error: null });
+    expect(read("5")).toMatchObject({
+      hint: expect.stringContaining("Indique au moins"),
+      valid: false,
+    });
+    expect(render(sheet)).toContain("Chaque mois");
+  });
+  it("keeps it on the line, and takes it back", async () => {
+    const { writer, submitted, notices } = environment();
+    await expect(
+      saveSheet(writer, store.ctx.newId(), sheet, "5", "submit"),
+    ).rejects.toThrow("Indique au moins");
+    await saveSheet(writer, store.ctx.newId(), sheet, "235,50", "submit");
+    expect(submitted).toMatchObject([
+      { type: "line.patch", body: { amount: 23550 } },
+    ]);
+    await notices[0].undo?.();
+    expect(read()).toMatchObject({ raw: "200" });
+  });
+  it("closes once the line has gone", () => {
+    for (const line of store.state.all("line"))
+      if (line.potId === pot) store.ok({ type: "line.archive", id: line.id });
+    expect(read()).toMatchObject({ kind: "gone" });
+  });
+});
+
+it("lets a savings account at zero receive a transfer, not send one (AC-41)", () => {
+  store.ok({ type: "account.correct", id: bank, body: { balance: 599668 } });
+  const id = store.ctx.newId();
+  const view = readSheet(store.state, today, id, {
+    kind: "transfer",
+    draft: draft(),
+  });
+  if (view.kind !== "transfer") throw Error("no transfer");
+  const loose = (places: { accountId: string; potId: string | null }[]) =>
+    places.some((p) => p.accountId === bank && p.potId === null);
+  expect(loose(view.places)).toBe(true);
+  expect(loose(view.sources)).toBe(false);
+  // Turned round, it stays in sight on both sides.
+  const turned = readSheet(store.state, today, id, {
+    kind: "transfer",
+    draft: {
+      ...draft(),
+      accountId: bank,
+      potId: null,
+      toAccountId: main,
+      toPotId: null,
+    },
+  });
+  if (turned.kind !== "transfer") throw Error("no transfer");
+  expect(loose(turned.sources)).toBe(true);
+});
+
+it("opens the purchase behind a pending transfer (AC-04)", () => {
+  const tx = store.get("pendingTransfer", pending)?.sourceTransactionId;
+  expect(render({ kind: "pending", id: pending })).toMatch(
+    new RegExp(`<a[^>]*href="/activity\\?period=all&amp;tx=${tx}"`),
+  );
+});

@@ -1,23 +1,21 @@
 "use client";
 import {
-  accountUndoCheck,
   type ComptesPage,
   type ComptesSelection,
   type ComptesView,
   COMPTES_COPY as copy,
   formatMoney,
-  HOME_COPY,
   type Id,
   potTrial,
   pressLook,
   spokenMoney,
-  transferStart,
+  transferStarts,
 } from "@pocket/shared";
 import Link from "next/link";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLatestStore } from "@/lib/latest-store";
-import { useStoreWriter } from "@/ui/plan/local-data";
+import { lineEditHref } from "@/ui/activity/action-links";
+import { useRun } from "@/ui/plan/local-data";
 import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -25,18 +23,20 @@ import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
-import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Menu, type MenuSection } from "@/ui/system/menu";
 import { pressClasses } from "@/ui/system/press";
 import { usePressKey } from "@/ui/system/press-key";
 import { Reveal } from "@/ui/system/reveal";
-import { useSnackbar } from "@/ui/system/snackbar";
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { AccountAmount } from "./account-balance";
-import type { AccountSheetRequest } from "./account-sheet";
+import type { AccountSheetRequest, SheetClose } from "./account-sheet";
 import { potHref } from "./accounts-view";
 import styles from "./comptes-detail.module.css";
 import { accountActivity } from "./comptes-links";
-import { saveTrial } from "./comptes-write";
+import { useLatestState, useSaid } from "./comptes-write";
+import { HoldRepeat } from "./hold-repeat";
+import { PastRow, type PastRows, usePastRows } from "./past-row";
+import { saveTrial } from "./save-trial";
 
 type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 type Pot = Extract<ComptesView["detail"], { kind: "pot" }>["pot"];
@@ -45,9 +45,10 @@ type Props = {
   correction?: { id: Id; editing: boolean; confirmed: string | null };
   headingId: string;
   onBack: () => void;
-  onEdit: (choice: ComptesSelection) => void;
-  onArchive: (choice: ComptesSelection) => void;
-  onSheet: (sheet: AccountSheetRequest) => void;
+  /** Its ⋮: the same items as a right click on it. */
+  menu: readonly MenuSection[];
+  onCreatePot: (accountId: Id) => void;
+  onSheet: (sheet: AccountSheetRequest, finish?: SheetClose) => void;
   onCreateLine: (id: Id) => void;
   /** `trial`: the monthly amount being tried. */
   drawPot: (pot: Pot, trial?: string) => ReactNode;
@@ -59,10 +60,14 @@ type Dated =
 
 export function DatedRows({
   rows,
-  subject,
+  past,
+  onPending,
 }: {
   rows: readonly Dated[];
-  subject?: ComptesSelection;
+  /** Past operations and what is done with one; absent, planned rows. */
+  past?: PastRows;
+  /** A transfer to make, pressed among the planned rows. */
+  onPending?: (id: Id) => void;
 }) {
   return (
     <ul className={styles.dated}>
@@ -83,7 +88,7 @@ export function DatedRows({
               aria-hidden
               className={cx(
                 styles.amount,
-                subject ? "num-ink" : cx("num-pencil", styles.planned),
+                past ? "num-ink" : cx("num-pencil", styles.planned),
               )}
             >
               {row.amountLabel}
@@ -91,18 +96,36 @@ export function DatedRows({
           </>
         );
         const classes = cx(styles.row, same && styles.same);
+        const opens = "opens" in row ? row.opens : null;
         return (
           <li
             key={row.id}
             className={same || at === 0 ? undefined : styles.rule}
           >
-            {subject && "beforePocket" in row ? (
+            {past ? (
+              <PastRow
+                id={row.id as Id}
+                rows={past}
+                className={cx(classes, styles.past)}
+              >
+                {content}
+              </PastRow>
+            ) : opens?.kind === "line" ? (
               <Link
-                href={accountActivity(subject, row.id)}
+                href={lineEditHref(opens.id, opens.month)}
                 className={cx(classes, "state-layer")}
               >
                 {content}
               </Link>
+            ) : opens && onPending ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => onPending(opens.id)}
+                className={cx(classes, "state-layer w-full text-start")}
+              >
+                {content}
+              </button>
             ) : (
               <div className={classes}>{content}</div>
             )}
@@ -120,11 +143,12 @@ export function History({
   history: Account["history"];
   subject: ComptesSelection;
 }) {
+  const { rows, menu } = usePastRows(subject);
   return (
     <>
       <h3 className={styles.section}>{copy.history}</h3>
       {history.rows.length ? (
-        <DatedRows rows={history.rows} subject={subject} />
+        <DatedRows rows={history.rows} past={rows} />
       ) : (
         <p className={styles.note}>{copy.emptyHistory}</p>
       )}
@@ -138,6 +162,7 @@ export function History({
           {copy.seeAll}
         </Button>
       ) : null}
+      {menu}
     </>
   );
 }
@@ -146,8 +171,8 @@ function DetailHeader({
   title,
   headingId,
   onBack,
-  items,
-}: { title: string; items: MenuItem[] } & Pick<Props, "headingId" | "onBack">) {
+  menu,
+}: { title: string } & Pick<Props, "headingId" | "onBack" | "menu">) {
   return (
     <header className={styles.header}>
       <span className={styles.back}>
@@ -156,7 +181,7 @@ function DetailHeader({
       <h2 id={headingId} tabIndex={-1}>
         {title}
       </h2>
-      <Menu label={copy.actions} items={items} className={ICON_END} />
+      <Menu label={copy.actions} sections={menu} className={ICON_END} />
     </header>
   );
 }
@@ -166,18 +191,27 @@ function AccountBody({
   correction,
   detail,
   onSheet,
+  onCreatePot,
   transfer,
 }: {
   month: ComptesPage["bundle"]["current"];
   correction: Props["correction"];
   detail: Account;
   transfer: (() => void) | null;
-} & Pick<Props, "onSheet">) {
+} & Pick<Props, "onSheet" | "onCreatePot">) {
   const { account, checked, savings, upcoming } = detail;
+  const correct = () => onSheet({ kind: "correct", id: account.id });
   return (
     <>
-      <p>
-        <span className="sr-only">{spokenMoney(account.balance)}</span>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="state-layer block max-w-full rounded-small text-start"
+        onClick={correct}
+      >
+        <span className="sr-only">
+          {spokenMoney(account.balance)}, {copy.correct}
+        </span>
         <span aria-hidden>
           <AccountAmount
             key={account.id}
@@ -189,15 +223,12 @@ function AccountBody({
             editing={correction?.id === account.id && correction.editing}
           />
         </span>
-      </p>
+      </button>
       <Reveal show={Boolean(checked)}>
         <p className={styles.note}>{checked}</p>
       </Reveal>
       <div className={styles.actions}>
-        <Button
-          variant="tonal"
-          onClick={() => onSheet({ kind: "correct", id: account.id })}
-        >
+        <Button variant="tonal" onClick={correct}>
           {copy.correct}
         </Button>
         {transfer ? (
@@ -250,6 +281,17 @@ function AccountBody({
           </ul>
         </>
       ) : null}
+      <Reveal show={savings?.pots.length === 0}>
+        <Button
+          flush="start"
+          variant="text"
+          className="mt-1"
+          aria-haspopup="dialog"
+          onClick={() => onCreatePot(account.id)}
+        >
+          {copy.createPot}
+        </Button>
+      </Reveal>
       {upcoming ? (
         <>
           <h3 className={styles.section}>
@@ -258,7 +300,10 @@ function AccountBody({
               <CrossFade text={upcoming.endLabel} />
             </b>
           </h3>
-          <DatedRows rows={upcoming.rows} />
+          <DatedRows
+            rows={upcoming.rows}
+            onPending={(id) => onSheet({ kind: "pending", id })}
+          />
         </>
       ) : null}
     </>
@@ -270,14 +315,39 @@ function Step({
   plus,
   disabled,
   onChange,
+  onRepeat,
 }: {
   step: { amount: number; spoken: string } | null;
   plus?: boolean;
   disabled: boolean;
   onChange: (amount: number) => void;
+  /** Held down: it goes on by itself until let go. */
+  onRepeat: (repeating: boolean) => void;
 }) {
   const { pressed, ...events } = usePressKey();
   const off = disabled || !step;
+  const now = useRef({ step, off, onChange, onRepeat });
+  now.current = { step, off, onChange, onRepeat };
+  const [hold] = useState(
+    () =>
+      new HoldRepeat(
+        () => {
+          const { step, off, onChange } = now.current;
+          if (!step || off) return false;
+          onChange(step.amount);
+          return true;
+        },
+        (repeating) => now.current.onRepeat(repeating),
+      ),
+  );
+  useEffect(() => {
+    const stop = () => hold.stop();
+    window.addEventListener("blur", stop);
+    return () => {
+      stop();
+      window.removeEventListener("blur", stop);
+    };
+  }, [hold]);
   return (
     <button
       type="button"
@@ -295,8 +365,17 @@ function Step({
       )}
       disabled={off}
       aria-label={step?.spoken ?? (plus ? copy.increase : copy.decrease)}
-      onClick={() => step && onChange(step.amount)}
       {...events}
+      onClick={(e) => {
+        const held = hold.endsHold();
+        if (step && !(held && e.detail)) onChange(step.amount);
+      }}
+      onPointerDown={(e) => {
+        if (e.isPrimary && e.button === 0) hold.start();
+      }}
+      onPointerUp={() => hold.stop()}
+      onPointerLeave={() => hold.stop()}
+      onPointerCancel={() => hold.stop()}
     >
       {plus ? "+" : "−"}
     </button>
@@ -308,26 +387,32 @@ function PotBody({
   page,
   drawPot,
   onCreateLine,
-}: Pick<Props, "page" | "drawPot" | "onCreateLine"> & { pot: Pot }) {
+  onSheet,
+}: Pick<Props, "page" | "drawPot" | "onCreateLine" | "onSheet"> & {
+  pot: Pot;
+}) {
   const [draft, setDraft] = useState<number>();
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const locked = useRef(false);
-  const writer = useStoreWriter();
-  const latest = useLatestStore();
+  const run = useRun();
+  const latest = useLatestState();
+  const said = useSaid();
+  /** The amount as − or + was held on it: one fade for the whole run. */
+  const [held, setHeld] = useState<string>();
   const stepBox = useRef<HTMLDivElement>(null);
   const focusStep = () =>
     stepBox.current
       ?.querySelector<HTMLButtonElement>("button:enabled")
       ?.focus({ preventScroll: true });
-  const bar = useSnackbar();
   const pot =
     (draft !== undefined
       ? potTrial(page.input, page.bundle.today, saved.id, draft)
       : null) ?? saved;
   const { editor, result, pay, create } = pot;
   const change = editor?.change;
-  const monthly = useValueFade<HTMLSpanElement>(editor?.amountText);
+  const monthly = useValueFade<HTMLSpanElement>(held ?? editor?.amountText);
+  const repeat = (on: boolean) => setHeld(on ? editor?.amountText : undefined);
   const edit = (amount?: number) => {
     if (!locked.current) {
       setDraft(amount);
@@ -341,25 +426,16 @@ function PotBody({
     setError(undefined);
     try {
       const patch = await saveTrial(
-        () => latest().state ?? writer.state(),
+        latest,
         page.bundle.today,
         pot.id,
         editor.lineId,
         editor.amount,
-        writer.run,
+        run,
       );
       setDraft(undefined);
       requestAnimationFrame(focusStep);
-      bar.show(patch.message, {
-        label: copy.undo,
-        onAction: async () => {
-          try {
-            await patch.undo();
-          } catch (e) {
-            bar.show(apiErrorMessage(e));
-          }
-        },
-      });
+      said(patch.message, patch.undo);
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -388,18 +464,37 @@ function PotBody({
         <div ref={stepBox} className={styles.step}>
           <span>{editor.label}</span>
           <div>
-            <Step step={editor.decrease} disabled={saving} onChange={edit} />
-            <b className="num-pencil">
+            <Step
+              step={editor.decrease}
+              disabled={saving}
+              onChange={edit}
+              onRepeat={repeat}
+            />
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              disabled={saving}
+              className={cx("state-layer num-pencil", styles.monthly)}
+              onClick={() =>
+                onSheet(
+                  { kind: "monthly", id: pot.id, amount: draft },
+                  (end) => {
+                    if (end === "kept") edit();
+                  },
+                )
+              }
+            >
               <span className="sr-only">{editor.spoken}</span>
               <span ref={monthly} aria-hidden>
                 {editor.amountText}
               </span>
-            </b>
+            </button>
             <Step
               step={editor.increase}
               plus
               disabled={saving}
               onChange={edit}
+              onRepeat={repeat}
             />
           </div>
         </div>
@@ -497,84 +592,19 @@ function PotBody({
 }
 
 export function ComptesDetail(props: Props) {
-  const { page, headingId, onSheet, onBack, onEdit, onArchive } = props;
+  const { page, headingId, onSheet, onBack } = props;
   const detail = page.view.detail;
-  const { run, state } = useStoreWriter();
-  const latest = useLatestStore();
-  const bar = useSnackbar();
-  const locked = useRef(false);
   if (!detail || detail.kind === "gone") return null;
   const item = detail.kind === "pot" ? detail.pot : detail.account;
   const subject = { kind: detail.kind, id: item.id };
-  const draft = transferStart(page.bundle, subject);
-  const transfer = draft ? () => onSheet({ kind: "transfer", draft }) : null;
-  const items: MenuItem[] = [];
-  if (detail.kind === "pot" && transfer)
-    items.push({
-      icon: "swap_horiz",
-      label: copy.transfer,
-      onSelect: transfer,
-    });
-  if (detail.kind === "pot") {
-    if (detail.pot.editor)
-      items.push({
-        label: HOME_COPY.editLine,
-        icon: "edit_note",
-        href: `/plan?line=${detail.pot.editor.lineId}`,
-      });
-    items.push({
-      label: copy.monthsAhead,
-      icon: "calendar_view_month",
-      href: `/ahead#pot-${item.id}`,
-    });
-  }
-  const choice = detail.kind === "account" && detail.visibility;
-  if (choice)
-    items.push({
-      icon: choice.checked ? "visibility" : "visibility_off",
-      label: choice.label,
-      checked: choice.checked,
-      onSelect: async () => {
-        if (locked.current) return;
-        locked.current = true;
-        try {
-          await run(choice.command);
-          const check = accountUndoCheck(
-            latest().state ?? state(),
-            choice.undo,
-          );
-          bar.show(choice.message, {
-            label: copy.undo,
-            onAction: async () => {
-              try {
-                await run({ ...choice.undo, ...check.guard });
-              } catch (e) {
-                bar.show(apiErrorMessage(e));
-              }
-            },
-          });
-        } catch (e) {
-          bar.show(apiErrorMessage(e));
-        } finally {
-          locked.current = false;
-        }
-      },
-    });
-  items.push(
-    { label: copy.edit, icon: "edit", onSelect: () => onEdit(subject) },
-    {
-      label: copy.archive,
-      icon: "archive",
-      onSelect: () => onArchive(subject),
-    },
-  );
+  const draft = transferStarts(page.bundle, subject).transfer;
   return (
     <section aria-labelledby={headingId} className={styles.detail}>
       <DetailHeader
         title={item.name}
         headingId={headingId}
         onBack={onBack}
-        items={items}
+        menu={props.menu}
       />
       {detail.kind === "account" ? (
         <AccountBody
@@ -582,7 +612,8 @@ export function ComptesDetail(props: Props) {
           correction={props.correction}
           detail={detail}
           onSheet={onSheet}
-          transfer={transfer}
+          onCreatePot={props.onCreatePot}
+          transfer={draft ? () => onSheet({ kind: "transfer", draft }) : null}
         />
       ) : (
         <PotBody
@@ -591,7 +622,7 @@ export function ComptesDetail(props: Props) {
           pot={detail.pot}
         />
       )}
-      <History history={detail.history} subject={subject} />
+      <History key={item.id} history={detail.history} subject={subject} />
     </section>
   );
 }

@@ -2,16 +2,19 @@ import {
   ApiError,
   accountUndoCheck,
   type CommandInput,
-  comptesPage,
   COMPTES_COPY as copy,
   type Id,
-  type IsoDate,
   type LocalState,
-  potTrial,
 } from "@pocket/shared";
+import { useCallback } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
+import { NoLeaderError } from "@/local";
 import { useRecordRevision } from "@/local/react";
+import { type Run, useRun } from "@/ui/plan/local-data";
 import { ownChange } from "@/ui/pocket/own-change";
+import { useSnackbar } from "@/ui/system/snackbar";
+import type { Removal } from "./subject-menu";
 
 const conflict = (message: string) => new ApiError(409, "conflict", message);
 export function requireWrite(
@@ -27,10 +30,7 @@ export function useRequiredWrite() {
   const latest = useLatestStore();
   const revision = useRecordRevision();
   return (
-    command: Extract<
-      CommandInput,
-      { type: "account.archive" | "pot.archive" | "transfer.delete" }
-    >,
+    command: Removal["save"] | { type: "transfer.delete"; id: Id },
     message: string,
   ) =>
     ownChange(async () => {
@@ -41,43 +41,44 @@ export function useRequiredWrite() {
     }, revision);
 }
 
-type Patch = { type: "line.patch"; id: Id; body: { amount: number } };
+type Undo = Extract<
+  CommandInput,
+  { type: Parameters<typeof accountUndoCheck>[1]["type"] }
+> & { id: Id };
 
-export async function saveTrial(
-  state: () => LocalState,
-  today: IsoDate,
-  pot: Id,
-  line: Id,
-  amount: number,
-  run: (command: Patch) => Promise<unknown>,
-) {
-  function editor() {
-    const { input } = comptesPage(state(), today);
-    const detail = potTrial(input, today, pot, amount)?.editor;
-    if (!detail || detail.lineId !== line) throw conflict(copy.goneLine);
-    return detail;
-  }
-  const patch = editor().change;
-  if (!patch) throw conflict(copy.changedLine);
-  await run(patch.save);
-  const guarded = accountUndoCheck(state(), patch.undo);
-  function check() {
-    const next = state().record("line", line);
-    if (
-      guarded(state()) ||
-      next?.data?.amount !== amount ||
-      next.data.potId !== pot ||
-      next.data.archivedAt
-    )
-      throw conflict(copy.changedLine);
-    editor();
-  }
-  check();
-  return {
-    message: patch.saved,
-    undo: async () => {
-      check();
-      await run({ ...patch.undo, ...guarded.guard });
-    },
+/** The store as it is at a press, once a write it waited for has landed. */
+export function useLatestState() {
+  const latest = useLatestStore();
+  return useCallback(() => {
+    const { state } = latest();
+    if (!state) throw new NoLeaderError();
+    return state;
+  }, [latest]);
+}
+
+/** _Annuler_ on a write just made: refused once its record has changed. */
+export function guardedUndo(state: LocalState, undo: Undo, run: Run) {
+  const { guard } = accountUndoCheck(state, undo);
+  return () => run({ ...undo, ...guard });
+}
+
+/** Says what a write did. Its _Annuler_ says why when it can't. */
+export function useSaid() {
+  const bar = useSnackbar();
+  const run = useRun();
+  const state = useLatestState();
+  return (message: string, undo: Undo | (() => Promise<unknown>)) => {
+    const back =
+      typeof undo === "function" ? undo : guardedUndo(state(), undo, run);
+    bar.show(message, {
+      label: copy.undo,
+      onAction: async () => {
+        try {
+          await back();
+        } catch (e) {
+          bar.show(apiErrorMessage(e));
+        }
+      },
+    });
   };
 }
