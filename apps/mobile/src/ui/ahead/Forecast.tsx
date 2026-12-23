@@ -6,6 +6,7 @@ import {
   type MonthKey,
   monthWord,
   OUTLOOK_COPY,
+  type PaidOnce,
   SUBSCRIPTIONS_COPY,
   spokenMoney,
 } from "@pocket/shared";
@@ -39,7 +40,10 @@ import { CrossFade } from "../system/CrossFade";
 import { FadeTo } from "../system/FadeTo";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
-import { RingPressable } from "../system/RingPressable";
+import {
+  RingPressable,
+  type RingPressableProps,
+} from "../system/RingPressable";
 import { SelectedLayer } from "../system/SelectedLayer";
 import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar } from "../system/snackbar";
@@ -88,20 +92,24 @@ export function useFutureSave() {
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function save(action: FutureAction, done?: () => void) {
+  type Store = Parameters<typeof runOn>[0];
+  /** Runs a write; what it answers is its snackbar, with _Annuler_. */
+  async function attempt(
+    write: (
+      store: Store,
+    ) => Promise<{ message: string; undo: (() => Promise<unknown>) | null }>,
+    { done, quiet }: { done?: () => void; quiet?: boolean } = {},
+  ) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
       const phase = localController().getPhase();
-      const store = phase.phase === "ready" ? phase.store : null;
-      const { undo, message } = await runOn<"future.save">(store, {
-        type: "future.save",
-        action,
-      });
-      // A reminder's choice ticked in its menu already.
-      if (action.kind !== "remind") haptic("confirm");
+      const { undo, message } = await write(
+        phase.phase === "ready" ? phase.store : null,
+      );
+      if (!quiet) haptic("confirm");
       done?.();
       if (undo)
         snackbar.show({
@@ -109,10 +117,7 @@ export function useFutureSave() {
           action: {
             label: PLAN_COPY.undo,
             onPress: () => {
-              void runOn<"future.save">(store, {
-                type: "future.save",
-                action: undo,
-              }).catch((e) => snackbar.show({ message: e.message }));
+              void undo().catch((e) => snackbar.show({ message: e.message }));
             },
           },
         });
@@ -124,7 +129,60 @@ export function useFutureSave() {
       setBusy(false);
     }
   }
-  return { save, busy, error };
+  const save = (action: FutureAction, done?: () => void) =>
+    attempt(
+      async (store) => {
+        const { undo, message } = await runOn<"future.save">(store, {
+          type: "future.save",
+          action,
+        });
+        return {
+          message,
+          undo:
+            undo &&
+            (() =>
+              runOn<"future.save">(store, {
+                type: "future.save",
+                action: undo,
+              })),
+        };
+      },
+      // A reminder's choice ticked in its menu already.
+      { done, quiet: action.kind === "remind" },
+    );
+  /** _Juste cette fois_: the month takes what was paid, the price stays. */
+  const keepPrice = ({ lineId, month, amount, was }: PaidOnce) =>
+    attempt(async (store) => {
+      const row = await runOn<"lineOverride.put">(store, {
+        type: "lineOverride.put",
+        lineId,
+        month,
+        body: { amount },
+        requireOpen: true,
+      });
+      // Only over what this wrote: a change made since stays.
+      const target = {
+        lineId,
+        month,
+        expected: row,
+        requireOpen: true,
+      } as const;
+      return {
+        message: SUBSCRIPTIONS_COPY.justOnce,
+        undo: () =>
+          was === null
+            ? runOn<"lineOverride.delete">(store, {
+                type: "lineOverride.delete",
+                ...target,
+              })
+            : runOn<"lineOverride.put">(store, {
+                type: "lineOverride.put",
+                ...target,
+                body: { amount: was },
+              }),
+      };
+    });
+  return { save, keepPrice, busy, error };
 }
 
 export function Reader({
@@ -454,6 +512,11 @@ export function ForecastPocket({
     />
   );
 }
+/** What a row takes to open its menu (`subscriptions/row-menu`). */
+export type RowHold = Pick<
+  RingPressableProps,
+  "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+>;
 export function ForecastBar({
   name,
   hint,
@@ -467,6 +530,8 @@ export function ForecastBar({
   children,
   outline = false,
   short = false,
+  hold,
+  menu,
 }: {
   name: string;
   hint: string;
@@ -483,6 +548,9 @@ export function ForecastBar({
   children: ReactNode;
   outline?: boolean;
   short?: boolean;
+  /** Opens its menu by a hold, and by TalkBack's _Plus d’actions_. */
+  hold?: RowHold;
+  menu?: ReactNode;
 }) {
   const { pocket, group, colors } = useTheme();
   const fill = icon ? group("lilas").fill : withOpacity(colors.primary, 0.18);
@@ -513,6 +581,7 @@ export function ForecastBar({
           .filter(Boolean)
           .join(", ")}
         onPress={onPress}
+        {...hold}
         style={[
           style.row,
           round,
@@ -591,6 +660,7 @@ export function ForecastBar({
           </Text>
         </CrossFade>
       </RingPressable>
+      {menu}
       <Unfold open={open}>
         <View style={{ padding: space[3], gap: space[2] }}>{children}</View>
       </Unfold>

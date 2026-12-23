@@ -175,10 +175,13 @@ export function showWhileOpen(
   const cancel = (event: Event) => {
     if (latest.current.dismissible === false) event.preventDefault();
   };
-  const scrim = (event: Event) => {
+  // The second click of a double click that opened it lands on the scrim: it
+  // doesn't close it.
+  const scrim = (event: MouseEvent) => {
     if (
       scrimCloses &&
       event.target === dialog &&
+      event.detail < 2 &&
       latest.current.dismissible !== false
     )
       dialog.close();

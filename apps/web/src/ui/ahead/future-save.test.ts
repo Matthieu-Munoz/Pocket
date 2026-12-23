@@ -3,7 +3,7 @@
 // never the store's English text (`local store: no leader tab…`), inline
 // and in the undo's snackbar. React's state hooks are a small harness here:
 // the hook is called directly, no renderer.
-import type { FutureAction } from "@pocket/shared";
+import type { FutureAction, PaidOnce } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL_WRITE_FAILED } from "@/lib/api";
 import { NoLeaderError } from "@/local/tabs";
@@ -66,5 +66,39 @@ describe("useFutureSave", () => {
     options.onAction();
     await vi.waitFor(() => expect(h.show).toHaveBeenCalledTimes(2));
     expect(h.show.mock.calls[1]?.[0]).toBe(LOCAL_WRITE_FAILED);
+  });
+
+  it("writes _Juste cette fois_ on an open month and undoes only its own write", async () => {
+    const paid = {
+      lineId: "l",
+      month: "2026-12",
+      amount: 1499,
+      was: null,
+    } as unknown as PaidOnce;
+    const row = { id: "o", amount: 1499 };
+    const { keepPrice } = useFutureSave();
+    for (const was of [null, 1400]) {
+      h.run.mockReset().mockResolvedValue(row);
+      h.show.mockReset();
+      await keepPrice({ ...paid, was });
+      expect(h.run).toHaveBeenLastCalledWith({
+        type: "lineOverride.put",
+        lineId: "l",
+        month: "2026-12",
+        body: { amount: 1499 },
+        requireOpen: true,
+      });
+      const [message, options] = h.show.mock.calls[0] ?? [];
+      expect(message).toBe("Juste cette fois");
+      options.onAction();
+      expect(h.run).toHaveBeenLastCalledWith({
+        type: was === null ? "lineOverride.delete" : "lineOverride.put",
+        lineId: "l",
+        month: "2026-12",
+        expected: row,
+        requireOpen: true,
+        ...(was === null ? {} : { body: { amount: was } }),
+      });
+    }
   });
 });

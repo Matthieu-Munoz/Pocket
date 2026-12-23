@@ -40,6 +40,12 @@ export function useSheetDraft(typed: boolean): void {
   }, [tell, typed]);
 }
 
+/** The same, where the sheet and its form are drawn by one component. */
+export function SheetDraft({ typed }: { typed: boolean }) {
+  useSheetDraft(typed);
+  return null;
+}
+
 /**
  * The sheet an object opens, named after what was pressed (pocket-objects
  * § Sheet rows): the native `<dialog>`, at the bottom under 600, 430 wide
@@ -106,8 +112,8 @@ export function ObjectSheet({
     const onCancel = (event: Event) => {
       if (event.target === dialog) ask();
     };
-    const onScrim = (event: Event) => {
-      if (event.target === dialog) ask();
+    const onScrim = (event: MouseEvent) => {
+      if (event.target === dialog && event.detail < 2) ask();
     };
     document.addEventListener("keydown", onEscape, true);
     dialog.addEventListener("cancel", onCancel);

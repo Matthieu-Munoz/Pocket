@@ -5,31 +5,32 @@ import {
   formatDayMonth,
   formatMoney,
   type Id,
+  matchingBills,
   monthName,
   type Renewal,
   type Renewals,
   withDe,
 } from "@pocket/shared";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { SaveError, useFutureSave } from "@/ui/ahead/forecast";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { ObjectSheet, SheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 // The sheets of Abonnements (subscriptions.md § Sheets): _Nouvel abonnement_
 // and _Nouveau prix de …_. A module of its own, loaded once the screen is up
 // (first-load budget, e2e/first-load.spec.ts): the keypad, the pick rows and
-// the discard dialog aren't on the screen's first paint.
+// their buttons aren't on the screen's first paint.
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { DiscardDialog } from "@/ui/system/discard-dialog";
-import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { SCREEN_COPY } from "./copy";
-import { knownBill } from "./known-bill";
+
+/** The day a new subscription is proposed on. */
+const DAY = 15;
 
 /**
  * The price sheet's live line: what the typed price changes from the next
@@ -82,17 +83,24 @@ export function SubscriptionForm({
   const amount = rawCents(raw) ?? 0;
   const [name, setName] = useState("");
   const [yearly, annual] = useState(false);
-  const [month, setMonth] = useState(Number(view.today.slice(5, 7)));
-  const [day, setDay] = useState(15);
+  const now = Number(view.today.slice(5, 7));
+  const [month, setMonth] = useState(now);
+  const [day, setDay] = useState(DAY);
   const [missing, setMissing] = useState(false);
-  const [leave, askLeave] = useState(false);
   const { save, busy, message } = useFutureSave();
-  const body = useRef<HTMLDivElement>(null);
-  // Escape asks before a typed amount or name is lost (like other forms).
-  useDialogGuard(body, (raw !== start || name.trim() !== "") && !busy, () =>
-    askLeave(true),
-  );
-  const match = knownBill(view, name);
+  // Saving says it itself; what is shown as it closes asks nothing.
+  const dirty =
+    !busy &&
+    (raw !== start ||
+      entry.refused !== null ||
+      name.trim() !== "" ||
+      yearly ||
+      day !== DAY ||
+      month !== now);
+  /** The bill the person said this isn't: the form is theirs again (B5). */
+  const [other, another] = useState<Id | null>(null);
+  const [found] = matchingBills(view, name);
+  const match = found && found.id !== other ? found : undefined;
   const delta = row ? amount - row.line.amount : 0;
   const miss = !amount ? C.missingAmount : !name.trim() ? C.missingName : "";
   const hint =
@@ -103,6 +111,26 @@ export function SubscriptionForm({
           ? `${formatMoney(Math.round(amount / 12))} ${C.perMonthAverageAfter}`
           : C.perYear(formatMoney(amount * 12))
         : "";
+  const submit = () => {
+    if (busy) return;
+    if (row) {
+      if (amount && delta)
+        save({ kind: "price", id: row.line.id, from, amount }, close);
+    } else if (target !== "new") return;
+    else if (match) save({ kind: "attach", id: match.id }, close);
+    else if (miss) setMissing(true);
+    else
+      save(
+        {
+          kind: "new",
+          name,
+          day,
+          amount,
+          annualMonth: yearly ? month : null,
+        },
+        close,
+      );
+  };
   return (
     <ObjectSheet
       open={open}
@@ -111,20 +139,23 @@ export function SubscriptionForm({
       }
       onClose={close}
     >
-      <div ref={body} className="grid gap-3">
+      <SheetDraft typed={dirty} />
+      <form
+        noValidate
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          // Which of the two is meant is pressed, never guessed by Enter.
+          if (!match) submit();
+        }}
+      >
         <AmountEntry {...entry} />
         {row ? (
           <>
             <p aria-live="polite" className="text-object-detail text-pencil">
               <MoneyInText text={priceNote(row, amount)} />
             </p>
-            <Button
-              loading={busy}
-              disabled={!amount || !delta}
-              onClick={() =>
-                save({ kind: "price", id: row.line.id, from, amount }, close)
-              }
-            >
+            <Button type="submit" loading={busy} disabled={!amount || !delta}>
               {C.changePrice}
             </Button>
           </>
@@ -199,13 +230,11 @@ export function SubscriptionForm({
                   <p className="text-object-detail text-pencil">
                     <MoneyInText text={inPlanNote(match)} />
                   </p>
-                  <Button
-                    disabled={busy}
-                    onClick={() =>
-                      save({ kind: "attach", id: match.id }, close)
-                    }
-                  >
+                  <Button type="button" disabled={busy} onClick={submit}>
                     {C.addHere}
+                  </Button>
+                  <Button variant="text" onClick={() => another(match.id)}>
+                    {C.createAnother}
                   </Button>
                 </>
               ) : (
@@ -216,25 +245,7 @@ export function SubscriptionForm({
                   >
                     <MoneyInText text={hint} />
                   </p>
-                  <Button
-                    loading={busy}
-                    onClick={() => {
-                      if (miss) {
-                        setMissing(true);
-                        return;
-                      }
-                      save(
-                        {
-                          kind: "new",
-                          name,
-                          day,
-                          amount,
-                          annualMonth: yearly ? month : null,
-                        },
-                        close,
-                      );
-                    }}
-                  >
+                  <Button type="submit" loading={busy}>
                     {C.addToPlan}
                   </Button>
                 </>
@@ -246,15 +257,7 @@ export function SubscriptionForm({
         )}
         <SaveError message={message} className="[--reveal-gap:--spacing(3)]" />
         <SheetKeypad onKey={onKey} />
-      </div>
-      <DiscardDialog
-        open={leave}
-        onContinue={() => askLeave(false)}
-        onDiscard={() => {
-          askLeave(false);
-          close();
-        }}
-      />
+      </form>
     </ObjectSheet>
   );
 }

@@ -170,21 +170,28 @@ export function renewals(state: LocalState, today: IsoDate) {
       );
       const annual = subscriptionTotals([line], month, input).yearly;
       const perYear = line.amount * periods[line.frequency];
+      // A debit its month was given as its own amount (_Juste cette fois_, an
+      // exception in Plan) says nothing about the price.
+      const exception = (t: (typeof debits)[number]) =>
+        input.overrides.some(
+          (o) =>
+            o.lineId === line.id &&
+            o.month === countedMonthOf(t, input) &&
+            o.amount === t.amount,
+        );
       const previous =
         line.previousPrice ??
-        debits.findLast((t) => t.amount !== line.amount && t !== last)?.amount;
+        debits.findLast(
+          (t) => t.amount !== line.amount && t !== last && !exception(t),
+        )?.amount;
       const corrected =
         last &&
         last.amount !== line.amount &&
         (!line.priceChangedOn || last.date > line.priceChangedOn) &&
-        !input.overrides.some(
-          (o) =>
-            o.lineId === line.id &&
-            o.month === countedMonthOf(last, input) &&
-            o.amount === last.amount,
-        )
+        !exception(last)
           ? last
           : null;
+      const correctedIn = corrected && countedMonthOf(corrected, input);
       const columns = months.map(() => ({
         real: 0,
         unpaid: 0,
@@ -249,6 +256,24 @@ export function renewals(state: LocalState, today: IsoDate) {
         next,
         final,
         corrected: final ? null : corrected,
+        // _Juste cette fois_: the month takes what was paid as its own
+        // amount, and the price stays. A closed month's don't change.
+        once:
+          !final &&
+          corrected &&
+          correctedIn &&
+          corrected.amount > line.amount &&
+          !activeClose(input.closes, correctedIn)
+            ? {
+                lineId: line.id,
+                month: correctedIn,
+                amount: corrected.amount,
+                was:
+                  input.overrides.find(
+                    (o) => o.lineId === line.id && o.month === correctedIn,
+                  )?.amount ?? null,
+              }
+            : null,
         previous,
         date: (final ? "dernier paiement, " : "") + date,
         icon: lineIcon(line, {
@@ -443,10 +468,30 @@ export function trial(
     due,
   };
 }
+/** What _Juste cette fois_ writes, and the month's own amount before (null: none). */
+export type PaidOnce = NonNullable<Renewal["once"]>;
+
+/**
+ * The plan's bills the name typed in _Nouvel abonnement_ already is, by the
+ * lock's `known()` (prototypes/abonnements/app.js:33): more than 3 letters,
+ * and the bill's name starts with them. Anything else is a new subscription.
+ */
 export function matchingBills(view: Renewals, name: string) {
   const key = (s: string) =>
     s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
-  return key(name)
-    ? view.bills.filter((l) => key(l.name).includes(key(name)))
+  const typed = key(name);
+  return typed.length > 3
+    ? view.bills.filter((l) => key(l.name).startsWith(typed))
     : [];
+}
+
+/**
+ * The row a link to subscription `id` opens (Accueil's renewal slip): the one
+ * that can be changed, else its earliest payment; a stopped one's own.
+ */
+export function subscriptionRowKey(view: Renewals, id: Id): string | null {
+  const list = paymentRows(view, []).filter((r) => r.line.id === id);
+  const row = list.find((r) => !r.readOnly) ?? list[0];
+  if (row) return row.key;
+  return view.stopped.some((r) => r.line.id === id) ? id : null;
 }

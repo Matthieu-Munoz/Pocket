@@ -11,13 +11,20 @@ import {
   type Renewals,
   renewalChoices,
   renewals,
+  type SubscriptionAction,
+  type SubscriptionActionKind,
   type SubscriptionStop,
+  subscriptionActions,
+  subscriptionRowKey,
   toggleSubscriptionTrial,
   trial,
 } from "@pocket/shared";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useToday } from "@/local/react";
+import { accountActivity } from "@/ui/accounts/comptes-links";
+import { fromAddress, keepInAddress } from "@/ui/ahead/address";
 import {
   BarDetails,
   barCard,
@@ -41,6 +48,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
 import { SCREEN_COPY } from "./copy";
+import type { RowMenuAsk } from "./row-menu";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
 import { useLoaded } from "./use-loaded";
 
@@ -53,6 +61,18 @@ const HEADING = "text-object-section-title text-on-surface";
 const loadForm = () => import("./subscription-form");
 // The tray too: it opens on _Tester sans_, never with the first paint.
 const loadTray = () => import("@/ui/objects/tray");
+// And a row's menu.
+const loadMenu = () => import("./row-menu");
+
+type Row = Renewals["rows"][number];
+
+/** Where a row's action leads; none for what it does here. */
+const actionHref = (kind: SubscriptionActionKind, id: Id) =>
+  kind === "edit"
+    ? `/plan?line=${id}&source=subscriptions`
+    : kind === "operations"
+      ? accountActivity({ kind: "line", id })
+      : undefined;
 
 export function SubscriptionList() {
   const today = useToday();
@@ -65,20 +85,49 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const [stop, setStop] = useState<SubscriptionStop | null>(null);
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
-  const [open, expand] = useState<string | null>(null);
+  /** `?open=<line>` (Accueil's renewal slip): that row is open on arrival. */
+  const asked = () => {
+    const id = fromAddress("open");
+    return id && subscriptionRowKey(v, id as Id);
+  };
+  const [open, setOpen] = useState<string | null>(asked);
+  const expand = (key: string | null) => {
+    setOpen(key);
+    keepInAddress("open", null);
+  };
   const { list, still, press } = useBarHold<HTMLDivElement>(open);
+  const page = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
+  useEffect(() => {
+    const key = asked();
+    if (!key) return;
+    setOpen(key);
+    const row = page.current?.querySelector<HTMLElement>(
+      `[data-bar="${CSS.escape(key)}"]`,
+    );
+    row
+      ?.querySelector<HTMLElement>("[aria-expanded]")
+      ?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "center" });
+  }, []);
+  const [menu, setMenu] = useState<RowMenuAsk | null>(null);
   const sheet = useSheet<"new" | Id>();
   const snackbar = useSnackbar();
   // It didn't come: say so, and leave the button ready for another press.
   const form = useLoaded(loadForm, sheet.round, (error) => {
     if (sheet.close()) snackbar.show(apiErrorMessage(error));
   });
+  const rowMenu = useLoaded(loadMenu, menu, (error) => {
+    if (!menu) return;
+    setMenu(null);
+    snackbar.show(apiErrorMessage(error));
+  });
   const Tray = useLoaded(loadTray, stop, (error) => {
     if (!stop) return;
     reset();
     snackbar.show(apiErrorMessage(error));
   })?.Tray;
-  const { save, busy, message } = useFutureSave();
+  const { save, keepPrice, busy, message } = useFutureSave();
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
   const first = tried[0];
@@ -89,6 +138,61 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     setStop(null);
     select(null);
   };
+  /** What a row's button or its menu does here; the others lead somewhere. */
+  function act(kind: SubscriptionActionKind, r: Row | RenewalPayment) {
+    if (kind === "price") sheet.show(r.line.id);
+    else if (kind === "resume") save({ kind: "resume", id: r.line.id });
+    else if (kind === "trial" && "key" in r) {
+      setStop(toggleSubscriptionTrial(stop, r));
+      select(null);
+      expand(null);
+    }
+  }
+  const askMenu =
+    (r: Row | RenewalPayment, actions: SubscriptionAction[]) =>
+    (event: MouseEvent<HTMLElement>) => {
+      if (!actions.length) return;
+      // The browser's own stays away at once, before this one is fetched.
+      event.preventDefault();
+      const { clientX, clientY, currentTarget } = event;
+      setMenu({
+        name: r.line.name,
+        at: { clientX, clientY, currentTarget },
+        actions,
+        href: (kind) => actionHref(kind, r.line.id),
+        act: (kind) => act(kind, r),
+      });
+    };
+  /** What was paid since the first payment, which it opens (PL-76). */
+  const history = (r: Row) => (
+    <>
+      {r.since ? (
+        <p className="text-object-detail text-pencil">
+          <Link
+            href={accountActivity({ kind: "line", id: r.line.id })}
+            prefetch={false}
+            className="touch-target rounded-small hover:underline"
+          >
+            {C.paidSince(
+              formatMoney(r.paid),
+              formatMonth(monthOf(r.since), "long"),
+              false,
+            )}
+            <Icon
+              name="chevron_right"
+              size={18}
+              className="ms-0.5 inline-block align-text-bottom"
+            />
+          </Link>
+        </p>
+      ) : null}
+      {r.previous ? (
+        <p className="text-object-detail text-pencil">
+          {C.was(formatMoney(r.previous), formatMoney(r.line.amount))}
+        </p>
+      ) : null}
+    </>
+  );
   useEffect(() => {
     if (!first) return;
     function cancel(e: KeyboardEvent) {
@@ -176,6 +280,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           const active = open === r.key;
           const testing = !r.readOnly && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
+          const actions = subscriptionActions(r, testing);
           return (
             <div
               key={r.key}
@@ -192,6 +297,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 style={groupVars("lilas")}
                 data-track={!testing || undefined}
                 aria-expanded={active}
+                onContextMenu={askMenu(r, actions)}
                 onClick={() => {
                   press(r.key);
                   expand(active ? null : r.key);
@@ -236,20 +342,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </strong>{" "}
                   {yearly ? C.perMonthAverageAfter : C.perYear("").trim()}
                 </p>
-                {r.since ? (
-                  <p className="text-object-detail text-pencil">
-                    {C.paidSince(
-                      formatMoney(r.paid),
-                      formatMonth(monthOf(r.since), "long"),
-                      false,
-                    )}
-                  </p>
-                ) : null}
-                {r.previous ? (
-                  <p className="text-object-detail text-pencil">
-                    {C.was(formatMoney(r.previous), formatMoney(l.amount))}
-                  </p>
-                ) : null}
+                {history(r)}
                 {yearly && !r.readOnly && !r.final ? (
                   <PickRows className="mt-2.5">
                     <PickRow label={C.warn}>
@@ -277,46 +370,20 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </PickRows>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {r.readOnly ? null : r.final ? (
-                    <Button
-                      variant="tonal"
-                      size="object"
-                      onClick={() => save({ kind: "resume", id: l.id })}
-                    >
-                      {C.keep}
-                    </Button>
-                  ) : (
-                    <>
+                  {actions.map(({ kind, label }, i) =>
+                    kind === "operations" ? null : (
                       <Button
-                        variant="tonal"
+                        key={kind}
+                        variant={i ? "text" : "tonal"}
                         size="object"
-                        aria-pressed={testing}
-                        onClick={() => {
-                          setStop(toggleSubscriptionTrial(stop, r));
-                          select(null);
-                          expand(null);
-                        }}
+                        aria-pressed={kind === "trial" ? testing : undefined}
+                        href={actionHref(kind, l.id)}
+                        onClick={() => act(kind, r)}
                       >
-                        {testing ? C.keep : C.trySkip}
+                        {label}
                       </Button>
-                      <Button
-                        variant="text"
-                        size="object"
-                        onClick={() => sheet.show(l.id)}
-                      >
-                        {SCREEN_COPY.otherPrice}
-                      </Button>
-                    </>
+                    ),
                   )}
-                  {!r.readOnly ? (
-                    <Button
-                      variant="text"
-                      size="object"
-                      href={`/plan?line=${l.id}&source=subscriptions`}
-                    >
-                      {C.edit}
-                    </Button>
-                  ) : null}
                 </div>
               </BarDetails>
             </div>
@@ -328,31 +395,49 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const stopped = v.stopped.length ? (
     <section data-follows-pocket="" className="max-large:order-3">
       <h2 className={HEADING}>{C.stopped}</h2>
-      {v.stopped.map((r) => (
-        <div
-          data-row=""
-          className="mt-3 flex items-center justify-between gap-2"
-          key={r.line.id}
-        >
-          <div>
-            <strong className="wrap-anywhere">{r.line.name}</strong>
-            <p className="text-body-medium text-pencil">
-              {C.perYear(formatMoney(r.perYear))}
-            </p>
+      {v.stopped.map((r) => {
+        const key = r.line.id;
+        const active = open === key;
+        return (
+          <div data-row="" data-bar={key} className="mt-3" key={key}>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={active}
+                onContextMenu={askMenu(r, subscriptionActions(r))}
+                onClick={() => {
+                  press(key);
+                  expand(active ? null : key);
+                }}
+                className="touch-target min-w-0 flex-1 rounded-small text-start"
+              >
+                <strong className="wrap-anywhere">{r.line.name}</strong>
+                <span className="block text-body-medium text-pencil">
+                  {C.perYear(formatMoney(r.perYear))}
+                </span>
+              </button>
+              <Button variant="text" onClick={() => act("resume", r)}>
+                {C.resume}
+              </Button>
+            </div>
+            <BarDetails open={active} still={still === key}>
+              {history(r)}
+              <Button
+                variant="text"
+                size="object"
+                href={actionHref("edit", key)}
+              >
+                {C.edit}
+              </Button>
+            </BarDetails>
           </div>
-          <Button
-            variant="text"
-            onClick={() => save({ kind: "resume", id: r.line.id })}
-          >
-            {C.resume}
-          </Button>
-        </div>
-      ))}
+        );
+      })}
     </section>
   ) : null;
   const none = !v.rows.length && !v.stopped.length;
   return (
-    <div className={MONTH_COLUMN}>
+    <div ref={page} className={MONTH_COLUMN}>
       <ForecastHeader
         title={C.title}
         action={C.newShort}
@@ -390,21 +475,34 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                                   {longDay(changed.corrected.date)}
                                 </p>
                               </div>
-                              <Button
-                                size="object"
-                                variant="tonal"
-                                onClick={() =>
-                                  changed.corrected &&
-                                  save({
-                                    kind: "price",
-                                    id: changed.line.id,
-                                    from: changed.line.amount,
-                                    amount: changed.corrected.amount,
-                                  })
-                                }
-                              >
-                                {C.update}
-                              </Button>
+                              <div className="ms-auto flex flex-wrap justify-end gap-1">
+                                {changed.once ? (
+                                  <Button
+                                    size="object"
+                                    variant="text"
+                                    onClick={() =>
+                                      changed.once && keepPrice(changed.once)
+                                    }
+                                  >
+                                    {C.justOnce}
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  size="object"
+                                  variant="tonal"
+                                  onClick={() =>
+                                    changed.corrected &&
+                                    save({
+                                      kind: "price",
+                                      id: changed.line.id,
+                                      from: changed.line.amount,
+                                      amount: changed.corrected.amount,
+                                    })
+                                  }
+                                >
+                                  {C.update}
+                                </Button>
+                              </div>
                             </div>
                           ),
                         }
@@ -445,6 +543,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           close={sheet.close}
         />
       ) : null}
+      {menu && rowMenu ? <rowMenu.default ask={menu} /> : null}
     </div>
   );
 }

@@ -13,11 +13,12 @@ import { SubscriptionsScreen } from "@/ui/subscriptions/SubscriptionsScreen";
 
 export default function PlanTab() {
   const position = useRef<PlanPosition["current"]>(null);
-  const { view, projection } = useLocalSearchParams<{
+  const { view, projection, open } = useLocalSearchParams<{
     view?: string;
     projection?: string;
+    open?: string;
   }>();
-  if (view === "subscriptions") return <SubscriptionsScreen />;
+  if (view === "subscriptions") return <SubscriptionsScreen open={open} />;
   if (view === "reports") return <ReportsScreen />;
   return planViewOf(view) === "ahead" ? (
     <AheadScreen key={projection} projection={projection} />

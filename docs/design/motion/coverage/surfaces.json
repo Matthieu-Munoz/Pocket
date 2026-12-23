@@ -35,10 +35,10 @@
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
-    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
+    "reason": "Only hands the subscription to open to the list; the views' switch and arrival are unchanged.",
+    "evidence": "Render tests of ui/subscriptions (arrives open, once). Not run on a device or emulator.",
     "area": "plan",
-    "digest": "1e449edecedacca534f9ff98784f5c706a63b7b389256bf6053f2d266c45ac52"
+    "digest": "8f22862c5f0eaa1a3ab5444bc35586acf26db26d63305e5823173924e88313d5"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -47,7 +47,9 @@
   },
   "apps/mobile/src/app/_layout.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
     "reason": "Keep the native Plan transition and apply live Reduce Motion changes to the root stack without letting an older initial query overwrite them.",
     "evidence": "API 37 emulator switched to reduced motion while Pocket was running. Loyer opened immediately. Mobile focused Vitest run passed 346 tests including initial value, events and cleanup. Physical review open.",
     "area": "controls",
@@ -60,7 +62,9 @@
   },
   "apps/mobile/src/app/accounts/[id]/index.tsx": {
     "decision": "native",
-    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
     "reason": "The account keeps its native stack route. Only the screen content changes.",
     "evidence": "ComptesDetail tests mount this route and exercise account actions and history. Device Back remains open.",
     "area": "accounts",
@@ -84,7 +88,9 @@
   },
   "apps/mobile/src/app/activity/history.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.detail.return"],
+    "ids": [
+      "navigation.detail.return"
+    ],
     "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
     "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "navigation",
@@ -92,7 +98,9 @@
   },
   "apps/mobile/src/app/add.tsx": {
     "decision": "reuse",
-    "ids": ["controls.dialog.close-an-edited-form"],
+    "ids": [
+      "controls.dialog.close-an-edited-form"
+    ],
     "reason": "No movement touched: Add can open on a past day.",
     "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "add",
@@ -125,7 +133,9 @@
   },
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Token only: the keypad digit's family from KEY_FAMILY (RA-03), same font; no motion change",
     "evidence": "kit-literals.test (now over all of src) passes; tsc clean",
     "area": "controls",
@@ -138,7 +148,9 @@
   },
   "apps/mobile/src/app/loans/[id].tsx": {
     "decision": "reuse",
-    "ids": ["accounts.loan.open-in-place"],
+    "ids": [
+      "accounts.loan.open-in-place"
+    ],
     "reason": "Translate the old loan link to inline expansion.",
     "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
     "area": "accounts",
@@ -171,7 +183,9 @@
   },
   "apps/mobile/src/app/phrase/verify.tsx": {
     "decision": "unchanged",
-    "ids": ["recovery.next.cest-note"],
+    "ids": [
+      "recovery.next.cest-note"
+    ],
     "reason": "A redirect route's comment, and a mock import path; nothing drawn changes",
     "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "recovery",
@@ -199,7 +213,9 @@
   },
   "apps/mobile/src/app/plan/line/[id].tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
     "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
     "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.detail.select-a-line-or-single-line-group (Électricité): /private/tmp/pocket-shots/x-android-misc/plan-detail-select.mp4, plan-detail.png, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked.",
     "area": "plan",
@@ -233,7 +249,9 @@
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
-    "ids": ["reports.chart.open-the-report"],
+    "ids": [
+      "reports.chart.open-the-report"
+    ],
     "reason": "Old-link redirect to the Plan tab's Rapports view; it draws nothing, the page arrives at rest",
     "evidence": "routes.test.ts; vitest src/ui/reports",
     "area": "reports",
@@ -266,7 +284,9 @@
   },
   "apps/mobile/src/app/subscriptions.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.detail.open-a-subscription"],
+    "ids": [
+      "ahead.detail.open-a-subscription"
+    ],
     "reason": "Old-link redirect to the Plan tab's Abonnements view, without the from param",
     "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
     "area": "ahead",
@@ -327,7 +347,10 @@
   },
   "apps/mobile/src/keys/index.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour", "controls.button.press"],
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "controls.button.press"
+    ],
     "reason": "The words row is still and disabled offline with its note; no motion added",
     "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "controls",
@@ -335,7 +358,9 @@
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
-    "ids": ["devices.progress.wait-for-initial-synchronization"],
+    "ids": [
+      "devices.progress.wait-for-initial-synchronization"
+    ],
     "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
     "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "devices",
@@ -365,7 +390,9 @@
   },
   "apps/mobile/src/keys/screens/MigrationScreen.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Only the amount in the closing sentence changes (the forecast); the screen keeps its inherited button press, its progress list and its timings",
     "evidence": "packages/shared/src/keys/copy.test.ts and migrate.test.ts; Android device check pending",
     "area": "devices",
@@ -373,7 +400,10 @@
   },
   "apps/mobile/src/keys/screens/PairScreen.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
     "reason": "Text buttons added under the 12 words; the sign-out sheet and dialog are the account's, unchanged",
     "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "devices",
@@ -414,7 +444,9 @@
   },
   "apps/mobile/src/notifications/PermissionDialog.tsx": {
     "decision": "native",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
     "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "settings",
@@ -449,7 +481,10 @@
   },
   "apps/mobile/src/safety/BackupParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press", "safety.download.sauvegarder-maintenant"],
+    "ids": [
+      "controls.button.press",
+      "safety.download.sauvegarder-maintenant"
+    ],
     "reason": "Keep the focused backup date current. The native picker, button, still value and cancellation stay unchanged.",
     "evidence": "Keel backupui local offline references, focus and delayed notification tests. Native SAF, TalkBack and physical haptics still open.",
     "area": "safety",
@@ -457,7 +492,9 @@
   },
   "apps/mobile/src/safety/LockParts.tsx": {
     "decision": "unchanged",
-    "ids": ["safety.detail.ouvrir-les-reglages"],
+    "ids": [
+      "safety.detail.ouvrir-les-reglages"
+    ],
     "reason": "AM18: text button margin onto the text column; button press motion unchanged",
     "evidence": "LockScreens.test AM18",
     "area": "safety",
@@ -482,7 +519,9 @@
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "sync",
@@ -490,7 +529,9 @@
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "AM8: note bottom padding only; switch motion unchanged",
     "evidence": "SyncSwitchRow.test AM8",
     "area": "sync",
@@ -498,7 +539,9 @@
   },
   "apps/mobile/src/sync-mode/TurnOffScreen.tsx": {
     "decision": "native",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
     "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sync",
@@ -506,7 +549,9 @@
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",
-    "ids": ["sync.progress.activer-and-upload-the-local-budget"],
+    "ids": [
+      "sync.progress.activer-and-upload-the-local-budget"
+    ],
     "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
     "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "sync",
@@ -514,7 +559,9 @@
   },
   "apps/mobile/src/sync-mode/dialogs.tsx": {
     "decision": "native",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
     "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sync",
@@ -522,7 +569,9 @@
   },
   "apps/mobile/src/ui/account/AccountDialogs.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "sign-in",
@@ -530,7 +579,9 @@
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "AM18: avatar slot and gap only; row ripple unchanged",
     "evidence": "AccountSection.test AM18",
     "area": "accounts",
@@ -538,7 +589,9 @@
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
     "decision": "unchanged",
-    "ids": ["sign-in.press.continuer-avec-google"],
+    "ids": [
+      "sign-in.press.continuer-avec-google"
+    ],
     "reason": "Hairline and icon size from tokens; same values",
     "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sign-in",
@@ -546,7 +599,10 @@
   },
   "apps/mobile/src/ui/account/RevokedScreen.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
     "reason": "Text buttons added under the 12 words; the sign-out sheet and dialog are the account's, unchanged",
     "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
     "area": "sign-in",
@@ -584,7 +640,11 @@
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "reuse",
-    "ids": ["home.balance.local", "sync.remote.edit", "controls.button.press"],
+    "ids": [
+      "home.balance.local",
+      "sync.remote.edit",
+      "controls.button.press"
+    ],
     "reason": "The balance is pressable with the system ring and opens the existing sheet; its figure's motion is unchanged.",
     "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
@@ -592,7 +652,10 @@
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
     "decision": "reuse",
-    "ids": ["accounts.line.read-a-day", "controls.menu.open-more-actions"],
+    "ids": [
+      "accounts.line.read-a-day",
+      "controls.menu.open-more-actions"
+    ],
     "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
     "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
     "area": "accounts",
@@ -623,7 +686,9 @@
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
     "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
     "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "accounts",
@@ -712,7 +777,9 @@
   },
   "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.menu.open-more-actions"],
+    "ids": [
+      "controls.menu.open-more-actions"
+    ],
     "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
     "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "accounts",
@@ -779,7 +846,9 @@
   },
   "apps/mobile/src/ui/accounts/ComptesSkeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
     "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
@@ -817,7 +886,9 @@
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",
-    "ids": ["accounts.loan.open-in-place"],
+    "ids": [
+      "accounts.loan.open-in-place"
+    ],
     "reason": "Use home.lines.open with the shared SpendingBar and Unfold. Only a direct link scrolls to the loan.",
     "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
     "area": "accounts",
@@ -825,7 +896,9 @@
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.menu.open-more-actions"],
+    "ids": [
+      "controls.menu.open-more-actions"
+    ],
     "reason": "Removed the star. Home visibility is a menu item with standard feedback.",
     "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
@@ -870,7 +943,9 @@
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "decision": "unchanged",
-    "ids": ["activity.detail.inspect-a-transaction"],
+    "ids": [
+      "activity.detail.inspect-a-transaction"
+    ],
     "reason": "Only an optional glyph for the empty unplanned circle (Add's Sans nom); Activité still draws more_horiz",
     "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "activity",
@@ -904,7 +979,9 @@
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
-    "ids": ["activity.pocket.filter"],
+    "ids": [
+      "activity.pocket.filter"
+    ],
     "reason": "The filter passes to the next month and Back clears it, through the pocket's own change",
     "evidence": "Android ui/activity tests pass (36 files). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
     "area": "activity",
@@ -912,7 +989,9 @@
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["activity.detail.inspect-a-transaction"],
+    "ids": [
+      "activity.detail.inspect-a-transaction"
+    ],
     "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
@@ -960,7 +1039,10 @@
   },
   "apps/mobile/src/ui/activity/FilterChips.tsx": {
     "decision": "extend",
-    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "ids": [
+      "activity.search.suggest",
+      "activity.pocket.filter"
+    ],
     "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
@@ -1156,7 +1238,9 @@
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "decision": "unchanged",
-    "ids": ["add.chip.add-or-remove-an-etiquette"],
+    "ids": [
+      "add.chip.add-or-remove-an-etiquette"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "add",
@@ -1198,37 +1282,53 @@
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open",
       "ahead.project.preview",
       "ahead.lines.read",
-      "ahead.pocket.read",
-      "ahead.detail.open-a-coming-month",
-      "ahead.project.open",
-      "ahead.project.save"
+      "ahead.pocket.read"
     ],
-    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
-    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
+    "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "edbcfa8c88ccd796b0a7541493bdbdaeb5d7a863320ea57b958725ac6db166e2"
+    "digest": "8e0c0e8af04cee87a0ed83690f5c1d9dea66c4cd179a011cb6f25fbab3e8f19a"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.lines.read"],
+    "ids": [
+      "ahead.lines.read"
+    ],
     "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
     "digest": "removed"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "04f5b8ebda01bab52797245e9036c3f3a3a38eaf1d86b79d318ce984e3b0abf9"
+    "digest": "cf85b308aabc3020e002cf706c4c4ca4e64df82f36cecfcf74e1b9a297037492"
   },
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.months.choose"],
+    "ids": [
+      "plan.months.choose"
+    ],
     "reason": "Copy only: both segment labels from OUTLOOK_COPY (lines, title); the local AHEAD_COPY is gone",
     "evidence": "PlanViewSegment tests, src/ui/ahead 31 passed",
     "area": "plan",
@@ -1246,7 +1346,10 @@
   },
   "apps/mobile/src/ui/bars/BottomChrome.tsx": {
     "decision": "extend",
-    "ids": ["add.open", "navigation.add.second-action"],
+    "ids": [
+      "add.open",
+      "navigation.add.second-action"
+    ],
     "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
     "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
@@ -1254,7 +1357,9 @@
   },
   "apps/mobile/src/ui/bars/CountBadge.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "ids": [
+      "navigation.badge.receive-a-pending-transfer-count"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "navigation",
@@ -1262,7 +1367,9 @@
   },
   "apps/mobile/src/ui/bars/Dock.tsx": {
     "decision": "extend",
-    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "ids": [
+      "navigation.badge.receive-a-pending-transfer-count"
+    ],
     "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness. Wave W: the label's family through textFamily(600), same cut; no motion changed",
     "evidence": "Dock tests and kit-literals pass; dock seen unchanged on the emulator (/private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png)",
     "area": "navigation",
@@ -1275,7 +1382,9 @@
   },
   "apps/mobile/src/ui/bars/HeaderEdge.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
     "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): navigation.header.keep-the-page-colour while scrolling Home: /private/tmp/pocket-shots/x-android-misc/home-header-scroll.mp4, home-themes.png. TalkBack and a physical phone not checked.",
     "area": "navigation",
@@ -1328,7 +1437,9 @@
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.month.press-previous-or-next-month"],
+    "ids": [
+      "navigation.month.press-previous-or-next-month"
+    ],
     "reason": "Still text under the month heading: the future-month note takes inset={false} inside Plan's padded column, so it starts on the title's 16 dp (wave W); it moves with the month the heading changes, nothing of its own",
     "evidence": "MonthNote.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/plan-future-note-1.0-light.png",
     "area": "navigation",
@@ -1364,7 +1475,9 @@
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
     "reason": "XV2 Android: Dans Pocket hint in Point's correction. No trigger, timing, easing or outcome changed",
     "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "close",
@@ -1424,7 +1537,9 @@
   },
   "apps/mobile/src/ui/home/HomeChrome.tsx": {
     "decision": "extend",
-    "ids": ["home.slips.put-away"],
+    "ids": [
+      "home.slips.put-away"
+    ],
     "reason": "Removed: what waits is a slip",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1449,7 +1564,10 @@
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "Removed: the shared figure and its sheet carry the approved count",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1457,7 +1575,9 @@
   },
   "apps/mobile/src/ui/home/HomePages.tsx": {
     "decision": "extend",
-    "ids": ["home.pocket.turn-the-page"],
+    "ids": [
+      "home.pocket.turn-the-page"
+    ],
     "reason": "Removed: the pocket has two pages",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1472,10 +1592,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "home.slips.put-away"
     ],
-    "reason": "No movement touched: a detail opens its line on the line's own month.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
+    "reason": "The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "accounts",
-    "digest": "9963034b8ad0dcb7ff33f5e0af20dbec7df94cb37e558691b3dfe6bddbd5b717"
+    "digest": "8fd5443d61654197d5149ecfdd553a1b22127ec40438c1e17e2519606a282619"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -1494,7 +1614,9 @@
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.month.press-previous-or-next-month"],
+    "ids": [
+      "navigation.month.press-previous-or-next-month"
+    ],
     "reason": "Removed in 4c473d8a: HomeScreen moves its months with the shared SharedAxis, which owns the slide and its reduced cross-fade",
     "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/home (HomeScreen.test); no device or emulator capture: visual and reduced motion unverified",
     "area": "navigation",
@@ -1502,7 +1624,9 @@
   },
   "apps/mobile/src/ui/home/MonthRows.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.open"],
+    "ids": [
+      "home.lines.open"
+    ],
     "reason": "Removed: the shared spending bars replace the rows",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1524,7 +1648,9 @@
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
     "decision": "extend",
-    "ids": ["home.slips.put-away"],
+    "ids": [
+      "home.slips.put-away"
+    ],
     "reason": "Removed: what waits is a slip",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1532,7 +1658,9 @@
   },
   "apps/mobile/src/ui/home/tall-words.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.open"],
+    "ids": [
+      "home.lines.open"
+    ],
     "reason": "Removed: the shared spending bars replace the rows",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
@@ -1560,7 +1688,9 @@
   },
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1579,7 +1709,9 @@
   },
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
@@ -1587,7 +1719,9 @@
   },
   "apps/mobile/src/ui/objects/Dashes.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Imports, words or shared helpers only; no motion changed",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -1595,7 +1729,9 @@
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
@@ -1603,7 +1739,9 @@
   },
   "apps/mobile/src/ui/objects/FigureButton.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.objects.press opens D'où vient ton reste: /private/tmp/pocket-shots/x-android-misc/home-objects-press.mp4, home-figure-sheet.png. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -1611,7 +1749,10 @@
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
+    "ids": [
+      "home.objects.press",
+      "accounts.pot.change-the-monthly-amount"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1619,7 +1760,9 @@
   },
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Draws or lists the parts; moves nothing itself. Wave W (AS-10b): the invisible box is size.hairline, same 1 dp",
     "evidence": "objects tests and kit-literals pass",
     "area": "controls",
@@ -1627,7 +1770,10 @@
   },
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "extend",
-    "ids": ["home.objects.press", "navigation.add.second-action"],
+    "ids": [
+      "home.objects.press",
+      "navigation.add.second-action"
+    ],
     "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
     "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
@@ -1635,7 +1781,9 @@
   },
   "apps/mobile/src/ui/objects/LegendLine.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1643,7 +1791,9 @@
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1651,7 +1801,10 @@
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "Use the same approved roll with the glyph spacing of each resting amount. Only Home pulls in the decimal comma. Then: AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Decision restored to extend (fix round): the roll keeps its spacing extension; AS-10b only swaps literals for lock tokens.",
     "area": "controls",
@@ -1659,7 +1812,9 @@
   },
   "apps/mobile/src/ui/objects/PaceRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
@@ -1667,7 +1822,9 @@
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.pocket.turn-the-page"],
+    "ids": [
+      "home.pocket.turn-the-page"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1687,7 +1844,9 @@
   },
   "apps/mobile/src/ui/objects/PocketClose.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1695,7 +1854,9 @@
   },
   "apps/mobile/src/ui/objects/PocketFigure.tsx": {
     "decision": "none",
-    "ids": ["controls.total.static"],
+    "ids": [
+      "controls.total.static"
+    ],
     "reason": "New still part (AS-10b): the pocket figure at amount.pocketFigure, with no motion of its own; a caller's approved count-up passes each step as cents (adoption in AS-10c, Wave B)",
     "evidence": "PocketFigure.test.tsx 2/2; emulator kit shots 05 and 06 (light, dark) in /private/tmp/pocket-shots/android-objects; no caller adopts it yet",
     "area": "controls",
@@ -1703,7 +1864,9 @@
   },
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
     "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
@@ -1711,7 +1874,9 @@
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1719,7 +1884,9 @@
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.save.save-a-line-or-group"],
+    "ids": [
+      "plan.save.save-a-line-or-group"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1742,7 +1909,10 @@
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "unchanged",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "ids": [
+      "home.lines.reveal-above-the-dock",
+      "home.lines.open"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1750,7 +1920,9 @@
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -1770,7 +1942,9 @@
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Draws or lists the parts; moves nothing itself",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -1778,7 +1952,9 @@
   },
   "apps/mobile/src/ui/objects/tone.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Draws or lists the parts; moves nothing itself",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -1826,7 +2002,9 @@
   },
   "apps/mobile/src/ui/plan/DevSeed.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -1839,7 +2017,9 @@
   },
   "apps/mobile/src/ui/plan/FormError.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "ids": [
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
     "reason": "Moved: FormError to ui/system",
     "evidence": "FormSheet and editor tests",
     "area": "plan",
@@ -1847,7 +2027,9 @@
   },
   "apps/mobile/src/ui/plan/FormSheet.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
     "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
     "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "plan",
@@ -1867,7 +2049,9 @@
   },
   "apps/mobile/src/ui/plan/GroupAvatar.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Moved: GroupAvatar to ui/pocket",
     "evidence": "GroupAvatar importers' tests",
     "area": "plan",
@@ -1933,7 +2117,9 @@
   },
   "apps/mobile/src/ui/plan/InstalmentProgress.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.instalment.check-a-multi-payment-purchase"],
+    "ids": [
+      "plan.instalment.check-a-multi-payment-purchase"
+    ],
     "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
     "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
@@ -2005,7 +2191,9 @@
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.menu.open-more-actions"],
+    "ids": [
+      "controls.menu.open-more-actions"
+    ],
     "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
     "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "plan",
@@ -2053,7 +2241,9 @@
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Deleted: Plan's dialogs are now the system ConfirmDialog (same Compose AlertDialog)",
     "evidence": "ConfirmDialog.test.tsx, LineEditorScreen and PlanScreen tests",
     "area": "plan",
@@ -2113,7 +2303,9 @@
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
     "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
@@ -2121,7 +2313,9 @@
   },
   "apps/mobile/src/ui/plan/PlanSplit.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.months.choose"],
+    "ids": [
+      "plan.months.choose"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -2151,7 +2345,9 @@
   },
   "apps/mobile/src/ui/plan/SplitCaptions.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -2159,7 +2355,9 @@
   },
   "apps/mobile/src/ui/pocket/BudgetRows.tsx": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
+    "ids": [
+      "home.bar.record-spending-against-a-line"
+    ],
     "reason": "Removed: the old check-in page was its last importer; Home's bars are objects/SpendingBar.tsx (LineProgress owner moved there). No motion left to keep",
     "evidence": "unused-modules.test.ts passes",
     "area": "home",
@@ -2167,7 +2365,9 @@
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press. Wave W (RA-05): a holder centres the action",
     "evidence": "EmptyState.test.tsx pass (alignSelf center). Not seen on the emulator: the data had no lock state with an action",
     "area": "controls",
@@ -2191,7 +2391,9 @@
   },
   "apps/mobile/src/ui/pocket/HeroCard.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Removed: no screen used it",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -2199,7 +2401,9 @@
   },
   "apps/mobile/src/ui/pocket/LabelAmountRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.total.disclose"],
+    "ids": [
+      "controls.total.disclose"
+    ],
     "reason": "Removed: the old check-in page was its last importer; Home's bars are objects/SpendingBar.tsx (LineProgress owner moved there). No motion left to keep",
     "evidence": "unused-modules.test.ts passes",
     "area": "controls",
@@ -2218,7 +2422,9 @@
   },
   "apps/mobile/src/ui/pocket/MoneyInText.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "FieldRow, a still row (label, value, chevron) whose press keeps controls.state.layer; MoneyInText, a text span; no motion of their own",
     "evidence": "FieldRow.test.tsx, MoneyInText.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "controls",
@@ -2243,7 +2449,9 @@
   },
   "apps/mobile/src/ui/pocket/Overspend.tsx": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
+    "ids": [
+      "home.bar.record-spending-against-a-line"
+    ],
     "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
     "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "home",
@@ -2251,7 +2459,9 @@
   },
   "apps/mobile/src/ui/pocket/Placeholder.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "Deleted: the placeholder screen had no route left (AS-21)",
     "evidence": "unused-modules.test.ts",
     "area": "controls",
@@ -2264,7 +2474,9 @@
   },
   "apps/mobile/src/ui/pocket/ResultStrip.tsx": {
     "decision": "extend",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
     "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
     "area": "controls",
@@ -2272,7 +2484,10 @@
   },
   "apps/mobile/src/ui/pocket/TotalRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.total.static", "controls.total.disclose"],
+    "ids": [
+      "controls.total.static",
+      "controls.total.disclose"
+    ],
     "reason": "Deleted: TotalRow lost its last caller with setup's Lignes step drawing PlanBar",
     "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -2304,7 +2519,10 @@
   },
   "apps/mobile/src/ui/reports/ReportsPocket.tsx": {
     "decision": "unchanged",
-    "ids": ["reports.chart.open-the-report", "reports.chart.select-a-month"],
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "reports",
@@ -2340,7 +2558,9 @@
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.select.choose-an-item-from-a-picker"],
+    "ids": [
+      "controls.select.choose-an-item-from-a-picker"
+    ],
     "reason": "Uses the shared SelectMenu (the same Compose dropdown, now with a selectable row); no motion change",
     "evidence": "SettingsScreen tests; emulator not exercised on Réglages",
     "area": "accounts",
@@ -2371,7 +2591,9 @@
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
     "decision": "native",
-    "ids": ["settings.dialog.confirm-the-changed-start-day"],
+    "ids": [
+      "settings.dialog.confirm-the-changed-start-day"
+    ],
     "reason": "Its dialog is now the system ConfirmDialog (Compose AlertDialog); same trigger and outcome",
     "evidence": "StartDaySheet tests",
     "area": "settings",
@@ -2446,7 +2668,10 @@
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "reuse",
-    "ids": ["controls.result.update", "setup.step.return-to-a-previous-step"],
+    "ids": [
+      "controls.result.update",
+      "setup.step.return-to-a-previous-step"
+    ],
     "reason": "Réessayer sends the amounts on screen; nothing drawn changes",
     "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change.",
     "area": "setup",
@@ -2526,7 +2751,10 @@
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionRowItem.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "controls.state.layer"
+    ],
     "reason": "Deleted: pre-redesign subscription row; SubscriptionsScreen draws the lock's rows",
     "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
@@ -2534,7 +2762,9 @@
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsEmpty.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press",
     "evidence": "EmptyState.test.tsx, EmptyMonth.test.tsx, SubscriptionsEmpty.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "ahead",
@@ -2543,21 +2773,24 @@
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions",
       "ahead.project.preview",
       "ahead.lines.read",
-      "ahead.subscription.form",
       "ahead.amount.change-a-subscription",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.validate.submit-missing-or-invalid-values",
-      "ahead.pocket.read",
-      "ahead.detail.open-a-subscription",
-      "ahead.subscription.trial",
-      "ahead.subscription.save"
+      "ahead.pocket.read"
     ],
-    "reason": "Back clears the chosen month first. Keep the existing trial and stop timing unless Back is pressed again.",
-    "evidence": "Keel API 37 before capture and mounted host test. Reviewed the existing read and trial previews at both preferences. Screen reader and physical haptic checks remain open.",
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "8c44ac5a647a3695fe959a2ec1edee3a39e140f4379a0e6283735acf2a6bb0ca"
+    "digest": "593663862a3728f60c517df740a4ebf961e2b3aa73a5bb7ced2eb60479176775"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -2588,7 +2821,10 @@
   },
   "apps/mobile/src/ui/system/AddButton.tsx": {
     "decision": "extend",
-    "ids": ["add.open", "navigation.add.second-action"],
+    "ids": [
+      "add.open",
+      "navigation.add.second-action"
+    ],
     "reason": "Add keeps its press; holding it shows the second action over a faded page",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): navigation.add.second-action (hold +, Tester un achat): /private/tmp/pocket-shots/x-android-misc/home-add-second-action.mp4, home-b-strips.png. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -2596,7 +2832,9 @@
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
     "decision": "extend",
-    "ids": ["navigation.add.second-action"],
+    "ids": [
+      "navigation.add.second-action"
+    ],
     "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
     "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
     "area": "controls",
@@ -2604,7 +2842,9 @@
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
     "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "Grouped text at rest, plain on focus: a text swap at the focus change, no new motion",
     "evidence": "amount.test.ts, AmountField.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
@@ -2623,7 +2863,10 @@
   },
   "apps/mobile/src/ui/system/Button.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press", "controls.button.cancel"],
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2678,7 +2921,9 @@
   },
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "Locked .amtl/.pick focus line shown while focused, no new animation; caret and selection in primary as TextField",
     "evidence": "EntryAmountField/InlineTextField/entry-amount/PlanEditorParts/TransactionEditor tests pass; emulator API 37 shots /private/tmp/pocket-shots/v-android/06-14 (1.0, 2.0, dark); reduced motion and TalkBack not checked on device",
     "area": "controls",
@@ -2697,7 +2942,9 @@
   },
   "apps/mobile/src/ui/system/FieldRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2710,7 +2957,9 @@
   },
   "apps/mobile/src/ui/system/FormError.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "ids": [
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2752,7 +3001,9 @@
   },
   "apps/mobile/src/ui/system/InlineTextField.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2839,7 +3090,9 @@
   },
   "apps/mobile/src/ui/system/Screen.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "Screen takes a back label for its arrow (Rapports: Retour au plan); the bar and its fade are unchanged",
     "evidence": "Screen.test.tsx (back label); device: uiautomator content-desc 'Retour au plan' on Rapports, /private/tmp/pocket-shots/xv-android/reports-light-2x.png",
     "area": "controls",
@@ -2869,7 +3122,9 @@
   },
   "apps/mobile/src/ui/system/SelectField.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
+    "ids": [
+      "controls.months.choose-a-form-month"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2889,7 +3144,9 @@
   },
   "apps/mobile/src/ui/system/SheetHeader.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
     "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
@@ -2897,7 +3154,9 @@
   },
   "apps/mobile/src/ui/system/StoreGate.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "StoreGate gathers the existing blank 300 ms then skeleton and the failed state; the same skeletons, no new motion",
     "evidence": "StoreGate.test.tsx and screen tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "controls",
@@ -2916,7 +3175,9 @@
   },
   "apps/mobile/src/ui/system/TextField.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -2924,7 +3185,9 @@
   },
   "apps/mobile/src/ui/system/Tooltip.tsx": {
     "decision": "extend",
-    "ids": ["controls.tooltip.hold-an-icon-button"],
+    "ids": [
+      "controls.tooltip.hold-an-icon-button"
+    ],
     "reason": "Reject stale measurements and never reshow a served Compose tooltip on resize. Retain the native long press.",
     "evidence": "114 container tests passed. Playwright sampled 15 frames of tooltip centering and measured the exit before and after the fix.",
     "area": "controls",
@@ -2939,11 +3202,16 @@
     "area": "controls",
     "digest": "d32c2062acd537350d91c39fa9b1172b7d6c671cd4d6fec1fb142f08620454ec",
     "baseline": true,
-    "legacy": ["performAndroidHapticsAsync("]
+    "legacy": [
+      "performAndroidHapticsAsync("
+    ]
   },
   "apps/mobile/src/ui/system/press.ts": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
     "reason": "Reuse stationary press target, spring and cancellation. The Add face shares travel without a second event handler.",
     "evidence": "Android press and Add tests passed including half-travel and reduced motion. Verify haptic feel on hardware.",
     "area": "controls",
@@ -2951,7 +3219,10 @@
   },
   "apps/mobile/src/ui/system/screen-scroll.ts": {
     "decision": "extend",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "ids": [
+      "home.lines.reveal-above-the-dock",
+      "home.lines.open"
+    ],
     "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top. Interruption: the line closing above is handed over and measured in the same pass as the opened one, so only what its panel still shows is subtracted (none under reduced motion, where it closed at once), never the height it opened to; reduced = scrollTo animated false",
     "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (5: smooth, reduced, fits or a still-closing panel above makes room, an already-closed panel above subtracts nothing, off screen), SpendingBar.test.tsx (Home hands over the line closing above; elsewhere never); vitest src/ui/system src/ui/objects 580 passed | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the interruption fix): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png. Reduced motion with an interruption not re-captured on device after the fix. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -2959,7 +3230,9 @@
   },
   "apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Imports, words or shared helpers only; no motion changed",
     "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
@@ -2987,7 +3260,9 @@
   },
   "apps/mobile/src/ui/system/useReducedMotion.ts": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
     "reason": "Keep the native Plan transition and apply live Reduce Motion changes to the root stack without letting an older initial query overwrite them.",
     "evidence": "API 37 emulator switched to reduced motion while Pocket was running. Loyer opened immediately. Mobile focused Vitest run passed 346 tests including initial value, events and cleanup. Physical review open.",
     "area": "controls",
@@ -3000,7 +3275,9 @@
   },
   "apps/mobile/src/update/UpdateDialog.tsx": {
     "decision": "native",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
     "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
     "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "settings",
@@ -3008,7 +3285,9 @@
   },
   "apps/mobile/src/update/VersionRow.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "settings",
@@ -3021,7 +3300,9 @@
   },
   "apps/web/src/app/(app)/@modal/(.)add/page.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "controls",
@@ -3050,7 +3331,9 @@
   },
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "accounts",
@@ -3093,7 +3376,10 @@
   },
   "apps/web/src/app/(app)/activity/activity-route.tsx": {
     "decision": "reuse",
-    "ids": ["activity.pocket.filter", "controls.state.layer"],
+    "ids": [
+      "activity.pocket.filter",
+      "controls.state.layer"
+    ],
     "reason": "A line's link opens the pocket's one-line state (focus=), as a press on its bar part does; the x is PocketClose (state layer); LineHeader removed",
     "evidence": "unit line-links.test.ts, activity-pocket.test.tsx; e2e activity-pages.spec.ts WT2, activity.spec.ts",
     "area": "activity",
@@ -3118,7 +3404,9 @@
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
-    "ids": ["activity.pocket.filter"],
+    "ids": [
+      "activity.pocket.filter"
+    ],
     "reason": "Scope the existing pastel token roles to the bar across themes. The page wrapper is still.",
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
@@ -3131,7 +3419,9 @@
   },
   "apps/web/src/app/(app)/add/add-query.tsx": {
     "decision": "reuse",
-    "ids": ["add.sidebar.open"],
+    "ids": [
+      "add.sidebar.open"
+    ],
     "reason": "No movement touched: Add can open on a past day.",
     "evidence": "web ui/add and ui/activity vitest passed. No browser review of this change yet.",
     "area": "add",
@@ -3144,7 +3434,9 @@
   },
   "apps/web/src/app/(app)/add/page.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "add",
@@ -3152,7 +3444,9 @@
   },
   "apps/web/src/app/(app)/ahead/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "ids": [
+      "navigation.rail.open-a-destination-from-the-rail-or-sidebar"
+    ],
     "reason": "Same MonthsStore layout, re-exported (WS-17)",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
@@ -3160,7 +3454,9 @@
   },
   "apps/web/src/app/(app)/ahead/page.tsx": {
     "decision": "none",
-    "ids": ["ahead.loading"],
+    "ids": [
+      "ahead.loading"
+    ],
     "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
@@ -3168,7 +3464,9 @@
   },
   "apps/web/src/app/(app)/ahead/year/page.tsx": {
     "decision": "none",
-    "ids": ["ahead.loading"],
+    "ids": [
+      "ahead.loading"
+    ],
     "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
@@ -3176,7 +3474,9 @@
   },
   "apps/web/src/app/(app)/check-in/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "ids": [
+      "navigation.rail.open-a-destination-from-the-rail-or-sidebar"
+    ],
     "reason": "Same MonthsStore layout, re-exported (WS-17)",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
@@ -3194,7 +3494,9 @@
   },
   "apps/web/src/app/(app)/close/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "ids": [
+      "navigation.rail.open-a-destination-from-the-rail-or-sidebar"
+    ],
     "reason": "Same MonthsStore layout, re-exported (WS-17)",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
@@ -3202,7 +3504,9 @@
   },
   "apps/web/src/app/(app)/error.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
     "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
     "area": "controls",
@@ -3210,7 +3514,9 @@
   },
   "apps/web/src/app/(app)/layout.tsx": {
     "decision": "extend",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "The header keeps the page’s colour; the content fades under it",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "navigation",
@@ -3255,7 +3561,9 @@
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
     "reason": "A query for Dupliquer opens the same pane with the same arrival",
     "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
@@ -3277,7 +3585,9 @@
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "plan",
@@ -3285,7 +3595,9 @@
   },
   "apps/web/src/app/(app)/reports/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "ids": [
+      "navigation.rail.open-a-destination-from-the-rail-or-sidebar"
+    ],
     "reason": "Same MonthsStore layout, re-exported (WS-17)",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
@@ -3293,7 +3605,9 @@
   },
   "apps/web/src/app/(app)/reports/page.tsx": {
     "decision": "unchanged",
-    "ids": ["reports.chart.open-the-report"],
+    "ids": [
+      "reports.chart.open-the-report"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "reports",
@@ -3301,7 +3615,9 @@
   },
   "apps/web/src/app/(app)/settings/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "ids": [
+      "navigation.rail.open-a-destination-from-the-rail-or-sidebar"
+    ],
     "reason": "Same MonthsStore layout, re-exported (WS-17)",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
@@ -3314,7 +3630,10 @@
   },
   "apps/web/src/app/(app)/subscriptions/page.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "controls.state.layer"
+    ],
     "reason": "Next payment rows keep the standard press treatment and open the line.",
     "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
@@ -3337,7 +3656,9 @@
   },
   "apps/web/src/app/compte/supprimer/page.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -3345,7 +3666,9 @@
   },
   "apps/web/src/app/confidentialite/page.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -3380,7 +3703,9 @@
   },
   "apps/web/src/app/connexion/google-button.tsx": {
     "decision": "unchanged",
-    "ids": ["sign-in.press.continuer-avec-google"],
+    "ids": [
+      "sign-in.press.continuer-avec-google"
+    ],
     "reason": "Keep the provider control whole when the available width changes. No change to its native press, activation, or reduced motion.",
     "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
@@ -3415,7 +3740,9 @@
   },
   "apps/web/src/app/global-error.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
     "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
     "area": "controls",
@@ -3434,7 +3761,9 @@
     "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "controls",
     "digest": "f7a52fa6e6916a9afcad65985e5a11e760a60781493a7924c0cdbad2e4999ebf",
-    "legacy": ["transition-delay: 500ms"]
+    "legacy": [
+      "transition-delay: 500ms"
+    ]
   },
   "apps/web/src/app/kit/gallery.tsx": {
     "decision": "extend",
@@ -3449,7 +3778,9 @@
   },
   "apps/web/src/app/kit/objects.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Kit gallery: SpendingBars' samples take the Hors plan press and the operation links Home gives them; no motion of the gallery's own",
     "evidence": "vitest src/ui/objects, src/app/kit, home-states: pass; web typecheck clean. Looked at on no device.",
     "area": "controls",
@@ -3457,7 +3788,9 @@
   },
   "apps/web/src/app/kit/page.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Draws or lists the parts; moves nothing itself",
     "evidence": "The production build succeeds without example-world markers in server or client output. The gallery and its inherited button motion have no visual changes. The local E2E build exercises the gallery.",
     "area": "controls",
@@ -3465,7 +3798,9 @@
   },
   "apps/web/src/app/kit/parts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Kit gallery entries for the new parts; no motion",
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
@@ -3473,7 +3808,9 @@
   },
   "apps/web/src/app/layout.tsx": {
     "decision": "reuse",
-    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "ids": [
+      "controls.tooltip.hover-or-focus-an-icon-button"
+    ],
     "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
     "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "navigation",
@@ -3517,7 +3854,9 @@
   },
   "apps/web/src/app/setup/first-run-gate.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "setup",
@@ -3530,7 +3869,9 @@
   },
   "apps/web/src/app/setup/layout.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "navigation",
@@ -3646,7 +3987,9 @@
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "setup",
@@ -3691,7 +4034,10 @@
   },
   "apps/web/src/keys/gate.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
     "reason": "A sentence above Reessayer, shown at once; the button keeps its press",
     "evidence": "unlock.test.tsx (RetryRegister) and typecheck; the failed registration was not captured in a browser",
     "area": "devices",
@@ -3699,7 +4045,9 @@
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
-    "ids": ["devices.detail.open-appareils-or-device-settings"],
+    "ids": [
+      "devices.detail.open-appareils-or-device-settings"
+    ],
     "reason": "Dead PhraseBanner and PairingScanner exports removed (WX15); no rendered change",
     "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "devices",
@@ -3752,7 +4100,9 @@
   },
   "apps/web/src/keys/sync-section.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press"],
+    "ids": [
+      "controls.button.press"
+    ],
     "reason": "Offline, a still line under the disabled button",
     "evidence": "sync-section.test.tsx and unlock.spec.ts offline test passed; screenshots at rest",
     "area": "sync",
@@ -3787,7 +4137,9 @@
   },
   "apps/web/src/local/gate.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -3860,7 +4212,10 @@
   },
   "apps/web/src/ui/accounts/account-balance.tsx": {
     "decision": "unchanged",
-    "ids": ["home.balance.local", "sync.remote.edit"],
+    "ids": [
+      "home.balance.local",
+      "sync.remote.edit"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "accounts",
@@ -3868,7 +4223,9 @@
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "accounts",
@@ -3887,7 +4244,9 @@
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
     "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
@@ -3956,7 +4315,9 @@
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
@@ -3981,7 +4342,9 @@
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "accounts",
@@ -4004,7 +4367,9 @@
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "accounts",
@@ -4053,7 +4418,9 @@
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "accounts",
@@ -4073,7 +4440,9 @@
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
     "decision": "reuse",
-    "ids": ["controls.menu.open-more-actions"],
+    "ids": [
+      "controls.menu.open-more-actions"
+    ],
     "reason": "Removed the star. Home visibility is a menu item with standard feedback.",
     "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
@@ -4097,7 +4466,9 @@
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "activity",
@@ -4105,7 +4476,9 @@
   },
   "apps/web/src/ui/activity/date-pick-row.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "activity",
@@ -4126,7 +4499,9 @@
   },
   "apps/web/src/ui/activity/editor-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "activity",
@@ -4148,7 +4523,10 @@
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
-    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "ids": [
+      "activity.search.suggest",
+      "activity.pocket.filter"
+    ],
     "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
@@ -4156,7 +4534,10 @@
   },
   "apps/web/src/ui/activity/filter-picker.tsx": {
     "decision": "extend",
-    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "ids": [
+      "activity.search.suggest",
+      "activity.pocket.filter"
+    ],
     "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
@@ -4164,7 +4545,9 @@
   },
   "apps/web/src/ui/activity/line-header.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Removed with no importer left: Activité's line header (WT2) and, through it, the old move dialog; Move money on the web is Home's cover sheet",
     "evidence": "tokens-usage RC17 test (no unused ui module)",
     "area": "activity",
@@ -4205,7 +4588,10 @@
   },
   "apps/web/src/ui/add/add-on-store.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list", "add.sidebar.open"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list",
+      "add.sidebar.open"
+    ],
     "reason": "Reads one more query parameter; what Add does as it opens is unchanged",
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
@@ -4233,7 +4619,9 @@
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "add",
@@ -4254,7 +4642,9 @@
   },
   "apps/web/src/ui/add/amount-motion.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "add",
@@ -4303,7 +4693,9 @@
   },
   "apps/web/src/ui/add/pot-option.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "add",
@@ -4311,7 +4703,9 @@
   },
   "apps/web/src/ui/add/tags-field.tsx": {
     "decision": "reuse",
-    "ids": ["add.chip.add-or-remove-an-etiquette"],
+    "ids": [
+      "add.chip.add-or-remove-an-etiquette"
+    ],
     "reason": "Suggestions that follow the typing are left to the RowFades already there. Gap: these fades do not play inside a dialog, because the shared RowFades skips every row under one (ui/system/row-fades.tsx, asked for).",
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
     "area": "add",
@@ -4334,21 +4728,27 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "controls.menu.open-more-actions",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open",
       "ahead.lines.read",
       "ahead.lines.expand",
-      "ahead.detail.open-a-coming-month",
-      "ahead.project.open",
-      "ahead.project.preview",
-      "ahead.project.save"
+      "ahead.project.preview"
     ],
-    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
-    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
+    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "d377ab09f9a4d9147724e2d759a61440b0f264f5682b245bd4cbbc8a02eb9e5b"
+    "digest": "2530939b4b5cd3a0b0280e4c93486c318942eba0f843f9ff66df26aa70dc945a"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Removal receipt: the old Vue année parts (WM5) had no importer; NoPlan is now the lock's .nil EmptyState in ahead-content (no motion), Ouvrir le plan unchanged",
     "evidence": "RC17 guard in tokens-usage.test.ts and ahead-content.test.tsx pass",
     "area": "ahead",
@@ -4356,7 +4756,9 @@
   },
   "apps/web/src/ui/ahead/ahead-page.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.month.plan"],
+    "ids": [
+      "ahead.month.plan"
+    ],
     "reason": "Removal receipt: the old Vue année parts (WM5) had no importer; NoPlan is now the lock's .nil EmptyState in ahead-content (no motion), Ouvrir le plan unchanged",
     "evidence": "RC17 guard in tokens-usage.test.ts and ahead-content.test.tsx pass",
     "area": "ahead",
@@ -4364,7 +4766,9 @@
   },
   "apps/web/src/ui/ahead/coming-months.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.lines.read"],
+    "ids": [
+      "ahead.lines.read"
+    ],
     "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
@@ -4372,7 +4776,10 @@
   },
   "apps/web/src/ui/ahead/forecast-header.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.project.open", "ahead.subscription.form"],
+    "ids": [
+      "ahead.project.open",
+      "ahead.subscription.form"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "ahead",
@@ -4380,15 +4787,22 @@
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
-    "reason": "Outside reader focus, Escape clears the selected month without discarding the trial. Wrap the trial headline without changing motion.",
-    "evidence": "Local Chromium subscriptions.spec.ts passed Escape from a stop date and trial changes under both motion preferences. No device or screen reader observation.",
+    "ids": [
+      "ahead.subscription.slip",
+      "ahead.slip.leave",
+      "ahead.pocket.read",
+      "ahead.amount.change-a-subscription"
+    ],
+    "reason": "The price slip's second answer writes through the folder's save hook and the slip leaves as it did; no motion added. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Unit: future-save.test.ts. e2e: subscriptions.spec.ts (Juste cette fois, Annuler). Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "cee44c12d7051f8c22b5bc52162dfc7be9351e9c2d6d1ab92502c770994e7c85"
+    "digest": "2b3caeda123242f8ccc0a2b50270c5ba97dac00cce78f416e7660ef3cd0b223b"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.pocket.read"],
+    "ids": [
+      "ahead.pocket.read"
+    ],
     "reason": "Consume Escape only when the reader clears a selection. Keep the existing host treatment and keyboard focus.",
     "evidence": "subscriptions.spec.ts in local Chromium passed the selected month Escape test including focus, retained trial and subsequent cancellation. No device or screen reader observation.",
     "area": "ahead",
@@ -4396,7 +4810,9 @@
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.lines.read"],
+    "ids": [
+      "ahead.lines.read"
+    ],
     "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
@@ -4404,7 +4820,9 @@
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.now.return-to-the-current-month"],
+    "ids": [
+      "navigation.now.return-to-the-current-month"
+    ],
     "reason": "WS-18: Back to now sits on --z-dock (30, same value); its motion is unchanged",
     "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
@@ -4412,7 +4830,9 @@
   },
   "apps/web/src/ui/bars/closed-month-note.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.focus.use-aller-au-contenu-or-keyboard-navigation"],
+    "ids": [
+      "navigation.focus.use-aller-au-contenu-or-keyboard-navigation"
+    ],
     "reason": "A still link (state layer only) moved here from month-header.tsx; gains touch-target and the page's focus ring; no motion",
     "evidence": "vitest month-header 23 passed",
     "area": "navigation",
@@ -4445,7 +4865,9 @@
   },
   "apps/web/src/ui/bars/month-header-skeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "navigation",
@@ -4453,7 +4875,9 @@
   },
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "unchanged",
-    "ids": ["close.detail.view-changes-after-closing"],
+    "ids": [
+      "close.detail.view-changes-after-closing"
+    ],
     "reason": "No movement touched: with two actions the header takes its existing second row under 390 px.",
     "evidence": "compact-width.spec.ts at 195, 320, 360, 375 and 390 px; screenshots of December and September looked at from 195 to 390 px.",
     "area": "navigation",
@@ -4489,7 +4913,9 @@
   },
   "apps/web/src/ui/bars/pending-badge.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "ids": [
+      "navigation.badge.receive-a-pending-transfer-count"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "navigation",
@@ -4497,7 +4923,9 @@
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
     "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "navigation",
@@ -4505,7 +4933,9 @@
   },
   "apps/web/src/ui/bars/title-header.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.header.tap-the-selected-tab-again"],
+    "ids": [
+      "navigation.header.tap-the-selected-tab-again"
+    ],
     "reason": "Breakpoints by name (max-narrow, max-compact-small), same widths; no motion touched",
     "evidence": "vitest ui/bars pass",
     "area": "navigation",
@@ -4550,12 +4980,16 @@
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
-    "ids": ["close.loading"],
+    "ids": [
+      "close.loading"
+    ],
     "reason": "Read the large loader period from the same generated token as the CSS spin. Preserve the reduced static shape. Convert CSS seconds and milliseconds to JS milliseconds.",
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "close",
     "digest": "5025118945ad1a10b76eab0469873617665e0cbaec0ab4ace59cd5af845e50cc",
-    "legacy": ["animation-delay:2s"]
+    "legacy": [
+      "animation-delay:2s"
+    ]
   },
   "apps/web/src/ui/close/close-parts.tsx": {
     "decision": "unchanged",
@@ -4570,7 +5004,9 @@
   },
   "apps/web/src/ui/close/close-screen.module.css": {
     "decision": "unchanged",
-    "ids": ["close.close.cloturer-the-budget-month"],
+    "ids": [
+      "close.close.cloturer-the-budget-month"
+    ],
     "reason": "File removed: the old closed mark's CSS module; the lock's stroke lives in lock.css",
     "evidence": "git rm in this lane; close.spec asserts data-shut new/done",
     "area": "close",
@@ -4593,7 +5029,9 @@
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
-    "ids": ["close.detail.inspect-a-line-or-hors-plan"],
+    "ids": [
+      "close.detail.inspect-a-line-or-hors-plan"
+    ],
     "reason": "File removed: the D14 lock replaces the close table (no links to Activité; Novembre en détail in close-parts.tsx); no motion carried over",
     "evidence": "git rm in this lane; close.spec asserts no /activity links on the page",
     "area": "close",
@@ -4681,7 +5119,10 @@
   },
   "apps/web/src/ui/home/breakdown.tsx": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "Removed: the shared figure and its sheet carry the approved count",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
@@ -4689,7 +5130,9 @@
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "home",
@@ -4697,7 +5140,10 @@
   },
   "apps/web/src/ui/home/hero-card.tsx": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "Removed: the shared figure and its sheet carry the approved count",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
@@ -4717,7 +5163,9 @@
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
-    "ids": ["home.pocket.turn-the-page"],
+    "ids": [
+      "home.pocket.turn-the-page"
+    ],
     "reason": "Removed: the pocket has two pages",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
@@ -4746,12 +5194,13 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "home.objects.press",
       "home.detail.follow-a-balance-breakdown-entry",
-      "home.detail.open-a-row-in-the-account-recap"
+      "home.detail.open-a-row-in-the-account-recap",
+      "ahead.subscription.slip"
     ],
-    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion. The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "home",
-    "digest": "37f7de8de3ab39101db9eed0ca22bf09cd4d9d36f9de497669fc12a8f7e831fd"
+    "digest": "7154a1885178245887b4c5ae608316bc0aae42358ba2f2ecb88b53dd8831dfd1"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4773,7 +5222,9 @@
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "The still skeleton's first column follows Home's new width below expanded; it stays still",
     "evidence": "e2e home.spec 'the skeleton's header and pocket are the page's own, in place' (pass)",
     "area": "home",
@@ -4793,7 +5244,9 @@
   },
   "apps/web/src/ui/objects/account-path.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -4813,7 +5266,10 @@
   },
   "apps/web/src/ui/objects/figure-motion-logic.ts": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
@@ -4821,7 +5277,10 @@
   },
   "apps/web/src/ui/objects/figure-motion.tsx": {
     "decision": "unchanged",
-    "ids": ["home.balance.local", "home.balance.zero"],
+    "ids": [
+      "home.balance.local",
+      "home.balance.zero"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -4842,7 +5301,9 @@
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -4850,7 +5311,9 @@
   },
   "apps/web/src/ui/objects/level-card.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -4871,7 +5334,9 @@
   },
   "apps/web/src/ui/objects/pace-row.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "RC24: pace amounts keep nowrap; side by side they share the row 1:1.2 as the lock and the week drops under the day where both figures don't fit; layout only, no motion change",
     "evidence": "e2e compact-width 'pace amounts never run into each other' (320-1024, a lot left) pass; vitest ui/objects pass; shots /private/tmp/pocket-shots/w-web-system",
     "area": "controls",
@@ -4879,7 +5344,9 @@
   },
   "apps/web/src/ui/objects/pick-row.tsx": {
     "decision": "reuse",
-    "ids": ["controls.select.choose-an-item-from-a-picker"],
+    "ids": [
+      "controls.select.choose-an-item-from-a-picker"
+    ],
     "reason": "PickRow keeps the browser's native select and field; no motion of its own",
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
@@ -4887,7 +5354,9 @@
   },
   "apps/web/src/ui/objects/pocket-account-row.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
     "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
@@ -4895,7 +5364,10 @@
   },
   "apps/web/src/ui/objects/pocket-close.tsx": {
     "decision": "reuse",
-    "ids": ["controls.state.layer", "controls.button.press"],
+    "ids": [
+      "controls.state.layer",
+      "controls.button.press"
+    ],
     "reason": "The × now really sits at the pocket's top end (absolute! over the kit button's own relative); the kit's state layer on a still target, no motion of its own",
     "evidence": "parts.test.tsx PocketClose, ahead-content.test.tsx (vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end', activity.spec, activity-pages.spec (pass)",
     "area": "controls",
@@ -4903,7 +5375,9 @@
   },
   "apps/web/src/ui/objects/pocket-frame.tsx": {
     "decision": "unchanged",
-    "ids": ["home.pocket.turn-the-page"],
+    "ids": [
+      "home.pocket.turn-the-page"
+    ],
     "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
     "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
@@ -4911,7 +5385,9 @@
   },
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
-    "ids": ["home.pocket.turn-the-page"],
+    "ids": [
+      "home.pocket.turn-the-page"
+    ],
     "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
     "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
@@ -4919,7 +5395,9 @@
   },
   "apps/web/src/ui/objects/pocket-skeleton.tsx": {
     "decision": "reuse",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Keep the same still blocks, loading geometry and hidden semantics.",
     "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
@@ -4941,7 +5419,9 @@
   },
   "apps/web/src/ui/objects/sheet-error.tsx": {
     "decision": "reuse",
-    "ids": ["home.slips.put-away"],
+    "ids": [
+      "home.slips.put-away"
+    ],
     "reason": "A failed slip says it with SheetError; the slip's own retry and motion are unchanged",
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
@@ -4981,10 +5461,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "home.objects.press"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first. The sheet asks before an edited form closes, with the kit's DiscardDialog; ObjectSheet's own motion is untouched, only what its close, Escape and scrim run. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Chromium: guarded-sheet.wiring.test.ts (nine cases), e2e ahead and subscriptions. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "controls",
-    "digest": "da5a4186703e86cf4b845dcb987ee8a68c25fa9b364541d2ee3652cd5a6fd164"
+    "digest": "f27090dc9ccd30efc0c47e5de018262b9c3f0c64976bb54e90a6c9741a41f76f"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "reuse",
@@ -5015,7 +5495,9 @@
   },
   "apps/web/src/ui/objects/spoken.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Draws or lists the parts; moves nothing itself",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
@@ -5046,7 +5528,10 @@
   },
   "apps/web/src/ui/objects/tray.tsx": {
     "decision": "reuse",
-    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.tray.reveal"
+    ],
     "reason": "The editor tray is the lock's one Tray (RC10): still at the bottom, its scope choice the kit's plain SegmentedButtons (colour change only, no travel; immediate under reduced motion). No timeline added.",
     "evidence": "editor-parts.test.tsx (radiogroup, obj-tray, no aria-pressed); objects-css.test.ts tray ratchet strict; e2e plan.spec, plan-rollover.spec (radio scope, keyboard ArrowRight); shots /private/tmp/pocket-shots/web-plan/override-loyer-*. Android unchanged, unverified.",
     "area": "controls",
@@ -5067,7 +5552,9 @@
   },
   "apps/web/src/ui/plan/discard-dialog.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
@@ -5075,7 +5562,10 @@
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.tray.reveal"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -5083,7 +5573,10 @@
   },
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "unchanged",
-    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.tray.reveal"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -5091,7 +5584,9 @@
   },
   "apps/web/src/ui/plan/form-feedback.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
@@ -5115,7 +5610,9 @@
   },
   "apps/web/src/ui/plan/group-header.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
@@ -5123,7 +5620,9 @@
   },
   "apps/web/src/ui/plan/icon-picker.tsx": {
     "decision": "reuse",
-    "ids": ["plan.picker.choose-an-icon-or-group-color"],
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
     "reason": "The line's icon picker reuses the group grid's cells and selection; Celle du groupe is one more cell of the same kind, with its words beside the icon",
     "evidence": "icon-picker.test.tsx; e2e plan-rollover.spec.ts 'Carburant takes the train'; shots line-icon-picker-*",
     "area": "plan",
@@ -5143,7 +5642,9 @@
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
@@ -5228,7 +5729,9 @@
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.snack.undo-a-recent-change"],
+    "ids": [
+      "controls.snack.undo-a-recent-change"
+    ],
     "reason": "Removed: pre-redesign band with no importer but its test (RC17); Plan's bands and their motion are plan-bars.tsx's, untouched.",
     "evidence": "tokens-usage RC17 unused-module test",
     "area": "plan",
@@ -5287,7 +5790,9 @@
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -5295,7 +5800,9 @@
   },
   "apps/web/src/ui/plan/plan-summary.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
@@ -5303,7 +5810,9 @@
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
@@ -5311,7 +5820,10 @@
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
     "decision": "reuse",
-    "ids": ["controls.state.layer", "controls.button.press"],
+    "ids": [
+      "controls.state.layer",
+      "controls.button.press"
+    ],
     "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
     "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "plan",
@@ -5332,7 +5844,9 @@
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "setup",
@@ -5340,7 +5854,9 @@
   },
   "apps/web/src/ui/pocket/empty-lock.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
     "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
     "area": "controls",
@@ -5348,7 +5864,9 @@
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
     "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
     "area": "controls",
@@ -5361,7 +5879,9 @@
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
-    "ids": ["home.over.spend-beyond-a-lines-plan"],
+    "ids": [
+      "home.over.spend-beyond-a-lines-plan"
+    ],
     "reason": "The over hatch now built by chart-marks.ts from the hatch token, same pixels; no motion change",
     "evidence": "vitest line-bar and chart-marks pass",
     "area": "home",
@@ -5380,7 +5900,9 @@
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.months.tap-the-month-heading"],
+    "ids": [
+      "navigation.months.tap-the-month-heading"
+    ],
     "reason": "WS-16, WC2: the month list uses useModalDialog (scrim and Escape kept) and hides its compact header from medium instead of sr-only; its sheet and popover motion is unchanged",
     "evidence": "E2E dialogs 'one Escape after Tab x12' (month list), globals.test month list rules",
     "area": "controls",
@@ -5393,7 +5915,9 @@
   },
   "apps/web/src/ui/pocket/move-dialog.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Removed with no importer left: Activité's line header (WT2) and, through it, the old move dialog; Move money on the web is Home's cover sheet",
     "evidence": "tokens-usage RC17 test (no unused ui module)",
     "area": "home",
@@ -5401,7 +5925,9 @@
   },
   "apps/web/src/ui/pocket/offline-banner.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
+    "ids": [
+      "controls.state.layer"
+    ],
     "reason": "Hidden over Home and over Add opened from it; shown and removed as before",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
@@ -5420,7 +5946,9 @@
   },
   "apps/web/src/ui/pocket/result-strip.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -5428,7 +5956,9 @@
   },
   "apps/web/src/ui/pocket/server-error.tsx": {
     "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state"
+    ],
     "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
     "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
     "area": "controls",
@@ -5436,7 +5966,9 @@
   },
   "apps/web/src/ui/pocket/total-row.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -5444,7 +5976,9 @@
   },
   "apps/web/src/ui/pocket/upcoming-row.tsx": {
     "decision": "extend",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Removed: a ticket opens its sheet",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
@@ -5452,7 +5986,9 @@
   },
   "apps/web/src/ui/pocket/validate-dialog.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "File removed: only the old check-in's line rows and validate dialog used it; the locked check-in has neither (RC17 unused-module ratchet)",
     "evidence": "git rm in this lane; tokens-usage RC17 passes",
     "area": "home",
@@ -5582,7 +6118,10 @@
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press", "controls.pending.submit-a-slow-request"],
+    "ids": [
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "settings",
@@ -5624,17 +6163,25 @@
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
       "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "6d3c797c536d76bf08dba541ebcda30a3ae59da81f0ac3d9220d9cb326b72e6b"
+    "digest": "553b11fea8f8e72609bef6c4900286272e848d3a0955036f31b2b674703456d5"
   },
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Removed: pre-redesign Abonnements row with no importer (RC17); the rows live in subscriptions-screen.tsx, motion unchanged.",
     "evidence": "tokens-usage RC17 unused-module test",
     "area": "ahead",
@@ -5642,7 +6189,9 @@
   },
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
     "decision": "none",
-    "ids": ["ahead.loading"],
+    "ids": [
+      "ahead.loading"
+    ],
     "reason": "The screen code loads while the store opens; the route boundary still shows the still skeleton until both are ready, no entrance of its own",
     "evidence": "e2e first-load.spec.ts (/subscriptions under 393 kB) and subscriptions.spec.ts passed",
     "area": "ahead",
@@ -5651,23 +6200,29 @@
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions",
       "controls.focus.tab-or-shift-tab-through-actions",
       "ahead.amount.change-a-subscription",
       "ahead.pocket.read",
-      "ahead.subscription.trial",
       "controls.button.press",
-      "controls.button.cancel",
-      "ahead.subscription.save",
-      "ahead.detail.open-a-subscription"
+      "controls.button.cancel"
     ],
-    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
-    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "8ba5421be8878d9e457d13156a6ac4718a22ca1445cbcd3c52d3655759a1fbce"
+    "digest": "f9c53dba1aae554f78dc200725370dfdbc6ca059d7ac85868fc08cbb71b4c994"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
+    "ids": [
+      "controls.skeleton.wait-for-a-list"
+    ],
     "reason": "Header import moved to forecast-header.tsx to keep the forecast pocket out of the first load; same header, same still skeleton, no motion",
     "evidence": "e2e first-load /subscriptions 380.253 kB (was 393.168); subscriptions.spec.ts",
     "area": "ahead",
@@ -5700,7 +6255,9 @@
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
     "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "controls",
@@ -5708,7 +6265,9 @@
   },
   "apps/web/src/ui/system/button.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5716,7 +6275,9 @@
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5774,7 +6335,9 @@
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5782,7 +6345,9 @@
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5790,7 +6355,9 @@
   },
   "apps/web/src/ui/system/form-error.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -5798,7 +6365,9 @@
   },
   "apps/web/src/ui/system/form-feedback.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5816,7 +6385,9 @@
   },
   "apps/web/src/ui/system/menu.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.menu.open-more-actions"],
+    "ids": [
+      "controls.menu.open-more-actions"
+    ],
     "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
     "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
@@ -5835,7 +6406,9 @@
   },
   "apps/web/src/ui/system/motion-clock.ts": {
     "decision": "reuse",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
@@ -5859,7 +6432,9 @@
   },
   "apps/web/src/ui/system/pocket-shape.tsx": {
     "decision": "reuse",
-    "ids": ["home.objects.press"],
+    "ids": [
+      "home.objects.press"
+    ],
     "reason": "Five more group tones, read from the tokens instead of a class table; same colors, no motion changed",
     "evidence": "button.test.tsx covers every tone's tokens, computed colors read in Chromium against the production CSS in light and dark, first-load.spec.ts 8 passed on 23 Dec 2026",
     "area": "controls",
@@ -5877,7 +6452,9 @@
   },
   "apps/web/src/ui/system/radio-group.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5885,7 +6462,9 @@
   },
   "apps/web/src/ui/system/row-fades.tsx": {
     "decision": "reuse",
-    "ids": ["sync.quiet.receive-an-automatic-date-or-list-change"],
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
     "reason": "Keep incoming and outgoing remote rows on the standard opacity curve with no travel. Convert CSS seconds and milliseconds to JS milliseconds.",
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "sync",
@@ -5909,7 +6488,9 @@
   },
   "apps/web/src/ui/system/scroll-row.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5917,7 +6498,9 @@
   },
   "apps/web/src/ui/system/search-field.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5925,7 +6508,9 @@
   },
   "apps/web/src/ui/system/segmented-buttons.tsx": {
     "decision": "reuse",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Finish round D16.9/D16.20: the selected segment loses its check mark, and the check's pop-in goes with it (no segment in the locks has a check); the fill and label colour change is reused unchanged.",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
@@ -5968,7 +6553,9 @@
   },
   "apps/web/src/ui/system/text-field.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5976,7 +6563,9 @@
   },
   "apps/web/src/ui/system/tooltip-dismissal.tsx": {
     "decision": "reuse",
-    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "ids": [
+      "controls.tooltip.hover-or-focus-an-icon-button"
+    ],
     "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
     "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "controls",
@@ -5984,7 +6573,9 @@
   },
   "apps/web/src/ui/system/tooltip.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
     "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
     "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
@@ -5992,7 +6583,9 @@
   },
   "apps/web/src/ui/system/top-app-bar.tsx": {
     "decision": "unchanged",
-    "ids": ["navigation.header.keep-the-page-colour"],
+    "ids": [
+      "navigation.header.keep-the-page-colour"
+    ],
     "reason": "Zoom-only wrapping of the compact title (overflow-wrap under 300px); the bar's colour and scroll fade are untouched",
     "evidence": "top-app-bar.test.tsx (new case); e2e compact-width subscriptions at 195px passes",
     "area": "controls",
@@ -6000,7 +6593,9 @@
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme.",
     "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
@@ -6008,7 +6603,9 @@
   },
   "apps/web/src/ui/system/web-motion.ts": {
     "decision": "reuse",
-    "ids": ["controls.result.update"],
+    "ids": [
+      "controls.result.update"
+    ],
     "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
@@ -6328,5 +6925,88 @@
     "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "controls",
     "digest": "114977546bc04cd567713c1f968c6d664f340897b0054f8fb848108d7373e17b"
+  },
+  "apps/web/src/ui/ahead/month-details.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "controls.menu.open-more-actions",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open"
+    ],
+    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does.",
+    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion.",
+    "area": "ahead",
+    "digest": "d41ca43fe4bab219f09f1aaad2a3cc13a4537c0281128dbcefc62aed4aacf52e"
+  },
+  "apps/web/src/ui/ahead/new-account.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.open"
+    ],
+    "reason": "Comptes' own form dialog over the project's sheet; the dialog's motion is the kit's.",
+    "evidence": "e2e: ahead-account.spec.ts, screenshot at 390.",
+    "area": "ahead",
+    "digest": "108c525521ec4b64ff768dfac08da7cff9cb7a8d397d4fdc581cb8dc4826c907"
+  },
+  "apps/web/src/ui/objects/guarded-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "The sheet asks before an edited form closes, with the kit's DiscardDialog; ObjectSheet's own motion is untouched, only what its close, Escape and scrim run.",
+    "evidence": "Chromium: guarded-sheet.wiring.test.ts (nine cases), e2e ahead and subscriptions.",
+    "area": "controls",
+    "digest": "e5604ac02d90a0d07e48fc08715e376e4ba3c6babb466441899d5d916d9cb697"
+  },
+  "apps/web/src/ui/subscriptions/row-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion.",
+    "area": "ahead",
+    "digest": "1f7c7ef25a9e7f42846d0d60d6b8075deac8db33ad308453d5ec11485ae4076a"
+  },
+  "apps/mobile/src/ui/ahead/MonthDetails.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open"
+    ],
+    "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
+    "area": "ahead",
+    "digest": "094f014b6b5c2fb945077ec4019a22c2f73806441299b1dfb6d5612801592c21"
+  },
+  "apps/mobile/src/ui/subscriptions/row-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
+    "area": "ahead",
+    "digest": "fce56d5cb4f896b8dc580a82a512b27d38164c8b65be28e4c9319caa53f44f30"
   }
 }

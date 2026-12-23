@@ -70,6 +70,8 @@ export const SUBSCRIPTIONS_COPY = {
   /** _Netflix a augmenté_. */
   rose: (name: string) => `${name} a augmenté`,
   update: "Mettre à jour",
+  /** Beside `update`: the payment was dearer once, the price stays. */
+  justOnce: "Juste cette fois",
 
   // The list
   /** _D’ici au 4 janvier_. */
@@ -89,7 +91,10 @@ export const SUBSCRIPTIONS_COPY = {
   trySkip: "Tester sans",
   keep: "Le garder",
   keepAll: "Tout garder",
+  otherPrice: "Autre prix",
   edit: "Modifier",
+  /** In the row's menu; opened, _26,98 € payés depuis octobre_ leads there too. */
+  operations: "Voir les opérations",
   stopped: "Arrêtés",
   resume: "Reprendre",
 
@@ -138,6 +143,8 @@ export const SUBSCRIPTIONS_COPY = {
       ? `Déjà dans ton plan, ${amount}`
       : `Déjà dans ton plan, ${amount} le ${dayOrdinal(day)}`,
   addHere: "L’ajouter ici",
+  /** A bill in the plan has the name: add another one anyway. */
+  createAnother: "Créer un autre abonnement",
   missingAmount: "Il manque le montant",
   missingName: "Il manque le nom",
   addToPlan: "Ajouter au plan",
@@ -399,6 +406,43 @@ export function subscriptionTotalsView(
     count: countText,
     spoken: `${SUBSCRIPTIONS_COPY.title}${NBSP}: ${spokenMoney(totals.monthly, { planned: true })} par mois, ${spokenMoney(totals.yearly)} par an, ${countText}.`,
   };
+}
+
+export type SubscriptionActionKind =
+  | "resume"
+  | "trial"
+  | "price"
+  | "edit"
+  | "operations";
+export type SubscriptionAction = {
+  kind: SubscriptionActionKind;
+  label: string;
+};
+
+/**
+ * What can be done with a row, one list for its buttons once open and for its
+ * menu (a hold, a right click). A payment of an earlier month only leads to
+ * its operations; a last payment can be kept, a stopped one taken up again.
+ */
+export function subscriptionActions(
+  r: Pick<RenewalPayment, "since" | "final" | "stopped"> &
+    Partial<Pick<RenewalPayment, "readOnly">>,
+  testing = false,
+): SubscriptionAction[] {
+  const C = SUBSCRIPTIONS_COPY;
+  const operations: SubscriptionAction[] = r.since
+    ? [{ kind: "operations", label: C.operations }]
+    : [];
+  if (r.readOnly) return operations;
+  const change: SubscriptionAction[] = r.stopped
+    ? [{ kind: "resume", label: C.resume }]
+    : r.final
+      ? [{ kind: "resume", label: C.keep }]
+      : [
+          { kind: "trial", label: testing ? C.keep : C.trySkip },
+          { kind: "price", label: C.otherPrice },
+        ];
+  return [...change, { kind: "edit", label: C.edit }, ...operations];
 }
 
 export type SubscriptionStop = ReturnType<typeof trial>["stop"];
