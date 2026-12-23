@@ -9,13 +9,11 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  ObjectSheet,
-  Pocket,
-  PocketAccountRows,
-  SlipList,
-  SlipStack,
-} from "@/ui/objects";
+// Not from the index: it would bring every object's code to the first load.
+import { PocketAccountRows } from "@/ui/objects/pocket-account-row";
+import { Pocket } from "@/ui/objects/pocket-pager";
+import { ObjectSheet } from "@/ui/objects/sheet";
+import { SlipList, SlipStack } from "@/ui/objects/slip-stack";
 import { Button } from "@/ui/system/button";
 import { AccountDayReader } from "./account-day-reader";
 import { accountHref } from "./accounts-view";

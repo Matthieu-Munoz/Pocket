@@ -197,6 +197,37 @@ On `actions/act-fields`, over motion `a6b43c54`. Four lanes side by side: `act-c
 
 **Cost:** 16 agents and 3.1 M tokens, 1 h 37 side by side.
 
+### Waves D2 and D3 (23 December)
+
+On `actions/act-fields`, over motion `58c36544` (its last web fixes). Four lanes side by side: `act-comptes-web` and `act-today-web` (web), `act-horizon` and `act-lookback` (both apps), each with one review, one round of fixes and a second review.
+
+**What a person can now do**
+
+- **Comptes (web):** the same menus as Android, by ⋮ or a right click; type a pot's monthly amount or hold − and +; keep the loan payment just tried; open a planned row's line; delete a past row by swipe, _Suppr_ or its menu; change an account's type; add a loan's payment later; turn a transfer round; undo an edit, a removal, an archive and a restore; delete an account made by mistake during setup.
+- **Accueil (web):** open a slip's detail from _À faire_; correct a transfer's amount; take _Plus tard_ back; open what _D'où vient ton reste_, _Hors plan_ and an account's payments name; change an automatic payment for this month only; Enter adds in _Tester un achat_.
+- **Point de la semaine (web):** open the purchases it lists, make a line for one, open the week's operations and a ticket's line; Escape returns to the week.
+- **À venir (both apps):** a month's figures open on the lines, pots and loans they are made of, and a name opens its line; choose the month from a list; make a savings account without losing the project; a saved project's month opens. On web, Back finds the month and the place left.
+- **Abonnements (both apps):** a menu on every row; its payments; _Juste cette fois_ when a price went up; open a stopped one; make another one beside a similar name; pull to refresh on Android.
+- **Rapports (both apps):** a line, a purchase, a habit's plan line, _N autres_ and the late purchases open what they name; _Restes du mois_ opens that month's close; Prévoir's figure is typed.
+- **Clôture (both apps):** a bill's date and account; the pot's share typed; make a pot when there is none; open a _Hors plan_ or a late purchase, the pot, the reports and the current month; one _Annuler_ for all the bills.
+- **Every sheet with a form on web** asks before what was typed is lost.
+
+**Fixed while merging:** two lanes had each written a leave guard for the web's sheets; one stays (`useSheetDraft`). A day refused by the date field was saved as the last valid one, in Clôture's and in Accueil's bill sheet: _Valider_ now goes back to the field. A subscription's menu broke the page when it was first opened offline. Enter in a new subscription's name chose the existing bill and dropped the price typed. _Annuler_ after _Désarchiver_ ignored a change made since. Escape on an open list asked to leave the sheet. A full finger swipe never deleted an operation in Activité on web. On a phone, a page reached with Back from a line's form, Clôture or an operation had no dock and no room under it: the page left is kept hidden, and its mark still counted (`useShownMark`; the rule is from 17 December, so production most likely has it too).
+
+**Follow-ups, not built**
+
+- A price changed in Plan from a given month does not record the price before, so _Passé de…_ can be missing on that subscription (`line.patch` with a scope; `future.save` does record it).
+- In setup, an account in use says _Sinon, archive-le_, and setup has no archive action.
+- The only default account can't be deleted: `settings.patch` can't clear it.
+- _Copier le solde_ on web gives no confirmation: no approved word for it.
+
+**Known limits, accepted**
+
+- _Comptes archivés_ closes after each restore on web, so that its _Annuler_ can be reached.
+- Rapports' date bound on web is approximate at the edge of a month for an account with its own month start.
+- Some rows of Rapports and Clôture on Android keep their locked height, under 48 dp.
+- _Juste cette fois_ is offered when a price went up, not down (PL-78 as decided).
+
 ## Gate
 
 Written at the end.

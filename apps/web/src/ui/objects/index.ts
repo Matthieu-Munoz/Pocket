@@ -2,7 +2,6 @@
 // each draws a view from @pocket/shared and decides nothing of its own.
 export { AccountPath } from "./account-path";
 export { AmountEntry } from "./amount-entry";
-export { AmountForm } from "./amount-form";
 export { FigureButton } from "./figure";
 export { FilledPocket, FilledPockets, PocketDrawing } from "./filled-pocket";
 export { LevelCard, LevelCards } from "./level-card";

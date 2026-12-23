@@ -24,7 +24,6 @@ import {
 import { lineActivityHref } from "@/ui/activity/links";
 import {
   AccountSheet,
-  AmountForm,
   ObjectSheet,
   PaceSheet,
   PaymentSheet,
@@ -33,6 +32,7 @@ import {
   SlipDetail,
   SlipList,
 } from "@/ui/objects";
+import { AmountForm } from "@/ui/objects/amount-form";
 import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import type { Sheet } from "@/ui/system/use-sheet";
 import { BillSheet } from "./bill-sheet";

@@ -67,6 +67,7 @@ import { cameBack } from "@/ui/system/screen-arrival-logic";
 import { SearchField } from "@/ui/system/search-field";
 import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 
 // Render and prefetch through the same import. A separate next/dynamic
 // wrapper has its own chunk, which a direct import does not fetch offline.
@@ -113,6 +114,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const detail = useRef<HTMLElement>(null);
   const columns = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
+  const full = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<string | null>(null);
   const neighbour = useRef<string | null>(null);
   const mobileScroll = useRef<number | null>(null);
@@ -530,8 +532,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const future = data.month > data.current;
   const none = noResults(query);
   const mobileFull = !!selected || searching;
+  useShownMark(full, "data-activity-full", mobileFull);
   const screen = (
     <div
+      ref={full}
       data-activity-full={mobileFull ? "" : undefined}
       className={MONTH_COLUMN}
     >

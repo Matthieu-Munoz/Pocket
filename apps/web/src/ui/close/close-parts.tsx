@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
@@ -10,6 +10,7 @@ import { Chevron, Disclosure } from "@/ui/system/disclosure";
 import { ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { Reveal } from "@/ui/system/reveal";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 import type { CloseDetailView, ClosePocketView } from "./close-lock";
 import { pocketSpoken } from "./close-lock";
 import "./lock.css";
@@ -35,8 +36,11 @@ export function LockPage({
   /** Its sheets and dialogs. */
   children?: ReactNode;
 }) {
+  const page = useRef<HTMLDivElement>(null);
+  useShownMark(page, "data-plan-detail");
   return (
     <div
+      ref={page}
       data-plan-detail=""
       className="mx-auto flex w-full max-w-310 flex-col px-4 pb-10 medium:px-6 expanded:px-8"
     >

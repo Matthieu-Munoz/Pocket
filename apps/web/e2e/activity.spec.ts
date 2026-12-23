@@ -829,6 +829,30 @@ test("a short swipe cancels, a full swipe deletes and Annuler restores", async (
   await expect(row).toBeVisible();
 });
 
+test("a finger's full swipe deletes, as a mouse's does", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/activity");
+  const row = page.locator(`#operation-${PHARMACIE}`);
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  if (!box) throw Error("missing row");
+  const y = box.y + box.height / 2;
+  const from = box.x + box.width - 60;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", from);
+  for (let step = 1; step <= 6; step++)
+    await touch("touchMove", from - 25 * step);
+  await touch("touchEnd");
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(row).toBeVisible();
+});
+
 /**
  * Every element.animate from now on: its id, its length, the text it plays
  * on, and whether that is the month's name or dates in the header.

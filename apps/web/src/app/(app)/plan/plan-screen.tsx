@@ -38,6 +38,7 @@ import {
   useTransition,
 } from "react";
 import { flushSync } from "react-dom";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 import "@/ui/plan/plan.css";
 import { accountActivity } from "@/ui/accounts/comptes-links";
 import { HomeHeader } from "@/ui/bars/month-header";
@@ -452,6 +453,7 @@ export function PlanScreen(props: PlanScreenProps) {
     panel === "split" ||
     panel === "provision" ||
     panel === "groups";
+  useShownMark(detailRef, "data-plan-detail", Boolean(hasDetail));
   useEffect(() => {
     if (hasDetail) warmDialogs();
   }, [hasDetail]);

@@ -8,6 +8,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 import type { MonthNav } from "./month-heading";
 
 /** Where the current month is: a link, or the kit's button. */
@@ -34,6 +35,7 @@ function toNow(
 export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   const shown = nav.month !== nav.current;
   const ref = useRef<HTMLElement>(null);
+  useShownMark(ref, "data-back-to-now", shown);
   const was = useRef(shown);
   useLayoutEffect(() => {
     if (was.current === shown) return;

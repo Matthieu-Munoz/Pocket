@@ -52,6 +52,7 @@ import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { sharedAxis } from "@/ui/system/shared-axis";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 import type { HomeMonth } from "./home-data";
 import { useHomeDevice } from "./home-device";
 import {
@@ -547,8 +548,10 @@ export function HomeBeforeSetup({
   resume: boolean;
   href: string;
 }) {
+  const page = useRef<HTMLDivElement>(null);
+  useShownMark(page, "data-no-add");
   return (
-    <div data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
+    <div ref={page} data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

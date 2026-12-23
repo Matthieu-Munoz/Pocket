@@ -47,6 +47,7 @@ import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
+import { useShownMark } from "@/ui/system/use-shown-mark";
 import { SCREEN_COPY } from "./copy";
 import type { RowMenuAsk } from "./row-menu";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
@@ -207,13 +208,16 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   // dock out of its way; from 1200 under the pocket, in the flow. It opens
   // its height and leaves (Reveal): what sticks to the foot, and what bleeds
   // to the page's edges, is what opens, so on a phone it comes up from there.
+  const trayShown = Boolean(first && stop && Tray);
+  const trayMark = useRef<HTMLDivElement>(null);
+  useShownMark(trayMark, "data-plan-detail", trayShown);
   const tray = (
     <Reveal
-      show={Boolean(first && stop && Tray)}
+      show={trayShown}
       className="max-large:-mx-4 max-large:order-4 max-large:mt-4.5 max-large:[--reveal-gap:--spacing(11.5)] large:[--reveal-gap:--spacing(4)] max-large:[@media(min-height:28.0625rem)]:sticky max-large:bottom-0 max-large:z-(--z-sticky)"
     >
       {first && stop && Tray ? (
-        <div data-plan-detail="" data-full-screen-form="">
+        <div ref={trayMark} data-plan-detail="" data-full-screen-form="">
           <Tray
             className="max-large:static max-large:mx-0 max-large:mt-0 [&_[data-tray-primary]]:max-w-full"
             staticWide

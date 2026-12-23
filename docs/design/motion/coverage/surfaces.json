@@ -3140,7 +3140,7 @@
     "reason": "No movement touched: a tag's undo no longer reopens a search left since; the line's header says it has two actions.",
     "evidence": "compact-width.spec.ts at 195, 320, 360, 375 and 390 px; screenshots of December and September looked at from 195 to 390 px.",
     "area": "activity",
-    "digest": "31824d813b8d91154f73c00d616d1587b6fba28c7d55a792ee03f7d7d6e93159"
+    "digest": "d798a0a8f2fbcad4a73213735a71b08b53332ab2d553d14f8bb8189927fb3bcf"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -3299,7 +3299,7 @@
     "reason": "The row asks about an open draft itself, so the list keeps its place; a later line's row is a link with the same class. Focus after Delete moves only when the line is gone",
     "evidence": "src/ui/plan and (app)/plan tests pass. No capture or device check for this change.",
     "area": "plan",
-    "digest": "1d395bfc21ccfadf8774f4eb21a141741487a7adccbb028d6be2f55b24e1de18"
+    "digest": "12cc45201e147ff5e6dabf7a86fe5c12a96f82f9ec936b39f395d465ed385a71"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4003,7 +4003,7 @@
     "reason": "Type import only",
     "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "8bf364569492953e2cd9d4f73283d7a2969603591d523b55fe418e9486862419"
+    "digest": "a93d3f0e5a02ea9e54858a6885fb42f0e07bab3238c6fa2b1632860a1657d672"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -4227,7 +4227,7 @@
     "reason": "The shared Menu, Dialog and sheets on press or right click; writes go through the folder's save path and its rows move by RowFades",
     "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
     "area": "activity",
-    "digest": "d751b5f9cbc5762290b90f1048bcf2e200fdc40332b8ce444ac4c3ebeae41b1c"
+    "digest": "4575e20aa2dfc89014e5b411ecacacf9b9cd83ac06deb2baf2014abbcef1fd62"
   },
   "apps/web/src/ui/add/add-on-store.tsx": {
     "decision": "reuse",
@@ -4443,7 +4443,7 @@
     "reason": "WS-18: Back to now sits on --z-dock (30, same value); its motion is unchanged",
     "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
-    "digest": "8bdfab9527c3c4afed84a6db257f2bc372035ef677962efd99f3d9115a0baf0e"
+    "digest": "5bb4b290948f80c6513ff05b280de4d2d64f85800a81506a37ca33e1653c1c31"
   },
   "apps/web/src/ui/bars/closed-month-note.tsx": {
     "decision": "unchanged",
@@ -4607,7 +4607,7 @@
     "reason": "A purchase row becomes a link; the detail row opens as before",
     "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
     "area": "close",
-    "digest": "fc3037b784eaa44e9c4c7bb07aafae1ad958ec587eed755b75ffa75255c8098a"
+    "digest": "f18f8d58728fd3581b59f8e891edcf5ce50d13ee4e494808f7e68d8a583de881"
   },
   "apps/web/src/ui/close/close-screen.module.css": {
     "decision": "unchanged",
@@ -4797,7 +4797,7 @@
     "reason": "What Home already draws opens what it names, with the shared state layer; no new motion. The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
     "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "home",
-    "digest": "b64b4cea2f0d8af57c45a443ceeb153a4e3e7afdb7806d3962a815c8af1c5044"
+    "digest": "802ac1d88b34e784031047373483952207bcf1e1822718743af14809b98fafec"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4815,7 +4815,7 @@
     "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
     "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
     "area": "home",
-    "digest": "5b74edd5c3cbf9073a545fa8178456c03e9fb4621d2f64699d643cc6880068a2"
+    "digest": "e6b26657b7617305723a95a48b891c4e5e23a18f61e6b2df1b8f34ab00604fa8"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -5727,7 +5727,7 @@
     "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
     "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
     "area": "ahead",
-    "digest": "498074004c7a239129efd600fd12f0c135bbeefa1dae236650e8a7ca31678a6c"
+    "digest": "844ee3acf44872ca0d7e234ce8244d0bd60d4fbcd14bf21225d9bdfe4e4f022a"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

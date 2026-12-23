@@ -111,14 +111,30 @@ test("Back finds a pot's year where it was left", async ({ page }) => {
   await expect(page.getByText(/Voyage\s:\s1.820/)).toBeVisible();
   const line = page.locator("#lines a").last();
   await line.scrollIntoViewIfNeeded();
-  const left = await page.evaluate(() => scrollY);
-  expect(left).toBeGreaterThan(400);
+  // Read at the press itself: the pointer may scroll the line clear of the dock.
+  await page.evaluate(() =>
+    addEventListener(
+      "pointerdown",
+      () => sessionStorage.setItem("left", String(scrollY)),
+      { once: true },
+    ),
+  );
   await line.click();
   await expect(page).not.toHaveURL(/\/ahead/);
   await page.goBack();
   await expect(line).toBeVisible();
   await page.waitForTimeout(500);
-  expect(Math.abs((await page.evaluate(() => scrollY)) - left)).toBeLessThan(5);
+  const [left, now] = await page.evaluate(() => [
+    Number(sessionStorage.getItem("left")),
+    scrollY,
+  ]);
+  expect(left).toBeGreaterThan(400);
+  expect(now).toBeCloseTo(left ?? 0, -1);
+  // The Plan page kept behind it holds a full-screen form: the dock and the
+  // room under the page are this page's own again.
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Accueil" }),
+  ).toBeVisible();
 });
 test("the compact keypad corrects refused input without accepting a suffix", async ({
   page,
