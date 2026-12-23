@@ -27,7 +27,6 @@ export function accountMotion(
   confirmed: string | null,
   reduced: boolean,
 ) {
-  if (reduced) return null;
   const box = { month, start: 0, width: 0 };
   return heroMotion(
     { ...box, text: from },
@@ -127,7 +126,11 @@ export function AccountAmount({
   const current = editing ? held : text;
   return (
     <span
-      className={cx("num-ink relative", styles.balance)}
+      className={cx(
+        "num-ink relative",
+        effect && "whitespace-nowrap",
+        styles.balance,
+      )}
       data-long={current.lastIndexOf(",") > 7 || undefined}
       data-motion={effect?.kind}
       onAnimationEnd={(e) => {

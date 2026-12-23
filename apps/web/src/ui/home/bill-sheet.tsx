@@ -30,7 +30,8 @@ import {
 } from "@/ui/pocket/budget-rows";
 import { Button } from "@/ui/system/button";
 import { DateField } from "@/ui/system/date-field";
-import { Icon } from "@/ui/system/icon";
+import { Chevron, Disclosure } from "@/ui/system/disclosure";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import type { RealAmount } from "./use-home-writes";
 
@@ -140,23 +141,22 @@ export function BillSheet({
           {fromPot.text}
         </p>
       ) : null}
-      {error ? (
+      <Reveal show={Boolean(error)}>
         <div id={`${uid}-error`} className="mt-2">
-          <SheetError message={error} />
+          <SheetError message={error ?? ""} />
         </div>
-      ) : null}
-      <details
+      </Reveal>
+      <Disclosure
         open={accountId === null ? true : undefined}
-        className="group mt-3 border-y border-outline-variant"
+        className="mt-3 border-y border-outline-variant"
+        summaryClassName="text-body-large"
+        summary={
+          <>
+            <Chevron className="text-pencil" />
+            {OBJECTS_COPY.dateAndAccount}
+          </>
+        }
       >
-        <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-body-large [&::-webkit-details-marker]:hidden">
-          <Icon
-            name="expand_more"
-            size={20}
-            className="text-pencil group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)"
-          />
-          {OBJECTS_COPY.dateAndAccount}
-        </summary>
         <div className="flex flex-col gap-2 pt-1 pb-3">
           <DateField
             label={HOME_COPY.date}
@@ -187,7 +187,7 @@ export function BillSheet({
             }}
           />
         </div>
-      </details>
+      </Disclosure>
       <SheetActions>
         <Button
           type="submit"

@@ -17,6 +17,7 @@ import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
+  openSettings,
   shotsDir,
   skipShots,
   test,
@@ -355,7 +356,7 @@ test.describe("signed in", () => {
     baseURL,
   }) => {
     const { account, page, close } = await freshBrowser(browser, baseURL ?? "");
-    await page.goto("/settings");
+    await openSettings(page);
     const section = page.getByRole("region", { name: "Compte Google" });
     await expect(section.getByText(account.email)).toBeVisible();
     await expect(section.getByText("Camille")).toBeVisible();
@@ -423,7 +424,7 @@ test.describe("signed in", () => {
     baseURL,
   }) => {
     const { account, page, close } = await freshBrowser(browser, baseURL ?? "");
-    await page.goto("/settings");
+    await openSettings(page);
     await page.getByRole("button", { name: "Supprimer mon compte" }).click();
     const dialog = page.getByRole("alertdialog", {
       name: `Supprimer ton compte${NNB}?`,

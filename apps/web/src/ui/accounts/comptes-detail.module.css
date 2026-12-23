@@ -257,7 +257,7 @@ a.row {
 }
 @container (max-width: 22rem) {
   .actions > :is(a, button, span),
-  .estimate > button {
+  .estimate button {
     max-width: 100%;
     height: auto;
     min-height: var(--spacing-button);

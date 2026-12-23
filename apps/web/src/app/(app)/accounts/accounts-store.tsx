@@ -1,12 +1,14 @@
 "use client";
-import type { ComptesPot } from "@pocket/shared";
-import { useSearchParams } from "next/navigation";
+import { type ComptesPot, idSchema } from "@pocket/shared";
+import { notFound, useParams, useSearchParams } from "next/navigation";
 import type { Selection } from "@/ui/accounts/accounts-view";
 import { requestedPending } from "@/ui/accounts/comptes-links";
 import { ComptesPocket } from "@/ui/accounts/comptes-pocket";
 import { ComptesScreen } from "@/ui/accounts/comptes-screen";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
+import { SettlingAmounts } from "@/ui/system/cross-fade";
+import { RowFades } from "@/ui/system/row-fades";
 import { AccountsSkeleton } from "./accounts-skeleton";
 import { readComptes } from "./comptes-request";
 
@@ -24,6 +26,20 @@ function drawPot(pot: ComptesPot, detail: boolean) {
   );
 }
 
+/**
+ * The detail the URL names. A malformed id is a 404. A valid id that has gone
+ * from the local store returns to the list with the relevant message.
+ */
+export function AccountsFromUrl({
+  kind,
+}: {
+  kind: NonNullable<Selection>["kind"];
+}) {
+  const id = idSchema.safeParse(useParams<{ id: string }>()?.id);
+  if (!id.success) notFound();
+  return <AccountsFromStore selection={{ kind, id: id.data }} />;
+}
+
 /** One store snapshot drives the list and the detail at every width. */
 export function AccountsFromStore({ selection }: { selection: Selection }) {
   const today = useLocalToday();
@@ -36,13 +52,17 @@ export function AccountsFromStore({ selection }: { selection: Selection }) {
       readComptes(state, today, kind && id ? { kind, id } : null, pending),
     [today, kind, id, pending],
   );
-  return request ? (
-    <ComptesScreen
-      request={request}
-      renderPocket={(p) => <ComptesPocket {...p} />}
-      drawPot={drawPot}
-    />
-  ) : (
-    <AccountsSkeleton />
+  if (!request) return <AccountsSkeleton />;
+  const scope = `${kind} ${id}`;
+  return (
+    <SettlingAmounts scope={scope}>
+      <RowFades scope={scope} rows="li, [data-row]" own>
+        <ComptesScreen
+          request={request}
+          renderPocket={(p) => <ComptesPocket {...p} />}
+          drawPot={drawPot}
+        />
+      </RowFades>
+    </SettlingAmounts>
   );
 }

@@ -1,6 +1,6 @@
 import { useRouter } from "next/navigation";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
-import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
 
 type Entry = {
   from: string;
@@ -63,6 +63,15 @@ export function useComptesReturn(detail: boolean, headingId: string) {
       inDetail: !!pane.current?.contains(link),
     });
   }
+  // A detail opened from here comes in from the end (06-motion § Transitions
+  // between screens); beside its list, the pane alone fades. Read before
+  // `enter` below takes the entry.
+  useLayoutEffect(() => {
+    if (!detail || !pane.current || !returns.hasSource(address(location)))
+      return;
+    const wide = window.matchMedia("(min-width:1200px)").matches;
+    return sharedAxis(pane.current, wide ? 0 : 1);
+  }, [detail]);
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => {
       const el = root.current;

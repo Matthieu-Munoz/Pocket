@@ -83,7 +83,9 @@ it("opens a pot as the compact page while keeping the matching tile current when
 it("keeps the dated offline subtitle", () => {
   online.value = false;
   try {
-    expect(render()).toContain("Soldes au 10 déc. · hors ligne");
+    expect(render().replace(/<[^>]*>/g, "")).toContain(
+      "Soldes au 10 déc. · hors ligne",
+    );
   } finally {
     online.value = true;
   }

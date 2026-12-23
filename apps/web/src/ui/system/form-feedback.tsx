@@ -13,12 +13,15 @@ import { Reveal } from "./reveal";
 export function FormError({
   message,
   onRetry,
+  className,
 }: {
   message: string | null;
   onRetry?: () => void;
+  /** Its column's gap, closed with it: `[--reveal-gap:--spacing(4)]`. */
+  className?: string;
 }) {
   return (
-    <Reveal show={Boolean(message)}>
+    <Reveal show={Boolean(message)} className={className}>
       <div
         role="alert"
         className="mb-2 flex flex-wrap items-center gap-2 rounded-medium bg-surface-container-high px-4 py-2 text-body-medium text-on-surface"
