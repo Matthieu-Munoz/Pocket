@@ -35,7 +35,7 @@ const device = {
   later: [] as string[],
 };
 vi.mock("./home-device", () => ({
-  useHomeDevice: () => ({ device, tipSeen() {}, putOff() {} }),
+  useHomeDevice: () => ({ device, tipSeen() {}, putOff: () => () => {} }),
 }));
 beforeEach(() => {
   device.tipsSeen = [...TIPS];
@@ -245,6 +245,77 @@ describe("Home, another month", () => {
     expect(html).toContain("À faire, 1");
     expect(html).toContain("Clôturer");
     expect(sections(html)).toEqual([OBJECTS_COPY.lines]);
+  });
+});
+
+/** The bar named `name`, to the next one's start. */
+const barOf = (html: string, id: string) =>
+  html
+    .split('data-bar="')
+    .find((part) => part.startsWith(id))
+    ?.split("</section>")[0] ?? "";
+
+describe("what Home names opens it", () => {
+  const unplanned = exampleWorld.transactions.filter(
+    (t) => t.type === "expense" && t.lineId === null,
+  );
+
+  it("Hors plan: each expense opens its operation, and it has Opérations (TD-26, TD-27)", () => {
+    const bar = barOf(draw(read()), "unplanned");
+    const links = [...bar.matchAll(/href="([^"]*)"/g)].map((m) =>
+      m[1]?.replaceAll("&amp;", "&"),
+    );
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) {
+      const url = new URL(href ?? "", "http://x");
+      expect(url.pathname).toBe("/activity");
+      expect(url.searchParams.get("month")).toBe("2026-12");
+      expect(unplanned.map((t) => t.id)).toContain(url.searchParams.get("tx"));
+    }
+    expect(bar).toContain(">Opérations<");
+  });
+
+  it("a past month still open: Opérations on its bars; a closed one, none (TD-28)", () => {
+    const past = draw(
+      read({ closes: exampleWorld.closes.slice(0, -1) }, "2026-11"),
+    );
+    expect(barOf(past, X.lines.courses)).toContain(">Opérations<");
+    expect(barOf(past, X.lines.courses)).not.toContain(">Ajouter<");
+    expect(barOf(draw(read({}, "2026-11")), X.lines.courses)).not.toContain(
+      ">Opérations<",
+    );
+  });
+
+  it("Modifié après clôture opens what changed, and is said once (TD-15)", () => {
+    const [close] = exampleWorld.closes.slice(-1);
+    if (!close) throw new Error("no close");
+    const [first] = unplanned;
+    if (!first) throw new Error("no expense");
+    const late = `${TODAY}T10:00:00.000Z`;
+    const html = draw(
+      read(
+        {
+          transactions: [
+            ...exampleWorld.transactions,
+            {
+              ...first,
+              id: "0000e2e0-0000-4000-8000-000000000001" as typeof first.id,
+              amount: 1200,
+              date: "2026-11-20" as IsoDate,
+              countsFor: null,
+              createdAt: late,
+              updatedAt: late,
+            } as typeof first,
+          ],
+        },
+        "2026-11",
+      ),
+    );
+    const link = html.match(
+      /<a[^>]*href="\/activity\?month=2026-11&amp;afterClose=1"[^>]*>(.*?)<\/a>/,
+    );
+    expect(link?.[1]).toContain("Modifié après clôture : −12");
+    expect(html.match(/moins 12 euros/g)).toHaveLength(1);
   });
 });
 

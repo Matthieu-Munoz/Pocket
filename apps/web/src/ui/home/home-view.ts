@@ -19,6 +19,14 @@ export function homeHref(month: MonthKey, current: MonthKey): string {
   return month === current ? "/" : `/?month=${month}`;
 }
 
+/**
+ * An operation's page (_Hors plan_, what the figure is made of, the Point's
+ * purchases): there it can be given a line. Beside its month from large.
+ */
+export function operationHref(id: Id, month: MonthKey): string {
+  return `/activity?month=${month}&tx=${id}`;
+}
+
 /** A line that can give, drawn as its bar (pocket-components § Move money sheet). */
 export type CoverRow = {
   id: Id;

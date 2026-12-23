@@ -57,7 +57,14 @@ export function PurchaseSheet({
   useEffect(() => settler.cancel, [settler]);
 
   return (
-    <div className="text-on-surface">
+    <form
+      noValidate
+      className="text-on-surface"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (view.ready) onAdd(test);
+      }}
+    >
       <AmountEntry {...entry} />
       <p
         ref={verdict}
@@ -93,11 +100,7 @@ export function PurchaseSheet({
         ))}
       </ul>
       <SheetActions>
-        <Button
-          size="object"
-          disabled={!view.ready}
-          onClick={() => onAdd(test)}
-        >
+        <Button type="submit" size="object" disabled={!view.ready}>
           {OBJECTS_COPY.addToPlan}
         </Button>
         {view.canBeBought && onBought ? (
@@ -112,7 +115,7 @@ export function PurchaseSheet({
         ) : null}
       </SheetActions>
       <SheetKeypad onKey={onKey} />
-    </div>
+    </form>
   );
 }
 

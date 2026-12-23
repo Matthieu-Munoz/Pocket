@@ -9,12 +9,13 @@ import {
   OBJECTS_COPY,
   type SlipChoice,
   slipsView,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -23,7 +24,8 @@ import {
   useRef,
 } from "react";
 import { accountHref, potHref } from "@/ui/accounts/accounts-view";
-import { lineActivityHref } from "@/ui/activity/links";
+import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
+import { afterCloseHref } from "@/ui/activity/query";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { checkInBannerTarget } from "@/ui/checkin/checkin-view";
 import { closeHref } from "@/ui/close/close-view";
@@ -55,10 +57,18 @@ import { useHomeDevice } from "./home-device";
 import {
   type AskSheet,
   HomeSheets,
+  MonthAmountDialog,
+  type MonthSheet,
   type ReadSheet,
   useSheet,
 } from "./home-sheets";
-import { coverView, heroVoice, heroVoiceStart, homeHref } from "./home-view";
+import {
+  coverView,
+  heroVoice,
+  heroVoiceStart,
+  homeHref,
+  operationHref,
+} from "./home-view";
 import { useHomeWrites } from "./use-home-writes";
 
 /** A section (pocket-objects § Home's sections): its title, and a word beside it. */
@@ -160,6 +170,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const read = useSheet<ReadSheet>();
   const { open: readOpen, shown: reading, close: closeRead } = read;
   const ask = useSheet<AskSheet>();
+  const change = useSheet<MonthSheet>();
+  const { open: changing, close: closeChange } = change;
   // Who waits for what the second sheet asks: `true` once saved, `false`
   // when it was closed.
   const answer = useRef<((saved: boolean) => void) | null>(null);
@@ -174,6 +186,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   useEffect(
     () => () => {
       closeRead();
+      closeChange();
       answered(false);
     },
     [month],
@@ -230,21 +243,24 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     return undefined;
   };
 
-  // The last one saved from _À faire_: the list closes, and the focus goes to
-  // the figure, as it does from the stack.
+  // Saved from _À faire_, or the last one gone from it: the list closes, for
+  // _Annuler_ to be in reach, and the focus goes to the figure: what opened
+  // the list may leave with what was saved.
   const emptied = readOpen && reading?.kind === "todo" && slips.length === 0;
   const toFigure = useRef(false);
-  useEffect(() => {
-    if (!emptied) return;
+  const closeList = useCallback(() => {
     toFigure.current = true;
     closeRead();
-  }, [emptied, closeRead]);
+  }, [closeRead]);
+  useEffect(() => {
+    if (emptied) closeList();
+  }, [emptied, closeList]);
   // A closing sheet gives the focus back to what opened it (its own effect
   // runs before this one); gone with what was saved, the figure takes it.
   // Once per closing: Home shown again runs this too, and stays as it was.
   const closing = useRef(false);
   useEffect(() => {
-    if (readOpen || ask.open) {
+    if (readOpen || ask.open || changing) {
       closing.current = true;
       return;
     }
@@ -253,7 +269,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     const lost = document.activeElement === document.body;
     if (toFigure.current || lost) figure.current?.focus();
     toFigure.current = false;
-  }, [readOpen, ask.open]);
+  }, [readOpen, ask.open, changing]);
   // Left with one open, Home has no focus to give when it is shown again.
   useEffect(
     () => () => {
@@ -264,18 +280,22 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const quietly = (write: Promise<unknown>) => void write.catch(writes.say);
 
-  const onTicket = (ticket: TicketView, choice: TicketChoice) => {
+  const onTicket = (ticket: TicketView, choice: TicketAction) => {
     if (!read.close()) return;
     const { lineId, month: of } = ticket;
     if (choice.kind === "edit") router.push(planLineHref(lineId, of, current));
-    else if (choice.kind === "skip")
+    else if (choice.kind === "thisMonth") {
+      const line = data.lines.find((l) => l.id === lineId);
+      if (line) change.show({ line, month: of });
+    } else if (choice.kind === "skip")
       quietly(writes.skip({ lineId, month: of }));
     else void validate(lineId, of);
   };
   const onSlip = (slip: HomeSlip, choice: SlipChoice) => {
     if (!read.close()) return;
     const { action } = slip;
-    if (choice.kind === "later") putOff(slip.id, choice.forGood === true);
+    if (choice.kind === "later")
+      writes.later(choice.label, putOff(slip.id, choice.forGood === true));
     else if (action.kind === "validate") {
       const { lineId, month: of } = action;
       if (choice.kind === "edit")
@@ -283,7 +303,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       else quietly(writes.skip({ lineId, month: of }));
     } else if (action.kind === "transfer") {
       const transfer = transferOf(action.id);
-      if (transfer)
+      if (!transfer) return;
+      if (choice.kind === "amount")
+        ask.show({ kind: "amount", transfer, slip });
+      else
         quietly(
           writes.transferIgnore(transfer, data.ignored[transfer.id] ?? ""),
         );
@@ -315,6 +338,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
           <FigureButton
             view={objects.figure}
             month={month}
+            lateHref={afterCloseHref(month)}
             answer={summary}
             announcement={voice.said}
             buttonRef={figure}
@@ -436,6 +460,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               bars={lines.bars}
               unplanned={lines.unplanned}
               onAction={onBar}
+              onUnplanned={() => router.push(unplannedActivityHref(month))}
+              operationHref={(id) => operationHref(id, month)}
               reveal
             />
           </Section>
@@ -493,11 +519,18 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         act={act}
         asks={asks}
         onReadClosed={read.close}
+        onListSaved={closeList}
         onAskClosed={() => answered(false)}
         onSaved={() => answered(true)}
         onAccount={(id) => leave(accountHref(id))}
         onTicket={onTicket}
         onSlip={onSlip}
+      />
+      <MonthAmountDialog
+        sheet={change}
+        soon={readOpen && reading?.kind === "ticket"}
+        today={data.today}
+        onFailed={writes.say}
       />
     </div>
   );

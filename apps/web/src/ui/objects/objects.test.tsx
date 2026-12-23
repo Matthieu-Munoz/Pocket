@@ -159,6 +159,8 @@ describe("SpendingBars", () => {
       bars={data.lines.bars}
       unplanned={data.lines.unplanned}
       onAction={none}
+      onUnplanned={none}
+      operationHref={(id) => `/activity?tx=${id}`}
     />,
   );
   it("closed, their panels out of reach, the level in the spoken name", () => {

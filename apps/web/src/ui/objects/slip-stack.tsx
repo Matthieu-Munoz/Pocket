@@ -504,12 +504,15 @@ export function SlipList<T extends SlipView>({
 /** The inside of a slip's own sheet: what it is about, and its second choices. */
 export function SlipDetail<T extends SlipView>({
   slip,
+  choices = slip.more?.choices ?? [],
   onChoose,
 }: {
   slip: T;
+  /** Its own by default; Home's come from `slipChoices`. */
+  choices?: readonly SlipChoice[];
   onChoose: (choice: SlipChoice) => void;
 }) {
-  const { text = null, choices = [] } = slip.more ?? {};
+  const { text = null } = slip.more ?? {};
   return (
     <div className="flex flex-col gap-3 text-body-large text-on-surface">
       <p className="first-letter:uppercase">

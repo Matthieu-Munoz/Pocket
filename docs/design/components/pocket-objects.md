@@ -218,7 +218,7 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 2. Six months of what was spent, this one outlined, with its amount above each column and _D’habitude 64 € par mois_. Months Pocket doesn't know aren't drawn, and the sentence waits for three complete months.
 3. Actions: _Rattraper_ first when overspent, then _Ajouter_ (opens Add on this line) and _Opérations_. The current month only, as is the chart; _Opérations_ also shows on a past month not closed yet (owner, 23 December 2026).
 
-_Hors plan_ opens on its total and its expenses.
+_Hors plan_ opens on its total and its expenses, each opening its operation, then _Opérations_.
 
 **Motion.** Opening: `home.lines.open`. A level you changed shortens to its new length without passing it: `home.bar.record-spending-against-a-line`.
 
@@ -243,7 +243,7 @@ _Hors plan_ opens on its total and its expenses.
 
 **Rules.** By day, then in plan order. Phone: one row that scrolls sideways, the next ticket always showing at the edge. From 840 wide: they wrap, two rows at most, then _Tout afficher (12)_, which shows the rest in place. A ticket in the next calendar month writes it: _2 janv._ Nothing left: the last ticket alone, with _Plus rien à venir avant le 4 janvier_.
 
-**Opens** its sheet: day, amount, account, _automatique_ or _à valider_; then _Valider_ if it is waiting, _Modifier_, _Pas ce mois-ci_.
+**Opens** its sheet: day, amount, account, _automatique_ or _à valider_; then _Valider_ if it is waiting, _Modifier_, _Pas ce mois-ci_. On the web an automatic one starts with _Changer pour ce mois seulement_.
 
 **Motion.** `home.objects.press`. **Accessibility.** A list; each ticket is one button: _Netflix, 13 euros 49, mardi 15, automatique_. On Android, the row answers TalkBack's scroll gestures; the perforation and the dashes are hidden.
 
@@ -332,7 +332,8 @@ A plain tap still opens Add on an expense, at once, with no delay. The pills rep
 - Rows are 40 high at least: name, amount, hairline. First and last rows are the start and the end: the name at 16 weight 600, the amount at 22 weight 900 (700 for a row that counts inside the sheet, as in _Ton rythme_).
 - Order: what has a day, by day; then transfers to make, whose day is yours; then what has none.
 - **They add up exactly.** The last row equals the figure you pressed; a test checks it on every budget it generates.
-- Only what isn't zero. _D’où vient ton reste_ starts from the plan's margin and lists only what moved it: _Marge prévue_, _Montants changés pour décembre_, _Reporté de novembre_, _Hors plan_, _Dépassements_, _Écart sur les factures_. Each row opens on its details.
+- Only what isn't zero. _D’où vient ton reste_ starts from the plan's margin and lists only what moved it: _Marge prévue_, _Montants changés pour décembre_, _Reporté de novembre_, _Hors plan_, _Dépassements_, _Écart sur les factures_. Each row opens on its details, and a detail on its line's month or its operation.
+- A row that names a payment waiting on its own opens that payment's sheet in its place. At rest it looks like the others.
 - What is planned is in pencil, what happened in ink.
 - One closing sentence at most, only for what the rows can't say.
 - Title at the start, ✕ at the end, no handle. Buttons are **centred** at the foot, `object` size ([Sizes](pocket-controls.md#sizes)).
