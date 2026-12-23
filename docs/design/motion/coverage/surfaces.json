@@ -2497,10 +2497,10 @@
       "controls.button.press",
       "controls.button.cancel"
     ],
-    "reason": "The 12 words move to their own file and history entry; panels still replace each other at once, buttons keep their press",
-    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
+    "reason": "The page covers the app's snackbars, so it holds the shared SnackbarProvider and its own rise and fade, nothing new. The 12 words stay in their own file and history entry; panels still replace each other at once, buttons keep their press",
+    "evidence": "unlock.spec.ts 16 passed on the production build (offline message drawn over the code and locked pages), screenshots compact and expanded, light and dark, at rest; moving captures and screen reader pending",
     "area": "devices",
-    "digest": "f89d4c045251c20dff0340e3d7427bf2d1fc0ff8cea4e91c788c70afc9c22e7e"
+    "digest": "30b5c596a93e356e65e6d0fad6058f9e22661eae97c8414539c9c2cced06a66c"
   },
   "apps/web/src/local/gate.tsx": {
     "decision": "unchanged",
