@@ -206,12 +206,11 @@ function AccountBody({
       <button
         type="button"
         aria-haspopup="dialog"
+        aria-description={copy.correct}
         className="state-layer block max-w-full rounded-small text-start"
         onClick={correct}
       >
-        <span className="sr-only">
-          {spokenMoney(account.balance)}, {copy.correct}
-        </span>
+        <span className="sr-only">{spokenMoney(account.balance)}</span>
         <span aria-hidden>
           <AccountAmount
             key={account.id}

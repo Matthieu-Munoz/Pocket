@@ -96,7 +96,7 @@ it("bolds the pot's figure in its sentence (FY-03)", () => {
 it("opens the balance's correction from the figure itself (AC-36)", () => {
   const html = render({ kind: "account", id: X.accounts.compteCourant });
   expect(html).toMatch(
-    /<button[^>]*aria-haspopup="dialog"[^>]*><span class="sr-only">1482 euros 35, Corriger le solde/,
+    /<button[^>]*aria-description="Corriger le solde"[^>]*><span class="sr-only">1482 euros 35</,
   );
 });
 it("offers a pocket on a savings account that has none (AC-52)", () => {

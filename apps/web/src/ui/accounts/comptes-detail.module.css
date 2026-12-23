@@ -125,7 +125,7 @@
 }
 /* A past row opens its operation, and swipes. A planned one opens its line
    at the locked height (AC-46). */
-.past {
+.row.past {
   --row: max(var(--spacing-dated-row), 2.75rem);
 }
 .same {

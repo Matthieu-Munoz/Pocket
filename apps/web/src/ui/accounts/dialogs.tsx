@@ -8,17 +8,21 @@ import {
   type AccountKind,
   type AccountWithBalance,
   accountFormTitle,
+  accountKindOptions,
+  accountKindProblem,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
   type Cents,
   COMPTES_COPY,
+  formSaved,
   type Id,
   type MonthKey,
   newId,
   type PotWithBalance,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
+import Link from "next/link";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import type { SetupStore } from "@/app/setup/setup-writes";
 import { apiErrorMessage } from "@/lib/api";
@@ -30,8 +34,10 @@ import {
   validateLineForm,
 } from "@/ui/plan/line-form";
 import { useRun, useStoreWriter } from "@/ui/plan/local-data";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { invalidFields } from "@/ui/system/form-errors";
@@ -54,7 +60,9 @@ import {
 } from "./account-save";
 import { saveOnce } from "./account-sheet-model";
 import { type AccountsData, potColor } from "./accounts-view";
-import { archivedList } from "./archived";
+import { archivedList, restoreSteps } from "./archived";
+import { accountActivity } from "./comptes-links";
+import { useFormSaid, useRestored } from "./comptes-write";
 import { AccountAvatar, PotAvatar } from "./parts";
 
 /** The buttons at the end of a web form dialog: _Annuler_, then the filled save. */
@@ -94,6 +102,8 @@ function useFormClose(
     else onDismiss();
   };
   useDialogGuard(ref, dirty || saving, close);
+  // The browser's Back, and a link behind it.
+  useLeaveGuard(dirty && !saving);
   return {
     close,
     discard: (
@@ -107,13 +117,6 @@ function useFormClose(
 }
 
 // ---- accounts and loans ----
-
-const KINDS: readonly AccountKind[] = [
-  "current",
-  "savings",
-  "mealVoucher",
-  "cash",
-];
 
 const DAY_OPTIONS = [
   { value: "", label: "" },
@@ -193,6 +196,7 @@ export function AccountDialog({
           sheet={sheet}
           data={data}
           onDone={onClose}
+          announces
         />
       ) : null}
     </Dialog>
@@ -204,7 +208,7 @@ export type FormData = Pick<
   AccountsData,
   "accounts" | "defaultAccountId" | "current" | "groups" | "today" | "rules"
 > &
-  Partial<Pick<AccountsData, "closed">>;
+  Partial<Pick<AccountsData, "closed" | "pots" | "lines">>;
 
 /** Stores the account form's save: Comptes' writer unless setup passes its own. */
 export type AccountWrite = (
@@ -226,7 +230,9 @@ export function AccountForm({
   preset,
   editBalance = false,
   monthStart: withMonthStart = true,
+  announces = false,
   write: writeAccount = saveAccountForm,
+  children,
 }: {
   sheet: AccountSheet;
   data: FormData;
@@ -239,9 +245,14 @@ export function AccountForm({
   editBalance?: boolean;
   /** Shows _Début du mois_ (Comptes). */
   monthStart?: boolean;
+  /** Says what it saved, with _Annuler_ (Comptes' own dialogs). */
+  announces?: boolean;
   write?: AccountWrite;
+  /** After the fields, before the buttons: setup's _Supprimer_. */
+  children?: ReactNode;
 }) {
   const store = useStoreWriter();
+  const say = useFormSaid();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -256,6 +267,18 @@ export function AccountForm({
         : "current");
   const [kind, setKind] = useState<AccountKind>(initialKind);
   const loan = kind === "loan";
+  const kindProblem = account
+    ? accountKindProblem(account, kind, data.pots ?? [])
+    : null;
+  // A loan made without its payment takes it later (AC-31).
+  const asksPayment =
+    loan &&
+    (account === null ||
+      (!editBalance &&
+        account.balance > 0 &&
+        !data.lines?.some(
+          (l) => l.kind === "bill" && l.loanAccountId === account.id,
+        )));
   const initialName = account?.name ?? ACCOUNT_KIND_LABELS[kind];
   const [name, setName] = useState(initialName);
   const [balance, setBalance] = useState<Cents | null>(
@@ -334,6 +357,7 @@ export function AccountForm({
       }
     }
     setErrors(next);
+    if (kindProblem) return;
     if (Object.keys(next).length > 0) {
       invalid.report(
         invalidFields(ACCOUNT_FIELDS, next).map((f) => `${uid}-${f}`),
@@ -360,6 +384,18 @@ export function AccountForm({
             : null,
         startDay: picked === null ? undefined : accountStartDayOf(picked),
       });
+      if (announces && (dirty || !account))
+        say(
+          {
+            kind: loan ? "loan" : "account",
+            id: account?.id ?? ids.account,
+            before: account && { name: account.name, kind: account.kind },
+            previousDefault: data.defaultAccountId,
+            ...(loan && monthly !== null && { made: ids }),
+          },
+          // _Début du mois_ keeps its history: no way back to offer (AC-75).
+          account === null || start === storedStart,
+        );
       if (onSavingsSaved) onSavingsSaved(ids.account);
       else onDone();
     } catch (problem) {
@@ -388,20 +424,18 @@ export function AccountForm({
         className="[--reveal-gap:--spacing(4)]"
       />
       {invalid.region}
-      {account === null && !loan && preset === undefined ? (
+      {!loan && preset === undefined && !(account && editBalance) ? (
         <Select
-          label="Type"
+          label={COMPTES_COPY.kind}
           value={kind}
           readOnly={typeLocked}
-          options={KINDS.map((k) => ({
-            value: k,
-            label: ACCOUNT_KIND_LABELS[k],
-          }))}
+          errorText={kindProblem}
+          options={accountKindOptions}
           onChange={(event) => {
             if (typeLocked) return;
             const next = event.target.value as AccountKind;
             // The name follows the type until it is typed.
-            if (name === ACCOUNT_KIND_LABELS[kind])
+            if (!account && name === ACCOUNT_KIND_LABELS[kind])
               setName(ACCOUNT_KIND_LABELS[next]);
             setKind(next);
           }}
@@ -430,7 +464,7 @@ export function AccountForm({
           }}
         />
       ) : null}
-      {loan && account === null ? (
+      {asksPayment ? (
         <>
           <MoneyField
             id={`${uid}-monthly`}
@@ -481,6 +515,10 @@ export function AccountForm({
       {!loan ? (
         <Switch
           label="Compte par défaut"
+          // Why it can't be turned off here (AC-77).
+          supportingText={
+            wasDefault ? ACCOUNTS_COPY.defaultAccountReason : undefined
+          }
           checked={isDefault}
           disabled={wasDefault || data.defaultAccountId === ids.account}
           onChange={(on) => {
@@ -488,6 +526,7 @@ export function AccountForm({
           }}
         />
       ) : null}
+      {children}
       <FormButtons label="Enregistrer" saving={saving} onCancel={close} />
       {discard}
     </form>
@@ -552,6 +591,7 @@ export function PotDialog({
           accountId={accountId}
           data={data}
           onDone={onClose}
+          announces
         />
       ) : null}
     </Dialog>
@@ -575,6 +615,7 @@ export function PotForm({
   data,
   onDone,
   editBalance = false,
+  announces = false,
   write: writePot = savePotForm,
   children,
 }: {
@@ -584,11 +625,14 @@ export function PotForm({
   onDone: () => void;
   /** The balance is shown and saved when editing too (setup). */
   editBalance?: boolean;
+  /** Says what it saved, with _Annuler_ (Comptes' own dialog). */
+  announces?: boolean;
   write?: PotWrite;
   /** After the fields, before the buttons: setup's _Supprimer_. */
   children?: ReactNode;
 }) {
   const store = useStoreWriter();
+  const say = useFormSaid();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -661,6 +705,18 @@ export function PotForm({
         startingBalance: withBalance ? balance : null,
         fields,
       });
+      if (announces && (dirty || !pot))
+        say({
+          kind: "pot",
+          id: pot?.id ?? newPotId,
+          before: pot && {
+            name: pot.name,
+            icon: pot.icon,
+            targetAmount: pot.targetAmount,
+            targetMonth: pot.targetMonth,
+          },
+          previousDefault: null,
+        });
       onDone();
     } catch (problem) {
       setFormError(apiErrorMessage(problem));
@@ -778,9 +834,10 @@ const ARCHIVED_END = "ms-auto flex flex-wrap items-center justify-end gap-x-3";
 /**
  * _Comptes archivés_ (pocket-components § Account row, archived): read-only
  * rows, name and balance in `onSurfaceVariant`, meta _Archivé_, and
- * _Désarchiver_. Archived pots sit under their account (phase 6, open
- * question 1; the audit's A1), meta _Archivée_, each with _Désarchiver_
- * while its account is active; an active account only heads its pots.
+ * _Désarchiver_ with _Annuler_. A row opens its operations (its page is
+ * read only). Archived pots sit under their account (phase 6, open question
+ * 1; the audit's A1), meta _Archivée_; one of an archived account brings the
+ * account back with it. An active account only heads its pots.
  */
 export function ArchivedDialog({
   open,
@@ -789,20 +846,22 @@ export function ArchivedDialog({
 }: {
   open: boolean;
   data: AccountsData;
-  onClose: () => void;
+  /** `leaving`: a row was pressed, its operations open. */
+  onClose: (leaving?: boolean) => void;
 }) {
   const run = useRun();
   const snackbar = useSnackbar();
+  const restored = useRestored();
   const [busy, setBusy] = useState<Id | null>(null);
-  const [restore] = useState(saveOnce);
-  const unarchive = async (kind: "account" | "pot", id: Id) => {
+  const [once] = useState(saveOnce);
+  const unarchive = async (id: Id, steps: ReturnType<typeof restoreSteps>) => {
     setBusy(id);
     try {
-      if (kind === "account") {
-        await run({ type: "account.unarchive", id });
-      } else {
-        await run({ type: "pot.unarchive", id });
-      }
+      for (const step of steps)
+        await run({ type: `${step.kind}.unarchive`, id: step.id });
+      restored(steps);
+      // Its _Annuler_ is behind the list: gone, it can be pressed.
+      onClose();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
     } finally {
@@ -812,31 +871,40 @@ export function ArchivedDialog({
   function archivedDetails(
     kind: "account" | "pot",
     { id, name, balance }: Pick<AccountWithBalance, "id" | "name" | "balance">,
-    canRestore = true,
+    account: AccountWithBalance,
   ) {
     return (
       <>
-        <span className={ARCHIVED_NAME}>
+        <Link
+          href={accountActivity({ kind, id })}
+          className={cx(ARCHIVED_NAME, "state-layer rounded-small")}
+          onClick={(event) => {
+            // A new tab leaves the list as it is.
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey)
+              onClose(true);
+          }}
+        >
           <span className="text-body-large">{name}</span>
           <span className="text-body-medium">
             {kind === "pot" ? POT_ARCHIVED : ACCOUNTS_COPY.archived}
           </span>
-        </span>
+          <span className="sr-only">{COMPTES_COPY.operations}</span>
+        </Link>
         <span className={ARCHIVED_END}>
           <MoneyText cents={balance} className="text-on-surface-variant!" />
-          {canRestore ? (
-            <Button
-              variant="text"
-              loading={busy === id}
-              disabled={busy !== null && busy !== id}
-              aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
-              onClick={() =>
-                void restore("restore", () => unarchive(kind, id as Id))
-              }
-            >
-              {ACCOUNTS_COPY.unarchive}
-            </Button>
-          ) : null}
+          <Button
+            variant="text"
+            loading={busy === id}
+            disabled={busy !== null && busy !== id}
+            aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
+            onClick={() =>
+              void once("restore", () =>
+                unarchive(id, restoreSteps(kind, id, account)),
+              )
+            }
+          >
+            {ACCOUNTS_COPY.unarchive}
+          </Button>
         </span>
       </>
     );
@@ -844,10 +912,10 @@ export function ArchivedDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={() => onClose()}
       title={ACCOUNTS_COPY.sections.archived}
       actions={
-        <Button variant="text" onClick={onClose}>
+        <Button variant="text" onClick={() => onClose()}>
           Fermer
         </Button>
       }
@@ -858,7 +926,7 @@ export function ArchivedDialog({
             {archived ? (
               <div className={ARCHIVED_ROW}>
                 <AccountAvatar kind={account.kind} />
-                {archivedDetails("account", account)}
+                {archivedDetails("account", account, account)}
               </div>
             ) : (
               <p className="px-2 pt-3 pb-1 text-title-small text-on-surface-variant">
@@ -874,7 +942,7 @@ export function ArchivedDialog({
                       color={potColor(pot, data)}
                       size="dense"
                     />
-                    {archivedDetails("pot", pot, !archived)}
+                    {archivedDetails("pot", pot, account)}
                   </li>
                 ))}
               </ul>

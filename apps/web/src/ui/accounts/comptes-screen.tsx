@@ -157,14 +157,16 @@ export function ComptesScreen({
       }
     },
   });
-  /** One write at a time, its refusal said. */
+  /** One write at a time, its refusal said: whether it was made. */
   const act = async (write: () => Promise<void>) => {
-    if (writing.current) return;
+    if (writing.current) return false;
     writing.current = true;
     try {
       await write();
+      return true;
     } catch (e) {
       bar.show(apiErrorMessage(e));
+      return false;
     } finally {
       writing.current = false;
     }
@@ -344,9 +346,11 @@ export function ComptesScreen({
         data={bundle}
         onAccount={setAccount}
         onPot={setPot}
-        onArchived={(open) => {
-          setArchived(open);
-          if (archives) router.replace("/accounts");
+        onArchived={(leaving) => {
+          // Closed by the row that was pressed, it says so again as it goes.
+          if (!archived) return;
+          setArchived(false);
+          if (archives && !leaving) router.replace("/accounts");
         }}
       />
       {pointed ? (

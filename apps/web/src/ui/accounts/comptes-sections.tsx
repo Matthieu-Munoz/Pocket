@@ -47,8 +47,8 @@ export type ComptesSectionsProps = {
   onToggleLoan: (id: Id) => void;
   /** A loan's ⋮: the same items as a right click on its bar. */
   loanMenu: (id: Id) => readonly MenuSection[];
-  /** _Garder_ on the payment tried. */
-  onKeepPayment: (keep: Keep) => Promise<void>;
+  /** _Garder_ on the payment tried: whether it was kept. */
+  onKeepPayment: (keep: Keep) => Promise<boolean>;
   onCreatePot: (accountId?: Id) => void;
   onSheet: (request: AccountSheetRequest) => void;
   drawPot: (pot: Account["pots"][number]) => ReactNode;
@@ -250,7 +250,7 @@ export function LoanTrial({
   row: Debt;
   selected: string;
   onChange: (value: string) => void;
-  onKeep: (keep: Keep) => Promise<void>;
+  onKeep: (keep: Keep) => Promise<boolean>;
 }) {
   const [saving, setSaving] = useState(false);
   const [first, second] = row.trials;
@@ -299,7 +299,8 @@ export function LoanTrial({
             onClick={async () => {
               if (saving || !trial.keep) return;
               setSaving(true);
-              await onKeep(trial.keep);
+              // Kept, it is the loan's own: nothing is being tried any more.
+              if (await onKeep(trial.keep)) onChange("");
               setSaving(false);
             }}
           >
