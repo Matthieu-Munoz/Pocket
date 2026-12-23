@@ -88,7 +88,7 @@ export function AccountsStep() {
       }
     >
       {/* A list opens with its first row, the others in it. */}
-      <RowMotion scope="lists" gap={space[4]}>
+      <RowMotion scope="both" gap={space[4]}>
         {own.length > 0 ? (
           <View key="own" style={styles.list}>
             <RowMotion scope="own">{own.map(row)}</RowMotion>
