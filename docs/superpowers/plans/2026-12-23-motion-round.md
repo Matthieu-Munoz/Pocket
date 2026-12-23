@@ -12,10 +12,15 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d. Finding
 - **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
 - **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
 - **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.
-- **M7. The slip falls in 260 ms and lifts in 350 ms**, as the owner approved in the prototypes, as named tokens on both platforms.
+- **M7. The slip falls in 260 ms and lifts in 350 ms**, as the owner approved in the prototypes, as named tokens on both platforms (`budget.slipFall`, `budget.slipLift`), with one matching curve each. Home's slips keep their own approved springs: they are shorter and fall less far.
 - **M8. A completed money move plays `confirm`**, like a validated bill and a finished transfer: it is the same kind of key action. A refused save plays `reject` everywhere.
 - **M9. Reduced motion keeps the fade and drops the movement**, from the first frame.
 - **M10. One author for the catalogue.** Lanes do not edit `docs/design/motion/**`, generated previews or receipts. Each lane reports its IDs, decisions and evidence per file; the integrator records them once on the merged tree. A trigger with no ID is reported as a proposed entry that names the approved pattern it applies.
+
+- **M11. The selected segment's tint slides** like the dock's pill (spatial.fast, no check mark, D16.9 stands), on both platforms; it cross-fades when reduced. The approved preview already shows it sliding.
+- **M12. Two bar timings, each with a name.** The pocket's big split and level bars keep the locks' 450 ms (`budget.plan`) with one named curve; every other bar uses standard.spatial.default. Where a lock gives no 450 ms, it is the second.
+- **M13. No View Transitions on web this round.** `ScreenArrival` stays the one owner of a page's entrance; the principles are corrected to say so.
+- **M14. Segments, chips, dock and tabs change their icon, colour and label on effects springs**, never at once.
 
 ## Files shared with other work
 

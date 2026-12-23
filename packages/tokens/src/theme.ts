@@ -2,139 +2,19 @@
 // Do not edit: change tokens.json and run `pnpm tokens`.
 
 /** Color schemes: the system theme, and high contrast when the system asks for it. */
-export const SCHEMES = [
-  "light",
-  "dark",
-  "highContrastLight",
-  "highContrastDark",
-] as const;
+export const SCHEMES = ["light", "dark", "highContrastLight", "highContrastDark"] as const;
 export type Scheme = (typeof SCHEMES)[number];
 
 /** Material 3 color roles. */
-export type ColorRole =
-  | "primary"
-  | "onPrimary"
-  | "primaryContainer"
-  | "onPrimaryContainer"
-  | "inversePrimary"
-  | "secondary"
-  | "onSecondary"
-  | "secondaryContainer"
-  | "onSecondaryContainer"
-  | "tertiary"
-  | "onTertiary"
-  | "tertiaryContainer"
-  | "onTertiaryContainer"
-  | "error"
-  | "onError"
-  | "errorContainer"
-  | "onErrorContainer"
-  | "background"
-  | "onBackground"
-  | "surface"
-  | "onSurface"
-  | "surfaceVariant"
-  | "onSurfaceVariant"
-  | "surfaceDim"
-  | "surfaceBright"
-  | "surfaceContainerLowest"
-  | "surfaceContainerLow"
-  | "surfaceContainer"
-  | "surfaceContainerHigh"
-  | "surfaceContainerHighest"
-  | "inverseSurface"
-  | "inverseOnSurface"
-  | "outline"
-  | "outlineVariant"
-  | "scrim"
-  | "shadow"
-  | "surfaceTint"
-  | "primaryFixed"
-  | "primaryFixedDim"
-  | "onPrimaryFixed"
-  | "onPrimaryFixedVariant"
-  | "secondaryFixed"
-  | "secondaryFixedDim"
-  | "onSecondaryFixed"
-  | "onSecondaryFixedVariant"
-  | "tertiaryFixed"
-  | "tertiaryFixedDim"
-  | "onTertiaryFixed"
-  | "onTertiaryFixedVariant";
+export type ColorRole = "primary" | "onPrimary" | "primaryContainer" | "onPrimaryContainer" | "inversePrimary" | "secondary" | "onSecondary" | "secondaryContainer" | "onSecondaryContainer" | "tertiary" | "onTertiary" | "tertiaryContainer" | "onTertiaryContainer" | "error" | "onError" | "errorContainer" | "onErrorContainer" | "background" | "onBackground" | "surface" | "onSurface" | "surfaceVariant" | "onSurfaceVariant" | "surfaceDim" | "surfaceBright" | "surfaceContainerLowest" | "surfaceContainerLow" | "surfaceContainer" | "surfaceContainerHigh" | "surfaceContainerHighest" | "inverseSurface" | "inverseOnSurface" | "outline" | "outlineVariant" | "scrim" | "shadow" | "surfaceTint" | "primaryFixed" | "primaryFixedDim" | "onPrimaryFixed" | "onPrimaryFixedVariant" | "secondaryFixed" | "secondaryFixedDim" | "onSecondaryFixed" | "onSecondaryFixedVariant" | "tertiaryFixed" | "tertiaryFixedDim" | "onTertiaryFixed" | "onTertiaryFixedVariant";
 export type ColorRoles = Record<ColorRole, string>;
 
 /** Pocket's semantic colors, each mapped onto a role. */
-export type PocketToken =
-  | "ink"
-  | "pencil"
-  | "pencilLine"
-  | "pencilHatch"
-  | "highlight"
-  | "onHighlight"
-  | "action"
-  | "over"
-  | "overTrack"
-  | "divider"
-  | "object"
-  | "unplannedContainer"
-  | "onUnplanned"
-  | "brand"
-  | "onBrand"
-  | "brandPencil"
-  | "field"
-  | "fieldBorder"
-  | "focusHalo"
-  | "pressBasePrimary"
-  | "pressBaseSecondary"
-  | "pressBaseKey"
-  | "heroSwipe"
-  | "onHeroSwipe"
-  | "navIndicator"
-  | "onNavIndicator"
-  | "slip"
-  | "slipBehind"
-  | "slipFar"
-  | "past"
-  | "onPast"
-  | "path"
-  | "pathLine"
-  | "planSegmentBill"
-  | "planSegmentBillFuture"
-  | "planSegmentSpending"
-  | "planSegmentSpendingFuture"
-  | "planSegmentSavings"
-  | "planSegmentSavingsFuture"
-  | "monthBar"
-  | "monthBarHover"
-  | "monthLevel"
-  | "monthLevelTrack"
-  | "rule";
+export type PocketToken = "ink" | "pencil" | "pencilLine" | "pencilHatch" | "highlight" | "onHighlight" | "action" | "over" | "overTrack" | "divider" | "object" | "unplannedContainer" | "onUnplanned" | "brand" | "onBrand" | "brandPencil" | "field" | "fieldBorder" | "focusHalo" | "pressBasePrimary" | "pressBaseSecondary" | "pressBaseKey" | "heroSwipe" | "onHeroSwipe" | "navIndicator" | "onNavIndicator" | "slip" | "slipBehind" | "slipFar" | "past" | "onPast" | "path" | "pathLine" | "planSegmentBill" | "planSegmentBillFuture" | "planSegmentSpending" | "planSegmentSpendingFuture" | "planSegmentSavings" | "planSegmentSavingsFuture" | "monthBar" | "monthBarHover" | "monthLevel" | "monthLevelTrack" | "rule";
 export type PocketColors = Record<PocketToken, string>;
 
-export type GroupColor =
-  | "ardoise"
-  | "bleuet"
-  | "lagon"
-  | "menthe"
-  | "olive"
-  | "mimosa"
-  | "abricot"
-  | "cacao"
-  | "pivoine"
-  | "lilas"
-  | "corail"
-  | "sable"
-  | "pistache"
-  | "ciel"
-  | "orchidee";
-export type GroupRole =
-  | "container"
-  | "onContainer"
-  | "accent"
-  | "edge"
-  | "fill"
-  | "onFill"
-  | "track";
+export type GroupColor = "ardoise" | "bleuet" | "lagon" | "menthe" | "olive" | "mimosa" | "abricot" | "cacao" | "pivoine" | "lilas" | "corail" | "sable" | "pistache" | "ciel" | "orchidee";
+export type GroupRole = "container" | "onContainer" | "accent" | "edge" | "fill" | "onFill" | "track";
 export type GroupColors = Record<GroupRole, string>;
 
 /** The full role map per scheme: pass all of it to Expo UI's `Host colorOverrides`. */
@@ -1117,13 +997,7 @@ export const google = {
 } as const;
 
 /** Font stack (static instances are loaded with expo-font on Android). */
-export const fontFamily = [
-  "Google Sans Flex",
-  "Roboto Flex",
-  "Roboto",
-  "system-ui",
-  "sans-serif",
-] as const;
+export const fontFamily = ["Google Sans Flex", "Roboto Flex", "Roboto", "system-ui", "sans-serif"] as const;
 
 /**
  * Type roles and amount styles: sizes, line heights and letter spacing in sp.
@@ -1136,49 +1010,49 @@ export const type = {
     lineHeight: 64,
     fontWeight: 550,
     letterSpacing: -0.5,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   displayMedium: {
     fontSize: 45,
     lineHeight: 52,
     fontWeight: 550,
     letterSpacing: -0.25,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   displaySmall: {
     fontSize: 36,
     lineHeight: 44,
     fontWeight: 550,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   headlineLarge: {
     fontSize: 32,
     lineHeight: 40,
     fontWeight: 550,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   headlineMedium: {
     fontSize: 28,
     lineHeight: 36,
     fontWeight: 550,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   headlineSmall: {
     fontSize: 24,
     lineHeight: 32,
     fontWeight: 550,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   headlineSmallCompact: {
     fontSize: 21,
     lineHeight: 26,
     fontWeight: 550,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 100',
+    fontVariationSettings: "\"ROND\" 100",
   },
   titleLarge: {
     fontSize: 22,
@@ -1240,120 +1114,120 @@ export const type = {
       lineHeight: 68,
       fontWeight: 600,
       letterSpacing: -0.96,
-      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100, \"opsz\" 144",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
       minFontSize: 44,
     },
     heroCents: {
       fontSize: 32,
       lineHeight: 68,
       fontWeight: 550,
-      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 72',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100, \"opsz\" 72",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     display: {
       fontSize: 36,
       lineHeight: 44,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     title: {
       fontSize: 22,
       lineHeight: 28,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     body: {
       fontSize: 16,
       lineHeight: 24,
       fontWeight: 500,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     small: {
       fontSize: 14,
       lineHeight: 20,
       fontWeight: 500,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     caption: {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: 500,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     key: {
       fontSize: 28,
       lineHeight: 32,
       fontWeight: 500,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     entry: {
       fontSize: 56,
       lineHeight: 60,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     entrySheet: {
       fontSize: 54,
       lineHeight: 64,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     balance: {
       fontSize: 48,
       lineHeight: 54,
       fontWeight: 600,
       letterSpacing: -0.96,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     balanceNarrow: {
       fontSize: 42,
       lineHeight: 54,
       fontWeight: 600,
       letterSpacing: -0.84,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     balanceCents: {
       fontSize: 26,
       lineHeight: 54,
       fontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     balancePane: {
       fontSize: 36,
       lineHeight: 44,
       fontWeight: 600,
       letterSpacing: -0.72,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     balancePaneCents: {
       fontSize: 22,
       lineHeight: 44,
       fontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     figure: {
       fontSize: 80,
@@ -1361,8 +1235,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
       minFontSize: 22,
     },
     figureLong: {
@@ -1371,8 +1245,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
       minFontSize: 22,
     },
     figureNarrow: {
@@ -1381,8 +1255,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
       minFontSize: 22,
     },
     figureCents: {
@@ -1391,8 +1265,8 @@ export const type = {
       fontWeight: 550,
       pencilFontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
     },
     figureCentsLong: {
       fontSize: 30,
@@ -1400,8 +1274,8 @@ export const type = {
       fontWeight: 550,
       pencilFontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
     },
     figureCentsNarrow: {
       fontSize: 31,
@@ -1409,8 +1283,8 @@ export const type = {
       fontWeight: 550,
       pencilFontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 110, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 110, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
     },
     pocketFigure: {
       fontSize: 52,
@@ -1418,8 +1292,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: -1.04,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
     },
     pocketFigureCents: {
       fontSize: 28,
@@ -1427,8 +1301,8 @@ export const type = {
       fontWeight: 550,
       pencilFontWeight: 550,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"pnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"pnum\", \"lnum\"",
     },
     path: {
       fontSize: 30,
@@ -1436,8 +1310,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     opened: {
       fontSize: 26,
@@ -1445,8 +1319,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     level: {
       fontSize: 24,
@@ -1454,32 +1328,32 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     step: {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     potGoal: {
       fontSize: 34,
       lineHeight: 40,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 80',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 80",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     entryPane: {
       fontSize: 46,
       lineHeight: 60,
       fontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     pace: {
       fontSize: 23,
@@ -1487,8 +1361,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     account: {
       fontSize: 18,
@@ -1496,8 +1370,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     ticket: {
       fontSize: 18,
@@ -1505,8 +1379,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     pot: {
       fontSize: 17,
@@ -1514,8 +1388,8 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"ROND" 60',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"ROND\" 60",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     ticketDate: {
       fontSize: 34,
@@ -1523,11 +1397,11 @@ export const type = {
       fontWeight: 600,
       pencilFontWeight: 600,
       letterSpacing: 0,
-      fontVariationSettings: '"wdth" 108, "ROND" 100',
-      fontFeatureSettings: '"tnum", "lnum"',
+      fontVariationSettings: "\"wdth\" 108, \"ROND\" 100",
+      fontFeatureSettings: "\"tnum\", \"lnum\"",
     },
     pencilModifier: {
-      fontVariationSettings: '"slnt" -10',
+      fontVariationSettings: "\"slnt\" -10",
       fontWeightDelta: -50,
       color: "pencil",
     },
@@ -1582,7 +1456,7 @@ export const objectType = {
     lineHeight: 24,
     fontWeight: 600,
     letterSpacing: 0,
-    fontVariationSettings: '"ROND" 60',
+    fontVariationSettings: "\"ROND\" 60",
   },
   paneSubhead: {
     fontSize: 16,
@@ -1989,38 +1863,32 @@ export const motion = {
   web: {
     spatialFast: {
       duration: 221,
-      easing:
-        "linear(0, 0.023, 0.083, 0.168, 0.27, 0.38, 0.491, 0.598, 0.697, 0.786, 0.864, 0.929, 0.982, 1.023, 1.054, 1.075, 1.088, 1.094, 1.094, 1.091, 1.084, 1.075, 1.065, 1.054, 1.044, 1.034, 1.025, 1.017, 1)",
+      easing: "linear(0, 0.023, 0.083, 0.168, 0.27, 0.38, 0.491, 0.598, 0.697, 0.786, 0.864, 0.929, 0.982, 1.023, 1.054, 1.075, 1.088, 1.094, 1.094, 1.091, 1.084, 1.075, 1.065, 1.054, 1.044, 1.034, 1.025, 1.017, 1)",
       fallback: "cubic-bezier(0.34, 1.36, 0.64, 1)",
     },
     spatialDefault: {
       duration: 325,
-      easing:
-        "linear(0, 0.021, 0.075, 0.151, 0.238, 0.33, 0.422, 0.51, 0.591, 0.665, 0.731, 0.788, 0.837, 0.877, 0.911, 0.939, 0.96, 0.977, 0.99, 1, 1.006, 1.011, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1)",
+      easing: "linear(0, 0.021, 0.075, 0.151, 0.238, 0.33, 0.422, 0.51, 0.591, 0.665, 0.731, 0.788, 0.837, 0.877, 0.911, 0.939, 0.96, 0.977, 0.99, 1, 1.006, 1.011, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1)",
       fallback: "cubic-bezier(0.34, 1.2, 0.64, 1)",
     },
     spatialSlow: {
       duration: 449,
-      easing:
-        "linear(0, 0.023, 0.081, 0.16, 0.252, 0.348, 0.442, 0.532, 0.615, 0.689, 0.754, 0.809, 0.856, 0.895, 0.927, 0.952, 0.971, 0.986, 0.997, 1.005, 1.01, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.011, 1)",
+      easing: "linear(0, 0.023, 0.081, 0.16, 0.252, 0.348, 0.442, 0.532, 0.615, 0.689, 0.754, 0.809, 0.856, 0.895, 0.927, 0.952, 0.971, 0.986, 0.997, 1.005, 1.01, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.011, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     effectsFast: {
       duration: 107,
-      easing:
-        "linear(0, 0.024, 0.082, 0.158, 0.243, 0.329, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.773, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1)",
+      easing: "linear(0, 0.024, 0.082, 0.158, 0.243, 0.329, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.773, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     effectsDefault: {
       duration: 165,
-      easing:
-        "linear(0, 0.024, 0.082, 0.158, 0.243, 0.33, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.774, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1)",
+      easing: "linear(0, 0.024, 0.082, 0.158, 0.243, 0.33, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.774, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     effectsSlow: {
       duration: 234,
-      easing:
-        "linear(0, 0.024, 0.082, 0.159, 0.244, 0.331, 0.414, 0.493, 0.564, 0.627, 0.684, 0.733, 0.775, 0.811, 0.843, 0.869, 0.891, 0.91, 0.925, 0.938, 0.949, 0.958, 0.966, 0.972, 0.977, 0.981, 0.985, 0.988, 1)",
+      easing: "linear(0, 0.024, 0.082, 0.159, 0.244, 0.331, 0.414, 0.493, 0.564, 0.627, 0.684, 0.733, 0.775, 0.811, 0.843, 0.869, 0.891, 0.91, 0.925, 0.938, 0.949, 0.958, 0.966, 0.972, 0.977, 0.981, 0.985, 0.988, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     exit: {
@@ -2031,20 +1899,17 @@ export const motion = {
   webStandard: {
     spatialFast: {
       duration: 137,
-      easing:
-        "linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.475, 0.541, 0.602, 0.657, 0.707, 0.751, 0.79, 0.824, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1)",
+      easing: "linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.475, 0.541, 0.602, 0.657, 0.707, 0.751, 0.79, 0.824, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     spatialDefault: {
       duration: 193,
-      easing:
-        "linear(0, 0.015, 0.053, 0.108, 0.173, 0.242, 0.314, 0.385, 0.454, 0.519, 0.579, 0.634, 0.684, 0.729, 0.769, 0.805, 0.836, 0.863, 0.886, 0.906, 0.923, 0.938, 0.95, 0.96, 0.969, 0.975, 0.981, 0.986, 1)",
+      easing: "linear(0, 0.015, 0.053, 0.108, 0.173, 0.242, 0.314, 0.385, 0.454, 0.519, 0.579, 0.634, 0.684, 0.729, 0.769, 0.805, 0.836, 0.863, 0.886, 0.906, 0.923, 0.938, 0.95, 0.96, 0.969, 0.975, 0.981, 0.986, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
     spatialSlow: {
       duration: 296,
-      easing:
-        "linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.476, 0.541, 0.602, 0.658, 0.707, 0.751, 0.79, 0.825, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1)",
+      easing: "linear(0, 0.016, 0.057, 0.116, 0.184, 0.257, 0.332, 0.405, 0.476, 0.541, 0.602, 0.658, 0.707, 0.751, 0.79, 0.825, 0.854, 0.88, 0.901, 0.92, 0.935, 0.948, 0.959, 0.968, 0.975, 0.981, 0.986, 1)",
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
   },
