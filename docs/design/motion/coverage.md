@@ -8,7 +8,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 378 approved interactions across 18 areas. 72 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 278 unverified.
-- android — 0 verified, 53 partial, 7 missing, 291 unverified.
+- android — 0 verified, 52 partial, 6 missing, 293 unverified.
 
 ## Outside the backlog
 
@@ -7205,13 +7205,13 @@ The « trop juste » slip comes up from behind the pocket, or goes back down
 It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.
 
 - web — custom · partial · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone. Android shows it and takes it away at once.
+- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
 
 <a id="interaction-ahead.subscription.slip"></a>
 
@@ -7242,13 +7242,12 @@ The slip goes behind the pocket and its room closes
 One slip at most. Another month's slip, or none, on arrival is at rest.
 
 - web — custom · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · partial · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
-- Gap — Android fades the slip and closes its room instead of lowering it behind the pocket.
 
 <a id="interaction-accounts.ink.cest-fait"></a>
 

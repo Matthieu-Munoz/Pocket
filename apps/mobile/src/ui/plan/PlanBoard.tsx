@@ -36,6 +36,7 @@ import Animated, {
 import { aheadOrigin } from "../ahead/open-month";
 import { textStyle } from "../fonts";
 import { timingFor } from "../motion";
+import { MouthSlip } from "../objects/MouthSlip";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SourceBar } from "../objects/SpendingBar";
@@ -130,6 +131,7 @@ function Overview({
   current,
   saved,
   saves,
+  own,
   jump,
   go,
   cover,
@@ -139,6 +141,7 @@ function Overview({
   current: MonthKey;
   saved: Saved;
   saves: number;
+  own: boolean;
   jump: (kind: LineKind) => void;
   go: (month: MonthKey) => void;
   cover: () => void;
@@ -185,7 +188,11 @@ function Overview({
   return (
     <Pocket
       month={future ? "future" : month === current ? "current" : "past"}
-      slips={slip}
+      slips={
+        <MouthSlip scope={month} own={own}>
+          {slip}
+        </MouthSlip>
+      }
       pages={[
         {
           name: PLAN_COPY.margin,
@@ -689,6 +696,7 @@ export function Board({
           current={current}
           saved={mark}
           saves={saves}
+          own={own}
           jump={jump}
           go={go}
           cover={() => setCover(true)}
