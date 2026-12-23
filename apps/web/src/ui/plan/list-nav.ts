@@ -59,14 +59,15 @@ export function focusableRowIds(
  * else the first control of `[data-rows-home]` around the list. Read before
  * the write; called after it, it does nothing when the focus went elsewhere.
  */
-export function focusAfterRow(from: HTMLElement): () => void {
+export function focusAfterRow(from?: HTMLElement | null): () => void {
+  if (!from) return () => {};
   const row = from.closest<HTMLElement>("[data-row]");
   const at = row ? [...row.querySelectorAll("button, a")].indexOf(from) : -1;
   const near = [row?.nextElementSibling, row?.previousElementSibling].filter(
     (el) => el?.matches("[data-row]:not([inert])"),
   );
   const home = row?.closest("[data-rows-home]");
-  return () => {
+  const move = () => {
     const { activeElement: held } = document;
     if (row?.isConnected || (held && held !== document.body)) return;
     const next = near.find((el) => el?.isConnected);
@@ -79,4 +80,5 @@ export function focusAfterRow(from: HTMLElement): () => void {
       );
     (to as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
+  return () => void requestAnimationFrame(move);
 }

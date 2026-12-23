@@ -62,7 +62,7 @@ export function ArchivedLines({
         setBusy(id);
         await work();
         setBusy(null);
-        requestAnimationFrame(focusNext);
+        focusNext();
       }}
     >
       Désarchiver

@@ -283,6 +283,31 @@ describe("the rows", () => {
   });
 });
 
+describe("the archives", () => {
+  it("a line taken out closes its row and leaves the focus on the next", async () => {
+    await plan("month=2026-12", 390);
+    for (const name of ["Coiffeur", "Animaux"])
+      await page.evaluate(`sync(${line("archive", name)})`);
+    const opened = await plays('world.useRouter().push("/plan?archived=1")');
+    expect(slides(opened)[0]).toContain("calc(1 *");
+    await rest();
+    const out = page.getByRole("button", { name: /^Désarchiver/ });
+    expect(await out.count()).toBeGreaterThanOrEqual(2);
+    const left = (await out.count()) - 1;
+    await out.first().focus();
+    await page.keyboard.press("Enter");
+    const all = await plays("0", 10);
+    expect(all.map((p) => p.id)).toContain("row-close");
+    await rest();
+    expect(await out.count()).toBe(left);
+    expect(
+      await page.evaluate(() =>
+        document.activeElement?.getAttribute("aria-label"),
+      ),
+    ).toMatch(/^Désarchiver/);
+  });
+});
+
 describe("a folded group", () => {
   it("opens its lines, then the page brings them above the dock", async () => {
     await plan("month=2026-12", 390);
