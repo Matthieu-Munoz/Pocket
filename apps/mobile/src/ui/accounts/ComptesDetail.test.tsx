@@ -63,6 +63,8 @@ const ui = vi.hoisted(() => {
   return {
     controls,
     record,
+    /** Each `FormError` drawn, by its message: null while it says nothing. */
+    errors: [] as (string | null)[],
     run: vi.fn(),
     show: vi.fn(),
     haptic: vi.fn(),
@@ -181,7 +183,12 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: ui.haptic }));
-vi.mock("../system/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../system/FormError", () => ({
+  FormError: (p: Control) => {
+    ui.errors.push(p.message ?? null);
+    return p.message ? ui.record("error")(p) : null;
+  },
+}));
 vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: ui.record("confirm"),
 }));
@@ -384,7 +391,9 @@ it("tries the goal locally, retargets rapid taps, and cancels before Back", asyn
 });
 
 it("retains a failed trial, locks the saving step, then retries once offline with one confirmation and undo", async () => {
+  ui.errors.length = 0;
   view = await mount(potPage());
+  expect(ui.errors.slice(0, 2)).toEqual([null, null]);
   const wait = Promise.withResolvers<unknown>();
   ui.run.mockReturnValueOnce(wait.promise);
   await live(() => press("pot-decrease"));
@@ -407,6 +416,8 @@ it("retains a failed trial, locks the saving step, then retries once offline wit
   });
   expect(ui.pot?.editor?.amount).toBe(19000);
   expect(control("error").message).toBe("refus");
+  // The page's and the pot's stay mounted, and only the pot's speaks.
+  expect(ui.errors.slice(-2)).toEqual([null, "refus"]);
   expect(ui.haptic.mock.calls).toEqual([["reject"]]);
   commitAmount(change.save.body.amount);
   await live(() => {

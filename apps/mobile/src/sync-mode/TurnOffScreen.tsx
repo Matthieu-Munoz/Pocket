@@ -5,6 +5,7 @@
 // caught up. Another phone: the server copy goes, and this phone's recent
 // changes stay here as unsent (flows.ts, `turnSyncOff`).
 import { type MeResponse, seenMeta } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { deviceToday } from "@/data/today";
@@ -15,6 +16,7 @@ import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { RadioGroup } from "@/ui/system/RadioGroup";
+import { Reveal } from "@/ui/system/Reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { appNav } from "./app-nav";
 import {
@@ -126,7 +128,9 @@ function StepOne() {
           setNote(null);
         }}
       />
-      {note ? <Para live>{note}</Para> : null}
+      <Reveal open={note !== null} gap={space[4]}>
+        <Para live>{note}</Para>
+      </Reveal>
     </Page>
   );
 }
@@ -213,8 +217,12 @@ function StepTwo({ home }: { home: string }) {
         onChange={setBackup}
         supportingText={backup ? backupHelp(label) : undefined}
       />
-      {backup ? null : <Para>{C.step2Unchecked}</Para>}
-      {note ? <Para live>{note}</Para> : null}
+      <Reveal open={!backup} gap={space[4]}>
+        <Para>{C.step2Unchecked}</Para>
+      </Reveal>
+      <Reveal open={note !== null} gap={space[4]}>
+        <Para live>{note}</Para>
+      </Reveal>
       {asking ? (
         <ConfirmDialog
           title={C.step3Title}

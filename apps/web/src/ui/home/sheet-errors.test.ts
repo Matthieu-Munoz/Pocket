@@ -9,7 +9,7 @@ const source = (file: string) =>
 describe.each(["./cover-sheet.tsx", "./bill-sheet.tsx"])("%s", (file) => {
   it("shows apiErrorMessage through SheetError, no alert of its own", () => {
     const text = source(file);
-    expect(text).toContain("<SheetError message={error}");
+    expect(text).toContain('<SheetError message={error ?? ""}');
     expect(text).toContain("apiErrorMessage(cause)");
     expect(text).not.toContain('role="alert"');
   });

@@ -18,9 +18,13 @@ import {
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { glideHeight } from "@/ui/system/glide-height";
 import { clockValue } from "@/ui/system/motion-clock";
-import { webSpring } from "@/ui/system/web-motion";
+import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
+import { reducedMotion, webSpring } from "@/ui/system/web-motion";
 import { SheetError } from "./sheet-error";
 import { orderSlips, slipAfter, slipPassage, stillDone } from "./slip-logic";
 
@@ -96,7 +100,50 @@ function useDone<T extends SlipView>(slips: readonly T[]) {
   return [kept, (slip: T) => setDone((all) => [...all, slip])] as const;
 }
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/**
+ * The pocket under the slips glides with what they take (M4): when one is
+ * put away, the last one too, and when the person's own change brings one
+ * back. `moved` says so once; a sync's change settles at once. From the
+ * height as last painted, so a second change takes over midway.
+ */
+function useSlipRoom(slips: string) {
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const painted = useRef(0);
+  const glide = useRef<Animation | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    painted.current = el.offsetHeight;
+    // After each layout, a glide's own frames included.
+    const observer = new ResizeObserver(() => {
+      painted.current = el.offsetHeight;
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      glide.current?.cancel();
+    };
+  }, []);
+  const last = useRef(slips);
+  // Back on screen: what changed meanwhile has its room already.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    last.current = slips;
+  }, []);
+  useLayoutEffect(() => {
+    if (last.current === slips) return;
+    last.current = slips;
+    const own = moved.current || ownChangeNow();
+    moved.current = false;
+    glide.current?.cancel();
+    glide.current =
+      own && root.current
+        ? glideHeight(root.current, painted.current)
+        : undefined;
+  }, [slips]);
+  return { root, moved };
+}
 
 /**
  * What waits, in the pocket's mouth (pocket-objects § Slip): the front
@@ -129,7 +176,6 @@ export function SlipStack<T extends SlipView>({
   focusNext?: RefObject<HTMLElement | null>;
 }) {
   const titleId = useId();
-  const root = useRef<HTMLDivElement>(null);
   const [first, setFirst] = useState<string | null>(null);
   const [done, setDone] = useDone(slips);
   // While one is being done the stack holds still, whatever the list says.
@@ -138,6 +184,7 @@ export function SlipStack<T extends SlipView>({
 
   const list = held ?? orderSlips(slips, first, done);
   const { front, behind, rest } = stackSlips(list);
+  const { root, moved } = useSlipRoom(list.map((slip) => slip.id).join(" "));
 
   // What the next front slip does once it is drawn: rise from `from` px, and
   // take the focus.
@@ -169,7 +216,7 @@ export function SlipStack<T extends SlipView>({
     const target =
       slip?.querySelector<HTMLElement>("[data-slip-do]") ?? focusNext?.current;
     target?.focus({ preventScroll: true });
-    if (slip && move.from && !still())
+    if (slip && move.from && !reducedMotion())
       slip.animate(
         [{ translate: `0 ${move.from}px` }, { translate: "0 0" }],
         webSpring("spatial-fast"),
@@ -180,7 +227,7 @@ export function SlipStack<T extends SlipView>({
     const active = passage.current;
     if (!active || active.restored) return;
     const node = root.current?.querySelector<HTMLElement>("[data-slip-front]");
-    if (node && (ignore || !still())) {
+    if (node && (ignore || !reducedMotion())) {
       const down = node.animate(
         ignore
           ? [{ opacity: 1 }, { opacity: 0 }]
@@ -203,6 +250,7 @@ export function SlipStack<T extends SlipView>({
     }
     if (active !== passage.current || active.restored) return;
     next.current = { from: ignore ? 0 : -6 };
+    moved.current = true;
     setDone(slip);
     setHeld(null);
   };
@@ -215,7 +263,10 @@ export function SlipStack<T extends SlipView>({
     setHeld(null);
   };
 
-  if (!front) return null;
+  // Kept with none left, so the pocket glides up to where they were. Taller
+  // than what it holds, it holds it against the pocket.
+  const room = "flex flex-col [justify-content:safe_flex-end]";
+  if (!front) return <div ref={root} className={room} />;
   const failed = error?.id === front.id ? error.text : null;
   const link = href?.(front);
   const titleClass =
@@ -233,7 +284,7 @@ export function SlipStack<T extends SlipView>({
     </>
   );
   return (
-    <div ref={root}>
+    <div ref={root} className={room}>
       <h2 id={titleId} className="sr-only">
         {toDoLabel(list.length)}
       </h2>
@@ -267,7 +318,9 @@ export function SlipStack<T extends SlipView>({
             ) : (
               words
             )}
-            {failed ? <SheetError message={failed} /> : null}
+            <Reveal show={failed !== null}>
+              <SheetError message={failed ?? ""} />
+            </Reveal>
           </div>
           <Button
             size="object"
@@ -316,7 +369,7 @@ export function SlipStack<T extends SlipView>({
 
 /**
  * The inside of _À faire_: every slip in its order, each with its button.
- * Saved, a slip leaves at once, and the focus goes to the next one's button.
+ * Saved, a slip leaves, and the focus goes at once to the next one's button.
  * None left: the sheet is the screen's to close.
  */
 export function SlipList<T extends SlipView>({
@@ -372,72 +425,79 @@ export function SlipList<T extends SlipView>({
     );
 
   return (
-    <ul ref={root} className="divide-y divide-outline-variant text-on-surface">
-      {list.map((slip) => {
-        const link = href?.(slip);
-        const failed = error?.id === slip.id;
-        const titleClass = "text-object-name/5.25 font-semibold";
-        const title = (
-          <>
-            {slip.title}
-            {slip.detail ? (
-              <span className="sr-only">{slip.detail}</span>
-            ) : null}
-          </>
-        );
-        return (
-          <li
-            key={slip.id}
-            data-slip={slip.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
-          >
-            <div className="min-w-0 flex-1 basis-40 wrap-anywhere">
-              {link ? (
-                <Link
-                  className={`state-layer inline-flex min-h-11 items-center ${titleClass}`}
-                  href={link}
-                >
-                  {title}
-                </Link>
-              ) : slip.more && onMore ? (
-                <button
-                  type="button"
-                  className={`state-layer min-h-11 text-start ${titleClass}`}
-                  aria-haspopup="dialog"
-                  onClick={() => void press(slip, onMore)}
-                >
-                  {title}
-                </button>
-              ) : (
-                <p className={titleClass}>{slip.title}</p>
-              )}
-              {failed ? (
-                <p role="alert">{error.text}</p>
-              ) : (
-                <p
-                  aria-hidden={link || (slip.more && onMore) ? true : undefined}
-                  className="text-object-detail text-pencil"
-                >
-                  <MoneyInText text={slip.detail} />
-                </p>
-              )}
-            </div>
-            <Button
-              size="object"
-              variant="tonal"
-              data-slip-do=""
-              aria-label={
-                failed && retry ? `${retry}. ${slip.spoken}` : slip.spoken
-              }
-              loading={busy?.id === slip.id && !busy.review && !asks?.(slip)}
-              onClick={() => void press(slip)}
+    <RowFades scope="" rows="li" own>
+      <ul
+        ref={root}
+        className="divide-y divide-outline-variant text-on-surface"
+      >
+        {list.map((slip) => {
+          const link = href?.(slip);
+          const failed = error?.id === slip.id;
+          const titleClass = "text-object-name/5.25 font-semibold";
+          const title = (
+            <>
+              {slip.title}
+              {slip.detail ? (
+                <span className="sr-only">{slip.detail}</span>
+              ) : null}
+            </>
+          );
+          return (
+            <li
+              key={slip.id}
+              data-slip={slip.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
             >
-              {failed && retry ? retry : slip.button}
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
+              <div className="min-w-0 flex-1 basis-40 wrap-anywhere">
+                {link ? (
+                  <Link
+                    className={`state-layer inline-flex min-h-11 items-center ${titleClass}`}
+                    href={link}
+                  >
+                    {title}
+                  </Link>
+                ) : slip.more && onMore ? (
+                  <button
+                    type="button"
+                    className={`state-layer min-h-11 text-start ${titleClass}`}
+                    aria-haspopup="dialog"
+                    onClick={() => void press(slip, onMore)}
+                  >
+                    {title}
+                  </button>
+                ) : (
+                  <p className={titleClass}>{slip.title}</p>
+                )}
+                {failed ? (
+                  <p role="alert">{error.text}</p>
+                ) : (
+                  <p
+                    aria-hidden={
+                      link || (slip.more && onMore) ? true : undefined
+                    }
+                    className="text-object-detail text-pencil"
+                  >
+                    <MoneyInText text={slip.detail} />
+                  </p>
+                )}
+              </div>
+              <Button
+                size="object"
+                variant="tonal"
+                data-slip-do=""
+                aria-label={
+                  failed && retry ? `${retry}. ${slip.spoken}` : slip.spoken
+                }
+                loading={busy?.id === slip.id && !busy.review && !asks?.(slip)}
+                onClick={() => void press(slip)}
+              >
+                {failed && retry ? retry : slip.button}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </RowFades>
   );
 }
 

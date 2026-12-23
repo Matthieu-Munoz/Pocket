@@ -12,6 +12,9 @@ const fake = vi.hoisted(() => ({
   wrote: [] as string[],
   said: [] as { message: string; action?: unknown }[],
   menus: [] as { label: string; onPress: () => void }[][][],
+  felt: [] as string[],
+  fails: false,
+  confirm: null as null | (() => void),
 }));
 
 vi.mock("react-native", () =>
@@ -20,7 +23,10 @@ vi.mock("react-native", () =>
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("./pocket-store", () => ({
   localApi: {
-    linesUnarchive: async () => void fake.wrote.push("unarchive"),
+    linesUnarchive: async () => {
+      if (fake.fails) throw new Error("no");
+      fake.wrote.push("unarchive");
+    },
     linesDelete: async () => void fake.wrote.push("delete"),
   },
   usePocketData: () => ({ data: fake.data }),
@@ -50,7 +56,15 @@ vi.mock("../pocket/GroupAvatar", async () => {
     ),
   };
 });
-vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("../system/ConfirmDialog", () => ({
+  ConfirmDialog: (p: { onConfirm: () => void }) => {
+    fake.confirm = p.onConfirm;
+    return null;
+  },
+}));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => fake.felt.push(kind),
+}));
 vi.mock("../system/Pressable", async () => {
   const { Pressable } = await import("@/test/native-host");
   return { Pressable };
@@ -219,6 +233,8 @@ describe("ArchivedLinesList", () => {
 describe("ArchivedLinesScreen's writes: none offers an Annuler that would date the archive today", () => {
   const open = () => {
     fake.wrote.length = fake.said.length = fake.menus.length = 0;
+    fake.felt.length = 0;
+    fake.fails = false;
     fake.data = {
       lines: [lines[0]],
       groups,
@@ -240,6 +256,48 @@ describe("ArchivedLinesScreen's writes: none offers an Annuler that would date t
     await settle();
     expect(fake.wrote).toEqual(["unarchive"]);
     expect(fake.said).toEqual([{ message: "Ligne désarchivée" }]);
+    expect(fake.felt).toEqual([]);
+  });
+
+  it("a refused _Désarchiver_ rejects, once", async () => {
+    const button = open().nodes.find(
+      (n) => n.props.accessibilityLabel === "Désarchiver Cinéma",
+    );
+    if (!button) throw new Error("no Désarchiver Cinéma");
+    fake.fails = true;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    (button.props.onPress as () => void)();
+    await settle();
+    expect(fake.felt).toEqual(["reject"]);
+    log.mockRestore();
+  });
+
+  it("_Supprimer_ confirmed in its dialog is felt once it is done", async () => {
+    open();
+    const { mount, live } = await import("@/test/live-render");
+    const root = await mount(<ArchivedLinesScreen />);
+    await live(() =>
+      fake.menus
+        .at(-1)
+        ?.flat()
+        .find((i) => i.label === "Supprimer")
+        ?.onPress(),
+    );
+    expect(fake.felt).toEqual([]);
+    await live(() => fake.confirm?.());
+    await live(settle);
+    expect(fake.wrote).toEqual(["delete"]);
+    expect(fake.felt).toEqual(["confirm"]);
+    await root.unmount();
+  });
+
+  it("says nothing of an empty list before the data is there", () => {
+    open();
+    fake.data = null;
+    const tree = render(<ArchivedLinesScreen />);
+    expect(tree.nodes.some((n) => n.props.testID === "empty-section")).toBe(
+      false,
+    );
   });
 
   it("_Supprimer_ asks, with no operation on the line too", async () => {

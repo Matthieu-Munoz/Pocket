@@ -1,8 +1,6 @@
 // Screen arrival (06-motion § Screen arrival): when a screen arrives, and
 // how its `.pocket-arrive` animation is played again on the same element.
 
-import { preference, reducedMotion, settled, webSpring } from "./web-motion";
-
 /**
  * Tells, for each screen the app shows, whether it arrives: once per
  * navigation forward or to a tab, and on first load once the store can show
@@ -21,13 +19,18 @@ export class ArrivalTracker {
 }
 
 type Navigation = EventTarget & {
-  readonly currentEntry: { readonly key: string } | null;
+  readonly currentEntry: {
+    readonly key: string;
+    readonly url?: string | null;
+  } | null;
 };
 
 /**
  * Whether the current history entry was reached by back or forward: the
  * Navigation API's `navigate` event names a traversal's destination before
- * the router (or anything else) renders it. Without the API (`win`), a
+ * the router (or anything else) renders it. A `replace` by another address
+ * (arrow keys in a list) is a step forward on that entry; the router's own,
+ * by the same address, isn't. Without the API (`win`), a
  * `popstate` marks the URL it lands on as reached by back, until the URL
  * changes again (WF-1).
  */
@@ -52,10 +55,15 @@ export function watchTraversals(
   nav?.addEventListener("navigate", (e) => {
     const event = e as Event & {
       navigationType?: string;
-      destination?: { key: string };
+      destination?: { key: string; url?: string };
     };
     if (event.navigationType === "traverse" && event.destination) {
       traversedTo = event.destination.key;
+    } else if (
+      event.navigationType === "replace" &&
+      event.destination?.url !== nav.currentEntry?.url
+    ) {
+      traversedTo = null;
     }
   });
   return () => traversedTo !== null && nav?.currentEntry?.key === traversedTo;
@@ -79,16 +87,18 @@ type Animated = {
 };
 
 const ARRIVE = "pocket-arrive";
-const plays = new WeakMap<
-  Animated,
-  { play: number; rows: Animated[]; skeletons: Animated[] }
->();
+type Play = {
+  play: number;
+  /** The rows playing, which carry the class. */
+  rows: Animated[];
+  /** What a skeleton was shown with: the page waits, these stay still. */
+  still: Animated[] | null;
+  /** How many of them come before the skeleton (the page's header). */
+  lead: number;
+};
+const plays = new WeakMap<Animated, Play>();
 
 const SKELETON = "[data-skeleton]";
-
-/** Whether a row is (in) the page's loading skeleton, or holds one. */
-const isSkeleton = (row: Animated): boolean =>
-  Boolean(row.closest?.(SKELETON) ?? row.querySelector?.(SKELETON));
 
 /** Whether an element draws no box of its own (`display: contents`). */
 export type IsContents = (el: Animated) => boolean;
@@ -125,16 +135,34 @@ export function arrivalRows(
   return rows.length > 1 ? rows : [el];
 }
 
+const inSkeleton = (row: Animated) => Boolean(row.closest?.(SKELETON));
+
 /**
- * The skeleton's rows the last arrival played are gone (the page swapped it
- * for its content): the new rows should arrive in their place. A row of the
- * content that a sync replaced or removed never replays the arrival (WS-P2).
+ * The page waits with its skeleton: nothing plays (WR5), and the rows shown
+ * beside it, its header, are remembered. False when it shows its content.
  */
-export function arrivalStale(el: Animated): boolean {
-  return (plays.get(el)?.skeletons ?? []).some(
-    (row) => row.isConnected === false,
-  );
+export function holdArrival(
+  el: Animated,
+  isContents: IsContents = cssContents,
+): boolean {
+  const rows = arrivalRows(el, isContents);
+  const lead = rows.findIndex(inSkeleton);
+  if (lead < 0) return false;
+  const before = plays.get(el);
+  for (const row of before?.rows ?? []) clear(row);
+  plays.set(el, {
+    play: (before?.play ?? 0) + 1,
+    rows: [],
+    still: rows.filter((row) => !inSkeleton(row)),
+    lead,
+  });
+  return true;
 }
+
+const clear = (row: Animated) => {
+  row.classList.remove(ARRIVE);
+  row.style.removeProperty("--i");
+};
 
 /**
  * Plays `.pocket-arrive` on the screen's rows from their start, each with
@@ -142,19 +170,26 @@ export function arrivalStale(el: Animated): boolean {
  * capped at `stagger-cap`, in CSS), then takes the class and `--i` off once
  * they end: nothing stays filled (a kept `translate` would make a row the
  * containing block of its fixed parts), and a newer arrival keeps its own.
+ *
+ * A skeleton never arrives: false, and the page waits (`holdArrival`).
+ * `swapped`: the content takes its skeleton's place, so what was already
+ * there, the header, stays still. A row still holding a skeleton of its own
+ * stays still too.
  */
 export function replayArrival(
   el: Animated,
   isContents: IsContents = cssContents,
-): void {
+  swapped = false,
+): boolean {
+  if (holdArrival(el, isContents)) return false;
   const before = plays.get(el);
   const play = (before?.play ?? 0) + 1;
-  const rows = arrivalRows(el, isContents);
-  plays.set(el, { play, rows, skeletons: rows.filter(isSkeleton) });
-  const clear = (row: Animated) => {
-    row.classList.remove(ARRIVE);
-    row.style.removeProperty("--i");
-  };
+  const { still = null, lead = 0 } = (swapped && before) || {};
+  const rows = arrivalRows(el, isContents).filter(
+    (row, i) =>
+      i >= lead && !still?.includes(row) && !row.querySelector?.(SKELETON),
+  );
+  plays.set(el, { play, rows, still: null, lead: 0 });
   for (const row of before?.rows ?? []) if (!rows.includes(row)) clear(row);
   rows.forEach((row, i) => {
     row.classList.remove(ARRIVE);
@@ -171,6 +206,7 @@ export function replayArrival(
     },
     () => {},
   );
+  return true;
 }
 
 /** Watched from the module's first load, before any navigation. */
@@ -183,48 +219,3 @@ export const cameBack: () => boolean =
           : undefined,
         window,
       );
-
-const slides = new WeakMap<Element, () => void>();
-
-/**
- * The shared axis (06-motion § Transitions between screens): `el`'s new
- * content comes in `offset-shared-axis` from the side it lies on and fades
- * in. `from` 1: the end (a later month, a detail); -1: the start (an earlier
- * month, back to the list); 0: in place, a fade (the wide pane). Reduced
- * motion keeps the fade. Browser back and forward play nothing: `back` is
- * for a change the history knows nothing of. The returned function stops it
- * (on unmount); a newer call replaces it from the opacity it had reached.
- */
-export function sharedAxis(
-  el: HTMLElement,
-  from: 1 | -1 | 0,
-  back = cameBack(),
-): () => void {
-  const opacity = slides.has(el) ? getComputedStyle(el).opacity : 0;
-  slides.get(el)?.();
-  if (back) return () => {};
-  const plays = [
-    el.animate([{ opacity }, {}], webSpring("effects-default")),
-    ...(from && !reducedMotion()
-      ? [
-          el.animate(
-            [
-              { translate: `calc(${from} * var(--offset-shared-axis))` },
-              { translate: "0px" },
-            ],
-            webSpring("spatial-default"),
-          ),
-        ]
-      : []),
-  ];
-  const media = preference();
-  const stop = () => {
-    for (const play of plays) play.cancel();
-    media.removeEventListener("change", stop);
-    if (slides.get(el) === stop) slides.delete(el);
-  };
-  slides.set(el, stop);
-  media.addEventListener("change", stop);
-  settled(el).then(() => slides.get(el) === stop && stop());
-  return stop;
-}

@@ -80,7 +80,9 @@ const phone = vi.hoisted(() => ({
   permission: null as string | null,
   save: vi.fn(async () => {}),
   said: vi.fn(),
+  felt: vi.fn(),
 }));
+vi.mock("@/ui/system/haptics", () => ({ haptic: phone.felt }));
 vi.mock("@/ui/home/store-data", () => ({
   useStoreData: () => ({ data: phone.data }),
 }));
@@ -352,10 +354,12 @@ describe("a change that fails to save", () => {
     await toggle();
     expect(phone.save).toHaveBeenCalledOnce();
     expect(phone.said).not.toHaveBeenCalled();
+    expect(phone.felt).not.toHaveBeenCalled();
     phone.save.mockRejectedValueOnce(new Error("Pas enregistré"));
     await toggle();
     expect(phone.said).toHaveBeenCalledExactlyOnceWith({
       message: "Pas enregistré",
     });
+    expect(phone.felt).toHaveBeenCalledExactlyOnceWith("reject");
   });
 });

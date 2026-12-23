@@ -84,15 +84,6 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     ),
   };
 });
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    useSharedValue: (value: number) => ({ value }),
-    useAnimatedStyle: () => ({}),
-    ReduceMotion: { Never: "never" },
-  };
-});
 vi.mock("../system/PocketHost", async () => {
   const { View } = await import("@/test/native-host");
   return {

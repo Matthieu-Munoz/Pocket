@@ -234,5 +234,22 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "settings.version.follow-the-update",
+    "preview": "quiet",
+    "action": "Check for, download and install a new version",
+    "outcome": "The version row changes its words and its button in place",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Progress"],
+    "owners": {
+      "android": "apps/mobile/src/update/VersionRow.tsx"
+    },
+    "context": "The percentage counts in its own line, without a fade at each step. The button keeps its place and the focus.",
+    "implementation": {
+      "android": "unverified"
+    }
   }
 ]

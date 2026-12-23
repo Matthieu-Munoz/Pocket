@@ -22,6 +22,7 @@ import {
 } from "react-native";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { Unfold } from "../objects/Unfold";
 import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
@@ -299,7 +300,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
-            <Reveal open={more}>
+            <Unfold open={more}>
               <View>
                 {accounts.length > 0 ? (
                   <SelectField<Id>
@@ -344,7 +345,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                   </FieldAnchor>
                 </Reveal>
               </View>
-            </Reveal>
+            </Unfold>
           </InlineFields>
         </View>
       </FieldAnchors>

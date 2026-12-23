@@ -220,5 +220,73 @@
     "implementation": {
       "android": "unverified"
     }
+  },
+  {
+    "id": "devices.removal.finish",
+    "preview": "save",
+    "action": "Remove a device, or mark it lost",
+    "outcome": "The phone confirms once the device has no access left",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["Dialogs"],
+    "context": "For a lost device, once its key is changed. Its row leaves as controls.row.remove and the notice names it.",
+    "reduced": "Still in both modes. The cue follows the system setting.",
+    "haptic": "CONFIRM",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.removal.refuse",
+    "preview": "validate",
+    "action": "Remove a device without a connection, or with changes still to send",
+    "outcome": "The device stays, the reason opens and the phone says no",
+    "web": "inherited",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Dialogs"],
+    "context": "The reason moves as controls.message.open.",
+    "haptic": "REJECT",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.pairing.follow-the-request",
+    "preview": "code",
+    "action": "Wait on the pairing page",
+    "outcome": "What the page says of the request fades as it changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "automatic",
+    "owners": {
+      "android": "apps/mobile/src/keys/screens/PairScreen.tsx"
+    },
+    "context": "Waiting, accepted, refused, expired. The code itself never moves. Leaving the page, it goes at once (controls.secret.leave).",
+    "implementation": {
+      "web": "partial",
+      "android": "unverified"
+    },
+    "gap": "Web is built on the setup and settings lane's branch, not merged when this entry was written."
+  },
+  {
+    "id": "devices.permission.answer",
+    "preview": "quiet",
+    "action": "Answer the camera permission",
+    "outcome": "The scanner, or the way to allow it, fades in where the question was",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Cards"],
+    "owners": {
+      "android": "apps/mobile/src/keys/screens/ScanScreen.tsx"
+    },
+    "context": "Nothing is said before the permission has been read. The system prompt is Android's.",
+    "implementation": {
+      "android": "unverified"
+    }
   }
 ]

@@ -540,8 +540,8 @@
     "android": "custom",
     "origin": "own",
     "components": ["AddScreen"],
-    "context": "Retain the draft, clear pending state and expose the existing error. No success accent.",
-    "haptic": "none",
+    "context": "Retain the draft, clear pending state and open the existing error (controls.message.open). A refused save plays reject on Android, as every other (06-motion § Haptics). No success accent.",
+    "haptic": "REJECT",
     "implementation": {
       "web": "partial",
       "android": "partial"

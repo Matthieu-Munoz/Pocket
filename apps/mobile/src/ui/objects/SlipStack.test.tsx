@@ -15,9 +15,15 @@ import {
 } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
-vi.mock("react-native-reanimated", () =>
-  import("./testing").then((m) => m.reanimated()),
-);
+/** Where each spring went. */
+const sprung = vi.hoisted(() => [] as unknown[]);
+vi.mock("react-native-reanimated", async () => ({
+  ...(await (await import("./testing")).reanimated()),
+  withSpring: (to: unknown) => {
+    sprung.push(to);
+    return to;
+  },
+}));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: () => "Pocket ne répond pas.",
@@ -521,6 +527,21 @@ describe("the slips", () => {
     expect(front()).toBe("Point de la semaine");
     expect(named("Électricité")).toBeDefined();
     expect(onAct).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
+  // M4: only what was pressed here moves.
+  it("the slips behind slide for the choice, not for a later sync", async () => {
+    motionOff.current = false;
+    const root = await mount(all([bill, pot, week]));
+    sprung.length = 0;
+    await live(() => press(named("Point de la semaine")));
+    // The chosen one rises, the one behind goes one place back.
+    expect([...sprung].sort()).toEqual([0, 2]);
+    sprung.length = 0;
+    await root.rerender(all([pot, week]));
+    expect(front()).toBe("Point de la semaine");
+    expect(sprung).toEqual([]);
     await root.unmount();
   });
 

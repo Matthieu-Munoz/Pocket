@@ -103,6 +103,8 @@ export type FieldFrameProps = {
   disabled?: boolean;
   /** The error message, or the supporting text. */
   below?: ReactNode;
+  /** The message leaves at once: an error that quotes a recovery word. */
+  belowAtOnce?: boolean;
   /** How the message below is announced: `polite` by default; `assertive` only where an error must interrupt. */
   live?: "polite" | "assertive";
   /** Short fields (amount, day) stop at 360px. */
@@ -152,6 +154,7 @@ export function FieldFrame({
   error,
   disabled = false,
   below,
+  belowAtOnce,
   live = "polite",
   short = false,
   dense = false,
@@ -261,6 +264,7 @@ export function FieldFrame({
             <Reveal
               as="span"
               show={Boolean(below)}
+              atOnce={belowAtOnce}
               swap={error ? "error" : "help"}
             >
               {below}

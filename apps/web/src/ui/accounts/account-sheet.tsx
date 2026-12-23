@@ -34,6 +34,7 @@ import type { IconName } from "@/ui/system/icon-names";
 import { pressClasses } from "@/ui/system/press";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useCompact } from "@/ui/system/use-compact";
+import { settled } from "@/ui/system/web-motion";
 import styles from "./account-sheet.module.css";
 import {
   type AccountSheetRequest,
@@ -108,18 +109,34 @@ export function usePendingSave(): Props["onPending"] {
 }
 
 export function AccountSheets({ sheet, ...props }: Props) {
-  if (!sheet) return null;
-  const key =
-    sheet.kind === "transfer" ? sheet.kind : `${sheet.kind}:${sheet.id}`;
-  return <OpenSheet key={key} initial={sheet} {...props} />;
+  // The last one stays until its exit has played; the next is a new one.
+  const [last, setLast] = useState({ sheet, round: 0 });
+  if (sheet && sheet !== last.sheet) setLast({ sheet, round: last.round + 1 });
+  if (!last.sheet) return null;
+  return (
+    <OpenSheet
+      key={last.round}
+      initial={last.sheet}
+      open={sheet !== null}
+      onLeft={() => setLast(({ round }) => ({ sheet: null, round }))}
+      {...props}
+    />
+  );
 }
 
 function OpenSheet({
   initial,
+  open: asked,
+  onLeft,
   corrected,
   onClose,
   onPending,
-}: Omit<Props, "sheet"> & { initial: AccountSheetRequest }) {
+}: Omit<Props, "sheet"> & {
+  initial: AccountSheetRequest;
+  open: boolean;
+  /** Its exit has played. */
+  onLeft: () => void;
+}) {
   const writer = useSheetWriter();
   const snackbar = useSnackbar();
   const compact = useCompact();
@@ -149,7 +166,12 @@ function OpenSheet({
   );
   // The local subscription may notify before the write resolves. Hold
   // whatever was submitted on screen until the writer answers.
-  const view = saving?.view ?? live;
+  const now = saving?.view ?? live;
+  const missing = now?.kind === "gone" ? now.message : null;
+  // What it asked about may go before it does: it leaves as it was.
+  const shown = useRef<Visible | null>(null);
+  if (now && now.kind !== "gone") shown.current = now;
+  const view = shown.current;
   // A sync changed the question. Require a fresh confirmation of the
   // new amount instead of offering a retry of the previous one.
   if (
@@ -160,16 +182,17 @@ function OpenSheet({
   ) {
     setFailure({ action: null, message: copy.changedTransfer });
   }
-  const missing = view?.kind === "gone" ? view.message : null;
 
   useEffect(() => {
-    if (!missing || dismissed.current) return;
+    if (!missing || !asked || dismissed.current) return;
     dismissed.current = true;
     snackbar.show(missing);
     onClose();
-  }, [missing, onClose, snackbar]);
+  }, [missing, asked, onClose, snackbar]);
 
-  const open = !!view && !missing;
+  const open = asked && !!view && !missing;
+  const left = useRef(onLeft);
+  left.current = onLeft;
   useEffect(() => {
     const dialog = form.current?.closest("dialog");
     if (!open || !dialog) return;
@@ -182,8 +205,19 @@ function OpenSheet({
     dialog.addEventListener("cancel", cancel);
     return () => dialog.removeEventListener("cancel", cancel);
   }, [open]);
+  useEffect(() => {
+    if (asked) return;
+    let live = true;
+    const dialog = form.current?.closest("dialog");
+    (dialog ? settled(dialog) : Promise.resolve()).then(() => {
+      if (live) left.current();
+    });
+    return () => {
+      live = false;
+    };
+  }, [asked]);
 
-  if (!view || view.kind === "gone") return null;
+  if (!view) return null;
   const edit = (value: string, inputType = "keypad") => {
     if (view.kind === "pending" || blocked.current) return;
     // Add's decorative layer groups digits. The bank field uses the native
@@ -271,7 +305,7 @@ function OpenSheet({
       : view.kind === "transfer" && view.preview?.ok;
   return (
     <Dialog
-      open
+      open={open}
       title={view.title}
       form
       onClose={() => onClose(saved.current)}

@@ -154,7 +154,10 @@ export function StepButtons({
       }
     >
       {before}
-      <FormError message={told ? missing : null} />
+      <FormError
+        message={told ? missing : null}
+        className={pinned ? undefined : "[--reveal-gap:--spacing(4)]"}
+      />
       <div
         className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
       >

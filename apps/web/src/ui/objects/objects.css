@@ -329,24 +329,35 @@
     mask-image: none;
   }
 
-  /* What opens under a bar: its height, then what it says. */
+  /* What opens under a bar: its height, then what it says. Reduced motion:
+     what it says fades, its height goes once it has. */
   .obj-panel {
     display: grid;
     visibility: hidden;
     grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 0s var(--duration-exit),
+      visibility 0s var(--duration-exit);
 
     & > * {
       min-block-size: 0;
       overflow: hidden;
       opacity: 0;
+      transition: opacity var(--duration-exit) var(--easing-exit);
     }
+  }
+
+  .obj-panel[data-still] {
+    transition: none;
   }
 
   .obj-panel[data-open] {
     visibility: visible;
     grid-template-rows: 1fr;
+    transition: none;
 
     & > * {
+      overflow: visible;
       opacity: 1;
       transition: opacity var(--duration-effects-default)
         var(--easing-effects-default);
@@ -526,7 +537,7 @@
     inset: auto 0 0;
     background-color: color-mix(in srgb, var(--fill) 45%, var(--box));
   }
-  .obj-pot[data-pot-size="home"] > .obj-pot-later {
+  .obj-pot[data-pot-size="home"] > .obj-pot-later[data-some] {
     border-block-start: 2px dashed var(--edge);
   }
   .obj-pot[data-pot-size="tile"],
@@ -560,7 +571,7 @@
   /* Home's small pots mark their level (its lock's `.pot .pb::before`,
      FX-12); Comptes' and Clôture's big ones have no line (D16.7). A full
      pot has nothing left above to mark off. */
-  .obj-pot[data-pot-size="home"] > .obj-pot-level:not([data-full]) {
+  .obj-pot[data-pot-size="home"] > .obj-pot-level[data-some]:not([data-full]) {
     border-block-start: 2px solid var(--edge);
   }
   .obj-pot-lid {
@@ -754,12 +765,6 @@
       translate: 0 0;
     }
 
-    /* accounts.pot.change-the-monthly-amount. Retarget from the current fill. */
-    .obj-pot[data-pot-size="detail"] > .obj-pot-later {
-      transition: block-size var(--duration-pot-projection)
-        var(--easing-standard-spatial-default);
-    }
-
     /* home.lines.open: the height, then the words; both leave together. */
     .obj-panel {
       transition:
@@ -776,19 +781,12 @@
         var(--easing-standard-spatial-default);
 
       & > * {
-        transition: opacity var(--duration-effects-default)
-          var(--easing-effects-default) var(--duration-exit);
+        transition:
+          opacity var(--duration-effects-default) var(--easing-effects-default)
+          var(--duration-exit),
+          /* Clipped while it opens only: a focus ring in it isn't cut. */
+          overflow 0s var(--duration-standard-spatial-default) allow-discrete;
       }
-    }
-
-    .obj-panel[data-still] {
-      transition: none;
-    }
-
-    /* home.bar.record-spending-against-a-line: never past its new length. */
-    .obj-level {
-      transition: inline-size var(--duration-standard-spatial-default)
-        var(--easing-standard-spatial-default);
     }
 
     /* `.obj-sheet`'s own movement is in globals.css, beside `.pocket-dialog`'s. */
@@ -1001,7 +999,7 @@
     }
 
     /* The level's end, in ink. */
-    .obj-level:not([data-full])::after {
+    .obj-level[data-some]:not([data-full])::after {
       content: "";
       position: absolute;
       inset-block: 0;

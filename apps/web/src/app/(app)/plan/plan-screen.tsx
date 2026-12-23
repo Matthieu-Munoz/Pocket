@@ -75,7 +75,8 @@ import {
   type MenuSection,
 } from "@/ui/system/menu";
 import { clockValue } from "@/ui/system/motion-clock";
-import { cameBack, sharedAxis } from "@/ui/system/screen-arrival-logic";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useCompact } from "@/ui/system/use-compact";
 
 export type { PlanSelection } from "@/ui/plan/plan-detail";

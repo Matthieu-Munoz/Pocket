@@ -40,9 +40,13 @@ it("every var is a token or one the parts set", () => {
 });
 
 it("animates only the projected level when motion is allowed", () => {
-  expect(css).toContain("var(--duration-pot-projection)");
-  expect(css.indexOf("var(--duration-pot-projection)")).toBeGreaterThan(
-    css.indexOf("@media (prefers-reduced-motion: no-preference)"),
+  // The fill's own rules are BarFill's, out of any layer (globals.css).
+  const bars = readFileSync(
+    new URL("../../app/globals.css", import.meta.url),
+    "utf8",
+  );
+  expect(bars).toMatch(
+    /no-preference\) \{\s*\.m-bar,(?:(?!\n\}\n)[\s\S])*\[data-pot-size="detail"\] > \.obj-pot-later \{\s*transition-duration: var\(--duration-pot-projection\)/,
   );
   expect(css).toContain("var(--spacing-pot-page)");
   expect(css).toContain("var(--spacing-pot-lid)");
@@ -89,7 +93,7 @@ it("puts the focus ring inside only for the ticket strip's objects, between medi
 
 it("only Home's pots draw their level line, in the group's edge (FX-12)", () => {
   expect(css).toMatch(
-    /\.obj-pot\[data-pot-size="home"\] > \.obj-pot-level:not\(\[data-full\]\) \{\s*border-block-start: 2px solid var\(--edge\);/,
+    /\.obj-pot\[data-pot-size="home"\] > \.obj-pot-level\[data-some\]:not\(\[data-full\]\) \{\s*border-block-start: 2px solid var\(--edge\);/,
   );
   expect(css).not.toMatch(/\n {2}\.obj-pot-level \{[^}]*border/);
 });

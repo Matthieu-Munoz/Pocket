@@ -183,12 +183,12 @@ export function ComptesPocket(props: ComptesPocketProps) {
         pages={[{ id: "comptes", name: copy.title, content }]}
         line={bottom}
       />
-      {showAll ? (
-        <ObjectSheet
-          title={OBJECTS_COPY.toDo}
-          open={all.length > 0}
-          onClose={closeList}
-        >
+      <ObjectSheet
+        title={OBJECTS_COPY.toDo}
+        open={showAll && all.length > 0}
+        onClose={closeList}
+      >
+        {showAll ? (
           <SlipList
             slips={all}
             retry={copy.retry}
@@ -199,8 +199,8 @@ export function ComptesPocket(props: ComptesPocketProps) {
               return waitForList(actions.act(slip));
             }}
           />
-        </ObjectSheet>
-      ) : null}
+        ) : null}
+      </ObjectSheet>
     </>
   );
 }

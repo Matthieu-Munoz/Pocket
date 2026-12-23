@@ -484,5 +484,72 @@
     },
     "haptic": "none",
     "reduced": "Still in both modes."
+  },
+  {
+    "id": "plan.slip.fall-short",
+    "preview": "slip",
+    "action": "Bring a month under zero, or back above it",
+    "outcome": "The « trop juste » slip comes up from behind the pocket, or goes back down",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.",
+    "haptic": "none",
+    "implementation": {
+      "web": "partial",
+      "android": "missing"
+    },
+    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone. Android shows it and takes it away at once."
+  },
+  {
+    "id": "plan.changes.show-all",
+    "preview": "expand",
+    "action": "Press Tout voir or Voir moins under Ce qui change",
+    "outcome": "The rest of the changes open under the first ones",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "components": ["Lists"],
+    "owners": {
+      "web": "apps/web/src/ui/plan/plan-months.tsx"
+    },
+    "context": "Android lists up to eight changes and has no such button.",
+    "implementation": {
+      "web": "partial"
+    },
+    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+  },
+  {
+    "id": "plan.lines.show-not-started",
+    "preview": "expand",
+    "action": "Show the lines that start later",
+    "outcome": "The button leaves and the lines open in its place",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "components": ["Lists"],
+    "context": "Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.",
+    "implementation": {
+      "web": "partial"
+    },
+    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+  },
+  {
+    "id": "plan.place.continue-to-the-pot",
+    "preview": "next",
+    "action": "Create the savings account a new pot needs",
+    "outcome": "The pot's form follows the account's in the same dialog",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "components": ["Dialogs"],
+    "owners": {
+      "web": "apps/web/src/ui/plan/place-dialog.tsx"
+    },
+    "context": "The same dialog stays open: its content comes in from the end, as add.step.continue. Annuler returns to the line's draft. Android asks for the account in Comptes first.",
+    "implementation": {
+      "web": "partial"
+    },
+    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
   }
 ]

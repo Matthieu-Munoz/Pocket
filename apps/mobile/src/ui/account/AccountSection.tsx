@@ -23,6 +23,7 @@ import {
 import { textStyle } from "../fonts";
 import { useOnline } from "../plan/useOnline";
 import { SettingsRow, SettingsSection } from "../settings/SettingsBlock";
+import { Arrive } from "../system/Arrive";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { useSnackbar } from "../system/snackbar";
@@ -131,66 +132,70 @@ export function AccountSection() {
 
   return (
     <>
-      <SettingsSection title={C.section}>
-        <View
-          accessible
-          accessibilityLabel={`${user.name}, ${user.email}`}
-          style={styles.identity}
-        >
-          {user.pictureUrl ? (
-            <Image
-              source={{ uri: user.pictureUrl }}
-              style={styles.picture}
-              accessibilityIgnoresInvertColors
-            />
-          ) : (
-            <View style={styles.picture}>
-              <Icon
-                name="account_circle"
-                color={colors.onSurfaceVariant}
-                size={size.avatar}
+      <Arrive index={5}>
+        <SettingsSection title={C.section}>
+          <View
+            accessible
+            accessibilityLabel={`${user.name}, ${user.email}`}
+            style={styles.identity}
+          >
+            {user.pictureUrl ? (
+              <Image
+                source={{ uri: user.pictureUrl }}
+                style={styles.picture}
+                accessibilityIgnoresInvertColors
               />
+            ) : (
+              <View style={styles.picture}>
+                <Icon
+                  name="account_circle"
+                  color={colors.onSurfaceVariant}
+                  size={size.avatar}
+                />
+              </View>
+            )}
+            <View style={styles.text}>
+              <Text
+                style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
+              >
+                {user.name}
+              </Text>
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  { color: colors.onSurfaceVariant },
+                ]}
+              >
+                {user.email}
+              </Text>
             </View>
-          )}
-          <View style={styles.text}>
-            <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-              {user.name}
-            </Text>
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {user.email}
-            </Text>
           </View>
-        </View>
-        <SettingsRow
-          testID="account-sign-out"
-          label={C.signOut}
-          icon="logout"
-          busy={busy === "signOut"}
-          onPress={() => void startSignOut(false)}
-        />
-        <SettingsRow
-          testID="account-sign-out-everywhere"
-          label={C.signOutEverywhere}
-          icon="devices"
-          busy={busy === "everywhere"}
-          disabled={rows.everywhere.disabled}
-          disabledNote={C.onlineOnly}
-          onPress={() => void startSignOut(true)}
-        />
-        <SettingsRow
-          testID="account-delete"
-          label={C.deleteAccount}
-          icon="person_remove"
-          disabled={rows.remove.disabled}
-          disabledNote={C.onlineOnly}
-          onPress={() => setStage({ step: "delete" })}
-        />
-      </SettingsSection>
+          <SettingsRow
+            testID="account-sign-out"
+            label={C.signOut}
+            icon="logout"
+            busy={busy === "signOut"}
+            onPress={() => void startSignOut(false)}
+          />
+          <SettingsRow
+            testID="account-sign-out-everywhere"
+            label={C.signOutEverywhere}
+            icon="devices"
+            busy={busy === "everywhere"}
+            disabled={rows.everywhere.disabled}
+            disabledNote={C.onlineOnly}
+            onPress={() => void startSignOut(true)}
+          />
+          <SettingsRow
+            testID="account-delete"
+            label={C.deleteAccount}
+            icon="person_remove"
+            disabled={rows.remove.disabled}
+            disabledNote={C.onlineOnly}
+            onPress={() => setStage({ step: "delete" })}
+          />
+        </SettingsSection>
+      </Arrive>
       {stage?.step === "signOut" ? (
         <SignOutDialog
           dialog={signOutDialog(stage.plan)}

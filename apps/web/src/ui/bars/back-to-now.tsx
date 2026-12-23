@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import type { MonthNav } from "./month-heading";
 
 /** Where the current month is: a link, or the kit's button. */
@@ -55,7 +56,8 @@ export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
 
 /**
  * From 600px there is no dock to carry the accessory: the month row ends
- * with the text button _Revenir à décembre_ (bars spec § Web).
+ * with the text button _Revenir à décembre_ (bars spec § Web). It fades as
+ * its room opens, so the capsule before it glides rather than jumps.
  */
 export function BackToNowButton({
   nav,
@@ -64,12 +66,19 @@ export function BackToNowButton({
   nav: MonthNav;
   className?: string;
 }) {
-  if (nav.month === nav.current) return null;
   return (
-    <span className={cx("hidden medium:inline-flex", className)}>
+    <Reveal
+      as="span"
+      across
+      show={nav.month !== nav.current}
+      className={cx(
+        "whitespace-nowrap [--reveal-gap:--spacing(2)] max-medium:hidden!",
+        className,
+      )}
+    >
       <Button variant="text" {...toNow(nav)}>
         {backToNowLabel(nav.today, nav.rules)}
       </Button>
-    </span>
+    </Reveal>
   );
 }

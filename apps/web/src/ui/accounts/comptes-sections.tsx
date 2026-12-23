@@ -11,11 +11,14 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
+import { useBarHold } from "@/ui/system/use-bar-hold";
 import type { AccountSheetRequest } from "./account-sheet";
 import { accountHref, potHref } from "./accounts-view";
 import { accountActivity } from "./comptes-links";
@@ -29,6 +32,8 @@ export type ComptesBarProps = {
   row: Debt;
   open: boolean;
   onToggle: () => void;
+  /** Its panel closes at once: one under it was pressed and holds its place. */
+  still?: boolean;
   children: ReactNode;
 };
 
@@ -46,6 +51,11 @@ export type ComptesSectionsProps = {
   renderBar: (bar: ComptesBarProps) => ReactNode;
 };
 
+/** An amount that settles in place when it changes. */
+const Settling = ({ text }: { text: string }) => (
+  <CrossFade text={text} draw={(shown) => <MoneyInText text={shown} />} />
+);
+
 function TotalHeading({
   id,
   title,
@@ -62,7 +72,7 @@ function TotalHeading({
         <>
           <span className="sr-only">, {total.spoken}</span>
           <span aria-hidden className={styles.sum}>
-            <MoneyInText text={total.text} />
+            <Settling text={total.text} />
           </span>
         </>
       )}
@@ -97,7 +107,7 @@ function SavingsLink({
         {account.name}
       </span>
       <span aria-hidden className={styles.sum}>
-        <MoneyInText text={total ?? account.amount} />
+        <Settling text={total ?? account.amount} />
       </span>
       <Icon name="chevron_right" size={20} className={styles.chevron} />
     </Link>
@@ -177,6 +187,7 @@ function SavingsSection({
               {account.pots.map((pot) => (
                 <Link
                   key={pot.id}
+                  data-row=""
                   href={potHref(pot.id)}
                   aria-current={
                     detail?.kind === "pot" && detail.pot.id === pot.id
@@ -193,7 +204,7 @@ function SavingsSection({
                     {pot.name}
                   </span>
                   <b aria-hidden>
-                    <MoneyInText text={pot.balance} />
+                    <Settling text={pot.balance} />
                   </b>
                   <span aria-hidden className={styles.fact}>
                     <MoneyInText text={pot.fact} />
@@ -268,11 +279,11 @@ export function LoanTrial({
           spoken={trial?.spoken ?? row.resultSpoken ?? sentence}
         />
       )}
-      {trial && (
+      <Reveal show={Boolean(trial)}>
         <p aria-hidden className={styles.note}>
-          {trial.note}
+          {trial?.note}
         </p>
-      )}
+      </Reveal>
     </>
   );
 }
@@ -284,11 +295,18 @@ type LoanActions = Pick<
 
 function DebtPanel({
   row,
+  open,
   onEditLoan,
   onDeleteLoan,
   onSheet,
-}: LoanActions & { row: Debt }) {
+}: LoanActions & { row: Debt; open: boolean }) {
   const [selected, setSelected] = useState("");
+  // Each opening starts from the loan as it is; closing changes nothing seen.
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) setSelected("");
+  }
   const items = row.menu.map<MenuItem>(({ kind, id, label }) => {
     if (kind === "editPayment")
       return { label, icon: "edit_note", href: `/plan?line=${id}` };
@@ -379,6 +397,7 @@ export function ComptesSections(props: ComptesSectionsProps) {
   } = props;
   const title = useId();
   const linked = useRef<HTMLLIElement>(null);
+  const { list, still, press } = useBarHold<HTMLUListElement>(openLoan);
   const target =
     focusLoan === openLoan &&
     debts?.rows.some((row) => row.kind === "loan" && row.id === focusLoan)
@@ -411,17 +430,25 @@ export function ComptesSections(props: ComptesSectionsProps) {
       {debts && (
         <section aria-labelledby={title} className={styles.section}>
           <TotalHeading id={title} title={copy.loans} total={debts.total} />
-          <ul className={cx("@container/bars", styles.bars)}>
+          <ul ref={list} className={cx("@container/bars", styles.bars)}>
             {debts.rows.map((row) => (
-              <li key={row.id} ref={target === row.id ? linked : undefined}>
+              <li
+                key={row.id}
+                data-bar={row.id}
+                ref={target === row.id ? linked : undefined}
+              >
                 {renderBar({
                   row,
                   open: openLoan === row.id,
-                  onToggle: () => onToggleLoan(row.id),
+                  still: still === row.id,
+                  onToggle: () => {
+                    press(row.id);
+                    onToggleLoan(row.id);
+                  },
                   children: (
                     <DebtPanel
-                      key={openLoan === row.id ? "open" : "closed"}
                       row={row}
+                      open={openLoan === row.id}
                       onEditLoan={props.onEditLoan}
                       onDeleteLoan={props.onDeleteLoan}
                       onSheet={props.onSheet}

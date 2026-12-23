@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-340 approved interactions across 18 areas. 72 registered components.
+378 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 51 partial, 1 missing, 248 unverified.
-- android — 0 verified, 52 partial, 6 missing, 261 unverified.
+- web — 0 verified, 57 partial, 1 missing, 278 unverified.
+- android — 0 verified, 53 partial, 7 missing, 291 unverified.
 
 ## Outside the backlog
 
@@ -43,7 +43,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Shared controls
 
-[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer) · [controls.months.choose-a-form-month](#interaction-controls.months.choose-a-form-month)
+[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer) · [controls.months.choose-a-form-month](#interaction-controls.months.choose-a-form-month) · [controls.row.add](#interaction-controls.row.add) · [controls.row.remove](#interaction-controls.row.remove) · [controls.row.receive](#interaction-controls.row.receive) · [controls.amount.change](#interaction-controls.amount.change) · [controls.value.update](#interaction-controls.value.update) · [controls.dependent.open](#interaction-controls.dependent.open) · [controls.details.open](#interaction-controls.details.open) · [controls.message.open](#interaction-controls.message.open) · [controls.save.refused](#interaction-controls.save.refused) · [controls.save.accepted](#interaction-controls.save.accepted) · [controls.skeleton.give-way](#interaction-controls.skeleton.give-way) · [controls.row.wait-for-its-value](#interaction-controls.row.wait-for-its-value) · [controls.select.show-the-choice](#interaction-controls.select.show-the-choice) · [controls.check.change-its-label](#interaction-controls.check.change-its-label) · [controls.menu.leave-with-its-owner](#interaction-controls.menu.leave-with-its-owner) · [controls.notice.lose-the-connection](#interaction-controls.notice.lose-the-connection) · [controls.secret.leave](#interaction-controls.secret.leave) · [controls.amount.type](#interaction-controls.amount.type)
 
 ### Navigation
 
@@ -55,11 +55,11 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Premiers pas
 
-[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.skip-an-optional-step](#interaction-setup.step.skip-an-optional-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.create-a-savings-pocket](#interaction-setup.insert.create-a-savings-pocket) · [setup.select.choose-pocket-target-month-or-parent-account](#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [setup.check.select-suggested-budget-groups](#interaction-setup.check.select-suggested-budget-groups) · [setup.picker.set-a-group-icon-and-color](#interaction-setup.picker.set-a-group-icon-and-color) · [setup.insert.create-a-custom-group](#interaction-setup.insert.create-a-custom-group) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.expand.review-the-groups-and-their-lines](#interaction-setup.expand.review-the-groups-and-their-lines) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer)
+[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.skip-an-optional-step](#interaction-setup.step.skip-an-optional-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.create-a-savings-pocket](#interaction-setup.insert.create-a-savings-pocket) · [setup.select.choose-pocket-target-month-or-parent-account](#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [setup.check.select-suggested-budget-groups](#interaction-setup.check.select-suggested-budget-groups) · [setup.picker.set-a-group-icon-and-color](#interaction-setup.picker.set-a-group-icon-and-color) · [setup.insert.create-a-custom-group](#interaction-setup.insert.create-a-custom-group) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.expand.review-the-groups-and-their-lines](#interaction-setup.expand.review-the-groups-and-their-lines) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer) · [setup.progress.follow-the-step](#interaction-setup.progress.follow-the-step) · [setup.step.missing](#interaction-setup.step.missing) · [setup.item.save](#interaction-setup.item.save)
 
 ### Accueil
 
-[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.balance.zero](#interaction-home.balance.zero) · [home.pocket.turn-the-page](#interaction-home.pocket.turn-the-page) · [home.slips.put-away](#interaction-home.slips.put-away) · [home.slips.bring-forward](#interaction-home.slips.bring-forward) · [home.objects.press](#interaction-home.objects.press) · [home.lines.open](#interaction-home.lines.open) · [home.lines.reveal-above-the-dock](#interaction-home.lines.reveal-above-the-dock)
+[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.balance.zero](#interaction-home.balance.zero) · [home.pocket.turn-the-page](#interaction-home.pocket.turn-the-page) · [home.slips.put-away](#interaction-home.slips.put-away) · [home.slips.bring-forward](#interaction-home.slips.bring-forward) · [home.objects.press](#interaction-home.objects.press) · [home.lines.open](#interaction-home.lines.open) · [home.lines.reveal-above-the-dock](#interaction-home.lines.reveal-above-the-dock) · [home.upcoming.show-all](#interaction-home.upcoming.show-all)
 
 ### Nouvelle dépense · Quick Add
 
@@ -67,19 +67,19 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Activité
 
-[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list) · [activity.pocket.filter](#interaction-activity.pocket.filter) · [activity.pocket.page](#interaction-activity.pocket.page) · [activity.search.suggest](#interaction-activity.search.suggest) · [activity.duplicate.compare](#interaction-activity.duplicate.compare) · [activity.duplicate.keep](#interaction-activity.duplicate.keep) · [activity.transaction.repeat](#interaction-activity.transaction.repeat) · [activity.transaction.split](#interaction-activity.transaction.split) · [activity.transaction.undo](#interaction-activity.transaction.undo) · [activity.transaction.preview](#interaction-activity.transaction.preview) · [activity.swipe.touch](#interaction-activity.swipe.touch) · [activity.pocket.month](#interaction-activity.pocket.month)
+[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list) · [activity.pocket.filter](#interaction-activity.pocket.filter) · [activity.pocket.page](#interaction-activity.pocket.page) · [activity.search.suggest](#interaction-activity.search.suggest) · [activity.duplicate.compare](#interaction-activity.duplicate.compare) · [activity.duplicate.keep](#interaction-activity.duplicate.keep) · [activity.transaction.repeat](#interaction-activity.transaction.repeat) · [activity.transaction.split](#interaction-activity.transaction.split) · [activity.transaction.undo](#interaction-activity.transaction.undo) · [activity.transaction.preview](#interaction-activity.transaction.preview) · [activity.swipe.touch](#interaction-activity.swipe.touch) · [activity.pocket.month](#interaction-activity.pocket.month) · [activity.tags.open](#interaction-activity.tags.open) · [activity.options.open](#interaction-activity.options.open) · [activity.list.filter](#interaction-activity.list.filter)
 
 ### Plan · Lignes
 
-[plan.segment.switch-lignes-and-a-venir](#interaction-plan.segment.switch-lignes-and-a-venir) · [plan.expand.open-or-collapse-a-group](#interaction-plan.expand.open-or-collapse-a-group) · [plan.menu.open-group-or-line-actions](#interaction-plan.menu.open-group-or-line-actions) · [plan.detail.select-a-line-or-single-line-group](#interaction-plan.detail.select-a-line-or-single-line-group) · [plan.sheet.ajouter-une-ligne](#interaction-plan.sheet.ajouter-une-ligne) · [plan.select.change-genre-group-or-default-account](#interaction-plan.select.change-genre-group-or-default-account) · [plan.segment.choose-a-date-fixe-or-au-fil-du-mois](#interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois) · [plan.calendar.set-frequency-due-day-first-or-last-month](#interaction-plan.calendar.set-frequency-due-day-first-or-last-month) · [plan.toggle.enable-automatic-logging-subscription-or-rollover](#interaction-plan.toggle.enable-automatic-logging-subscription-or-rollover) · [plan.select.assign-a-saving-or-payment-pocket](#interaction-plan.select.assign-a-saving-or-payment-pocket) · [plan.expand.reveal-plus-doptions-or-montants-differents](#interaction-plan.expand.reveal-plus-doptions-or-montants-differents) · [plan.radio.change-this-month-or-all-months](#interaction-plan.radio.change-this-month-or-all-months) · [plan.insert.add-a-month-specific-amount](#interaction-plan.insert.add-a-month-specific-amount) · [plan.remove.remove-an-override](#interaction-plan.remove.remove-an-override) · [plan.save.save-a-line-or-group](#interaction-plan.save.save-a-line-or-group) · [plan.insert.enregistrer-et-ajouter](#interaction-plan.insert.enregistrer-et-ajouter) · [plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois](#interaction-plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois) · [plan.picker.choose-an-icon-or-group-color](#interaction-plan.picker.choose-an-icon-or-group-color) · [plan.reorder.move-a-group-up-or-down](#interaction-plan.reorder.move-a-group-up-or-down) · [plan.select.move-a-line-to-another-group](#interaction-plan.select.move-a-line-to-another-group) · [plan.dialog.confirm-archive-or-delete](#interaction-plan.dialog.confirm-archive-or-delete) · [plan.detail.view-archived-lines](#interaction-plan.detail.view-archived-lines) · [plan.insert.restore-an-archived-line](#interaction-plan.insert.restore-an-archived-line) · [plan.segment.split-the-total-or-enter-each-installment](#interaction-plan.segment.split-the-total-or-enter-each-installment) · [plan.instalment.check-a-multi-payment-purchase](#interaction-plan.instalment.check-a-multi-payment-purchase) · [plan.amount.change-provision-amount-or-due-month](#interaction-plan.amount.change-provision-amount-or-due-month) · [plan.detail.open-abonnements](#interaction-plan.detail.open-abonnements) · [plan.margin.preview](#interaction-plan.margin.preview) · [plan.pocket.jump](#interaction-plan.pocket.jump) · [plan.months.choose](#interaction-plan.months.choose) · [plan.shortfall.choose](#interaction-plan.shortfall.choose) · [plan.history.apply](#interaction-plan.history.apply) · [plan.history.read](#interaction-plan.history.read) · [plan.tray.reveal](#interaction-plan.tray.reveal)
+[plan.segment.switch-lignes-and-a-venir](#interaction-plan.segment.switch-lignes-and-a-venir) · [plan.expand.open-or-collapse-a-group](#interaction-plan.expand.open-or-collapse-a-group) · [plan.menu.open-group-or-line-actions](#interaction-plan.menu.open-group-or-line-actions) · [plan.detail.select-a-line-or-single-line-group](#interaction-plan.detail.select-a-line-or-single-line-group) · [plan.sheet.ajouter-une-ligne](#interaction-plan.sheet.ajouter-une-ligne) · [plan.select.change-genre-group-or-default-account](#interaction-plan.select.change-genre-group-or-default-account) · [plan.segment.choose-a-date-fixe-or-au-fil-du-mois](#interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois) · [plan.calendar.set-frequency-due-day-first-or-last-month](#interaction-plan.calendar.set-frequency-due-day-first-or-last-month) · [plan.toggle.enable-automatic-logging-subscription-or-rollover](#interaction-plan.toggle.enable-automatic-logging-subscription-or-rollover) · [plan.select.assign-a-saving-or-payment-pocket](#interaction-plan.select.assign-a-saving-or-payment-pocket) · [plan.expand.reveal-plus-doptions-or-montants-differents](#interaction-plan.expand.reveal-plus-doptions-or-montants-differents) · [plan.radio.change-this-month-or-all-months](#interaction-plan.radio.change-this-month-or-all-months) · [plan.insert.add-a-month-specific-amount](#interaction-plan.insert.add-a-month-specific-amount) · [plan.remove.remove-an-override](#interaction-plan.remove.remove-an-override) · [plan.save.save-a-line-or-group](#interaction-plan.save.save-a-line-or-group) · [plan.insert.enregistrer-et-ajouter](#interaction-plan.insert.enregistrer-et-ajouter) · [plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois](#interaction-plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois) · [plan.picker.choose-an-icon-or-group-color](#interaction-plan.picker.choose-an-icon-or-group-color) · [plan.reorder.move-a-group-up-or-down](#interaction-plan.reorder.move-a-group-up-or-down) · [plan.select.move-a-line-to-another-group](#interaction-plan.select.move-a-line-to-another-group) · [plan.dialog.confirm-archive-or-delete](#interaction-plan.dialog.confirm-archive-or-delete) · [plan.detail.view-archived-lines](#interaction-plan.detail.view-archived-lines) · [plan.insert.restore-an-archived-line](#interaction-plan.insert.restore-an-archived-line) · [plan.segment.split-the-total-or-enter-each-installment](#interaction-plan.segment.split-the-total-or-enter-each-installment) · [plan.instalment.check-a-multi-payment-purchase](#interaction-plan.instalment.check-a-multi-payment-purchase) · [plan.amount.change-provision-amount-or-due-month](#interaction-plan.amount.change-provision-amount-or-due-month) · [plan.detail.open-abonnements](#interaction-plan.detail.open-abonnements) · [plan.margin.preview](#interaction-plan.margin.preview) · [plan.pocket.jump](#interaction-plan.pocket.jump) · [plan.months.choose](#interaction-plan.months.choose) · [plan.shortfall.choose](#interaction-plan.shortfall.choose) · [plan.history.apply](#interaction-plan.history.apply) · [plan.history.read](#interaction-plan.history.read) · [plan.tray.reveal](#interaction-plan.tray.reveal) · [plan.slip.fall-short](#interaction-plan.slip.fall-short) · [plan.changes.show-all](#interaction-plan.changes.show-all) · [plan.lines.show-not-started](#interaction-plan.lines.show-not-started) · [plan.place.continue-to-the-pot](#interaction-plan.place.continue-to-the-pot)
 
 ### À venir & Abonnements
 
-[ahead.detail.open-a-coming-month](#interaction-ahead.detail.open-a-coming-month) · [ahead.bar.review-projected-spending-and-targets](#interaction-ahead.bar.review-projected-spending-and-targets) · [ahead.detail.open-a-subscription](#interaction-ahead.detail.open-a-subscription) · [ahead.amount.change-a-subscription](#interaction-ahead.amount.change-a-subscription) · [ahead.pocket.read](#interaction-ahead.pocket.read) · [ahead.lines.read](#interaction-ahead.lines.read) · [ahead.lines.expand](#interaction-ahead.lines.expand) · [ahead.ticket.open](#interaction-ahead.ticket.open) · [ahead.month.plan](#interaction-ahead.month.plan) · [ahead.subscription.edit](#interaction-ahead.subscription.edit) · [ahead.project.open](#interaction-ahead.project.open) · [ahead.project.preview](#interaction-ahead.project.preview) · [ahead.project.save](#interaction-ahead.project.save) · [ahead.subscription.form](#interaction-ahead.subscription.form) · [ahead.subscription.trial](#interaction-ahead.subscription.trial) · [ahead.subscription.remind](#interaction-ahead.subscription.remind) · [ahead.subscription.save](#interaction-ahead.subscription.save) · [ahead.subscription.slip](#interaction-ahead.subscription.slip) · [ahead.loading](#interaction-ahead.loading)
+[ahead.detail.open-a-coming-month](#interaction-ahead.detail.open-a-coming-month) · [ahead.bar.review-projected-spending-and-targets](#interaction-ahead.bar.review-projected-spending-and-targets) · [ahead.detail.open-a-subscription](#interaction-ahead.detail.open-a-subscription) · [ahead.amount.change-a-subscription](#interaction-ahead.amount.change-a-subscription) · [ahead.pocket.read](#interaction-ahead.pocket.read) · [ahead.lines.read](#interaction-ahead.lines.read) · [ahead.lines.expand](#interaction-ahead.lines.expand) · [ahead.ticket.open](#interaction-ahead.ticket.open) · [ahead.month.plan](#interaction-ahead.month.plan) · [ahead.subscription.edit](#interaction-ahead.subscription.edit) · [ahead.project.open](#interaction-ahead.project.open) · [ahead.project.preview](#interaction-ahead.project.preview) · [ahead.project.save](#interaction-ahead.project.save) · [ahead.subscription.form](#interaction-ahead.subscription.form) · [ahead.subscription.trial](#interaction-ahead.subscription.trial) · [ahead.subscription.remind](#interaction-ahead.subscription.remind) · [ahead.subscription.save](#interaction-ahead.subscription.save) · [ahead.subscription.slip](#interaction-ahead.subscription.slip) · [ahead.loading](#interaction-ahead.loading) · [ahead.slip.leave](#interaction-ahead.slip.leave)
 
 ### Rapports
 
-[reports.chart.open-the-report](#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](#interaction-reports.chart.select-a-month) · [reports.detail.choose-a-group-bar-or-hors-plan](#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [reports.month.change-the-breakdown-month](#interaction-reports.month.change-the-breakdown-month)
+[reports.chart.open-the-report](#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](#interaction-reports.chart.select-a-month) · [reports.detail.choose-a-group-bar-or-hors-plan](#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [reports.month.change-the-breakdown-month](#interaction-reports.month.change-the-breakdown-month) · [reports.slip.leave](#interaction-reports.slip.leave)
 
 ### Comptes · Poches · Prêts
 
@@ -87,7 +87,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Point de la semaine
 
-[check-in.detail.open-a-weekly-line-or-upcoming-bill](#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [check-in.chip.assign-a-line-to-an-unplanned-transaction](#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [check-in.select.choose-autre](#interaction-check-in.select.choose-autre) · [check-in.detail.open-a-hors-plan-operation](#interaction-check-in.detail.open-a-hors-plan-operation) · [check-in.amount.corriger-the-bank-balance](#interaction-check-in.amount.corriger-the-bank-balance) · [check-in.tick.confirm-the-same-balance](#interaction-check-in.tick.confirm-the-same-balance) · [check-in.finish.terminer-the-weekly-review](#interaction-check-in.finish.terminer-the-weekly-review) · [check-in.detail.close-or-leave-the-review](#interaction-check-in.detail.close-or-leave-the-review)
+[check-in.detail.open-a-weekly-line-or-upcoming-bill](#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [check-in.chip.assign-a-line-to-an-unplanned-transaction](#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [check-in.select.choose-autre](#interaction-check-in.select.choose-autre) · [check-in.detail.open-a-hors-plan-operation](#interaction-check-in.detail.open-a-hors-plan-operation) · [check-in.amount.corriger-the-bank-balance](#interaction-check-in.amount.corriger-the-bank-balance) · [check-in.tick.confirm-the-same-balance](#interaction-check-in.tick.confirm-the-same-balance) · [check-in.finish.terminer-the-weekly-review](#interaction-check-in.finish.terminer-the-weekly-review) · [check-in.detail.close-or-leave-the-review](#interaction-check-in.detail.close-or-leave-the-review) · [check-in.day.read](#interaction-check-in.day.read)
 
 ### Clôture
 
@@ -95,11 +95,11 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Réglages & rappels
 
-[settings.select.choose-a-new-budget-start-day](#interaction-settings.select.choose-a-new-budget-start-day) · [settings.dialog.confirm-the-changed-start-day](#interaction-settings.dialog.confirm-the-changed-start-day) · [settings.step.repartir-de-tes-soldes-daujourdhui](#interaction-settings.step.repartir-de-tes-soldes-daujourdhui) · [settings.select.change-the-default-payment-account](#interaction-settings.select.change-the-default-payment-account) · [settings.toggle.enable-or-disable-a-reminder](#interaction-settings.toggle.enable-or-disable-a-reminder) · [settings.permission.notifications](#interaction-settings.permission.notifications) · [settings.time.open](#interaction-settings.time.open) · [settings.add.tap-an-expense-reminder](#interaction-settings.add.tap-an-expense-reminder) · [settings.detail.open-a-review-or-month-close-reminder](#interaction-settings.detail.open-a-review-or-month-close-reminder) · [settings.download.export-csv-or-json](#interaction-settings.download.export-csv-or-json) · [settings.retry.retry-an-unsuccessful-export](#interaction-settings.retry.retry-an-unsuccessful-export) · [settings.download.check-for-an-update-and-download](#interaction-settings.download.check-for-an-update-and-download) · [settings.dialog.choose-to-install-or-defer-an-update](#interaction-settings.dialog.choose-to-install-or-defer-an-update) · [settings.dialog.sign-out-here-or-everywhere](#interaction-settings.dialog.sign-out-here-or-everywhere) · [settings.download.preserve-unsent-changes-before-sign-out](#interaction-settings.download.preserve-unsent-changes-before-sign-out) · [settings.validate.type-the-requested-confirmation-to-delete-the-account](#interaction-settings.validate.type-the-requested-confirmation-to-delete-the-account) · [settings.dialog.cancel-the-pending-deletion-on-return](#interaction-settings.dialog.cancel-the-pending-deletion-on-return) · [settings.file.handoff](#interaction-settings.file.handoff)
+[settings.select.choose-a-new-budget-start-day](#interaction-settings.select.choose-a-new-budget-start-day) · [settings.dialog.confirm-the-changed-start-day](#interaction-settings.dialog.confirm-the-changed-start-day) · [settings.step.repartir-de-tes-soldes-daujourdhui](#interaction-settings.step.repartir-de-tes-soldes-daujourdhui) · [settings.select.change-the-default-payment-account](#interaction-settings.select.change-the-default-payment-account) · [settings.toggle.enable-or-disable-a-reminder](#interaction-settings.toggle.enable-or-disable-a-reminder) · [settings.permission.notifications](#interaction-settings.permission.notifications) · [settings.time.open](#interaction-settings.time.open) · [settings.add.tap-an-expense-reminder](#interaction-settings.add.tap-an-expense-reminder) · [settings.detail.open-a-review-or-month-close-reminder](#interaction-settings.detail.open-a-review-or-month-close-reminder) · [settings.download.export-csv-or-json](#interaction-settings.download.export-csv-or-json) · [settings.retry.retry-an-unsuccessful-export](#interaction-settings.retry.retry-an-unsuccessful-export) · [settings.download.check-for-an-update-and-download](#interaction-settings.download.check-for-an-update-and-download) · [settings.dialog.choose-to-install-or-defer-an-update](#interaction-settings.dialog.choose-to-install-or-defer-an-update) · [settings.dialog.sign-out-here-or-everywhere](#interaction-settings.dialog.sign-out-here-or-everywhere) · [settings.download.preserve-unsent-changes-before-sign-out](#interaction-settings.download.preserve-unsent-changes-before-sign-out) · [settings.validate.type-the-requested-confirmation-to-delete-the-account](#interaction-settings.validate.type-the-requested-confirmation-to-delete-the-account) · [settings.dialog.cancel-the-pending-deletion-on-return](#interaction-settings.dialog.cancel-the-pending-deletion-on-return) · [settings.file.handoff](#interaction-settings.file.handoff) · [settings.version.follow-the-update](#interaction-settings.version.follow-the-update)
 
 ### Appareils & pairing
 
-[devices.detail.open-appareils-or-device-settings](#interaction-devices.detail.open-appareils-or-device-settings) · [devices.sheet.tap-a-device](#interaction-devices.sheet.tap-a-device) · [devices.menu.open-the-device-actions](#interaction-devices.menu.open-the-device-actions) · [devices.field.rename-the-selected-device](#interaction-devices.field.rename-the-selected-device) · [devices.dialog.remove-a-device-or-mark-it-lost](#interaction-devices.dialog.remove-a-device-or-mark-it-lost) · [devices.progress.rotate-keys-after-removal](#interaction-devices.progress.rotate-keys-after-removal) · [devices.detail.reconnect-after-device-removal](#interaction-devices.detail.reconnect-after-device-removal) · [devices.code.renew-an-expired-pairing-code](#interaction-devices.code.renew-an-expired-pairing-code) · [devices.check.se-souvenir-de-ce-navigateur](#interaction-devices.check.se-souvenir-de-ce-navigateur) · [devices.permission.camera](#interaction-devices.permission.camera) · [devices.code.scan-a-pairing-code](#interaction-devices.code.scan-a-pairing-code) · [devices.detail.open-a-pairing-link-in-a-browser](#interaction-devices.detail.open-a-pairing-link-in-a-browser) · [devices.dialog.accept-or-decline-the-new-device](#interaction-devices.dialog.accept-or-decline-the-new-device) · [devices.progress.wait-for-initial-synchronization](#interaction-devices.progress.wait-for-initial-synchronization) · [devices.next.ouvrir-mon-budget](#interaction-devices.next.ouvrir-mon-budget) · [devices.permission.denied](#interaction-devices.permission.denied)
+[devices.detail.open-appareils-or-device-settings](#interaction-devices.detail.open-appareils-or-device-settings) · [devices.sheet.tap-a-device](#interaction-devices.sheet.tap-a-device) · [devices.menu.open-the-device-actions](#interaction-devices.menu.open-the-device-actions) · [devices.field.rename-the-selected-device](#interaction-devices.field.rename-the-selected-device) · [devices.dialog.remove-a-device-or-mark-it-lost](#interaction-devices.dialog.remove-a-device-or-mark-it-lost) · [devices.progress.rotate-keys-after-removal](#interaction-devices.progress.rotate-keys-after-removal) · [devices.detail.reconnect-after-device-removal](#interaction-devices.detail.reconnect-after-device-removal) · [devices.code.renew-an-expired-pairing-code](#interaction-devices.code.renew-an-expired-pairing-code) · [devices.check.se-souvenir-de-ce-navigateur](#interaction-devices.check.se-souvenir-de-ce-navigateur) · [devices.permission.camera](#interaction-devices.permission.camera) · [devices.code.scan-a-pairing-code](#interaction-devices.code.scan-a-pairing-code) · [devices.detail.open-a-pairing-link-in-a-browser](#interaction-devices.detail.open-a-pairing-link-in-a-browser) · [devices.dialog.accept-or-decline-the-new-device](#interaction-devices.dialog.accept-or-decline-the-new-device) · [devices.progress.wait-for-initial-synchronization](#interaction-devices.progress.wait-for-initial-synchronization) · [devices.next.ouvrir-mon-budget](#interaction-devices.next.ouvrir-mon-budget) · [devices.permission.denied](#interaction-devices.permission.denied) · [devices.removal.finish](#interaction-devices.removal.finish) · [devices.removal.refuse](#interaction-devices.removal.refuse) · [devices.pairing.follow-the-request](#interaction-devices.pairing.follow-the-request) · [devices.permission.answer](#interaction-devices.permission.answer)
 
 ### Mots de récupération
 
@@ -107,7 +107,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Synchronisation
 
-[sync.sync.inspect-the-sync-label](#interaction-sync.sync.inspect-the-sync-label) · [sync.sheet.open-the-sync-status](#interaction-sync.sheet.open-the-sync-status) · [sync.offlineflow.reconnect-with-pending-transactions](#interaction-sync.offlineflow.reconnect-with-pending-transactions) · [sync.remote.edit](#interaction-sync.remote.edit) · [sync.quiet.receive-an-automatic-date-or-list-change](#interaction-sync.quiet.receive-an-automatic-date-or-list-change) · [sync.retry.retry-a-failed-sync-or-reconnect](#interaction-sync.retry.retry-a-failed-sync-or-reconnect) · [sync.toggle.enable-synchronization-on-the-data-phone](#interaction-sync.toggle.enable-synchronization-on-the-data-phone) · [sync.progress.activer-and-upload-the-local-budget](#interaction-sync.progress.activer-and-upload-the-local-budget) · [sync.step.begin-switching-synchronization-off](#interaction-sync.step.begin-switching-synchronization-off) · [sync.radio.choose-which-phone-retains-the-data](#interaction-sync.radio.choose-which-phone-retains-the-data) · [sync.check.acknowledge-the-backup-step](#interaction-sync.check.acknowledge-the-backup-step) · [sync.dialog.confirm-turning-sync-off](#interaction-sync.dialog.confirm-turning-sync-off) · [sync.download.export-unsent-edits-from-the-old-device](#interaction-sync.download.export-unsent-edits-from-the-old-device) · [sync.dialog.delete-data-remaining-on-the-old-device](#interaction-sync.dialog.delete-data-remaining-on-the-old-device) · [sync.retry.jai-active-la-synchronisation](#interaction-sync.retry.jai-active-la-synchronisation) · [sync.sheet.je-nai-plus-ce-telephone](#interaction-sync.sheet.je-nai-plus-ce-telephone) · [sync.validate.recommencer-a-zero-or-discard-local-data](#interaction-sync.validate.recommencer-a-zero-or-discard-local-data) · [sync.dialog.garder-les-donnees-de-cet-appareil](#interaction-sync.dialog.garder-les-donnees-de-cet-appareil) · [sync.outbox.retry](#interaction-sync.outbox.retry) · [sync.cached.open](#interaction-sync.cached.open)
+[sync.sync.inspect-the-sync-label](#interaction-sync.sync.inspect-the-sync-label) · [sync.sheet.open-the-sync-status](#interaction-sync.sheet.open-the-sync-status) · [sync.offlineflow.reconnect-with-pending-transactions](#interaction-sync.offlineflow.reconnect-with-pending-transactions) · [sync.remote.edit](#interaction-sync.remote.edit) · [sync.quiet.receive-an-automatic-date-or-list-change](#interaction-sync.quiet.receive-an-automatic-date-or-list-change) · [sync.retry.retry-a-failed-sync-or-reconnect](#interaction-sync.retry.retry-a-failed-sync-or-reconnect) · [sync.toggle.enable-synchronization-on-the-data-phone](#interaction-sync.toggle.enable-synchronization-on-the-data-phone) · [sync.progress.activer-and-upload-the-local-budget](#interaction-sync.progress.activer-and-upload-the-local-budget) · [sync.step.begin-switching-synchronization-off](#interaction-sync.step.begin-switching-synchronization-off) · [sync.radio.choose-which-phone-retains-the-data](#interaction-sync.radio.choose-which-phone-retains-the-data) · [sync.check.acknowledge-the-backup-step](#interaction-sync.check.acknowledge-the-backup-step) · [sync.dialog.confirm-turning-sync-off](#interaction-sync.dialog.confirm-turning-sync-off) · [sync.download.export-unsent-edits-from-the-old-device](#interaction-sync.download.export-unsent-edits-from-the-old-device) · [sync.dialog.delete-data-remaining-on-the-old-device](#interaction-sync.dialog.delete-data-remaining-on-the-old-device) · [sync.retry.jai-active-la-synchronisation](#interaction-sync.retry.jai-active-la-synchronisation) · [sync.sheet.je-nai-plus-ce-telephone](#interaction-sync.sheet.je-nai-plus-ce-telephone) · [sync.validate.recommencer-a-zero-or-discard-local-data](#interaction-sync.validate.recommencer-a-zero-or-discard-local-data) · [sync.dialog.garder-les-donnees-de-cet-appareil](#interaction-sync.dialog.garder-les-donnees-de-cet-appareil) · [sync.outbox.retry](#interaction-sync.outbox.retry) · [sync.cached.open](#interaction-sync.cached.open) · [sync.cover.let-the-app-back](#interaction-sync.cover.let-the-app-back)
 
 ### Sécurité & sauvegarde
 
@@ -298,6 +298,42 @@ Quick Add opens over Home
 
 Haptics belong to the qualifying action only. Never add one for the decorative effect.
 
+<a id="interaction-controls.save.accepted"></a>
+
+### controls.save.accepted
+
+[Save, confirm a dialog or finish a transfer](../motion-library.html#interaction-controls.save.accepted) · [Shared controls](../patterns.md) · own · Buttons
+
+The phone confirms once the write is accepted
+
+Still: no check, no ring, no colour. What the save changes moves by its own entry. Never before the write is accepted, and one cue per write even when a notice follows. A reversible removal with Annuler plays none.
+
+- web — none · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- android — none · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- Reduced — Still in both modes. The cue follows the system setting.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — CONFIRM
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+
+<a id="interaction-setup.item.save"></a>
+
+### setup.item.save
+
+[Save an account, a pot or a line in setup](../motion-library.html#interaction-setup.item.save) · [Premiers pas](../screens/setup.md) · own · SetupProgress
+
+The sheet closes on the new row and the phone confirms
+
+Still but for the row, which opens as controls.row.add. Nothing is drawn on the button.
+
+- web — none · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — none · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — Still in both modes. The cue follows the system setting.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — CONFIRM
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+
 <a id="interaction-add.save.explicit"></a>
 
 ### add.save.explicit
@@ -370,6 +406,24 @@ Apply creation, attachment, correction, stop or resume once. Reuse the host trea
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-devices.removal.finish"></a>
+
+### devices.removal.finish
+
+[Remove a device, or mark it lost](../motion-library.html#interaction-devices.removal.finish) · [Appareils & pairing](../screens/devices.md) · own · Dialogs
+
+The phone confirms once the device has no access left
+
+For a lost device, once its key is changed. Its row leaves as controls.row.remove and the notice names it.
+
+- web — none · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — none · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- Reduced — Still in both modes. The cue follows the system setting.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — CONFIRM
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="sample-next"></a>
 
@@ -466,6 +520,25 @@ Switch to suggestions once. Preserve partial input on reverse. No success accent
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
 - Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
+
+<a id="interaction-plan.place.continue-to-the-pot"></a>
+
+### plan.place.continue-to-the-pot
+
+[Create the savings account a new pot needs](../motion-library.html#interaction-plan.place.continue-to-the-pot) · [Plan · Lignes](../screens/plan.md) · own · Dialogs
+
+The pot's form follows the account's in the same dialog
+
+The same dialog stays open: its content comes in from the end, as add.step.continue. Annuler returns to the line's draft. Android asks for the account in Comptes first.
+
+- web — custom · partial · [place-dialog.tsx](<../../../apps/web/src/ui/plan/place-dialog.tsx>) · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — not applicable
+- Reduced — Keep the arrow fixed. Fade to the next step.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
 
 <a id="interaction-devices.next.ouvrir-mon-budget"></a>
 
@@ -736,6 +809,42 @@ Inherit the heading chevron or menu feedback. Keep the amount still.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 - Gap — Verify heading-only motion with enlarged text and screen readers. Static amounts have no independent timeline.
 
+<a id="interaction-controls.dependent.open"></a>
+
+### controls.dependent.open
+
+[Choose a value that asks for another field, note or action](../motion-library.html#interaction-controls.dependent.open) · [Shared controls](../patterns.md) · own · TextFields
+
+What depends on the choice opens under it, and closes when the choice no longer needs it
+
+The room opens from the top with the parent's gap, then the content fades in; it closes within 150 ms and stays unchanged and inert until it has gone. A field replaced by another of the same place cross-fades. No chevron: the choice itself is the trigger.
+
+- web — custom · unverified · [reveal.tsx](<../../../apps/web/src/ui/system/reveal.tsx>) · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>)
+- android — custom · unverified · [Reveal.tsx](<../../../apps/mobile/src/ui/system/Reveal.tsx>) · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>)
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Focus stays on the choice. What closes leaves the reading order at once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.details.open"></a>
+
+### controls.details.open
+
+[Open or close details under their row](../motion-library.html#interaction-controls.details.open) · [Shared controls](../patterns.md) · own · Lists
+
+The chevron turns and the details open under the row
+
+The row says whether it is open. At rest the panel doesn't clip, so a focus ring in it is whole.
+
+- web — custom · unverified · [disclosure.tsx](<../../../apps/web/src/ui/system/disclosure.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [Unfold.tsx](<../../../apps/mobile/src/ui/objects/Unfold.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-setup.expand.review-the-groups-and-their-lines"></a>
 
 ### setup.expand.review-the-groups-and-their-lines
@@ -754,6 +863,24 @@ Turn the chevron through 180° while the rows open from the top.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
 
+<a id="interaction-home.upcoming.show-all"></a>
+
+### home.upcoming.show-all
+
+[Show every upcoming day](../motion-library.html#interaction-home.upcoming.show-all) · [Accueil](../screens/home.md) · own · Ticket
+
+The strip opens to all its days, and the button leaves
+
+The row's height goes from what was painted to the whole; the days that were cut fade in. Android's strip scrolls sideways and has no such button.
+
+- web — custom · unverified · [ticket.tsx](<../../../apps/web/src/ui/objects/ticket.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — not applicable
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
+
 <a id="interaction-add.expand.open-plus-doptions"></a>
 
 ### add.expand.open-plus-doptions
@@ -771,6 +898,42 @@ Turn the chevron through 180° while the rows open from the top.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+
+<a id="interaction-activity.tags.open"></a>
+
+### activity.tags.open
+
+[Open Étiquette in the editor](../motion-library.html#interaction-activity.tags.open) · [Activité](../screens/activity.md) · own · TransactionRow
+
+The tags open under their row, with their chevron
+
+Android opens its tags sheet instead (controls.sheet).
+
+- web — custom · unverified · [editor.tsx](<../../../apps/web/src/ui/activity/editor.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — not applicable
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.options.open"></a>
+
+### activity.options.open
+
+[Open Plus d’options in the editor](../motion-library.html#interaction-activity.options.open) · [Activité](../screens/activity.md) · own · TransactionRow
+
+The remaining fields open under the row
+
+The draft and the tray stay as they are. A field that depends on another moves as controls.dependent.open.
+
+- web — custom · unverified · [editor.tsx](<../../../apps/web/src/ui/activity/editor.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — custom · unverified · [TransactionEditor.tsx](<../../../apps/mobile/src/ui/activity/TransactionEditor.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-plan.expand.open-or-collapse-a-group"></a>
 
@@ -807,6 +970,44 @@ Turn the chevron through 180° while the rows open from the top.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
+
+<a id="interaction-plan.changes.show-all"></a>
+
+### plan.changes.show-all
+
+[Press Tout voir or Voir moins under Ce qui change](../motion-library.html#interaction-plan.changes.show-all) · [Plan · Lignes](../screens/plan.md) · own · Lists
+
+The rest of the changes open under the first ones
+
+Android lists up to eight changes and has no such button.
+
+- web — custom · partial · [plan-months.tsx](<../../../apps/web/src/ui/plan/plan-months.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — not applicable
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
+- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
+
+<a id="interaction-plan.lines.show-not-started"></a>
+
+### plan.lines.show-not-started
+
+[Show the lines that start later](../motion-library.html#interaction-plan.lines.show-not-started) · [Plan · Lignes](../screens/plan.md) · own · Lists
+
+The button leaves and the lines open in its place
+
+Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.
+
+- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — not applicable
+- Reduced — Swap chevron direction and fade rows without changing height progressively.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
+- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
 
 <a id="interaction-ahead.lines.expand"></a>
 
@@ -1583,6 +1784,24 @@ Tint the fixed label and fade in the outside halo without shifting the text.
 
 [Play keypad](../motion-library.html#sample-keypad) · approved · spatial-fast · Zero → Digits → Decimal → Delete → Restore
 
+<a id="interaction-controls.amount.type"></a>
+
+### controls.amount.type
+
+[Type or delete an amount in a sheet](../motion-library.html#interaction-controls.amount.type) · [Shared controls](../patterns.md) · own · AmountEntry, Keypad
+
+The newest digit rises into place, a deleted one lifts out
+
+As on Add's keypad. The figure keeps its size until it no longer fits. What it is worth, under it, changes as controls.value.update. In a web sheet the amount is a text field: the browser writes its digits.
+
+- web — none · unverified · [amount-entry.tsx](<../../../apps/web/src/ui/objects/amount-entry.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>)
+- android — custom · unverified · [AmountEntry.tsx](<../../../apps/mobile/src/ui/objects/AmountEntry.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>)
+- Reduced — Snap key faces and cross-fade digits without vertical motion.
+- Access — Keep the target, field value and error association stable. Announce validation through existing channels.
+- Android feedback — KEYBOARD_TAP / LONG_PRESS
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-add.keypad.enter-digits-comma-or-double-zero"></a>
 
 ### add.keypad.enter-digits-comma-or-double-zero
@@ -1680,6 +1899,60 @@ Reveal the reason beside the field and fade it away when corrected. No shake.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
+<a id="interaction-controls.message.open"></a>
+
+### controls.message.open
+
+[Meet a refusal or a note in a form, a sheet or a page](../motion-library.html#interaction-controls.message.open) · [Shared controls](../patterns.md) · own · TextFields
+
+The message opens over or under what it speaks of, and leaves when it no longer holds
+
+One owner per message. Another message in the same place cross-fades. A retry button comes and goes with it. The haptic belongs to the refusal (controls.save.refused), never to the message.
+
+- web — custom · unverified · [form-feedback.tsx](<../../../apps/web/src/ui/system/form-feedback.tsx>) · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>)
+- android — custom · unverified · [FormError.tsx](<../../../apps/mobile/src/ui/system/FormError.tsx>) · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>)
+- Reduced — Reveal the text in place and preserve focus. Never shake.
+- Access — Announced once, by the live region that was already there.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.save.refused"></a>
+
+### controls.save.refused
+
+[Save something that is missing, wrong or refused](../motion-library.html#interaction-controls.save.refused) · [Shared controls](../patterns.md) · own · Buttons
+
+The draft stays, the reason opens and the phone says no
+
+Before any write for a missing or wrong value, after the answer for a refusal. One cue per press. The reason moves as controls.message.open.
+
+- web — inherited · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- Reduced — Reveal the text in place and preserve focus. Never shake.
+- Access — Keep the target, field value and error association stable. Announce validation through existing channels.
+- Android feedback — REJECT
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+
+<a id="interaction-setup.step.missing"></a>
+
+### setup.step.missing
+
+[Press Continuer while the step lacks something](../motion-library.html#interaction-setup.step.missing) · [Premiers pas](../screens/setup.md) · own · SetupProgress
+
+The step stays, says what is missing and the phone says no
+
+Nothing is written. The sentence opens as controls.message.open and leaves once the step is complete.
+
+- web — inherited · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — Reveal the text in place and preserve focus. Never shake.
+- Access — Keep the target, field value and error association stable. Announce validation through existing channels.
+- Android feedback — REJECT
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+
 <a id="interaction-add.validate.continue-with-zero-or-no-amount"></a>
 
 ### add.validate.continue-with-zero-or-no-amount
@@ -1750,6 +2023,24 @@ Reveal the reason beside the field and fade it away when corrected. No shake.
 - Android feedback — REJECT
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [settings.spec.ts](<../../../apps/web/e2e/settings.spec.ts>) · [SettingsScreen.test.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.test.tsx>)
+
+<a id="interaction-devices.removal.refuse"></a>
+
+### devices.removal.refuse
+
+[Remove a device without a connection, or with changes still to send](../motion-library.html#interaction-devices.removal.refuse) · [Appareils & pairing](../screens/devices.md) · own · Dialogs
+
+The device stays, the reason opens and the phone says no
+
+The reason moves as controls.message.open.
+
+- web — inherited · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — custom · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- Reduced — Reveal the text in place and preserve focus. Never shake.
+- Access — Keep the target, field value and error association stable. Announce validation through existing channels.
+- Android feedback — REJECT
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-recovery.validate.correct-a-rejected-phrase"></a>
 
@@ -1886,6 +2177,24 @@ Expand the options from the field and replace its value on selection.
 - Reduced — Fade the custom choices in place. Leave native pickers to the system.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.select.show-the-choice"></a>
+
+### controls.select.show-the-choice
+
+[Choose a value in a select](../motion-library.html#interaction-controls.select.show-the-choice) · [Shared controls](../patterns.md) · own · TextFields
+
+The field shows the chosen value, which fades in over the last one
+
+Only the value in the closed field: the list is the select's own. Web leaves both to the browser's select.
+
+- web — native · unverified · [select.tsx](<../../../apps/web/src/ui/system/select.tsx>) · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>)
+- android — custom · unverified · [SelectField.tsx](<../../../apps/mobile/src/ui/system/SelectField.tsx>) · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>)
+- Reduced — The value fades in place. No travel.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
@@ -4040,6 +4349,24 @@ Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
+<a id="interaction-controls.menu.leave-with-its-owner"></a>
+
+### controls.menu.leave-with-its-owner
+
+[Choose an action that takes away the row or page its menu belongs to](../motion-library.html#interaction-controls.menu.leave-with-its-owner) · [Shared controls](../patterns.md) · own · Menus
+
+The menu fades away as it would have, over what comes next
+
+What leaves is a still copy: out of the reading order, touching nothing. A menu already closed, or never opened, leaves nothing behind.
+
+- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>)
+- Reduced — Fade all items together. Skip scaling and stagger.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-activity.menu.open-the-transaction-overflow"></a>
 
 ### activity.menu.open-the-transaction-overflow
@@ -4294,6 +4621,24 @@ Use the existing notice lifetime and respect accessibility extensions.
 
 [Play banner](../motion-library.html#sample-banner) · approved · standard-spatial-default · Visible → Dismissed → Restored
 
+<a id="interaction-controls.notice.lose-the-connection"></a>
+
+### controls.notice.lose-the-connection
+
+[Lose or find the connection](../motion-library.html#interaction-controls.notice.lose-the-connection) · [Shared controls](../patterns.md) · automatic · HomeBanner
+
+The note opens in its place and folds away once the connection is back
+
+The person didn't cause it: no cue. A page opened without a connection shows it at rest.
+
+- web — custom · unverified · [offline-banner.tsx](<../../../apps/web/src/ui/pocket/offline-banner.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>)
+- android — custom · unverified · [SettingsBlock.tsx](<../../../apps/mobile/src/ui/settings/SettingsBlock.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>)
+- Reduced — Fade at final height. No progressive layout shift.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-recovery.banner.use-the-reminder-on-home"></a>
 
 ### recovery.banner.use-the-reminder-on-home
@@ -4409,6 +4754,24 @@ Step in the payment flow. Comptes puts its transfer slip away instead.
 ## Amount change
 
 [Play amount](../motion-library.html#sample-amount) · approved · standard-spatial-fast · Before → Increase → Decrease
+
+<a id="interaction-controls.amount.change"></a>
+
+### controls.amount.change
+
+[Change an amount by a write of your own](../motion-library.html#interaction-controls.amount.change) · [Shared controls](../patterns.md) · own · Money
+
+The new amount takes the place of the old one, from below when it grows and from above when it falls
+
+The person's own write. Another month, account or filter shows its amount at rest. A sync uses controls.value.update.
+
+- web — custom · unverified · [cross-fade.tsx](<../../../apps/web/src/ui/system/cross-fade.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>)
+- android — custom · unverified · [CrossFade.tsx](<../../../apps/mobile/src/ui/system/CrossFade.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>)
+- Reduced — Cross-fade values without travel. Retain the highlight fade where allowed.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
 <a id="interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount"></a>
 
@@ -4804,6 +5167,24 @@ The marker follows the chosen point without delay. Release a drag to return to t
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [account-day-reader.test.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.test.tsx>) · [AccountDayReader.test.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.test.tsx>)
 - Gap — Owner approved on 16 December 2026. Verify vertical scroll, enlarged labels, keyboard, touch and accessibility on the activated lists.
 
+<a id="interaction-check-in.day.read"></a>
+
+### check-in.day.read
+
+[Drag, tap or use the keys over the week](../motion-library.html#interaction-check-in.day.read) · [Point de la semaine](../screens/weekly-check-in.md) · own · AccountLine
+
+The pocket reads that day; its purchases show under it
+
+The day follows the finger at once. The week gives way to a day, and comes back by the cross, with one fade in place. The chart keeps its place and its heights.
+
+- web — custom · unverified · [account-day-reader.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — custom · unverified · [CheckInParts.tsx](<../../../apps/mobile/src/ui/checkin/CheckInParts.tsx>) · [AccountDayReader.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- Reduced — Track directly and return immediately. No interpolation.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>) · [account-day-reader.test.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.test.tsx>) · [AccountDayReader.test.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.test.tsx>)
+
 <a id="sample-laterLevel"></a>
 
 ## A pot’s later level
@@ -5085,6 +5466,24 @@ Reveal the stop tray and recompute unpaid debits. Reuse the host treatment once.
 
 [Play insert](../motion-library.html#sample-insert) · approved · standard-spatial-default · Original → Inserted → Undo
 
+<a id="interaction-controls.row.add"></a>
+
+### controls.row.add
+
+[Add a row, or undo its removal](../motion-library.html#interaction-controls.row.add) · [Shared controls](../patterns.md) · own · Lists
+
+The row opens its room, then its content fades in
+
+The person's own write only. The row opens its height; in a strip of tickets, its width. Several rows of one write open together. In another month, filter or search the rows are another list's and none opens.
+
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [RowMotion.tsx](<../../../apps/mobile/src/ui/system/RowMotion.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Fade the row into its final space.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-setup.insert.add-an-account-card-cash-balance-or-loan"></a>
 
 ### setup.insert.add-an-account-card-cash-balance-or-loan
@@ -5289,6 +5688,24 @@ Open space for the row first and fade in its content as it settles.
 
 [Play remove](../motion-library.html#sample-remove) · approved · exit · Present → Removed → Undo
 
+<a id="interaction-controls.row.remove"></a>
+
+### controls.row.remove
+
+[Take a row away](../motion-library.html#interaction-controls.row.remove) · [Shared controls](../patterns.md) · own · Lists
+
+The row fades and its room closes within 150 ms
+
+The person's own write only. A refused removal leaves the row where it was. Undo opens it again as controls.row.add.
+
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [RowMotion.tsx](<../../../apps/mobile/src/ui/system/RowMotion.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Fade out and back on Undo. Collapse space in one step.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-home.remove.choose-pas-ce-mois-ci"></a>
 
 ### home.remove.choose-pas-ce-mois-ci
@@ -5342,6 +5759,24 @@ Fade the row as its height closes. Undo restores the original position.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
+
+<a id="interaction-reports.slip.leave"></a>
+
+### reports.slip.leave
+
+[Close the month the report asked to close](../motion-library.html#interaction-reports.slip.leave) · [Rapports](../screens/reports.md) · own · SlipStack
+
+The slip fades and its room closes
+
+The month closes on another page. Web comes back to the report at rest, without the slip.
+
+- web — none · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · unverified · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
+- Reduced — Fade out and back on Undo. Collapse space in one step.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
 
 <a id="interaction-accounts.remove.ignorer-and-undo-a-transfer"></a>
 
@@ -5429,6 +5864,24 @@ Keep the filter in view while the new results settle. Fade the old set out first
 
 - web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [search-field.tsx](<../../../apps/web/src/ui/system/search-field.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
 - android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [SearchView.tsx](<../../../apps/mobile/src/ui/activity/SearchView.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Cross-fade the result set as a unit.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.list.filter"></a>
+
+### activity.list.filter
+
+[Select a line, a flow or search words](../motion-library.html#interaction-activity.list.filter) · [Activité](../screens/activity.md) · own · Lists
+
+The list fades from the last result to the new one, in place
+
+The list under activity.pocket.filter. No row opens or closes: these are another list's rows.
+
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — custom · unverified · [list-fade.tsx](<../../../apps/mobile/src/ui/system/list-fade.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the result set as a unit.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -5593,6 +6046,43 @@ Keep the placeholders still. Dissolve into a staggered arrival when content is r
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.skeleton.give-way"></a>
+
+### controls.skeleton.give-way
+
+[Wait for a page or a part of one](../motion-library.html#interaction-controls.skeleton.give-way) · [Shared controls](../patterns.md) · loading · Lists
+
+Its placeholders dissolve into the content, once
+
+The placeholders never arrive, and what was already on screen, the header, stays still. The content that takes their place arrives once; a second reading doesn't replay it.
+
+- web — custom · unverified · [screen-arrival.tsx](<../../../apps/web/src/ui/system/screen-arrival.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [Handover.tsx](<../../../apps/mobile/src/ui/system/Handover.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Static placeholders, then one content fade.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.row.wait-for-its-value"></a>
+
+### controls.row.wait-for-its-value
+
+[See a row before its value has been read](../motion-library.html#interaction-controls.row.wait-for-its-value) · [Shared controls](../patterns.md) · loading · Lists
+
+The row keeps its room, then its value fades in
+
+Nothing under it moves when the value comes. Out of reach of the finger and of the screen reader until then.
+
+- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [SettingsBlock.tsx](<../../../apps/mobile/src/ui/settings/SettingsBlock.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Static placeholders, then one content fade.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+- Gap — Web keeps the room in Réglages, the device list and the 12 words; the fade is on the setup and settings lane's branch, not merged when this entry was written.
 
 <a id="interaction-recovery.skeleton.open-tes-12-mots"></a>
 
@@ -5779,6 +6269,60 @@ Cross-fade the figure in place. Announce once after typing pauses. Keep the labe
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
 - Gap — Only the current figure fades. Verify live region cadence during rapid entry with both screen readers.
 
+<a id="interaction-controls.row.receive"></a>
+
+### controls.row.receive
+
+[Receive rows from a sync or an automatic change](../motion-library.html#interaction-controls.row.receive) · [Shared controls](../patterns.md) · remote · Lists
+
+New rows fade in, gone ones fade where they stood and the list takes its new layout at once
+
+Whose change it is decides: the person's own opens and closes rows, any other only fades. Nothing rises or slides.
+
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [RowMotion.tsx](<../../../apps/mobile/src/ui/system/RowMotion.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.value.update"></a>
+
+### controls.value.update
+
+[Change what a text, an icon or an amount is computed from](../motion-library.html#interaction-controls.value.update) · [Shared controls](../patterns.md) · own · Money
+
+The new one fades in where the old one was
+
+Words, dates, icons and drafts, and amounts a sync brings. In place, with no travel and no mark. The chosen value of a field has its own entry.
+
+- web — custom · unverified · [cross-fade.tsx](<../../../apps/web/src/ui/system/cross-fade.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>)
+- android — custom · unverified · [CrossFade.tsx](<../../../apps/mobile/src/ui/system/CrossFade.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
+<a id="interaction-controls.check.change-its-label"></a>
+
+### controls.check.change-its-label
+
+[Change what a checkbox says](../motion-library.html#interaction-controls.check.change-its-label) · [Shared controls](../patterns.md) · own · SelectionControls
+
+The new label fades in where the old one was
+
+The box and its check don't move. Web changes the words at once.
+
+- web — none · unverified · [checkbox.tsx](<../../../apps/web/src/ui/system/checkbox.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>)
+- android — custom · unverified · [Checkbox.tsx](<../../../apps/mobile/src/ui/system/Checkbox.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-activity.transaction.preview"></a>
 
 ### activity.transaction.preview
@@ -5851,6 +6395,42 @@ Keep skeletons and empty states still. Reuse the host treatment once.
 - Interruption — Keep the final state. Do not start a timeline.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
+<a id="interaction-settings.version.follow-the-update"></a>
+
+### settings.version.follow-the-update
+
+[Check for, download and install a new version](../motion-library.html#interaction-settings.version.follow-the-update) · [Réglages & rappels](../screens/settings.md) · own · Progress
+
+The version row changes its words and its button in place
+
+The percentage counts in its own line, without a fade at each step. The button keeps its place and the focus.
+
+- web — not applicable
+- android — custom · unverified · [VersionRow.tsx](<../../../apps/mobile/src/update/VersionRow.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [settings.spec.ts](<../../../apps/web/e2e/settings.spec.ts>) · [SettingsScreen.test.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.test.tsx>)
+
+<a id="interaction-devices.permission.answer"></a>
+
+### devices.permission.answer
+
+[Answer the camera permission](../motion-library.html#interaction-devices.permission.answer) · [Appareils & pairing](../screens/devices.md) · own · Cards
+
+The scanner, or the way to allow it, fades in where the question was
+
+Nothing is said before the permission has been read. The system prompt is Android's.
+
+- web — not applicable
+- android — custom · unverified · [ScanScreen.tsx](<../../../apps/mobile/src/keys/screens/ScanScreen.tsx>) · [LevelCard.tsx](<../../../apps/mobile/src/ui/objects/LevelCard.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>)
+
 <a id="interaction-sync.remote.edit"></a>
 
 ### sync.remote.edit
@@ -5898,6 +6478,24 @@ Render stored values immediately. Fade changed values only, with no second arriv
 
 - web — custom · unverified · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — custom · unverified · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- Reduced — Keep the in-place opacity fade only. No arrival or reward.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
+
+<a id="interaction-sync.cover.let-the-app-back"></a>
+
+### sync.cover.let-the-app-back
+
+[Get the app back after another device held the data](../motion-library.html#interaction-sync.cover.let-the-app-back) · [Synchronisation](../screens/sync.md) · remote · SyncStatus
+
+The screen over the app fades away, and the app is there
+
+It covers in the frame it is asked for, with no fade: nothing of the budget shows through. It takes no press while it leaves.
+
+- web — custom · unverified · [data-home.tsx](<../../../apps/web/src/sync-mode/data-home.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- android — not applicable
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -6060,6 +6658,24 @@ Preserve native presentation and cancellation. The file picker receives an encry
 
 The decorative matrix contains no pairing information. No camera or device access.
 
+<a id="interaction-controls.secret.leave"></a>
+
+### controls.secret.leave
+
+[Leave, hide or lock a page that shows a code or the 12 words](../motion-library.html#interaction-controls.secret.leave) · [Shared controls](../patterns.md) · own · Cards
+
+What is secret is gone at once
+
+A decision to stay still: an exit would keep the secret on screen after the person has asked for it to go. The page itself moves as any other.
+
+- web — none · unverified · [level-card.tsx](<../../../apps/web/src/ui/objects/level-card.tsx>)
+- android — none · unverified · [LevelCard.tsx](<../../../apps/mobile/src/ui/objects/LevelCard.tsx>)
+- Reduced — Still in both modes.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+
 <a id="interaction-devices.code.renew-an-expired-pairing-code"></a>
 
 ### devices.code.renew-an-expired-pairing-code
@@ -6095,6 +6711,25 @@ Preserve native presentation and cancellation. The receiving device is presented
 - Android feedback — native
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
 - Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>)
+
+<a id="interaction-devices.pairing.follow-the-request"></a>
+
+### devices.pairing.follow-the-request
+
+[Wait on the pairing page](../motion-library.html#interaction-devices.pairing.follow-the-request) · [Appareils & pairing](../screens/devices.md) · automatic · Cards
+
+What the page says of the request fades as it changes
+
+Waiting, accepted, refused, expired. The code itself never moves. Leaving the page, it goes at once (controls.secret.leave).
+
+- web — custom · partial · [level-card.tsx](<../../../apps/web/src/ui/objects/level-card.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — custom · unverified · [PairScreen.tsx](<../../../apps/mobile/src/keys/screens/PairScreen.tsx>) · [LevelCard.tsx](<../../../apps/mobile/src/ui/objects/LevelCard.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- Reduced — Keep the code still. Fade status when the code is replaced.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>)
+- Gap — Web is built on the setup and settings lane's branch, not merged when this entry was written.
 
 <a id="sample-step"></a>
 
@@ -6158,6 +6793,24 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
 - Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
+
+<a id="interaction-setup.progress.follow-the-step"></a>
+
+### setup.progress.follow-the-step
+
+[Go forward or back in setup](../motion-library.html#interaction-setup.progress.follow-the-step) · [Premiers pas](../screens/setup.md) · own · SetupProgress
+
+The highlighter mark travels to the current step
+
+From the step that was shown, in the direction of the move. A skipped step is drawn, not filled. The label cross-fades.
+
+- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — Cross-fade step and marker at their final positions.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
 
 <a id="interaction-home.step.restart-with-current-balances"></a>
 
@@ -6352,11 +7005,13 @@ Preserve the error until a retry starts. Fade through progress to the recovered 
 
 Retain the draft, clear pending state and expose the existing error. No success accent.
 
+Retain the draft, clear pending state and open the existing error (controls.message.open). A refused save plays reject on Android, as every other (06-motion § Haptics). No success accent.
+
 - web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
 - android — custom · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Swap the error for a static wait, then fade to the outcome.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
+- Android feedback — REJECT
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
 - Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
@@ -6539,6 +7194,25 @@ Nothing is done or lost. The order comes back on the next visit.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
 
+<a id="interaction-plan.slip.fall-short"></a>
+
+### plan.slip.fall-short
+
+[Bring a month under zero, or back above it](../motion-library.html#interaction-plan.slip.fall-short) · [Plan · Lignes](../screens/plan.md) · own · SlipStack
+
+The « trop juste » slip comes up from behind the pocket, or goes back down
+
+It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.
+
+- web — custom · partial · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
+- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone. Android shows it and takes it away at once.
+
 <a id="interaction-ahead.subscription.slip"></a>
 
 ### ahead.subscription.slip
@@ -6556,6 +7230,25 @@ Offer a price update or open subscriptions from Home. Reuse the host treatment o
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.slip.leave"></a>
+
+### ahead.slip.leave
+
+[Answer the slip in À venir or Abonnements, or change what it speaks of](../motion-library.html#interaction-ahead.slip.leave) · [À venir & Abonnements](../screens/ahead.md) · own · SlipStack
+
+The slip goes behind the pocket and its room closes
+
+One slip at most. Another month's slip, or none, on arrival is at rest.
+
+- web — custom · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · partial · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+- Gap — Android fades the slip and closes its room instead of lowering it behind the pocket.
 
 <a id="interaction-accounts.ink.cest-fait"></a>
 

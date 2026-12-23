@@ -14,12 +14,9 @@ import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { Reveal } from "@/ui/system/reveal";
 import "./reports.css";
 import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
-
-/** reports.month.change-the-breakdown-month: a length eases from where it is painted. */
-export const GROW =
-  "motion-safe:duration-(--budget-plan) motion-safe:ease-(--easing-standard-spatial-default)";
 
 /**
  * The lock's pocket (rapports/app.js `pocket()`): what was saved, one
@@ -74,9 +71,9 @@ export function ReportsPocket({
       {/* The lock's pocket closes 34px under its key. */}
       <div className="relative px-pocket-inset pt-4 pb-2">
         <p className="pe-10 text-object-name">{words.label}</p>
-        {reading !== null ? (
+        <Reveal show={reading !== null} fade>
           <PocketClose label={C.backToAll} onClick={back} />
-        ) : null}
+        </Reveal>
         <TotalFigure amount={words.amount} tone="ink" />
         <p className="report-caption">
           <MoneyInText text={words.sentence} />
@@ -99,7 +96,7 @@ export function ReportsPocket({
                 key={c.month}
                 data-column={c.month}
                 className={cx(
-                  "flex flex-1 flex-col px-0.5 motion-safe:transition-opacity motion-safe:duration-(--duration-effects-fast)",
+                  "flex flex-1 flex-col px-0.5 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
                   index !== null && i !== index && "opacity-50",
                 )}
               >
@@ -170,11 +167,7 @@ function Part({
   if (height <= 0 && !atLeast) return null;
   return (
     <span
-      className={cx(
-        "block w-full flex-none motion-safe:transition-[height]",
-        GROW,
-        className,
-      )}
+      className={cx("m-bar-plan block w-full flex-none", className)}
       style={{
         blockSize: atLeast ? `max(4px, ${percent(height)})` : percent(height),
       }}

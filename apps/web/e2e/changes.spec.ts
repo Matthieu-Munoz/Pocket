@@ -68,6 +68,29 @@ const expense = (amount: number) =>
     },
   }) as never;
 
+/** The levels under _Où va l'argent_ drawn on their way to another length. */
+async function watchLevels(page: Page) {
+  await page.evaluate(() => {
+    const moved = new Set<string>();
+    Object.assign(window, { moved });
+    const look = () => {
+      for (const level of document.querySelectorAll("button > .obj-level"))
+        for (const play of level.getAnimations())
+          if (
+            play instanceof CSSTransition &&
+            play.transitionProperty === "width"
+          )
+            moved.add(level.parentElement?.textContent ?? "");
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  return () =>
+    page.evaluate(() => [
+      ...(window as unknown as { moved: Set<string> }).moved,
+    ]);
+}
+
 const names = (seen: Seen[]) => new Set(seen.map((s) => s.name));
 const on = (seen: Seen[], name: string) =>
   seen.filter((s) => s.name === name).map((s) => s.text);
@@ -89,6 +112,7 @@ test("Activité: a sync's rows and amounts cross-fade where they stand", async (
   await page.waitForTimeout(800);
 
   // Added: the row fades in, the day's total cross-fades.
+  const levels = await watchLevels(page);
   let seen = await watch(page);
   await elsewhere(page, account.pocketId, expense(1000));
   await expect(row).toBeVisible();
@@ -124,6 +148,8 @@ test("Activité: a sync's rows and amounts cross-fade where they stand", async (
     .toContain("Imprévu");
   expectQuiet(await seen());
   await expect(page.locator("[data-row-out]")).toHaveCount(0);
+  // The levels take their new lengths at once: not the person's doing (M4).
+  expect(await levels()).toEqual([]);
   await expectAccessible(page, "Activity, after another device's changes");
 });
 
@@ -144,12 +170,36 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     ).toContainText("281,80");
     expect(names(await seen()).has("pocket-amount-lit")).toBe(false);
     expect(names(await seen()).has("pocket-amount-move")).toBe(false);
-    // Its own collapse, not a sync's fade.
-    expect(on(await seen(), "row-out")).toEqual([]);
+    // Its own collapse, not a sync's fade; reduced motion keeps the fade (M9),
+    // on that row alone.
+    const faded = on(await seen(), "row-out");
+    if (reducedMotion === "reduce") {
+      expect(faded).toHaveLength(1);
+      expect(faded[0]).toContain("Croquettes");
+    } else expect(faded).toEqual([]);
     // At rest the amounts are plain text again.
     await expect(page.locator("[data-crossfade]")).toHaveCount(0);
   });
 }
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`Activité: the level of the person's own purchase moves (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/activity");
+    const row = page.getByRole("option", { name: /^Pharmacie/ });
+    await expect(row).toBeVisible();
+    await page.waitForTimeout(800);
+    const levels = await watchLevels(page);
+    await row.focus();
+    await page.keyboard.press("Delete");
+    await expect(row).toHaveCount(0);
+    await page.waitForTimeout(500);
+    const moved = await levels();
+    if (reducedMotion === "reduce") expect(moved).toEqual([]);
+    else expect(moved.join()).toContain("Hors plan");
+  });
 
 test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming back replays nothing", async ({
   page,

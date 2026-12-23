@@ -1,6 +1,7 @@
 // The keys screens' shared pieces: the page frame, paragraphs, the 12-word
-// grid, the pairing code drawn as a QR (react-native-svg, one path) and the
-// first sync's progress.
+// grid, the pairing code drawn as a QR (react-native-svg, one path), the
+// first sync's progress, and what appears on them: a note, a block that
+// fades in (`Appear`).
 
 import {
   KEYS_COPY as C,
@@ -11,19 +12,29 @@ import {
   wordLabel,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useCallback, useRef } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   type HostInstance,
+  type StyleProp,
   StyleSheet,
   Text,
   View,
+  type ViewStyle,
 } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { textStyle } from "@/ui/fonts";
 import { Arrival, Arrive } from "@/ui/system/Arrive";
 import { BottomBar } from "@/ui/system/BottomBar";
+import { Fade } from "@/ui/system/Fade";
 import { ProgressFill } from "@/ui/system/ProgressFill";
+import { Reveal } from "@/ui/system/Reveal";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { useTheme } from "@/ui/theme";
 
@@ -54,7 +65,11 @@ export function Page({
   /** TalkBack starts on the headline, not on the bar's back button. */
   focusHeading?: boolean;
   onBack?: () => void;
-  /** The pinned bottom bar: one full-width primary button (and a text one). */
+  /**
+   * The pinned bottom bar: one full-width primary button (and a text one).
+   * Null: none for now, and it opens when there is one, and closes; left out,
+   * the page has none and what was there is gone at once.
+   */
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -87,7 +102,11 @@ export function Page({
           ) : null}
         </Arrival>
       </ScreenScrollView>
-      {footer ? <BottomBar>{footer}</BottomBar> : null}
+      {footer === undefined ? null : (
+        <Reveal open={Boolean(footer)}>
+          <BottomBar>{footer}</BottomBar>
+        </Reveal>
+      )}
     </Screen>
   );
 }
@@ -113,6 +132,44 @@ export function Para({
     >
       {children}
     </Text>
+  );
+}
+
+/** What an action answered, under the page's content; null: nothing. */
+export function Note({
+  text,
+  small = false,
+}: {
+  text: string | null;
+  small?: boolean;
+}) {
+  return (
+    <Reveal open={text !== null} gap={PAGE_GAP}>
+      <Para live small={small}>
+        {text}
+      </Para>
+    </Reveal>
+  );
+}
+
+/**
+ * What takes the place of something else fades in; taken away, it is gone at
+ * once. For what must leave no copy behind it (a pairing code), and for what
+ * replaces a page that holds a secret (the 12 fields).
+ */
+export function Appear({
+  style,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => setShown(true), []);
+  return (
+    <Fade shown={shown} style={style}>
+      {children}
+    </Fade>
   );
 }
 
@@ -234,9 +291,12 @@ export function FirstSyncProgress({ progress }: { progress: number | null }) {
   );
 }
 
+/** Between a page's blocks: what a `Reveal` in one is given. */
+export const PAGE_GAP = space[4];
+
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[4] },
-  body: { gap: space[4] },
+  body: { gap: PAGE_GAP },
   grid: { flexDirection: "row", gap: space[2] },
   column: { flex: 1, gap: space[2] },
   cell: {

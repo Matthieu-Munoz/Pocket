@@ -414,5 +414,59 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "activity.tags.open",
+    "preview": "expand",
+    "action": "Open Étiquette in the editor",
+    "outcome": "The tags open under their row, with their chevron",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "components": ["TransactionRow"],
+    "owners": {
+      "web": "apps/web/src/ui/activity/editor.tsx"
+    },
+    "context": "Android opens its tags sheet instead (controls.sheet).",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "activity.options.open",
+    "preview": "expand",
+    "action": "Open Plus d’options in the editor",
+    "outcome": "The remaining fields open under the row",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["TransactionRow"],
+    "owners": {
+      "web": "apps/web/src/ui/activity/editor.tsx",
+      "android": "apps/mobile/src/ui/activity/TransactionEditor.tsx"
+    },
+    "context": "The draft and the tray stay as they are. A field that depends on another moves as controls.dependent.open.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.list.filter",
+    "preview": "filter",
+    "action": "Select a line, a flow or search words",
+    "outcome": "The list fades from the last result to the new one, in place",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["Lists"],
+    "owners": {
+      "android": "apps/mobile/src/ui/system/list-fade.tsx"
+    },
+    "context": "The list under activity.pocket.filter. No row opens or closes: these are another list's rows.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]

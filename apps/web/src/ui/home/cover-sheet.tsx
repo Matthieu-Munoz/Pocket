@@ -6,7 +6,9 @@ import { apiErrorMessage } from "@/lib/api";
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { Spoken } from "@/ui/objects/spoken";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import type { CoverRow, CoverView } from "./home-view";
 
 /**
@@ -51,9 +53,7 @@ export function CoverSheet({
             onClick={() => void take(row)}
           >
             <Spoken name={row.spoken}>
-              {row.level > 0 ? (
-                <span className="obj-level" {...levelFill(row.level)} />
-              ) : null}
+              <BarFill className="obj-level" {...levelFill(row.level)} />
               <Icon
                 name={iconOf(row.icon)}
                 className="[--icon-size:1.375rem]!"
@@ -79,12 +79,12 @@ export function CoverSheet({
       ) : (
         <p className="mb-3 text-body-medium text-pencil">{view.subtitle}</p>
       )}
-      {error ? (
-        <div className="mb-3">
+      <Reveal show={error !== null}>
+        <div className="pb-3">
           {/* A row pressed again retries. */}
-          <SheetError message={error} />
+          <SheetError message={error ?? ""} />
         </div>
-      ) : null}
+      </Reveal>
       {list(view.spending)}
       {view.savings ? (
         <>

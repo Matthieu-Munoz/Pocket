@@ -4,6 +4,7 @@ import { NavigationShell } from "./navigation-shell";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/activity",
+  useSelectedLayoutSegments: () => ["activity"],
   useRouter: () => ({ push() {} }),
 }));
 const net = vi.hoisted(() => ({

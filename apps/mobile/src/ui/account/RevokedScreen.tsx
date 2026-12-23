@@ -15,6 +15,8 @@ export function RevokedScreen() {
   return (
     <Page
       heading={view.title}
+      // TalkBack starts on it, not on the footer, which doesn't fade in.
+      focusHeading
       footer={
         <>
           <Button

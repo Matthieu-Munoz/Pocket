@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { saveAccountForm, savePotForm } from "@/ui/accounts/account-save";
 import { AccountForm, type FormData, PotForm } from "@/ui/accounts/dialogs";
 import { Dialog } from "@/ui/system/dialog";
-import { sharedAxis } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 
 /** What a form's picker asks to make, and what takes it once made. */
 export type PlaceAsk = {

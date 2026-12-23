@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ArrivalTracker,
-  arrivalStale,
+  holdArrival,
   replayArrival,
   watchTraversals,
 } from "./screen-arrival-logic";
@@ -62,6 +62,32 @@ describe("cameBack", () => {
     // A link from there: a new entry again.
     nav.currentEntry = { key: "c" };
     expect(back()).toBe(false);
+  });
+});
+
+describe("cameBack once the entry's address is replaced", () => {
+  const nav = Object.assign(new EventTarget(), {
+    currentEntry: { key: "a", url: "https://pocket.test/plan" },
+  });
+  const navigate = (type: string, key: string, url: string) => {
+    nav.dispatchEvent(
+      Object.assign(new Event("navigate"), {
+        navigationType: type,
+        destination: { key, url },
+      }),
+    );
+    nav.currentEntry = { key: key || nav.currentEntry.key, url };
+  };
+  it("is no longer: arrow keys in a list open another row", () => {
+    const back = watchTraversals(nav);
+    navigate("traverse", "b", "https://pocket.test/plan?line=1");
+    // The router writes its state on the entry it has just reached.
+    navigate("replace", "", "https://pocket.test/plan?line=1");
+    expect(back()).toBe(true);
+    navigate("replace", "", "https://pocket.test/plan?line=2");
+    expect(back()).toBe(false);
+    navigate("traverse", "a", "https://pocket.test/plan");
+    expect(back()).toBe(true);
   });
 });
 
@@ -184,29 +210,69 @@ describe("replayArrival", () => {
     ]);
   });
 
-  it("is stale once the page swapped its rows (a skeleton for the content)", () => {
-    const { el } = tree(["a", "b"]);
-    const page = el.children[0] as Fake & { isConnected?: boolean };
-    for (const row of page.children)
-      Object.assign(row, { isConnected: true, closest: () => ({}) });
-    replayArrival(el);
-    expect(arrivalStale(el)).toBe(false);
-    Object.assign(page.children[0] as Fake, { isConnected: false });
-    expect(arrivalStale(el)).toBe(true);
-  });
-
-  it("isn't stale when a sync replaces or removes a row of the content (WS-P2)", () => {
-    const { el } = tree(["a", "b"]);
-    const page = el.children[0] as Fake;
+  /** Rows in the page's skeleton (`~`), or holding one of their own (`+`). */
+  const loading = (page: Fake) => {
     for (const row of page.children)
       Object.assign(row, {
-        isConnected: true,
-        closest: () => null,
-        querySelector: () => null,
+        closest: () => (row.name.startsWith("~") ? {} : null),
+        querySelector: () => (row.name.startsWith("+") ? {} : null),
       });
+  };
+
+  it("a skeleton never arrives; its content does, once, the header still (WR5)", () => {
+    const { el, log } = tree(["head", "~list", "said"]);
+    const page = el.children[0] as Fake;
+    const waiting = page.children;
+    loading(page);
+    expect(replayArrival(el)).toBe(false);
+    expect(log).toEqual([]);
+    // The content's own header, another element, and a row that was there.
+    const content = tree(["head2", "list"]);
+    const next = content.el.children[0] as Fake;
+    page.children = [...next.children, waiting[2] as Fake];
+    loading(page);
+    expect(replayArrival(el, undefined, true)).toBe(true);
+    expect(content.log.filter((l) => !l.includes("-pocket"))).toEqual([
+      "list--i=0",
+      "list+pocket-arrive",
+    ]);
+    expect(log).toEqual(["reflow"]);
+  });
+
+  it("a first load remembers its header while the store opens", () => {
+    const { el, log } = tree(["head", "~list"]);
+    const page = el.children[0] as Fake;
+    loading(page);
+    expect(holdArrival(el)).toBe(true);
+    for (const row of page.children) row.name = row.name.replace("~", "");
+    loading(page);
+    expect(holdArrival(el)).toBe(false);
+    replayArrival(el, undefined, true);
+    expect(log.filter((l) => l.includes("+"))).toEqual(["~list+pocket-arrive"]);
+  });
+
+  it("another screen's content arrives whole, whatever waited before it", () => {
+    const { el, log } = tree(["head", "~list"]);
+    const page = el.children[0] as Fake;
+    loading(page);
     replayArrival(el);
-    Object.assign(page.children[0] as Fake, { isConnected: false });
-    expect(arrivalStale(el)).toBe(false);
+    page.children = tree(["x", "y"]).el.children[0]?.children ?? [];
+    const names: string[] = [];
+    for (const row of page.children)
+      row.classList.add = () => void names.push(row.name);
+    replayArrival(el);
+    expect(names).toEqual(["x", "y"]);
+    expect(log).toEqual(["reflow"]);
+  });
+
+  it("a row holding a skeleton of its own stays still among the others", () => {
+    const { el, log } = tree(["a", "+b", "c"]);
+    loading(el.children[0] as Fake);
+    replayArrival(el);
+    expect(log.filter((l) => l.includes("+pocket"))).toEqual([
+      "a+pocket-arrive",
+      "c+pocket-arrive",
+    ]);
   });
 
   it("a screen of one block arrives whole", () => {

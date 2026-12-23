@@ -89,7 +89,8 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("shows the range under the name, hidden once scrolled", () => {
     const html = home();
     expect(html).toMatch(
-      /max-medium:group-data-compact\/mh:hidden[^>]*>5 déc\. → 4 janv\./,
+      // `.month-range` closes its height under data-compact (globals.css).
+      /month-range[^>]*>5 déc\. → 4 janv\./,
     );
   });
 
@@ -161,7 +162,9 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("adds « · hors ligne » to the range line and the spoken label offline", () => {
     online.value = false;
     const html = home();
-    expect(html).toContain("5 déc. → 4 janv. · hors ligne");
+    expect(html.replace(/<[^>]*>/g, "")).toContain(
+      "5 déc. → 4 janv. · hors ligne",
+    );
     expect(headingButton(html)).toContain(
       "en cours, hors ligne. Choisir un mois.",
     );
@@ -266,6 +269,8 @@ describe("TitleHeader (bars spec § Header, Comptes)", () => {
       renderToStaticMarkup(
         <TitleHeader title="Comptes" subtitle="Soldes au 10 déc." />,
       ),
-    ).toContain(">Soldes au 10 déc. · hors ligne<");
+    ).toContain(
+      '>Soldes au 10 déc.<span class="m-fade"> · hors ligne</span></p>',
+    );
   });
 });

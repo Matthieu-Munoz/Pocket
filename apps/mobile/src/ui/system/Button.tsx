@@ -9,6 +9,8 @@
 // Under Remove animations it is a static arc (06-motion § Button progress).
 // A button that opens a menu (`menu`, Comptes' _+ Ajouter ▾_, AM17) ends on
 // `expand_more`, which turns while it is open; TalkBack says _menu_ and whether it is open.
+// One that opens what is under it (`expanded`, _Plus d’options_) leads with
+// the same chevron.
 import { motion, size, space } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -82,6 +84,8 @@ export type ButtonProps = {
   object?: boolean;
   /** Opens a menu: a trailing `expand_more`, said as a menu, open or not. */
   menu?: { expanded: boolean };
+  /** Opens what is under it: a leading `expand_more` that turns, said open or not. */
+  expanded?: boolean;
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
   /**
@@ -112,6 +116,7 @@ export function Button({
   fullWidth = false,
   object = false,
   menu,
+  expanded = menu?.expanded,
   accessibilityLabel,
   flush,
   bar = false,
@@ -137,6 +142,7 @@ export function Button({
   }, [loading]);
   const pending = loading && delayed;
   const swap = usePending(pending);
+  const leads = icon !== undefined || (expanded !== undefined && !menu);
   const progress = reduced ? (
     <StaticArc color={look.content} />
   ) : (
@@ -152,7 +158,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole={menu ? "menu" : undefined}
       accessibilityState={
-        menu ? { busy: loading, expanded: menu.expanded } : { busy: loading }
+        expanded === undefined ? { busy: loading } : { busy: loading, expanded }
       }
       stateLayer={look.stateLayer ?? undefined}
       focusColor={tone === "onBrand" ? look.content : undefined}
@@ -179,14 +185,22 @@ export function Button({
       ]}
     >
       <View style={[styles.row, bar && styles.barRow]}>
-        {icon ? (
+        {leads ? (
           <View style={styles.icon}>
             <Animated.View style={swap.under}>
-              <Icon
-                name={icon}
-                size={BUTTON_METRICS.icon}
-                color={look.content}
-              />
+              {icon ? (
+                <Icon
+                  name={icon}
+                  size={BUTTON_METRICS.icon}
+                  color={look.content}
+                />
+              ) : (
+                <Chevron
+                  open={expanded === true}
+                  size={BUTTON_METRICS.icon}
+                  color={look.content}
+                />
+              )}
             </Animated.View>
             {swap.drawn ? (
               <Animated.View style={[styles.progress, swap.over]}>
@@ -200,8 +214,8 @@ export function Button({
             labelStyle,
             styles.label,
             { color: look.content },
-            pending && !icon ? styles.hidden : null,
-            icon ? null : swap.under,
+            pending && !leads ? styles.hidden : null,
+            leads ? null : swap.under,
           ]}
         >
           {/* An amount in a label (_Viser 3 000 €_) widens as amounts do (RC8). */}
@@ -215,7 +229,7 @@ export function Button({
           />
         ) : null}
       </View>
-      {swap.drawn && !icon ? (
+      {swap.drawn && !leads ? (
         <Animated.View style={[styles.progress, swap.over]}>
           {progress}
         </Animated.View>

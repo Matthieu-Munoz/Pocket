@@ -6,6 +6,7 @@ import { api, trackedFetch } from "@/lib/api";
 import { useSearchParams } from "@/lib/route";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { TextField } from "@/ui/system/text-field";
 import { GoogleButton } from "./google-button";
 import { safeNextPath } from "./next-path";
@@ -64,8 +65,12 @@ export function SignInForm({
   return (
     <div className="flex w-full flex-col items-center">
       {/* The slot is always there, so a note that appears is read (polite). */}
-      <div role="status" className="mt-4 w-full empty:mt-0">
-        {note ? <SignInNote text={note} /> : null}
+      <div role="status" className="w-full">
+        <Reveal show={note !== null} swap={note ?? undefined}>
+          <div className="pt-4">
+            <SignInNote text={note ?? ""} />
+          </div>
+        </Reveal>
       </div>
       {devSignIn ? (
         <DevSignIn

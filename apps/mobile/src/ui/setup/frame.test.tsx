@@ -20,9 +20,11 @@ vi.mock(
   async () => (await import("@/test/native-host")).reactNative,
 );
 vi.mock("expo-router", () => ({
-  router: { canDismiss: () => false, replace: vi.fn() },
+  router: { canDismiss: () => false, replace: vi.fn(), setParams: vi.fn() },
 }));
-vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
+vi.mock("../plan/pocket-store", () => ({
+  localApi: { setupPatch: async () => {} },
+}));
 const shown = vi.hoisted(() => ({
   message: null as string | null,
   press: () => {},
@@ -109,11 +111,24 @@ it("Commencer and Réessayer share one save and confirm only after success", asy
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValue(true);
   await nav.advance("continue", save);
-  expect(haptic).not.toHaveBeenCalled();
+  // A refused save says so (motion round, M8); it never confirms.
+  expect(vi.mocked(haptic).mock.calls).toEqual([["reject"]]);
   expect(router.replace).not.toHaveBeenCalled();
   nav.errorBox.props.onRetry();
   await nav.advance("continue", save);
   expect(save).toHaveBeenCalledTimes(2);
-  expect(haptic).toHaveBeenCalledExactlyOnceWith("confirm");
+  expect(vi.mocked(haptic).mock.calls).toEqual([["reject"], ["confirm"]]);
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/");
+});
+
+it("the next step opens in the same screen, which slides it in", async () => {
+  vi.mocked(router.replace).mockClear();
+  render(
+    <SetupProvider value={valueAt("accounts")}>
+      <Frame />
+    </SetupProvider>,
+  );
+  await nav.advance("continue");
+  expect(router.setParams).toHaveBeenCalledExactlyOnceWith({ step: "pots" });
+  expect(router.replace).not.toHaveBeenCalled();
 });

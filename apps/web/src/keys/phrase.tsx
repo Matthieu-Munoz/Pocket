@@ -9,6 +9,7 @@ import {
   dayMonthYear,
   kitCreated,
   maskEmail,
+  NBSP,
   shownWord,
   wordLabel,
 } from "@pocket/shared";
@@ -17,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
@@ -39,18 +41,19 @@ function Warning() {
   );
 }
 
+const GRID = "grid grid-cols-2 gap-2 medium:grid-cols-3 expanded:grid-cols-4";
+const CELL =
+  "flex items-baseline gap-2 rounded-medium bg-surface-container-low px-3 py-2";
+
 /** The numbered grid, row by row: _Mot n° 1, abeille_ to a screen reader. */
 export function WordGrid({ words }: { words: readonly string[] }) {
   return (
-    <ol
-      aria-label={C.gridLabel}
-      className="grid grid-cols-2 gap-2 medium:grid-cols-3 expanded:grid-cols-4"
-    >
+    <ol aria-label={C.gridLabel} className={GRID}>
       {words.map((word, i) => (
         <li
           key={word + String(i)}
           aria-label={`${wordLabel(i + 1)}, ${shownWord(word)}`}
-          className="flex items-baseline gap-2 rounded-medium bg-surface-container-low px-3 py-2"
+          className={CELL}
         >
           <span
             aria-hidden
@@ -101,11 +104,15 @@ export function PhraseScreen() {
       </h1>
       <p className="text-body-large">{C.phraseIntro}</p>
       {kept === undefined ? (
-        <div
-          aria-hidden
-          data-skeleton=""
-          className="h-48 rounded-large bg-surface-container"
-        />
+        // The grid's twelve cells, empty: nothing under them moves.
+        <div aria-hidden data-skeleton="" className={GRID}>
+          {Array.from({ length: 12 }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: twelve fixed cells
+            <div key={i} className={cx(CELL, "text-title-medium")}>
+              {NBSP}
+            </div>
+          ))}
+        </div>
       ) : kept === null ? null : (
         <WordGrid words={kept.words} />
       )}

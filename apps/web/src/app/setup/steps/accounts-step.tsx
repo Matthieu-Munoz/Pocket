@@ -15,6 +15,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
+import { RowFades } from "@/ui/system/row-fades";
 import { saveAccount } from "../setup-writes";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
@@ -77,7 +78,11 @@ export function AccountList({
             potCount: 0,
           }).meta;
     return (
-      <li key={account.id} className="relative flex items-center pe-1">
+      <li
+        key={account.id}
+        data-row=""
+        className="relative flex items-center pe-1"
+      >
         {/* The row opens its sheet, as the pots' and the lines' do (SY-37). */}
         <button
           type="button"
@@ -116,7 +121,7 @@ export function AccountList({
     );
   };
   return (
-    <>
+    <RowFades scope="accounts" rows="[data-row]" own>
       {own.length > 0 ? (
         <ul className="flex flex-col">{own.map(row)}</ul>
       ) : null}
@@ -128,7 +133,7 @@ export function AccountList({
           <ul className="flex flex-col">{loans.map(row)}</ul>
         </section>
       ) : null}
-    </>
+    </RowFades>
   );
 }
 

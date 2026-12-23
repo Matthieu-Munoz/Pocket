@@ -14,9 +14,12 @@ vi.mock("./useReducedMotion", () => ({
   useReducedMotion: () => reduced.current,
 }));
 
-const { ScreenScrollContext, useRevealAboveDock } = await import(
-  "./screen-scroll"
-);
+const {
+  ScreenScrollContext,
+  SheetScrollContext,
+  useRevealAboveDock,
+  useScrollToOptions,
+} = await import("./screen-scroll");
 type ScreenScroll = import("./screen-scroll").ScreenScroll;
 
 type Box = [number, number, number, number];
@@ -116,6 +119,79 @@ describe("useRevealAboveDock", () => {
 
   it("does nothing off a screen", async () => {
     const root = await mount(<Opener top={450} tall={300} />);
+    await root.unmount();
+  });
+});
+
+function Options({ top, tall }: { top: number; tall: number }) {
+  const { row, scroll } = useScrollToOptions();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as an opening
+  useEffect(() => {
+    row.current = node(top) as never;
+    scroll(tall);
+  }, []);
+  return null;
+}
+
+describe("useScrollToOptions", () => {
+  it("scrolls the screen by what runs past its bottom, less space.4", async () => {
+    const scrollTo = vi.fn();
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen(scrollTo)}>
+        <Options top={600} tall={300} />
+      </ScreenScrollContext.Provider>,
+    );
+    // 600 + 60 + 300 past 100 + 700 less 16.
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      y: 40 + 176,
+      animated: true,
+    });
+    await root.unmount();
+  });
+
+  /** A sheet over a screen: its area is `now` tall and can get to `most`. */
+  const inSheet = async (now: number, most: number, tall: number) => {
+    const behind = vi.fn();
+    const scrollTo = vi.fn();
+    const view = {
+      scrollTo,
+      measureInWindow: (done: (...b: Box) => void) => done(0, 200, 360, now),
+    };
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen(behind)}>
+        <SheetScrollContext.Provider
+          value={
+            { view: { current: view }, offset: { current: 30 }, most } as never
+          }
+        >
+          <Options top={440} tall={tall} />
+        </SheetScrollContext.Provider>
+      </ScreenScrollContext.Provider>,
+    );
+    expect(behind).not.toHaveBeenCalled();
+    await root.unmount();
+    return scrollTo;
+  };
+
+  it("in a sheet scrolls the sheet, from where it is, never the screen behind", async () => {
+    // 440 + 60 + 300 past 200 + 500 less 16.
+    expect(await inSheet(500, 500, 300)).toHaveBeenCalledExactlyOnceWith({
+      y: 30 + 116,
+      animated: true,
+    });
+  });
+
+  it("counts the room the sheet still grows by", async () => {
+    // 300 taller, it is 600 at most: 440 + 60 + 300 past 200 + 600 less 16.
+    expect(await inSheet(320, 600, 300)).toHaveBeenCalledExactlyOnceWith({
+      y: 30 + 16,
+      animated: true,
+    });
+    expect(await inSheet(320, 900, 300)).not.toHaveBeenCalled();
+  });
+
+  it("does nothing off a screen", async () => {
+    const root = await mount(<Options top={600} tall={300} />);
     await root.unmount();
   });
 });

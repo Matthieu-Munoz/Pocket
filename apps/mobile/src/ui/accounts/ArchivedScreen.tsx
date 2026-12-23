@@ -52,7 +52,6 @@ export function ArchivedScreen() {
   const run = (id: Id, writes: () => Promise<void>) => {
     setBusy(id);
     settle(writes(), {
-      done: () => haptic("confirm"),
       failed: (e) => {
         haptic("reject");
         snackbar.show({ message: writeErrorMessage(e) });

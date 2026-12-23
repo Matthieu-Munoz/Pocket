@@ -15,7 +15,7 @@ import {
   RNHostView,
 } from "@expo/ui/jetpack-compose";
 import { elevation, space } from "@pocket/tokens";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -41,6 +41,7 @@ import { ScrollPress } from "./Pressable";
 import { pressOnce } from "./press-once";
 import { useSheetKeyboard } from "./Screen";
 import { SHEET_END, SHEET_SCRIM, SheetHeader } from "./SheetHeader";
+import { type SheetScroll, SheetScrollContext } from "./screen-scroll";
 
 /** Less than this over the keys doesn't show an amount and its answer. */
 const CRAMPED = space[20] * 2;
@@ -102,7 +103,8 @@ export function FormSheet({
   const hidden = useRef(false);
   const [times, setTimes] = useState(0);
   const sheetKeyboard = useSheetKeyboard();
-  const { keyboard } = sheetKeyboard;
+  const { keyboard, ref: area } = sheetKeyboard;
+  const offset = useRef(0);
   // The title and the action grow with the font scale: measured, they give
   // the scroll area all that is left and no more.
   const [titleHeight, setTitleHeight] = useState(0);
@@ -121,7 +123,9 @@ export function FormSheet({
   };
   const keep = () => {
     setAsking(false);
-    if (hidden.current) setTimes((n) => n + 1);
+    if (!hidden.current) return;
+    offset.current = 0;
+    setTimes((n) => n + 1);
   };
   const { surface, surfaceContainerLow, scrim } = theme.colors;
   const bottom = keypad ? 0 : insets.bottom;
@@ -140,6 +144,11 @@ export function FormSheet({
   });
   // A window too short for the keys and the amount: the keys scroll too.
   const cramped = keypad !== undefined && room < CRAMPED;
+  const most = cramped ? room + keysHeight : room;
+  const scroll = useMemo<SheetScroll>(
+    () => ({ view: area, offset, most }),
+    [area, most],
+  );
   const keys = keypad ? (
     <View onLayout={(e) => setKeysHeight(e.nativeEvent.layout.height)}>
       {keypad(insets.bottom)}
@@ -230,23 +239,26 @@ export function FormSheet({
                 </View>
                 <ScrollPress>
                   <ScrollView
-                    ref={sheetKeyboard.ref}
+                    ref={area}
                     nestedScrollEnabled
                     keyboardShouldPersistTaps="handled"
                     onLayout={sheetKeyboard.onLayout}
-                    onScroll={sheetKeyboard.onScroll}
+                    onScroll={(e) => {
+                      offset.current = e.nativeEvent.contentOffset.y;
+                      sheetKeyboard.onScroll();
+                    }}
                     scrollEventThrottle={16}
                     onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
-                    style={{
-                      maxHeight: cramped ? room + keysHeight : room,
-                    }}
+                    style={{ maxHeight: most }}
                     contentContainerStyle={cross ? null : styles.fields}
                   >
-                    {cross ? (
-                      <View style={styles.crossedFields}>{children}</View>
-                    ) : (
-                      children
-                    )}
+                    <SheetScrollContext value={scroll}>
+                      {cross ? (
+                        <View style={styles.crossedFields}>{children}</View>
+                      ) : (
+                        children
+                      )}
+                    </SheetScrollContext>
                     {keypad ? ending : null}
                     {cramped ? keys : null}
                   </ScrollView>

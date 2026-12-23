@@ -828,3 +828,336 @@ test("a short swipe cancels, a full swipe deletes and Annuler restores", async (
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(row).toBeVisible();
 });
+
+/** Every element.animate from now on: its id, its length, and the text it plays on. */
+async function watchPlays(page: Page) {
+  await page.evaluate(() => {
+    const plays: { id: string; ms: number; text: string; moves: boolean }[] =
+      [];
+    Object.assign(window, { plays });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const { id = "", duration = 0 } =
+        typeof options === "object" ? options : {};
+      plays.push({
+        id,
+        ms: Number(duration),
+        text: this.textContent ?? "",
+        moves: /height|translate/.test(JSON.stringify(frames)),
+      });
+      return animate.call(this, frames, options);
+    };
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            plays: { id: string; ms: number; text: string; moves: boolean }[];
+          }
+        ).plays,
+    );
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`a deleted row plays its whole exit and Annuler opens it again (WR8, ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/activity");
+    const row = page.locator(`#operation-${PHARMACIE}`);
+    await row.focus();
+    const plays = await watchPlays(page);
+    await page.keyboard.press("Delete");
+    await expect(row).toHaveCount(0);
+    await expect(page.locator("[data-row-out]")).toHaveCount(0);
+    const still = reducedMotion === "reduce";
+    const out = (await plays()).filter((p) =>
+      ["row-close", "row-out"].includes(p.id),
+    );
+    expect(out.map((p) => p.id)).toEqual([still ? "row-out" : "row-close"]);
+    expect(out[0]?.text).toContain("Pharmacie");
+    if (!still) expect(out[0]?.ms).toBe(150);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(row).toBeVisible();
+    const back = (await plays()).filter((p) =>
+      ["row-open", "row-in"].includes(p.id),
+    );
+    expect(back.map((p) => p.id)).toEqual(
+      still ? ["row-in"] : ["row-open", "row-in"],
+    );
+    expect(back.some((p) => p.moves)).toBe(!still);
+  });
+
+test.describe("another month and a detail", () => {
+  test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
+
+  test("the month slides on its side of time, its total still; Back plays nothing (WR6, WR19)", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const total = page.locator(".obj-total > [aria-hidden]").first();
+    await expect(total).toContainText("294,70");
+    await page.evaluate(() => {
+      const seen = new Set<string>();
+      new MutationObserver(() =>
+        seen.add(
+          document
+            .querySelector(".obj-total > [aria-hidden]")
+            ?.textContent?.replace(/\D/g, "") ?? "",
+        ),
+      ).observe(document.body, {
+        subtree: true,
+        characterData: true,
+        childList: true,
+      });
+      Object.assign(window, { seen });
+    });
+    const plays = await watchPlays(page);
+    await page.getByRole("link", { name: "Mois précédent" }).first().click();
+    await expect(page).toHaveURL(/month=2026-11/);
+    await expect(total).not.toContainText("294,70");
+    expect((await plays()).filter((p) => p.moves)).toHaveLength(1);
+    // December's total, then November's: nothing between them.
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { seen: Set<string> }).seen.size,
+      ),
+    ).toBeLessThanOrEqual(2);
+    const before = (await plays()).length;
+    await page.goBack();
+    await expect(total).toContainText("294,70");
+    expect((await plays()).slice(before).filter((p) => p.moves)).toEqual([]);
+  });
+
+  test("a detail slides in from the end; browser Back plays no entrance (WR33)", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const row = page.locator(
+      `#operation-${exampleIds.transactions.sortiesResto}`,
+    );
+    await expect(row).toBeVisible();
+    const plays = await watchPlays(page);
+    await row.click();
+    await expect(page.getByRole("article")).toBeVisible();
+    expect((await plays()).filter((p) => p.moves)).toHaveLength(1);
+    const before = (await plays()).length;
+    await page.goBack();
+    await expect(row).toBeVisible();
+    expect((await plays()).slice(before).filter((p) => p.moves)).toEqual([]);
+  });
+});
+
+/** Everything that plays inside the page from now on, by CSS or by script. */
+async function watchAll(page: Page) {
+  await page.evaluate(() => {
+    const plays: string[] = [];
+    Object.assign(window, { all: plays });
+    const note = (el: Element, what: string) => {
+      // Not the shell's own, the pointer's state layers, nor a row's tint
+      // leaving with its selection.
+      if (!el.closest("main") || /::before|background-color/.test(what)) return;
+      plays.push(`${what} ${el.tagName}.${el.getAttribute("class")}`);
+    };
+    for (const type of ["transitionrun", "animationstart"] as const)
+      document.addEventListener(
+        type,
+        (e) =>
+          note(
+            e.target as Element,
+            `${e.pseudoElement} ${"propertyName" in e ? e.propertyName : e.animationName}`,
+          ),
+        true,
+      );
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      note(this, `script ${JSON.stringify(frames)}`);
+      return animate.call(this, frames, options);
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { all: string[] }).all);
+}
+
+for (const width of [390, 1280])
+  test.describe(`Back to a page Next kept, ${width}`, () => {
+    test.use({ seed: exampleWorld, viewport: { width, height: 844 } });
+
+    test("from another tab: the month, the rows and an open operation play nothing again", async ({
+      page,
+    }) => {
+      await page.goto("/activity");
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.getByRole("link", { name: "Mois précédent" }).first().click();
+      await expect(page).toHaveURL(/month=2026-11/);
+      const url = /\/activity\?month=2026-11/;
+      if (width === 1280) {
+        await page.getByRole("option").first().click();
+        await page.locator("article details > summary").last().click();
+      }
+      await page.waitForTimeout(800);
+      await page
+        .getByRole("link", { name: "Plan", exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/plan/);
+      await page.waitForTimeout(800);
+      const plays = await watchAll(page);
+      await page.goBack();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await plays()).toEqual([]);
+    });
+
+    test("from an operation: the list plays nothing again", async ({
+      page,
+    }) => {
+      await page.goto("/activity");
+      await page.getByRole("option").first().click();
+      await expect(page.getByRole("article")).toBeVisible();
+      await page.waitForTimeout(800);
+      const plays = await watchAll(page);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/activity$/);
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await plays()).toEqual([]);
+    });
+  });
+
+test.describe("deleting from a detail on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** Holds the store's writes until `settle`: let through, or refused. */
+  async function holdWrites(page: Page) {
+    await page.evaluate(() => {
+      const encrypt = SubtleCrypto.prototype.encrypt;
+      let settle = (_refused: boolean) => {};
+      const held = new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
+      SubtleCrypto.prototype.encrypt = async function (...args) {
+        if (await held) throw new Error("refused by the test");
+        return encrypt.apply(this, args);
+      };
+      Object.assign(window, {
+        settleWrites: (refused: boolean) => {
+          SubtleCrypto.prototype.encrypt = encrypt;
+          settle(refused);
+        },
+      });
+    });
+    return (how: "through" | "refused") =>
+      page.evaluate(
+        (refused) =>
+          (
+            window as unknown as { settleWrites: (refused: boolean) => void }
+          ).settleWrites(refused),
+        how === "refused",
+      );
+  }
+
+  const row = (page: Page, id = PHARMACIE) => page.locator(`#operation-${id}`);
+
+  async function deleteFromDetail(page: Page) {
+    await page.goto("/activity");
+    await row(page).click();
+    await expect(page.getByRole("article")).toBeVisible();
+    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    const settle = await holdWrites(page);
+    await page.getByRole("menuitem", { name: "Supprimer" }).click();
+    // Back on the list while the write is on its way.
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(row(page, BAGUETTE)).toBeVisible();
+    return settle;
+  }
+
+  test("accepted: the list has it go, a row holds the focus, Annuler puts it back", async ({
+    page,
+    account,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await expect(row(page)).toBeVisible();
+    await settle("through");
+    await expect(row(page)).toHaveCount(0);
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
+    await expect(page.getByText("Dépense supprimée")).toBeVisible();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(row(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect
+      .poll(() => liveOnRelay(account.pocketId, PHARMACIE))
+      .toBe(true);
+  });
+
+  test("refused: its page comes back with the focus, and the error is announced", async ({
+    page,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await settle("refused");
+    await expect(page).toHaveURL(new RegExp(`tx=${PHARMACIE}`));
+    const article = page.getByRole("article");
+    await expect(article).toBeVisible();
+    await expect(article).toBeFocused();
+    await expect(
+      page.locator('[role="status"]', {
+        has: page.locator(".pocket-snackbar"),
+      }),
+    ).toContainText(/\S/);
+    await expect(page.getByText("Dépense supprimée")).toHaveCount(0);
+    // Kept: it is still in the list.
+    await page.getByRole("button", { name: "Retour à l’activité" }).click();
+    await expect(row(page)).toBeVisible();
+  });
+
+  for (const [where, go, arrived] of [
+    [
+      "another operation",
+      (page: Page) => row(page, BAGUETTE).click(),
+      new RegExp(`tx=${BAGUETTE}`),
+    ],
+    [
+      "another month",
+      (page: Page) =>
+        page.getByRole("link", { name: "Mois précédent" }).first().click(),
+      /month=2026-11/,
+    ],
+    [
+      "another screen",
+      (page: Page) =>
+        page.getByRole("link", { name: "Plan", exact: true }).first().click(),
+      /\/plan/,
+    ],
+  ] as const)
+    test(`refused once the person is on ${where}: nothing reopens`, async ({
+      page,
+    }) => {
+      const settle = await deleteFromDetail(page);
+      await go(page);
+      await expect(page).toHaveURL(arrived);
+      await settle("refused");
+      await expect(page.locator(".pocket-snackbar")).toBeVisible();
+      await expect(page).toHaveURL(arrived);
+      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(arrived);
+    });
+
+  test("refused after going elsewhere and back to the list: nothing reopens", async ({
+    page,
+  }) => {
+    const settle = await deleteFromDetail(page);
+    await row(page, BAGUETTE).click();
+    await expect(page).toHaveURL(new RegExp(`tx=${BAGUETTE}`));
+    await page.getByRole("button", { name: "Retour à l’activité" }).click();
+    await expect(page).toHaveURL(/\/activity$/);
+    await settle("refused");
+    await expect(page.locator(".pocket-snackbar")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/activity$/);
+    await expect(row(page)).toBeVisible();
+  });
+});

@@ -16,7 +16,7 @@ const setup = vi.hoisted(() => ({
   buttons: null as Record<string, unknown> | null,
   api: {} as Record<string, unknown>,
   retry: () => {},
-  replace: vi.fn(),
+  goTo: vi.fn(),
 }));
 
 vi.mock("@/data/local-store", () => ({ useLocalStore: () => setup.store }));
@@ -24,7 +24,7 @@ vi.mock("@/data/local-store", () => ({ useLocalStore: () => setup.store }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("expo-router", () => ({ router: { replace: setup.replace } }));
+vi.mock("expo-router", () => ({ router: { setParams: setup.goTo } }));
 vi.mock("../../plan/pocket-store", () => ({ localApi: setup.api }));
 vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
 vi.mock("../../system/BottomBar", () => ({ BottomBar: () => null }));
@@ -182,12 +182,12 @@ describe("setup step 4, the groups saved but not the step", () => {
     await settled();
     const saved = groups.map((g) => g.id);
     expect(saved).toHaveLength(10);
-    expect(setup.replace).not.toHaveBeenCalled();
+    expect(setup.goTo).not.toHaveBeenCalled();
 
     down = false;
     setup.retry();
     await settled();
-    expect(setup.replace).toHaveBeenCalledExactlyOnceWith("/setup/lines");
+    expect(setup.goTo).toHaveBeenCalledExactlyOnceWith({ step: "lines" });
     expect(groups.map((g) => g.id)).toEqual(saved);
 
     // Gone on: nothing is waiting any more, the step shows what is stored.

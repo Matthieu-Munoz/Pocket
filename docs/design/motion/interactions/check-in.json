@@ -121,5 +121,22 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "check-in.day.read",
+    "preview": "readDay",
+    "action": "Drag, tap or use the keys over the week",
+    "outcome": "The pocket reads that day; its purchases show under it",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "android": "apps/mobile/src/ui/checkin/CheckInParts.tsx"
+    },
+    "context": "The day follows the finger at once. The week gives way to a day, and comes back by the cross, with one fade in place. The chart keeps its place and its heights.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]

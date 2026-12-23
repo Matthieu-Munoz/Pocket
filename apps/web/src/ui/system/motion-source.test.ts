@@ -38,13 +38,6 @@ const RAW: { css?: RegExp; ts?: RegExp; both?: RegExp }[] = [
 const ALLOWED: Record<string, string[]> = {
   // Stays until it has a token (asked for): the hover hint's patience.
   "app/globals.css": ["500ms"],
-  // `ease-out` makes no CSS (WF15): m-bar-plan.
-  "ui/activity/activity-pocket.tsx": ["ease-out"],
-  "ui/ahead/forecast.tsx": ["ease-out"],
-  // The wait before a slow close says so.
-  "ui/close/close-loading.tsx": ["[animation-delay:2s]"],
-  // `timing()` is webSpring(name, budget).
-  "ui/close/slip-pocket.tsx": ["ease-out"],
 };
 
 it("no source writes a raw duration or curve", () => {

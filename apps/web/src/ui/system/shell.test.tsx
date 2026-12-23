@@ -12,9 +12,10 @@ import { TOOLTIPS_END } from "./tooltip";
 import { TopAppBar } from "./top-app-bar";
 import { glyphParts, PocketGlyph, Wordmark } from "./wordmark";
 
-const route = vi.hoisted(() => ({ pathname: "/plan" }));
+const route = vi.hoisted(() => ({ pathname: "/plan", page: "/plan" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
+  useSelectedLayoutSegments: () => route.page.split("/").filter(Boolean),
   useRouter: () => ({ push() {} }),
 }));
 
@@ -76,7 +77,7 @@ describe("NavigationShell", () => {
     expect(html).not.toContain("h-navigation-bar grid-cols-4");
   });
 
-  it("puts Add beside the dock on every tab once it has somewhere to go, not on /add", () => {
+  it("puts Add beside the dock on every tab once it has somewhere to go, not on /add's own page", () => {
     const shell = () =>
       renderToStaticMarkup(
         <NavigationShell addHref="/add">
@@ -89,9 +90,12 @@ describe("NavigationShell", () => {
       route.pathname = pathname;
       expect(adds(shell()), pathname).toBe(3);
     }
+    // Add's dialog over Plan: the page under it is still Plan (WR3).
     route.pathname = "/add";
+    expect(adds(shell())).toBe(3);
+    route.page = "/add";
     expect(adds(shell())).toBe(2);
-    route.pathname = "/plan";
+    route.pathname = route.page = "/plan";
   });
 
   it("clears the dock by 24px at the bottom of the page, 52px more with the accessory", () => {

@@ -128,6 +128,13 @@ function button(tree: Tree): HostNode | undefined {
   return tree.nodes.find((n) => n.props.testID === "button");
 }
 
+/** What holds the state and its action. */
+function lineOf(tree: Tree, status: HostNode): HostNode {
+  const action = button(tree);
+  if (!action) throw new Error("no action");
+  return tree.commonParent(status, action);
+}
+
 /** Calls a host node's handler prop (a press, a dismiss). */
 function call(node: HostNode | undefined, prop: string): unknown {
   const handler = node?.props[prop];
@@ -198,9 +205,19 @@ describe("VersionRowContent", () => {
     ]);
     const status = tree.text(`Téléchargement… 42${NN}%`);
     // Not a live region (it would read every step): announced per decade.
-    expect(status.props.accessibilityLiveRegion).toBeUndefined();
+    expect(
+      tree.nodes.some((n) => n.props.accessibilityLiveRegion !== undefined),
+    ).toBe(false);
     expect(status.props.accessibilityLabel).toBe(`Téléchargement… 40${NN}%`);
     expect(button(tree)).toBeUndefined();
+  });
+
+  it("reads out a new state", () => {
+    const tree = row([restored]);
+    const live = tree.nodes.filter(
+      (n) => n.props.accessibilityLiveRegion === "polite",
+    );
+    expect(live).toHaveLength(1);
   });
 
   it("spokenDecade: the percent read once per 10 %", () => {
@@ -291,9 +308,9 @@ describe("VersionRowContent", () => {
       { type: "downloadFailed" },
     ]);
     const status = tree.text("Le téléchargement n’a pas abouti.");
-    const line = tree.parentOf(status);
+    const line = lineOf(tree, status);
     expect(line.style).toMatchObject({ flexDirection: "row" });
-    expect(status.style).toMatchObject({
+    expect(tree.itemIn(line, status).style).toMatchObject({
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 0,
@@ -309,7 +326,7 @@ describe("VersionRowContent", () => {
       { type: "downloadFailed" },
     ]);
     const status = tree.text("Le téléchargement n’a pas abouti.");
-    const line = tree.parentOf(status);
+    const line = lineOf(tree, status);
     expect(line.style.flexDirection).toBe("column");
     expect(line.style.alignItems).toBe("flex-start");
     device.fontScale = 1;

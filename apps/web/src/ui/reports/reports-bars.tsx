@@ -14,8 +14,8 @@ import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { useBarHold } from "@/ui/system/use-bar-hold";
 import "./reports.css";
-import { GROW } from "./reports-pocket";
 import {
   type BarLineRow,
   barLineRows,
@@ -75,6 +75,7 @@ export function ReportBar({
   amount,
   label,
   open,
+  still,
   onToggle,
   barKey,
   children,
@@ -87,13 +88,15 @@ export function ReportBar({
   amount: string;
   label?: string;
   open: boolean;
+  /** Its panel closes at once (useBarHold). */
+  still?: boolean;
   onToggle: () => void;
   barKey: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <li data-report-bar={barKey}>
+    <li data-report-bar={barKey} data-bar={barKey}>
       <div
         style={looks(color)}
         className={cx(
@@ -110,13 +113,11 @@ export function ReportBar({
           onClick={onToggle}
         >
           <Said name={label}>
-            {level > 0 ? (
-              <span
-                data-level={barKey}
-                className={cx("obj-level", GROW)}
-                {...levelFill(level)}
-              />
-            ) : null}
+            <span
+              data-level={barKey}
+              className="obj-level m-bar-plan"
+              {...levelFill(level)}
+            />
             {icon ? (
               <Icon name={iconOf(icon)} className="[--icon-size:1.375rem]!" />
             ) : null}
@@ -131,10 +132,13 @@ export function ReportBar({
             <span className="report-bar-total">{amount}</span>
           </Said>
         </button>
+        {/* DisclosurePanel's own markup: the page's first load has no room
+            for its module. */}
         <div
           id={id}
           className="obj-panel"
           data-open={open || undefined}
+          data-still={still || undefined}
           inert={!open}
         >
           <div>
@@ -169,8 +173,7 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
               <i
                 key={c.month}
                 className={cx(
-                  "mx-[0.09375rem] flex-1 rounded-t-extra-small motion-safe:transition-[height,opacity]",
-                  GROW,
+                  "mx-[0.09375rem] flex-1 rounded-t-extra-small transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
                   c.dim && "opacity-40",
                 )}
                 style={{
@@ -225,10 +228,11 @@ export function WhereBars({
   const { months } = data.bundle;
   const read = months.find((m) => m.month === view.reading);
   const title = whereTitle(data, view);
+  const { list, still, press } = useBarHold<HTMLUListElement>(open);
   return (
     <section aria-label={title}>
       <SectionHead title={title} perMonth={!read} />
-      <ul className="flex flex-col gap-(--spacing-spending-bar-gap)">
+      <ul ref={list} className="flex flex-col gap-(--spacing-spending-bar-gap)">
         {barRows(view).map((b) => {
           const rows = barLineRows(data, b.bar, view.reading);
           const href = activityHref(rows, b.bar, view.reading);
@@ -244,7 +248,11 @@ export function WhereBars({
               amount={b.amount}
               label={b.label}
               open={open === b.bar}
-              onToggle={() => onToggle(b.bar)}
+              still={still === b.bar}
+              onToggle={() => {
+                press(b.bar);
+                onToggle(b.bar);
+              }}
             >
               <LineRows rows={rows} />
               <div className="mt-3">

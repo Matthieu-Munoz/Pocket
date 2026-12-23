@@ -7,6 +7,7 @@ import { useStoreWriter } from "@/ui/plan/local-data";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { RowFades } from "@/ui/system/row-fades";
 import { potsCheck } from "../setup-steps";
 import { removePot } from "../setup-writes";
 import { createOverAlert, overKey } from "./over-alert";
@@ -28,11 +29,12 @@ export function PotsStep(props: StepData) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const store = useStoreWriter();
   const removal = useRemoval();
+  const overId = useId();
+  const addId = `${overId}-add`;
   const remove = ({ id }: PotWithBalance) => {
     setSheet(null);
-    void removal(COMPTES_COPY.potArchived, () => removePot(store, id));
+    void removal(COMPTES_COPY.potArchived, () => removePot(store, id), addId);
   };
-  const overId = useId();
   /** Continuer was pressed with pots over a balance: the alert says why. */
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [alert] = useState(() => createOverAlert(rerender));
@@ -74,32 +76,36 @@ export function PotsStep(props: StepData) {
   return (
     <>
       {errorBox}
-      {savings.map((account, i) => {
-        const check = checks[i];
-        return (
-          <section
-            key={account.id}
-            aria-labelledby={`${overId}-account-${i}`}
-            className="flex flex-col"
-          >
-            <SavingsPots
-              account={account}
-              world={props}
-              headingId={`${overId}-account-${i}`}
-              onOpen={(pot) => setSheet({ pot })}
-            />
-            {/* The list is the check: pots over the balance end it with
+      {/* Comptes' rows: `li`, _Sans poche_ among them. */}
+      <RowFades scope="pots" rows="li" own>
+        {savings.map((account, i) => {
+          const check = checks[i];
+          return (
+            <section
+              key={account.id}
+              aria-labelledby={`${overId}-account-${i}`}
+              className="flex flex-col"
+            >
+              <SavingsPots
+                account={account}
+                world={props}
+                headingId={`${overId}-account-${i}`}
+                onOpen={(pot) => setSheet({ pot })}
+              />
+              {/* The list is the check: pots over the balance end it with
                 Comptes' sentence (its last row), with no second visible
                 one; Continuer announces the account-named error here
                 (setup.md § Step 3, decided at the merge of 7b). */}
-            <p role="alert" className="sr-only">
-              {check?.over && told ? check.text : null}
-            </p>
-          </section>
-        );
-      })}
+              <p role="alert" className="sr-only">
+                {check?.over && told ? check.text : null}
+              </p>
+            </section>
+          );
+        })}
+      </RowFades>
 
       <Button
+        id={addId}
         flush="start"
         variant="text"
         tone="muted"

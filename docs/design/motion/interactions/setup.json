@@ -291,5 +291,52 @@
       "android": "partial"
     },
     "gap": "Immediate exit retained. Review route acknowledgement and speech on device, including retry."
+  },
+  {
+    "id": "setup.progress.follow-the-step",
+    "preview": "step",
+    "action": "Go forward or back in setup",
+    "outcome": "The highlighter mark travels to the current step",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "From the step that was shown, in the direction of the move. A skipped step is drawn, not filled. The label cross-fades.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.step.missing",
+    "preview": "validate",
+    "action": "Press Continuer while the step lacks something",
+    "outcome": "The step stays, says what is missing and the phone says no",
+    "web": "inherited",
+    "android": "custom",
+    "origin": "own",
+    "components": ["SetupProgress"],
+    "context": "Nothing is written. The sentence opens as controls.message.open and leaves once the step is complete.",
+    "haptic": "REJECT",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.item.save",
+    "preview": "save",
+    "action": "Save an account, a pot or a line in setup",
+    "outcome": "The sheet closes on the new row and the phone confirms",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["SetupProgress"],
+    "context": "Still but for the row, which opens as controls.row.add. Nothing is drawn on the button.",
+    "reduced": "Still in both modes. The cue follows the system setting.",
+    "haptic": "CONFIRM",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]

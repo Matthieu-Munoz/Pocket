@@ -12,6 +12,7 @@ import {
 import {
   type Ref,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,10 +22,14 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { ownChangeNow } from "@/ui/pocket/own-change";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { settled, webSpring } from "@/ui/system/web-motion";
 import type { ActivityData } from "./activity-local";
 import { relativeDay } from "./days";
 import type { ActivityQuery } from "./query";
@@ -145,8 +150,10 @@ export function barParts(segments: readonly ActivitySegment[]) {
   const lines = shown
     .filter((s) => s.key !== "unplanned")
     .sort((a, b) => b.amount - a.amount);
-  const rest = shown.filter((s) => s.key === "unplanned");
-  const parts = [...lines, ...rest];
+  return cutParts([...lines, ...shown.filter((s) => s.key === "unplanned")]);
+}
+
+function cutParts(parts: readonly ActivitySegment[]) {
   return parts.map((part, i) => {
     const before = parts[i - 1];
     const after = parts[i + 1];
@@ -163,6 +170,33 @@ export function barParts(segments: readonly ActivitySegment[]) {
     };
     return { part, outlined, cut };
   });
+}
+
+type BarPart = ReturnType<typeof barParts>[number];
+const keyOf = ({ part }: BarPart) => part.key;
+
+/**
+ * What the bar draws while its lengths move: its parts in the order they
+ * stood in, a new one after the part it follows, one that is gone still in
+ * its place. So none jumps; the order is `parts`' once they have settled.
+ */
+function movingParts(parts: BarPart[], was: readonly BarPart[]) {
+  const now = new Map(parts.map((p) => [keyOf(p), p]));
+  const shown = was.map((old) => now.get(keyOf(old)) ?? old);
+  parts.forEach((p, i) => {
+    if (was.some((old) => keyOf(old) === keyOf(p))) return;
+    const before = parts[i - 1];
+    const at = before
+      ? shown.findIndex((s) => keyOf(s) === keyOf(before)) + 1
+      : 0;
+    shown.splice(at, 0, p);
+  });
+  const cuts = new Map(
+    cutParts(shown.map((s) => s.part).filter((s) => now.has(s.key))).map(
+      (p) => [keyOf(p), p],
+    ),
+  );
+  return shown.map((s) => cuts.get(keyOf(s)) ?? s);
 }
 
 // The slant is the lock's 4px; a parallel 3px gap between two slanted
@@ -182,7 +216,53 @@ export function SegmentBar({
   animate,
   selected,
 }: Props & { animate: boolean; selected?: Ref<HTMLButtonElement> }) {
-  const parts = barParts(data.pocket.segments);
+  const { segments } = data.pocket;
+  const parts = barParts(segments);
+  // While its lengths move, a new part opens from nothing, one that is gone
+  // closes where it was, and two that trade places stay where they stood.
+  const row = useRef<HTMLDivElement>(null);
+  const [was, setWas] = useState(parts);
+  const shown = animate ? movingParts(parts, was) : parts;
+  const order = parts.map(keyOf).join();
+  const drawn = shown.map(keyOf).join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shown` follows from these two.
+  useLayoutEffect(() => {
+    // Drawn at nothing first, or it has no length to open from.
+    void row.current?.offsetWidth;
+    setWas(shown);
+  }, [segments, animate]);
+  // Settled: what has closed goes, and a part in another place fades in there.
+  const sorted = useRef<string[] | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `parts` and `shown` follow from their keys and lengths.
+  useEffect(() => {
+    if (order === drawn || !row.current) return;
+    let live = true;
+    void Promise.all([...row.current.children].map(settled)).then(() => {
+      if (!live) return;
+      const left = shown.filter((s) =>
+        parts.some((p) => keyOf(p) === keyOf(s)),
+      );
+      sorted.current = parts.flatMap((p, i) =>
+        keyOf(p) === keyOf(left[i] ?? p) ? [] : [keyOf(p)],
+      );
+      setWas(parts);
+    });
+    return () => {
+      live = false;
+    };
+  }, [order, drawn, segments, was]);
+  useLayoutEffect(() => {
+    const keys = sorted.current;
+    sorted.current = null;
+    if (keys)
+      drawn.split(",").forEach((key, i) => {
+        if (keys.includes(key))
+          row.current?.children[i]?.animate(
+            [{ opacity: 0 }, {}],
+            webSpring("effects-default"),
+          );
+      });
+  }, [drawn]);
   // Nothing spent yet: the bar's slot holds its empty track (FV-04).
   if (!parts.length)
     return (
@@ -195,58 +275,70 @@ export function SegmentBar({
   return (
     // biome-ignore lint/a11y/useSemanticElements: group of filtering buttons
     <div
+      ref={row}
       role="group"
       aria-label="Par ligne"
       className="mt-2.75 flex overflow-x-auto [scrollbar-width:none]"
     >
-      {parts.map(
-        ({
-          part: { name, key, share, amount, group, icon },
-          outlined,
-          cut,
-        }) => (
-          <button
-            type="button"
+      {shown.map(({ part, outlined, cut }) => {
+        const { name, key, share, amount, group, icon } = part;
+        const gone = !parts.some((p) => keyOf(p) === key);
+        const shut =
+          gone || (animate && !was.some((old) => keyOf(old) === key));
+        return (
+          // The length moves here, the dimming on the button in it.
+          <span
             key={key}
-            ref={query.focus === key ? selected : undefined}
+            inert={gone}
+            aria-hidden={gone || undefined}
             data-cut={`${cut.start} ${cut.end}`}
             style={{
-              ...vars(group),
-              width: percent(share),
+              width: shut ? 0 : percent(share),
+              minWidth: shut ? 0 : undefined,
               clipPath: clipOf(cut),
             }}
-            aria-pressed={query.focus === key}
-            aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
-            onClick={() => filter(key)}
             className={cx(
-              "@container grid h-11 place-items-center overflow-hidden focus-visible:-outline-offset-2",
-              cut.start === "slant"
-                ? "-ms-px"
-                : cut.start === "straight" && "ms-0.75",
-              cut.start === "end" && "rounded-s-small",
-              cut.end === "end" && "rounded-e-small",
+              "flex h-11",
+              shut
+                ? undefined
+                : cut.start === "slant"
+                  ? "-ms-px"
+                  : cut.start === "straight" && "ms-0.75",
               // Hors plan always holds its "…" with 6px each side.
               outlined ? "min-w-8" : "min-w-3",
-              outlined
-                ? // The lock's outlined tile: its 1.5px line follows its own shape.
-                  "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
-                : group
-                  ? "bg-(--fill) text-(--on-fill)"
-                  : "bg-current/24",
-              query.focus && query.focus !== key && "opacity-30",
-              animate &&
-                "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
+              animate && "m-bar-plan",
             )}
           >
-            {/* One rule: its icon when it holds it with 6px each side. */}
-            <Icon
-              name={glyph({ icon })}
-              className="@max-segment-icon:hidden!"
-              size={20}
-            />
-          </button>
-        ),
-      )}
+            <button
+              type="button"
+              ref={!gone && query.focus === key ? selected : undefined}
+              style={vars(group)}
+              aria-pressed={query.focus === key}
+              aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
+              onClick={() => filter(key)}
+              className={cx(
+                "@container grid h-11 min-w-0 flex-1 place-items-center overflow-hidden transition-opacity duration-(--duration-effects-default) ease-effects-default focus-visible:-outline-offset-2",
+                cut.start === "end" && "rounded-s-small",
+                cut.end === "end" && "rounded-e-small",
+                outlined
+                  ? // The lock's outlined tile: its 1.5px line follows its own shape.
+                    "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
+                  : group
+                    ? "bg-(--fill) text-(--on-fill)"
+                    : "bg-current/24",
+                query.focus && query.focus !== key && "opacity-30",
+              )}
+            >
+              {/* One rule: its icon when it holds it with 6px each side. */}
+              <Icon
+                name={glyph({ icon })}
+                className="@max-segment-icon:hidden!"
+                size={20}
+              />
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -265,16 +357,31 @@ export function SpendingPocket({
     () => duplicates[0],
   );
   const scope = JSON.stringify({ ...query, tx: null });
-  const last = useRef(scope);
+  const last = useRef({ scope, month: data.month });
   const animating = useRef(false);
   const oldData = useRef(data);
+  // What the bar draws: a sync that changes none of it cuts nothing.
+  const bar = JSON.stringify(data.pocket.segments);
+  const oldBar = useRef(bar);
+  const moving = useRef(false);
+  // A filter counts and resizes; another month is still, and slides in whole.
   const animate =
-    last.current !== scope || (oldData.current === data && animating.current);
+    last.current.month === data.month &&
+    (last.current.scope !== scope ||
+      (oldData.current === data && animating.current));
+  // The bar also follows the person's own write (M4); a sync's lengths, and
+  // another month's, are there at once.
+  const moves =
+    animate ||
+    (last.current.month === data.month &&
+      (oldBar.current === bar ? moving.current : ownChangeNow()));
   useEffect(() => {
-    last.current = scope;
+    last.current = { scope, month: data.month };
     oldData.current = data;
     animating.current = animate;
-  }, [scope, data, animate]);
+    oldBar.current = bar;
+    moving.current = moves;
+  }, [scope, data, animate, bar, moves]);
   const selected = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLParagraphElement>(null);
   function showAll() {
@@ -316,7 +423,9 @@ export function SpendingPocket({
           </span>
         ) : null}
       </p>
-      {close ? <PocketClose label="Tout afficher" onClick={showAll} /> : null}
+      <Reveal fade show={close}>
+        <PocketClose label="Tout afficher" onClick={showAll} />
+      </Reveal>
       {ahead ? (
         // A month to come is in pencil, as its title (FV-04).
         <div className="obj-note">
@@ -325,17 +434,19 @@ export function SpendingPocket({
       ) : (
         <TotalFigure amount={total} animate={animate} tone="ink" />
       )}
-      {flow ? (
-        <p className="obj-note">{hint}</p>
-      ) : (
-        <SegmentBar
-          selected={selected}
-          data={data}
-          query={query}
-          filter={filter}
-          animate={animate}
-        />
-      )}
+      <Reveal fade show swap={flow ? "flow" : "bar"}>
+        {flow ? (
+          <p className="obj-note">{hint}</p>
+        ) : (
+          <SegmentBar
+            selected={selected}
+            data={data}
+            query={query}
+            filter={filter}
+            animate={moves}
+          />
+        )}
+      </Reveal>
     </div>
   );
   const pages = [{ id: "spending", name: label, content }];
@@ -390,21 +501,24 @@ export function SpendingPocket({
         // (nothing drawn at its bottom; FV-04): its pencil says it.
         look={!data.searching && data.month < data.current ? "past" : "current"}
         slips={
-          pair ? (
-            <Comparison
-              key={pair.key}
-              pair={pair}
-              data={data}
-              remove={remove}
-              dismiss={() => {
-                keepPair(pair.key, true);
-                snackbar.show("Les deux sont gardés", {
-                  label: "Annuler",
-                  onAction: () => keepPair(pair.key, false),
-                });
-              }}
-            />
-          ) : null
+          // Put away, it fades and its room closes; another month has its own.
+          <Reveal key={data.month} show={pair !== undefined} swap={pair?.key}>
+            {pair ? (
+              <Comparison
+                key={pair.key}
+                pair={pair}
+                data={data}
+                remove={remove}
+                dismiss={() => {
+                  keepPair(pair.key, true);
+                  snackbar.show("Les deux sont gardés", {
+                    label: "Annuler",
+                    onAction: () => keepPair(pair.key, false),
+                  });
+                }}
+              />
+            ) : null}
+          </Reveal>
         }
       />
     </>
@@ -432,7 +546,9 @@ export function Breakdown({ data, query, filter }: Props) {
               aria-pressed={query.focus === key}
               onClick={() => filter(key)}
             >
-              <span
+              <BarFill
+                // Another month's level is at rest: its page comes in whole.
+                key={data.month}
                 className={cx("obj-level", !group && "bg-pencil-line/50!")}
                 {...levelFill(max > 0 ? amount / max : 0)}
               />
