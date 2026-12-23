@@ -96,17 +96,22 @@ export function sheetRead(
         ...request.draft,
         amount: amount === undefined ? request.draft.amount : (amount ?? 0),
       };
-      const places = transferPlaces(b).map((p) => ({
-        ...p,
-        value: placeKey(p),
-      }));
+      const keyed = (side: "from" | "to") =>
+        transferPlaces(b, side).map((p) => ({ ...p, value: placeKey(p) }));
       const from = placeKey(draft);
+      const places = keyed("to");
+      // Nothing to send from it: a turned transfer keeps it in sight, and the
+      // sentence under it says how much is missing.
+      const sources = keyed("from");
+      const turned = places.find((p) => p.value === from);
+      if (turned && !sources.some((p) => p.value === from))
+        sources.push(turned);
       const to = draft.toAccountId
         ? placeKey({ accountId: draft.toAccountId, potId: draft.toPotId })
         : null;
       // Never silently substitute the first pot in the picker. A removed
       // endpoint can be replaced explicitly without losing the typed sum.
-      const sourceMissing = !places.some((p) => p.value === from);
+      const sourceMissing = !sources.some((p) => p.value === from);
       const destinationMissing = !places.some((p) => p.value === to);
       const preview =
         draft.amount > 0
@@ -132,6 +137,7 @@ export function sheetRead(
         text: text ?? amountInputText(draft.amount || null),
         from,
         to,
+        sources,
         places,
         warning: draft.origin === "warning",
         hint,

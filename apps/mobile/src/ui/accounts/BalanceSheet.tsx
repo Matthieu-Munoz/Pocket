@@ -1,5 +1,6 @@
 import {
   type AccountCorrectResponse,
+  chooseTransferEnd,
   COMPTES_COPY as copy,
   type Id,
   type LocalState,
@@ -42,6 +43,7 @@ import {
   useAccountSave,
   usePendingTransfer,
 } from "./account-sheet-save";
+import { openTransaction } from "./routes";
 
 export type { AccountSheetRequest };
 
@@ -207,20 +209,24 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
 
   const select = (source: boolean, value: string) => {
     if (view.kind !== "transfer" || locked()) return;
-    const place = view.places.find((p) => p.value === value);
+    const place = (source ? view.sources : view.places).find(
+      (p) => p.value === value,
+    );
     if (!place) return;
     save.clearError();
     setDraft((before) => {
       if (before.request.kind !== "transfer") return before;
-      const chosen = source
-        ? { accountId: place.accountId, potId: place.potId }
-        : { toAccountId: place.accountId, toPotId: place.potId };
       return {
         ...before,
         endpointEdited: true,
         request: {
           kind: "transfer",
-          draft: { ...before.request.draft, ...chosen },
+          // The other side's own place turns the transfer round (AN-47).
+          draft: chooseTransferEnd(
+            before.request.draft,
+            source ? "from" : "to",
+            place,
+          ),
         },
       };
     });
@@ -305,7 +311,17 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
             }
           />
           {view.kind === "pending" ? (
-            <PendingDetails view={view} />
+            <PendingDetails
+              view={view}
+              onExpense={(expense) => {
+                if (locked()) return;
+                leaving.current = true;
+                leave(() => {
+                  onClose();
+                  openTransaction(expense);
+                });
+              }}
+            />
           ) : (
             <>
               <AccountSheetAmount
@@ -318,7 +334,7 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
                 <>
                   <SelectField
                     label={copy.from}
-                    options={view.places}
+                    options={view.sources}
                     value={view.from}
                     onChange={(v) => select(true, v)}
                     disabled={busy}
@@ -448,10 +464,18 @@ function PotChoices({
 
 function PendingDetails({
   view,
+  onExpense,
 }: {
   view: Extract<SheetView, { kind: "pending" }>;
+  onExpense: (id: Id) => void;
 }) {
   const { colors, pocket } = useTheme();
+  const { expenseId } = view;
+  const reason = (
+    <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+      {view.reason}
+    </Text>
+  );
   const text = [textStyle("bodyLarge"), { color: colors.onSurface }];
   const amount = [
     amountTextStyle("title", "planned"),
@@ -460,9 +484,19 @@ function PendingDetails({
   return (
     <>
       <View style={styles.row}>
-        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
-          {view.reason}
-        </Text>
+        {expenseId && view.reason ? (
+          <RingPressable
+            ring={{ radius: corner.small }}
+            accessibilityRole="button"
+            accessibilityLabel={view.reason}
+            hitSlop={{ top: space[3], bottom: space[3] }}
+            onPress={() => onExpense(expenseId)}
+          >
+            {reason}
+          </RingPressable>
+        ) : (
+          reason
+        )}
         <Text
           style={
             view.expenseAmount
