@@ -137,6 +137,33 @@ describe("Rapports → Activité", () => {
       }
     },
   );
+  it("a figure over every month shown keeps older operations out (HZ-33)", async () => {
+    const data = bootstrapFixture();
+    const base = data.transactions.find(
+      (t) => t.id === ids.transactions.croquettes,
+    );
+    if (!base) throw new Error("Missing expense");
+    const lineId = ids.lines.courses;
+    const at = (n: number, m: string) => ({
+      ...base,
+      id: tid(n),
+      lineId,
+      countsFor: month(m),
+    });
+    const [before, first] = [at(31, "2025-12"), at(32, "2026-01")];
+    for (const params of [
+      { report: "everyday", lines: lineId, since: "2026-01" },
+      { line: lineId, since: "2026-01" },
+    ]) {
+      nav.params = params;
+      const screen = await mount(<HistoryRoute />);
+      expect(
+        filterTransactions([before, first], search.filters, searchContext(data))
+          .results,
+      ).toEqual([first]);
+      await screen.unmount();
+    }
+  });
   it("never broadens an empty savings bar to the entire ledger", async () => {
     nav.params = { report: "saved" };
     const screen = await mount(<HistoryRoute />);

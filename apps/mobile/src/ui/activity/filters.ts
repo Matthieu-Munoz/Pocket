@@ -44,6 +44,8 @@ export type LineChoice = Id | typeof UNPLANNED;
 
 export type ActivityFilters = {
   report?: { bar: ReportBar; month: MonthKey | null };
+  /** Rapports over every month it shows: nothing counted before the first. */
+  since?: MonthKey;
   query: string;
   /** Null: not set (_Tout_ while searching). */
   period: Period | null;
@@ -177,6 +179,7 @@ function matchesChips(
 ): boolean {
   if (f.report?.month && countedMonthOf(tx, ctx.counted) !== f.report.month)
     return false;
+  if (f.since && countedMonthOf(tx, ctx.counted) < f.since) return false;
   // A report bar with no lines has no operations, never the whole ledger.
   if (f.report || f.lines.length > 0) {
     const unplanned =

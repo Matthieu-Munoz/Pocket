@@ -8,23 +8,31 @@ import {
   REPORTS_COPY as C,
   type CommandType,
   formatMoney,
+  type Id,
   type MonthKey,
   monthWord,
   newId,
   prevoirCommands,
   prevoirDraft,
+  prevoirSet,
   prevoirStep,
   spokenMoney,
   type UnplannedHabit,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { corner, space } from "@pocket/tokens";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
+import { UNPLANNED } from "../activity/filters";
+import { openAfterClose, openTransaction } from "../activity/routes";
+import type { KeypadKey } from "../add/keypad-input";
 import { SheetActions } from "../ahead/SheetActions";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
+import { openLineIn, openOperations } from "../home/line-routes";
+import { AmountEntry } from "../objects/AmountEntry";
 import { objectTextStyle } from "../objects/object-type";
+import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { boardStyle } from "../plan/board-style";
 import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -33,10 +41,12 @@ import { useValueFade } from "../system/CrossFade";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
+import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
-import { ReportsBar, useOneOpen } from "./ReportsBars";
+import { LeadingRow, ReportsBar, useOneOpen } from "./ReportsBars";
 import type {
   HabitText,
   monthUnplannedText,
@@ -80,7 +90,11 @@ export function UnplannedSection({
             onToggle={() => toggle(h.key)}
           >
             {h.rows.map((r) => (
-              <View key={r.id} style={styles.row}>
+              <LeadingRow
+                key={r.id}
+                onPress={r.tx ? () => openTransaction(r.tx as Id) : null}
+                style={styles.row}
+              >
                 <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
                   {r.name}
                   {r.when ? (
@@ -95,12 +109,24 @@ export function UnplannedSection({
                   ) : null}
                 </Text>
                 <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
-              </View>
+              </LeadingRow>
             ))}
             {h.inPlan ? (
-              <MoneyInText style={[textStyle("bodyMedium"), ink]}>
-                {h.inPlan}
-              </MoneyInText>
+              <LeadingRow
+                onPress={
+                  h.planned
+                    ? () => {
+                        if (h.planned)
+                          openLineIn(h.planned.from, h.planned.lineId);
+                      }
+                    : null
+                }
+                style={styles.said}
+              >
+                <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                  {h.inPlan}
+                </MoneyInText>
+              </LeadingRow>
             ) : h.button ? (
               <View style={styles.actions}>
                 <Button
@@ -131,24 +157,33 @@ export function MonthUnplannedSection({
       <SectionTitle title={text.title} perMonth={false} />
       <RowMotion scope={text.title}>
         {text.rows.map((r) => (
-          <View key={r.id} style={styles.row}>
+          <LeadingRow
+            key={r.id}
+            onPress={() =>
+              r.tx
+                ? openTransaction(r.tx)
+                : openOperations(UNPLANNED as Id, text.month)
+            }
+            style={styles.row}
+          >
             <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
               {r.name}
             </Text>
             <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
-          </View>
+          </LeadingRow>
         ))}
       </RowMotion>
       {text.late ? (
-        <MoneyInText
-          style={[
-            textStyle("bodyMedium"),
-            styles.late,
-            { color: pocket.pencil },
-          ]}
+        <LeadingRow
+          onPress={() => openAfterClose({ month: text.month })}
+          style={styles.said}
         >
-          {text.late}
-        </MoneyInText>
+          <MoneyInText
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
+            {text.late}
+          </MoneyInText>
+        </LeadingRow>
       ) : null}
     </View>
   );
@@ -197,6 +232,18 @@ export function PrevoirSheet({
   const { nextMonth, surprisesLine } = read.bundle;
   const existing = habit.kind === "oneOff" ? surprisesLine : null;
   const [amount, setAmount] = useState(habit.suggested);
+  // Pressed, the figure is typed (HZ-42). A step hands the keys a new amount
+  // to start from (`round`), which the next key replaces.
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState<number | null>(habit.suggested);
+  const [round, setRound] = useState(0);
+  const keys = useRef<((key: KeypadKey) => void) | null>(null);
+  const step = (way: "less" | "more") => {
+    const next = prevoirStep(draft, way).amount;
+    setAmount(next);
+    setTyped(next);
+    setRound((n) => n + 1);
+  };
   const draft = prevoirDraft(
     habit,
     amount,
@@ -259,7 +306,17 @@ export function PrevoirSheet({
   return (
     <FormSheet
       cross
-      dirty={false}
+      dirty={typing && typed !== habit.suggested && !busy}
+      keypad={
+        typing
+          ? (bottomInset) => (
+              <SheetKeypad
+                onKey={(key) => keys.current?.(key)}
+                bottomInset={bottomInset}
+              />
+            )
+          : undefined
+      }
       title={oneOff ? C.planOneOffsTitle : C.planTitle(name)}
       onClose={onClose}
       action={(done) => (
@@ -270,7 +327,7 @@ export function PrevoirSheet({
               fullWidth
               label={C.addToPlan}
               loading={busy}
-              disabled={!read.groupId}
+              disabled={!read.groupId || !typed}
               onPress={() => void add(done)}
             />
           </View>
@@ -286,29 +343,51 @@ export function PrevoirSheet({
             >
               {C.perMonthFrom(month)}
             </Text>
-            <Animated.View style={dips}>
-              <MoneyInText
-                accessibilityLiveRegion="polite"
-                accessibilityLabel={spokenMoney(draft.amount)}
-                style={[figure, ink]}
+            <Reveal open={!typing}>
+              <RingPressable
+                ring={{ radius: corner.small, inside: true }}
+                accessibilityRole="button"
+                onPress={() => setTyping(true)}
               >
-                {formatMoney(draft.amount)}
-              </MoneyInText>
-            </Animated.View>
+                <Animated.View style={dips}>
+                  <MoneyInText
+                    accessibilityLiveRegion="polite"
+                    accessibilityLabel={spokenMoney(draft.amount)}
+                    style={[figure, ink]}
+                  >
+                    {formatMoney(draft.amount)}
+                  </MoneyInText>
+                </Animated.View>
+              </RingPressable>
+            </Reveal>
           </View>
           <IconButton
             icon="remove"
             label={C.less}
             disabled={!draft.canLess}
-            onPress={() => setAmount(prevoirStep(draft, "less").amount)}
+            onPress={() => step("less")}
           />
           <IconButton
             icon="add"
             label={C.more}
             disabled={!draft.canMore}
-            onPress={() => setAmount(prevoirStep(draft, "more").amount)}
+            onPress={() => step("more")}
           />
         </View>
+        <Reveal open={typing} gap={space[3]}>
+          {typing ? (
+            <TypedAmount
+              key={round}
+              label={C.perMonthFrom(month)}
+              start={amount}
+              keys={keys}
+              onAmount={(cents) => {
+                setTyped(cents);
+                if (cents) setAmount(prevoirSet(draft, cents).amount);
+              }}
+            />
+          ) : null}
+        </Reveal>
         <Animated.View style={dips}>
           <MoneyInText
             accessibilityLiveRegion="polite"
@@ -322,6 +401,36 @@ export function PrevoirSheet({
         </Animated.View>
       </View>
     </FormSheet>
+  );
+}
+
+/** _Prévoir_'s figure while it is typed: the sheet's keys write in it. */
+function TypedAmount({
+  label,
+  start,
+  keys,
+  onAmount,
+}: {
+  label: string;
+  start: number;
+  /** The sheet's keys, at its foot. */
+  keys: RefObject<((key: KeypadKey) => void) | null>;
+  onAmount: (cents: number | null) => void;
+}) {
+  const { text, cents, helper, press, filled } = useKeypadAmount(start);
+  useEffect(() => {
+    keys.current = press;
+  });
+  const tell = useRef(onAmount);
+  tell.current = onAmount;
+  useEffect(() => tell.current(cents), [cents]);
+  return (
+    <AmountEntry
+      label={label}
+      text={text}
+      filled={filled}
+      supportingText={helper}
+    />
   );
 }
 
@@ -346,7 +455,9 @@ const styles = StyleSheet.create({
   },
   rowName: { flex: 1 },
   actions: { flexDirection: "row", flexWrap: "wrap", marginTop: space[2] },
-  late: { marginTop: space[2] },
+  // A sentence that leads somewhere: its words where they were, on a taller
+  // target.
+  said: { paddingVertical: space[2] },
   primary: { width: "100%" },
   sheet: { paddingHorizontal: space[3], gap: space[3] },
   amountRow: { flexDirection: "row", alignItems: "center", gap: space[2] },

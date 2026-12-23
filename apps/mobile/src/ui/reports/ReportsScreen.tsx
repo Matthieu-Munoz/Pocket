@@ -15,19 +15,24 @@ import {
   REPORTS_COPY as C,
   euroAverage,
   formatMoney,
+  type Id,
   type IsoDate,
   type LocalState,
+  type MonthKey,
   monthWord,
   type ReportBar,
   rapportsBarLines,
+  rapportsSince,
   rapportsView,
   type UnplannedHabit,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
+import { UNPLANNED } from "../activity/filters";
 import { textStyle } from "../fonts";
+import { openOperations } from "../home/line-routes";
 import { useTodayStore } from "../home/store-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -53,6 +58,7 @@ import {
   footText,
   habitKey,
   monthUnplannedText,
+  type PanelRow,
   panelRows,
   pocketText,
   type ReportsRead,
@@ -63,8 +69,12 @@ import {
 
 /** The header arrow and Android Back: Plan's lines. */
 export function backToPlan(): void {
-  router.setParams({ view: "lines" });
+  // The month another screen asked for (`openReports`) goes with it.
+  router.setParams({ view: "lines", month: undefined });
 }
+
+const openClose = (month: MonthKey) =>
+  router.push({ pathname: "/close/[month]", params: { month } });
 
 /** The habits and one month's purchases swap where they are. */
 const inPlace = () => 0 as const;
@@ -76,6 +86,8 @@ const read = (state: LocalState, today: IsoDate) => ({
 
 export function ReportsScreen() {
   const { data, failed } = useTodayStore(read);
+  // A closed month's _Voir dans les rapports_ asks for that month (HZ-76).
+  const { month } = useLocalSearchParams<{ month?: string }>();
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -88,13 +100,23 @@ export function ReportsScreen() {
   return (
     <Screen tab="plan" title={C.title} onBack={backToPlan} backLabel={C.back}>
       <StoreGate data={data} failed={failed}>
-        {({ read }) => (read ? <Reports read={read} /> : null)}
+        {({ read }) => {
+          if (!read) return null;
+          const asked = read.bundle.months.findIndex((m) => m.month === month);
+          return (
+            <Reports
+              key={month ?? "all"}
+              read={read}
+              initial={asked < 0 ? null : asked}
+            />
+          );
+        }}
       </StoreGate>
     </Screen>
   );
 }
 
-/** The page; `initial` is the month read when it first draws (tests). */
+/** The page; `initial` is the month read when it first draws. */
 export function Reports({
   read,
   initial = null,
@@ -145,6 +167,7 @@ export function Reports({
         closed.map((m) => m.income),
         closed.length,
       );
+  const since = rapportsSince(months);
   // Keep the tab's own search and month intact. A panel's synthetic
   // Restes du mois row isn't a line.
   const seeOperations = (report: ReportBar) => {
@@ -157,9 +180,22 @@ export function Reports({
       params: {
         report,
         ...(lines.length ? { lines: lines.join(",") } : {}),
-        ...(reading ? { month: reading } : {}),
+        ...(reading ? { month: reading } : since ? { since } : {}),
       },
     });
+  };
+  // A row of an opened bar: its own operations, of the month read or of every
+  // month shown; _Restes du mois_, the close they came from.
+  const leads = (row: PanelRow): (() => void) | null => {
+    if (row.id === "leftovers")
+      return read1?.status === "closed" ? () => openClose(read1.month) : null;
+    if (reading) return () => openOperations(row.id as Id, reading);
+    if (row.id === UNPLANNED) return () => seeOperations("unplanned");
+    return () =>
+      router.push({
+        pathname: "/activity/history",
+        params: { line: row.id, ...(since ? { since } : {}) },
+      });
   };
   return (
     <Refreshable>
@@ -175,12 +211,7 @@ export function Reports({
               index={index}
               read={(i) => setIndex(readAt(i, months.length))}
               slip={closeSlip(view)}
-              onClose={(m) =>
-                router.push({
-                  pathname: "/close/[month]",
-                  params: { month: m },
-                })
-              }
+              onClose={openClose}
             />
           </Arrive>
           <View style={styles.section}>
@@ -206,6 +237,7 @@ export function Reports({
                   <PanelRows
                     rows={panelRows(read, b.bar, reading)}
                     reading={index}
+                    leads={leads}
                   />
                   <View style={styles.actions}>
                     <Button

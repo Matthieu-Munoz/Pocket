@@ -217,10 +217,19 @@ test.describe("complete November ledger", () => {
 });
 
 test.describe("no pot at all", () => {
+  // Nor anything saved into one: the bills alone are left to confirm.
+  const lines = exampleWorld.lines.filter(
+    (l) => l.potId === null && l.paidFromPotId === null,
+  );
+  const kept = new Set<string | null>([null, ...lines.map((l) => l.id)]);
   const potless = {
     ...exampleWorld,
+    lines,
+    overrides: exampleWorld.overrides.filter((o) => kept.has(o.lineId)),
     pots: exampleWorld.pots.map((p) => ({ ...p, archivedAt: p.createdAt })),
-    transactions: exampleWorld.transactions.filter((t) => !novembre.has(t.id)),
+    transactions: exampleWorld.transactions.filter(
+      (t) => !novembre.has(t.id) && kept.has(t.lineId),
+    ),
     closes: exampleWorld.closes.filter((c) => c.month !== "2026-11"),
     pendingTransfers: [],
   };

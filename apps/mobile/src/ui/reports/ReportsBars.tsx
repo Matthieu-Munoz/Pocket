@@ -13,7 +13,14 @@
 import type { GroupColor } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  type StyleProp,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectSize, objectTextStyle, textCut } from "../objects/object-type";
@@ -152,13 +159,49 @@ export function useOneOpen(initial: string | null = null) {
   };
 }
 
+/**
+ * A row that leads to what its figure counts: the same look, a press more.
+ * Without somewhere to go it is read as before.
+ */
+export function LeadingRow({
+  onPress,
+  label,
+  style,
+  children,
+}: {
+  onPress: (() => void) | null;
+  /** Said for the row; its own words without one. */
+  label?: string;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return onPress ? (
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={style}
+    >
+      {children}
+    </RingPressable>
+  ) : (
+    <View accessible accessibilityLabel={label} style={style}>
+      {children}
+    </View>
+  );
+}
+
 /** An opened bar's rows: each line, its months as small columns, its amount. */
 export function PanelRows({
   rows,
   reading,
+  leads = () => null,
 }: {
   rows: readonly PanelRow[];
   reading: number | null;
+  /** Where a row's press goes (HZ-35, HZ-36); null: nowhere. */
+  leads?: (row: PanelRow) => (() => void) | null;
 }) {
   const { colors, pocket } = useTheme();
   // From 130 % text the name takes its own line, so no word breaks.
@@ -195,10 +238,10 @@ export function PanelRows({
           </>
         );
         return (
-          <View
+          <LeadingRow
             key={row.id}
-            accessible
-            accessibilityLabel={row.spoken}
+            onPress={leads(row)}
+            label={row.spoken}
             style={[
               large ? styles.rowLarge : styles.row,
               i > 0 && {
@@ -209,7 +252,7 @@ export function PanelRows({
           >
             {name}
             {large ? <View style={styles.row}>{figures}</View> : figures}
-          </View>
+          </LeadingRow>
         );
       })}
     </View>
