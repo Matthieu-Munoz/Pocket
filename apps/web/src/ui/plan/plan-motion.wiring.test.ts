@@ -120,6 +120,54 @@ describe("the figures", () => {
   });
 });
 
+describe("a line's months (M12)", () => {
+  /** These bars alone: the pocket's are `m-bar-plan` too. */
+  const MONTH = "mt-1 mb-0.5";
+  const bars = "[aria-label=Dépensé] .m-bar-plan";
+  const heights = () =>
+    page
+      .locator(bars)
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+  /** Types in _Prévu_, as React hears it. */
+  const type = (value: string) =>
+    `(() => { const field = document.querySelector("[data-plan-detail] input[inputmode=decimal]");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(value)});
+      field.dispatchEvent(new Event("input", { bubbles: true })); })()`;
+
+  it("move with what is typed, from where they are; still on arrival", async () => {
+    await plan("month=2026-12", 1280);
+    const opened = await plays(click("[role=option]", "Courses"));
+    expect(on(opened, MONTH)).toEqual([]);
+    await rest();
+    const was = await heights();
+    expect(was.length).toBeGreaterThan(1);
+    const first = on(await plays(type("900"), 60), MONTH);
+    expect(first.length).toBeGreaterThan(0);
+    expect(new Set(first.map((p) => p.ms))).toEqual(new Set([450]));
+    expect(await heights()).not.toEqual(was);
+    // Typed again midway: it goes on from there, one movement per bar.
+    const again = on(await plays(type("9"), 60), MONTH);
+    expect(new Set(again.map((p) => p.id)).size).toBe(1);
+    expect(again.length).toBeLessThanOrEqual(was.length);
+    expect(again.every((p) => p.props !== "opacity")).toBe(true);
+  });
+
+  it("a sync's never move, nor any under reduced motion", async () => {
+    await plan("month=2026-12", 1280);
+    await page.evaluate(click("[role=option]", "Courses"));
+    await rest();
+    const sync = await plays(
+      `sync(${line("patch", "Courses", "{ amount: 90000 }")})`,
+    );
+    expect(on(sync, MONTH).every((p) => p.props === "opacity")).toBe(true);
+    await page.close();
+    await plan("month=2026-12", 1280, true);
+    await page.evaluate(click("[role=option]", "Courses"));
+    await rest();
+    expect(on(await plays(type("900"), 60), MONTH)).toEqual([]);
+  });
+});
+
 describe("the rows", () => {
   it("an own row closes, a sync's fades, two swap places", async () => {
     await plan("month=2026-12", 1280);
