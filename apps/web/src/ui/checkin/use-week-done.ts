@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { useSnackbar } from "@/ui/system/snackbar";
 
 /** How often the last answer's _Annuler_ is looked for while it shows. */
@@ -23,8 +24,17 @@ const undoOffered = () =>
   null;
 
 /**
+ * An _Annuler_ pressed and not in the store yet, whoever offered it: a
+ * purchase can be filed from its menu or on its own page, and their
+ * _Annuler_ is theirs. It is a write made here, as every screen's
+ * (`ownChange`), from the press until the screens have drawn it.
+ */
+const undoComing = () => !undoOffered() && ownChangeNow();
+
+/**
  * `pending`: everything is answered here and the week isn't written done.
- * `undoing`: the _Annuler_ on their way, whose questions are coming back.
+ * `undoing`: Point's own _Annuler_ on their way, until their questions are
+ * back.
  * Answers `settled` (the last answer can't be undone any more), and
  * `lastAnswered`, for an answer that lands once the page is left.
  */
@@ -67,7 +77,9 @@ export function useWeekDone(
     const wait = () => {
       timer = setTimeout(
         () =>
-          undoOffered() || undoing.current > 0 ? wait() : setSettled(true),
+          undoOffered() || undoing.current > 0 || undoComing()
+            ? wait()
+            : setSettled(true),
         UNDO_POLL,
       );
     };
@@ -86,7 +98,7 @@ export function useWeekDone(
   useEffect(() => {
     gone.current = false;
     const left = () => {
-      if (latest.current.pending) saveLeft();
+      if (latest.current.pending && !undoComing()) saveLeft();
     };
     window.addEventListener("pagehide", left);
     return () => {

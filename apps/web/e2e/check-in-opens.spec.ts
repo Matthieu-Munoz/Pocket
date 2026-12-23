@@ -127,6 +127,48 @@ test("a weekly line opens its operations, a payment its line, the slip its opera
   await expect(page).toHaveURL(new RegExp(`tx=${X.transactions.pharmacie}`));
 });
 
+test("filed from its menu, then Annuler as slow as it gets: its question is back and the week open", async ({
+  page: leader,
+  context,
+  store,
+}) => {
+  // A second tab, whose writes reach the first one's store late on demand.
+  await leader.goto("/check-in");
+  await expect(front(leader)).toContainText("Pharmacie");
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const post = BroadcastChannel.prototype.postMessage;
+    BroadcastChannel.prototype.postMessage = function (message) {
+      const slow = "slowRuns" in window && message?.t === "run";
+      setTimeout(() => post.call(this, message), slow ? 1500 : 0);
+    };
+  });
+  await page.goto("/check-in");
+  await front(page)
+    .getByRole("link", { name: "Pharmacie" })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Changer de ligne" }).click();
+  await page
+    .getByRole("dialog", { name: "Changer de ligne" })
+    .getByRole("button", { name: /^Courses/ })
+    .click();
+  await expect(snackbar(page)).toContainText("Dépense rangée dans Courses");
+  // The last answer has no Annuler of its own: the menu's is still offered.
+  await front(page).getByRole("button", { name: "Plus tard" }).click();
+  await expect(front(page)).toHaveCount(0);
+  await page.evaluate(() => Object.assign(window, { slowRuns: true }));
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(front(page)).toContainText("Pharmacie");
+  // Long enough for a week written done to have reached the relay.
+  await page.waitForTimeout(2500);
+  await expect(front(page)).toContainText("Pharmacie");
+  const week = (await relayState(store.pocketId))
+    .all("checkIn")
+    .find((c) => c.week === "2026-12-07");
+  expect(week?.doneAt ?? null).toBeNull();
+  await page.close();
+});
+
 test("Nouvelle ligne: cancelled, the question stays; saved, the purchase goes in it", async ({
   page,
   store,

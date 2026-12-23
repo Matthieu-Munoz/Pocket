@@ -3450,10 +3450,10 @@
   "apps/web/src/app/kit/objects.tsx": {
     "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Kit gallery entries for the new parts; no motion",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "reason": "Kit gallery: SpendingBars' samples take the Hors plan press and the operation links Home gives them; no motion of the gallery's own",
+    "evidence": "vitest src/ui/objects, src/app/kit, home-states: pass; web typecheck clean. Looked at on no device.",
     "area": "controls",
-    "digest": "d094cfaaa9ab519f8c42a498161e6deec543b12504064f5c7b87f949f52bf6ab"
+    "digest": "9dd7a2bbce170d59f0b8e1cd44051ce5e90c5253be1f167b688cb16c692cba93"
   },
   "apps/web/src/app/kit/page.tsx": {
     "decision": "unchanged",

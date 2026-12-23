@@ -18,6 +18,7 @@ beforeAll(async () => {
       import { createRoot } from "react-dom/client";
       import { flushSync } from "react-dom";
       import { useWeekDone } from "@/ui/checkin/use-week-done";
+      import { ownChange } from "@/ui/pocket/own-change";
       import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 
       window.wrote = 0;
@@ -34,6 +35,17 @@ beforeAll(async () => {
           bar.show("Solde vérifié", { label: "Annuler", onAction: () => {
             undoing.current += 1;
             window.undone = () => { undoing.current -= 1; setPending(false); };
+          } });
+          flushSync(() => setPending(true));
+        };
+        // Answered from an operation's menu or its page: their Annuler is
+        // theirs, a write like any other screen's.
+        window.answeredElsewhere = () => {
+          bar.show("Dépense rangée dans Courses", { label: "Annuler", onAction: () => {
+            ownChange(() => new Promise((landed, refused) => {
+              window.undone = () => { setPending(false); landed(); };
+              window.undoRefused = () => refused(new Error("no"));
+            })).catch(() => bar.show("Réessaie."));
           } });
           flushSync(() => setPending(true));
         };
@@ -103,4 +115,36 @@ it("stayed on: once Annuler has gone; refused, it says so once and leaving tries
   await page.evaluate("window.refuse = false");
   await page.evaluate("window.hide(true)");
   await expect.poll(wrote).toBe(2);
+});
+
+it("answered from an operation's menu: its Annuler on its way keeps the week open", async () => {
+  page = await harness.open("");
+  await page.evaluate("window.answeredElsewhere()");
+  await undo().click();
+  // Several looks at the snackbar, already gone.
+  await page.waitForTimeout(1000);
+  expect(await wrote()).toBe(0);
+  await page.evaluate("window.undone()");
+  await page.waitForTimeout(700);
+  expect(await wrote()).toBe(0);
+});
+
+it("left while that Annuler is on its way: the week stays open", async () => {
+  page = await harness.open("");
+  await page.evaluate("window.answeredElsewhere()");
+  await undo().click();
+  await page.evaluate("window.hide(true)");
+  await page.evaluate("window.undone()");
+  await page.waitForTimeout(500);
+  expect(await wrote()).toBe(0);
+});
+
+it("that Annuler refused: the answer stands, the week is written", async () => {
+  page = await harness.open("");
+  await page.evaluate("window.answeredElsewhere()");
+  await undo().click();
+  await page.waitForTimeout(500);
+  expect(await wrote()).toBe(0);
+  await page.evaluate("window.undoRefused()");
+  await expect.poll(wrote).toBe(1);
 });
