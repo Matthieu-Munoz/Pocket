@@ -7,14 +7,18 @@
 //   PROBE_ONLY="delete|undo"     only the interactions whose name has one of these
 //   PROBE_SHOTS=1                every frame as a picture (needs PROBE_ONLY to stay small)
 //   PROBE_RATE=0.25              animations at a quarter speed
+//   PROBE_CHECK=1 PROBE_MISSES=1 which interactions reach nothing, and what was on screen
 //   E2E_WORKERS=12               how many screens at once
+import { randomBytes } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
+import { schema, sql } from "@pocket/db";
 import type { Id, IsoDate } from "@pocket/shared";
 import {
   exampleNovembreTransactions,
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { fileDb } from "../db";
 import { homeForecast } from "../fixtures";
 import { createE2eAccount, SIGNED_OUT, sessionState } from "../session";
 import { pocketOf, runOnRelay } from "../store";
@@ -84,9 +88,13 @@ screen(
       await p.tap("month list: pick janvier", option(page, /[Jj]anvier/), {
         for: 800,
       });
-      const now = button(page, /mois en cours|Revenir|aujourd’hui/i);
-      if (await now.count())
-        await p.tap("back to the current month", now, { for: 800 });
+      await p.tap(
+        "back to the current month",
+        link(page, /^Revenir à décembre/).or(
+          button(page, /^Revenir à décembre/),
+        ),
+        { for: 800 },
+      );
     });
     await p.part("pocket", "/", async () => {
       await p.tap("pocket: page 2", button(page, /page 2 sur 2/));
@@ -140,12 +148,11 @@ screen(
     });
     await p.part("validate", "/", async () => {
       await p.tap("Valider: open", button(page, "Valider Électricité"));
-      if (await dialog(page).count())
-        await p.tap(
-          "Valider: confirm the amount",
-          button(dialog(page), /^Valider/),
-          { for: 1400 },
-        );
+      await p.when("Valider: confirm the amount", dialog(page), () =>
+        p.tap("Valider: confirm the amount", button(dialog(page), /^Valider/), {
+          for: 1400,
+        }),
+      );
       await p.tap("Valider: undo", undo(page), { for: 1400 });
     });
     await p.part("repay", "/", async () => {
@@ -231,10 +238,10 @@ screen(
       if (p.compact) {
         await p.tap("Suivant", button(sheetOf(), "Suivant"));
         const back = button(sheetOf(), /^(Retour|Montant|Modifier le montant)/);
-        if (await back.count()) {
+        await p.when("back to the amount", back, async () => {
           await p.tap("back to the amount", back);
           await p.tap("Suivant again", button(sheetOf(), "Suivant"));
-        }
+        });
       }
       const search = shown(
         sheetOf().getByRole("combobox", { name: /^C’était quoi/ }),
@@ -292,7 +299,11 @@ screen(
       ).fill("Boulangerie");
       await p.settle();
       await sheet(p, "Émoji", button(sheetOf(), /Émoji, Créer .*Boulangerie/));
-      await sheet(p, "Toutes les lignes", button(sheetOf(), "Ligne…"));
+      await p.tap("Toutes les lignes: open", button(sheetOf(), "Ligne…"));
+      // The search holds the focus: its first Escape only leaves the field.
+      await page.keyboard.press("Escape");
+      await p.settle();
+      await p.key("Toutes les lignes: close (Escape)", "Escape");
     });
     await p.part("transfer", "/", async () => {
       await add(page).click();
@@ -309,8 +320,12 @@ screen(
       await p.key("Virement: Escape", "Escape");
     });
     await p.part("hold", "/", async () => {
-      await p.hold("hold Add: the menu", add(page));
+      // A finger's hold shows what Add offers; a mouse, its hover.
+      if (p.compact) await p.hold("hold Add: the menu", add(page));
+      else await p.hover("hover Add: the menu", add(page));
       await p.key("hold Add: Escape", "Escape");
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(400);
       await add(page).focus();
       await p.key("arrow on Add: the menu", "ArrowUp");
       await p.key("arrow: next", "ArrowUp");
@@ -351,8 +366,10 @@ screen(
         button(page, /Effacer la recherche|Effacer/),
       );
       const close = button(page, /^(Fermer|Retour|Annuler)/);
-      if (p.compact && (await close.count()))
-        await p.tap("search: close", close);
+      if (p.compact)
+        await p.when("search: close", close, () =>
+          p.tap("search: close", close),
+        );
     });
     await p.part("operation", "/activity", async () => {
       await p.tap("operation: open Croquettes", option(list, /^Croquettes/), {
@@ -446,7 +463,9 @@ screen(
       await p.run("line: fix the error", () => money.fill("70"));
       await p.tap("line: save", button(page, "Enregistrer"), { for: 1400 });
       const u = undo(page);
-      if (await u.count()) await p.tap("line: undo", u, { for: 1200 });
+      await p.when("line: undo", u, () =>
+        p.tap("line: undo", u, { for: 1200 }),
+      );
     });
     await p.part("line fields", `/plan?line=${X.lines.courses}`, async () => {
       const when = shown(page.getByLabel("Quand", { exact: true }));
@@ -560,7 +579,7 @@ screen(
       });
     });
     await p.part("archived", "/plan", async () => {
-      await p.tap("Lignes archivées", button(page, "Lignes archivées"), {
+      await p.tap("Lignes archivées", link(page, "Lignes archivées"), {
         for: 800,
       });
     });
@@ -657,7 +676,9 @@ screen(
           { for: 1200 },
         );
         const u = undo(page);
-        if (await u.count()) await p.tap("Corriger: undo", u, { for: 1200 });
+        await p.when("Corriger: undo", u, () =>
+          p.tap("Corriger: undo", u, { for: 1200 }),
+        );
         await sheet(p, "Virement", button(pane, "Virement"));
         await p.tap("account menu: open", button(pane, "Plus d’actions", true));
         await p.tap("account: Modifier", item(page, /^Modifier$/));
@@ -744,8 +765,7 @@ screen(
       const b = page
         .getByRole("button", { name: "Abonnements", exact: true })
         .or(page.getByRole("link", { name: "Abonnements", exact: true }));
-      if (await shown(b).count())
-        await p.tap("open from Plan", shown(b), { for: 800 });
+      await p.tap("open from Plan", shown(b), { for: 800 });
     });
     await p.part("reader", "/subscriptions", async () => {
       const reader = shown(page.getByRole("slider", { name: "Mois par mois" }));
@@ -766,7 +786,9 @@ screen(
         for: 1200,
       });
       const again = button(page, /^(Reprendre|Annuler)$/);
-      if (await again.count()) await p.tap("Reprendre", again, { for: 1200 });
+      await p.when("Reprendre", again, () =>
+        p.tap("Reprendre", again, { for: 1200 }),
+      );
     });
     await p.part("price", "/subscriptions", async () => {
       await button(page, /^Netflix/).click();
@@ -822,13 +844,42 @@ screen(
           .selectOption({ label: "Espèces" }),
       );
     });
-    await p.part("sync", "/settings", async () => {
+    await p.part("sync", null, async () => {
+      // A phone that is up to date: only one can keep the budget.
+      const db = await fileDb();
+      const pocketId = pocketOf(page) as never;
+      const [own] = await db
+        .select({ userId: schema.devices.userId })
+        .from(schema.devices)
+        .where(sql`${schema.devices.pocketId} = ${pocketId}`)
+        .limit(1);
+      if (!own) throw new Error("no device");
+      await db.insert(schema.devices).values({
+        pocketId,
+        userId: own.userId,
+        platform: "android",
+        label: "Pixel 8",
+        publicKey: randomBytes(32),
+        pulledSeq: 1_000_000,
+      });
+      await p.open("/settings");
       await p.tap(
         "sync switch: off asks",
         page.getByRole("switch", { name: /^Synchroniser/ }),
       );
-      const next = button(dialog(page), "Continuer");
-      if (await next.count()) await p.tap("sync off: Continuer", next);
+      await p.tap(
+        "sync off: Pixel 8",
+        dialog(page).getByRole("radio", { name: /^Pixel 8/ }),
+      );
+      await p.tap("sync off: Continuer", button(dialog(page), "Continuer"));
+      await p.tap(
+        "sync off: no backup",
+        dialog(page).getByRole("checkbox", { name: /sauvegarde/ }),
+      );
+      await p.tap(
+        "sync off: Continuer again",
+        button(dialog(page), "Continuer"),
+      );
       await p.key("sync off: Escape", "Escape");
     });
     await p.part("words", "/settings", async () => {
@@ -887,10 +938,10 @@ test.describe("closing novembre", () => {
       await p.tap("Rouvrir", button(ask(page), "Rouvrir"), { for: 1400 });
       const front = page.locator(".cl-pk [data-slip-front]");
       const boxes = front.getByRole("checkbox");
-      if (await boxes.count())
+      await p.when("bills: untick one", boxes, async () => {
         await p.tap("bills: untick one", front.locator("label").first());
-      if (await boxes.count())
         await p.tap("bills: tick it back", front.locator("label").first());
+      });
       await p.tap("bills: Valider", button(front, /^Valider les? \d+/), {
         for: 1400,
       });
@@ -906,8 +957,9 @@ test.describe("closing novembre", () => {
       await p.tap("the rest: Voyage again", voyage);
       await p.tap("Clôturer: the pocket shuts", shut, { for: 2200 });
       const done = button(page, "C’est fait", true);
-      if (await done.count())
-        await p.tap("the transfer: C’est fait", done, { for: 1200 });
+      await p.when("the transfer: C’est fait", done, () =>
+        p.tap("the transfer: C’est fait", done, { for: 1200 }),
+      );
     });
   });
 });
@@ -924,7 +976,7 @@ screen("check-in @sunday", async (p, page) => {
   });
   await p.part("budget line", "/check-in", async () => {
     await p.tap("budget: open Courses", button(page, /^Courses, 22/));
-    await p.key("budget: Escape", "Escape");
+    await p.tap("budget: close Courses", button(page, /^Courses, 22/));
   });
   await p.part("slips", "/check-in", async () => {
     await p.tap("Pharmacie into Courses", button(front, /^Courses/), {
@@ -935,12 +987,12 @@ screen("check-in @sunday", async (p, page) => {
       for: 1400,
     });
     const no = button(front, "Non, corriger");
-    if (await no.count()) {
+    await p.when("Non, corriger", no, async () => {
       await sheet(p, "Non, corriger", no);
       await p.tap("Oui: the week is done", button(front, "Oui", true), {
         for: 2000,
       });
-    }
+    });
   });
 });
 
@@ -949,6 +1001,16 @@ test.describe("premiers pas", () => {
     seed: {
       ...exampleWorld,
       settings: { ...exampleWorld.settings, setupDoneAt: null },
+      // A group with lines stays ticked: this one has none.
+      groups: [
+        ...exampleWorld.groups,
+        ...exampleWorld.groups.slice(-1).map((g) => ({
+          ...g,
+          id: "01939a00-0000-7000-8000-00000000aa02" as Id,
+          name: "Jardin",
+          sortOrder: g.sortOrder + 1,
+        })),
+      ],
     },
   });
   screen("setup", async (p, page) => {
@@ -977,17 +1039,12 @@ test.describe("premiers pas", () => {
       });
       await sheet(p, "Créer une poche", button(page, "Créer une poche"));
       await p.tap("pots: Continuer", button(page, "Continuer"), { for: 900 });
-      const box = page.getByRole("checkbox").first();
-      if (await box.count())
-        await p.tap(
-          "groups: untick one",
-          page.locator("label:has(input[type=checkbox])").first(),
-        );
-      if (await box.count())
-        await p.tap(
-          "groups: tick it back",
-          page.locator("label:has(input[type=checkbox])").first(),
-        );
+      // A group with lines stays ticked: one that can change.
+      const box = page.locator("label:has(input[type=checkbox]:enabled)");
+      await p.when("groups: untick one", box, async () => {
+        await p.tap("groups: untick one", box.first());
+        await p.tap("groups: tick it back", box.first());
+      });
       await p.tap("groups: Continuer", button(page, "Continuer"), { for: 900 });
       await sheet(
         p,

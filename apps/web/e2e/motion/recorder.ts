@@ -634,6 +634,12 @@ export function installRecorder() {
     },
     /** ms since the input (0 before it). */
     since: () => (input ? performance.now() - input : 0),
+    /** The mouse's next move is the input: a hover. */
+    onMove: () =>
+      window.addEventListener("pointermove", noteInput, {
+        capture: true,
+        once: true,
+      }),
     stop(): ProbeResult {
       on = false;
       const t0 = input || start;

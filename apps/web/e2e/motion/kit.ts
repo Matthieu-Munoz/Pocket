@@ -29,6 +29,8 @@ export type Recorded = ProbeResult & {
   quiet?: boolean;
   /** The interaction couldn't be driven: why. */
   failed?: string;
+  /** PROBE_CHECK: the page reads the same after it as before. */
+  idle?: boolean;
 };
 
 // PROBE_ONLY="delete|previous month": the interactions recorded.
@@ -40,6 +42,9 @@ const wanted = (screen: string, name: string) =>
 // late frame from a snap. (What the app times itself keeps its pace.)
 const RATE = Number(process.env.PROBE_RATE) || 1;
 const SHOTS = process.env.PROBE_SHOTS;
+// PROBE_CHECK=1: whether each interaction reaches something, for the script
+// itself: the report lists those that leave the page as it was.
+const CHECK = Boolean(process.env.PROBE_CHECK);
 
 type Options = {
   /** Where on the target, when something lies over its middle. */
@@ -133,6 +138,7 @@ export class Probe {
       return;
     }
     const { page } = this;
+    const before = CHECK ? await this.reads() : null;
     const stopFilm = await this.film(name);
     await page.evaluate(() =>
       (window as unknown as { __probe: { start(): void } }).__probe.start(),
@@ -167,6 +173,23 @@ export class Probe {
       await stopFilm();
     }
     await this.settle();
+    const last = this.out.at(-1);
+    if (last && before !== null) {
+      last.idle = before === (await this.reads());
+      if (last.idle) this.keep(name, before);
+    }
+  }
+
+  /** What the page says: its address, its tree, its fields. */
+  private async reads(): Promise<string> {
+    const tree = await this.page.locator("body").ariaSnapshot();
+    return `${this.page.url()}\n${tree}`;
+  }
+
+  /** `act` when `target` is there; when it isn't, the report says so. */
+  async when(name: string, target: Locator, act: () => Promise<unknown>) {
+    if (await target.count()) await act();
+    else this.miss(name, "not on screen: skipped");
   }
 
   /** The page's own frames as pictures, for the ones the report flags. */
@@ -240,17 +263,58 @@ export class Probe {
     );
   }
 
-  /** Held `ms`, then released unless `keep`. */
+  /** A finger held `ms` on it, then lifted. */
   async hold(name: string, target: Locator, ms = 700) {
-    await this.aim(target);
+    await this.page.mouse.move(0, 0);
+    await this.page.waitForTimeout(400);
+    await this.settle();
+    const box = await target.boundingBox();
+    if (!box || !this.cdp) throw new Error("nothing to hold");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const { cdp } = this;
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    try {
+      await this.run(
+        name,
+        async () => {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [at],
+          });
+          await this.page.waitForTimeout(ms);
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+          });
+        },
+        { for: ms + 600 },
+      );
+    } finally {
+      await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    }
+  }
+
+  /** The mouse comes over it from the page's corner, and stays. */
+  async hover(name: string, target: Locator, options: Options = {}) {
+    await this.page.mouse.move(0, 0);
+    await this.page.waitForTimeout(400);
+    await this.settle();
+    const box = await target.boundingBox();
+    if (!box) throw new Error("nothing to hover");
     await this.run(
       name,
       async () => {
-        await this.page.mouse.down();
-        await this.page.waitForTimeout(ms);
-        await this.page.mouse.up();
+        await this.page.evaluate(() =>
+          (
+            window as unknown as { __probe: { onMove(): void } }
+          ).__probe.onMove(),
+        );
+        await this.page.mouse.move(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        );
       },
-      { for: ms + 600 },
+      { for: 900, ...options },
     );
   }
 
@@ -356,26 +420,20 @@ export class Probe {
     } catch (error) {
       const last = this.out.at(-1);
       if (!last?.failed) this.miss(`${name} (driving)`, error);
-      // What was on screen instead: PROBE_MISSES=1.
-      if (process.env.PROBE_MISSES) {
-        const dir = "node_modules/.cache/motion-probe/misses";
-        mkdirSync(dir, { recursive: true });
-        const tree = await this.page
-          .locator("body")
-          .ariaSnapshot()
-          .catch(() => "");
-        writeFileSync(
-          path.join(
-            dir,
-            `${this.screen}-${name}-${this.mode.size}-${this.mode.motion}.txt`.replace(
-              /[/ ]+/g,
-              "-",
-            ),
-          ),
-          `${String(error)}\n\n${this.page.url()}\n${tree}`,
-        );
-      }
+      this.keep(name, `${error}\n\n${await this.reads().catch(() => "")}`);
     }
+  }
+
+  /** What was on screen instead: PROBE_MISSES=1. */
+  private keep(name: string, text: string) {
+    if (!process.env.PROBE_MISSES) return;
+    const dir = "node_modules/.cache/motion-probe/misses";
+    mkdirSync(dir, { recursive: true });
+    const file = `${this.screen}-${name}-${this.mode.size}-${this.mode.motion}`;
+    writeFileSync(
+      path.join(dir, `${file.replace(/[^\p{L}\p{N}]+/gu, "-")}.txt`),
+      text,
+    );
   }
 
   async save(info: TestInfo) {
