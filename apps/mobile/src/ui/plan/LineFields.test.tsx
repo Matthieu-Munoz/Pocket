@@ -518,3 +518,107 @@ describe("LineFields: _Icône_", () => {
     ).toBeUndefined();
   });
 });
+
+// B1: the first account was shown for a line that follows the default one.
+// PL-31, PL-44 to PL-46: a picker ends with what makes another.
+describe("LineFields: the account, the pot and what the pickers can make", () => {
+  const accounts = exampleWorld.accounts.map((a) => ({ ...a, balance: 0 }));
+  const pots = exampleWorld.pots.map((p) => ({ ...p, balance: 0 }));
+  const draw = (
+    form: LineForm,
+    extra: Partial<Parameters<typeof LineFields>[0]> = {},
+  ) => {
+    const update = vi.fn();
+    const tree = renderTree(
+      <LineFields
+        order="new"
+        form={form}
+        update={update}
+        errors={{}}
+        readOnly={false}
+        groups={exampleWorld.groups}
+        accounts={accounts as never}
+        pots={pots as never}
+        current={DEC}
+        moreOpen
+        onMoreOpen={() => {}}
+        {...extra}
+      />,
+    );
+    const get = (testID: string): HostNode => {
+      const node = tree.nodes.find((n) => n.props.testID === testID);
+      if (!node) throw new Error(`no ${testID}`);
+      return node;
+    };
+    const choose = (testID: string, value: string) =>
+      (get(testID).props.onChange as (v: string) => void)(value);
+    return { get, choose, update };
+  };
+  const bill = spending({ kind: "bill", frequency: "monthly" });
+
+  it("a line with no account of its own says Compte par défaut, and can go back to it", () => {
+    const own = accounts[0]?.id as string;
+    const f = draw({ ...bill, defaultAccountId: null });
+    expect(chosenLabel(f.get("select:Compte"))).toBe("Compte par défaut");
+    f.choose("select:Compte", own);
+    expect(f.update).toHaveBeenLastCalledWith({ defaultAccountId: own });
+    f.choose(
+      "select:Compte",
+      optionValue(f.get("select:Compte"), "Compte par défaut"),
+    );
+    expect(f.update).toHaveBeenLastCalledWith({ defaultAccountId: null });
+  });
+
+  it("the new group is chosen once made, and nothing changes until then", () => {
+    let made: ((id: string) => void) | undefined;
+    const f = draw(bill, {
+      onNewGroup: (then) => {
+        made = then;
+      },
+    });
+    const groups = f.get("select:Groupe");
+    expect(optionsOf(groups).at(-1)?.label).toBe("Nouveau groupe");
+    f.choose("select:Groupe", optionValue(groups, "Nouveau groupe"));
+    expect(f.update).not.toHaveBeenCalled();
+    made?.("g-new");
+    expect(f.update).toHaveBeenCalledWith({ groupId: "g-new" });
+  });
+
+  it("with no pot, the pot field and the switch make one", () => {
+    const onNewPot = vi.fn((then: (id: string) => void) => then("p-new"));
+    const saving = draw(
+      { ...bill, kind: "savings", potId: null },
+      {
+        pots: [],
+        onNewPot,
+      },
+    );
+    const field = saving.get("select:Vers la poche");
+    expect(field.props.disabled).toBe(false);
+    saving.choose("select:Vers la poche", optionValue(field, "Nouvelle poche"));
+    expect(saving.update).toHaveBeenLastCalledWith({ potId: "p-new" });
+
+    const paid = draw({ ...bill, paidFromPotId: null }, { pots: [], onNewPot });
+    (
+      paid.get("switch:Payé avec une poche").props.onChange as (
+        on: boolean,
+      ) => void
+    )(true);
+    expect(paid.update).toHaveBeenLastCalledWith({ paidFromPotId: "p-new" });
+  });
+
+  it("where nothing can be made, the pickers only choose", () => {
+    const f = draw({ ...bill, kind: "savings" }, { pots: [] });
+    expect(f.get("select:Vers la poche").props.disabled).toBe(true);
+    expect(optionsOf(f.get("select:Groupe")).at(-1)?.label).not.toBe(
+      "Nouveau groupe",
+    );
+  });
+
+  it("the months reach ten years ahead, thirty for a loan's payment (PL-47)", () => {
+    const last = (form: LineForm) =>
+      optionsOf(draw(form).get("select:Jusqu’à")).at(-1)?.value;
+    expect(last(bill)).toBe("2036-12");
+    expect(last({ ...bill, loanAccountId: "loan" })).toBe("2056-12");
+  });
+});

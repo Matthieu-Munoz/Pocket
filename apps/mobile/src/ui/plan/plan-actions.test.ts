@@ -205,6 +205,50 @@ describe("lineMenu (the editor's more_vert and a one-line group's long-press, P4
     expect(archive).toHaveBeenCalledOnce();
   });
 
+  it("this month's actions first, then the line's own; null ones left out", () => {
+    const open = vi.fn();
+    const sections = lineMenu({
+      operations: noop,
+      addExpense: noop,
+      takeFrom: noop,
+      skip: null,
+      places: [{ name: "Voyage", open }],
+      rename: noop,
+      duplicate: noop,
+      moveUp: null,
+      moveDown: noop,
+      archiveLine: noop,
+      deleteLine: noop,
+      group: { edit: noop, addLine: noop, move: null, archive: noop },
+    });
+    expect(labels(sections)).toEqual([
+      {
+        title: null,
+        items: [
+          "Voir les opérations",
+          "Ajouter une dépense",
+          "Prendre sur une autre ligne",
+          "Voir Voyage",
+        ],
+      },
+      {
+        title: null,
+        items: ["Renommer", "Dupliquer", "Descendre", "Archiver la ligne"],
+      },
+      {
+        title: "Groupe",
+        items: [
+          "Modifier le groupe",
+          "Ajouter une ligne",
+          "Archiver le groupe",
+        ],
+      },
+      { title: null, items: ["Supprimer la ligne (error)"] },
+    ]);
+    sections[0]?.items[3]?.onPress();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
   it("no Déplacer for the only group of its band", () => {
     const sections = lineMenu({
       archiveLine: noop,

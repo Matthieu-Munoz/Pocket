@@ -1,9 +1,9 @@
 // _Lignes archivées_ (plan.md § Archive and delete; Phase 6 plan, Task MS2).
-import type { Group, Id, Line } from "@pocket/shared";
+import type { Group, Id, Line, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
-import { archivedLineItems } from "./archived-lines";
+import { archivedLineItems, endedLineItems } from "./archived-lines";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -31,6 +31,23 @@ vi.mock("../pocket/GroupAvatar", async () => {
   return {
     GroupAvatar: (p: { group: { icon: string } }) => (
       <View testID={`avatar-${p.group.icon}`} />
+    ),
+  };
+});
+vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("../system/Pressable", async () => {
+  const { Pressable } = await import("@/test/native-host");
+  return { Pressable };
+});
+vi.mock("../system/OverflowMenu", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    OverflowMenu: (p: { groups: { label: string }[][] }) => (
+      <View testID="menu">
+        {p.groups.flat().map((i) => (
+          <Text key={i.label}>{i.label}</Text>
+        ))}
+      </View>
     ),
   };
 });
@@ -119,5 +136,59 @@ describe("ArchivedLinesList", () => {
       loading: true,
     });
     expect(tree.text("Désarchiver")).toBeTruthy();
+  });
+
+  it("the row opens its menu, said as the row was (PL-64)", () => {
+    const tree = render(
+      <ArchivedLinesList
+        items={archivedLineItems(lines, groups)}
+        busy={null}
+        onUnarchive={() => {}}
+        menuFor={() => [
+          { label: "Voir les opérations", onPress: () => {} },
+          { label: "Supprimer", danger: true, onPress: () => {} },
+        ]}
+      />,
+    );
+    const row = tree.parentOf(tree.parentOf(tree.text("Cinéma")));
+    expect(row.props).toMatchObject({
+      accessibilityRole: "button",
+      accessibilityLabel: "Cinéma, archivée.",
+      onPress: expect.any(Function),
+    });
+    expect(tree.text("Voir les opérations")).toBeTruthy();
+    expect(tree.text("Supprimer")).toBeTruthy();
+  });
+
+  it("then the lines that ended, which open, and the archived groups (PL-16, PL-61)", () => {
+    const onOpen = vi.fn();
+    const onUnarchiveGroup = vi.fn();
+    const ended = lines[1] as Line;
+    const tree = render(
+      <ArchivedLinesList
+        items={[]}
+        ended={endedLineItems(
+          [{ line: ended, last: "2026-06" as MonthKey }],
+          groups,
+          "2026-12" as MonthKey,
+        )}
+        archivedGroups={groups}
+        busy={null}
+        onUnarchive={() => {}}
+        onUnarchiveGroup={onUnarchiveGroup}
+        onOpen={onOpen}
+      />,
+    );
+    const row = tree.parentOf(tree.parentOf(tree.text("Restaurants")));
+    expect(tree.text("Terminé en juin")).toBeTruthy();
+    (row.props.onPress as () => void)();
+    expect(onOpen).toHaveBeenCalledWith(ended);
+    expect(tree.text("Groupes archivés")).toBeTruthy();
+    const button = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === "Désarchiver Sorties",
+    );
+    if (!button) throw new Error("no Désarchiver Sorties");
+    (button.props.onPress as () => void)();
+    expect(onUnarchiveGroup).toHaveBeenCalledWith(groups[0]);
   });
 });

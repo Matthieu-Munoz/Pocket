@@ -2,7 +2,16 @@
 // versus delete): the archived lines in Plan's group order, each with its
 // group's avatar, the meta _Archivée_ and _Désarchiver_. A line of an
 // archived group brings its group back first, as the web does.
-import { type Group, type Line, lineIcon } from "@pocket/shared";
+import {
+  type Group,
+  type Id,
+  type Line,
+  lineIcon,
+  type MonthKey,
+  type Transaction,
+} from "@pocket/shared";
+import type { EndedLine } from "./ended-lines";
+import { PLAN_MENU_COPY } from "./plan-menu-copy";
 
 export const ARCHIVED_LINES_COPY = {
   title: "Lignes archivées",
@@ -57,9 +66,50 @@ export function archivedLineItems(
     }));
 }
 
-/** The writes _Désarchiver_ makes, in order. */
-export function unarchiveLineSteps(
-  group: Pick<Group, "archivedAt"> | null,
-): ("group" | "line")[] {
-  return group?.archivedAt ? ["group", "line"] : ["line"];
+export type EndedLineItem = Pick<
+  ArchivedLineItem,
+  "line" | "avatar" | "meta" | "spoken"
+>;
+
+/** The lines that ended: _Terminé en juin_, the row opens the editor. */
+export function endedLineItems(
+  ended: readonly EndedLine[],
+  groups: readonly Group[],
+  current: MonthKey,
+): EndedLineItem[] {
+  return ended.map(({ line, last }) => {
+    const group = groups.find((g) => g.id === line.groupId);
+    const meta = PLAN_MENU_COPY.endedIn(last, current);
+    return {
+      line,
+      avatar: group
+        ? { icon: lineIcon(line, group), color: group.color }
+        : null,
+      meta,
+      spoken: `${line.name}, ${meta.toLocaleLowerCase("fr-FR")}.`,
+    };
+  });
+}
+
+/**
+ * The month _Voir les opérations_ opens on: an archived line's latest one
+ * with an operation (this month has none); null without any.
+ */
+export function lastOperationMonth(
+  transactions: readonly Pick<
+    Transaction,
+    "lineId" | "deletedAt" | "countsFor"
+  >[],
+  lineId: Id,
+): MonthKey | null {
+  return (
+    transactions
+      .flatMap((t) =>
+        t.lineId === lineId && t.deletedAt === null && t.countsFor
+          ? [t.countsFor]
+          : [],
+      )
+      .sort()
+      .at(-1) ?? null
+  );
 }
