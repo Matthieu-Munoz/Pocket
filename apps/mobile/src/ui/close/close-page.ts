@@ -315,6 +315,8 @@ export type SharePot = {
   selected: boolean;
   /** Its balance once the share lands: _1 793,60 €_. */
   amount: string;
+  /** The same, to count to. */
+  after: Cents;
   /** _sur 3 000 €_; empty without a goal. */
   goal: string;
   name: string;
@@ -346,6 +348,7 @@ export function sharePots(
         id: p.id,
         selected: p.selected,
         amount: formatMoney(p.after),
+        after: p.after,
         goal: pot.goal === null ? "" : C.goal(formatMoney(pot.goal)),
         name: pot.name,
         view: { ...base, laterLevel: pocketLevel(p.after, pot.goal) },
