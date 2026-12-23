@@ -478,6 +478,24 @@ describe("one bill", () => {
     await p.unmount();
   });
 
+  // The pots' slip is taller than a bill's: the pocket went down in one frame.
+  it("the next slip taller, the pocket goes down onto its height, not at once", async () => {
+    const p = await page(one());
+    await layout(p, 640);
+    await p.press("slip-primary");
+    await p.becomes(open());
+    await land();
+    // Until the lift runs only the room gives the place its height.
+    expect(flatStyle(await p.byId("slips-place")).position).toBe("absolute");
+    expect(flatStyle(await p.byId("slips-room")).height).toBe(640);
+    await layout(p, 1000);
+    expect(timed(LIFT_MS)).toEqual([expect.objectContaining({ to: 1000 })]);
+    await land();
+    expect(flatStyle(await p.byId("slips-place")).position).toBeUndefined();
+    expect(await p.byId("slips-room")).toBeUndefined();
+    await p.unmount();
+  });
+
   it("_Pas payée en novembre_ skips it; _Annuler_ puts it back", async () => {
     const p = await page(one());
     await p.press("slip-third");

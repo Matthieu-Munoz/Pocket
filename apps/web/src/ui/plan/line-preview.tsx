@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Spoken } from "@/ui/objects/spoken";
 import { ResultStrip } from "@/ui/pocket/result-strip";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Reveal } from "@/ui/system/reveal";
@@ -197,6 +198,8 @@ export function LinePreview(props: Props) {
         ]
       : [];
   const height = Math.max(1, ...columns.map((item) => item.value));
+  // What the person asks for here: the bars move with it, not with a sync.
+  const typed = JSON.stringify([form, preview?.only]);
   return (
     <>
       <ResultStrip
@@ -236,7 +239,9 @@ export function LinePreview(props: Props) {
                 >
                   {formatMoney(value, { centsMode: "euro" })}
                 </span>
-                <span
+                <BarFill
+                  big
+                  scope={typed}
                   className={cx(
                     "mt-1 mb-0.5 block rounded-t-extra-small",
                     key === "plan"

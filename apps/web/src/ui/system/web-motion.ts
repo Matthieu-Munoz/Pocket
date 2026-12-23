@@ -35,6 +35,14 @@ export const preference = () => matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether the person asked for less movement: fade, don't move. */
 export const reducedMotion = () => preference().matches;
 
-/** Once everything that runs on `el` has ended; at once when nothing does. */
-export const settled = (el: Element): Promise<unknown> =>
-  Promise.allSettled(el.getAnimations().map((a) => a.finished));
+/**
+ * Once everything that runs on `el` has ended; at once when nothing does, or
+ * when it is out of sight: in a closed `<details>` Chromium never says that
+ * an animation has ended, so it is ended here.
+ */
+export const settled = (el: Element): Promise<unknown> => {
+  const running = el.getAnimations();
+  if (running.length && el.checkVisibility?.() === false)
+    for (const a of running) a.finish();
+  return Promise.allSettled(running.map((a) => a.finished));
+};

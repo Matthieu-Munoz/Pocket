@@ -835,11 +835,17 @@ it("the setup's mark travels to the next step", async () => {
   expect(seen.at(-1)).toBeCloseTo(second, 0);
 });
 
-it("an error that quotes a recovery word leaves at once", async () => {
+it("an error that quotes a recovery word opens its room, and leaves at once", async () => {
   const p = await at("word");
   expect(await p.locator("#root").textContent()).toContain("abeile");
   await p.evaluate("window.wrong(false)");
   expect(await p.locator("#root").textContent()).not.toContain("abeile");
+  const height = await p.evaluate(`(async () => {
+    window.wrong(true);
+    while (!document.querySelector("[id$=-support] > span")) await new Promise((done) => setTimeout(done));
+    return document.querySelector("[id$=-support] > span").getBoundingClientRect().height;
+  })()`);
+  expect(height).toBeLessThan(8);
 });
 
 it("the same rows aren't measured again", async () => {

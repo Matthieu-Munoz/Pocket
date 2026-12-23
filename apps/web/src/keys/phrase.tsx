@@ -103,8 +103,11 @@ export function PhraseScreen() {
         {C.phraseTitle}
       </h1>
       <p className="text-body-large">{C.phraseIntro}</p>
-      {kept === undefined ? (
-        // The grid's twelve cells, empty: nothing under them moves.
+      {kept ? (
+        <WordGrid words={kept.words} />
+      ) : (
+        // The grid's twelve cells, empty: nothing under them moves, not even
+        // with no words here, until the page gives way to Réglages.
         <div aria-hidden data-skeleton="" className={GRID}>
           {Array.from({ length: 12 }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: twelve fixed cells
@@ -113,8 +116,6 @@ export function PhraseScreen() {
             </div>
           ))}
         </div>
-      ) : kept === null ? null : (
-        <WordGrid words={kept.words} />
       )}
       <Warning />
       <p className="text-body-small text-on-surface-variant">{C.phraseHint}</p>

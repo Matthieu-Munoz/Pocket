@@ -10,11 +10,12 @@ let harness: BrowserHarness;
 beforeAll(async () => {
   harness = await browserHarness({
     name: "comptes-dialogs",
-    sources: [],
+    sources: ["src/ui/system/reveal.tsx"],
     entry: `
       import { createElement as h, useState } from "react";
       import { createRoot } from "react-dom/client";
       import { ComptesDialogs } from "@/ui/accounts/comptes-dialogs";
+      import { PotNotes } from "@/ui/accounts/comptes-detail";
       import { SnackbarProvider } from "@/ui/system/snackbar";
       function App() {
         const [account, setAccount] = useState(null);
@@ -23,7 +24,13 @@ beforeAll(async () => {
           h("output", null, account ? "demandé" : "rien"),
           h(ComptesDialogs, { account, pot: null, archived: false, archives: false, data: {}, onAccount: setAccount, onPot() {}, onArchived() {} }));
       }
-      createRoot(document.getElementById("root")).render(h(SnackbarProvider, null, h(App)));
+      function Notes() {
+        const [owed, setOwed] = useState("dont 180 € à reprendre");
+        window.settle = () => setOwed(null);
+        return h("div", null, h(PotNotes, { pot: { goal: "sur 3 000 €", owed, bill: null } }), h("p", { id: "under" }, "Dessous"));
+      }
+      if (location.search.includes("notes")) createRoot(document.getElementById("root")).render(h(Notes));
+      else createRoot(document.getElementById("root")).render(h(SnackbarProvider, null, h(App)));
     `,
   });
 }, 120_000);
@@ -69,6 +76,28 @@ it("opens once they come; says when they don't, and asks again", async () => {
     up = true;
     await add.click();
     await page.getByText("Le formulaire").waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+it("a pot's line that goes closes: nothing around it jumps", async () => {
+  const page = await harness.open("notes", 390);
+  try {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const top = () =>
+      page
+        .locator("#under")
+        .evaluate((el: HTMLElement) => el.getBoundingClientRect().top);
+    const was = await top();
+    const now = await page.evaluate(`(async () => {
+      settle();
+      await new Promise((done) => queueMicrotask(() => done()));
+      return document.querySelector("#under").getBoundingClientRect().top;
+    })()`);
+    expect(Math.abs(Number(now) - was)).toBeLessThan(1);
+    await page.getByText("à reprendre").waitFor({ state: "detached" });
+    expect(was - (await top())).toBeGreaterThan(10);
   } finally {
     await page.close();
   }

@@ -85,6 +85,8 @@ import {
   formChanged,
   LINE_FIELD_ORDER,
   type LineErrors,
+  type LineField,
+  type LineFieldOrder,
   type LineForm,
   lineBody,
   lineFormFromLine,
@@ -129,6 +131,19 @@ import { writeErrorMessage } from "./useOnline";
 /** The store shows a write at once: nothing to fetch once the editor has gone. */
 const refreshBehind = () => Promise.resolve();
 const noop = () => {};
+
+/**
+ * Whether _Plus d’options_ hides this field (`LineFields`' places): a new
+ * line has its name above them, and only a saving has its group inside.
+ */
+const inOptions = (
+  field: LineField,
+  order: LineFieldOrder,
+  kind: LineForm["kind"],
+): boolean =>
+  field === "endMonth" ||
+  (field === "name" && order === "existing") ||
+  (field === "groupId" && kind === "savings");
 
 /** `/plan/line/[id]`, `/plan/line/new?group=<id>`. */
 export function LineEditorScreen({
@@ -392,8 +407,7 @@ function LineEditor({
       setErrors(result.errors);
       const wrong = invalidFields(LINE_FIELD_ORDER[order], result.errors);
       const opens =
-        !moreOpen &&
-        wrong.some((field) => ["endMonth", "name", "groupId"].includes(field));
+        !moreOpen && wrong.some((field) => inOptions(field, order, form.kind));
       if (opens) setOpened("save");
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
