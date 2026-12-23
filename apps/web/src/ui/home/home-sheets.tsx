@@ -2,19 +2,29 @@
 
 import {
   type AccountSheetView,
+  accountRowOpens,
   type DueItem,
   dueDestinationError,
   type HomeSlip,
   type Id,
+  type Line,
+  type MonthKey,
   OBJECTS_COPY,
   PACE_COPY,
+  type PendingTransfer,
+  type RestDetail,
   realAmountTitle,
+  restOpens,
   type SlipChoice,
-  type TicketChoice,
+  slipChoices,
+  type TicketAction,
   type TicketView,
+  transferAmountSheet,
 } from "@pocket/shared";
+import { lineActivityHref } from "@/ui/activity/links";
 import {
   AccountSheet,
+  AmountForm,
   ObjectSheet,
   PaceSheet,
   PaymentSheet,
@@ -23,11 +33,12 @@ import {
   SlipDetail,
   SlipList,
 } from "@/ui/objects";
+import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import type { Sheet } from "@/ui/system/use-sheet";
 import { BillSheet } from "./bill-sheet";
 import { CoverSheet } from "./cover-sheet";
 import type { HomeMonth } from "./home-data";
-import type { CoverView } from "./home-view";
+import { type CoverView, operationHref } from "./home-view";
 import type { useHomeWrites } from "./use-home-writes";
 
 export { type Sheet, useSheet } from "@/ui/system/use-sheet";
@@ -42,7 +53,14 @@ export type ReadSheet =
 /** What asks for something before it saves; it may open over _À faire_. */
 export type AskSheet =
   | { kind: "bill"; item: DueItem }
-  | { kind: "cover"; view: CoverView };
+  | { kind: "cover"; view: CoverView }
+  | { kind: "amount"; transfer: PendingTransfer; slip: HomeSlip };
+
+/** What is saved from _À faire_ with an _Annuler_: the list would cover it. */
+const undone = (slip: HomeSlip) =>
+  slip.action.kind === "validate" ||
+  slip.action.kind === "cover" ||
+  slip.action.kind === "transfer";
 
 function readTitle(sheet: ReadSheet | null, data: HomeMonth): string {
   switch (sheet?.kind) {
@@ -58,6 +76,19 @@ function readTitle(sheet: ReadSheet | null, data: HomeMonth): string {
       return sheet.ticket.sheet.title;
     case "slip":
       return sheet.slip.title;
+    default:
+      return "";
+  }
+}
+
+function askTitle(sheet: AskSheet | null): string {
+  switch (sheet?.kind) {
+    case "bill":
+      return realAmountTitle(sheet.item.kind);
+    case "cover":
+      return sheet.view.title;
+    case "amount":
+      return transferAmountSheet(sheet.slip, sheet.transfer.amount).title;
     default:
       return "";
   }
@@ -89,7 +120,7 @@ export function HomeSheets({
   /** It has left, saved or not. */
   onAskClosed: () => void;
   onAccount: (id: Id) => void;
-  onTicket: (ticket: TicketView, choice: TicketChoice) => void;
+  onTicket: (ticket: TicketView, choice: TicketAction) => void;
   onSlip: (slip: HomeSlip, choice: SlipChoice) => void;
   /** What it asked for is in the store. */
   onSaved: () => void;
@@ -112,6 +143,35 @@ export function HomeSheets({
     }
     if (ask.isOpen(round)) onSaved();
   };
+  /** A line shows in its account's own month. */
+  const restHref = (detail: RestDetail) => {
+    const opens = restOpens(detail);
+    if (opens === null) return null;
+    const { month } = data.info;
+    if (opens.kind === "transaction") return operationHref(opens.id, month);
+    const row = data.summary.lines.find((l) => l.lineId === opens.id);
+    return lineActivityHref(opens.id, row?.month ?? month);
+  };
+  /** An account's payment, in its own sheet: what is on screen, as it is now. */
+  const accountRow = (id: string) => {
+    const opens = accountRowOpens(id, data.objects.tickets, slips);
+    if (opens?.kind === "ticket") {
+      const ticket = data.objects.tickets?.days
+        .flatMap((day) => day.tickets)
+        .find((t) => t.id === opens.id);
+      return ticket && (() => read.show({ kind: "ticket", ticket }));
+    }
+    const slip = opens && slips.find((s) => s.id === opens.id);
+    return slip ? () => read.show({ kind: "slip", slip }) : undefined;
+  };
+  /** From the list: what can be undone closes it, for its _Annuler_ to be in reach. */
+  const actInList: SlipAct<HomeSlip> = (slip) => {
+    const { round } = read;
+    return act(slip)?.then((saved) => {
+      if (saved && undone(slip) && read.isOpen(round)) onReadClosed();
+      return saved;
+    });
+  };
   return (
     <>
       <ObjectSheet
@@ -120,7 +180,12 @@ export function HomeSheets({
         title={readTitle(reading, data)}
       >
         {reading?.kind === "rest" && data.breakdown ? (
-          <RestSheet key={read.round} view={data.breakdown} />
+          <RestSheet
+            key={read.round}
+            view={data.breakdown}
+            hrefOf={restHref}
+            onLeave={onReadClosed}
+          />
         ) : null}
         {reading?.kind === "pace" && data.pace ? (
           <PaceSheet view={data.pace} end={data.info.range.end} />
@@ -128,6 +193,7 @@ export function HomeSheets({
         {reading?.kind === "account" ? (
           <AccountSheet
             view={reading.view}
+            opens={accountRow}
             onOperations={() => onAccount(reading.id)}
           />
         ) : null}
@@ -140,21 +206,24 @@ export function HomeSheets({
         {reading?.kind === "slip" ? (
           <SlipDetail
             slip={reading.slip}
+            choices={slipChoices(reading.slip)}
             onChoose={(choice) => onSlip(reading.slip, choice)}
           />
         ) : null}
         {reading?.kind === "todo" ? (
-          <SlipList key={read.round} slips={slips} onAct={act} asks={asks} />
+          <SlipList
+            key={read.round}
+            slips={slips}
+            onAct={actInList}
+            asks={asks}
+            onMore={(slip) => read.show({ kind: "slip", slip })}
+          />
         ) : null}
       </ObjectSheet>
       <ObjectSheet
         open={ask.open}
         onClose={onAskClosed}
-        title={
-          asking?.kind === "bill"
-            ? realAmountTitle(asking.item.kind)
-            : (asking?.view.title ?? "")
-        }
+        title={askTitle(asking)}
       >
         {asking?.kind === "bill" && line ? (
           <BillSheet
@@ -175,6 +244,16 @@ export function HomeSheets({
             onSave={(real) => save(() => writes.validate(asking.item, real))}
           />
         ) : null}
+        {asking?.kind === "amount" ? (
+          <AmountForm
+            key={ask.round}
+            view={transferAmountSheet(asking.slip, asking.transfer.amount)}
+            amount={asking.transfer.amount}
+            onSave={(amount) =>
+              save(() => writes.transferAmount(asking.transfer, amount))
+            }
+          />
+        ) : null}
         {asking?.kind === "cover" ? (
           <CoverSheet
             key={ask.round}
@@ -186,5 +265,57 @@ export function HomeSheets({
         ) : null}
       </ObjectSheet>
     </>
+  );
+}
+
+const loadLineSheets = () => import("@/ui/activity/line-sheets");
+
+/** A payment's own month, to change alone: Activité's dialog, on its line. */
+export type MonthSheet = { line: Line; month: MonthKey };
+
+/**
+ * _Changer pour ce mois seulement_ from an automatic payment's sheet. Fetched
+ * as that sheet opens (`soon`), so no first load waits for it; if it doesn't
+ * come, it says so, and the next press asks again.
+ */
+export function MonthAmountDialog({
+  sheet,
+  soon,
+  today,
+  onFailed,
+}: {
+  sheet: Sheet<MonthSheet>;
+  soon: boolean;
+  today: HomeMonth["today"];
+  onFailed: (error: unknown) => void;
+}) {
+  return soon || sheet.shown ? (
+    <LoadedMonthDialog sheet={sheet} today={today} onFailed={onFailed} />
+  ) : null;
+}
+
+function LoadedMonthDialog({
+  sheet,
+  today,
+  onFailed,
+}: {
+  sheet: Sheet<MonthSheet>;
+  today: HomeMonth["today"];
+  onFailed: (error: unknown) => void;
+}) {
+  const { shown } = sheet;
+  const part = useLoaded(loadLineSheets, sheet.round, (error) => {
+    // Asked for ahead of the press, its failure is nobody's news.
+    if (sheet.close()) onFailed(error);
+  });
+  if (!part || !shown) return null;
+  return (
+    <part.LineSheets
+      ask={sheet.open ? { kind: "overrideMonth", month: shown.month } : null}
+      line={shown.line}
+      month={shown.month}
+      today={today}
+      onClose={sheet.close}
+    />
   );
 }

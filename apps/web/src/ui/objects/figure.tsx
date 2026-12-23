@@ -1,11 +1,13 @@
 "use client";
 
 import type { FigureView, MonthKey } from "@pocket/shared";
+import Link from "next/link";
 import { type CSSProperties, type Ref, useRef } from "react";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { RollingDigits, useDigitHandoff, useHeroMotion } from "./figure-motion";
 import { lastToRest, rollColumns } from "./figure-motion-logic";
+import { Spoken } from "./spoken";
 
 /**
  * `507` and `,85 €`: the cents and `€` are smaller, on the same baseline.
@@ -96,6 +98,7 @@ export function FigureButton({
   month,
   answer = null,
   onOpen,
+  lateHref,
   announcement = "",
   buttonRef,
 }: {
@@ -105,12 +108,19 @@ export function FigureButton({
   answer?: unknown;
   /** Its calculation, or the month's close; without it the figure is text. */
   onOpen?: () => void;
+  /** What _Modifié après clôture_ opens: the changes made since. */
+  lateHref?: string;
   /** What the live region says: the new figure after the person's change. */
   announcement?: string;
   /** Where focus goes once no slip is left. */
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
-  const { look, text, label, under, spoken } = view;
+  const { look, text, label, under } = view;
+  const late = lateHref ? view.late : null;
+  // Pressed apart, it says itself: not a second time with the figure.
+  const spoken = late
+    ? view.spoken.replace(` ${late.spoken}.`, "")
+    : view.spoken;
   const pressable = view.opens !== null && onOpen !== undefined;
   const box = useRef<HTMLSpanElement>(null);
   const { motion, waits, end } = useHeroMotion(box, {
@@ -225,15 +235,27 @@ export function FigureButton({
           </>
         )}
       </div>
-      {under.map((sentence) => (
-        <p
-          key={sentence}
-          aria-hidden={said || undefined}
-          className="obj-note px-pocket-inset pt-2.5 text-object-label-loose/5.25 wrap-anywhere"
-        >
-          {sentence}
-        </p>
-      ))}
+      {under.map((sentence) => {
+        const link = lateHref && sentence === late?.text;
+        return (
+          <p
+            key={sentence}
+            aria-hidden={(said && !link) || undefined}
+            className="obj-note px-pocket-inset pt-2.5 text-object-label-loose/5.25 wrap-anywhere"
+          >
+            {link ? (
+              <Link
+                href={lateHref}
+                className="state-layer -mx-2 -my-1 inline-block rounded-small px-2 py-1"
+              >
+                <Spoken name={late.spoken}>{sentence}</Spoken>
+              </Link>
+            ) : (
+              sentence
+            )}
+          </p>
+        );
+      })}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>

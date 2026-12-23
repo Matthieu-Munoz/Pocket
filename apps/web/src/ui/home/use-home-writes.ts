@@ -2,6 +2,7 @@
 
 import {
   accountUndoCheck,
+  type Cents,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
@@ -152,6 +153,16 @@ export function useHomeWrites(
         );
       }),
 
+    /** _Autre montant_: one field, so nothing is said (patterns § Undo). */
+    transferAmount: (transfer: PendingTransfer, amount: Cents) =>
+      write(`transfer:${transfer.id}`, async () => {
+        await run<"transfer.update">({
+          type: "transfer.update",
+          id: transfer.id,
+          body: { amount },
+        });
+      }),
+
     transferIgnore: (transfer: PendingTransfer, message: string) =>
       write(`transfer:${transfer.id}`, async () => {
         await run({
@@ -161,6 +172,10 @@ export function useHomeWrites(
         });
         done(message, () => run({ type: "transfer.restore", id: transfer.id }));
       }),
+
+    /** _Plus tard_: kept by this browser, so nothing is written. */
+    later: (label: string, undo: () => void) =>
+      snackbar.show(label, { label: HOME_COPY.undo, onAction: undo }),
 
     /** The restart, confirmed on its step and said here. */
     sayRestarted: () =>

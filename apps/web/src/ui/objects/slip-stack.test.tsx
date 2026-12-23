@@ -19,7 +19,7 @@ it("keeps Home’s title, note and detail buttons, with no route links", () => {
   expect(html).not.toContain("href=");
 });
 
-it("keeps list titles still on Home and offers a distinct, labelled detail and primary action in Comptes overflow", () => {
+it("keeps list titles still without a detail to open, and offers a distinct, labelled detail and primary action in Comptes overflow", () => {
   const all = view.slips.all;
   const props = { slips: all, onAct: () => undefined };
   const home = renderToStaticMarkup(<SlipList {...props} />);

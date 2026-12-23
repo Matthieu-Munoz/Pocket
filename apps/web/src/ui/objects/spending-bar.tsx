@@ -9,6 +9,7 @@ import type {
   Id,
   UnplannedBarView,
 } from "@pocket/shared";
+import Link from "next/link";
 import {
   type ReactNode,
   useId,
@@ -234,21 +235,33 @@ export function BarPanel({
         </p>
       ) : null}
       {view.history ? <History view={view.history} /> : null}
-      {view.actions.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {view.actions.map((action, i) => (
-            <Button
-              key={action.kind}
-              size="object"
-              variant={i === 0 ? "tonal" : "text"}
-              onClick={() => onAction(action)}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      <BarActions actions={view.actions} onAction={onAction} />
     </>
+  );
+}
+
+/** What an opened bar offers, the first one filled; nothing without any. */
+export function BarActions({
+  actions = [],
+  onAction,
+}: {
+  actions?: readonly BarAction[];
+  onAction: (action: BarAction) => void;
+}) {
+  if (actions.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {actions.map((action, i) => (
+        <Button
+          key={action.kind}
+          size="object"
+          variant={i === 0 ? "tonal" : "text"}
+          onClick={() => onAction(action)}
+        >
+          {action.label}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -272,11 +285,17 @@ export function SpendingBars({
   bars,
   unplanned,
   onAction,
+  onUnplanned,
+  operationHref,
   reveal = false,
 }: {
   bars: readonly BarView[];
   unplanned?: UnplannedBarView | null;
   onAction: (line: Id, action: BarAction) => void;
+  /** _Hors plan_'s own action: _Opérations_. */
+  onUnplanned: (action: BarAction) => void;
+  /** The page of one of its expenses, where it can be given a line. */
+  operationHref: (transaction: Id) => string;
   reveal?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -377,16 +396,19 @@ export function SpendingBars({
             {unplanned.rows.length > 0 ? (
               <ul className="mt-1.5">
                 {unplanned.rows.map((row) => (
-                  <li
-                    key={row.id}
-                    className="flex min-h-8.5 items-center justify-between gap-3 text-body-large text-on-surface"
-                  >
-                    <span className="min-w-0 wrap-anywhere">{row.name}</span>
-                    <span className="num-ink">{row.amount}</span>
+                  <li key={row.id}>
+                    <Link
+                      href={operationHref(row.id)}
+                      className="state-layer -mx-2 flex min-h-8.5 items-center justify-between gap-3 rounded-small px-2 text-body-large text-on-surface"
+                    >
+                      <span className="min-w-0 wrap-anywhere">{row.name}</span>{" "}
+                      <span className="num-ink">{row.amount}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             ) : null}
+            <BarActions actions={unplanned.actions} onAction={onUnplanned} />
           </SpendingBar>
         </li>
       ) : null}
