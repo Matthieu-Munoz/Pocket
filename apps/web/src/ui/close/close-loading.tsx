@@ -61,7 +61,11 @@ function LoadingMark() {
  */
 export function CloseLoading() {
   return (
-    <div className="mx-auto flex min-h-96 w-full flex-col items-center justify-center gap-4 px-4 medium:max-w-180">
+    // `data-skeleton`: the page arrives after it, not with it (ScreenArrival).
+    <div
+      data-skeleton=""
+      className="mx-auto flex min-h-96 w-full flex-col items-center justify-center gap-4 px-4 medium:max-w-180"
+    >
       <LoadingMark />
       <p
         role="status"
