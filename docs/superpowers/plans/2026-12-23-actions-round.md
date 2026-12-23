@@ -109,7 +109,7 @@ Waves B to D start from the merged base, and wait for the motion session's commi
 
 Relayed by the coordinating session. The owner's words: "Yes, Keel first", then "Proceed" to the ship order and to the recommendations below. The docs that said otherwise are updated ([prototypes](../../design/prototypes/README.md#actions-added-after-the-locks)).
 
-- **Ship order: Keel, motion, actions.** This round may build on `motion-round`, merging only the commits its session says are ready. Its branch and worktree are not edited.
+- **Ship order: Keel, motion, actions.** This round may build on `motion-round`, merging only the commits its session says are ready. Its branch and worktree are not edited. Merged so far: `2cea52bc` (Android Home, Comptes, Plan, Add, Activité, and the web's shared helpers; not checked on a device; one known red test, `ui/kit-literals`, fixed in its next hash). The web screens are not ready there yet.
 - **Build:** Point's *Nouvelle ligne* among the lines offered (HZ-87, `point`); Comptes' planned rows open their line (AC-46, `comptes`); keep the loan payment just tried, shown only once the amount changed (AC-29, `comptes`); a *Hors plan* purchase in Clôture's *en détail* opens its operation (HZ-65, `lookback`); Home's *Opérations* on the bars of a past month not closed yet (TD-28, `home`); Abonnements' *Juste cette fois* when a price went up (PL-78, `horizon`); launcher shortcuts for *Revenu* and *Virement* (LG-37, `shell`).
 - **Don't build:** a `+` key on the keypad (LG-03, TD-70); *Repartir de zéro* with sync on (SY-14), dropped from the docs; editing several operations at once, for later.
 - **Leave as they are:** the matrix's other `owner` rows. One that turns out to matter comes back as a question.
