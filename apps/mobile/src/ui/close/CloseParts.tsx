@@ -5,12 +5,13 @@
 //
 // - `close.radio.choose-what-happens-to-the-leftover`: Comptes' filled pots
 //   in a radio group; the chosen pot's level eases to where the share takes
-//   it (`FilledPocketArt`'s later level, 450 ms in the lock; reduced: at
-//   once). − and + move the share by 10 €.
-// - The figure counts from its painted value to a new one (`useCount`, 450
-//   ms; reduced: at once) when a bill is confirmed.
-// - `controls.total.disclose`: a detail row opens on its lines; the amount
-//   stays still.
+//   it (`FilledPocketArt`'s later level) as its balance counts there, and −
+//   and + open under them. They move the share by 10 €.
+// - The figure counts from its painted value to a new one (`Counted`, 450
+//   ms) when a bill is confirmed, and its bar's parts with it; a sync's
+//   cross-fades. Reduced: fades alone.
+// - `close.expand.afficher-toutes-les-lignes`: a detail row opens on its
+//   lines and its chevron turns; the amount stays still.
 import {
   CLOTURE_COPY as C,
   type Cents,
@@ -18,7 +19,7 @@ import {
   formatMoney,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, lock, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type Ref, useEffect, useRef, useState } from "react";
 import {
   type HostInstance,
@@ -28,27 +29,33 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { Counted } from "../ahead/Counted";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { timingFor } from "../motion";
 import { Dashes } from "../objects/Dashes";
 import { FilledPocketArt } from "../objects/FilledPocket";
 import { objectTextStyle } from "../objects/object-type";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SlantedLevel } from "../objects/SlantedLevel";
+import { Unfold } from "../objects/Unfold";
+import { ownChangeNow } from "../own-change";
 import { SplitCaptions } from "../plan/SplitCaptions";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
+import { Chevron } from "../system/Chevron";
 import { ChoiceCard } from "../system/ChoiceParts";
-import { Icon } from "../system/Icon";
+import { CrossFade } from "../system/CrossFade";
 import { IconButton } from "../system/IconButton";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import type {
   CloseBarView,
@@ -59,43 +66,8 @@ import type {
 } from "./close-page";
 import { closeCaptions } from "./close-page";
 
-/**
- * `close.radio.choose-what-happens-to-the-leftover`: a chosen pot's level,
- * the pocket's parts and the balance count move over 450 ms on the standard
- * curve. The catalogue's own timing, not Plan's budget (`motion.budget.plan`
- * happens to be 450 too): no token holds it yet, contract request for
- * `motion.duration.potLevel`.
- */
-export const LEVEL_MS = 450;
-const LEVEL = {
-  duration: LEVEL_MS,
-  easing: Easing.bezier(0.2, 0, 0, 1),
-};
-
-/** A figure counting from its painted value to `cents` (450 ms); at once reduced. */
-export function useCount(cents: Cents, reduced: boolean): Cents {
-  const [shown, setShown] = useState(cents);
-  const paint = useRef(cents);
-  useEffect(() => {
-    if (reduced || paint.current === cents) {
-      paint.current = cents;
-      setShown(cents);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    const from = paint.current;
-    const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / LEVEL_MS);
-      paint.current = Math.round(cents + (from - cents) * (1 - t) ** 3);
-      setShown(paint.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [cents, reduced]);
-  return shown;
-}
+/** The pocket's parts, with its figure's count (motion round, M12). */
+const LEVEL = timingFor(motion.budget.plan);
 
 // ---- the pocket's page ----
 
@@ -107,23 +79,30 @@ export function ClosePocketPage({
   reduced: boolean;
 }) {
   const { pocket } = useTheme();
-  const shown = useCount(view.amount, reduced);
   const label = textStyle("titleMedium");
   const under = textStyle("bodyMedium");
   return (
     <View style={styles.page}>
       <View accessible accessibilityLabel={view.spoken} testID="close-figure">
-        <Text style={[label, { color: pocket.onBrand }]}>{view.label}</Text>
-        <PocketFigure
-          cents={shown}
-          kind={view.pencil ? "planned" : "real"}
-          color={pocket.onBrand}
-        />
-        {view.under ? (
-          <MoneyInText style={[under, { color: pocket.brandPencil }]}>
-            {view.under}
-          </MoneyInText>
-        ) : null}
+        <CrossFade value={view.label} quiet>
+          <Text style={[label, { color: pocket.onBrand }]}>{view.label}</Text>
+        </CrossFade>
+        <Counted cents={view.amount} counts={ownChangeNow()}>
+          {(shown) => (
+            <PocketFigure
+              cents={shown}
+              kind={view.pencil ? "planned" : "real"}
+              color={pocket.onBrand}
+            />
+          )}
+        </Counted>
+        <Reveal open={Boolean(view.under)}>
+          <CrossFade value={view.under ?? ""} quiet>
+            <MoneyInText style={[under, { color: pocket.brandPencil }]}>
+              {view.under ?? ""}
+            </MoneyInText>
+          </CrossFade>
+        </Reveal>
       </View>
       <CloseBar bar={view.bar} reduced={reduced} />
     </View>
@@ -245,7 +224,7 @@ export function CloseBar({
   );
 }
 
-/** A part as wide as its share, easing to a new one (450 ms; at once reduced). */
+/** A part as wide as its share, easing to the person's own new one. */
 function Part({
   share,
   reduced,
@@ -256,9 +235,12 @@ function Part({
   children: React.ReactNode;
 }) {
   const grow = useSharedValue(share);
+  // Read as it draws: a sync's new share takes its place at once.
+  const moves = useRef(false);
+  moves.current = !reduced && ownChangeNow();
   useEffect(() => {
-    grow.value = reduced ? share : withTiming(share, LEVEL);
-  }, [grow, share, reduced]);
+    grow.value = moves.current ? withTiming(share, LEVEL) : share;
+  }, [grow, share]);
   const style = useAnimatedStyle(() => ({ flexGrow: grow.value }));
   return <Animated.View style={[styles.part, style]}>{children}</Animated.View>;
 }
@@ -372,17 +354,19 @@ export function BillsList({
               onPress={() => onAmount(r.lineId)}
               style={styles.billAmount}
             >
-              <MoneyInText
-                style={[
-                  money,
-                  {
-                    color: r.on ? colors.onSurface : pocket.pencil,
-                    textDecorationLine: r.on ? "none" : "line-through",
-                  },
-                ]}
-              >
-                {formatMoney(r.amount)}
-              </MoneyInText>
+              <CrossFade value={r.amount} align="end" quiet>
+                <MoneyInText
+                  style={[
+                    money,
+                    {
+                      color: r.on ? colors.onSurface : pocket.pencil,
+                      textDecorationLine: r.on ? "none" : "line-through",
+                    },
+                  ]}
+                >
+                  {formatMoney(r.amount)}
+                </MoneyInText>
+              </CrossFade>
             </RingPressable>
           }
         />
@@ -453,14 +437,23 @@ export function ShareChoice({
                 >
                   {p.name}
                 </Text>
-                <MoneyInText
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={[money, styles.center, { color: colors.onSurface }]}
-                  testID="close-pot-amount"
-                >
-                  {p.amount}
-                </MoneyInText>
+                {/* The share is chosen here: its balance counts with the level. */}
+                <Counted cents={p.after} counts style={styles.potAmount}>
+                  {(shown) => (
+                    <MoneyInText
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={[
+                        money,
+                        styles.center,
+                        { color: colors.onSurface },
+                      ]}
+                      testID="close-pot-amount"
+                    >
+                      {formatMoney(shown)}
+                    </MoneyInText>
+                  )}
+                </Counted>
                 {p.goal ? (
                   <MoneyInText
                     style={[caption, styles.center, { color: pocket.pencil }]}
@@ -485,14 +478,16 @@ export function ShareChoice({
           <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
             {nextLabel}
           </Text>
-          <MoneyInText
-            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
-          >
-            {nextNote.text}
-          </MoneyInText>
+          <CrossFade value={nextNote.text} align="end" quiet>
+            <MoneyInText
+              style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+            >
+              {nextNote.text}
+            </MoneyInText>
+          </CrossFade>
         </ChoiceCard>
       </View>
-      {error ? (
+      <Reveal open={error !== null} gap={space[3]}>
         <Text
           accessibilityLiveRegion="polite"
           style={[textStyle("bodyMedium"), { color: colors.onSurface }]}
@@ -500,45 +495,47 @@ export function ShareChoice({
         >
           {error}
         </Text>
-      ) : null}
-      {chosen && view.step ? (
-        <View style={styles.step} testID="close-step">
-          <Text
-            style={[
-              textStyle("bodyLarge"),
-              styles.stepName,
-              { color: colors.onSurface },
-            ]}
-          >
-            {chosen.name}
-          </Text>
-          <View style={styles.stepControls} testID="close-step-controls">
-            <IconButton
-              icon="remove"
-              label={C.less}
-              disabled={!view.step.canLess}
-              onPress={() => onStep("less")}
-              testID="close-less"
-            />
-            <MoneyInText
-              accessibilityLabel={spokenMoney(view.step.put)}
+      </Reveal>
+      <Reveal open={Boolean(chosen && view.step)} gap={space[3]}>
+        {chosen && view.step ? (
+          <View style={styles.step} testID="close-step">
+            <Text
               style={[
-                amountTextStyle("title", "real"),
+                textStyle("bodyLarge"),
+                styles.stepName,
                 { color: colors.onSurface },
               ]}
             >
-              {formatMoney(view.step.put)}
-            </MoneyInText>
-            <IconButton
-              icon="add"
-              label={C.more}
-              disabled={!view.step.canMore}
-              onPress={() => onStep("more")}
-              testID="close-more"
-            />
+              {chosen.name}
+            </Text>
+            <View style={styles.stepControls} testID="close-step-controls">
+              <IconButton
+                icon="remove"
+                label={C.less}
+                disabled={!view.step.canLess}
+                onPress={() => onStep("less")}
+                testID="close-less"
+              />
+              <MoneyInText
+                accessibilityLabel={spokenMoney(view.step.put)}
+                style={[
+                  amountTextStyle("title", "real"),
+                  { color: colors.onSurface },
+                ]}
+              >
+                {formatMoney(view.step.put)}
+              </MoneyInText>
+              <IconButton
+                icon="add"
+                label={C.more}
+                disabled={!view.step.canMore}
+                onPress={() => onStep("more")}
+                testID="close-more"
+              />
+            </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </Reveal>
     </View>
   );
 }
@@ -566,104 +563,114 @@ export function CloseDetail({
       >
         {view.title}
       </Text>
-      {view.rows.map((row) => {
-        const expandable = row.lines.length > 0;
-        const expanded = expandable && open.has(row.key);
-        const summary = (
-          <>
-            <Text style={[label, styles.grow, { color: colors.onSurface }]}>
-              {row.label}
-            </Text>
-            <MoneyInText
-              style={[
-                row.pencil ? pencilMoney : money,
-                { color: colors.onSurface },
-              ]}
+      <RowMotion scope={view.title} gap={space[1]}>
+        {view.rows.map((row) => {
+          const expandable = row.lines.length > 0;
+          const expanded = expandable && open.has(row.key);
+          const summary = (
+            <>
+              <Text style={[label, styles.grow, { color: colors.onSurface }]}>
+                {row.label}
+              </Text>
+              <CrossFade value={row.text} align="end">
+                <MoneyInText
+                  style={[
+                    row.pencil ? pencilMoney : money,
+                    { color: colors.onSurface },
+                  ]}
+                >
+                  {row.text}
+                </MoneyInText>
+              </CrossFade>
+            </>
+          );
+          return (
+            <View
+              key={row.key}
+              style={[styles.detailRow, { borderBottomColor: pocket.divider }]}
             >
-              {row.text}
-            </MoneyInText>
-          </>
-        );
-        return (
-          <View
-            key={row.key}
-            style={[styles.detailRow, { borderBottomColor: pocket.divider }]}
-          >
-            {expandable ? (
-              <RingPressable
-                ring={{ radius: corner.small, inside: true }}
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                accessibilityLabel={row.spoken}
-                onPress={() =>
-                  setOpen((s) => {
-                    const next = new Set(s);
-                    if (next.has(row.key)) next.delete(row.key);
-                    else next.add(row.key);
-                    return next;
-                  })
-                }
-                style={styles.sum}
-                testID="close-detail-row"
-              >
-                <Icon
-                  name={expanded ? "expand_less" : "expand_more"}
-                  size={size.iconInline}
-                  color={pocket.pencil}
-                />
-                {summary}
-              </RingPressable>
-            ) : (
-              <View
-                accessible
-                accessibilityLabel={row.spoken}
-                style={[styles.sum, styles.staticSum]}
-              >
-                {summary}
-              </View>
-            )}
-            {expanded
-              ? row.lines.map((l) => (
-                  <View
-                    key={l.key}
-                    accessible
-                    accessibilityLabel={l.spoken}
-                    style={styles.line}
-                  >
-                    <View style={styles.grow}>
-                      <Text
-                        style={[
-                          textStyle("bodyMedium"),
-                          { color: colors.onSurface },
-                        ]}
-                      >
-                        {l.name}
-                      </Text>
-                      {l.note ? (
+              {expandable ? (
+                <RingPressable
+                  ring={{ radius: corner.small, inside: true }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  accessibilityLabel={row.spoken}
+                  onPress={() =>
+                    setOpen((s) => {
+                      const next = new Set(s);
+                      if (next.has(row.key)) next.delete(row.key);
+                      else next.add(row.key);
+                      return next;
+                    })
+                  }
+                  style={styles.sum}
+                  testID="close-detail-row"
+                >
+                  <Chevron
+                    open={expanded}
+                    size={size.iconInline}
+                    color={pocket.pencil}
+                  />
+                  {summary}
+                </RingPressable>
+              ) : (
+                <View
+                  accessible
+                  accessibilityLabel={row.spoken}
+                  style={[styles.sum, styles.staticSum]}
+                >
+                  {summary}
+                </View>
+              )}
+              <Unfold open={expanded}>
+                <RowMotion scope={row.key}>
+                  {row.lines.map((l) => (
+                    <View
+                      key={l.key}
+                      accessible
+                      accessibilityLabel={l.spoken}
+                      style={styles.line}
+                    >
+                      <View style={styles.grow}>
+                        <Text
+                          style={[
+                            textStyle("bodyMedium"),
+                            { color: colors.onSurface },
+                          ]}
+                        >
+                          {l.name}
+                        </Text>
+                        {l.note ? (
+                          <MoneyInText
+                            style={[small, { color: pocket.pencil }]}
+                          >
+                            {l.note}
+                          </MoneyInText>
+                        ) : null}
+                      </View>
+                      {l.planned ? (
                         <MoneyInText style={[small, { color: pocket.pencil }]}>
-                          {l.note}
+                          {l.planned}
                         </MoneyInText>
                       ) : null}
-                    </View>
-                    {l.planned ? (
-                      <MoneyInText style={[small, { color: pocket.pencil }]}>
-                        {l.planned}
+                      <MoneyInText
+                        style={[
+                          l.pencil ? pencilMoney : money,
+                          {
+                            color: l.pencil ? pocket.pencil : colors.onSurface,
+                          },
+                        ]}
+                      >
+                        {l.amount}
                       </MoneyInText>
-                    ) : null}
-                    <MoneyInText
-                      style={[
-                        l.pencil ? pencilMoney : money,
-                        { color: l.pencil ? pocket.pencil : colors.onSurface },
-                      ]}
-                    >
-                      {l.amount}
-                    </MoneyInText>
-                  </View>
-                ))
-              : null}
-          </View>
-        );
-      })}
+                    </View>
+                  ))}
+                </RowMotion>
+              </Unfold>
+            </View>
+          );
+        })}
+      </RowMotion>
       <View
         accessible
         accessibilityLabel={view.total.spoken}
@@ -681,26 +688,33 @@ export function CloseDetail({
         </Text>
         {/* On the highlighter, as web and the lock. */}
         <View style={[styles.swipe, { backgroundColor: pocket.heroSwipe }]}>
-          <MoneyInText
-            style={[
-              amountTextStyle("title", view.total.pencil ? "planned" : "real"),
-              { color: pocket.onHeroSwipe },
-            ]}
-          >
-            {view.total.text}
-          </MoneyInText>
+          <CrossFade value={view.total.text} align="end" quiet>
+            <MoneyInText
+              style={[
+                amountTextStyle(
+                  "title",
+                  view.total.pencil ? "planned" : "real",
+                ),
+                { color: pocket.onHeroSwipe },
+              ]}
+            >
+              {view.total.text}
+            </MoneyInText>
+          </CrossFade>
         </View>
       </View>
-      {late.map((l) => (
-        <Text
-          key={l.key}
-          accessibilityLabel={l.spoken}
-          style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
-          testID="close-late"
-        >
-          {widenSeparators(l.text, textStyle("bodyMedium"))}
-        </Text>
-      ))}
+      <RowMotion scope={view.title} gap={space[1]}>
+        {late.map((l) => (
+          <Text
+            key={l.key}
+            accessibilityLabel={l.spoken}
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+            testID="close-late"
+          >
+            {widenSeparators(l.text, textStyle("bodyMedium"))}
+          </Text>
+        ))}
+      </RowMotion>
     </View>
   );
 }
@@ -763,6 +777,7 @@ const styles = StyleSheet.create({
     marginHorizontal: space[1],
     padding: space[1],
   },
+  potAmount: { alignSelf: "stretch" },
   center: { textAlign: "center" },
   next: {
     minHeight: size.touchTarget + space[2],

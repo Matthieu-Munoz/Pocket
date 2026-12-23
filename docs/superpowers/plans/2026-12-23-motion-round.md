@@ -2,13 +2,13 @@
 
 The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
 
-Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. Ship order, relayed by the coordinating session as the owner's answer of 23 December: Keel, then motion, then actions. That is an order, not an approval to push, merge into main or deploy. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
 
 ## Decisions
 
 - **M1. Fix it once, in the shared part.** A screen gets motion by using a shared helper. A screen never writes its own duration, curve, keyframes or height measurement.
 - **M2. The resting look is locked.** No layout, copy, size, colour or resting opacity changes. Nothing loops, no new gesture, no decoration.
-- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. Rows still rise. The principles get corrected.
+- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. The hero's yellow stroke is still too: the locked Home prototype never draws it on opening, and neither app ever did. Rows still rise. The principles are corrected.
 - **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
 - **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
 - **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.

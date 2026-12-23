@@ -61,7 +61,9 @@ vi.mock("react-native-reanimated", async () => {
     useAnimatedStyle: (fn: () => unknown) => fn(),
     withSpring: (n: number) => n,
     withTiming: (n: number) => n,
+    withDelay: (_: number, n: number) => n,
     Easing: { bezier: () => () => 0 },
+    ReduceMotion: { Never: "never" },
   };
 });
 vi.mock("../system/useReducedMotion", () => ({
@@ -70,6 +72,7 @@ vi.mock("../system/useReducedMotion", () => ({
 vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
 }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
   useLocalSearchParams: () => nav.push.mock.lastCall?.[0].params,

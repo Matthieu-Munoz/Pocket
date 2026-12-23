@@ -7,12 +7,14 @@
 //   painted value (`SlantedLevel`'s `plan` timing). Still on arrival
 //   (`reports.chart.open-the-report`). Reduced motion: at once.
 // - `reports.detail.choose-a-group-bar-or-hors-plan`: a bar opens in place
-//   (Home's `lineOpen`, `Unfold`), one at a time; its panel ends with
-//   _Voir les opérations_.
+//   (Home's `lineOpen`, `Unfold`), one at a time; the slip's colour behind
+//   it and its border fade with the panel, which ends with _Voir les
+//   opérations_.
 import type { GroupColor } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FadeTo } from "../ahead/FadeTo";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectSize, objectTextStyle, textCut } from "../objects/object-type";
@@ -74,24 +76,29 @@ export function ReportsBar({
         onPress={onToggle}
         style={styles.target}
       >
-        {open ? (
-          <View style={[styles.behind, { backgroundColor: pocket.slip }]} />
-        ) : null}
+        <FadeTo
+          layer
+          opacity={open ? 1 : 0}
+          style={[styles.behind, { backgroundColor: pocket.slip }]}
+        />
         <View style={[styles.bar, { backgroundColor: track }]}>
           <SlantedLevel level={level} color={fill} plan />
-          {highContrast || open ? (
+          {highContrast ? (
             <View
               pointerEvents="none"
               style={[
                 styles.outline,
                 {
-                  borderColor: open
-                    ? colors.primary
-                    : withOpacity(colors.onSurface, dark ? 0.4 : 0.33),
+                  borderColor: withOpacity(colors.onSurface, dark ? 0.4 : 0.33),
                 },
               ]}
             />
           ) : null}
+          <FadeTo
+            layer
+            opacity={open ? 1 : 0}
+            style={[styles.outline, { borderColor: colors.primary }]}
+          />
           {icon ? (
             <Icon
               name={icon as SymbolName}
@@ -237,12 +244,10 @@ function MiniColumns({
         const top = Math.max(m.real, m.current ? m.planned : 0);
         const part = m.current ? m.real / Math.max(1, top) : 1;
         return (
-          <View
+          <FadeTo
             key={m.month}
-            style={[
-              styles.miniColumn,
-              { opacity: reading !== null && reading !== i ? faded : 1 },
-            ]}
+            opacity={reading !== null && reading !== i ? faded : 1}
+            style={styles.miniColumn}
           >
             <View
               style={{
@@ -261,7 +266,7 @@ function MiniColumns({
                 }}
               />
             </View>
-          </View>
+          </FadeTo>
         );
       })}
     </View>
@@ -303,10 +308,9 @@ const styles = StyleSheet.create({
     fontSize: AMOUNT.fontSize,
     flexShrink: 0,
   },
+  // From the bar's foot: its own height, not the target's.
   behind: {
-    position: "absolute",
-    left: 0,
-    right: 0,
+    top: "auto",
     bottom: HALF_GAP,
     height: corner.small,
   },
