@@ -47,20 +47,30 @@ import { springFor } from "../motion";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { Ticket } from "../objects/Ticket";
+import { Unfold } from "../objects/Unfold";
 import { boardStyle } from "../plan/board-style";
+import { firstArrival } from "../plan/choreography";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { sharedMonth } from "../shared-month";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { Chevron } from "../system/Chevron";
+import { CrossFade, useValueFade } from "../system/CrossFade";
 import { FormSheet } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { ScrollPress } from "../system/Pressable";
 import { Refreshable } from "../system/Refreshable";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SharedAxis } from "../system/SharedAxis";
 import { StoreGate } from "../system/StoreGate";
+import { useScreenShown } from "../system/screen-shown";
 import { TextField } from "../system/TextField";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -71,11 +81,15 @@ import {
   ForecastPocket,
   Reader,
   ring,
+  SheetActions,
   style,
   useFutureSave,
 } from "./Forecast";
 import { aheadToLines, backFromAhead } from "./open-month";
+import { takeViewSwitch } from "./view-switch";
 
+/** The one view here: what matters is the side it enters from. */
+const inPlace = () => 0 as const;
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 export function AheadScreen({ projection }: { projection?: string }) {
   const { data: view, failed } = useTodayStore(outlook);
@@ -153,6 +167,11 @@ function Year({
   spread: () => void;
   projection?: string;
 }) {
+  const [switched] = useState(takeViewSwitch);
+  // Slid in by the switch, it doesn't arrive too, until another tab was chosen.
+  const [still, setStill] = useState(!firstArrival(switched));
+  const { chosen } = useScreenShown();
+  if (still && !chosen) setStill(false);
   const focus = view.projections.find((p) => p.id === projection);
   const initialScroll = useRef(!!focus);
   const { pocket } = useTheme();
@@ -174,185 +193,222 @@ function Year({
     });
   }
   return (
-    <Refreshable>
-      <ScreenScrollView
-        ref={scroll}
-        nestedScrollEnabled
-        contentContainerStyle={{
-          paddingHorizontal: space[4],
-          paddingTop: space["1half"],
-        }}
+    <Arrival ready={!still}>
+      <SharedAxis
+        at="ahead"
+        direction={inPlace}
+        enters={switched}
+        style={styles.root}
       >
-        <ForecastPocket
-          chart={lookout(view, index)}
-          index={index}
-          read={(i) => {
-            select(i);
-            read(timeline.current + (i ?? 0));
-          }}
-          slips={
-            short ? (
-              <View style={[style.slip, { backgroundColor: pocket.slip }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[style.label, ink]}>
-                    {OUTLOOK_COPY.tooTight(capitalize(monthWord(short.month)))}
+        <Refreshable>
+          <ScreenScrollView
+            ref={scroll}
+            nestedScrollEnabled
+            contentContainerStyle={{ paddingTop: space["1half"] }}
+          >
+            <Arrive index={0} style={styles.gutters}>
+              <ForecastPocket
+                chart={lookout(view, index)}
+                index={index}
+                read={(i) => {
+                  select(i);
+                  read(timeline.current + (i ?? 0));
+                }}
+                slips={
+                  short ? (
+                    <View
+                      style={[style.slip, { backgroundColor: pocket.slip }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[style.label, ink]}>
+                          {OUTLOOK_COPY.tooTight(
+                            capitalize(monthWord(short.month)),
+                          )}
+                        </Text>
+                        <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                          {OUTLOOK_COPY.missing(formatMoney(-short.margin))}
+                        </MoneyInText>
+                      </View>
+                      <Button
+                        object
+                        variant="tonal"
+                        label={
+                          view.spread ? OUTLOOK_COPY.prepare : OUTLOOK_COPY.see
+                        }
+                        onPress={() =>
+                          view.spread ? spread() : reveal(short.month)
+                        }
+                      />
+                    </View>
+                  ) : null
+                }
+              />
+            </Arrive>
+            <RowMotion scope="changes">
+              {changes.length ? (
+                <Arrive key="changes" index={1} style={styles.gutters}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[
+                      style.title,
+                      ink,
+                      { marginTop: space[6], marginBottom: space[3] },
+                    ]}
+                  >
+                    {OUTLOOK_COPY.changes}
                   </Text>
-                  <MoneyInText style={[textStyle("bodyMedium"), ink]}>
-                    {OUTLOOK_COPY.missing(formatMoney(-short.margin))}
-                  </MoneyInText>
-                </View>
-                <Button
-                  object
-                  variant="tonal"
-                  label={view.spread ? OUTLOOK_COPY.prepare : OUTLOOK_COPY.see}
-                  onPress={() => (view.spread ? spread() : reveal(short.month))}
-                />
-              </View>
-            ) : null
-          }
-        />
-        {changes.length ? (
-          <>
-            <Text
-              accessibilityRole="header"
+                  <ScrollPress>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ marginHorizontal: -space[4] }}
+                      contentContainerStyle={{
+                        gap: size.objectGap,
+                        paddingHorizontal: space[4],
+                        paddingVertical: space.half,
+                      }}
+                    >
+                      {/* Side by side: a height that opens would shift them down. */}
+                      <RowMotion scope="tickets" own={false}>
+                        {changes.map((t) => {
+                          const [, month, day] = parseIsoDate(t.date);
+                          return (
+                            <Ticket
+                              key={t.line.id + t.month}
+                              view={{
+                                name: t.line.name,
+                                icon: t.icon,
+                                color: t.color,
+                                amount: formatMoney(t.amount),
+                                spoken: [
+                                  t.line.name,
+                                  spokenMoney(t.amount as Cents, {
+                                    planned: true,
+                                  }),
+                                  `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
+                                  t.reason,
+                                ].join(", "),
+                              }}
+                              date={{
+                                number: dayOrdinal(day),
+                                small: monthName(month, "short"),
+                              }}
+                              reason={t.reason}
+                              onPress={() => reveal(t.month)}
+                            />
+                          );
+                        })}
+                      </RowMotion>
+                    </ScrollView>
+                  </ScrollPress>
+                </Arrive>
+              ) : null}
+            </RowMotion>
+            <Arrive
+              index={2}
               style={[
-                style.title,
-                ink,
-                { marginTop: space[6], marginBottom: space[3] },
+                styles.gutters,
+                style.row,
+                {
+                  marginTop: space[5],
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                },
               ]}
             >
-              {OUTLOOK_COPY.changes}
-            </Text>
-            <ScrollPress>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -space[4] }}
-                contentContainerStyle={{
-                  gap: size.objectGap,
-                  paddingHorizontal: space[4],
-                  paddingVertical: space.half,
+              <Text accessibilityRole="header" style={[style.title, ink]}>
+                {OUTLOOK_COPY.months}
+              </Text>
+              {tight.margin >= 0 ? (
+                <Text
+                  style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+                >
+                  {OUTLOOK_COPY.tightest(monthWord(tight.month))}
+                </Text>
+              ) : null}
+            </Arrive>
+            {months.map((m, i) => (
+              <View
+                key={m.month}
+                style={styles.gutters}
+                onLayout={(e) => {
+                  const y = e.nativeEvent.layout.y;
+                  positions.current.set(m.month, y);
+                  if (initialScroll.current && m.month === view.from) {
+                    initialScroll.current = false;
+                    scroll.current?.scrollTo({ y, animated: false });
+                  }
                 }}
               >
-                {changes.map((t) => {
-                  const [, month, day] = parseIsoDate(t.date);
-                  return (
-                    <Ticket
-                      key={t.line.id + t.month}
-                      view={{
-                        name: t.line.name,
-                        icon: t.icon,
-                        color: t.color,
-                        amount: formatMoney(t.amount),
-                        spoken: [
-                          t.line.name,
-                          spokenMoney(t.amount as Cents, { planned: true }),
-                          `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
-                          t.reason,
-                        ].join(", "),
+                <Arrive index={3 + i}>
+                  <ForecastBar
+                    name={capitalize(monthWord(m.month))}
+                    hint={
+                      m.margin < 0
+                        ? OUTLOOK_COPY.missing("").trim()
+                        : m.tickets.map((t) => t.description).join(", ")
+                    }
+                    cents={Math.abs(m.margin)}
+                    short={m.margin < 0}
+                    ratio={Math.max(0, m.margin / max)}
+                    open={open === m.month}
+                    onPress={() => setOpen(open === m.month ? null : m.month)}
+                  >
+                    {monthDetails(m).map((r) => (
+                      <View
+                        key={r.label}
+                        style={[
+                          style.row,
+                          {
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            borderBottomColor: pocket.divider,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                          },
+                        ]}
+                      >
+                        <Text style={[textStyle("bodyLarge"), ink]}>
+                          {r.label}
+                        </Text>
+                        <MoneyInText style={[style.money, ink]}>
+                          {r.value}
+                        </MoneyInText>
+                      </View>
+                    ))}
+                    {focus && (
+                      <Text style={[style.label, ink]}>
+                        {widenSeparators(
+                          projectionText(m, focus) ?? "",
+                          style.label,
+                        )}
+                      </Text>
+                    )}
+                    {m.notes.map((n) => (
+                      <Text key={n} style={[textStyle("bodyLarge"), ink]}>
+                        {n}
+                      </Text>
+                    ))}
+                    <EndOfMonth month={m} />
+                    <Button
+                      object
+                      variant="tonal"
+                      label={OUTLOOK_COPY.openPlanOf(ofMonth(m.month))}
+                      onPress={() => {
+                        sharedMonth.set(m.month);
+                        aheadToLines();
                       }}
-                      date={{
-                        number: dayOrdinal(day),
-                        small: monthName(month, "short"),
-                      }}
-                      reason={t.reason}
-                      onPress={() => reveal(t.month)}
                     />
-                  );
-                })}
-              </ScrollView>
-            </ScrollPress>
-          </>
-        ) : null}
-        <View
-          style={[
-            style.row,
-            {
-              marginTop: space[5],
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-            },
-          ]}
-        >
-          <Text accessibilityRole="header" style={[style.title, ink]}>
-            {OUTLOOK_COPY.months}
-          </Text>
-          {tight.margin >= 0 ? (
-            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-              {OUTLOOK_COPY.tightest(monthWord(tight.month))}
-            </Text>
-          ) : null}
-        </View>
-        {months.map((m) => (
-          <View
-            key={m.month}
-            onLayout={(e) => {
-              const y = e.nativeEvent.layout.y;
-              positions.current.set(m.month, y);
-              if (initialScroll.current && m.month === view.from) {
-                initialScroll.current = false;
-                scroll.current?.scrollTo({ y, animated: false });
-              }
-            }}
-          >
-            <ForecastBar
-              name={capitalize(monthWord(m.month))}
-              hint={
-                m.margin < 0
-                  ? OUTLOOK_COPY.missing("").trim()
-                  : m.tickets.map((t) => t.description).join(", ")
-              }
-              cents={Math.abs(m.margin)}
-              short={m.margin < 0}
-              ratio={Math.max(0, m.margin / max)}
-              open={open === m.month}
-              onPress={() => setOpen(open === m.month ? null : m.month)}
-            >
-              {monthDetails(m).map((r) => (
-                <View
-                  key={r.label}
-                  style={[
-                    style.row,
-                    {
-                      justifyContent: "space-between",
-                      flexWrap: "wrap",
-                      borderBottomColor: pocket.divider,
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <Text style={[textStyle("bodyLarge"), ink]}>{r.label}</Text>
-                  <MoneyInText style={[style.money, ink]}>
-                    {r.value}
-                  </MoneyInText>
-                </View>
-              ))}
-              {focus && (
-                <Text style={[style.label, ink]}>
-                  {widenSeparators(projectionText(m, focus) ?? "", style.label)}
-                </Text>
-              )}
-              {m.notes.map((n) => (
-                <Text key={n} style={[textStyle("bodyLarge"), ink]}>
-                  {n}
-                </Text>
-              ))}
-              <EndOfMonth month={m} />
-              <Button
-                object
-                variant="tonal"
-                label={OUTLOOK_COPY.openPlanOf(ofMonth(m.month))}
-                onPress={() => {
-                  sharedMonth.set(m.month);
-                  aheadToLines();
-                }}
-              />
-            </ForecastBar>
-          </View>
-        ))}
-        <Timeline timeline={timeline} index={lineMonth} read={read} />
-      </ScreenScrollView>
-    </Refreshable>
+                  </ForecastBar>
+                </Arrive>
+              </View>
+            ))}
+            <Arrive index={3 + months.length} style={styles.gutters}>
+              <Timeline timeline={timeline} index={lineMonth} read={read} />
+            </Arrive>
+          </ScreenScrollView>
+        </Refreshable>
+      </SharedAxis>
+    </Arrival>
   );
 }
 
@@ -383,6 +439,10 @@ function EndOfMonth({ month }: { month: Outlook["months"][number] }) {
   );
 }
 
+type TimelineRow = NonNullable<
+  Outlook["timeline"]["rows"][number]["children"]
+>[number] & { children?: Outlook["timeline"]["rows"][number]["children"] };
+
 const markerSpring = {
   ...springFor(motion.standard.spatialDefault),
   overshootClamping: true,
@@ -399,9 +459,6 @@ function Timeline({
   const { pocket, group } = useTheme();
   const [expanded, toggle] = useState<string[]>([]);
   const label = timelineLabel(t.months[index] ?? t.now, t.now);
-  const rows = t.rows.flatMap((r) =>
-    expanded.includes(r.id) ? [r, ...(r.children ?? [])] : [r],
-  );
   const reduced = useReducedMotion();
   const [width, measure] = useState(0);
   const left = useSharedValue(0);
@@ -477,6 +534,163 @@ function Timeline({
       <Animated.View style={[marker, outline]} />
     </Reader>
   );
+  /** A line: its name, a cell a month, its amount in the month read. */
+  const line = (r: TimelineRow) => {
+    const c = r.cells[index];
+    const peak = Math.max(
+      1,
+      ...r.cells.flatMap((p) => [Math.abs(p.actual ?? 0), p.planned ?? 0]),
+    );
+    const fill = group(r.color).fill;
+    const name = (
+      <>
+        <Icon
+          name={r.icon as SymbolName}
+          size={size.iconInline}
+          color={pocket.ink}
+        />
+        <Text style={[objectTextStyle("detail"), ink, { flexShrink: 1 }]}>
+          {r.name}
+        </Text>
+      </>
+    );
+    const nameBox = stacked
+      ? { flex: 1, gap: NAME_GAP }
+      : { width: NAME, gap: NAME_GAP };
+    const nameCell = r.children ? (
+      <RingPressable
+        key="name"
+        ring={ring}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: expanded.includes(r.id) }}
+        testID="ahead-line-name"
+        style={[style.row, nameBox]}
+        onPress={() =>
+          toggle(
+            expanded.includes(r.id)
+              ? expanded.filter((x) => x !== r.id)
+              : [...expanded, r.id],
+          )
+        }
+      >
+        {name}
+        <View style={{ marginStart: -space[1] }}>
+          <Chevron
+            open={expanded.includes(r.id)}
+            size={size.iconInline}
+            color={pocket.ink}
+          />
+        </View>
+      </RingPressable>
+    ) : (
+      <View key="name" testID="ahead-line-name" style={[style.row, nameBox]}>
+        {name}
+      </View>
+    );
+    const strip = (
+      <View
+        key="strip"
+        testID={stacked ? "ahead-line-strip" : undefined}
+        style={{
+          width: stacked ? "100%" : CELLS,
+          height: cellHeight,
+          flexDirection: "row",
+          gap: size.hairline,
+        }}
+        onLayout={(e) => measure(e.nativeEvent.layout.width)}
+      >
+        {r.cells.map((p, i) => (
+          <View key={p.month} style={{ flex: 1, justifyContent: "flex-end" }}>
+            {i >= t.current ? (
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  width: "100%",
+                  height: (cellHeight * (p.planned ?? 0)) / peak,
+                  backgroundColor: withOpacity(fill, 0.42),
+                }}
+              />
+            ) : null}
+            {i <= t.current ? (
+              <View
+                style={{
+                  height: (cellHeight * Math.abs(p.actual ?? 0)) / peak,
+                  backgroundColor: fill,
+                }}
+              />
+            ) : null}
+          </View>
+        ))}
+        {stacked ? (
+          <Animated.View
+            testID="ahead-line-marker"
+            pointerEvents="none"
+            style={[marker, outline, { position: "absolute", top: 0, left: 0 }]}
+          />
+        ) : null}
+      </View>
+    );
+    const amount = (
+      <View
+        key="amount"
+        style={
+          stacked
+            ? { alignItems: "flex-end", flexShrink: 0 }
+            : { width: AMOUNT, alignItems: "flex-end" }
+        }
+      >
+        {/* The month read follows the finger; the line's own change fades. */}
+        <CrossFade
+          value={r.cells.map((p) => `${p.actual}/${p.planned}`).join()}
+          align="end"
+          quiet
+        >
+          <View style={{ alignItems: "flex-end" }}>
+            {index <= t.current && c?.actual != null ? (
+              <MoneyInText style={[style.label, ink]}>
+                {formatMoney(c.actual)}
+              </MoneyInText>
+            ) : null}
+            {index >= t.current &&
+            c?.planned != null &&
+            c.actual !== c.planned ? (
+              <MoneyInText style={[small, { color: pocket.pencil }]}>
+                {index === t.current && c.actual != null
+                  ? OUTLOOK_COPY.planned(formatMoney(c.planned))
+                  : formatMoney(c.planned)}
+              </MoneyInText>
+            ) : null}
+            {c?.actual == null && (index < t.current || c?.planned == null) ? (
+              <Text style={[objectTextStyle("detail"), ink]}>—</Text>
+            ) : null}
+          </View>
+        </CrossFade>
+      </View>
+    );
+    const rule = {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: pocket.divider,
+    };
+    return stacked ? (
+      <View
+        key={r.id}
+        style={[rule, { paddingVertical: space[2], gap: space[1] }]}
+      >
+        <View style={[style.row, { gap: space[2] }]}>
+          {nameCell}
+          {amount}
+        </View>
+        {strip}
+      </View>
+    ) : (
+      <View key={r.id} style={[style.row, { gap: 0 }, rule]}>
+        {nameCell}
+        {strip}
+        {amount}
+      </View>
+    );
+  };
   return (
     <View style={{ marginTop: space[5], paddingBottom: space[6] }}>
       <View
@@ -497,168 +711,22 @@ function Timeline({
         </View>
       ) : null}
       <View>
-        {rows.map((r) => {
-          const c = r.cells[index];
-          const peak = Math.max(
-            1,
-            ...r.cells.flatMap((p) => [
-              Math.abs(p.actual ?? 0),
-              p.planned ?? 0,
-            ]),
-          );
-          const fill = group(r.color).fill;
-          const name = (
-            <>
-              <Icon
-                name={r.icon as SymbolName}
-                size={size.iconInline}
-                color={pocket.ink}
-              />
-              <Text style={[objectTextStyle("detail"), ink, { flexShrink: 1 }]}>
-                {r.name}
-              </Text>
-            </>
-          );
-          const nameBox = stacked
-            ? { flex: 1, gap: NAME_GAP }
-            : { width: NAME, gap: NAME_GAP };
-          const nameCell = r.children ? (
-            <RingPressable
-              key="name"
-              ring={ring}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: expanded.includes(r.id) }}
-              testID="ahead-line-name"
-              style={[style.row, nameBox]}
-              onPress={() =>
-                toggle(
-                  expanded.includes(r.id)
-                    ? expanded.filter((x) => x !== r.id)
-                    : [...expanded, r.id],
-                )
-              }
-            >
-              {name}
-              <View style={{ marginStart: -space[1] }}>
-                <Icon
-                  name={expanded.includes(r.id) ? "expand_less" : "expand_more"}
-                  size={size.iconInline}
-                  color={pocket.ink}
-                />
-              </View>
-            </RingPressable>
-          ) : (
-            <View
-              key="name"
-              testID="ahead-line-name"
-              style={[style.row, nameBox]}
-            >
-              {name}
-            </View>
-          );
-          const strip = (
-            <View
-              key="strip"
-              testID={stacked ? "ahead-line-strip" : undefined}
-              style={{
-                width: stacked ? "100%" : CELLS,
-                height: cellHeight,
-                flexDirection: "row",
-                gap: size.hairline,
-              }}
-              onLayout={(e) => measure(e.nativeEvent.layout.width)}
-            >
-              {r.cells.map((p, i) => (
-                <View
-                  key={p.month}
-                  style={{ flex: 1, justifyContent: "flex-end" }}
-                >
-                  {i >= t.current ? (
-                    <View
-                      style={{
-                        position: "absolute",
-                        bottom: 0,
-                        width: "100%",
-                        height: (cellHeight * (p.planned ?? 0)) / peak,
-                        backgroundColor: withOpacity(fill, 0.42),
-                      }}
-                    />
-                  ) : null}
-                  {i <= t.current ? (
-                    <View
-                      style={{
-                        height: (cellHeight * Math.abs(p.actual ?? 0)) / peak,
-                        backgroundColor: fill,
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ))}
-              {stacked ? (
-                <Animated.View
-                  testID="ahead-line-marker"
-                  pointerEvents="none"
-                  style={[
-                    marker,
-                    outline,
-                    { position: "absolute", top: 0, left: 0 },
-                  ]}
-                />
+        <RowMotion scope="lines">
+          {t.rows.map((r) => (
+            <View key={r.id}>
+              {line(r)}
+              {r.children ? (
+                <Unfold open={expanded.includes(r.id)}>
+                  <RowMotion scope={r.id}>
+                    {r.children.map((child) => (
+                      <View key={child.id}>{line(child)}</View>
+                    ))}
+                  </RowMotion>
+                </Unfold>
               ) : null}
             </View>
-          );
-          const amount = (
-            <View
-              key="amount"
-              style={
-                stacked
-                  ? { alignItems: "flex-end", flexShrink: 0 }
-                  : { width: AMOUNT, alignItems: "flex-end" }
-              }
-            >
-              {index <= t.current && c?.actual != null ? (
-                <MoneyInText style={[style.label, ink]}>
-                  {formatMoney(c.actual)}
-                </MoneyInText>
-              ) : null}
-              {index >= t.current &&
-              c?.planned != null &&
-              c.actual !== c.planned ? (
-                <MoneyInText style={[small, { color: pocket.pencil }]}>
-                  {index === t.current && c.actual != null
-                    ? OUTLOOK_COPY.planned(formatMoney(c.planned))
-                    : formatMoney(c.planned)}
-                </MoneyInText>
-              ) : null}
-              {c?.actual == null &&
-              (index < t.current || c?.planned == null) ? (
-                <Text style={[objectTextStyle("detail"), ink]}>—</Text>
-              ) : null}
-            </View>
-          );
-          const rule = {
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderColor: pocket.divider,
-          };
-          return stacked ? (
-            <View
-              key={r.id}
-              style={[rule, { paddingVertical: space[2], gap: space[1] }]}
-            >
-              <View style={[style.row, { gap: space[2] }]}>
-                {nameCell}
-                {amount}
-              </View>
-              {strip}
-            </View>
-          ) : (
-            <View key={r.id} style={[style.row, { gap: 0 }, rule]}>
-              {nameCell}
-              {strip}
-              {amount}
-            </View>
-          );
-        })}
+          ))}
+        </RowMotion>
         {stacked ? null : reader}
       </View>
       {stacked ? null : axis}
@@ -690,6 +758,23 @@ function Project({
   const title = proposal?.ticket.line.name ?? name.trim();
   const { pocket } = useTheme();
   const ink = { color: pocket.ink };
+  const lead = !option
+    ? undefined
+    : spread && proposal
+      ? OUTLOOK_COPY.spreadLead(
+          formatMoney(option.monthly),
+          monthWord(view.from),
+          monthWord(proposal.ticket.month),
+          formatMoney(amount),
+        )
+      : OUTLOOK_COPY.projectLead(
+          formatMoney(option.monthly),
+          monthWord(view.from),
+          formatMoney(option.minimum),
+        );
+  // Each digit typed changes them: they dip where they are.
+  const leadFade = useValueFade(lead);
+  const monthFade = useValueFade(option?.month);
   return (
     <FormSheet
       cross
@@ -706,8 +791,7 @@ function Project({
             )
       }
       action={(done) => (
-        <>
-          {error}
+        <SheetActions error={error}>
           <Button
             variant="primary"
             label={spread ? OUTLOOK_COPY.spread : OUTLOOK_COPY.addToPlan}
@@ -731,7 +815,7 @@ function Project({
           {spread ? (
             <Button variant="text" label={OUTLOOK_COPY.later} onPress={done} />
           ) : null}
-        </>
+        </SheetActions>
       )}
     >
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
@@ -742,74 +826,73 @@ function Project({
             supportingText={keys.helper}
           />
         ) : null}
-        {option ? (
-          <View>
-            {!spread ? (
-              <View style={style.row}>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      objectTextStyle("caption"),
-                      { color: pocket.pencil },
-                    ]}
-                  >
-                    {i === 0 ? OUTLOOK_COPY.earliest : OUTLOOK_COPY.ready}
-                  </Text>
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={[style.title, ink]}
-                  >
-                    {OUTLOOK_COPY.inMonth(formatMonth(option.month, "long"))}
-                  </Text>
+        <Reveal open={!!option} gap={space[2]}>
+          {option ? (
+            <View>
+              {!spread ? (
+                <View style={style.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        objectTextStyle("caption"),
+                        { color: pocket.pencil },
+                      ]}
+                    >
+                      {i === 0 ? OUTLOOK_COPY.earliest : OUTLOOK_COPY.ready}
+                    </Text>
+                    <Animated.View style={monthFade}>
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        style={[style.title, ink]}
+                      >
+                        {OUTLOOK_COPY.inMonth(
+                          formatMonth(option.month, "long"),
+                        )}
+                      </Text>
+                    </Animated.View>
+                  </View>
+                  <IconButton
+                    icon="chevron_left"
+                    label={OUTLOOK_COPY.sooner}
+                    disabled={i <= 0}
+                    onPress={() => setTarget(choices[i - 1]?.month ?? null)}
+                  />
+                  <IconButton
+                    icon="chevron_right"
+                    label={OUTLOOK_COPY.later}
+                    disabled={i >= choices.length - 1}
+                    onPress={() => setTarget(choices[i + 1]?.month ?? null)}
+                  />
                 </View>
-                <IconButton
-                  icon="chevron_left"
-                  label={OUTLOOK_COPY.sooner}
-                  disabled={i <= 0}
-                  onPress={() => setTarget(choices[i - 1]?.month ?? null)}
-                />
-                <IconButton
-                  icon="chevron_right"
-                  label={OUTLOOK_COPY.later}
-                  disabled={i >= choices.length - 1}
-                  onPress={() => setTarget(choices[i + 1]?.month ?? null)}
-                />
-              </View>
-            ) : null}
-            <MoneyInText style={[textStyle("bodyLarge"), ink]}>
-              {spread && proposal
-                ? OUTLOOK_COPY.spreadLead(
-                    formatMoney(option.monthly),
-                    monthWord(view.from),
-                    monthWord(proposal.ticket.month),
-                    formatMoney(amount),
-                  )
-                : OUTLOOK_COPY.projectLead(
-                    formatMoney(option.monthly),
-                    monthWord(view.from),
-                    formatMoney(option.minimum),
-                  )}
-            </MoneyInText>
-            {spread
-              ? option.margins.map((m) => (
-                  <MoneyInText style={[style.money, ink]} key={m.month}>
-                    {OUTLOOK_COPY.marginOf(
-                      ofMonth(m.month),
-                      formatMoney(m.margin),
-                    )}
-                  </MoneyInText>
-                ))
-              : null}
-          </View>
-        ) : amount > 0 ? (
+              ) : null}
+              <Animated.View style={leadFade}>
+                <MoneyInText style={[textStyle("bodyLarge"), ink]}>
+                  {lead ?? ""}
+                </MoneyInText>
+              </Animated.View>
+              {spread
+                ? option.margins.map((m) => (
+                    <MoneyInText style={[style.money, ink]} key={m.month}>
+                      {OUTLOOK_COPY.marginOf(
+                        ofMonth(m.month),
+                        formatMoney(m.margin),
+                      )}
+                    </MoneyInText>
+                  ))
+                : null}
+            </View>
+          ) : null}
+        </Reveal>
+        <Reveal open={!option && amount > 0} gap={space[2]}>
           <MoneyInText style={[textStyle("bodyLarge"), ink]}>
             {OUTLOOK_COPY.tooMuch(formatMoney(projectLimit(view.months)))}
           </MoneyInText>
-        ) : (
+        </Reveal>
+        <Reveal open={!option && amount <= 0} gap={space[2]}>
           <Text style={[textStyle("bodyLarge"), ink]}>
             {spread ? OUTLOOK_COPY.planChanged : OUTLOOK_COPY.howMuch}
           </Text>
-        )}
+        </Reveal>
         {!spread ? (
           <TextField
             label={OUTLOOK_COPY.name}
@@ -825,7 +908,10 @@ function Project({
               variant={account === a.id ? "tonal" : "text"}
               object
               label={a.name}
-              onPress={() => setAccount(a.id)}
+              onPress={() => {
+                if (account !== a.id) haptic("segmentTick");
+                setAccount(a.id);
+              }}
             />
           ))
         ) : (
@@ -888,6 +974,9 @@ export function AheadSkeleton() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  // On each part, not around them: a part that opens clips what it holds,
+  // and the tickets scroll to the screen's edges.
+  gutters: { paddingHorizontal: space[4] },
   list: { paddingTop: space[2] },
   heading: {
     paddingHorizontal: space[4],
