@@ -4,38 +4,56 @@
 // its own command, which finishes setup, then opens Home), and the layout: the progress, the title
 // (the heading, carrying the progress in its label), one sentence of help,
 // the message of a failed save at the top with _Réessayer_, the step's
-// content, and the buttons at the bottom in thumb reach.
+// content, and the buttons at the bottom in thumb reach. The steps change in
+// one screen (`Steps`), each beside the other.
 import type {
   IsoDate,
   MonthKey,
   MonthStartRule,
   PlanContext,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { motion, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import {
   createContext,
   type ReactNode,
   use,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { focusOn } from "../objects/focus";
 import { localApi as api } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
+import { Arrival, Arrive } from "../system/Arrive";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { ScreenScrollView } from "../system/Screen";
+import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import { SETUP_COPY as C, titleLabel } from "./copy";
 import { SETUP_DONE_TARGET } from "./route";
-import { SetupProgress } from "./SetupProgress";
-import { nextStep, type SetupPhaseStep, STEP_TITLES, stepLabel } from "./steps";
+import { type ProgressMark, SetupProgress } from "./SetupProgress";
+import {
+  nextStep,
+  type SetupPhaseStep,
+  STEP_TITLES,
+  skippedAnnouncement,
+  stepLabel,
+} from "./steps";
 
 export type SetupContextValue = {
   step: SetupPhaseStep;
@@ -61,6 +79,69 @@ export function useSetup(): SetupContextValue {
   const value = use(SetupContext);
   if (!value) throw new Error("useSetup outside a setup step");
   return value;
+}
+
+/** Where the step before this one stood; null on the first one shown. */
+const CameFrom = createContext<ProgressMark | null>(null);
+
+/**
+ * The steps, one at a time (06-motion § Transitions, shared axis X): the next
+ * one comes from the right, the previous one from the left, its progress
+ * going on from where the last step left it. Only the first one shown
+ * arrives. `value` goes in with the step, so the one that leaves keeps its
+ * own title.
+ */
+export function Steps({
+  value,
+  children,
+}: {
+  value: SetupContextValue;
+  children: ReactNode;
+}) {
+  const { step, steps, skipped } = value;
+  const current = steps.indexOf(step) + 1;
+  const last = useRef<ProgressMark | null>(null);
+  const from = last.current?.current === current ? null : last.current;
+  useEffect(() => {
+    last.current = { current, skipped };
+  });
+  return (
+    <Arrival>
+      <SharedAxis
+        at={current}
+        direction={(a, b) => (b > a ? 1 : -1)}
+        style={styles.steps}
+      >
+        <CameFrom value={from}>
+          <SetupProvider value={value}>{children}</SetupProvider>
+        </CameFrom>
+      </SharedAxis>
+    </Arrival>
+  );
+}
+
+/**
+ * TalkBack goes to the new step's title: what it was on left with the step
+ * before. Once it has faded in, as Android gives no focus to what is still
+ * transparent. The last step says the skipped ones (setup.md § Accessibility)
+ * in that title, `passed`: an announcement of its own would be cut off by the
+ * focus. On the first step shown no focus moves, so there it is announced.
+ */
+function useStepFocus(changed: boolean, passed: string | null) {
+  const title = useRef<HostInstance | null>(null);
+  const [came] = useState(changed);
+  useEffect(() => {
+    if (!came && passed) AccessibilityInfo.announceForAccessibility(passed);
+  }, [came, passed]);
+  useEffect(() => {
+    if (!came) return;
+    const timer = setTimeout(
+      () => focusOn(() => title.current),
+      motion.web.effectsDefault.duration,
+    );
+    return () => clearTimeout(timer);
+  }, [came]);
+  return title;
 }
 
 /** Leaves setup for `to` (the tabs under it stay, on `to`). */
@@ -112,13 +193,15 @@ export function useSetupNav() {
         if (next) {
           await api.setupPatch({ body: { step: next } });
           done?.();
-          router.replace(`/setup/${next}`);
+          // The same screen on its next step, which slides in.
+          router.setParams({ step: next });
         } else {
           // The last step's own command finished setup (`month.begin`).
           haptic("confirm");
           leaveSetup(SETUP_DONE_TARGET);
         }
       } catch (failure) {
+        haptic("reject");
         setError(writeErrorMessage(failure));
       } finally {
         advancing.current = false;
@@ -129,7 +212,12 @@ export function useSetupNav() {
   );
 
   const errorBox = (
-    <FormError message={error} icon="error" onRetry={() => last.current()} />
+    <FormError
+      gap={styles.content.gap}
+      message={error}
+      icon="error"
+      onRetry={() => last.current()}
+    />
   );
   return { busy, advance, errorBox };
 }
@@ -152,49 +240,62 @@ export function StepLayout({
   const index = steps.indexOf(step) + 1;
   const progress = stepLabel(step, steps);
   const sentence = ownHelp === undefined ? help : ownHelp;
+  const from = use(CameFrom);
+  const passed =
+    nextStep(step, steps) === null && skipped.length > 0
+      ? skippedAnnouncement(skipped.flatMap((n) => steps[n - 1] ?? []))
+      : null;
+  const title = useStepFocus(from !== null, passed);
+  const spoken = titleLabel(progress, STEP_TITLES[step]);
   return (
     <>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        {restart ? null : (
-          <SetupProgress
-            label={progress}
-            current={index}
-            total={steps.length}
-            skipped={skipped}
-          />
-        )}
-        <Text
-          accessibilityRole="header"
-          accessibilityLabel={
-            restart
-              ? STEP_TITLES[step]
-              : titleLabel(progress, STEP_TITLES[step])
-          }
-          style={[
-            textStyle("headlineMedium"),
-            restart ? null : styles.title,
-            { color: colors.onSurface },
-          ]}
-        >
-          {STEP_TITLES[step]}
-        </Text>
-        {sentence === null ? null : (
+        <Arrive index={0} style={styles.head}>
+          {restart ? null : (
+            <SetupProgress
+              label={progress}
+              current={index}
+              total={steps.length}
+              skipped={skipped}
+              from={from}
+            />
+          )}
           <Text
+            ref={title}
+            accessibilityRole="header"
+            accessibilityLabel={
+              restart
+                ? STEP_TITLES[step]
+                : [spoken, passed].filter(Boolean).join(" ")
+            }
             style={[
-              textStyle("bodyMedium"),
-              { color: colors.onSurfaceVariant },
+              textStyle("headlineMedium"),
+              restart ? null : styles.title,
+              { color: colors.onSurface },
             ]}
           >
-            {sentence}
+            {STEP_TITLES[step]}
           </Text>
-        )}
+          <Reveal open={sentence !== null} gap={styles.head.gap}>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {sentence}
+            </Text>
+          </Reveal>
+        </Arrive>
         {errorBox}
-        <View style={styles.body}>{children}</View>
+        <Arrive index={1} style={styles.body}>
+          {children}
+        </Arrive>
       </ScreenScrollView>
-      <BottomBar divider gap={space[3]}>
+      <BottomBar divider gap={BAR_GAP}>
         {bottom}
       </BottomBar>
     </>
@@ -231,7 +332,7 @@ export function StepButtons({
   };
   return (
     <>
-      <FormError message={told ? missing : null} icon="error" />
+      <FormError gap={BAR_GAP} message={told ? missing : null} icon="error" />
       <View style={styles.buttons}>
         {onSkip ? (
           <Button
@@ -256,7 +357,12 @@ export function StepButtons({
   );
 }
 
+/** Between the bottom bar's rows. */
+const BAR_GAP = space[3];
+
 const styles = StyleSheet.create({
+  steps: { flex: 1 },
+  head: { gap: space[2] },
   content: {
     paddingHorizontal: space[4],
     paddingTop: space[2],

@@ -116,6 +116,7 @@ export function AmountSheet({
         ink
         label={label}
         text={entry.text}
+        filled={entry.filled}
         supportingText={entry.helper ?? hint(amount)}
         negative={negative}
         onSign={any ? () => setNegative((was) => !was) : undefined}

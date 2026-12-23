@@ -6,6 +6,8 @@
 // two exports, built from the local store, and the line saying the file is
 // readable by anyone), the version row in a block of its own, and
 // the footer: _Confidentialité_, then the last sync. Back goes to Home.
+// The sections arrive one after the other once the store is open; what the
+// first sync still has to bring keeps its room, so nothing below it moves.
 import { FIRST_MONTH_COPY, type Id, type IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -28,7 +30,12 @@ import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
+import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -111,39 +118,50 @@ export function SettingsContent({
 }: SettingsContentProps) {
   const { colors } = useTheme();
   const footer = [textStyle("bodySmall"), { color: colors.onSurfaceVariant }];
+  // The store is open and the first sync hasn't brought the budget yet.
+  const waiting = startDay === null && defaultAccount !== null;
   return (
     <View style={styles.sections}>
-      <SettingsSection title={C.budget}>
-        {startDay ? (
-          <SettingsRow
-            testID="settings-start-day"
-            label={C.startDay}
-            value={startDay.value}
-            spoken={startDay.spoken}
-            onPress={onStartDay}
-          />
-        ) : null}
-        {restart ? (
-          <SettingsRow
-            testID="settings-restart"
-            label={FIRST_MONTH_COPY.settingsTitle}
-            value={restart.until}
-            onPress={onRestart}
-          />
-        ) : null}
-        {defaultAccount ? (
-          <AccountSelectRow
-            value={defaultAccount.id}
-            name={defaultAccount.name}
-            choices={defaultAccount.choices}
-            onChange={onDefaultAccount}
-          />
-        ) : null}
-      </SettingsSection>
+      <Arrive index={0}>
+        <SettingsSection title={C.budget}>
+          {startDay || waiting ? (
+            <SettingsRow
+              key="start-day"
+              testID="settings-start-day"
+              label={C.startDay}
+              value={startDay?.value}
+              waiting={waiting}
+              spoken={startDay?.spoken}
+              onPress={onStartDay}
+            />
+          ) : null}
+          {restart ? (
+            <SettingsRow
+              key="restart"
+              testID="settings-restart"
+              label={FIRST_MONTH_COPY.settingsTitle}
+              value={restart.until}
+              onPress={onRestart}
+            />
+          ) : null}
+          {defaultAccount ? (
+            <AccountSelectRow
+              key="default-account"
+              waiting={waiting}
+              value={defaultAccount.id}
+              name={defaultAccount.name}
+              choices={defaultAccount.choices}
+              onChange={onDefaultAccount}
+            />
+          ) : null}
+        </SettingsSection>
+      </Arrive>
+      {/* Shown or not is these two's own to say, so their `Arrive` too: an
+          empty one here would take the sections' gap. */}
       {reminders}
-      {sync}
-      {security}
-      <View style={styles.data}>
+      <Arrive index={2}>{sync}</Arrive>
+      <Arrive index={3}>{security}</Arrive>
+      <Arrive index={4} style={styles.data}>
         <SettingsSection title={C.data}>
           {EXPORT_ROWS.map((row) => {
             const running = exporting?.kind === row.kind;
@@ -162,21 +180,23 @@ export function SettingsContent({
           })}
         </SettingsSection>
         {plainNote}
-        {unsent ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[
-              textStyle("bodyMedium"),
-              styles.note,
-              { color: colors.onSurfaceVariant },
-            ]}
-          >
-            {unsent}
-          </Text>
-        ) : null}
-      </View>
+        <Reveal open={unsent !== null} gap={styles.data.gap}>
+          <CrossFade quiet value={unsent ?? ""}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                textStyle("bodyMedium"),
+                styles.note,
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {unsent}
+            </Text>
+          </CrossFade>
+        </Reveal>
+      </Arrive>
       {account}
-      <View style={styles.footer}>
+      <Arrive index={6} style={styles.footer}>
         <SettingsBlock>
           <View style={styles.version}>{version}</View>
         </SettingsBlock>
@@ -189,9 +209,16 @@ export function SettingsContent({
             style={styles.privacy}
             onPress={() => void Linking.openURL(`${API_URL}/confidentialite`)}
           />
-          {synced ? <Text style={footer}>{synced}</Text> : null}
+          {/* A sync brings it: it only fades (M4). */}
+          <RowMotion scope="synced" own={false} gap={styles.footerText.gap}>
+            {synced !== null ? (
+              <CrossFade key="synced" quiet value={synced}>
+                <Text style={footer}>{synced}</Text>
+              </CrossFade>
+            ) : null}
+          </RowMotion>
         </View>
-      </View>
+      </Arrive>
     </View>
   );
 }
@@ -202,7 +229,7 @@ function goBack() {
 }
 
 export function SettingsScreen() {
-  const { data } = useStoreData();
+  const { data, loading } = useStoreData();
   const sync = useRelaySync();
   const snackbar = useSnackbar();
   const today: IsoDate = deviceToday();
@@ -224,9 +251,13 @@ export function SettingsScreen() {
       ? startDayPreview(rules, today, pickedDay(form))
       : null;
 
-  const write = (work: () => Promise<unknown>) =>
+  const write = (work: () => Promise<unknown>, done?: () => void) =>
     settle(work(), {
-      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+      done,
+      failed: (e) => {
+        haptic("reject");
+        snackbar.show({ message: writeErrorMessage(e) });
+      },
     });
   // The start-day change's steps (`startDayFlow`, tested there); the
   // sheet's close animation ends in `closed`: to the dialog, or away.
@@ -237,38 +268,49 @@ export function SettingsScreen() {
     stageRef.current = next.stage;
     setStage(next.stage);
     const day = next.save;
-    if (day !== undefined) write(() => writes.setStartDay(day));
+    // Asked in its dialog: felt once it is done.
+    if (day !== undefined)
+      write(
+        () => writes.setStartDay(day),
+        () => haptic("confirm"),
+      );
   };
 
   return (
     <Screen title={C.title} onBack={goBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
-        <SettingsContent
-          startDay={row}
-          defaultAccount={
-            data
-              ? {
-                  id: defaultId,
-                  name: defaultAccountName(accounts, defaultId),
-                  choices: defaultAccountChoices(accounts),
-                }
-              : null
-          }
-          restart={
-            restart
-              ? { until: FIRST_MONTH_COPY.settingsUntil(restart.until) }
-              : null
-          }
-          onRestart={() => router.push("/setup/already")}
-          exporting={exportState.exporting}
-          unsent={exportState.unsent}
-          synced={sync.lastSyncedAt ? syncedAtText(sync.lastSyncedAt) : null}
-          onStartDay={() => row && send({ type: "open", day: row.day })}
-          onDefaultAccount={(id) =>
-            write(() => writes.patchSettings({ defaultAccountId: id }))
-          }
-          onExport={(kind) => exportState.start(kind)}
-        />
+        <Arrival ready={!loading}>
+          {loading ? null : (
+            <SettingsContent
+              startDay={row}
+              defaultAccount={
+                data
+                  ? {
+                      id: defaultId,
+                      name: defaultAccountName(accounts, defaultId),
+                      choices: defaultAccountChoices(accounts),
+                    }
+                  : null
+              }
+              restart={
+                restart
+                  ? { until: FIRST_MONTH_COPY.settingsUntil(restart.until) }
+                  : null
+              }
+              onRestart={() => router.push("/setup/already")}
+              exporting={exportState.exporting}
+              unsent={exportState.unsent}
+              synced={
+                sync.lastSyncedAt ? syncedAtText(sync.lastSyncedAt) : null
+              }
+              onStartDay={() => row && send({ type: "open", day: row.day })}
+              onDefaultAccount={(id) =>
+                write(() => writes.patchSettings({ defaultAccountId: id }))
+              }
+              onExport={(kind) => exportState.start(kind)}
+            />
+          )}
+        </Arrival>
       </ScreenScrollView>
       {(stage?.step === "sheet" || stage?.step === "closing") &&
       preview &&
@@ -332,6 +374,7 @@ function useExport(today: IsoDate) {
     const view = exportOutcomeView(outcome);
     if (outcome.kind === "saved") setUnsent(view.unsent);
     if (!view.snackbar) return;
+    if (outcome.kind === "failed") haptic("reject");
     const { message, action } = view.snackbar;
     snackbar.show({
       message,

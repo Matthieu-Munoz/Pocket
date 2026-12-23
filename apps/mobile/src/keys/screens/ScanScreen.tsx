@@ -8,10 +8,11 @@ import { router } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { Button } from "@/ui/system/Button";
+import { CrossFade } from "@/ui/system/CrossFade";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { createApproval } from "../approval";
 import { ApproveDialog } from "../dialogs";
-import { Page, Para } from "../parts";
+import { Note, PAGE_GAP, Page, Para } from "../parts";
 import { approvalFacts, approveCode } from "../services";
 
 /** The camera reads the same code many times a second: once said, not again for this long. */
@@ -52,40 +53,50 @@ export function ScanScreen() {
     void approval.open(text);
   };
 
+  const camera = permission?.granted
+    ? "granted"
+    : permission && !permission.canAskAgain
+      ? "denied"
+      : "ask";
   return (
     <Page title={C.addDevice} onBack={() => router.back()}>
-      {permission?.granted ? (
-        <>
-          <Para>{C.scannerTitle}</Para>
-          <View style={styles.camera}>
-            <CameraView
-              style={StyleSheet.absoluteFill}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={({ data }) => onCode(data)}
-            />
-          </View>
-        </>
-      ) : permission && !permission.canAskAgain ? (
-        <>
-          <Para>{C.cameraDenied}</Para>
-          <Button
-            variant="tonal"
-            label={C.openSettings}
-            onPress={() => void Linking.openSettings()}
-          />
-        </>
-      ) : (
-        <>
-          <Para>{C.cameraWhy}</Para>
-          <Button
-            variant="primary"
-            label={C.allow}
-            onPress={() => void ask()}
-          />
-        </>
-      )}
-      {note ? <Para live>{note}</Para> : null}
+      {/* Not read yet, the permission is no answer: what it says is there. */}
+      <CrossFade value={camera} scope={permission ? "read" : "reading"} quiet>
+        <View style={styles.state}>
+          {camera === "granted" ? (
+            <>
+              <Para>{C.scannerTitle}</Para>
+              <View style={styles.camera}>
+                <CameraView
+                  style={StyleSheet.absoluteFill}
+                  facing="back"
+                  barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                  onBarcodeScanned={({ data }) => onCode(data)}
+                />
+              </View>
+            </>
+          ) : camera === "denied" ? (
+            <>
+              <Para>{C.cameraDenied}</Para>
+              <Button
+                variant="tonal"
+                label={C.openSettings}
+                onPress={() => void Linking.openSettings()}
+              />
+            </>
+          ) : (
+            <>
+              <Para>{C.cameraWhy}</Para>
+              <Button
+                variant="primary"
+                label={C.allow}
+                onPress={() => void ask()}
+              />
+            </>
+          )}
+        </View>
+      </CrossFade>
+      <Note text={note} />
       {asking ? (
         <ApproveDialog
           label={asking.label}
@@ -98,6 +109,7 @@ export function ScanScreen() {
 }
 
 const styles = StyleSheet.create({
+  state: { gap: PAGE_GAP },
   camera: {
     aspectRatio: 1,
     width: "100%",

@@ -3,7 +3,8 @@
 // fills and the check draws in with effects.default (06-motion § Touch
 // reactions); reduced motion: the fill and the check cross-fade. In error the
 // border (and the fill when checked) turns `error`. The whole row toggles,
-// 56dp tall at least.
+// 56dp tall at least. A new label cross-fades; the supporting text opens
+// under it and leaves (`Reveal`).
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -20,6 +21,8 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { FadeOnChange } from "./CrossFade";
+import { Reveal } from "./Reveal";
 import { RingPressable } from "./RingPressable";
 import { checkLook, checkMark, checkMarkFrame } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
@@ -119,9 +122,13 @@ export function Checkbox({
           </Animated.View>
         </View>
         <View style={styles.text}>
-          <Text style={[textStyle("bodyLarge"), { color: text }]}>{label}</Text>
+          <FadeOnChange value={label}>
+            <Text style={[textStyle("bodyLarge"), { color: text }]}>
+              {label}
+            </Text>
+          </FadeOnChange>
           {detail}
-          {supportingText ? (
+          <Reveal open={Boolean(supportingText)}>
             <Text
               style={[
                 textStyle("bodyMedium"),
@@ -130,7 +137,7 @@ export function Checkbox({
             >
               {supportingText}
             </Text>
-          ) : null}
+          </Reveal>
         </View>
       </RingPressable>
       {trailing}

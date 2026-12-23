@@ -563,12 +563,15 @@ export type PurchaseWhen = PurchaseView["choices"][number]["when"];
 export function PurchaseBody({
   view,
   text,
+  filled,
   helper = null,
   onWhen,
 }: {
   view: PurchaseView;
   /** The price as typed (`useKeypadAmount`). */
   text: string;
+  /** Still the price filled in (`useKeypadAmount`). */
+  filled?: boolean;
   helper?: string | null;
   onWhen: (when: PurchaseWhen) => void;
 }) {
@@ -582,6 +585,7 @@ export function PurchaseBody({
       <AmountEntry
         label={OBJECTS_COPY.askPrice}
         text={text}
+        filled={filled}
         supportingText={helper}
       />
       <View style={styles.verdict}>

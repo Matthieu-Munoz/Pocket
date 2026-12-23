@@ -42,6 +42,7 @@ vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../../plan/line-form", () => ({ targetMonthOptions: () => [] }));
 vi.mock("../../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../../system/AmountField", () => ({ AmountField: () => null }));
 vi.mock("../../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../../system/TextField", () => ({ TextField: () => null }));

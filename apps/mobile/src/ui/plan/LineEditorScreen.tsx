@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { Unfold } from "../objects/Unfold";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
@@ -45,7 +46,6 @@ import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
-import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
@@ -74,6 +74,7 @@ import {
 } from "./editor-scope";
 import { writeThenLeave } from "./editor-writes";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
+import { onceDrawn } from "./field-anchors";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { groupBands } from "./group-order";
 import { InstalmentProgress } from "./InstalmentProgress";
@@ -283,7 +284,10 @@ function LineEditor({
   const anchors = useFieldAnchors(scrollRef);
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  /** _Plus d’options_, and who opened it. */
+  const [opened, setOpened] = useState<"tap" | "save" | null>(null);
+  const moreOpen = opened !== null;
+  const onMoreOpen = (open: boolean) => setOpened(open ? "tap" : null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState<number | null>(null);
@@ -387,16 +391,16 @@ function LineEditor({
       haptic("reject");
       setErrors(result.errors);
       const wrong = invalidFields(LINE_FIELD_ORDER[order], result.errors);
-      if (
-        wrong.some((field) => ["endMonth", "name", "groupId"].includes(field))
-      )
-        setMoreOpen(true);
+      const opens =
+        !moreOpen &&
+        wrong.some((field) => ["endMonth", "name", "groupId"].includes(field));
+      if (opens) setOpened("save");
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
       // Once the messages (and _Plus d’options_) have rendered: the first
       // field to fix comes into view and takes focus (R14).
       const first = wrong[0];
-      if (first) requestAnimationFrame(() => anchors.reveal(first));
+      if (first) onceDrawn(() => anchors.reveal(first), opens);
       return;
     }
     setErrors({});
@@ -636,7 +640,8 @@ function LineEditor({
                     pots={data.pots}
                     current={current}
                     moreOpen={moreOpen}
-                    onMoreOpen={setMoreOpen}
+                    openedBySave={opened === "save"}
+                    onMoreOpen={onMoreOpen}
                     onShowSubscriptions={() =>
                       router.dismissTo(SUBSCRIPTIONS_ROUTE)
                     }
@@ -676,9 +681,7 @@ function LineEditor({
                           />
                         </FieldAnchor>
                       ),
-                      more: (
-                        <MoreOptions open={moreOpen} onOpen={setMoreOpen} />
-                      ),
+                      more: <MoreOptions open={moreOpen} onOpen={onMoreOpen} />,
                     }}
                     afterAmount={
                       <>
@@ -730,7 +733,7 @@ function LineEditor({
               </Arrive>
             ) : null}
             {line ? (
-              <Reveal open={moreOpen} gap={styles.content.gap}>
+              <Unfold open={moreOpen} gap={styles.content.gap}>
                 <View style={styles.overrides}>
                   <RowMotion
                     scope={line.id}
@@ -788,7 +791,7 @@ function LineEditor({
                     </View>
                   ) : null}
                 </View>
-              </Reveal>
+              </Unfold>
             ) : null}
           </Arrival>
         </ScreenScrollView>

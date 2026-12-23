@@ -8,7 +8,7 @@ import { ELSEWHERE_ROUTE } from "@/sync-mode/mode";
 import { Button } from "@/ui/system/Button";
 import { RadioGroup } from "@/ui/system/RadioGroup";
 import { type FirstRunChoice, NotNewPocketError } from "../first-run";
-import { Page, Para } from "../parts";
+import { Note, Page, Para } from "../parts";
 import { phoneFirstRunRoute, startFirstRun } from "../services";
 
 export function FirstRunScreen() {
@@ -53,6 +53,7 @@ export function FirstRunScreen() {
   return (
     <Page
       heading={C.firstRunTitle}
+      focusHeading
       footer={
         <Button
           variant="primary"
@@ -87,11 +88,7 @@ export function FirstRunScreen() {
         ]}
       />
       <Para small>{C.changeLater}</Para>
-      {failed ? (
-        <Para live small>
-          {C.online}
-        </Para>
-      ) : null}
+      <Note text={failed ? C.online : null} small />
     </Page>
   );
 }

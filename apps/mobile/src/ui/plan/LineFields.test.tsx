@@ -162,6 +162,9 @@ function fields(
   return { tree, find, get, update };
 }
 
+/** The controls in order, without the frames they open in. */
+const controls = (tree: { nodes: HostNode[] }) =>
+  tree.nodes.flatMap((n) => (n.props.testID ? [String(n.props.testID)] : []));
 const optionsOf = (node: HostNode) => node.props.options as Option[];
 const chosenLabel = (node: HostNode) =>
   optionsOf(node).find((o) => o.value === node.props.value)?.label;
@@ -174,9 +177,9 @@ const optionValue = (node: HostNode, label: string) => {
 describe("LineFields: _Jour_ of a weekly line", () => {
   it("shows _Jour_ under _Fréquence_ only for _Chaque semaine_", () => {
     const { tree, get } = fields(spending({ weekDay: 3 }));
-    const day = get("select:Jour");
-    const frequency = get("select:Fréquence");
-    expect(tree.nodes.indexOf(day)).toBe(tree.nodes.indexOf(frequency) + 1);
+    get("select:Jour");
+    const ids = controls(tree);
+    expect(ids[ids.indexOf("select:Fréquence") + 1]).toBe("select:Jour");
     for (const f of ["monthly", "every2", "yearly", "once"] as const) {
       expect(fields(spending({ frequency: f })).find("select:Jour")).toBe(
         undefined,
@@ -335,7 +338,8 @@ describe("LineFields: one _Dépense_, then _Quand ?_ (owner round 3)", () => {
     ]);
     expect(chosenLabel(genre)).toBe("Dépense");
     const quand = f.get(QUAND);
-    expect(f.tree.nodes.indexOf(quand)).toBe(f.tree.nodes.indexOf(genre) + 1);
+    const ids = controls(f.tree);
+    expect(ids[ids.indexOf("radio:Genre") + 1]).toBe(QUAND);
     expect(
       optionsOf(quand).map((o) => [
         o.label,

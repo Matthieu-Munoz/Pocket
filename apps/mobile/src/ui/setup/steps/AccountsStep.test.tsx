@@ -14,15 +14,6 @@ const setup = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    default: { View },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("../../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../frame", async () => {
   const { View } = await import("@/test/native-host");
@@ -45,6 +36,7 @@ vi.mock("../../system/FormSheet", () => ({
 }));
 vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../../system/IconButton", () => ({ IconButton: () => null }));
 vi.mock("../../system/Chip", () => ({ Chip: () => null }));

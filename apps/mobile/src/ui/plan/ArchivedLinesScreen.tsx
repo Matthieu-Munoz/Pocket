@@ -5,6 +5,8 @@
 // Then the lines that ended, which open their editor, and the archived
 // groups. With no archived line, the section empty state _Aucune ligne
 // archivée._ From the local store; every write is a command, offline too.
+// What is restored or deleted here fades, then closes (`RowMotion`); a sync's
+// only fade. A section goes with its last row, its heading too.
 import { budgetMonthOf, type Group, type Id, type Line } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -15,10 +17,13 @@ import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { ConfirmDialog } from "../system/ConfirmDialog";
+import { haptic } from "../system/haptics";
 import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Pressable } from "../system/Pressable";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -71,71 +76,100 @@ export function ArchivedLinesList({
   onOpen,
 }: ListProps) {
   const { colors } = useTheme();
+  // What goes while a write works is the person's doing.
+  const own = busy !== null || undefined;
+  const endedAt = Math.max(items.length, 1);
+  const groupsAt = endedAt + ended.length;
   return (
     <View>
-      {items.length === 0 ? (
-        <EmptyState variant="section" title={C.empty} />
-      ) : null}
-      {items.map((item) => (
-        <ArchivedRow key={item.line.id} item={item} menuFor={menuFor}>
-          <Button
-            variant="text"
-            flush="end"
-            label={C.unarchive}
-            accessibilityLabel={item.unarchiveLabel}
-            loading={busy === item.line.id}
-            onPress={() => onUnarchive(item)}
-          />
-        </ArchivedRow>
-      ))}
-      {ended.length > 0 ? (
-        <View style={[styles.ended, { borderTopColor: colors.outlineVariant }]}>
-          {ended.map((item) => (
-            <View key={item.line.id} style={styles.row}>
-              <RowPress label={item.spoken} onPress={() => onOpen?.(item.line)}>
-                <RowFace
-                  avatar={item.avatar}
-                  name={item.line.name}
-                  meta={item.meta}
-                />
-              </RowPress>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {archivedGroups.length > 0 ? (
-        <>
-          <Text
-            accessibilityRole="header"
-            style={[
-              textStyle("titleMedium"),
-              styles.heading,
-              { color: colors.onSurface },
-            ]}
-          >
-            {M.archivedGroups}
-          </Text>
-          {archivedGroups.map((group) => (
-            <View key={group.id} style={styles.row}>
-              <View
-                accessible
-                accessibilityLabel={group.name}
-                style={styles.main}
-              >
-                <RowFace avatar={group} name={group.name} />
-              </View>
+      <RowMotion scope="archived" own={own}>
+        {items.length === 0 ? (
+          <Arrive key="empty" index={0}>
+            <EmptyState variant="section" title={C.empty} />
+          </Arrive>
+        ) : null}
+        {items.map((item, i) => (
+          <Arrive key={item.line.id} index={i}>
+            <ArchivedRow item={item} menuFor={menuFor}>
               <Button
                 variant="text"
                 flush="end"
                 label={C.unarchive}
-                accessibilityLabel={`${C.unarchive} ${group.name}`}
-                loading={busy === group.id}
-                onPress={() => onUnarchiveGroup?.(group)}
+                accessibilityLabel={item.unarchiveLabel}
+                loading={busy === item.line.id}
+                onPress={() => onUnarchive(item)}
               />
-            </View>
-          ))}
-        </>
-      ) : null}
+            </ArchivedRow>
+          </Arrive>
+        ))}
+        {ended.length > 0 ? (
+          <View key="ended">
+            <Arrive
+              index={endedAt}
+              style={[styles.ended, { borderTopColor: colors.outlineVariant }]}
+            >
+              {null}
+            </Arrive>
+            <RowMotion scope="ended" own={own}>
+              {ended.map((item, i) => (
+                <Arrive key={item.line.id} index={endedAt + i}>
+                  <View style={styles.row}>
+                    <RowPress
+                      label={item.spoken}
+                      onPress={() => onOpen?.(item.line)}
+                    >
+                      <RowFace
+                        avatar={item.avatar}
+                        name={item.line.name}
+                        meta={item.meta}
+                      />
+                    </RowPress>
+                  </View>
+                </Arrive>
+              ))}
+            </RowMotion>
+          </View>
+        ) : null}
+        {archivedGroups.length > 0 ? (
+          <View key="groups">
+            <Arrive index={groupsAt}>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  textStyle("titleMedium"),
+                  styles.heading,
+                  { color: colors.onSurface },
+                ]}
+              >
+                {M.archivedGroups}
+              </Text>
+            </Arrive>
+            <RowMotion scope="groups" own={own}>
+              {archivedGroups.map((group, i) => (
+                <Arrive key={group.id} index={groupsAt + 1 + i}>
+                  <View style={styles.row}>
+                    <View
+                      accessible
+                      accessibilityLabel={group.name}
+                      style={styles.main}
+                    >
+                      <RowFace avatar={group} name={group.name} />
+                    </View>
+                    <Button
+                      variant="text"
+                      flush="end"
+                      label={C.unarchive}
+                      accessibilityLabel={`${C.unarchive} ${group.name}`}
+                      loading={busy === group.id}
+                      onPress={() => onUnarchiveGroup?.(group)}
+                    />
+                  </View>
+                </Arrive>
+              ))}
+            </RowMotion>
+          </View>
+        ) : null}
+      </RowMotion>
     </View>
   );
 }
@@ -250,11 +284,13 @@ export function ArchivedLinesScreen() {
     );
   }, [data, today]);
 
-  const failed = (e: unknown) =>
+  const failed = (e: unknown) => {
+    haptic("reject");
     snackbar.show({ message: writeErrorMessage(e) });
-  const write = (id: Id, work: () => Promise<void>) => {
+  };
+  const write = (id: Id, work: () => Promise<void>, done?: () => void) => {
     setBusy(id);
-    settle(work(), { failed, always: () => setBusy(null) });
+    settle(work(), { done, failed, always: () => setBusy(null) });
   };
 
   const menuFor = (line: Line): MenuItem[] => [
@@ -283,27 +319,32 @@ export function ArchivedLinesScreen() {
   return (
     <Screen title={C.title} onBack={goBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
-        <ArchivedLinesList
-          items={items}
-          ended={ended}
-          archivedGroups={(data?.groups ?? []).filter((g) => g.archivedAt)}
-          busy={busy}
-          onUnarchive={({ line, group }) =>
-            write(line.id, async () => {
-              await restoreLine(api, line, group);
-              snackbar.show({ message: M.lineUnarchived });
-            })
-          }
-          onUnarchiveGroup={({ id }) =>
-            write(id, async () => {
-              await api.groupsUnarchive({ params: { id } });
-            })
-          }
-          menuFor={menuFor}
-          onOpen={({ id }) =>
-            router.push({ pathname: "/plan/line/[id]", params: { id } })
-          }
-        />
+        <Arrival ready={data !== null}>
+          {/* Before the data, nothing says the list is empty. */}
+          {data ? (
+            <ArchivedLinesList
+              items={items}
+              ended={ended}
+              archivedGroups={(data?.groups ?? []).filter((g) => g.archivedAt)}
+              busy={busy}
+              onUnarchive={({ line, group }) =>
+                write(line.id, async () => {
+                  await restoreLine(api, line, group);
+                  snackbar.show({ message: M.lineUnarchived });
+                })
+              }
+              onUnarchiveGroup={({ id }) =>
+                write(id, async () => {
+                  await api.groupsUnarchive({ params: { id } });
+                })
+              }
+              menuFor={menuFor}
+              onOpen={({ id }) =>
+                router.push({ pathname: "/plan/line/[id]", params: { id } })
+              }
+            />
+          ) : null}
+        </Arrival>
       </ScreenScrollView>
       {deleteAsk ? (
         <ConfirmDialog
@@ -315,9 +356,13 @@ export function ArchivedLinesScreen() {
           onConfirm={() => {
             const { id } = deleteAsk.line;
             setDeleteAsk(null);
-            write(id, async () => {
-              await api.linesDelete({ params: { id } });
-            });
+            write(
+              id,
+              async () => {
+                await api.linesDelete({ params: { id } });
+              },
+              () => haptic("confirm"),
+            );
           }}
           onClose={() => setDeleteAsk(null)}
         />

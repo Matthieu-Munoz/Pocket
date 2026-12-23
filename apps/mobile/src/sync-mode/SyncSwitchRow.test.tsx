@@ -3,6 +3,7 @@
 // row around it adds no inset of its own; the note under it starts where the
 // switch's label does.
 import { space } from "@pocket/tokens";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
@@ -22,6 +23,13 @@ vi.mock("@/ui/theme", async () => {
   const { themeFor } = await import("@/ui/theme-map");
   return { useTheme: () => themeFor("light") };
 });
+const notes = vi.hoisted(() => [] as { open: boolean; gap?: number }[]);
+vi.mock("@/ui/system/Reveal", () => ({
+  Reveal: (p: { open: boolean; gap?: number; children: ReactNode }) => {
+    notes.push({ open: p.open, gap: p.gap });
+    return p.open ? p.children : null;
+  },
+}));
 vi.mock("./dialogs", () => ({ TurnOnSheet: () => null }));
 
 const { SyncSwitchRow } = await import("./SyncSwitchRow");
@@ -48,6 +56,13 @@ describe("the sync switch row in Réglages", () => {
       <SyncSwitchRow on meta="à jour" note="2 éléments illisibles" />,
     );
     expect(inset(tree.text("2 éléments illisibles").style)).toBe(space[4]);
+  });
+
+  it("its note opens and leaves in place, with the row's gap", () => {
+    render(<SyncSwitchRow on meta="à jour" note={null} />);
+    expect(notes.at(-1)).toEqual({ open: false, gap: space[1] });
+    render(<SyncSwitchRow on meta="à jour" note="2 éléments illisibles" />);
+    expect(notes.at(-1)).toEqual({ open: true, gap: space[1] });
   });
 
   it("keeps its note off the divider below (AM8)", () => {

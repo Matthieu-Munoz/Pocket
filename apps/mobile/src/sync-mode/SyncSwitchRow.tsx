@@ -8,6 +8,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { useOnline } from "@/ui/plan/useOnline";
+import { Reveal } from "@/ui/system/Reveal";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
 import { SYNC_MODE_COPY as C } from "./copy";
@@ -42,7 +43,7 @@ export function SyncSwitchRow({
           else setAsking(true);
         }}
       />
-      {note ? (
+      <Reveal open={Boolean(note)} gap={space[1]}>
         <Text
           style={[
             textStyle("bodySmall"),
@@ -52,7 +53,7 @@ export function SyncSwitchRow({
         >
           {note}
         </Text>
-      ) : null}
+      </Reveal>
       {asking ? (
         <TurnOnSheet
           onConfirm={() => {

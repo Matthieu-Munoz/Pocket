@@ -14,6 +14,8 @@
 // other figures, not a change of this one). Changed again meanwhile, each
 // value leaves from the opacity it had. The old copy is hidden from TalkBack;
 // the new one is a new view, so wrap words and figures, never a control.
+// `FadeOnChange` is for words that mostly never change (a control's own):
+// a plain view until they do.
 // `useValueFade` is for a text being edited: one copy, which dips and
 // comes back.
 import { motion, space } from "@pocket/tokens";
@@ -62,6 +64,8 @@ export type CrossFadeProps = {
   quiet?: boolean;
   /** Whose change it is, where the screen knows better than `ownChangeNow`. */
   own?: boolean;
+  /** Drawn plain until now (`FadeOnChange`): it leaves as `value` comes in. */
+  was?: { value: Value; content: ReactNode; width: number | undefined };
   /** Layout in the parent: what the value's own text had (`flexShrink`). */
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -73,6 +77,7 @@ export function CrossFade({
   align = "start",
   quiet = false,
   own,
+  was,
   style,
   children,
 }: CrossFadeProps) {
@@ -81,7 +86,12 @@ export function CrossFade({
     layers: readonly Shown[];
   }>(() => ({
     of: scope,
-    layers: [{ id: 0, value, enters: null, marked: false }],
+    layers: was
+      ? [
+          { id: 0, value: was.value, enters: null, marked: false },
+          { id: 1, value, enters: 0, marked: false },
+        ]
+      : [{ id: 0, value, enters: null, marked: false }],
   }));
   const top = layers.at(-1) as Shown;
   // Decided while rendering: the new value never shows ahead of its fade.
@@ -110,6 +120,7 @@ export function CrossFade({
           enters={layer.enters}
           marked={layer.marked}
           align={align}
+          leftAt={was && layer.id === 0 ? was.width : undefined}
           onGone={() =>
             setShown((s) => ({
               ...s,
@@ -117,10 +128,48 @@ export function CrossFade({
             }))
           }
         >
-          {children}
+          {was && layer.id === 0 ? was.content : children}
         </Layer>
       ))}
     </View>
+  );
+}
+
+/**
+ * Words that cross-fade when they change (`CrossFade`, in place), and are a
+ * plain view, with nothing animated, until they first do.
+ */
+export function FadeOnChange({
+  value,
+  children,
+}: {
+  value: Value;
+  children: ReactNode;
+}) {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  const still = !changed && value === first;
+  const before = useLastShown(children, still);
+  const width = useRef<number | undefined>(undefined);
+  if (!still && !changed) setChanged(true);
+  if (still)
+    return (
+      <View
+        onLayout={(e) => {
+          width.current = e.nativeEvent.layout.width;
+        }}
+      >
+        {children}
+      </View>
+    );
+  return (
+    <CrossFade
+      quiet
+      value={value}
+      was={{ value: first, content: before, width: width.current }}
+    >
+      {children}
+    </CrossFade>
   );
 }
 
@@ -129,6 +178,7 @@ function Layer({
   enters,
   marked,
   align,
+  leftAt,
   onGone,
   children,
 }: {
@@ -136,6 +186,8 @@ function Layer({
   enters: Shown["enters"];
   marked: boolean;
   align: Align;
+  /** The width it had, for one that is leaving as it mounts. */
+  leftAt: number | undefined;
   onGone: () => void;
   children: ReactNode;
 }) {
@@ -143,7 +195,7 @@ function Layer({
   const content = useLastShown(children, live);
   // Out of the flow it keeps its width, so its words don't wrap in a
   // shorter value's.
-  const width = useRef<number | undefined>(undefined);
+  const width = useRef(leftAt);
   const opacity = useSharedValue(enters === null ? 1 : 0);
   const y = useSharedValue(
     enters === null || reduced ? 0 : enters * motion.offset.change,

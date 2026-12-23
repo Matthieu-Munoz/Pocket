@@ -62,6 +62,8 @@ export type AmountEntryProps = {
   label: string;
   /** As typed (`useKeypadAmount`): _71,2_. */
   text: string;
+  /** Still the amount filled in (`useKeypadAmount`): a key replaces it. */
+  filled?: boolean;
   /** The money is real. */
   ink?: boolean;
   errorText?: string | null;
@@ -75,6 +77,7 @@ export type AmountEntryProps = {
 export function AmountEntry({
   label,
   text,
+  filled,
   ink = false,
   errorText,
   supportingText,
@@ -85,7 +88,7 @@ export function AmountEntry({
   const { width: window, fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(window - 2 * space[4]);
   const reduced = useReducedMotion();
-  const [edit, settled] = useTypedEdit(text);
+  const [edit, settled] = useTypedEdit(text, filled);
   const leaving = edit !== null && edit.from.length > edit.to.length;
   const count = edit
     ? Math.max(1, Math.abs(edit.from.length - edit.to.length))

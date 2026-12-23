@@ -2,8 +2,14 @@
 // its offset, the dock's padding, the scroll view and the pinned bar. Kept
 // apart from Screen.tsx so what reads it (and its tests) need not pull in
 // the screen's native top bar.
-import { createContext, useCallback, useContext } from "react";
-import type { ScrollViewInstance } from "react-native";
+import {
+  createContext,
+  type RefObject,
+  useCallback,
+  useContext,
+  useRef,
+} from "react";
+import type { HostInstance, ScrollViewInstance } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { revealBy } from "./reveal-by";
 import { useReducedMotion } from "./useReducedMotion";
@@ -20,6 +26,17 @@ export type ScreenScroll = {
 };
 
 export const ScreenScrollContext = createContext<ScreenScroll | null>(null);
+
+/** A sheet's own scroll (`FormSheet`): the screen's is behind it. */
+export type SheetScroll = {
+  view: RefObject<ScrollViewInstance | null>;
+  /** How far it is scrolled now. */
+  offset: RefObject<number>;
+  /** The tallest its area gets: it hugs its fields until then. */
+  most: number;
+};
+
+export const SheetScrollContext = createContext<SheetScroll | null>(null);
 
 /** What `useRevealAboveDock` measures: a host view's window place. */
 export type Measurable = {
@@ -82,4 +99,36 @@ export function useRevealAboveDock(): (
     },
     [screen, reduced],
   );
+}
+
+/**
+ * Options that open under their own row (_Plus d’options_) come into view, the
+ * row staying in sight (`revealBy`): smoothly, at once when motion is
+ * reduced. `row` is the row that opens them; `scroll` takes the height they
+ * open to (`Unfold`'s `onOpened`). It scrolls the sheet they are in, else
+ * the screen.
+ */
+export function useScrollToOptions() {
+  const sheet = useContext(SheetScrollContext);
+  const screen = useContext(ScreenScrollContext);
+  const reduced = useReducedMotion();
+  const row = useRef<HostInstance | null>(null);
+  const scroll = (tall: number) => {
+    const view = sheet ? sheet.view.current : screen?.scroller.current;
+    if (!view) return;
+    view.measureInWindow((_x, viewTop, _w, now) => {
+      row.current?.measureInWindow((_rx, top, _rw, height) => {
+        const by = revealBy({
+          top,
+          height: height + tall,
+          viewTop,
+          viewHeight: sheet ? Math.min(sheet.most, now + tall) : now,
+          clearance: 0,
+        });
+        const from = sheet ? sheet.offset.current : screen?.scrollY.get();
+        if (by > 0) view.scrollTo({ y: (from ?? 0) + by, animated: !reduced });
+      });
+    });
+  };
+  return { row, scroll };
 }

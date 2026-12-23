@@ -24,6 +24,7 @@ import {
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { Unfold } from "../objects/Unfold";
 import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
@@ -281,7 +282,7 @@ function SetAsideEditor({
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
-            <Reveal open={more}>
+            <Unfold open={more}>
               <View>
                 <SelectField<SetAsideFrequency>
                   label={C.frequency}
@@ -349,7 +350,7 @@ function SetAsideEditor({
                   ) : null}
                 </Reveal>
               </View>
-            </Reveal>
+            </Unfold>
           </InlineFields>
         </View>
       </FieldAnchors>
