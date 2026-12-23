@@ -1,7 +1,10 @@
 // _Supprimer_ on an account or a pot made by mistake, and its undo (actions
 // round, contracts; 09-content § Confirmations, patterns § Confirmations).
-// One that was used is archived instead: a deleted account or pot reads as
-// missing wherever something still names it (design §7.3), so nothing may.
+// A deleted account or pot reads as missing wherever something still names it
+// (design §7.3). An account that was used is archived instead. A pot needs
+// only to be empty, with nothing to give back and no line on it: its past
+// transfers stay, read as their accounts' own, and stay editable
+// (`checkPots`, transactions.ts).
 //
 // The deletion is an ordinary tombstone, which every shipped app merges; it
 // keeps the row for 30 days, which is what the undo writes back.

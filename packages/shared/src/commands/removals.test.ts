@@ -2,9 +2,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../api/errors";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { TransactionUpsert } from "../domain/transactions";
 import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
 import { accountsBundle } from "../views/accounts";
+import { storedTransactionsOf } from "../views/rows";
 import { TestStore, txRow } from "../views/testing";
+import { activityEditBody } from "./activity-edits";
+import { ledgerPendingTransfers } from "./late-changes";
 import {
   ACCOUNT_IN_USE,
   accountDeletion,
@@ -261,5 +265,131 @@ describe("pot.delete", () => {
     expect(s.run({ type: "pot.delete", id: velo })).toMatchObject({
       error: "conflict",
     });
+  });
+});
+
+describe("the operations of a deleted pot", () => {
+  const IN = id(0x10);
+  const OUT = id(0x11);
+  const cc = X.accounts.compteCourant;
+  const la = X.accounts.livretA;
+  const shown = (of: Id) => {
+    const tx = storedTransactionsOf(s.state).find((t) => t.id === of);
+    if (!tx) throw new Error("no operation");
+    return tx;
+  };
+  const edit = (of: Id, change: Partial<TransactionUpsert>) => {
+    const tx = shown(of);
+    return s.run({
+      type: "transaction.activity",
+      transaction: tx,
+      action: { kind: "edit", body: { ...activityEditBody(tx), ...change } },
+    });
+  };
+  const total = (account: Id) =>
+    accountsBundle(s.state, { today: TODAY }).accounts.find(
+      (a) => a.id === account,
+    )?.balance;
+  beforeEach(() => {
+    const base = { type: "transfer" as const, amount: 5_000, date: TODAY };
+    s.ok({
+      type: "transaction.upsert",
+      id: IN,
+      body: { ...base, accountId: cc, toAccountId: la, toPotId: velo },
+    });
+    s.ok({
+      type: "transaction.upsert",
+      id: OUT,
+      body: { ...base, accountId: la, potId: velo, toAccountId: cc },
+    });
+    s.ok({ type: "pot.delete", id: velo });
+  });
+
+  it("stay editable, in and out, and keep the pot for its undo", () => {
+    for (const of of [IN, OUT]) {
+      expect(edit(of, { description: "Selle" })).toMatchObject({
+        result: { transaction: { description: "Selle" } },
+      });
+    }
+    expect(shown(IN).toPotId).toBe(velo);
+    expect(shown(OUT).potId).toBe(velo);
+    s.ok({ type: "pot.restore", id: velo });
+    expect(potDeletion(s.state, velo)).toEqual({ allowed: true });
+  });
+
+  it("an amount corrected, then undone, moves the accounts only", () => {
+    const before = [total(cc), total(la)];
+    const out = edit(IN, { amount: 7_000 });
+    if (!("result" in out)) throw new Error("refused");
+    expect([total(cc), total(la)]).toEqual([
+      (before[0] ?? 0) - 2_000,
+      (before[1] ?? 0) + 2_000,
+    ]);
+    const { transaction, undo } = out.result;
+    s.ok({ type: "transaction.activity", transaction, action: undo });
+    expect([total(cc), total(la)]).toEqual(before);
+  });
+
+  it("can leave the pot, never move it to another account or side", () => {
+    expect(edit(IN, { toAccountId: livret })).toEqual(nf);
+    expect(edit(OUT, { potId: null, toPotId: velo })).toEqual(nf);
+    expect(edit(IN, { toPotId: null })).toMatchObject({
+      result: { transaction: { toPotId: null } },
+    });
+    expect(edit(IN, { toPotId: velo })).toEqual(nf);
+  });
+
+  it("no new operation can name it, nor a deleted one saved again", () => {
+    const body = activityEditBody(shown(IN));
+    expect(s.run({ type: "transaction.upsert", id: OP, body })).toEqual(nf);
+    s.ok({ type: "transaction.delete", id: IN });
+    expect(s.run({ type: "transaction.upsert", id: IN, body })).toEqual(nf);
+    // Its own undo brings it back as it was.
+    s.ok({ type: "transaction.restore", id: IN });
+    expect(shown(IN)).toMatchObject({ toPotId: velo, deletedAt: null });
+  });
+
+  it("an expense it paid stays editable, its amount too", () => {
+    const paid = {
+      type: "expense" as const,
+      amount: 1_000,
+      date: TODAY,
+      accountId: cc,
+      paidFromPotId: velo,
+    };
+    s.put("transaction", txRow({ id: OP, ...paid }));
+    const repay = {
+      id: id(0x12),
+      kind: "potRepay",
+      fromAccountId: la,
+      fromPotId: velo,
+      toAccountId: cc,
+      toPotId: null,
+      amount: 1_000,
+      sourceTransactionId: OP,
+      sourceMonth: "2026-12",
+      doneAt: null,
+      transferTransactionId: null,
+      deletedAt: null,
+      createdAt: s.ctx.now,
+      updatedAt: s.ctx.now,
+    };
+    // No repayment left to make: still paid from it.
+    expect(edit(OP, { description: "Pneu" })).toMatchObject({
+      result: { transaction: { description: "Pneu", paidFromPotId: velo } },
+    });
+    // Another device's repayment, merged after the deletion, is not to make.
+    s.put("pendingTransfer", repay);
+    expect(
+      ledgerPendingTransfers(s.state).filter((p) => p.id === repay.id),
+    ).toEqual([]);
+    expect(edit(OP, { amount: 1_200 })).toMatchObject({
+      result: { transaction: { amount: 1_200, paidFromPotId: velo } },
+    });
+    // Taken off the pot, it can't go back to it.
+    expect(edit(OP, { paidFromPotId: null })).toMatchObject({
+      result: { transaction: { paidFromPotId: null } },
+    });
+    expect(edit(OP, { paidFromPotId: velo })).toEqual(nf);
   });
 });

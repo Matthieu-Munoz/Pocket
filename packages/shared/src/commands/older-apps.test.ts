@@ -6,6 +6,9 @@
 // - data with no field their schema lacks (it would be dropped on their next
 //   edit);
 // - or a tombstone, which has had one shape since local-first shipped.
+// Reading is all this proves. An app that doesn't have these commands reads
+// the operations of a deleted pot but refuses to edit them (404), and one that
+// still holds a deleted tag's id (409, until the tombstone is wiped).
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld, exampleIds as X } from "../fixtures/example-world";

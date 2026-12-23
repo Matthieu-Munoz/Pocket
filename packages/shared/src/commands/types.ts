@@ -408,7 +408,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("tag.rename", { ...id, body: z.object({ name: tagNameSchema }) }),
   command("tag.delete", id),
   command("tag.undo", tagUndoFields),
-  /** Something made by mistake: refused once anything uses it. */
+  /** Refused once anything uses the account, or while the pot isn't empty (removals.ts). */
   command("account.delete", id),
   command("account.restore", id),
   command("pot.delete", id),

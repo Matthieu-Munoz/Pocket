@@ -5,8 +5,10 @@ import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
 import { idFor } from "../local/ids";
 import { homeBundle } from "../views/home";
+import { storedTransactionsOf } from "../views/rows";
 import { listTagsOf } from "../views/services";
 import { TestStore, txRow } from "../views/testing";
+import { activityEditBody } from "./activity-edits";
 
 const TODAY = "2026-12-10" as IsoDate;
 const nf = { error: "not_found", message: ERROR_MESSAGES.not_found };
@@ -216,5 +218,38 @@ describe("tag.delete", () => {
     s.ok({ type: "tag.delete", id: vacances });
     expect(figures()).toBe(before);
     expect(s.all("closedMonthEdit")).toHaveLength(edits);
+  });
+});
+
+describe("an operation another device saved with the tag, merged after it went", () => {
+  it.each([
+    ["deleted", () => s.ok({ type: "tag.delete", id: vacances })],
+    [
+      "renamed",
+      () => s.ok({ type: "tag.rename", id: vacances, body: { name: "Léa" } }),
+    ],
+  ])("%s: it reads without the tag everywhere and stays editable", (_, go) => {
+    const row = s.get("transaction", op(1));
+    if (!row) throw new Error("no operation");
+    go();
+    s.put("transaction", row);
+    expect(tagsOf(op(1))).toContain(vacances);
+    // What the screen opened, then what the command checks it against.
+    const shown = storedTransactionsOf(s.state).find((t) => t.id === op(1));
+    if (!shown) throw new Error("no operation");
+    expect(shown.tags).toEqual(["Travail"]);
+    const { transaction } = s.ok({
+      type: "transaction.activity",
+      transaction: shown,
+      action: {
+        kind: "edit",
+        body: { ...activityEditBody(shown), description: "Corrigé" },
+      },
+    });
+    expect(transaction).toMatchObject({
+      description: "Corrigé",
+      tags: ["Travail"],
+    });
+    expect(tagsOf(op(1))).toEqual([travail]);
   });
 });
