@@ -11,11 +11,12 @@ import {
   deviceRows,
   type IsoDate,
   type MeResponse,
+  meResponseSchema,
   rotationProgress,
   tellApart,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { syncLocalNow } from "@/data/local-store";
@@ -39,6 +40,27 @@ type Open =
   | { kind: "revoke"; row: DeviceRow }
   | null;
 
+/** What the list shows of `GET me`, kept on this phone for offline (SY-27). */
+const listSchema = meResponseSchema.pick({ deviceId: true, devices: true });
+type DeviceList = Pick<MeResponse, "deviceId" | "devices">;
+/** `pocketPref`: goes with the budget when it is wiped. */
+const LIST_PREF = "devicesMe";
+
+async function keptList(): Promise<DeviceList | null> {
+  try {
+    const kept = await localController().pocketPref(LIST_PREF);
+    return kept ? listSchema.parse(JSON.parse(kept)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepList({ deviceId, devices }: DeviceList): void {
+  localController()
+    .setPocketPref(LIST_PREF, JSON.stringify({ deviceId, devices }))
+    .catch(() => {});
+}
+
 function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace("/");
@@ -46,15 +68,29 @@ function goBack() {
 
 export function DevicesScreen() {
   const snackbar = useSnackbar();
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const [me, setMe] = useState<DeviceList | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    keysApi.me().then(setMe, () => setNote(C.online));
+    keysApi.me().then(
+      (now) => {
+        setMe(now);
+        setNote(null);
+        keepList(now);
+      },
+      async () => {
+        setNote(C.online);
+        const kept = await keptList();
+        // Never over an answer of this visit.
+        setMe((shown) => shown ?? kept);
+      },
+    );
   }, []);
-  useEffect(load, [load]);
+  // Each time the screen shows: back from the scanner, the device just
+  // added is in the list (B1).
+  useFocusEffect(load);
 
   const rotate = useCallback(
     (label: string | null) => {
@@ -109,9 +145,15 @@ export function DevicesScreen() {
         }
       }
       await keysApi.devicesRevoke({ params: { id: row.id } });
-      setMe((m) =>
-        m ? { ...m, devices: m.devices.filter((d) => d.id !== row.id) } : m,
-      );
+      setNote(null);
+      if (me) {
+        const left = {
+          ...me,
+          devices: me.devices.filter((d) => d.id !== row.id),
+        };
+        setMe(left);
+        keepList(left);
+      }
       if (lost) rotate(row.label);
       else snackbar.show({ message: deviceRevoked(row.label, false) });
     } catch {
@@ -119,11 +161,11 @@ export function DevicesScreen() {
     }
   };
 
-  const rename = (row: DeviceRow, label: string) => {
+  // Refused or offline: the dialog keeps the name and says why.
+  const rename = async (row: DeviceRow, label: string) => {
+    await keysApi.devicesUpdate({ params: { id: row.id }, body: { label } });
     setOpen(null);
-    keysApi
-      .devicesUpdate({ params: { id: row.id }, body: { label } })
-      .then(load, () => setNote(C.online));
+    load();
   };
 
   return (

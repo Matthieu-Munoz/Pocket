@@ -24,6 +24,11 @@ vi.mock("./use-phrase", () => ({
 }));
 vi.mock("@/local", () => ({ useStoreSelect: () => null }));
 vi.mock("@/sync-mode", () => ({ SyncSwitch: () => null }));
+const net = vi.hoisted(() => ({ online: true }));
+vi.mock(import("@/ui/pocket/use-online"), async (original) => ({
+  ...(await original()),
+  useOnline: () => net.online,
+}));
 vi.mock("@/ui/system/snackbar", () => ({
   useSnackbar: () => ({ show: () => {} }),
 }));
@@ -54,4 +59,20 @@ describe("the 12-words row (G-15)", () => {
       );
     },
   );
+});
+
+describe("Changer mes mots offline (SY-18)", () => {
+  it("is off and says it needs a connection", () => {
+    net.online = false;
+    const html = renderToStaticMarkup(<SyncSection />);
+    net.online = true;
+    const button = /<button[^>]*aria-describedby="[^"]+"[^>]*>/.exec(html)?.[0];
+    expect(button).toContain("disabled");
+    const id = /aria-describedby="([^"]+)"/.exec(button ?? "")?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toMatch(new RegExp(`id="${id}"[^>]*>Disponible en ligne<`));
+    expect(renderToStaticMarkup(<SyncSection />)).not.toContain(
+      "Disponible en ligne",
+    );
+  });
 });

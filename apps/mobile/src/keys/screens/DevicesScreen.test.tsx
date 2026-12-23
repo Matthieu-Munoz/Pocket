@@ -2,11 +2,28 @@
 // they were added, as on the web, so the one to remove can be told.
 import { space } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@/test/live-render";
+import { live, mount } from "@/test/live-render";
 
 const said = vi.hoisted(() => ({
-  rows: [] as { label: string; value?: string; spoken?: string }[],
+  rows: [] as {
+    label: string;
+    value?: string;
+    spoken?: string;
+    onPress?: () => void;
+  }[],
   blocks: 0,
+  notes: [] as string[],
+  rename: null as null | {
+    label: string;
+    onSave: (label: string) => Promise<void>;
+  },
+}));
+const world = vi.hoisted(() => ({
+  /** What `GET me` lists; null: no connection. */
+  devices: null as null | unknown[],
+  kept: null as string | null,
+  focus: new Set<() => void>(),
+  refused: null as Error | null,
 }));
 const device = (
   id: string,
@@ -14,7 +31,7 @@ const device = (
   createdAt: string,
   lastSeenAt = "2026-12-13T10:00:00.000Z",
 ) => ({
-  id,
+  id: `0193a5b2-7c00-7000-8000-0000000000${id}${id}`,
   platform: "android",
   label,
   publicKey: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
@@ -28,9 +45,28 @@ vi.mock("@/ui/system/ProgressFill", () => ({ ProgressFill: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("expo-router", () => ({ router: {} }));
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
+  return {
+    router: {},
+    // Focused as it mounts, and again when the test says so.
+    useFocusEffect: (fn: () => void) =>
+      useEffect(() => {
+        fn();
+        world.focus.add(fn);
+        return () => void world.focus.delete(fn);
+      }, [fn]),
+  };
+});
 vi.mock("@/data/local-store", () => ({ syncLocalNow: async () => {} }));
-vi.mock("@/data/local-store/device", () => ({ localController: () => null }));
+vi.mock("@/data/local-store/device", () => ({
+  localController: () => ({
+    pocketPref: async () => world.kept,
+    setPocketPref: async (_: string, value: string | null) => {
+      world.kept = value;
+    },
+  }),
+}));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-13" }));
 vi.mock("@/ui/fonts", () => ({ textStyle: () => ({}) }));
 vi.mock("@/ui/theme", () => ({ useTheme: () => ({ colors: {} }) }));
@@ -50,14 +86,24 @@ vi.mock("@/ui/settings/SettingsBlock", async () => {
     },
   };
 });
-vi.mock("@/ui/system/Button", () => ({ Button: () => null }));
-vi.mock("@/ui/system/InfoSheet", () => ({ InfoSheet: () => null }));
+vi.mock("@/ui/system/Button", () => ({
+  Button: (p: (typeof said.rows)[number]) => {
+    said.rows.push(p);
+    return null;
+  },
+}));
+vi.mock("@/ui/system/InfoSheet", () => ({
+  InfoSheet: (p: { children: () => React.ReactNode }) => p.children(),
+}));
 vi.mock("@/ui/system/snackbar", () => {
   const snackbar = { show: () => {} };
   return { useSnackbar: () => snackbar };
 });
 vi.mock("../dialogs", () => ({
-  RenameDialog: () => null,
+  RenameDialog: (p: NonNullable<typeof said.rename>) => {
+    said.rename = p;
+    return null;
+  },
   RevokeDialog: () => null,
 }));
 vi.mock("../parts", async () => {
@@ -65,7 +111,10 @@ vi.mock("../parts", async () => {
   return {
     Page: (p: { children?: React.ReactNode }) =>
       createElement(Fragment, null, p.children),
-    Para: () => null,
+    Para: (p: { children: string }) => {
+      said.notes.push(p.children);
+      return null;
+    },
   };
 });
 vi.mock("../rotation-refused", () => ({
@@ -73,19 +122,16 @@ vi.mock("../rotation-refused", () => ({
 }));
 vi.mock("../services", () => ({
   keysApi: {
-    me: async () => ({
-      deviceId: "a",
-      devices: [
-        device("a", "Pixel 8", "2026-12-01T10:00:00.000Z"),
-        device("b", "Pixel 8", "2026-12-12T10:00:00.000Z"),
-        device(
-          "c",
-          "Galaxy",
-          "2026-12-12T10:00:00.000Z",
-          "2026-12-13T09:00:00.000Z",
-        ),
-      ],
-    }),
+    me: async () => {
+      if (!world.devices) throw new Error("offline");
+      return {
+        deviceId: "0193a5b2-7c00-7000-8000-0000000000aa",
+        devices: world.devices,
+      };
+    },
+    devicesUpdate: async () => {
+      if (world.refused) throw world.refused;
+    },
   },
   rotateFromPhone: async () => ({ newWords: false }),
   rotations: { read: async () => null },
@@ -93,9 +139,83 @@ vi.mock("../services", () => ({
 
 const { DevicesScreen } = await import("./DevicesScreen");
 
+const DEVICES = [
+  device("a", "Pixel 8", "2026-12-01T10:00:00.000Z"),
+  device("b", "Pixel 8", "2026-12-12T10:00:00.000Z"),
+  device("c", "Galaxy", "2026-12-12T10:00:00.000Z", "2026-12-13T09:00:00.000Z"),
+];
+
 beforeEach(() => {
   said.rows = [];
   said.blocks = 0;
+  said.notes = [];
+  said.rename = null;
+  world.devices = DEVICES;
+  world.kept = null;
+  world.refused = null;
+});
+
+const labels = (n: number) => said.rows.slice(-n).map((r) => r.label);
+const focusAgain = () =>
+  live(() => {
+    for (const fn of world.focus) fn();
+  });
+
+describe("the list as it is now (B1)", () => {
+  it("is read again each time the screen comes back: the device just added is there", async () => {
+    world.devices = DEVICES.slice(0, 1);
+    const root = await mount(<DevicesScreen />);
+    expect(labels(2)).toEqual(["Pixel 8", "Ajouter un appareil"]);
+    world.devices = DEVICES.slice(1);
+    await focusAgain();
+    expect(labels(3)).toEqual(["Pixel 8", "Galaxy", "Ajouter un appareil"]);
+    await root.unmount();
+  });
+
+  it("offline: the last list, with Disponible en ligne until a read succeeds (SY-27)", async () => {
+    const first = await mount(<DevicesScreen />);
+    await first.unmount();
+    world.devices = null;
+    const root = await mount(<DevicesScreen />);
+    expect(labels(4)).toEqual([
+      "Pixel 8",
+      "Pixel 8",
+      "Galaxy",
+      "Ajouter un appareil",
+    ]);
+    expect(said.notes.at(-1)).toBe("Disponible en ligne");
+    world.devices = DEVICES;
+    said.notes = [];
+    await focusAgain();
+    said.notes = [];
+    await root.rerender(<DevicesScreen />);
+    expect(said.notes).toEqual([]);
+    await root.unmount();
+  });
+});
+
+describe("Renommer (SY-22)", () => {
+  it("refused: the dialog stays, and its save rejects with the reason", async () => {
+    const root = await mount(<DevicesScreen />);
+    await live(() => said.rows.at(-4)?.onPress?.());
+    await live(() =>
+      said.rows.findLast((r) => r.label === "Renommer")?.onPress?.(),
+    );
+    expect(said.rename?.label).toBe("Pixel 8");
+    world.refused = new Error("offline");
+    await live(() =>
+      expect(said.rename?.onSave("Téléphone")).rejects.toThrow("offline"),
+    );
+    said.rename = null;
+    await root.rerender(<DevicesScreen />);
+    expect(said.rename).not.toBeNull();
+    world.refused = null;
+    await live(() => said.rename?.onSave("Téléphone"));
+    said.rename = null;
+    await root.rerender(<DevicesScreen />);
+    expect(said.rename).toBeNull();
+    await root.unmount();
+  });
 });
 
 describe("the devices' rows", () => {
