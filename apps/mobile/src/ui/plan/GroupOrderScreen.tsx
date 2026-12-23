@@ -10,7 +10,9 @@ const Actions = createContext<((group: Group) => MenuItem[][]) | null>(null);
 // follows the finger; the others make room on `spatial.default`, each new
 // place ticks (06-motion-haptics § Other changes, § Haptics). A drag is
 // never the only way (10-accessibility § Touch and pointer): a tap on the
-// row opens _Monter_ / _Descendre_, which TalkBack has as actions too. The
+// row opens _Monter_ / _Descendre_, which TalkBack has as actions too: the
+// order is written at once, and the rows go from where they were to their
+// new places on the same spring. An order a sync brings is just there. The
 // order is the web's `group.patch` command, saved at once, offline too.
 import {
   type Group,
@@ -20,7 +22,14 @@ import {
 } from "@pocket/shared";
 import { corner, elevation, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
   GestureDetector,
@@ -38,12 +47,14 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { CONTAINER_MARGIN } from "./amount-column";
@@ -78,13 +89,11 @@ export function GroupOrderList({
 }) {
   return (
     <View>
-      {bands.map((band) => (
-        <BandGroups
-          key={band.kind}
-          kind={band.kind}
-          groups={band.groups}
-          onOrder={onOrder}
-        />
+      {bands.map((band, i) => (
+        // After _Nouveau groupe_.
+        <Arrive key={band.kind} index={i + 1}>
+          <BandGroups kind={band.kind} groups={band.groups} onOrder={onOrder} />
+        </Arrive>
       ))}
     </View>
   );
@@ -98,6 +107,9 @@ type Drag = {
   dy: SharedValue<number>;
   heights: SharedValue<number[]>;
 };
+
+/** _Monter_ or _Descendre_, until the rows are drawn in the order it asked. */
+type Step = { from: number; to: number; heights: number[]; order: string };
 
 function BandGroups({
   kind,
@@ -120,9 +132,13 @@ function BandGroups({
     to.value = -1;
     dy.value = 0;
   }, [from, to, dy]);
-  // Dropped: the rows are drawn in their new order, no shift left.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new order
-  useLayoutEffect(rest, [order, rest]);
+  const step = useRef<Step | null>(null);
+  // Dropped: the rows are drawn in their new order, no shift left. The rows
+  // have read the step by then: a child's effects come first.
+  useLayoutEffect(() => {
+    if (step.current?.order === order) step.current = null;
+    rest();
+  }, [order, rest]);
   const move = (a: number, b: number) => {
     if (a !== b)
       onOrder(
@@ -132,8 +148,26 @@ function BandGroups({
           b,
         ),
         // Not saved: the order stays, so the row goes back and drags again.
-        rest,
+        () => {
+          step.current = null;
+          rest();
+        },
       );
+  };
+  const stepTo = (a: number, b: number) => {
+    tick();
+    const next = moved(
+      groups.map((g) => g.id),
+      a,
+      b,
+    );
+    step.current = {
+      from: a,
+      to: b,
+      heights: [...heights.value],
+      order: next.join(),
+    };
+    move(a, b);
   };
   return (
     <View>
@@ -160,7 +194,10 @@ function BandGroups({
             index={i}
             count={groups.length}
             drag={drag}
+            order={order}
+            step={step}
             onMove={move}
+            onStep={stepTo}
           />
         ))}
       </View>
@@ -173,13 +210,21 @@ function GroupRow({
   index,
   count,
   drag,
+  order,
+  step,
   onMove,
+  onStep,
 }: {
   group: Group;
   index: number;
   count: number;
   drag: Drag;
+  /** The band's groups as drawn now. */
+  order: string;
+  step: RefObject<Step | null>;
   onMove: (from: number, to: number) => void;
+  /** _Monter_, _Descendre_: a place up or down. */
+  onStep: (from: number, to: number) => void;
 }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -190,12 +235,29 @@ function GroupRow({
   const menu = useContext(Actions);
   const up: MenuItem[] =
     index > 0
-      ? [{ label: C.moveUp, onPress: () => onMove(index, index - 1) }]
+      ? [{ label: C.moveUp, onPress: () => onStep(index, index - 1) }]
       : [];
   const down: MenuItem[] =
     index < count - 1
-      ? [{ label: C.moveDown, onPress: () => onMove(index, index + 1) }]
+      ? [{ label: C.moveDown, onPress: () => onStep(index, index + 1) }]
       : [];
+
+  // Drawn at its new place, it starts from the one it had. Two writes can
+  // bring one step, so an order in between is only passed through.
+  const reduced = useReducedMotion();
+  const away = useSharedValue(0);
+  const drawnAt = useRef(index);
+  useLayoutEffect(() => {
+    const was = drawnAt.current;
+    const asked = step.current;
+    if (asked && asked.order !== order) return;
+    drawnAt.current = index;
+    if (!asked || reduced) return;
+    const shift = rowShift(asked.heights, was, asked.from, asked.to);
+    if (shift === 0) return;
+    away.value = away.value - shift;
+    away.value = withSpring(0, ROOM);
+  }, [order, index, step, reduced, away]);
 
   const pan = usePanGesture({
     minDistance: 1,
@@ -245,7 +307,7 @@ function GroupRow({
               ROOM,
             );
     return {
-      transform: [{ translateY: shift }],
+      transform: [{ translateY: shift + away.value }],
       zIndex: lifted ? 1 : 0,
       elevation: lifted ? elevation.level2 : elevation.level0,
     };
@@ -353,6 +415,7 @@ export function GroupOrderScreen() {
       })(),
       {
         failed: (e) => {
+          haptic("reject");
           back();
           snackbar.show({ message: writeErrorMessage(e) });
         },
@@ -364,15 +427,19 @@ export function GroupOrderScreen() {
       <Screen title={PS.groups} onBack={goBack}>
         <Actions value={groupMenu}>
           {dialog}
-          <ScreenScrollView contentContainerStyle={styles.content}>
-            <Button
-              variant="text"
-              icon="add"
-              label={C.newGroup}
-              onPress={() => openGroup("new")}
-            />
-            <GroupOrderList bands={bands} onOrder={order} />
-          </ScreenScrollView>
+          <Arrival ready={!!source}>
+            <ScreenScrollView contentContainerStyle={styles.content}>
+              <Arrive index={0}>
+                <Button
+                  variant="text"
+                  icon="add"
+                  label={C.newGroup}
+                  onPress={() => openGroup("new")}
+                />
+              </Arrive>
+              <GroupOrderList bands={bands} onOrder={order} />
+            </ScreenScrollView>
+          </Arrival>
         </Actions>
       </Screen>
     </GestureHandlerRootView>
