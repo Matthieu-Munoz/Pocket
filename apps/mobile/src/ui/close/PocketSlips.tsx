@@ -272,7 +272,14 @@ export function ClosingStroke({ animate }: { animate: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { paddingHorizontal: space[2] },
+  // A falling slip can be taller than the pocket: it is cut at the foot it
+  // hides under the pocket's edge, so it never comes out below.
+  stack: {
+    paddingHorizontal: space[2],
+    paddingBottom: lock.size.slipHidden,
+    marginBottom: -lock.size.slipHidden,
+    overflow: "hidden",
+  },
   front: {
     paddingTop: space[4],
     paddingHorizontal: space[4],

@@ -812,6 +812,19 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 
+  // Taller than the pocket, its foot came out under it, over the pot (seen on
+  // the emulator, 23 December).
+  it("the slip is cut at its own foot, just under the pocket's edge", async () => {
+    const p = await page(open());
+    const stack = flatStyle(await p.byId("close-slips"));
+    const slip = flatStyle(await p.byId("slip-front"));
+    expect(stack.overflow).toBe("hidden");
+    // What the slip hides under the pocket stays drawn, and takes no room.
+    expect(stack.paddingBottom).toBe(-Number(slip.marginBottom));
+    expect(stack.marginBottom).toBe(slip.marginBottom);
+    await p.unmount();
+  });
+
   it("the falling slip keeps its words and pots while the store already says closed", async () => {
     const p = await page(open());
     const pots = await p.look();
