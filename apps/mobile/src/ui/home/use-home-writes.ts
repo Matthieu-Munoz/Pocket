@@ -23,13 +23,18 @@ import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { pendingItem } from "../accounts/comptes-model";
 import { rulesOrDefault } from "../plan/plan-data";
-import { localApi } from "../plan/pocket-store";
 import type { SheetMove } from "../pocket/MoveSheet";
 import type { ValidateResult } from "../pocket/ValidateSheet";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
 import { writes } from "./writes";
+
+/** Refused: the phone says so. A payment's and a move's sheets do it themselves. */
+const refused = (error: unknown): never => {
+  haptic("reject");
+  throw error;
+};
 
 const errorText = (e: unknown) =>
   e instanceof Error && e.message ? e.message : ERROR_MESSAGES.network;
@@ -40,10 +45,16 @@ export function useHomeWrites(data: LocalData) {
   latest.current = data;
   return useMemo(() => {
     const running = new Map<string, Promise<void>>();
-    const once = (key: string, write: () => Promise<void>): Promise<void> => {
+    const once = (
+      key: string,
+      write: () => Promise<void>,
+      failed?: typeof refused,
+    ): Promise<void> => {
       const already = running.get(key);
       if (already) return already;
-      const run = write().finally(() => running.delete(key));
+      const run = write()
+        .catch(failed)
+        .finally(() => running.delete(key));
       running.set(key, run);
       return run;
     };
@@ -82,7 +93,7 @@ export function useHomeWrites(data: LocalData) {
           say(dueSkippedMessage(nameOf(lineId)), () =>
             writes.undoSkip(receipt),
           );
-        }),
+        }, refused),
       /** _20 € pris sur Cadeaux pour Sorties_. */
       move: (to: { lineId: Id | null; month: MonthKey }, sent: SheetMove) =>
         once(`move:${sent.id}`, async () => {
@@ -91,6 +102,7 @@ export function useHomeWrites(data: LocalData) {
             month: to.month,
             toLineId: to.lineId,
           });
+          haptic("confirm");
           say(
             movedMessage(
               sent.amount,
@@ -108,16 +120,14 @@ export function useHomeWrites(data: LocalData) {
           );
           if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
           const said = doneMessage(latest.current, id);
-          const { transaction } = await localApi.transfersDone({
-            params: { id },
-            body: { date: deviceToday() },
-            expectedAmount: pending.amount,
-          });
-          haptic("confirm");
-          say(said, () =>
-            localApi.transactionsDelete({ params: { id: transaction.id } }),
+          const { transactionId } = await writes.markTransferDone(
+            id,
+            deviceToday(),
+            pending.amount,
           );
-        }),
+          haptic("confirm");
+          say(said, () => writes.undoTransferDone(transactionId));
+        }, refused),
       /** _Ignorer_: the money isn't moved. */
       transferIgnore: (id: Id, today: IsoDate) =>
         once(`transfer:${id}`, async () => {
@@ -126,12 +136,13 @@ export function useHomeWrites(data: LocalData) {
           const month = budgetMonthOf(today, rulesOrDefault(now.rules, today));
           if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
           const said = pendingItem(pending, now, month).view.ignoredMessage;
-          await localApi.transfersDelete({
-            params: { id },
+          await writes.run({
+            type: "transfer.delete",
+            id,
             expectedAmount: pending.amount,
           });
-          say(said, () => localApi.transfersRestore({ params: { id } }));
-        }),
+          say(said, () => writes.run({ type: "transfer.restore", id }));
+        }, refused),
     };
   }, [snackbar]);
 }

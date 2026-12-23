@@ -58,6 +58,7 @@ const ui = vi.hoisted(() => {
     run: vi.fn(),
     show: vi.fn(),
     cue: vi.fn(),
+    own: vi.fn(),
     close: vi.fn(),
     saved: vi.fn(),
     corrected: vi.fn(),
@@ -124,6 +125,10 @@ vi.mock("../system/SelectField", () => ({ SelectField: ui.record() }));
 vi.mock("../system/IconButton", () => ({ IconButton: ui.record() }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/haptics", () => ({ haptic: ui.cue }));
+vi.mock("../own-change", () => ({
+  noteOwnChange: ui.own,
+  ownChangeNow: () => false,
+}));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
@@ -246,8 +251,10 @@ it.each<[AccountSheetRequest, string, string, string]>([
       expect(ui.close).not.toHaveBeenCalled();
       expect(ui.saved).not.toHaveBeenCalled();
       expect(ui.corrected).not.toHaveBeenCalled();
-      expect(ui.cue).not.toHaveBeenCalledWith("confirm");
+      expect(ui.cue.mock.calls).toEqual([["reject"]]);
+      expect(ui.own).not.toHaveBeenCalled();
       await live(() => control("error").onRetry());
+      expect(ui.own).toHaveBeenCalledOnce();
       if (first.body && command !== "transfer.done")
         expect(ui.run.mock.calls[1]?.[0].body).toMatchObject(first.body);
       expect(ui.close).toHaveBeenCalledOnce();
@@ -274,6 +281,7 @@ it.each<[AccountSheetRequest, string, string, string]>([
       ui.run.mockResolvedValueOnce({ result: {} });
       await live(() => snackbar.action.onPress());
       expect(ui.run.mock.calls[2]?.[0]).toMatchObject({ type: undo });
+      expect(ui.run.mock.calls[2]?.[1]).toEqual({ beforeEmit: ui.own });
     } finally {
       await view.unmount();
     }
@@ -300,7 +308,7 @@ it.each(["C’est fait", "Ignorer"])(
       });
       expect(ui.saved).not.toHaveBeenCalled();
       expect(ui.close).not.toHaveBeenCalled();
-      expect(ui.cue).not.toHaveBeenCalled();
+      expect(ui.cue.mock.calls).toEqual([["reject"]]);
       expect(ui.words.has("90 €")).toBe(true);
       expect(control("error").message).toBe(copy.changedTransfer);
       expect(control("error").onRetry).toBeUndefined();

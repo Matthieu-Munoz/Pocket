@@ -15,7 +15,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useLocalStore } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
-import { runOn } from "../plan/local-api";
+import { noteOwnChange } from "../own-change";
+import { type CommandRunner, runOn } from "../plan/local-api";
 import { writeErrorMessage } from "../plan/useOnline";
 import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
@@ -53,6 +54,7 @@ export async function saveWithUndo(
   let saved: Receipt | null = null;
   const outcome = await store.run(command, {
     beforeEmit: () => {
+      noteOwnChange();
       saved = guardUndo(store, receipt, pendingId);
     },
   });
@@ -70,6 +72,7 @@ export async function saveCorrection(
   let revision: string | undefined;
   const outcome = await store.run<"account.correct">(command, {
     beforeEmit: () => {
+      noteOwnChange();
       revision = store.meta.lastHlc;
     },
   });
@@ -87,6 +90,14 @@ export async function saveCorrection(
       : guardUndo(store, receipt),
   };
 }
+
+/** The store for a write the person asks for: its rows move (own-change). */
+const ownWrites = (store: LocalStore): CommandRunner => ({
+  get state() {
+    return store.state;
+  },
+  run: (command) => store.run(command, { beforeEmit: noteOwnChange }),
+});
 
 /** A save, its retry and its undo all stay on the original local store.
  * A missing receipt is an obsolete action, never a successful edit. */
@@ -118,7 +129,10 @@ export function useAccountSave<K extends NonNullable<unknown>>(
     try {
       receipt = await write(store, action);
     } catch (e) {
-      if (mounted.current) setError({ action, message: writeErrorMessage(e) });
+      if (mounted.current) {
+        haptic("reject");
+        setError({ action, message: writeErrorMessage(e) });
+      }
       return false;
     } finally {
       locked.current = false;
@@ -143,7 +157,7 @@ export function useAccountSave<K extends NonNullable<unknown>>(
                   snackbar.show({ message: problem });
                   return;
                 }
-                await runOn(store, undo);
+                await runOn(ownWrites(store), undo);
               } catch (e) {
                 snackbar.show({ message: writeErrorMessage(e) });
               }
