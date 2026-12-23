@@ -17,7 +17,7 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 6. **Leave guard.** Every sheet with a typed value asks *Abandonner les modifications ?* on Escape, ×, Back and an outside press, with the parts that exist (`useDialogGuard`, `DiscardDialog`).
 7. **Copy.** Existing words first ([09-content](../../design/09-content.md)). New strings are the ones in [Copy](#copy) below, added to 09-content and the shared copy objects by the lane that needs them. A lane that needs another string reports it instead of inventing one.
 8. **Motion.** No new interaction designs. Menus, sheets, rows and snackbars reuse their approved IDs; new applications are recorded as `reuse`, `native` or still. The motion session (`motion-round`) owns `docs/design/motion/**`, `packages/tokens`, `ui/system`, `ui/objects`, `ui/bars`, `ui/pocket` and Android's `ui/motion.ts`: a lane adds a file beside a shared component, or reports the change it needs. Receipts are re-recorded on the merged tree.
-9. **Keel.** `keel-round` (now assembled as `keel-landing`) edits 335 files. The 16 rows it already closes are not rebuilt. Lanes are marked below: **free** touches no file Keel changes, **keel** does. Whether the keel lanes build on `main` or on `keel-landing` is the owner's choice; until then only free lanes start.
+9. **Keel ships first** (owner, 23 December: "Yes, Keel first"). `keel-landing` (`905479d4`) is merged into `actions-round`, and this round ships after it. `motion:impact` and review diffs use `keel-landing` as the base, not `main`. Rows Keel closes are checked again on the merged code and not rebuilt. Fixes from Keel's gate are merged in later and listed under Outcome. Wave A was cut from `main` before the answer; its lanes touch no Keel file. Lanes are marked below: **free** touches no file Keel changes, **keel** does.
 10. **`/reports` is at its 394 kB budget.** Nothing is added to a component it loads without trimming the same amount.
 11. **Old installs.** A new command writes only record shapes that the shipped APK already reads (edits, archives and deletions of existing kinds). The contracts lane proves this with a test for tags, accounts, pots and lines.
 
@@ -92,13 +92,13 @@ Each starts with a failing test that reproduces it; one that doesn't reproduce i
 3. **Wave C:** `shell`, `fields`, `ledger-rows`, `ledger-add`.
 4. **Wave D:** `plan-android`, `horizon`, `lookback`, then the gaps the hands-on passes added.
 
-Waves B to D wait for the owner's answer on the base. Within a wave, no two lanes own the same file. One review per lane, then fixes. Targeted tests and typecheck while building; the full gate once, at the end.
+Waves B to D start from the merged base, and wait for the motion session's commit on each folder it is editing (Home, Comptes, Add, Activité, Android Plan). Within a wave, no two lanes own the same file. One review per lane, then fixes. Targeted tests and typecheck while building; the full gate once, at the end.
 
 ## Questions for the owner
 
 Nothing below is built. Each has a recommendation.
 
-1. **Build on Keel, or on `main`?** Asked by the coordinating session. Recommended: on `keel-landing`.
+1. **Build on Keel, or on `main`?** Answered 23 December: on Keel, which ships first.
 2. **Point: *Nouvelle ligne* among the lines offered for a purchase** (HZ-87). A new tile on a locked slip. Recommended: yes.
 3. **Comptes: planned rows (*D’ici au 4 janvier*) open their line** (AC-46). Refused on 16 December. Recommended: yes, Home's tickets do it.
 4. **Comptes: keep the loan payment just tried** (AC-29), as a pot already does. Recommended: yes, shown only once the amount changed.
