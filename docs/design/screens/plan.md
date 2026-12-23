@@ -69,16 +69,18 @@ _Dès décembre_ changes the regular amount, preserves earlier open months throu
 
 ### History and goals
 
-Only a spending editor shows actual outlay. Use up to five complete months, excluding partial months and unknown history. Treat an ordinary monthly or weekly line as regular with at least four months of positive spending. Offer a rounded _Prévoir_ amount only beyond a 5% difference. Withhold it for carried or irregular spending. A savings goal uses the projected pot balance and the contribution needed by its deadline. Applying either suggestion edits the draft.
+Only a spending editor shows actual outlay. On web each past month's column opens its operations. Use up to five complete months, excluding partial months and unknown history. Treat an ordinary monthly or weekly line as regular with at least four months of positive spending. Offer a rounded _Prévoir_ amount only beyond a 5% difference. Withhold it for carried or irregular spending. A savings goal uses the projected pot balance and the contribution needed by its deadline. Applying either suggestion edits the draft.
 
 ### Archive and delete
 
-- _Archiver la ligne_ (`more_vert` menu): no dialog; the line leaves future months, snackbar _Ligne archivée_ with _Annuler_. Archived lines are listed under _Lignes archivées_, each with _Désarchiver_; with none, the list shows the section empty state _Aucune ligne archivée._
-- _Supprimer la ligne_ (`more_vert` menu, last): if it has operations, the dialog from [Confirmation dialogs](../09-content.md#confirmation-dialogs): _Supprimer « Courses » ?_, _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._, buttons _Archiver_, _Supprimer_, _Annuler_. With no operations: deleted directly with undo. See [Confirmations and destructive actions](../patterns.md#confirmations-and-destructive-actions).
+- **The menu.** One list per line, for its row (right click or the context-menu key on web, a hold on Android) and its editor's `more_vert`: _Voir les opérations_ (the month shown), _Ajouter une dépense_ (a spending line, in the current month), _Prendre sur une autre ligne_ ([Move money sheet](../components/pocket-components.md#move-money-sheet)), _Pas ce mois-ci_ (an exception that plans nothing, snackbar with _Annuler_), _Voir_ and the pot or loan it pays; then _Renommer_ (the editor on _Nom_), _Dupliquer_ (a new line filled from this one, from the month shown), _Monter_ and _Descendre_ (one drawn row at a time, each left out at its edge), _Archiver la ligne_; then _Groupe_ when the line is its group's only row; _Supprimer la ligne_ last. An item that can't be used now is left out. On web, Delete on a focused row is _Supprimer la ligne_, and a folded group's row opens the group's menu.
+- _Archiver la ligne_: no dialog; the line leaves future months, snackbar _Ligne archivée_ with _Annuler_.
+- **_Lignes archivées_** lists the archived lines, each with _Désarchiver_ (snackbar _Ligne désarchivée_ with _Annuler_) and a menu: _Voir les opérations_ and _Supprimer_, whose dialog has no _Archiver_. With none, the section empty state _Aucune ligne archivée._ Then the lines whose last month is over, _Terminé en juin_, which open their editor; then _Groupes archivés_, each with _Désarchiver_.
+- _Supprimer la ligne_: if it has operations, the dialog from [Confirmation dialogs](../09-content.md#confirmation-dialogs): _Supprimer « Courses » ?_, _Ses 46 opérations passeront hors plan. Pour garder l’historique, archive-la plutôt._, buttons _Archiver_, _Supprimer_, _Annuler_. With no operations: deleted directly with undo. See [Confirmations and destructive actions](../patterns.md#confirmations-and-destructive-actions).
 
 ## Group editor
 
-A bottom sheet on Android, a dialog on web, titled with its trigger's label: _Nouveau groupe_ or _Modifier le groupe_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group header's overflow menu, not in the sheet.
+A bottom sheet on Android, a dialog on web, titled with its trigger's label: _Nouveau groupe_ or _Modifier le groupe_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). As in every Android sheet, the action is a full-width primary _Enregistrer_ with no _Annuler_ (drag, back or the scrim dismiss it); the web dialog ends with _Annuler_ (text) and the primary _Enregistrer_ ([Bottom sheets](../components/system-components.md#bottom-sheets)). _Archiver le groupe_ is in the group's menu, not in the sheet: a dialog first when it has lines, else at once with _Groupe archivé_ and _Annuler_.
 
 ```
 │  Nouveau groupe                          │ headlineSmall: the trigger's label
@@ -156,7 +158,7 @@ Both clients use the local [Plan view](../../../packages/shared/src/views/plan-b
 
 ## Interactions
 
-A bar opens its editor. A folded group discloses its members. _Groupes_ manages new, empty and existing groups, their order and actions. Keep archive, restore, delete, undo and their confirmation rules. Calendar, group and account changes retain compatible values.
+A bar opens its editor. A folded group discloses its members. _Groupes_ manages new, empty and existing groups, their order and actions; on web its rows open the editor. Lines, _Abonnements_ and _Lignes archivées_ are links on web, so a new tab works. A _Ce qui change_ row opens the line on the month it changes. Keep archive, restore, delete, undo and their confirmation rules. Calendar, group and account changes retain compatible values.
 
 ## Motion
 

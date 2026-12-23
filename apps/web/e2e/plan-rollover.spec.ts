@@ -286,7 +286,9 @@ test("a line's menu moves money to it, and gives it back with Annuler", async ({
   await shoot(page, "line-menu");
   await rowOf(page, "Carburant").click({ button: "right" });
   await pick(page, "Prendre sur une autre ligne");
-  const sheet = page.getByRole("dialog", { name: /Carburant/ });
+  const sheet = page.getByRole("dialog", {
+    name: "Prendre sur une autre ligne",
+  });
   await sheet.getByLabel("Montant", { exact: true }).fill("10");
   await sheet.getByRole("radio").first().click();
   await expectAccessible(page, "Plan, moving money to a line");
@@ -323,7 +325,7 @@ test("a group made from the picker comes back chosen, the draft kept; then Dupli
   const pane = page.getByRole("region", { name: "Détail" });
   await pane.getByLabel("Montant", { exact: true }).fill("12");
   await pane.getByLabel("Nom", { exact: true }).fill("Box");
-  await pane.getByLabel("Prélevé le").fill("5");
+  await pane.getByLabel("Prélevé le").selectOption("5");
   const groups = pane.getByLabel("Groupe", { exact: true });
   await groups.selectOption({ label: "Nouveau groupe" });
   const editor = page.getByRole("dialog", { name: "Nouveau groupe" });
@@ -370,13 +372,29 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  // Past eight bills, a group of three or more folds: its own row has its menu.
+  await page.goto("/plan?month=2027-03");
+  const pane = page.getByRole("region", { name: "Détail" });
+  for (const name of ["Téléphone", "Stockage en ligne"]) {
+    await rowOf(page, name).click({ button: "right" });
+    await pick(page, "Dupliquer");
+    await pane.getByLabel("Nom", { exact: true }).fill(`Autre ${name}`);
+    await pane.getByRole("button", { name: "Ajouter au plan" }).click();
+    await expect(pane.getByLabel("Nom", { exact: true })).toBeHidden();
+  }
+  const folded = page
+    .getByRole("region", { name: "Dépenses à date fixe" })
+    .getByRole("button", { name: /Abonnements/ });
+  await folded.click({ button: "right" });
+  await expect(menuItems(page).nth(1)).toContainText("Ajouter une ligne");
+  await page.keyboard.press("Escape");
   await page.goto("/plan");
-  await rowOf(page, "Alarme").click({ button: "right" });
+  await rowOf(page, "Netflix").click({ button: "right" });
   await pick(page, "Archiver la ligne");
-  await expect(rowOf(page, "Alarme")).toBeHidden();
-  await page.getByRole("link", { name: "Lignes archivées" }).click();
-  await expect(page).toHaveURL(/archived=1/);
-  const restore = page.getByRole("button", { name: "Désarchiver Alarme" });
+  // The month it was archived in still shows it, for what is due.
+  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
+  await page.goto("/plan?archived=1");
+  const restore = page.getByRole("button", { name: "Désarchiver Netflix" });
   await restore.click();
   await expect(restore).toBeHidden();
   await expect(page.getByText("Ligne désarchivée")).toBeVisible();
@@ -385,18 +403,16 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
   await expectAccessible(page, "Lignes archivées");
   await shoot(page, "archived");
   await page
-    .getByRole("button", { name: "Plus d’actions pour Alarme" })
+    .getByRole("button", { name: "Plus d’actions pour Netflix" })
     .click();
   await pick(page, "Supprimer");
   await expect(restore).toBeHidden();
+  await expect(page.getByText("Ligne supprimée")).toBeVisible();
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
   await expect(restore).toBeVisible();
 
   await page.goto("/plan?panel=groups");
-  await page
-    .getByRole("region", { name: "Détail" })
-    .getByRole("button", { name: "Maison", exact: true })
-    .click();
+  await pane.getByRole("button", { name: "Abonnements", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Modifier le groupe" }),
   ).toBeVisible();

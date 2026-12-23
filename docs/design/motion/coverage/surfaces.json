@@ -1065,16 +1065,18 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.menu.open-group-or-line-actions",
       "plan.detail.view-archived-lines",
-      "plan.insert.restore-an-archived-line"
+      "plan.insert.restore-an-archived-line",
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Native menu and dialog, the app's snackbar; the list stays as it was",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "f9258372fddfdded64f50dbfb54a494e9af801a0336542d69b8b6459ed99d3a9"
+    "digest": "0d6613072254ed2eea14fef5060cb3808d304cf8e937fe90c9806f829a1c74ce"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -1221,7 +1223,7 @@
     "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -1229,12 +1231,14 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group",
       "plan.expand.reveal-plus-doptions-or-montants-differents",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "plan.select.change-genre-group-or-default-account",
+      "plan.select.assign-a-saving-or-payment-pocket"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "More options in the native selects",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "6f8d8d8b88e63cba5d59a39f4c94cef3b637986de17ff62060779326ab3cc938"
+    "digest": "2d90d92546e14d729fecd8b0bfc867cf947f865378b2e1da254c4e078b8e2ea6"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "decision": "unchanged",
@@ -2085,27 +2089,37 @@
   },
   "apps/web/src/app/(app)/plan/page.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "ids": [
+      "plan.detail.open-abonnements",
+      "plan.months.choose",
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
+    "reason": "A query for Dupliquer opens the same pane with the same arrival",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "08f38f643a5c0de34a96c751733bb057d808d5ccf5d9e9238a88b060be1a44b7"
+    "digest": "2b723abb4cdc53df67bdbc7a60623b76a3989d554330d10411121d4ecf127016"
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
     "decision": "reuse",
     "ids": ["plan.detail.select-a-line-or-single-line-group"],
-    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "A query for Dupliquer opens the same pane with the same arrival",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "efe3507d0782d744075d9fa3892d82bb80264d13c295d02d715810d1381c0366"
+    "digest": "eb3c3f046dbca4e14943987b0e1482478ddf8cfb8772ce03a40201f1d9dd4c06"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.menu.open-group-or-line-actions",
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.detail.view-archived-lines",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "More items in the approved menu, a folded group opens it too; rows keep their press, pane and snackbar",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "3f09f4fa822314b5c5ddef2d2cbc39b9a0f3cef1d26ea3e1ea39c1f84db1e505"
+    "digest": "947f414aa4f6475c0b60d9aa7e79f1c85f56a43950e5fd737175598a7409be31"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -3102,17 +3116,20 @@
     "digest": "884242b33a681781cbc23dd71e5702e9e7d27ab9560d012acdc4c84550c076f1"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color",
       "plan.radio.change-this-month-or-all-months",
-      "plan.tray.reveal"
+      "plan.tray.reveal",
+      "plan.select.change-genre-group-or-default-account",
+      "plan.select.assign-a-saving-or-payment-pocket",
+      "plan.expand.reveal-plus-doptions-or-montants-differents"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "One more option in the native selects; Renommer opens Plus d'options at once",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "f955f337f4486ca4ff87c6c7cb123abd0f6b4ce22e6b39ec2a568ad2fe559f32"
+    "digest": "0b9e68d495422d8572aa18567c36ec9684b903185784e4d21e268e3e0aaa18dd"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
@@ -3158,12 +3175,17 @@
     "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.select.change-genre-group-or-default-account",
+      "plan.select.assign-a-saving-or-payment-pocket",
+      "plan.expand.reveal-plus-doptions-or-montants-differents"
+    ],
+    "reason": "One more option in the native selects; Renommer opens Plus d'options at once",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "2a4c0a672dcd0ba6fa612d044c4676b802bef1247891ab8f5baca2b0ab9c7191"
+    "digest": "ee54043447d6ab9fff4d83c17136734367becd499ba433fbceb95ec10a625497"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
     "decision": "unchanged",
@@ -4524,20 +4546,29 @@
     "digest": "97402cc90992e97fba2536297d9a8e6b0732cf67d2516876b6b3f3210268a9af"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.months.choose",
+      "plan.detail.open-abonnements",
+      "plan.detail.view-archived-lines"
+    ],
+    "reason": "Buttons became links, same rows and same arrival",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "314ac6606c4c3905d53a74a8a352bf5ff5da67b30a3d79114b8a2a2c389d112f"
+    "digest": "f918221d5f379664cc0e3cd2115f2b392f5b6681661c1fa956444917c7ffc1d0"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.expand.open-or-collapse-a-group",
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
+    "reason": "The bar can be a link; its fill, fold and outline are unchanged",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "05d0f63e01cb28b95a743a5c05f6a833216fa15422f58dfd30c094426ca75976"
+    "digest": "70e24c27a898031b45448384aeb78c11767506b4d3b0b996683421429a40e2b0"
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
     "decision": "unchanged",
@@ -4569,12 +4600,15 @@
     "digest": "5a218b760ccf79c0e86078f832f371871925d0a7bf16f616dcbf4b82381d5c3b"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.history.read"
+    ],
+    "reason": "The still columns became links, same drawing",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "8962ff5659ef81f02e911158b753ec2396a758b7c5bbbf3042b60d914f2e5446"
+    "digest": "1ad08f19c9de152b069b309b2086691af5f73545c37df001421677662727732a"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
@@ -4601,15 +4635,16 @@
     "digest": "224f7015cc9f99ec3e2e263de12176c8c900a01d7b14ca8b3bdf912f6f3f401c"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.reorder.move-a-group-up-or-down",
-      "plan.menu.open-group-or-line-actions"
+      "plan.menu.open-group-or-line-actions",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Same native menu; archiving now says so in the snackbar",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "efa4237894678e50af513b4ab9a2583ec07cfbe2e00268e146c143b08168f7c0"
+    "digest": "6cc2fc056654559a6634b490ee149db5b358cb81fd68db54daf8b44a0734e734"
   },
   "apps/web/src/ui/bars/title-header.tsx": {
     "decision": "unchanged",
@@ -4986,12 +5021,17 @@
     "digest": "37d0ab1d50fc81bc92d900d2527ee9772223e2e609aabfb14781278417bc8e72"
   },
   "apps/web/src/ui/plan/archived-lines.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.detail.view-archived-lines",
+      "plan.insert.restore-an-archived-line",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "The page keeps its arrival; rows gain the system menu, ended lines and groups are still",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "c31716b2368cf19c38b49351206e0ebaf00fddeeca3887003d63adf02a16bb61"
+    "digest": "3030c7cd3a6fa6a6a65e4a1d6005bbb399497a2c4f5085bb2bb25ec44d4ddf9a"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
     "decision": "unchanged",
@@ -5202,26 +5242,30 @@
     "digest": "cf31c7da6e592341da13d901fd64e0b5d064816f25230fc90df20e7de70553d6"
   },
   "apps/web/src/ui/plan/plan-detail.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "plan.menu.open-group-or-line-actions",
+      "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "WP-19: the detail pane and the asks moved verbatim; plan-dialogs keeps the native Dialog and DiscardDialog with text buttons",
-    "evidence": "plan E2E 18 passed before and after the split",
+    "reason": "A row of Groupes opens the approved editor dialog",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "5b6d1c6d2ce75739b19ee6fff9ccae42c1bae08ee0700e3319fb4c554820246d"
+    "digest": "f2c08d20e2a2ea85650b2fb858a6312e5ee7ea9e13c3f39159e315dc27a25a45"
   },
   "apps/web/src/ui/plan/plan-dialogs.tsx": {
     "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
+    "reason": "The system dialog hosts the move form and Comptes' own forms; nothing of its own moves",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
     "area": "plan",
-    "digest": "b4c1339964b8e71155cdb8823fbc2faf1aaea79f3d39053eac3706f81e480b6b"
+    "digest": "2205b95cafb7fa1c9a2e30618d52127ae61e3f52108a8661eba00deca8f55a26"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
@@ -5281,5 +5325,29 @@
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
     "digest": "94d84f4db6f5764f27ab336dcfbceb1e0690278d087353e00d4469f67bc9a1be"
+  },
+  "apps/web/src/ui/plan/move-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.dialog.close-an-edited-form",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The system dialog hosts the move form and Comptes' own forms; nothing of its own moves",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "area": "plan",
+    "digest": "6aff91a533fb8d2cd19e07dca35111f5dbf57e41ec59d08607d8d001bc023e17"
+  },
+  "apps/web/src/ui/plan/place-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.dialog.close-an-edited-form",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The system dialog hosts the move form and Comptes' own forms; nothing of its own moves",
+    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "area": "plan",
+    "digest": "2342e316d8a3b426f0b7f398f7f690e7e21e7a0cba5629683b8a29c0532c6a18"
   }
 }

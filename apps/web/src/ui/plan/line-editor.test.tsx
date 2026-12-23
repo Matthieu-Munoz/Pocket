@@ -279,7 +279,7 @@ describe("the months of real spending (PL-48)", () => {
       operationsHref: (month) => `/activity?month=${month}`,
     });
     expect(html).toMatch(
-      /<a[^>]*aria-label="[^"]+ \d[^"]*"[^>]*href="\/activity\?month=2026-11"/,
+      /<a[^>]*href="\/activity\?month=2026-11"[^>]*><span class="sr-only">[^<]+ \d[^<]*euros/,
     );
   });
 

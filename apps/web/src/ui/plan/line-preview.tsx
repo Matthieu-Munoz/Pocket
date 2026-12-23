@@ -21,6 +21,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { useMemo } from "react";
+import { Spoken } from "@/ui/objects/spoken";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -252,25 +253,19 @@ export function LinePreview(props: Props) {
               title: formatMoney(value),
             };
             const spoken = `${label} ${spokenMoney(value)}`;
+            if (!operationsHref)
+              return (
+                <div key={key} {...column}>
+                  {content}
+                </div>
+              );
             return href ? (
-              <Link
-                key={key}
-                href={href}
-                prefetch={false}
-                aria-label={spoken}
-                {...column}
-              >
-                {content}
+              <Link key={key} href={href} prefetch={false} {...column}>
+                <Spoken name={spoken}>{content}</Spoken>
               </Link>
             ) : (
-              <div
-                key={key}
-                {...(operationsHref
-                  ? { role: "img", "aria-label": spoken }
-                  : null)}
-                {...column}
-              >
-                {content}
+              <div key={key} {...column}>
+                <Spoken name={spoken}>{content}</Spoken>
               </div>
             );
           })}
