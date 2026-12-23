@@ -191,7 +191,48 @@ describe("the dialogs a press needs", () => {
   });
 });
 
+describe("the groups", () => {
+  it("each row is 56, its divider included, and opens on 48 at least", async () => {
+    for (const width of [390, 1280]) {
+      await plan("month=2026-12", width);
+      await page.evaluate(
+        'world.useRouter().push("/plan?month=2026-12&panel=groups")',
+      );
+      await rest();
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-plan-detail] li")].map((row) => [
+          row.getBoundingClientRect().height,
+          row.querySelector("button")?.getBoundingClientRect().height,
+        ]),
+      );
+      expect(rows.length).toBeGreaterThan(3);
+      expect(rows.map(([height]) => height)).toEqual(rows.map(() => 56));
+      for (const [, opens] of rows) expect(opens).toBeGreaterThanOrEqual(48);
+      await page.close();
+    }
+  });
+});
+
 describe("the archives", () => {
+  it("arrive as a pane does, and are at rest on Back and Forward", async () => {
+    for (const width of [390, 1280]) {
+      await plan("month=2026-12", width);
+      const opened = await plays(
+        'world.useRouter().push("/plan?archived=1")',
+        20,
+      );
+      // Alone on the page: from the end on a phone, in place beside the rail.
+      expect(opened.map((p) => p.props)).toEqual(
+        width < 600 ? ["opacity", "translate"] : ["opacity"],
+      );
+      await rest();
+      expect(await plays("history.back()", 60)).toEqual([]);
+      await rest();
+      expect(await plays("history.forward()", 60)).toEqual([]);
+      await page.close();
+    }
+  });
+
   it("a line taken out closes its row and leaves the focus on the next", async () => {
     await plan("month=2026-12", 390);
     for (const name of ["Coiffeur", "Animaux"])

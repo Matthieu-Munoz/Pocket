@@ -153,7 +153,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
                   <button
                     type="button"
                     aria-haspopup="dialog"
-                    className="state-layer flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-small text-start"
+                    className="state-layer flex min-h-12 min-w-0 flex-1 items-center gap-3 self-stretch rounded-small text-start"
                     onClick={() => p.editGroup(group)}
                   >
                     <GroupAvatar
