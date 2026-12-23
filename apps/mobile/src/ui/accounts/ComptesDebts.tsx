@@ -6,8 +6,10 @@ import { openProjection } from "../ahead/open-month";
 import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { IconButton } from "../system/IconButton";
 import { OverflowMenu } from "../system/OverflowMenu";
+import { RowMotion } from "../system/RowMotion";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { useTheme } from "../theme";
 import type { ComptesBar, ComptesSectionsProps } from "./ComptesSections";
@@ -34,28 +36,30 @@ export function ComptesDebts({
 }: Props) {
   return (
     <View style={styles.list}>
-      {rows.map((row) => {
-        const open = openLoan === row.id;
-        return (
-          <Fragment key={row.id}>
-            {renderBar({
-              row,
-              open,
-              focus: open && focusLoan === row.id,
-              onToggle: () => onToggleLoan(row.id),
-              // A bar can retain its hidden measuring panel after closing.
-              // Only the open visit may keep a local trial or a native menu.
-              children: (
-                <PaymentPanel
-                  key={open ? "open" : "measure"}
-                  row={row}
-                  {...actions}
-                />
-              ),
-            })}
-          </Fragment>
-        );
-      })}
+      <RowMotion scope="debts">
+        {rows.map((row) => {
+          const open = openLoan === row.id;
+          return (
+            <Fragment key={row.id}>
+              {renderBar({
+                row,
+                open,
+                focus: open && focusLoan === row.id,
+                onToggle: () => onToggleLoan(row.id),
+                // A bar can retain its hidden measuring panel after closing.
+                // Only the open visit may keep a local trial or a native menu.
+                children: (
+                  <PaymentPanel
+                    key={open ? "open" : "measure"}
+                    row={row}
+                    {...actions}
+                  />
+                ),
+              })}
+            </Fragment>
+          );
+        })}
+      </RowMotion>
     </View>
   );
 }
@@ -88,17 +92,23 @@ function PaymentPanel({
   return (
     <View style={styles.panel}>
       {row.remainingLabel ? (
-        <Text style={words}>
-          {before}
-          <MoneyInText
-            style={[amountTextStyle("title", "real"), { color: pocket.ink }]}
-          >
-            {row.amount}
-          </MoneyInText>
-          {after}
-        </Text>
+        <CrossFade value={row.remainingLabel} quiet>
+          <Text style={words}>
+            {before}
+            <MoneyInText
+              style={[amountTextStyle("title", "real"), { color: pocket.ink }]}
+            >
+              {row.amount}
+            </MoneyInText>
+            {after}
+          </Text>
+        </CrossFade>
       ) : null}
-      {row.countLabel ? <Text style={words}>{row.countLabel}</Text> : null}
+      {row.countLabel ? (
+        <CrossFade value={row.countLabel} quiet>
+          <Text style={words}>{row.countLabel}</Text>
+        </CrossFade>
+      ) : null}
       <Trial key={row.payment} row={row} />
       {row.discrepancyLabel ? (
         <Text style={words}>{row.discrepancyLabel}</Text>
@@ -187,24 +197,29 @@ function Trial({ row }: { row: Debt }) {
           accessibilityLiveRegion="polite"
           accessibilityLabel={trial?.spoken ?? row.resultSpoken ?? undefined}
         >
-          <Text style={words}>
-            {date && after !== undefined ? (
-              <>
-                {before}
-                <Text style={[textStyle("titleSmall"), { color: pocket.ink }]}>
-                  {date}
-                </Text>
-                {after}
-              </>
-            ) : (
-              result
-            )}
-          </Text>
-          {trial ? (
-            <Text style={[textStyle("bodySmall"), { color: pocket.pencil }]}>
-              {trial.note}
+          {/* One figure per trial, in place: the panel follows its height. */}
+          <CrossFade value={`${result} ${trial?.note ?? ""}`} quiet>
+            <Text style={words}>
+              {date && after !== undefined ? (
+                <>
+                  {before}
+                  <Text
+                    style={[textStyle("titleSmall"), { color: pocket.ink }]}
+                  >
+                    {date}
+                  </Text>
+                  {after}
+                </>
+              ) : (
+                result
+              )}
             </Text>
-          ) : null}
+            {trial ? (
+              <Text style={[textStyle("bodySmall"), { color: pocket.pencil }]}>
+                {trial.note}
+              </Text>
+            ) : null}
+          </CrossFade>
         </View>
       ) : null}
     </>

@@ -13,7 +13,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { heroFamily } from "../fonts";
 import { springLayout } from "../motion";
 import { figureParts } from "../objects/figure-fit";
@@ -23,7 +23,11 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 
-const FADE = springLayout(FadeIn, motion.expressive.effectsDefault);
+// Kept by _Remove animations_: then it is what every change plays.
+const FADE = springLayout(
+  FadeIn,
+  motion.expressive.effectsDefault,
+).reduceMotion(ReduceMotion.Never);
 const OVERDRAW = space[3];
 type Props = {
   account: NonNullable<ComptesView["everyday"]["lead"]>;
@@ -77,10 +81,6 @@ export function AccountBalance({
     }
     if (before.amount === balance) return;
     AccessibilityInfo.announceForAccessibility(spoken);
-    if (reduced) {
-      setMove(null);
-      return;
-    }
     const local =
       tx &&
       tx.id !== before.receipt &&
@@ -101,6 +101,7 @@ export function AccountBalance({
       key: local ? tx.id : undefined,
     });
     const roll =
+      !reduced &&
       change === "roll" &&
       fits &&
       Math.sign(before.amount) === Math.sign(balance);
@@ -119,7 +120,7 @@ export function AccountBalance({
   ]);
   useEffect(() => {
     if (!move) return;
-    if (reduced || (move.kind === "roll" && !fits)) {
+    if (move.kind === "roll" && (reduced || !fits)) {
       setMove(null);
       return;
     }
@@ -131,9 +132,8 @@ export function AccountBalance({
       return () => clearTimeout(timer);
     }
   }, [move, reduced, fits]);
-  const active =
-    focused && !covered && !reduced && move?.to === amount ? move : null;
-  const rolling = active?.kind === "roll" && fits;
+  const active = focused && !covered && move?.to === amount ? move : null;
+  const rolling = active?.kind === "roll" && fits && !reduced;
   const lineHeight = styles.figure.lineHeight + 2 * OVERDRAW;
   return (
     <View accessible accessibilityLabel={spoken}>

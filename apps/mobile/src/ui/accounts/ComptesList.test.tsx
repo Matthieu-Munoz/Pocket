@@ -40,6 +40,16 @@ const host = vi.hoisted(() => ({
   ready: true,
   failed: false,
 }));
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

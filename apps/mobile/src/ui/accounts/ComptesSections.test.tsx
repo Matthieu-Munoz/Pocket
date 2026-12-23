@@ -15,7 +15,14 @@ import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { device, flatten, render, shown } from "@/test/native-host";
+import {
+  device,
+  flatten,
+  type HostNode,
+  render,
+  shown,
+  type Tree,
+} from "@/test/native-host";
 import { type ComptesBar, ComptesSections } from "./ComptesSections";
 
 type Button = {
@@ -61,16 +68,27 @@ const ui = vi.hoisted(() => {
     remove: vi.fn(),
   };
 });
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../ahead/open-month", () => ({ openProjection: ui.ahead }));
 vi.mock("react-native", async () => {
-  const { reactNative } = await import("@/test/native-host");
+  const { flatten, reactNative } = await import("@/test/native-host");
   return {
     ...reactNative,
     View: (p: Parameters<typeof reactNative.View>[0]) => {
       if (p.accessibilityLiveRegion === "polite")
         ui.result = String(p.accessibilityLabel);
       // The last row's values: what it measures.
-      if (p.onLayout) ui.layout = p.onLayout as typeof ui.layout;
+      if (p.onLayout && flatten(p.style).flexDirection === "row")
+        ui.layout = p.onLayout as typeof ui.layout;
       return <reactNative.View {...p} />;
     },
   };
@@ -401,6 +419,10 @@ it("renders a plan discrepancy once, alongside the computed payoff", () => {
   expect(ui.result).toBe("Fini en mars 2028");
 });
 
+/** A total's row, around the two views it fades in (`CrossFade`). */
+const headingOf = (tree: Tree, total: HostNode) =>
+  tree.parentOf(tree.parentOf(tree.parentOf(total)));
+
 it("sets the Épargne chevron on the total's line, both centred in a touch target (AM12)", () => {
   const tree = render(sections());
   const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
@@ -420,7 +442,7 @@ it("sets the Épargne chevron on the total's line, both centred in a touch targe
     alignItems: "center",
   });
   // The heading's wrapped lines sit in the middle of its 48 dp, not on top.
-  expect(tree.parentOf(total).style.alignContent).toBe("center");
+  expect(headingOf(tree, total).style.alignContent).toBe("center");
 });
 
 it("keeps the stacked heading at the start at large text (AM12)", () => {
@@ -429,7 +451,7 @@ it("keeps the stacked heading at the start at large text (AM12)", () => {
   const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
   if (!total) throw Error("no total");
   // A wrapping column would centre its one line across the row.
-  expect(tree.parentOf(total).style).toMatchObject({
+  expect(headingOf(tree, total).style).toMatchObject({
     flexDirection: "column",
     alignContent: "flex-start",
   });

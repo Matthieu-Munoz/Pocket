@@ -9,6 +9,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import { DatedRows, DetailRow } from "./DatedRows";
 
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock(
   "react-native",
   async () => (await import("@/test/native-host")).reactNative,
@@ -89,9 +99,11 @@ it("renders each day once, planned amounts in pencil and ten linked past operati
       (n) => n.props.accessibilityLabel === row.spoken,
     );
     expect(parent?.type).toBe("View");
+    // In the two views it fades in (`CrossFade`).
     const amount = tree.nodes.find(
       (n) =>
-        n.parent === parent?.id && n.style.fontFamily === "PocketNum-Pencil",
+        n.style.fontFamily === "PocketNum-Pencil" &&
+        tree.parentOf(tree.parentOf(n)).parent === parent?.id,
     );
     expect(amount?.text).toBe(formatMoney(row.amount, { sign: "ledger" }));
   }

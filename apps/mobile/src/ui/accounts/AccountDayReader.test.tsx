@@ -13,6 +13,13 @@ const navigation = vi.hoisted(() => ({
   open: vi.fn(),
   back: vi.fn<() => boolean>(),
 }));
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
   return { useFocusEffect: (fn: () => () => void) => useEffect(fn, [fn]) };

@@ -26,6 +26,8 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { RelaySyncSheet } from "../sync/RelaySyncSheet";
 import { Button } from "../system/Button";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 
 export type HomeSheet =
@@ -231,16 +233,20 @@ function ToDoSheet({
     <InfoSheet cross title={OBJECTS_COPY.toDo} onClose={onClose}>
       {(close) => (
         <View style={styles.list}>
-          {slips.map((slip, i) => (
-            <ToDoRow
-              key={slip.id}
-              slip={slip}
-              first={i === 0}
-              saving={saving === slip.id}
-              error={error?.id === slip.id ? error.text : null}
-              onPress={() => void act(slip, close)}
-            />
-          ))}
+          {/* A row that goes while its button works was done here: a tip
+              and a retry are no write of the store's. */}
+          <RowMotion scope="toDo" own={saving !== null || undefined}>
+            {slips.map((slip, i) => (
+              <ToDoRow
+                key={slip.id}
+                slip={slip}
+                first={i === 0}
+                saving={saving === slip.id}
+                error={error?.id === slip.id ? error.text : null}
+                onPress={() => void act(slip, close)}
+              />
+            ))}
+          </RowMotion>
         </View>
       )}
     </InfoSheet>
@@ -284,14 +290,14 @@ function ToDoRow({
         <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
           {slip.detail}
         </Text>
-        {error ? (
+        <Reveal open={error !== null}>
           <Text
             accessibilityLiveRegion="polite"
             style={[textStyle("titleSmall"), { color: colors.onSurface }]}
           >
             {error}
           </Text>
-        ) : null}
+        </Reveal>
       </View>
       <Button
         object

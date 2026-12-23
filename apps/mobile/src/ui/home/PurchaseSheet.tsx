@@ -12,6 +12,7 @@ import {
   type PurchaseView,
   purchaseView,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { focusedTab } from "../bars/chrome-store";
@@ -28,6 +29,8 @@ import { settle } from "../settle";
 import { testPurchase } from "../system/AddButtonSecond";
 import { FormError } from "../system/FormError";
 import { FormSheet } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
 import { useSnackbar } from "../system/snackbar";
 import {
   boughtBody,
@@ -109,9 +112,11 @@ export function PurchaseSheet({
       acted.current = false;
       setPressed(null);
       setSaving(false);
+      haptic("reject");
       setError(writeErrorMessage(e));
       return;
     }
+    haptic("confirm");
     snackbar.show({
       message: boughtMessage(amount),
       action: {
@@ -145,7 +150,9 @@ export function PurchaseSheet({
         />
       )}
     >
-      <FormError message={error} />
+      <Reveal open={error !== null} gap={space[3]}>
+        <FormError message={error} />
+      </Reveal>
       <PurchaseBody
         view={view}
         text={price.text}

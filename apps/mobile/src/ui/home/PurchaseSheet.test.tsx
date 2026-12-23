@@ -49,6 +49,7 @@ vi.mock("../add/Keypad", () => ({ KeyFace: () => null, BackKey: () => null }));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../theme", () => ({ useTheme: () => ({}) }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/Reveal", () => ({ Reveal: () => null }));
 vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("../system/FormSheet", () => ({
   FormSheet: (p: {

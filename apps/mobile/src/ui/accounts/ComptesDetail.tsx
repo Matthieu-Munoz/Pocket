@@ -25,11 +25,15 @@ import { useBundle, useLocalPhase } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { openProjection } from "../ahead/open-month";
 import { textStyle } from "../fonts";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { ConfirmDialog } from "../system/ConfirmDialog";
+import { CrossFade } from "../system/CrossFade";
 import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
 import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
@@ -184,6 +188,7 @@ function Page(props: Props) {
   );
   const name =
     detail.kind === "account" ? detail.account.name : detail.pot.name;
+  const elsewhere = save.error !== null && save.error.action.kind !== "monthly";
   const error = save.error ? (
     <FormError message={save.error.message} onRetry={save.retry} />
   ) : null;
@@ -220,62 +225,67 @@ function Page(props: Props) {
         }
       >
         <ScreenScrollView>
-          <View style={styles.body}>
-            {save.error?.action.kind !== "monthly" ? error : null}
-            {detail.kind === "account" ? (
-              <AccountContent
-                detail={detail}
-                balance={
-                  <AccountBalance
-                    account={detail.account}
-                    input={page.input}
-                    focused={focused}
-                    covered={request?.kind === "correct"}
-                    correction={correction}
-                  />
-                }
-                onAllocate={() => setRequest({ kind: "allocate", id })}
-                onCorrect={() => setRequest({ kind: "correct", id })}
-                onTransfer={transfer ? send : undefined}
-                busy={busy}
-              />
-            ) : null}
-            {pot && props.kind === "pot" ? (
-              <PotEditor
-                pot={pot}
-                renderPot={props.renderPot}
-                busy={busy}
-                onStep={(direction) => {
-                  if (save.isBusy()) return;
-                  save.clearError();
-                  step(direction);
-                }}
-                onKeep={() => {
-                  const trial = latest();
-                  if (trial) void save.submit({ kind: "monthly", ...trial });
-                }}
-                onCancel={() => {
-                  if (!save.isBusy()) {
-                    save.clearError();
-                    cancel();
+          <Arrival>
+            <View style={styles.body}>
+              <Reveal open={elsewhere} gap={size.sectionGap}>
+                {elsewhere ? error : null}
+              </Reveal>
+              {detail.kind === "account" ? (
+                <AccountContent
+                  detail={detail}
+                  balance={
+                    <AccountBalance
+                      account={detail.account}
+                      input={page.input}
+                      focused={focused}
+                      covered={request?.kind === "correct"}
+                      correction={correction}
+                    />
                   }
-                }}
-                error={
-                  save.error?.action.kind === "monthly" &&
-                  pot.editor?.change &&
-                  pot.editor.lineId === save.error.action.lineId &&
-                  pot.editor.amount === save.error.action.amount
-                    ? error
-                    : null
-                }
+                  onAllocate={() => setRequest({ kind: "allocate", id })}
+                  onCorrect={() => setRequest({ kind: "correct", id })}
+                  onTransfer={transfer ? send : undefined}
+                  busy={busy}
+                />
+              ) : null}
+              {pot && props.kind === "pot" ? (
+                <PotEditor
+                  pot={pot}
+                  renderPot={props.renderPot}
+                  busy={busy}
+                  onStep={(direction) => {
+                    if (save.isBusy()) return;
+                    save.clearError();
+                    step(direction);
+                  }}
+                  onKeep={() => {
+                    const trial = latest();
+                    if (trial) void save.submit({ kind: "monthly", ...trial });
+                  }}
+                  onCancel={() => {
+                    if (!save.isBusy()) {
+                      save.clearError();
+                      cancel();
+                    }
+                  }}
+                  error={
+                    save.error?.action.kind === "monthly" &&
+                    pot.editor?.change &&
+                    pot.editor.lineId === save.error.action.lineId &&
+                    pot.editor.amount === save.error.action.amount
+                      ? error
+                      : null
+                  }
+                />
+              ) : null}
+              <DatedRows
+                subject={{ kind, id }}
+                from={2}
+                upcoming={detail.kind === "account" ? detail.upcoming : null}
+                history={detail.history}
               />
-            ) : null}
-            <DatedRows
-              subject={{ kind, id }}
-              upcoming={detail.kind === "account" ? detail.upcoming : null}
-              history={detail.history}
-            />
-          </View>
+            </View>
+          </Arrival>
         </ScreenScrollView>
       </Screen>
       {asking ? (
@@ -322,13 +332,15 @@ function AccountContent({
   const { account, checked, savings } = detail;
   return (
     <>
-      <View>
+      <Arrive index={0}>
         {balance}
-        {checked ? (
-          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-            {checked}
-          </Text>
-        ) : null}
+        <Reveal open={Boolean(checked)}>
+          <CrossFade value={checked ?? ""} quiet>
+            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+              {checked}
+            </Text>
+          </CrossFade>
+        </Reveal>
         <View style={styles.actions}>
           <Button
             label={copy.correct}
@@ -345,38 +357,42 @@ function AccountContent({
             />
           ) : null}
         </View>
-      </View>
+      </Arrive>
       {savings ? (
-        <View>
+        <Arrive index={1}>
           <DetailHeading label={copy.inAccount} />
-          {savings.pots.map((pot) => (
+          <RowMotion scope={account.id}>
+            {savings.pots.map((pot) => (
+              <DetailRow
+                key={pot.id}
+                label={pot.name}
+                amount={pot.exactBalance}
+                spoken={pot.spoken}
+                onPress={() => openPot(pot.id)}
+              />
+            ))}
             <DetailRow
-              key={pot.id}
-              label={pot.name}
-              amount={pot.exactBalance}
-              spoken={pot.spoken}
-              onPress={() => openPot(pot.id)}
+              key="loose"
+              label={savings.loose < 0 ? savings.looseText : copy.loose}
+              amount={
+                savings.loose < 0
+                  ? undefined
+                  : formatMoney(savings.loose, { centsMode: "always" })
+              }
+              spoken={savings.looseSpoken}
+              onPress={savings.allocate && !busy ? onAllocate : undefined}
             />
-          ))}
-          <DetailRow
-            label={savings.loose < 0 ? savings.looseText : copy.loose}
-            amount={
-              savings.loose < 0
-                ? undefined
-                : formatMoney(savings.loose, { centsMode: "always" })
-            }
-            spoken={savings.looseSpoken}
-            onPress={savings.allocate && !busy ? onAllocate : undefined}
-          />
-          {!savings.pots.length ? (
-            <Button
-              label={copy.createPot}
-              variant="text"
-              flush="start"
-              onPress={() => openNewPot(account.id)}
-            />
-          ) : null}
-        </View>
+            {!savings.pots.length ? (
+              <Button
+                key="create"
+                label={copy.createPot}
+                variant="text"
+                flush="start"
+                onPress={() => openNewPot(account.id)}
+              />
+            ) : null}
+          </RowMotion>
+        </Arrive>
       ) : null}
     </>
   );

@@ -10,8 +10,11 @@ import { stacksAt } from "../font-scale";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
+import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { openActivityHistory, openTransaction } from "./routes";
@@ -64,15 +67,17 @@ export function DetailRow({
         {label}
       </MoneyInText>
       {amount ? (
-        <Text
-          style={[
-            number,
-            styles.amount,
-            { color: planned ? pocket.pencil : pocket.ink },
-          ]}
+        <CrossFade
+          value={amount}
+          align={stacked ? "start" : "end"}
+          style={styles.amount}
         >
-          {widenSeparators(amount, number)}
-        </Text>
+          <Text
+            style={[number, { color: planned ? pocket.pencil : pocket.ink }]}
+          >
+            {widenSeparators(amount, number)}
+          </Text>
+        </CrossFade>
       ) : null}
     </>
   );
@@ -142,9 +147,11 @@ export function DetailHeading({
         {label}
       </Text>
       {end ? (
-        <Text style={[number, { color: pocket.pencil }]}>
-          {widenSeparators(end.text, number)}
-        </Text>
+        <CrossFade value={end.text} align="end">
+          <Text style={[number, { color: pocket.pencil }]}>
+            {widenSeparators(end.text, number)}
+          </Text>
+        </CrossFade>
       ) : null}
     </View>
   );
@@ -152,63 +159,81 @@ export function DetailHeading({
 
 export function DatedRows({
   subject,
+  from = 0,
   upcoming,
   history,
 }: {
   subject: ComptesSelection;
+  /** Its first row's place on the screen, as it arrives. */
+  from?: number;
   upcoming: Account["upcoming"];
   history: Account["history"];
 }) {
   const { pocket } = useTheme();
+  const past = from + (upcoming ? 1 + upcoming.rows.length : 0);
   return (
-    <>
+    <RowMotion scope={subject.id} gap={size.sectionGap}>
       {upcoming ? (
-        <View>
-          <DetailHeading
-            label={upcoming.heading}
-            end={{ amount: upcoming.end, text: upcoming.endLabel }}
-          />
-          {upcoming.rows.map((row, i) => (
-            <DetailRow
-              key={row.id}
-              label={row.label}
-              amount={row.amountLabel}
-              spoken={row.spoken}
-              date={row.dayLabel}
-              planned
-              divider={i > 0 && row.day !== upcoming.rows[i - 1]?.day}
+        <View key="upcoming">
+          <Arrive index={from}>
+            <DetailHeading
+              label={upcoming.heading}
+              end={{ amount: upcoming.end, text: upcoming.endLabel }}
             />
-          ))}
+          </Arrive>
+          <RowMotion scope={subject.id}>
+            {upcoming.rows.map((row, i) => (
+              <Arrive key={row.id} index={from + 1 + i}>
+                <DetailRow
+                  label={row.label}
+                  amount={row.amountLabel}
+                  spoken={row.spoken}
+                  date={row.dayLabel}
+                  planned
+                  divider={i > 0 && row.day !== upcoming.rows[i - 1]?.day}
+                />
+              </Arrive>
+            ))}
+          </RowMotion>
         </View>
       ) : null}
-      <View>
-        <DetailHeading label={copy.history} />
-        {history.rows.length === 0 ? (
-          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-            {copy.emptyHistory}
-          </Text>
-        ) : null}
-        {history.rows.map((row, i) => (
-          <DetailRow
-            key={row.id}
-            label={row.label}
-            amount={row.amountLabel}
-            spoken={row.spoken}
-            date={row.dayLabel}
-            divider={i > 0 && row.dayLabel !== null}
-            onPress={() => openTransaction(row.id)}
-          />
-        ))}
-        {history.more ? (
-          <Button
-            variant="text"
-            flush="start"
-            label={copy.seeAll}
-            onPress={() => openActivityHistory(subject)}
-          />
-        ) : null}
+      <View key="history">
+        <Arrive index={past}>
+          <DetailHeading label={copy.history} />
+        </Arrive>
+        <RowMotion scope={subject.id}>
+          {history.rows.length === 0 ? (
+            <Arrive key="empty" index={past + 1}>
+              <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+                {copy.emptyHistory}
+              </Text>
+            </Arrive>
+          ) : null}
+          {history.rows.map((row, i) => (
+            <Arrive key={row.id} index={past + 1 + i}>
+              <DetailRow
+                label={row.label}
+                amount={row.amountLabel}
+                spoken={row.spoken}
+                date={row.dayLabel}
+                divider={i > 0 && row.dayLabel !== null}
+                onPress={() => openTransaction(row.id)}
+              />
+            </Arrive>
+          ))}
+          {history.more ? (
+            <Arrive key="more" index={past + 1 + history.rows.length}>
+              <Button
+                variant="text"
+                flush="start"
+                label={copy.seeAll}
+                onPress={() => openActivityHistory(subject)}
+              />
+            </Arrive>
+          ) : null}
+        </RowMotion>
       </View>
-    </>
+    </RowMotion>
   );
 }
 

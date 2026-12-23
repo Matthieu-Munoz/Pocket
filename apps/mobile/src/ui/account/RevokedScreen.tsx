@@ -16,6 +16,7 @@ import {
 } from "@/data/auth";
 import { Page } from "@/keys/parts";
 import { Button } from "../system/Button";
+import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
 import { SignOutDialog } from "./AccountDialogs";
 import { fileActionNote, signOutDialog } from "./account-model";
@@ -26,11 +27,13 @@ export function RevokedScreen() {
   const snackbar = useSnackbar();
   const [plan, setPlan] = useState<SignOutPlan | null>(null);
   const [busy, setBusy] = useState(false);
-  const failed = (error: unknown) =>
+  const failed = (error: unknown) => {
+    haptic("reject");
     snackbar.show({
       message:
         error instanceof ApiError ? error.message : ERROR_MESSAGES.server,
     });
+  };
 
   const startSignOut = async () => {
     if (busy) return;
@@ -49,6 +52,7 @@ export function RevokedScreen() {
     setPlan(null);
     try {
       await auth.signOut({ confirm });
+      haptic("confirm");
       router.replace("/sign-in");
     } catch (error) {
       if (error instanceof SignOutNeedsConfirmation) setPlan(error.plan);

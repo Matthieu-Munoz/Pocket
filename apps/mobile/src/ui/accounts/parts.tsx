@@ -2,7 +2,7 @@
 // start at the account name and keep their target and pending lines.
 import type { PotTileView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
   type StyleProp,
@@ -148,13 +148,19 @@ function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   return [width, (e) => setWidth(Math.round(e.nativeEvent.layout.width))];
 }
 
-/** A length that moves on the standard spring (instant under reduced motion). */
-function useSpringWidth(target: number) {
+/**
+ * A length that moves on the standard spring (instant under reduced motion).
+ * Before its track is `laidOut` it has none to move from: a bar doesn't grow
+ * as its screen arrives (motion round, M3).
+ */
+function useSpringWidth(target: number, laidOut: boolean) {
   const reduced = useReducedMotion();
   const w = useSharedValue(target);
+  const drawn = useRef(laidOut);
   useEffect(() => {
-    w.value = reduced ? target : withSpring(target, SPRING);
-  }, [target, reduced, w]);
+    w.value = reduced || !drawn.current ? target : withSpring(target, SPRING);
+    drawn.current = laidOut;
+  }, [target, laidOut, reduced, w]);
   return useAnimatedStyle(() => ({ width: w.value }));
 }
 
@@ -174,7 +180,7 @@ export function PotBar({
   const scale = bar.track > 0 ? width / bar.track : 0;
   const fill = Math.round(bar.fill * scale);
   const owed = Math.round(bar.owed * scale);
-  const fillStyle = useSpringWidth(fill);
+  const fillStyle = useSpringWidth(fill, width > 0);
   return (
     <View
       onLayout={onLayout}
