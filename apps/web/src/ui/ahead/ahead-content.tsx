@@ -21,7 +21,15 @@ import {
   spokenMoney,
   timelineLabel,
 } from "@pocket/shared";
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { AmountEntry } from "@/ui/objects/amount-entry";
@@ -30,7 +38,6 @@ import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { ObjectSheet } from "@/ui/objects/sheet";
-import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { Spoken } from "@/ui/objects/spoken";
 import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
@@ -38,14 +45,23 @@ import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { Chevron } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { Reveal } from "@/ui/system/reveal";
+import { useBarHold } from "@/ui/system/use-bar-hold";
+import { useSheet } from "@/ui/system/use-sheet";
+import { useValueFade } from "@/ui/system/use-value-motion";
+import { reducedMotion } from "@/ui/system/web-motion";
 import { AHEAD_WEB_COPY as W } from "./copy";
 import {
+  BarDetails,
+  barCard,
+  barRing,
   ForecastHeader,
   ForecastPocket,
   Reader,
-  Reveal,
+  SaveError,
   useFutureSave,
 } from "./forecast";
 
@@ -53,7 +69,7 @@ import {
 const monthColumn = (count: number) => `round(down, 100% / ${count}, 1px)`;
 /** The frame around the month shown, on the same whole-pixel columns. */
 const monthFrame = (index: number, count: number): CSSProperties => ({
-  left: `calc(${index} * ${monthColumn(count)})`,
+  insetInlineStart: `calc(${index} * ${monthColumn(count)})`,
   width: monthColumn(count),
 });
 /** A section's title (the locks' `.shd h4`), in its text role as is. */
@@ -74,13 +90,15 @@ const POCKET_BLOCKS = [
 export function ComingContent() {
   const today = useToday();
   const view = useMonthsBundle((s) => outlook(s, today), [today]);
-  const [sheet, show] = useState<"project" | "spread" | null>(null);
+  const sheet = useSheet<"project" | "spread">();
   return (
     <div className={PAGE}>
       <ForecastHeader
         title={C.title}
         action={C.project}
-        onClick={view?.kind === "plan" ? () => show("project") : undefined}
+        onClick={
+          view?.kind === "plan" ? () => sheet.show("project") : undefined
+        }
       />
       {!view ? (
         <>
@@ -103,12 +121,14 @@ export function ComingContent() {
         />
       ) : (
         <>
-          <Year view={view} spread={() => show("spread")} />
-          {sheet && (
+          <Year view={view} spread={() => sheet.show("spread")} />
+          {sheet.shown && (
             <Project
+              key={sheet.round}
+              open={sheet.open}
               view={view}
-              spread={sheet === "spread"}
-              close={() => show(null)}
+              spread={sheet.shown === "spread"}
+              close={sheet.close}
             />
           )}
         </>
@@ -125,12 +145,34 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
   const { months, tight, short } = view;
   const max = Math.max(1, ...months.map((m) => m.margin));
   const changes = months.flatMap((m) => m.tickets);
+  // On arrival (a link to a month): there at once.
   const reveal = useCallback((month: MonthKey) => {
     setOpen(month);
     const row = document.getElementById(`month-${month}`);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: "center" });
   }, []);
+  const { list, still, press } = useBarHold<HTMLElement>(open);
+  // Pressed on this page (a ticket, _Voir_): the page glides to its bar, which
+  // is in its place once the month open above it has closed at once.
+  const [asked, ask] = useState<{ month: MonthKey } | null>(null);
+  const see = (month: MonthKey) => {
+    press(month);
+    setOpen(month);
+    ask({ month });
+    document.getElementById(`month-${month}`)?.focus({ preventScroll: true });
+  };
+  // After useBarHold's own effect: its scroll is done when this one starts.
+  useLayoutEffect(() => {
+    if (!asked) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`month-${asked.month}`)?.scrollIntoView({
+        block: "center",
+        behavior: reducedMotion() ? "instant" : "smooth",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [asked]);
   // Plan's month list links `/ahead?month=`: that month opens, once.
   const listed = months.map((m) => m.month).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
@@ -161,7 +203,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
           select(i);
           read(view.timeline.current + (i ?? 0));
         }}
-        slips={
+        slip={
           short ? (
             <div className="obj-slip mx-2 flex items-center justify-between gap-2">
               <div>
@@ -175,7 +217,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
               <Button
                 variant="tonal"
                 size="object"
-                onClick={() => (view.spread ? spread() : reveal(short.month))}
+                onClick={() => (view.spread ? spread() : see(short.month))}
               >
                 {view.spread ? C.prepare : C.see}
               </Button>
@@ -185,7 +227,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
       />
       <div className="contents expanded:col-start-2 expanded:row-start-1 expanded:row-span-2 expanded:flex expanded:min-w-0 expanded:flex-col expanded:gap-7">
         {changes.length > 0 ? (
-          <section className="min-w-0">
+          <section data-follows-pocket="" className="min-w-0">
             <h2 className={cx(HEADING, "mb-3")}>{C.changes}</h2>
             <div
               className={cx(TICKET_STRIP, "expanded:grid expanded:grid-cols-2")}
@@ -198,7 +240,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     key={t.line.id + t.month}
                     className="obj-ticket flex shrink-0 snap-start flex-col text-start expanded:w-full"
                     style={groupVars(t.color)}
-                    onClick={() => reveal(t.month)}
+                    onClick={() => see(t.month)}
                   >
                     {/* Home's stub (ticket.tsx): the month on the day's baseline. */}
                     <span className="obj-stub flex w-full items-center gap-1.75 px-3">
@@ -228,7 +270,11 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
         ) : null}
         <Timeline timeline={view.timeline} index={lineMonth} read={read} />
       </div>
-      <section className="min-w-0 expanded:col-start-1 expanded:row-start-2">
+      <section
+        ref={list}
+        data-follows-pocket=""
+        className="min-w-0 expanded:col-start-1 expanded:row-start-2"
+      >
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
           <h2 className={HEADING}>{C.months}</h2>
           {tight.margin >= 0 ? (
@@ -255,21 +301,21 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
             .filter(Boolean)
             .join(", ");
           return (
-            <div
-              key={m.month}
-              className={cx("mb-2 rounded-small", active && "bg-slip")}
-            >
+            <div key={m.month} data-bar={m.month} className={barCard(active)}>
               <button
                 type="button"
                 id={`month-${m.month}`}
                 aria-expanded={active}
-                onClick={() => setOpen(active ? null : m.month)}
+                onClick={() => {
+                  press(m.month);
+                  setOpen(active ? null : m.month);
+                }}
                 className={cx(
                   // At 200 % zoom (under 300px) the amount goes under the
                   // month rather than over it (_Septembre_, _787,35 €_).
                   "obj-bar flex min-h-12 w-full items-center gap-x-2 px-3 py-1 text-start max-narrow:flex-wrap",
                   m.margin >= 0 && "bg-month-level-track",
-                  active && "outline-2 outline-primary",
+                  barRing(active && "outline-2 outline-primary"),
                 )}
               >
                 <Spoken name={spoken}>
@@ -298,7 +344,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                   </strong>
                 </Spoken>
               </button>
-              <Reveal open={active}>
+              <BarDetails open={active} still={still === m.month}>
                 {monthDetails(m).map((r) => (
                   <p
                     className="flex flex-wrap justify-between gap-x-2 border-b border-rule py-2"
@@ -340,7 +386,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 >
                   {C.openPlanOf(ofMonth(m.month))}
                 </Button>
-              </Reveal>
+              </BarDetails>
             </div>
           );
         })}
@@ -360,9 +406,6 @@ function Timeline({
   const [expanded, toggle] = useState<string[]>([]);
   const month = t.months[index] ?? t.now;
   const label = timelineLabel(month, t.now);
-  const rows = t.rows.flatMap((r) =>
-    expanded.includes(r.id) ? [r, ...(r.children ?? [])] : [r],
-  );
   function name(r: OutlookRow) {
     const content = (
       <>
@@ -393,10 +436,9 @@ function Timeline({
         }
       >
         {content}
-        <Icon
-          name={expanded.includes(r.id) ? "expand_less" : "expand_more"}
-          size={16}
-          className="shrink-0"
+        <Chevron
+          open={expanded.includes(r.id)}
+          className="shrink-0 [--icon-size:1rem]!"
         />
       </button>
     ) : (
@@ -414,10 +456,129 @@ function Timeline({
   // name takes the row above its strip and amount, nothing scrolls sideways,
   // and the scrubber is its own track above the rows (an overlay would cover
   // the names' buttons), its months under it; each strip outlines the month.
-  const rowVars = (row: number) =>
-    ({ "--row": row + 1, "--stacked": 2 * row + 3 }) as CSSProperties;
+  // A section's lines are one more track under it, empty until it opens, so
+  // their height opens and closes with the scrubber over them.
+  const rowVars = (row: number, stacked: number) =>
+    ({ "--row": row, "--stacked": stacked }) as CSSProperties;
+  let tracks = 0;
+  let stackedTracks = 0;
+  const line = (r: OutlookRow, at: CSSProperties | null, first = false) => {
+    const c = r.cells[index];
+    const peak = Math.max(
+      1,
+      ...r.cells.flatMap((p) => [Math.abs(p.actual ?? 0), p.planned ?? 0]),
+    );
+    const actual = index <= t.current && c?.actual != null ? c.actual : null;
+    const planned =
+      index >= t.current && c?.planned != null && c.actual !== c.planned
+        ? c.planned
+        : null;
+    return (
+      <div
+        key={r.id}
+        data-line=""
+        className={cx(
+          "col-span-full grid min-h-12 grid-cols-subgrid items-center border-rule max-narrow:pb-1.5",
+          !first && "border-t",
+          // Placed, so the scrubber's rows are the lines' rows.
+          at &&
+            "[grid-row:var(--row)] max-narrow:[grid-row:var(--stacked)/span_2] max-narrow:grid-rows-subgrid",
+        )}
+        style={{ ...groupVars(r.color), ...at }}
+      >
+        {name(r)}
+        <div className="relative flex h-8 items-end" aria-hidden>
+          {r.cells.map((p, i) => (
+            <span
+              key={p.month}
+              // Whole-pixel columns (the rhythm never flickers).
+              className="relative mx-px h-full min-w-0 shrink-0 grow-0 basis-auto"
+              style={{
+                inlineSize: `calc(${monthColumn(r.cells.length)} - 2px)`,
+              }}
+            >
+              {i >= t.current ? (
+                <span
+                  className="absolute inset-x-0 bottom-0 bg-(--fill) opacity-40"
+                  style={{ height: percent((p.planned ?? 0) / peak) }}
+                />
+              ) : null}
+              {i <= t.current ? (
+                <span
+                  className="absolute inset-x-0 bottom-0 bg-(--fill)"
+                  style={{
+                    height: percent(Math.abs(p.actual ?? 0) / peak),
+                  }}
+                />
+              ) : null}
+            </span>
+          ))}
+          {/* Under 300px: the month shown, outlined on each strip. */}
+          <span
+            data-strip-month=""
+            className="absolute inset-y-0 hidden rounded-extra-small border border-primary m-bar max-narrow:block"
+            style={monthFrame(index, t.months.length)}
+          />
+        </div>
+        <span
+          data-amount=""
+          className="ps-2 text-end max-slim:ps-0 max-narrow:ps-2"
+        >
+          {actual != null ? (
+            <b className="block text-object-label font-semibold whitespace-nowrap">
+              <MoneyInText text={formatMoney(actual)} />
+            </b>
+          ) : null}
+          {planned != null ? (
+            actual != null ? (
+              // Its slant leans past its box: 2px keep it on the end.
+              <span className="block pe-0.5 text-object-caption text-pencil italic whitespace-nowrap">
+                <MoneyInText text={C.planned(formatMoney(planned))} />
+              </span>
+            ) : (
+              <b className="num-pencil block text-object-label font-semibold text-pencil">
+                {formatMoney(planned)}
+              </b>
+            )
+          ) : null}
+          {actual == null && planned == null ? (
+            <span className="text-object-label text-pencil-line">·</span>
+          ) : null}
+        </span>
+      </div>
+    );
+  };
+  const rows: ReactNode[] = t.rows.map((r, i) => {
+    const head = line(r, rowVars(tracks + 1, stackedTracks + 3), i === 0);
+    tracks += 1;
+    stackedTracks += 2;
+    if (!r.children) return head;
+    const under = rowVars(tracks + 1, stackedTracks + 3);
+    tracks += 1;
+    stackedTracks += 1;
+    return (
+      <Fragment key={r.id}>
+        {head}
+        <div
+          style={under}
+          className="col-span-full grid grid-cols-subgrid [grid-row:var(--row)] max-narrow:[grid-row:var(--stacked)]"
+        >
+          <Reveal
+            show={expanded.includes(r.id)}
+            className="col-span-full grid-cols-subgrid! [&>div]:col-span-full [&>div]:grid [&>div]:grid-cols-subgrid"
+          >
+            {r.children.map((child) => line(child, null))}
+          </Reveal>
+        </div>
+      </Fragment>
+    );
+  });
   return (
-    <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
+    <section
+      id="lines"
+      data-follows-pocket=""
+      className="@container order-last min-w-0 scroll-mt-20"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2">
         <h2 className={HEADING}>{C.byLine}</h2>
         <b>{label}</b>
@@ -427,98 +588,12 @@ function Timeline({
           className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
           style={
             {
-              "--rows": rows.length,
-              "--stacked-rows": rows.length * 2,
+              "--rows": tracks,
+              "--stacked-rows": stackedTracks,
             } as CSSProperties
           }
         >
-          {rows.map((r, row) => {
-            const c = r.cells[index];
-            const peak = Math.max(
-              1,
-              ...r.cells.flatMap((p) => [
-                Math.abs(p.actual ?? 0),
-                p.planned ?? 0,
-              ]),
-            );
-            const actual =
-              index <= t.current && c?.actual != null ? c.actual : null;
-            const planned =
-              index >= t.current && c?.planned != null && c.actual !== c.planned
-                ? c.planned
-                : null;
-            return (
-              <div
-                key={r.id}
-                data-line=""
-                className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0 [grid-row:var(--row)] max-narrow:[grid-row:var(--stacked)/span_2] max-narrow:grid-rows-subgrid max-narrow:pb-1.5"
-                // Placed, so the scrubber's rows are the lines' rows.
-                style={{ ...groupVars(r.color), ...rowVars(row) }}
-              >
-                {name(r)}
-                <div className="relative flex h-8 items-end" aria-hidden>
-                  {r.cells.map((p, i) => (
-                    <span
-                      key={p.month}
-                      // Whole-pixel columns (the rhythm never flickers).
-                      className="relative mx-px h-full min-w-0 shrink-0 grow-0 basis-auto"
-                      style={{
-                        inlineSize: `calc(${monthColumn(r.cells.length)} - 2px)`,
-                      }}
-                    >
-                      {i >= t.current ? (
-                        <span
-                          className="absolute inset-x-0 bottom-0 bg-(--fill) opacity-40"
-                          style={{ height: percent((p.planned ?? 0) / peak) }}
-                        />
-                      ) : null}
-                      {i <= t.current ? (
-                        <span
-                          className="absolute inset-x-0 bottom-0 bg-(--fill)"
-                          style={{
-                            height: percent(Math.abs(p.actual ?? 0) / peak),
-                          }}
-                        />
-                      ) : null}
-                    </span>
-                  ))}
-                  {/* Under 300px: the month shown, outlined on each strip. */}
-                  <span
-                    data-strip-month=""
-                    className="absolute inset-y-0 hidden rounded-extra-small border border-primary max-narrow:block motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
-                    style={monthFrame(index, t.months.length)}
-                  />
-                </div>
-                <span
-                  data-amount=""
-                  className="ps-2 text-end max-slim:ps-0 max-narrow:ps-2"
-                >
-                  {actual != null ? (
-                    <b className="block text-object-label font-semibold whitespace-nowrap">
-                      <MoneyInText text={formatMoney(actual)} />
-                    </b>
-                  ) : null}
-                  {planned != null ? (
-                    actual != null ? (
-                      // Its slant leans past its box: 2px keep it on the end.
-                      <span className="block pe-0.5 text-object-caption text-pencil italic whitespace-nowrap">
-                        <MoneyInText text={C.planned(formatMoney(planned))} />
-                      </span>
-                    ) : (
-                      <b className="num-pencil block text-object-label font-semibold text-pencil">
-                        {formatMoney(planned)}
-                      </b>
-                    )
-                  ) : null}
-                  {actual == null && planned == null ? (
-                    <span className="text-object-label text-pencil-line">
-                      ·
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-            );
-          })}
+          {rows}
           <Reader
             label={C.linesMonth}
             count={t.months.length}
@@ -529,7 +604,7 @@ function Timeline({
             className="col-start-2 row-span-full max-narrow:col-span-full max-narrow:row-start-1 max-narrow:row-end-auto max-narrow:h-8 max-narrow:border-b max-narrow:border-rule"
           >
             <span
-              className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+              className="absolute inset-y-0 rounded-extra-small border border-primary m-bar"
               style={monthFrame(index, t.months.length)}
             />
           </Reader>
@@ -538,7 +613,7 @@ function Timeline({
             className="col-start-2 mt-1.5 flex min-w-max justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
             style={
               {
-                "--axis": rows.length + 1,
+                "--axis": tracks + 1,
                 // As wide as the strips' whole-pixel cells, not the column.
                 inlineSize: `calc(round(down, 100% / ${t.months.length}, 1px) * ${t.months.length})`,
               } as CSSProperties
@@ -567,10 +642,12 @@ function Timeline({
   );
 }
 function Project({
+  open,
   view,
   spread,
   close,
 }: {
+  open: boolean;
   view: Outlook;
   spread: boolean;
   close: () => void;
@@ -604,6 +681,9 @@ function Project({
         )
       : C.projectLead(each, monthWord(view.from), formatMoney(option.minimum));
   const head = C.perMonth(each);
+  // What a digit typed changes: quietly (ahead.project.preview).
+  const monthRef = useValueFade<HTMLElement>(option?.month);
+  const leadRef = useValueFade<HTMLParagraphElement>(lead);
   const submit = () =>
     account &&
     option &&
@@ -620,70 +700,76 @@ function Project({
     );
   return (
     <ObjectSheet
-      open
+      open={open}
       onClose={close}
       title={spread ? C.prepareTitle(title) : C.projectTitle}
     >
       <div className="grid gap-3">
         {!spread ? <AmountEntry {...entry} /> : null}
-        {option ? (
-          <div aria-live="polite">
-            {!spread ? (
-              <div className="flex items-center">
-                <span className="me-auto">
-                  <small className="block text-object-detail text-pencil">
-                    {i === 0 ? C.earliest : C.ready}
-                  </small>
-                  <b className="block text-title-large">
-                    {C.inMonth(formatMonth(option.month, "long"))}
-                  </b>
-                </span>
-                <IconButton
-                  icon="chevron_left"
-                  label={C.sooner}
-                  disabled={i <= 0}
-                  onClick={() => setTarget(choices[i - 1]?.month ?? null)}
-                />
-                <IconButton
-                  icon="chevron_right"
-                  label={C.later}
-                  disabled={i >= choices.length - 1}
-                  onClick={() => setTarget(choices[i + 1]?.month ?? null)}
-                />
-              </div>
-            ) : null}
-            <p className="mt-2 text-object-name text-pencil">
-              {lead.startsWith(head) ? (
-                <>
-                  <b className="text-on-surface">
-                    <MoneyInText text={head} />
-                  </b>
-                  <MoneyInText text={lead.slice(head.length)} />
-                </>
-              ) : (
-                <MoneyInText text={lead} />
-              )}
+        <Reveal
+          show
+          fade
+          swap={option ? "ready" : amount > 0 ? "tooMuch" : "none"}
+        >
+          {option ? (
+            <div aria-live="polite">
+              {!spread ? (
+                <div className="flex items-center">
+                  <span className="me-auto">
+                    <small className="block text-object-detail text-pencil">
+                      {i === 0 ? C.earliest : C.ready}
+                    </small>
+                    <b ref={monthRef} className="block text-title-large">
+                      {C.inMonth(formatMonth(option.month, "long"))}
+                    </b>
+                  </span>
+                  <IconButton
+                    icon="chevron_left"
+                    label={C.sooner}
+                    disabled={i <= 0}
+                    onClick={() => setTarget(choices[i - 1]?.month ?? null)}
+                  />
+                  <IconButton
+                    icon="chevron_right"
+                    label={C.later}
+                    disabled={i >= choices.length - 1}
+                    onClick={() => setTarget(choices[i + 1]?.month ?? null)}
+                  />
+                </div>
+              ) : null}
+              <p ref={leadRef} className="mt-2 text-object-name text-pencil">
+                {lead.startsWith(head) ? (
+                  <>
+                    <b className="text-on-surface">
+                      <MoneyInText text={head} />
+                    </b>
+                    <MoneyInText text={lead.slice(head.length)} />
+                  </>
+                ) : (
+                  <MoneyInText text={lead} />
+                )}
+              </p>
+              {spread
+                ? option.margins.map((m) => (
+                    <p className="flex justify-between py-2" key={m.month}>
+                      {C.marginRow(ofMonth(m.month))}
+                      <i className="num-pencil">{formatMoney(m.margin)}</i>
+                    </p>
+                  ))
+                : null}
+            </div>
+          ) : amount > 0 ? (
+            <p role="status">
+              <MoneyInText
+                text={C.tooMuch(formatMoney(projectLimit(view.months)))}
+              />
             </p>
-            {spread
-              ? option.margins.map((m) => (
-                  <p className="flex justify-between py-2" key={m.month}>
-                    {C.marginRow(ofMonth(m.month))}
-                    <i className="num-pencil">{formatMoney(m.margin)}</i>
-                  </p>
-                ))
-              : null}
-          </div>
-        ) : amount > 0 ? (
-          <p role="status">
-            <MoneyInText
-              text={C.tooMuch(formatMoney(projectLimit(view.months)))}
-            />
-          </p>
-        ) : spread ? (
-          C.planChanged
-        ) : (
-          C.howMuch
-        )}
+          ) : spread ? (
+            C.planChanged
+          ) : (
+            C.howMuch
+          )}
+        </Reveal>
         {!spread || showPicker ? (
           <PickRows>
             {!spread ? (
@@ -728,7 +814,11 @@ function Project({
             {C.addSavingsAccount}
           </Button>
         ) : null}
-        {message ? <SheetError message={message} onRetry={submit} /> : null}
+        <SaveError
+          message={message}
+          onRetry={submit}
+          className="[--reveal-gap:--spacing(3)]"
+        />
         <Button
           loading={busy}
           disabled={!account || !title || !option || (spread && !proposal)}

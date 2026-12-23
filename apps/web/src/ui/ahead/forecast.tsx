@@ -10,12 +10,16 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
+import { OneSlip } from "@/ui/close/slip-glide";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { cx } from "@/ui/system/cx";
+import { DisclosurePanel } from "@/ui/system/disclosure";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { AHEAD_WEB_COPY } from "./copy";
 import { Reader } from "./month-reader";
@@ -63,10 +67,8 @@ export function useFutureSave() {
     save,
     busy,
     reset: () => setError(""),
-    /** `apiErrorMessage` of the last failed save, or "". */
+    /** `apiErrorMessage` of the last failed save, or "" (`SaveError`). */
     message: error,
-    /** The failure in the sheet's own look (RW4); the sheet's button retries. */
-    error: error ? <SheetError message={error} /> : null,
   };
 }
 
@@ -95,14 +97,18 @@ export function ForecastPocket({
   chart,
   index,
   onRead,
-  slips,
+  slip,
   animate = false,
+  scope,
 }: {
   chart: Chart;
   index: number | null;
   onRead: (index: number | null) => void;
-  slips?: ReactNode;
+  /** The one slip in its mouth; settled here, it goes down into the pocket. */
+  slip?: ReactNode;
   animate?: boolean;
+  /** What the person tries (Abonnements): the columns move when it changes. */
+  scope?: string;
 }) {
   const { columns, label, amount, note, caption } = chart;
   const ahead = columns.length === 13;
@@ -124,148 +130,188 @@ export function ForecastPocket({
     document.addEventListener("keydown", clearReading);
     return () => document.removeEventListener("keydown", clearReading);
   }, [onRead, index]);
-  const size =
-    "block w-full motion-safe:transition-[height] motion-safe:duration-(--budget-plan) motion-safe:ease-out";
   return (
-    <Pocket
-      slips={slips}
-      pages={[
-        {
-          name: label,
-          id: "forecast",
-          content: (
-            // The lock's year pocket closes 34px under its axis; À venir's
-            // months keep 8px more off the pocket's curve (FV-12).
-            <div
-              className={cx(
-                "px-pocket-inset pt-4",
-                ahead ? "mb-0.5" : "-mb-1.5",
-              )}
-            >
-              <p className="pe-10 text-object-name wrap-anywhere">{label}</p>
-              {index !== null ? (
-                <PocketClose
-                  label={OUTLOOK_COPY.backToAll}
-                  onClick={() => onRead(null)}
-                />
-              ) : null}
-              <TotalFigure
-                amount={amount}
-                animate={animate && index === null}
-              />
-              <p className="mt-0.5 min-h-6 text-object-label-loose">
-                {(ahead && columns.some((c) => c.value) && index !== 0) ||
-                (!ahead &&
-                  (index === null
-                    ? columns.some((c) => c.yellow)
-                    : chart.selectedSaving)) ? (
-                  <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
-                ) : null}
-                {ahead ? (
-                  <MarginNote text={note} />
-                ) : (
-                  <MoneyInText text={note} />
-                )}
-              </p>
-              <Reader
-                label={OUTLOOK_COPY.monthByMonth}
-                index={at}
-                value={[label, formatMoney(amount), note, caption]
-                  .filter(Boolean)
-                  .join(", ")}
-                count={columns.length}
-                onRead={onRead}
-                clear={index === null ? undefined : () => onRead(null)}
-                className="mt-3"
-              >
-                <div aria-hidden className="flex h-28 gap-0.75">
-                  {columns.map((c, i) => (
-                    <div
-                      key={c.month}
-                      className={cx(
-                        "flex h-full flex-1 flex-col justify-end motion-safe:transition-opacity motion-safe:duration-(--duration-effects-fast)",
-                        index !== null && i !== index && "opacity-40",
-                      )}
-                    >
-                      <span
-                        className={cx(
-                          size,
-                          "rounded-t-extra-small bg-hero-swipe",
-                        )}
-                        style={{
-                          // Never a speck: at least 4px tall (D16.3).
-                          height:
-                            c.yellow > 0
-                              ? `max(4px, ${(100 * c.yellow) / max}%)`
-                              : "0%",
-                        }}
-                      />
-                      <span
-                        className={cx(
-                          size,
-                          "rounded-extra-small bg-on-brand/85",
-                          c.yellow > 0 && "border-t-2 border-brand",
-                        )}
-                        style={{
-                          height: `${(100 * Math.max(0, c.value)) / max}%`,
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-                {/* The blank keeps À venir's two axis months apart at 195px;
-                    Abonnements' twelve initials share the row by flex-1
-                    alone (a gap made them 197px wide in 123px there). */}
+    <OneSlip slip={slip}>
+      {(slips) => (
+        <Pocket
+          slips={slips}
+          pages={[
+            {
+              name: label,
+              id: "forecast",
+              content: (
+                // The lock's year pocket closes 34px under its axis; À venir's
+                // months keep 8px more off the pocket's curve (FV-12).
                 <div
-                  aria-hidden
                   className={cx(
-                    "mt-1 flex justify-between",
-                    ahead && "gap-x-2",
-                    "text-object-caption opacity-90",
+                    "px-pocket-inset pt-4",
+                    ahead ? "mb-0.5" : "-mb-1.5",
                   )}
                 >
-                  {ahead
-                    ? caption || (
-                        <>
-                          <span>
-                            {columns[0] && monthWord(columns[0].month)}
-                          </span>
-                          <span>
-                            {columns[12] &&
-                              formatMonth(columns[12].month, "long")}
-                          </span>
-                        </>
-                      )
-                    : columns.map((c) => (
-                        <span
-                          className="flex-1 text-center uppercase"
+                  <p className="pe-10 text-object-name wrap-anywhere">
+                    {label}
+                  </p>
+                  <Reveal show={index !== null} fade>
+                    <PocketClose
+                      label={OUTLOOK_COPY.backToAll}
+                      onClick={() => onRead(null)}
+                    />
+                  </Reveal>
+                  <TotalFigure
+                    amount={amount}
+                    animate={animate && index === null}
+                  />
+                  <p className="mt-0.5 min-h-6 text-object-label-loose">
+                    {(ahead && columns.some((c) => c.value) && index !== 0) ||
+                    (!ahead &&
+                      (index === null
+                        ? columns.some((c) => c.yellow)
+                        : chart.selectedSaving)) ? (
+                      <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
+                    ) : null}
+                    {ahead ? (
+                      <MarginNote text={note} />
+                    ) : (
+                      <MoneyInText text={note} />
+                    )}
+                  </p>
+                  <Reader
+                    label={OUTLOOK_COPY.monthByMonth}
+                    index={at}
+                    value={[label, formatMoney(amount), note, caption]
+                      .filter(Boolean)
+                      .join(", ")}
+                    count={columns.length}
+                    onRead={onRead}
+                    clear={index === null ? undefined : () => onRead(null)}
+                    className="mt-3"
+                  >
+                    <div aria-hidden className="flex h-28 gap-0.75">
+                      {columns.map((c, i) => (
+                        <div
                           key={c.month}
+                          className={cx(
+                            "flex h-full flex-1 flex-col justify-end transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                            index !== null && i !== index && "opacity-40",
+                          )}
                         >
-                          {monthWord(c.month)[0]}
-                        </span>
+                          <BarFill
+                            big
+                            scope={scope}
+                            className="block w-full rounded-t-extra-small bg-hero-swipe"
+                            style={{
+                              // Never a speck: at least 4px tall (D16.3).
+                              height:
+                                c.yellow > 0
+                                  ? `max(4px, ${(100 * c.yellow) / max}%)`
+                                  : "0%",
+                            }}
+                          />
+                          <BarFill
+                            big
+                            scope={scope}
+                            className={cx(
+                              "block w-full rounded-extra-small bg-on-brand/85",
+                              c.yellow > 0 && "border-t-2 border-brand",
+                            )}
+                            style={{
+                              height: `${(100 * Math.max(0, c.value)) / max}%`,
+                            }}
+                          />
+                        </div>
                       ))}
+                    </div>
+                    {/* The blank keeps À venir's two axis months apart at 195px;
+                    Abonnements' twelve initials share the row by flex-1
+                    alone (a gap made them 197px wide in 123px there). */}
+                    <div
+                      aria-hidden
+                      className={cx(
+                        "mt-1 flex justify-between",
+                        ahead && "gap-x-2",
+                        "text-object-caption opacity-90",
+                      )}
+                    >
+                      {ahead
+                        ? caption || (
+                            <>
+                              <span>
+                                {columns[0] && monthWord(columns[0].month)}
+                              </span>
+                              <span>
+                                {columns[12] &&
+                                  formatMonth(columns[12].month, "long")}
+                              </span>
+                            </>
+                          )
+                        : columns.map((c) => (
+                            <span
+                              className="flex-1 text-center uppercase"
+                              key={c.month}
+                            >
+                              {monthWord(c.month)[0]}
+                            </span>
+                          ))}
+                    </div>
+                  </Reader>
                 </div>
-              </Reader>
-            </div>
-          ),
-        },
-      ]}
-    />
+              ),
+            },
+          ]}
+        />
+      )}
+    </OneSlip>
   );
 }
 
-export function Reveal({
+/** A failed save in its sheet or its tray (RW4), opened and closed in place. */
+export function SaveError({
+  message,
+  onRetry,
+  className,
+}: {
+  message: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
+  return (
+    <Reveal show={Boolean(message)} className={className}>
+      <SheetError message={message} onRetry={onRetry} />
+    </Reveal>
+  );
+}
+
+/** The card an opened bar becomes the head of: its fill fades (as Home's bars). */
+export const barCard = (open: boolean) =>
+  cx(
+    "mb-2 rounded-small transition-colors duration-(--duration-effects-default) ease-(--easing-effects-default)",
+    open && "bg-slip",
+  );
+
+/**
+ * A bar's outline fades in and out: off, it is there unseen, but not in
+ * system colours, which would draw it. The focus ring takes its place at once.
+ */
+export const barRing = (on: string | false) =>
+  cx(
+    "not-focus-visible:transition-[outline-color] not-focus-visible:duration-(--duration-effects-default) not-focus-visible:ease-(--easing-effects-default)",
+    on ||
+      "not-focus-visible:not-forced-colors:outline-2 not-focus-visible:not-forced-colors:outline-transparent",
+  );
+
+/** What a bar opens on. */
+export function BarDetails({
   open,
+  still,
   children,
 }: {
   open: boolean;
+  still?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="obj-panel" data-open={open || undefined} inert={!open}>
-      <div>
-        <div className="p-3">{children}</div>
-      </div>
-    </div>
+    <DisclosurePanel open={open} still={still}>
+      <div className="p-3">{children}</div>
+    </DisclosurePanel>
   );
 }
