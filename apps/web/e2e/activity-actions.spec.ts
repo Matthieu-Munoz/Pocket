@@ -245,7 +245,7 @@ test("the line's ⋮ adds on it, edits it, changes this month and takes from ano
   );
   await expect(
     menu(page).getByRole("menuitem", { name: "Ajouter une dépense" }),
-  ).toHaveAttribute("href", `/add?line=${X.lines.sorties}`);
+  ).toHaveAttribute("href", `/add?type=expense&line=${X.lines.sorties}`);
   await shoot(page, "line-menu-large");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 360, height: 780 });

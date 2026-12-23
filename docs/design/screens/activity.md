@@ -23,7 +23,7 @@ On phones the month header sits above any duplicate slip, the blue pocket, then 
 
 Pressing a coloured part shows that line’s operations. Keep the original bar, dim the other parts and show the total beside the available budget or _20 € de trop_. Use the month’s actual plan, including overrides and rollover. _Hors plan_ has no allowance. A second press or _Tout afficher_ clears the selection. Links that carry line detail keep their weekly progress and line actions accessible.
 
-The line’s ⋮ offers, in this order, _Ajouter une dépense_ (or _Ajouter un revenu_) on the line, _Modifier la ligne_, _Changer pour ce mois seulement_ and, when it is over, _Prendre sur une autre ligne_ (`lineActivityMenu`). It leaves out what the month can’t take: a future month records nothing, a closed month or one the line doesn’t plan has no amount to change. Adding from a past month opens Add on that month’s last day, as the empty month’s _Ajouter une dépense_ does.
+On a phone under 390 px, the line’s ⋮ beside the search puts the header’s buttons on a second row, so the month stays whole. The line’s ⋮ offers, in this order, _Ajouter une dépense_ (or _Ajouter un revenu_) on the line, _Modifier la ligne_, _Changer pour ce mois seulement_ and, when it is over, _Prendre sur une autre ligne_ (`lineActivityMenu`). It leaves out what the month can’t take: a future month records nothing, a closed month or one the line doesn’t plan has no amount to change. Adding from a past month opens Add on that month’s last day, as the empty month’s _Ajouter une dépense_ does.
 
 Another month keeps the filter while it has operations for it, else it opens on everything. On Android, Back clears the filter before it leaves.
 

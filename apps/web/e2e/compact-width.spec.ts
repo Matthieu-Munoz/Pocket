@@ -611,3 +611,22 @@ test.describe("at 200 % zoom", () => {
     }
   });
 });
+
+test("a line's ⋮ leaves the longest month whole on every phone", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    await settled(
+      page,
+      `/activity?month=2026-09&period=counted&line=${X.lines.courses}`,
+    );
+    await expect(
+      page.getByRole("button", { name: "Plus d’actions" }).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Septembre",
+    );
+    await expectNothingCut(page, "activity-line in September");
+  }
+});

@@ -3111,10 +3111,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No movement touched: a tag's undo no longer reopens a search left since.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "No movement touched: a tag's undo no longer reopens a search left since; the line's header says it has two actions.",
+    "evidence": "compact-width.spec.ts at 195, 320, 360, 375 and 390 px; screenshots of December and September looked at from 195 to 390 px.",
     "area": "activity",
-    "digest": "350b3d06d6f79cad07479ee81f239618f8c924cb0be9d230cdec8472e655b973"
+    "digest": "31824d813b8d91154f73c00d616d1587b6fba28c7d55a792ee03f7d7d6e93159"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -4416,10 +4416,10 @@
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "unchanged",
     "ids": ["close.detail.view-changes-after-closing"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "No movement touched: with two actions the header takes its existing second row under 390 px.",
+    "evidence": "compact-width.spec.ts at 195, 320, 360, 375 and 390 px; screenshots of December and September looked at from 195 to 390 px.",
     "area": "navigation",
-    "digest": "a4a117bf2410ba2dd7675107b90268b2a0acd54b7939d9f2915375a5729183dc"
+    "digest": "066ef7f70c2fa47d314e32698f321835bef99ccf19cc00d6c6087f892de2f102"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",

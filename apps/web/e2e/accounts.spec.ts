@@ -195,7 +195,7 @@ test("the seed figures, a day's forecast and the savings breakdown", async ({
   ).toHaveAttribute("href", history);
   await expect(
     account.getByRole("link", {
-      name: /aujourd’hui, Animaux, moins 12 euros 90/,
+      name: /aujourd’hui, Croquettes, moins 12 euros 90/,
     }),
   ).toHaveAttribute(
     "href",

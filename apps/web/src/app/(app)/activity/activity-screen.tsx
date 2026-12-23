@@ -544,6 +544,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             search={desktopSearch}
             searching={!!query.q}
             swaps={!selected}
+            crowded={!!focusLine}
             showMonthNote={!future}
             actions={
               <>

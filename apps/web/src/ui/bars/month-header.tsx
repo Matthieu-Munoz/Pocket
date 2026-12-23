@@ -47,6 +47,18 @@ export const HEADER_ACTIONS =
   "col-start-3 row-start-1 flex items-center *:first:ms-1 compact-small:*:first:ms-1.5 @max-narrow:col-start-2 @max-narrow:row-start-2";
 
 /**
+ * With two actions, a phone under 390 has no room left for _Septembre_ and
+ * its closed mark: the second row starts there, as large text makes it.
+ */
+const CROWDED = {
+  grid: "max-compact-small:grid-cols-[minmax(0,1fr)_auto] max-compact-small:gap-y-2 max-compact-small:py-1",
+  title: "max-compact-small:col-span-2",
+  capsule:
+    "max-compact-small:col-start-1 max-compact-small:row-start-2 max-compact-small:justify-self-end",
+  actions: "max-compact-small:col-start-2 max-compact-small:row-start-2",
+};
+
+/**
  * The line under the header, first in the content: _Mois à venir :
  * seulement le plan._, or _Modifié après clôture : −12 €_ (pocket-components
  * § Month switcher), a link to the operations added after the close
@@ -103,6 +115,7 @@ export function HomeHeader({
   search,
   searching,
   swaps,
+  crowded = false,
 }: {
   nav: MonthNav;
   actions?: ReactNode;
@@ -115,6 +128,8 @@ export function HomeHeader({
    * `RowFades`, the two cross-fade.
    */
   swaps?: boolean;
+  /** Two actions rather than one on a phone. */
+  crowded?: boolean;
 }) {
   return (
     <>
@@ -124,15 +139,15 @@ export function HomeHeader({
         className={HEADER_ROW}
       >
         <ScrollFlags />
-        <div className={HEADER_GRID}>
-          <h1 className={HEADER_TITLE}>
+        <div className={cx(HEADER_GRID, crowded && CROWDED.grid)}>
+          <h1 className={cx(HEADER_TITLE, crowded && CROWDED.title)}>
             {searching ? (
               <span className="text-headline-large">Tous les mois</span>
             ) : (
               <MonthHeading nav={nav} variant="home" />
             )}
           </h1>
-          <div className={HEADER_CAPSULE}>
+          <div className={cx(HEADER_CAPSULE, crowded && CROWDED.capsule)}>
             {search}
             <Capsule
               nav={searching ? { ...nav, min: nav.month, max: nav.month } : nav}
@@ -140,7 +155,15 @@ export function HomeHeader({
             {!searching && <BackToNowButton nav={nav} />}
           </div>
           {actions ? (
-            <div className={cx(HEADER_ACTIONS, TOOLTIPS_END)}>{actions}</div>
+            <div
+              className={cx(
+                HEADER_ACTIONS,
+                TOOLTIPS_END,
+                crowded && CROWDED.actions,
+              )}
+            >
+              {actions}
+            </div>
           ) : null}
         </div>
       </header>

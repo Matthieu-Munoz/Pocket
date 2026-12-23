@@ -193,7 +193,7 @@ On `actions/act-fields`, over motion `a6b43c54`. Four lanes side by side: `act-c
 - _Annuler_ on the Point is gone once the page is left: a done week can't be reopened.
 - A split amount typed in Activité's sheet on web is dropped without asking when the sheet is closed.
 
-**Checked:** three typechecks, lint, `motion:test`, and the touched folders' tests on the merged tree. In the lanes, 96 browser tests (Add, Activité, first load) and 67 (Activité, first load) passed. **Not checked:** browser tests on the merged tree (held for the motion round's timings), any device, TalkBack.
+**Checked:** three typechecks, lint, `motion:test`, and the touched folders' tests on the merged tree. Browser tests on the merge with motion `281d1dc4`: every spec of the screens touched passes. They found one fault, now fixed: the line's ⋮ cut the month's name in Activité's header, so under 390 px that page's header buttons take a second row (**a change to how a line's page looks on a phone; the owner may object**). **Not checked:** any device, TalkBack.
 
 **Cost:** 16 agents and 3.1 M tokens, 1 h 37 side by side.
 
