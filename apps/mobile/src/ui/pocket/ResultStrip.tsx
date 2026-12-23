@@ -17,25 +17,19 @@
 // (_29,17 € par mois_), spoken before _prévu(s)_.
 // With no figure yet, the label alone; with no label either (the
 // instalment's schedule, a sentence with no label), no strip. The figure
-// cross-fades to a new value (`spring.effects.default`), never rolls. TalkBack hears one polite live
+// dips and comes back on a new value (`useValueFade`), never rolls. TalkBack hears one polite live
 // region laid over the strip, which speaks the result once typing pauses
 // (600 ms); the drawn strip is its sibling, hidden from TalkBack, so its
 // redraw on each keystroke isn't announced. FormSheet's `action` and
 // StepLayout's `bottom` place it, above their button.
 import type { Cents } from "@pocket/shared";
-import { motion, space } from "@pocket/tokens";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { space } from "@pocket/tokens";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { type AmountKind, amountTextStyle, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { useValueFade } from "../system/CrossFade";
 import { useTheme } from "../theme";
 import { MoneyText, widenSeparators } from "./MoneyText";
 import {
@@ -45,27 +39,6 @@ import {
   sentenceRuns,
   spokenResult,
 } from "./result-strip";
-
-/** A cross-fade is opacity only: it plays under reduced motion too. */
-const FADE = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
-function useResultFade(value: string | number | undefined) {
-  const opacity = useSharedValue(1);
-  const previous = useRef(value);
-  useLayoutEffect(() => {
-    if (previous.current === value) return;
-    previous.current = value;
-    // Replace the animation from its current opacity. Only committed text
-    // remains in the tree, including while editing a sentence.
-    opacity.value =
-      value === undefined
-        ? 1
-        : withSequence(withSpring(0.75, FADE), withSpring(1, FADE));
-  }, [opacity, value]);
-  return useAnimatedStyle(() => ({ opacity: opacity.value }));
-}
 
 export type ResultStripProps = {
   /** What the figure is: _À mettre de côté_, _Marge prévue en décembre_. */
@@ -100,7 +73,7 @@ export function ResultStrip({
   const spoken = useSettled(
     spokenResult({ label, amount, suffix, sentence, kind }),
   );
-  const fade = useResultFade(sentence ?? amount);
+  const fade = useValueFade(sentence ?? amount);
   const words = kind === "planned" ? pocket.pencil : pocket.ink;
   const labelText = label ? (
     <Text
