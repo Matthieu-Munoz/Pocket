@@ -193,6 +193,48 @@ describe("archive a group", () => {
     expect(groups(true)).toEqual([]);
   });
 
+  it("restores one line with its group, and leaves the lines archived with it (plan B2)", () => {
+    const sorties = s.ok({ type: "group.create", body: courses });
+    const a = addLine(sorties);
+    const b = addLine(sorties);
+    const { archivedAt } = s.ok({ type: "group.archive", id: sorties.id });
+    s.at("2026-12-11" as IsoDate);
+    const back = s.ok({ type: "group.unarchive", id: sorties.id, only: a });
+    expect(back).toMatchObject({ id: sorties.id, archivedAt: null });
+    expect(lineArchivedAt(a)).toBeNull();
+    expect(lineArchivedAt(b)).toBe(archivedAt);
+    // The group already back: the other line alone, and nothing on a repeat.
+    const only = { type: "group.unarchive", id: sorties.id, only: b } as const;
+    expect(s.run(only)).toMatchObject({ writes: [{ kind: "line", id: b }] });
+    expect(lineArchivedAt(b)).toBeNull();
+    expect(s.run(only)).toMatchObject({ writes: [] });
+  });
+
+  it("restoring one line: 404 for one unknown or in another group, and the surprises line stays unique", () => {
+    const sorties = s.ok({ type: "group.create", body: courses });
+    const other = s.ok({ type: "group.create", body: logement });
+    const a = addLine(sorties);
+    for (const only of [unknown, a])
+      expect(s.run({ type: "group.unarchive", id: other.id, only })).toEqual(
+        nf,
+      );
+    const surprises = {
+      kind: "spending",
+      dueDay: null,
+      catchesUnplanned: true,
+    } as const;
+    s.put("line", { ...s.get("line", a), ...surprises });
+    s.ok({ type: "group.archive", id: sorties.id });
+    s.put("line", { ...s.get("line", addLine(other)), ...surprises });
+    expect(s.run({ type: "group.unarchive", id: sorties.id, only: a })).toEqual(
+      {
+        error: "conflict",
+        message: CONFLICT_MESSAGES.surprisesLineExists,
+      },
+    );
+    expect(s.get("group", sorties.id)?.archivedAt).not.toBeNull();
+  });
+
   it("unknown id: 404", () => {
     expect(s.run({ type: "group.archive", id: unknown })).toEqual(nf);
     expect(s.run({ type: "group.unarchive", id: unknown })).toEqual(nf);
