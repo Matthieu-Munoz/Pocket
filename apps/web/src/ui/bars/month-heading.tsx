@@ -10,12 +10,19 @@ import {
   rangeSyncText,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { MonthList } from "@/ui/pocket/month-list";
 import { monthListRows } from "@/ui/pocket/month-list-logic";
 import { cx } from "@/ui/system/cx";
 import { Reveal } from "@/ui/system/reveal";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { monthMark, rangeSyncIcon, swipeStep } from "./bars-logic";
 import { MonthName } from "./month-name";
 import { useRangeSyncState } from "./use-range-sync";
@@ -112,6 +119,22 @@ export function MonthHeading({
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const styles = VARIANT[variant];
+  // Another month's name and dates come in from its side, as the page's
+  // content does (navigation.month.*); at rest as the page shows, or again.
+  const name = useRef<HTMLSpanElement>(null);
+  const range = useRef<HTMLSpanElement>(null);
+  const last = useRef(month);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows, or shows again
+  useLayoutEffect(() => {
+    last.current = month;
+  }, []);
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = month;
+    if (before === month) return;
+    for (const { current: el } of [name, range])
+      if (el) sharedAxis(el, month > before ? 1 : -1);
+  }, [month]);
 
   // Unsaved changes on the page ask first (patterns § Leaving unsaved changes).
   const go = (target: MonthKey) =>
@@ -175,7 +198,7 @@ export function MonthHeading({
         )}
         style={{ anchorName: anchor } as CSSProperties}
       >
-        <span className={cx("flex max-w-full min-w-0", styles.name)}>
+        <span ref={name} className={cx("flex max-w-full min-w-0", styles.name)}>
           <MonthName
             title={text.title}
             mark={monthMark(month, current, closed)}
@@ -191,6 +214,7 @@ export function MonthHeading({
           (WCAG 2.5.3; axe counts aria-hidden text inside a control). */}
       {text.range !== null || status !== null ? (
         <span
+          ref={range}
           aria-hidden
           className={cx(
             "max-w-full truncate ps-1.5 text-on-surface-variant",
