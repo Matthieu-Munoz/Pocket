@@ -32,11 +32,12 @@ vi.mock("./SwipeRow", () => ({
 vi.mock("./DayHeader", () => ({
   DayHeader: () => null,
   MonthHeader: () => null,
+  YearHeader: () => null,
 }));
 vi.mock("./routes", () => ({ openTransaction: () => {} }));
 
-const { pushDays } = await import("./list-items");
-const { groupByDay, rowContext } = await import("./days");
+const { pushDays, pushMonths } = await import("./list-items");
+const { groupByDay, groupByMonth, rowContext } = await import("./days");
 
 const TODAY = "2026-12-10" as IsoDate;
 const spent = (n: number, name: string, amount = 1000): Transaction =>
@@ -75,6 +76,32 @@ function List({
   });
   return createElement(Fragment, null, items);
 }
+
+it("a search over two years heads each by its total, unpinned", () => {
+  const txs = [spent(1, "Café"), { ...spent(2, "Pain"), date: "2025-11-03" }];
+  const data = { ...exampleWorld, today: TODAY, pendingTransfers: [] };
+  const ctx = rowContext(data as never, TODAY);
+  const keys = (years: { year: number; total: number }[]) => {
+    const items: ReactElement[] = [];
+    pushMonths(
+      items,
+      [],
+      groupByMonth(txs as Transaction[], TODAY, {
+        rules: exampleWorld.rules,
+        accounts: exampleWorld.accounts,
+      } as never),
+      { ctx, delivery: {}, onDelete: () => {}, closes: [], years } as never,
+    );
+    return items.map((i) => String(i.key));
+  };
+  expect(
+    keys([
+      { year: 2026, total: 1000 },
+      { year: 2025, total: 1000 },
+    ]).filter((k) => /^[my]-/.test(k)),
+  ).toEqual(["y-2026", "m-2026-12-", "y-2025", "m-2025-10-"]);
+  expect(keys([]).some((k) => k.startsWith("y-"))).toBe(false);
+});
 
 describe("the list after a save", () => {
   const onDelete = vi.fn();

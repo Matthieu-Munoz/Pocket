@@ -53,6 +53,17 @@ beforeEach(() => {
 });
 
 describe("useSearchBack", () => {
+  it("off, back is the screen's; on, it is taken (a pocket's filter)", () => {
+    const clear = vi.fn();
+    useSearchBack(clear, false);
+    for (const effect of focusEffects) effect();
+    expect(pressBack()).toBe(false);
+    useSearchBack(clear, true);
+    for (const effect of focusEffects) effect();
+    expect(pressBack()).toBe(true);
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
   it("leaves back to the pushed transaction screen while Activity is blurred", () => {
     // The navigator's own listener, added when the container mounted.
     const navigatorPop = vi.fn(() => true);

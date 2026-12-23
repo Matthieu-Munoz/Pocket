@@ -103,6 +103,7 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
+vi.mock("./OperationMenu", () => ({ OperationMenu: () => null }));
 vi.mock("./TransactionRow", () => ({ TransactionRow: () => null }));
 
 const { SwipeAction } = await import("./SwipeRow");

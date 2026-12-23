@@ -10,8 +10,10 @@ import {
   monthWords,
   REPORTS_COPY,
   searchAllTransactions,
+  searchedTag,
+  type Tag,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import {
   type ReactElement,
   useCallback,
@@ -35,6 +37,7 @@ import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { Fade } from "../system/Fade";
 import { IconButton } from "../system/IconButton";
 import { useListFade } from "../system/list-fade";
 import { RowMotion } from "../system/RowMotion";
@@ -57,6 +60,7 @@ import {
 import { pushMonths } from "./list-items";
 import { useMovingRows } from "./list-motion";
 import { useActivityReturn } from "./ReturnTint";
+import { TagMenu } from "./TagMenu";
 import { useDelete } from "./useDelete";
 
 /** 250 ms after the last keystroke (patterns § What a query matches). */
@@ -96,8 +100,6 @@ export function SearchView({
     return () => clearTimeout(timer);
   }, [typed, filters, onFilters]);
 
-  useSearchBack(onClose);
-
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -108,10 +110,13 @@ export function SearchView({
   );
   const searching = isSearching(filters);
   const [filter, select] = useState<ActivityFilter | null>(null);
+  // Back puts the pocket's filter away, then the search.
+  useSearchBack(() => (filter ? select(null) : onClose()));
   const returned = useActivityReturn();
   const scroll = useRef<ScrollViewInstance>(null);
   const query = filters.query.trim();
   const scoped = setFilterCount(filters) > 0;
+  const only = [...filters.lines, ...filters.accounts, ...filters.pots];
   const context = filters.report
     ? [
         REPORTS_COPY.bars[filters.report.bar],
@@ -135,7 +140,7 @@ export function SearchView({
       (state: LocalState) => {
         if (!searching) return null;
         const matches = query
-          ? searchAllTransactions(state, { q: query })
+          ? searchAllTransactions(state, { q: query }, null, today)
           : data.transactions;
         if (!Array.isArray(matches)) return null;
         const rows = scoped
@@ -165,6 +170,21 @@ export function SearchView({
     () => groupByMonth(model?.rows ?? [], today, ctx.counted),
     [model, today, ctx],
   );
+  // A tag's rename follows into the search that names it; its delete clears
+  // it. Read as they are then: _Annuler_ may come much later.
+  const named = searchedTag(data.tags, typed);
+  const [tagMenu, showTagMenu] = useState<Tag | null>(null);
+  const closeTagMenu = useCallback(() => showTagMenu(null), []);
+  const now = useRef({ filters, onFilters });
+  useEffect(() => {
+    now.current = { filters, onFilters };
+  }, [filters, onFilters]);
+  const tagChanged = useCallback((tag: Tag, name: string | null) => {
+    const { filters: at, onFilters: change } = now.current;
+    if (!searchedTag([tag], at.query)) return;
+    setTyped(name ?? "");
+    change({ ...at, query: name ?? "" });
+  }, []);
   const { page, count } = searchPage(months, pages * PAGE);
   // What stays above the list whatever is typed, and the list.
   const head: ReactElement[] = [];
@@ -213,6 +233,9 @@ export function SearchView({
       above: head.length,
       ctx,
       delivery: data.delivery,
+      // One line, account or pot's history: no menu leads back to it.
+      hide: only.length === 1 ? (only[0] as Id) : undefined,
+      years: model.years,
       onDelete: remove,
       query,
       amountMatches,
@@ -257,6 +280,21 @@ export function SearchView({
             <Choices
               items={group.items}
               single={group.label === C.tags}
+              menu={
+                group.label === C.tags
+                  ? ({ id }, anchor, close) => {
+                      const tag = data.tags.find((t) => t.id === id);
+                      return tag ? (
+                        <TagMenu
+                          tag={tag}
+                          anchor={anchor}
+                          onChanged={tagChanged}
+                          onClose={close}
+                        />
+                      ) : null;
+                    }
+                  : undefined
+              }
               onPick={(item) => {
                 Keyboard.dismiss();
                 setTyped(item.name);
@@ -314,6 +352,23 @@ export function SearchView({
             autoFocus={filters.query === "" && setFilterCount(filters) === 0}
           />
         </View>
+        <Fade shown={named !== null}>
+          {named ? (
+            <IconButton
+              icon="more_vert"
+              label={C.moreActions}
+              onPress={() => showTagMenu(named)}
+            />
+          ) : null}
+        </Fade>
+        {tagMenu ? (
+          <TagMenu
+            tag={tagMenu}
+            anchor={styles.menu}
+            onChanged={tagChanged}
+            onClose={closeTagMenu}
+          />
+        ) : null}
       </View>
 
       <ScreenScrollView
@@ -370,6 +425,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
   },
   field: { flex: 1 },
+  menu: { bottom: 0, right: space[4], width: size.touchTarget },
   results: { flex: 1 },
 
   list: { paddingBottom: space[20] },

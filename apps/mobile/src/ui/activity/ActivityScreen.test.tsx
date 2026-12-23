@@ -7,7 +7,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { type WorldStore, worldStore } from "../home/test-store";
 
-type Pocket = { onFilter: (f: string | null) => void; month: string };
+type Pocket = {
+  onFilter: (f: string | null) => void;
+  filter: string | null;
+  month: string;
+};
 const seen = vi.hoisted(() => ({
   world: null as WorldStore | null,
   pocket: null as Pocket | null,
@@ -18,6 +22,7 @@ const seen = vi.hoisted(() => ({
   axes: [] as unknown[],
   hidden: [] as boolean[],
   actions: null as ReactElement<{ onPress: () => void }> | null,
+  back: null as (() => void) | null,
   onMonth: null as ((m: string) => void) | null,
 }));
 vi.mock("@/data/local-store/device", () => ({
@@ -101,6 +106,11 @@ vi.mock("../pocket/EmptyState", () => ({ EmptyState: () => null }));
 vi.mock("./ActivitySkeleton", () => ({ ActivitySkeleton: () => null }));
 vi.mock("./EmptyMonth", () => ({ EmptyMonth: () => null }));
 vi.mock("./DuplicateSheet", () => ({ DuplicateSheet: () => null }));
+vi.mock("./back", () => ({
+  useSearchBack: (back: () => void, enabled: boolean) => {
+    seen.back = enabled ? back : null;
+  },
+}));
 vi.mock("./SearchView", () => ({ SearchView: () => "search" }));
 vi.mock("./ReturnTint", () => ({ useActivityReturn: () => null }));
 vi.mock("./useDelete", () => ({ useDelete: () => () => {} }));
@@ -108,6 +118,7 @@ vi.mock("./SwipeRow", () => ({ SwipeRow: () => null }));
 vi.mock("./DayHeader", () => ({
   DayHeader: () => null,
   MonthHeader: () => null,
+  YearHeader: () => null,
 }));
 vi.mock("./routes", () => ({ openTransaction: () => {} }));
 vi.mock("./ActivityPocketView", async () => {
@@ -124,6 +135,7 @@ vi.mock("./ActivityPocketView", async () => {
   };
 });
 
+const { sharedMonth } = await import("../shared-month");
 const { ActivityScreen } = await import("./ActivityScreen");
 
 /** Past every exit. */
@@ -131,6 +143,7 @@ const settled = () => live(() => new Promise((r) => setTimeout(r, 400)));
 
 beforeEach(async () => {
   seen.world = await worldStore("2026-12-10" as never);
+  sharedMonth.set(null);
   seen.pockets = 0;
   seen.axes = [];
 });
@@ -152,6 +165,31 @@ it("a filter changes the days under the same pocket", async () => {
   expect(seen.keys.length).toBeLessThan(all);
   expect(seen.pinned).toEqual(seen.keys.filter((k) => k.includes("$h-")));
   expect(seen.pockets).toBe(1);
+  await root.unmount();
+});
+
+it("another month keeps the filter, and Back clears it before it leaves", async () => {
+  const root = await mount(<ActivityScreen />);
+  expect(seen.back).toBeNull();
+  await live(() => seen.pocket?.onFilter("unplanned"));
+  await live(() => seen.onMonth?.("2026-11"));
+  await settled();
+  expect(seen.axes.at(-1)).toBe("2026-11");
+  expect(seen.pocket?.filter).toBe("unplanned");
+  await live(() => seen.back?.());
+  expect(seen.pocket?.filter).toBeNull();
+  expect(seen.back).toBeNull();
+  // A month with none of its rows opens on everything (no income there).
+  await live(() => seen.onMonth?.("2026-12"));
+  await settled();
+  await live(() => seen.pocket?.onFilter("income"));
+  await live(() => seen.onMonth?.("2026-11"));
+  await settled();
+  expect(seen.pocket?.filter).toBeNull();
+  // Cleared for good: the next month opens on everything.
+  await live(() => seen.onMonth?.("2026-12"));
+  await settled();
+  expect(seen.pocket?.filter).toBeNull();
   await root.unmount();
 });
 

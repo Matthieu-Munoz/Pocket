@@ -9,7 +9,7 @@ import {
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { syncLocalNow } from "@/data/local-store";
@@ -28,7 +28,7 @@ import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
+import { BAR_MENU_ANCHOR } from "../system/OverflowMenu";
 import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -43,6 +43,7 @@ import {
   findDetail,
   transactionDetail,
 } from "./detail";
+import { OperationMenu } from "./OperationMenu";
 import { ReadRow } from "./ReadRow";
 import { openPendingTransfers } from "./routes";
 import { TransactionEditor } from "./TransactionEditor";
@@ -59,6 +60,7 @@ export function TransactionScreen({ id }: { id: Id }) {
   const { pocket } = useTheme();
   const remove = useDelete();
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const insets = useSafeAreaInsets();
   // Deleted from here: keep showing it while the screen goes back.
   const leaving = useRef<Transaction | null>(null);
@@ -127,12 +129,15 @@ export function TransactionScreen({ id }: { id: Id }) {
       >
         <Detail data={data} tx={tx} onDelete={del} />
       </Screen>
-      <OverflowMenu
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        groups={[[{ label: C.remove, onPress: del, danger: true }]]}
-        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-      />
+      {menuOpen ? (
+        // An adjustment's: the way to its correction (LG-71), _Supprimer_.
+        <OperationMenu
+          id={tx.id}
+          anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
+          onDelete={del}
+          onClose={closeMenu}
+        />
+      ) : null}
     </View>
   );
 }

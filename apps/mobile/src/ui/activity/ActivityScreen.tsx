@@ -4,8 +4,10 @@
 import {
   type ActivityDuplicate,
   type ActivityFilter,
+  activityFilterMonths,
   activityMonthTotals,
   activityPocket,
+  addDateIn,
   backToNowLabel,
   type Id,
   type IsoDate,
@@ -54,6 +56,7 @@ import { StoreGate } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
+import { useSearchBack } from "./back";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
 import { DuplicateSheet } from "./DuplicateSheet";
 import { groupByDay } from "./days";
@@ -106,6 +109,14 @@ export function ActivityScreen() {
   const first = bounds?.first ?? null;
   const totals = useTodayBundle(activityMonthTotals);
   const [picked, setPicked] = useSharedMonth();
+  // The pocket's filter, kept from one month to another that has its rows.
+  const [kept, keep] = useState<ActivityFilter | null>(null);
+  const holding = useTodayBundle(
+    useCallback(
+      (state: LocalState) => (kept ? activityFilterMonths(state, kept) : null),
+      [kept],
+    ),
+  );
   const month: MonthKey | null = bounds
     ? picked && picked >= bounds.first && picked <= bounds.last
       ? picked
@@ -183,7 +194,13 @@ export function ActivityScreen() {
                     direction={monthDirection}
                     style={styles.root}
                   >
-                    <MonthView today={today} {...b} key={b.month} />
+                    <MonthView
+                      today={today}
+                      {...b}
+                      start={holding?.has(b.month) ? kept : null}
+                      onFiltered={keep}
+                      key={b.month}
+                    />
                   </SharedAxis>
                 )}
               </StoreGate>
@@ -199,7 +216,9 @@ export function ActivityScreen() {
  * The month's board: its note, the pocket, the days. `focus` opens it in a
  * line's state (a line's operations, pushed from Home), with the line's
  * `week` when it is a weekly line in its month; there the line is the page,
- * and clearing it calls `onClose` (the page goes, as Back does).
+ * and clearing it calls `onClose` (the page goes, as Back does). `start` is
+ * the filter it opens on besides, and `onFiltered` hears each one it takes.
+ * Back puts a filter away before it leaves.
  */
 export function MonthView({
   data,
@@ -209,6 +228,8 @@ export function MonthView({
   month,
   focus = null,
   week = null,
+  start = focus,
+  onFiltered,
   onClose,
 }: {
   data: LocalData;
@@ -218,6 +239,8 @@ export function MonthView({
   month: MonthKey;
   focus?: ActivityFilter | null;
   week?: HeaderProgress | null;
+  start?: ActivityFilter | null;
+  onFiltered?: (filter: ActivityFilter | null) => void;
   /** A line's page: what clearing its line does. */
   onClose?: () => void;
 }) {
@@ -241,13 +264,15 @@ export function MonthView({
       }),
     [month, bounds, ctx, data],
   );
-  const [filter, setFilter] = useState<ActivityFilter | null>(focus);
+  const [filter, setFilter] = useState<ActivityFilter | null>(start);
+  useEffect(() => onFiltered?.(filter), [filter, onFiltered]);
   const changeFilter = (next: ActivityFilter | null) => {
     const change = filterChange(focus, filter, next);
     noteOwnChange();
     if ("close" in change) onClose?.();
     else setFilter(change.filter as ActivityFilter | null);
   };
+  useSearchBack(() => changeFilter(focus), filter !== focus);
   const [comparing, compare] = useState<ActivityDuplicate | null>(null);
   const kept = useSessionSet(keptDuplicates);
   const returned = useActivityReturn();
@@ -326,6 +351,7 @@ export function MonthView({
         <EmptyMonth
           month={month}
           future={future}
+          addOn={addDateIn(month, rules, today)}
           planLabel={seePlanOf(monthWords(month, bounds.current))}
         />
       </Arrive>,
@@ -335,6 +361,7 @@ export function MonthView({
       above: head.length,
       ctx,
       delivery: data.delivery,
+      hide: focus ? (focus as Id) : undefined,
       onDelete: remove,
       closedAt: model?.closedAt,
       returned,

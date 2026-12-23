@@ -42,6 +42,8 @@ export type TransactionRowProps = {
   onPress?: () => void;
   /** The TalkBack action _Supprimer_ (and the swipe, around this row). */
   onDelete?: () => void;
+  /** The row held, or TalkBack's _Plus d’actions_: the operation's menu. */
+  onMore?: () => void;
   highlight?: Highlighter;
   /** The amount matched the search: highlighted whole. */
   amountMatch?: boolean;
@@ -54,6 +56,7 @@ export function TransactionRow({
   text,
   onPress,
   onDelete,
+  onMore,
   highlight,
   amountMatch = false,
   wrap = false,
@@ -140,12 +143,17 @@ export function TransactionRow({
         }
       : null,
   ];
-  const deleteAction = {
-    accessibilityActions: onDelete
-      ? [{ name: "delete", label: C.remove }]
-      : undefined,
+  const rowActions = {
+    accessibilityActions:
+      onDelete || onMore
+        ? [
+            ...(onMore ? [{ name: "more", label: C.moreActions }] : []),
+            ...(onDelete ? [{ name: "delete", label: C.remove }] : []),
+          ]
+        : undefined,
     onAccessibilityAction: (e: AccessibilityActionEvent) => {
       if (e.nativeEvent.actionName === "delete") onDelete?.();
+      if (e.nativeEvent.actionName === "more") onMore?.();
     },
   };
   // A row that opens nothing is a plain view: a disabled Pressable would be
@@ -155,7 +163,7 @@ export function TransactionRow({
       <View
         accessible
         accessibilityLabel={text.spoken}
-        {...deleteAction}
+        {...rowActions}
         testID={testID}
         style={style}
       >
@@ -166,9 +174,10 @@ export function TransactionRow({
     <RingPressable
       ring={{ radius: corner.small, inside: true }}
       onPress={onPress}
+      onLongPress={onMore}
       accessibilityRole="button"
       accessibilityLabel={text.spoken}
-      {...deleteAction}
+      {...rowActions}
       android_ripple={{
         color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
       }}

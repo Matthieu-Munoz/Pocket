@@ -15,7 +15,8 @@
 //
 // Haptics: expo-haptics has no `GESTURE_THRESHOLD_ACTIVATE` / `_DEACTIVATE`,
 // so the crossing uses `toggleOn` / `toggleOff`, the nearest semantic pair.
-import { motion, space } from "@pocket/tokens";
+import type { Id } from "@pocket/shared";
+import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import {
@@ -39,6 +40,7 @@ import { Icon } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { swipeCrossing } from "./detail";
+import { OperationMenu } from "./OperationMenu";
 import { actsAt, claimOf, offsetOf } from "./swipe-gesture";
 import { TransactionRow, type TransactionRowProps } from "./TransactionRow";
 
@@ -205,15 +207,47 @@ export function SwipeAction({
   );
 }
 
+/** The menu under the row's end, as Plan's rows have it. */
+const MENU = { right: 0, top: size.touchTarget, width: size.touchTarget };
+
+/**
+ * An operation's row in a list: swiped it deletes; held, it opens the
+ * operation's menu when `operation` names it (`OperationMenu`), which
+ * TalkBack offers as _Plus d’actions_.
+ */
 export function SwipeRow({
   onDelete,
+  operation,
+  hide,
   ...row
-}: Omit<TransactionRowProps, "onDelete"> & {
+}: Omit<TransactionRowProps, "onDelete" | "onMore"> & {
   onDelete: (restore: () => void) => void;
+  operation?: Id;
+  /** The line, account or pot whose page this is. */
+  hide?: Id;
 }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <SwipeAction onAction={onDelete}>
-      {(remove) => <TransactionRow {...row} onDelete={remove} />}
+      {(remove) => (
+        <>
+          <TransactionRow
+            {...row}
+            onDelete={remove}
+            onMore={operation ? () => setOpen(true) : undefined}
+          />
+          {open && operation ? (
+            <OperationMenu
+              id={operation}
+              hide={hide}
+              anchor={MENU}
+              onDelete={remove}
+              onClose={close}
+            />
+          ) : null}
+        </>
+      )}
     </SwipeAction>
   );
 }

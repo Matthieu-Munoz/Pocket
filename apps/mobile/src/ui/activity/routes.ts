@@ -1,12 +1,52 @@
 // Where Activity and the transaction screen navigate to.
-import type { Id, MonthClose, MonthKey } from "@pocket/shared";
+import type {
+  Id,
+  IsoDate,
+  MonthClose,
+  MonthKey,
+  OperationTarget,
+} from "@pocket/shared";
 import { router } from "expo-router";
+import { loanRoute, openAccount, openPot } from "../accounts/routes";
 import { sharedMonth } from "../shared-month";
 
 /** Add (expense), from the Add button or the empty month's _Ajouter une dépense_. */
 export function openAdd(): void {
   // Not `push`: a double tap would stack two of them.
   router.navigate("/add");
+}
+
+/** Add on a line or a day: a past month's last, null for today. */
+export function openAddOn(on: {
+  type?: "expense" | "income";
+  line?: Id;
+  date?: IsoDate | null;
+}): void {
+  router.navigate({
+    pathname: "/add",
+    params: {
+      ...(on.type === "income" ? { type: on.type } : {}),
+      ...(on.line ? { line: on.line } : {}),
+      ...(on.date ? { date: on.date } : {}),
+    },
+  });
+}
+
+/** Add as the refund of a purchase (_Rembourser_). */
+export function openRefund(id: Id): void {
+  router.push({ pathname: "/add", params: { refund: id } });
+}
+
+/** Where an operation leads: _Voir Courses_, _Corriger le solde_. */
+export function openTarget(target: OperationTarget): void {
+  if (target.kind === "line")
+    router.push({
+      pathname: "/line/[id]",
+      params: { id: target.id, month: target.month },
+    });
+  else if (target.kind === "account") openAccount(target.id);
+  else if (target.kind === "pot") openPot(target.id);
+  else router.navigate(loanRoute(target.id));
 }
 
 /** Add on _Revenu_ or _Virement_, from what holding Add offers. */

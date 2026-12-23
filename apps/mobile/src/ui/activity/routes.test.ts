@@ -11,7 +11,8 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock("expo-router", () => ({ router: nav }));
 
-const { openAdd, openAfterClose } = await import("./routes");
+const { openAdd, openAddOn, openAfterClose, openRefund, openTarget } =
+  await import("./routes");
 const { afterCloseFiltersFor } = await import("./filters");
 
 const NOV = month("2026-11");
@@ -40,6 +41,54 @@ describe("openAdd", () => {
     openAdd();
     expect(nav.navigate).toHaveBeenCalledWith("/add");
     expect(nav.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("an operation's ways out", () => {
+  beforeEach(() => {
+    nav.push.mockClear();
+    nav.navigate.mockClear();
+  });
+
+  it("Add on a line, a type and a day; today's day and an expense go unsaid", () => {
+    openAddOn({
+      line: "l1" as never,
+      type: "income",
+      date: "2026-11-30" as never,
+    });
+    expect(nav.navigate).toHaveBeenLastCalledWith({
+      pathname: "/add",
+      params: { type: "income", line: "l1", date: "2026-11-30" },
+    });
+    openAddOn({ type: "expense", date: null });
+    expect(nav.navigate).toHaveBeenLastCalledWith({
+      pathname: "/add",
+      params: {},
+    });
+  });
+
+  it("Rembourser opens Add on the purchase", () => {
+    openRefund("t1" as never);
+    expect(nav.push).toHaveBeenCalledWith({
+      pathname: "/add",
+      params: { refund: "t1" },
+    });
+  });
+
+  it("a line in its month, an account, a pot, a loan", () => {
+    openTarget({ kind: "line", id: "l1" as never, month: NOV });
+    expect(nav.push).toHaveBeenLastCalledWith({
+      pathname: "/line/[id]",
+      params: { id: "l1", month: NOV },
+    });
+    for (const kind of ["account", "pot", "loan"] as const)
+      openTarget({ kind, id: "x1" as never });
+    expect(
+      JSON.stringify([
+        ...nav.push.mock.calls,
+        ...nav.navigate.mock.calls,
+      ]).match(/x1/g),
+    ).toHaveLength(3);
   });
 });
 
