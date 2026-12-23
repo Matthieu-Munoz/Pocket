@@ -8,7 +8,7 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { schema, sql } from "@pocket/db";
-import { notInList } from "@pocket/shared";
+import { ERROR_MESSAGES, notInList } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { fileDb } from "./db";
 import {
@@ -208,6 +208,70 @@ test.describe("signing out without the key (design §8.5)", () => {
     await confirm.click();
     await expect(page).toHaveURL(/\/connexion$/);
     expect(await storeKept(page, account.pocketId)).toBe(false);
+  });
+});
+
+/** The message is what is drawn at its place: the page's own layer doesn't cover it. */
+async function expectOnTop(page: Page, text: string) {
+  const message = page.getByRole("status").getByText(text, { exact: true });
+  await expect(message).toBeVisible();
+  await expect
+    .poll(() =>
+      message.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        return top !== null && (el === top || el.contains(top));
+      }),
+    )
+    .toBe(true);
+}
+
+test.describe("offline, without the key", () => {
+  test("the 12 words that can't load say why, over the page, then open once online", async ({
+    app: page,
+    account,
+    context,
+  }) => {
+    await loseKey(page, account, false);
+    await page.goto("/plan");
+    await expect(page.locator("[data-pairing-code]")).toBeVisible();
+    await context.setOffline(true);
+    const words = page.getByRole("button", {
+      name: "Je n’ai pas mon téléphone",
+    });
+    await words.click();
+    await expectOnTop(page, "Disponible en ligne");
+    await shoot(page, "words-offline");
+    await context.setOffline(false);
+    await words.click();
+    await expect(
+      page.getByRole("heading", { name: "J’ai mes 12 mots" }),
+    ).toBeVisible();
+  });
+
+  test("a sign-out that fails says why over the locked page, and the copy stays", async ({
+    app: page,
+    account,
+    context,
+  }) => {
+    await expect.poll(() => storeKept(page, account.pocketId)).toBe(true);
+    await loseKey(page, account, true);
+    await page.goto("/plan");
+    await expect(
+      page.getByRole("heading", { name: "Ce navigateur ne garde pas ta clé" }),
+    ).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    const dialog = signOutDialog(page);
+    await dialog.getByRole("button", { name: "Se déconnecter" }).click();
+    await expect(dialog).toBeHidden();
+    await expectOnTop(page, ERROR_MESSAGES.network);
+    await shoot(page, "sign-out-offline");
+    expect(await storeKept(page, account.pocketId)).toBe(true);
+    await context.setOffline(false);
   });
 });
 

@@ -5374,9 +5374,9 @@
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase"
     ],
-    "reason": "The fields move to a shared file and keep TextField motion; paste, completion and focus add none",
-    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "reason": "The fields keep TextField motion; a paste read from the field's whole new text adds none",
+    "evidence": "mobile vitest src/keys/word-entry.test.tsx 7 passed; no device or TalkBack run, pending",
     "area": "recovery",
-    "digest": "1890ffcb63b5e89da720fba27fe8ac20faae30d4c73b91032a9c8dd3e449759c"
+    "digest": "173d0ed3ccbfc51d4c3dc75a392af4a013f6984e8429210fb07cc9bcc4dcd7f3"
   }
 }

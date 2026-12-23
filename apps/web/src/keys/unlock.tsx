@@ -19,7 +19,7 @@ import { api } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Icon } from "@/ui/system/icon";
-import { useSnackbar } from "@/ui/system/snackbar";
+import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
 import { forgetfulKey, noteRemember } from "./remember";
@@ -37,17 +37,28 @@ export type OnKey = (
   remember: boolean,
 ) => Promise<void>;
 
-export function UnlockPage({
-  route,
-  me,
-  onUnlocked,
-  onKey,
-}: {
+type UnlockProps = {
   route: "pair" | "dataHome";
   me: MeResponse | null;
   onUnlocked: () => void;
   onKey: OnKey;
-}) {
+};
+
+/**
+ * The page covers the app, its snackbars included (04-layout § Layers), so it
+ * has its own: a sign-out that failed, the 12 words that couldn't load.
+ */
+export function UnlockPage(props: UnlockProps) {
+  return (
+    <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
+      <SnackbarProvider>
+        <UnlockContent {...props} />
+      </SnackbarProvider>
+    </div>
+  );
+}
+
+function UnlockContent({ route, me, onUnlocked, onKey }: UnlockProps) {
   const device = useKeysDevice();
   // A browser unlocked before without remembering its key: the locked page
   // first (not after a stale key was forgotten: the code at once).
@@ -64,7 +75,7 @@ export function UnlockPage({
   const words = useWords(mode, setMode);
 
   return (
-    <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
+    <>
       <header className="flex items-center justify-between px-6 py-4">
         <span className="flex items-center gap-2">
           <PocketGlyph tone="primary" className="h-6 w-auto" />
@@ -101,7 +112,7 @@ export function UnlockPage({
           />
         )}
       </main>
-    </div>
+    </>
   );
 }
 
