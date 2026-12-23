@@ -98,7 +98,7 @@ export function BackToNowButton({
     <Reveal
       as="span"
       across
-      atOnce={cameBack()}
+      atOnce={cameBack() && "both"}
       show={nav.month !== nav.current}
       className={cx(
         "whitespace-nowrap [--reveal-gap:--spacing(2)] max-medium:hidden!",

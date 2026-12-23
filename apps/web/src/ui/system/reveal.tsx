@@ -33,10 +33,10 @@ export function Reveal({
   across?: boolean;
   swap?: string;
   /**
-   * It leaves at once: what quotes a secret isn't held for its exit; and it
-   * comes at once: where the browser's Back leads (M6).
+   * It leaves at once: what quotes a secret isn't held for its exit. `both`:
+   * it comes at once too, where the browser's Back leads (M6).
    */
-  atOnce?: boolean;
+  atOnce?: boolean | "both";
   /** `li` only with `fade`: the row itself is what fades. */
   as?: "div" | "span" | "li";
   className?: string;
@@ -87,7 +87,7 @@ export function Reveal({
   return (
     <Tag
       ref={ref as Ref<never>}
-      data-in={(show && away.current && !atOnce) || undefined}
+      data-in={(show && away.current && atOnce !== "both") || undefined}
       data-out={leaving || undefined}
       data-across={across}
       className={cx(fade ? "m-fade" : "m-reveal", className)}
