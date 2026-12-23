@@ -2,6 +2,7 @@
 // the update goes on, the percent counts in its own line, and the action
 // stays one button.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { layOutAll } from "@/test/lay-out-all";
 import { live, mount } from "@/test/live-render";
 import {
   drawn,
@@ -59,13 +60,6 @@ const upToDate = { kind: "upToDate" } as UpdateStatus;
 const available = { kind: "available", release: R } as UpdateStatus;
 const at = (percent: number) =>
   ({ kind: "downloading", release: R, percent }) as UpdateStatus;
-/** Everything drawn is laid out, so that what goes takes its time. */
-const layOutAll = () =>
-  live(() => {
-    for (const { type, props } of [...drawn])
-      if (type === "View" && typeof props.onLayout === "function")
-        props.onLayout({ nativeEvent: { layout: { height: 20 } } });
-  });
 const later = () => live(() => vi.advanceTimersByTime(1000));
 
 beforeEach(() => {

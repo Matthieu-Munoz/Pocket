@@ -9,8 +9,9 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { layOutAll } from "@/test/lay-out-all";
 import { live, mount } from "@/test/live-render";
-import { drawn, phone, reset } from "@/test/motion-host";
+import { phone, reset } from "@/test/motion-host";
 import { FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm } from "./line-form";
@@ -121,13 +122,6 @@ const form = (kind: LineForm["kind"]) => (
     />
   </Anchored>
 );
-/** Everything drawn is laid out, so that what goes takes its time. */
-const layOutAll = () =>
-  live(() => {
-    for (const { type, props } of [...drawn])
-      if (type === "View" && typeof props.onLayout === "function")
-        props.onLayout({ nativeEvent: { layout: { height: 56 } } });
-  });
 const later = () => live(() => vi.advanceTimersByTime(1000));
 /** Where a refused save goes: scrolled to, then focused. */
 const goes = async () => {
