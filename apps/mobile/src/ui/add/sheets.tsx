@@ -30,7 +30,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SelectedLayer } from "../activity/SelectedLayer";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../pocket/GroupAvatar";
@@ -56,6 +55,7 @@ import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
 import { useSheetKeyboard } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
+import { SelectedLayer } from "../system/SelectedLayer";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";

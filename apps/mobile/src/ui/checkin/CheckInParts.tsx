@@ -21,8 +21,6 @@ import {
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useRef } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { Counted } from "../ahead/Counted";
-import { FadeTo } from "../ahead/FadeTo";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
 import { PocketClose } from "../objects/PocketClose";
@@ -32,7 +30,9 @@ import { ownChangeNow } from "../own-change";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { ToneTile } from "../system/ChoiceParts";
+import { Counted } from "../system/Counted";
 import { CrossFade } from "../system/CrossFade";
+import { FadeTo } from "../system/FadeTo";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Reveal } from "../system/Reveal";
 import { SharedAxis } from "../system/SharedAxis";

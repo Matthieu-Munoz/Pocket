@@ -2,13 +2,27 @@
 // audit RC21, RA-02, AS-13). While the store opens: blank for 300 ms, then
 // the screen's skeleton. If it can't open: the one failure sentence, which is
 // not about the server (the store is on the phone), and _Réessayer_, which
-// opens it again. Then the screen, from the data. Every screen root that
-// reads the store goes through it, so none waits on a skeleton for ever.
+// opens it again. Then the screen, from the data, the skeleton fading out
+// under it (`Handover`) if it had shown. Every screen root that reads the
+// store goes through it, so none waits on a skeleton for ever.
+//
+// Keep one gate mounted from the wait to the data, inside the screen's
+// `Arrival`: a screen that returns another tree once it has its data takes
+// the skeleton away in one frame.
+//
+//   <Screen …>
+//     <Arrival ready={data !== null}>
+//       <StoreGate data={data} failed={failed} skeleton={<AheadSkeleton />}>
+//         {(d) => rows(d).map((row, i) => <Arrive key={row.id} index={i}>…)}
+//       </StoreGate>
+//     </Arrival>
+//   </Screen>
 import { FAILURE_COPY } from "@pocket/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import type { LocalPhase } from "@/data/local-store";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "./Button";
+import { Handover } from "./Handover";
 
 /** Blank this long before a skeleton (patterns § Loading). */
 export const SKELETON_AFTER_MS = 300;
@@ -58,6 +72,7 @@ export function StoreGate<T>({
   data,
   failed,
   skeleton = null,
+  gap,
   children,
 }: {
   /** Null (or undefined) while the store opens. */
@@ -66,9 +81,19 @@ export function StoreGate<T>({
   failed: boolean;
   /** What shows after 300 ms of waiting; none: blank. */
   skeleton?: ReactNode;
+  /** The parent's `gap`, if it has one: the leaving skeleton takes none. */
+  gap?: number;
   children: (data: T) => ReactNode;
 }) {
-  if (data !== null && data !== undefined) return children(data);
-  if (failed) return <StoreFailed />;
-  return <Delayed>{skeleton}</Delayed>;
+  const here = data !== null && data !== undefined;
+  return (
+    <Handover
+      waiting={!here && !failed}
+      after={SKELETON_AFTER_MS}
+      gap={gap}
+      skeleton={skeleton}
+    >
+      {here ? children(data) : failed ? <StoreFailed /> : null}
+    </Handover>
+  );
 }

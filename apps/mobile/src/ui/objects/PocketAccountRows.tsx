@@ -7,8 +7,10 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { objectTextStyle } from "./object-type";
 import { ROW_CORNER, rowRipple } from "./PaceRow";
 import { usePocketInk } from "./tone";
@@ -61,64 +63,78 @@ export function PocketAccountRows({
         </View>
       ) : null}
       <View style={[styles.rows, !header && styles.afterPath]}>
-        {rows.map((row) => (
-          <RingPressable
-            key={row.id}
-            ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
-            accessibilityRole="button"
-            accessibilityLabel={row.spoken}
-            android_ripple={rowRipple(ink)}
-            onPress={() => onAccount(row.id)}
-            style={[styles.row, !header && styles.single]}
-          >
-            <Icon
-              name={row.icon as SymbolName}
-              size={ICON}
-              color={ink.content}
-            />
-            <View style={[styles.words, under && styles.under]}>
-              <Text
-                style={[
-                  objectTextStyle("name"),
-                  under ? null : styles.grows,
-                  { color: ink.content },
-                ]}
-              >
-                {row.name}
-              </Text>
-              <View style={!header && styles.figures}>
+        <RowMotion scope="">
+          {rows.map((row) => (
+            <RingPressable
+              key={row.id}
+              ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
+              accessibilityRole="button"
+              accessibilityLabel={row.spoken}
+              android_ripple={rowRipple(ink)}
+              onPress={() => onAccount(row.id)}
+              style={[styles.row, !header && styles.single]}
+            >
+              <Icon
+                name={row.icon as SymbolName}
+                size={ICON}
+                color={ink.content}
+              />
+              <View style={[styles.words, under && styles.under]}>
                 <Text
                   style={[
-                    today,
-                    under ? null : styles.end,
+                    objectTextStyle("name"),
+                    under ? null : styles.grows,
                     { color: ink.content },
                   ]}
                 >
-                  {widenSeparators(row.today, today)}
+                  {row.name}
                 </Text>
-                {row.planned ? (
-                  <Text
-                    style={[
-                      planned,
-                      under ? null : styles.end,
-                      { color: ink.pencil },
-                    ]}
+                <View style={!header && styles.figures}>
+                  <CrossFade
+                    quiet
+                    value={row.today}
+                    align={under ? "start" : "end"}
                   >
-                    {row.until ? `${row.until} ` : ""}
-                    {widenSeparators(row.planned, planned)}
-                  </Text>
-                ) : null}
+                    <Text
+                      style={[
+                        today,
+                        under ? null : styles.end,
+                        { color: ink.content },
+                      ]}
+                    >
+                      {widenSeparators(row.today, today)}
+                    </Text>
+                  </CrossFade>
+                  {row.planned ? (
+                    <CrossFade
+                      quiet
+                      value={`${row.until ?? ""} ${row.planned}`}
+                      align={under ? "start" : "end"}
+                    >
+                      <Text
+                        style={[
+                          planned,
+                          under ? null : styles.end,
+                          { color: ink.pencil },
+                        ]}
+                      >
+                        {row.until ? `${row.until} ` : ""}
+                        {widenSeparators(row.planned, planned)}
+                      </Text>
+                    </CrossFade>
+                  ) : null}
+                </View>
               </View>
-            </View>
-            <View style={styles.chevron}>
-              <Icon
-                name="chevron_right"
-                size={size.iconDense}
-                color={ink.content}
-              />
-            </View>
-          </RingPressable>
-        ))}
+              <View style={styles.chevron}>
+                <Icon
+                  name="chevron_right"
+                  size={size.iconDense}
+                  color={ink.content}
+                />
+              </View>
+            </RingPressable>
+          ))}
+        </RowMotion>
       </View>
     </View>
   );

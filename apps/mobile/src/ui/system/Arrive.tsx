@@ -29,6 +29,7 @@ import {
 } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -44,14 +45,59 @@ import { useReducedMotion } from "./useReducedMotion";
 const RISE = springFor(motion.standard.spatialDefault);
 const FADE = fadeFor(motion.expressive.effectsDefault);
 const TOGETHER = timedFadeFor(motion.web.exit.duration);
+/** From the eighth row on, all arrive at once, on one motion. */
+const TAIL = motion.stagger.cap - 1;
+
+type Tail = {
+  opacity: SharedValue<number>;
+  y: SharedValue<number>;
+  /** A row of the tail has mounted for this arrival: it plays, once. */
+  play: (run: number) => void;
+};
 
 type Run = {
   /** The arrival playing, or the last one played. */
   run: number;
   /** The last one whose rows have all mounted. */
   mounted: RefObject<number>;
+  /** What the rows from the eighth on share; none outside an `Arrival`. */
+  tail: Tail | null;
 };
-const RunContext = createContext<Run>({ run: 0, mounted: { current: 0 } });
+const RunContext = createContext<Run>({
+  run: 0,
+  mounted: { current: 0 },
+  tail: null,
+});
+
+function useTail(): Tail {
+  const reduced = useReducedMotion();
+  const still = useRef(reduced);
+  still.current = reduced;
+  const opacity = useSharedValue(0);
+  const y = useSharedValue(reduced ? 0 : motion.offset.arrive);
+  const played = useRef(0);
+  return useMemo(
+    () => ({
+      opacity,
+      y,
+      play: (run) => {
+        if (played.current === run) return;
+        if (played.current !== 0) opacity.value = 0;
+        if (still.current) y.value = 0;
+        else if (played.current !== 0) y.value = motion.offset.arrive;
+        played.current = run;
+        if (still.current) {
+          opacity.value = withTiming(1, TOGETHER);
+          return;
+        }
+        const after = arrivalDelay(TAIL);
+        opacity.value = withDelay(after, withSpring(1, FADE));
+        y.value = withDelay(after, withSpring(0, RISE));
+      },
+    }),
+    [opacity, y],
+  );
+}
 
 export function Arrival({
   ready = true,
@@ -72,20 +118,50 @@ export function Arrival({
   useEffect(() => {
     mounted.current = run;
   }, [run]);
-  const value = useMemo(() => ({ run, mounted }), [run]);
+  const tail = useTail();
+  const value = useMemo(() => ({ run, mounted, tail }), [run, tail]);
   return <RunContext value={value}>{children}</RunContext>;
 }
 
-export function Arrive({
-  index,
-  style,
-  children,
-}: {
+type ArriveProps = {
   /** Its place on the screen, 0 at the top. */
   index: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
-}) {
+};
+
+/**
+ * A month can hold hundreds of rows, nearly all below the screen: those from
+ * the eighth on follow one motion, `Arrival`'s. Which kind a row is stays as
+ * it mounted, or a row added above would mount it again.
+ */
+export function Arrive(props: ArriveProps) {
+  const { tail } = use(RunContext);
+  const [shares] = useState(tail !== null && props.index >= TAIL);
+  return shares && tail ? (
+    <TailRow {...props} tail={tail} />
+  ) : (
+    <OwnRow {...props} />
+  );
+}
+
+function TailRow({ tail, style, children }: ArriveProps & { tail: Tail }) {
+  const { run, mounted } = use(RunContext);
+  // A later row is at its place, even while the others still rise.
+  const [late] = useState(() => (run === mounted.current ? run : null));
+  const follows = run !== late;
+  const { opacity, y, play } = tail;
+  useLayoutEffect(() => {
+    if (follows) play(run);
+  }, [follows, play, run]);
+  const arriving = useAnimatedStyle(() => ({
+    opacity: follows ? opacity.value : 1,
+    transform: [{ translateY: follows ? y.value : 0 }],
+  }));
+  return <Animated.View style={[style, arriving]}>{children}</Animated.View>;
+}
+
+function OwnRow({ index, style, children }: ArriveProps) {
   const { run, mounted } = use(RunContext);
   const reduced = useReducedMotion();
   const [comesWithScreen] = useState(() => run !== mounted.current);

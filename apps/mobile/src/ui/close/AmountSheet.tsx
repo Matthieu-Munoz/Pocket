@@ -17,7 +17,6 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
-import { Reveal } from "../system/Reveal";
 import { useTheme } from "../theme";
 
 export function AmountSheet({
@@ -100,9 +99,7 @@ export function AmountSheet({
         />
       )}
     >
-      <Reveal open={error !== null} gap={space[3]}>
-        <FormError message={error} />
-      </Reveal>
+      <FormError gap={space[3]} message={error} />
       {note ? (
         <MoneyInText
           accessibilityLabel={note.spoken}

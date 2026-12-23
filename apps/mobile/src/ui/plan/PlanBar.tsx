@@ -106,6 +106,7 @@ export function PlanBar({
           level={level}
           color={withOpacity(tone.fill, 0.82)}
           faded={future}
+          own={own}
           plan
         />
       )}

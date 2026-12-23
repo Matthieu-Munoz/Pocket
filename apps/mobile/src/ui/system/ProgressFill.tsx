@@ -13,7 +13,8 @@ const REPORT = {
   overshootClamping: true,
 };
 
-// Only the decorative fill interpolates. The host owns the reported value,
+// Only the decorative fill interpolates, by transform; a new operation starts
+// again from nothing at once. The host owns the reported value,
 // the accessible name and the operation itself.
 export function ProgressFill({
   percent,
@@ -26,17 +27,23 @@ export function ProgressFill({
   const value = useSharedValue(percent);
   useLayoutEffect(() => {
     value.value =
-      reduced || percent <= 0 || percent >= 100
-        ? percent
-        : withSpring(percent, REPORT);
+      reduced || percent <= 0 ? percent : withSpring(percent, REPORT);
   }, [percent, value, reduced]);
   const style = useAnimatedStyle(() => ({
-    width: `${Math.min(100, Math.max(0, value.value))}%` as const,
+    transform: [{ scaleX: Math.min(1, Math.max(0, value.value / 100)) }],
   }));
   return (
     <Animated.View
       accessible={false}
-      style={[{ height: "100%", backgroundColor: color }, style]}
+      style={[
+        {
+          width: "100%",
+          height: "100%",
+          backgroundColor: color,
+          transformOrigin: "left",
+        },
+        style,
+      ]}
     />
   );
 }

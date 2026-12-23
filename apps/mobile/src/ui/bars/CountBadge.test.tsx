@@ -8,23 +8,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
-const springs = vi.hoisted(() => [] as unknown[]);
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    ReduceMotion: { Never: "never" },
-    useAnimatedStyle: (style: () => unknown) => style(),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => {
-      springs.push(value);
-      return value;
-    },
-  };
-});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -34,7 +20,10 @@ const { badgePops, CountBadge } = await import("./CountBadge");
 
 const circle = (props: { pops: boolean; reduced?: boolean }) => {
   const tree = render(<CountBadge label="1" reduced={false} {...props} />);
-  return tree.parentOf(tree.text("1"));
+  // The figure cross-fades in its own box, inside the circle.
+  let at = tree.text("1");
+  while (at.style.height === undefined) at = tree.parentOf(at);
+  return at;
 };
 
 describe("the dock's count badge", () => {

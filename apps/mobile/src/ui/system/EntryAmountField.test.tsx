@@ -19,8 +19,24 @@ const latest = vi.hoisted(() => ({
   props: {} as Record<string, unknown>,
   /** The figure's row (its focus line). */
   row: {} as Record<string, unknown>,
+  line: {} as Record<string, unknown>,
 }));
 
+vi.mock("./FocusLine", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    FocusLine: (p: {
+      color: string | null;
+      height: number;
+      bottom: number;
+    }) => {
+      latest.line = {
+        style: { ...p, backgroundColor: p.color ?? "transparent" },
+      };
+      return <View />;
+    },
+  };
+});
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
@@ -108,13 +124,16 @@ describe("EntryAmountField", () => {
 
   it("draws the action line while focused, none at rest", async () => {
     const root = await mount(<Typed start="12" />);
-    const line = () => flatten(latest.row.style);
-    expect(line().borderBottomColor).toBe("transparent");
+    // The row keeps its height: the line fades over its own border.
+    const line = () => flatten(latest.line.style);
+    expect(line().backgroundColor).toBe("transparent");
     await live(() => (latest.props.onFocus as () => void)());
     expect(line()).toMatchObject({
-      borderBottomColor: pocket.action,
-      borderBottomWidth: 3,
+      backgroundColor: pocket.action,
+      height: 3,
+      bottom: -3,
     });
+    expect(flatten(latest.row.style).borderBottomWidth).toBe(3);
     await root.unmount();
   });
 

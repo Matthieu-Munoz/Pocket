@@ -8,7 +8,13 @@
 // touch outside a parent's box before it reads a child's hitSlop.
 import type { PressVariant } from "@pocket/shared";
 import { corner, motion, size } from "@pocket/tokens";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type AccessibilityActionEvent,
   type AccessibilityActionInfo,
@@ -113,13 +119,8 @@ export function PressBase({
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   const { focused, focusProps } = useKeyboardFocus();
-  const look = pressedLook({
-    variant,
-    pressed,
-    held,
-    disabled,
-    reducedMotion,
-  });
+  const at = { variant, held, disabled, reducedMotion };
+  const look = pressedLook({ ...at, pressed });
   const baseColor = pressBaseColor(look, theme.pocket);
   const room = hasBase(variant) ? size.pressDepth : 0;
 
@@ -128,11 +129,20 @@ export function PressBase({
   const glint = useAnimatedStyle(() => ({ opacity: gleam.value }));
   const localTravel = useSharedValue(0);
   const travel = faceTravel ?? localTravel;
+  const target = useRef(0);
+  const go = useCallback(
+    (to: { offset: number; animate: boolean }) => {
+      if (target.current === to.offset) return;
+      target.current = to.offset;
+      travel.value = to.animate
+        ? withSpring(to.offset, PRESS_SPRING)
+        : to.offset;
+    },
+    [travel],
+  );
   useEffect(() => {
-    travel.value = look.animate
-      ? withSpring(look.offset, PRESS_SPRING)
-      : look.offset;
-  }, [look.offset, look.animate, travel]);
+    go({ offset: look.offset, animate: look.animate });
+  }, [go, look.offset, look.animate]);
   const moving = useAnimatedStyle(() => ({
     transform: [{ translateY: travel.value }],
   }));
@@ -154,10 +164,15 @@ export function PressBase({
       onPressIn={() => {
         if (accessibilityState?.busy) return;
         setPressed(true);
+        // With the finger, not a render later.
+        go(pressedLook({ ...at, pressed: true }));
         const kind = haptic === undefined ? pressHaptic(variant) : haptic;
         if (kind && !disabled) playHaptic(kind);
       }}
-      onPressOut={() => setPressed(false)}
+      onPressOut={() => {
+        setPressed(false);
+        go(pressedLook({ ...at, pressed: false }));
+      }}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}

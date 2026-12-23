@@ -617,9 +617,11 @@ function LineEditor({
                 <FormError message={monthClosedMessage(month)} icon="error" />
               </Arrive>
             ) : null}
-            <Reveal open={formError !== null} gap={styles.content.gap}>
-              <FormError message={formError} onRetry={() => void save()} />
-            </Reveal>
+            <FormError
+              message={formError}
+              gap={styles.content.gap}
+              onRetry={() => void save()}
+            />
             <Arrive index={1} style={styles.fields}>
               <FieldAnchors registry={anchors.registry}>
                 <InlineFields value={true}>

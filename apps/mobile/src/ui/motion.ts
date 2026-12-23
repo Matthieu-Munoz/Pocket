@@ -97,6 +97,14 @@ export function timingFor(token: TimingToken | number): TimingConfig {
 /** Anything leaving: 150 ms, accelerating (06 § Budgets). */
 export const EXIT: TimingConfig = timingFor(motion.web.exit);
 
+/** One turn of an icon that shows work under way: even, for as long as it lasts. */
+export const TURN = {
+  duration: motion.loader.spin,
+  get easing() {
+    return Easing.linear;
+  },
+};
+
 /** An opacity on `timingFor`, kept by _Remove animations_ like `fadeFor`'s. */
 export function timedFadeFor(
   token: TimingToken | number,

@@ -68,7 +68,7 @@ it("keeps Home 82 by 64, centred and without a lid, including a full pot", () =>
   expect(svg()).toMatchObject({ width: 82, height: 64 });
   expect(host.icon.mock.calls[0]?.[0].size).toBe(24);
   expect(lid()).toBeUndefined();
-  expect(drawn.some(({ props }) => props.animatedProps)).toBe(false);
+  expect(drawn.some(({ props }) => props.fillOpacity === 0.45)).toBe(false);
 });
 
 it.each([
@@ -108,11 +108,10 @@ it("retargets only the pale region, always behind the actual level", async () =>
   expect(projected().y).toBeCloseTo(size.potPage * 0.06);
   expect(projected().height).toBeCloseTo(size.potPage * 0.34);
   expect(host.timing).not.toHaveBeenCalled();
-  const actual = () =>
-    last(
-      (p, t) => t === "Rect" && p.y !== undefined && p.height === size.potPage,
-    );
+  const actual = () => last((p) => p.testID === "pot-level");
+  const at = () => (actual().animatedProps as () => { y: number })().y;
   const first = actual();
+  const firstAt = at();
   expect(
     drawn.findIndex(({ props }) => props.fillOpacity === 0.45),
   ).toBeLessThan(drawn.findIndex(({ props }) => props === first));
@@ -124,7 +123,7 @@ it("retargets only the pale region, always behind the actual level", async () =>
   expect(host.timing.mock.calls[1]?.[1]).toMatchObject({
     duration: motion.duration.potProjection,
   });
-  expect(actual().y).toBe(first.y);
+  expect(at()).toBe(firstAt);
   await root.rerender(art(null));
   expect(projected().height).toBe(0);
   await root.unmount();
@@ -148,6 +147,41 @@ it("draws the ink edge only above the actual fill and bypasses timing in reduced
   await root.unmount();
 });
 
+it("a share moves the solid level and the light one alike, on its own length", async () => {
+  const share = (level: number, laterLevel: number, own = true) => (
+    <FilledPocketArt
+      variant="detail"
+      view={{ ...view, level }}
+      laterLevel={laterLevel}
+      trial={{ ms: motion.budget.plan, own }}
+    />
+  );
+  const solid = () =>
+    (
+      last((p) => p.testID === "pot-level").animatedProps as () => { y: number }
+    )().y;
+  const root = await mount(share(0.6, 0.6));
+  expect(solid()).toBe(projected().y);
+  expect(host.timing).not.toHaveBeenCalled();
+  // Money taken out: the solid level goes down, the light one stays.
+  await root.rerender(share(0.4, 0.6));
+  expect(host.timing.mock.calls).toEqual([
+    [
+      expect.closeTo(size.potPage * 0.6),
+      expect.objectContaining({ duration: 450 }),
+    ],
+  ]);
+  expect(projected().y).toBeCloseTo(size.potPage * 0.4);
+  // Put back, both are where they were, from one end to the other.
+  await root.rerender(share(0.6, 0.8));
+  expect(host.timing).toHaveBeenCalledTimes(3);
+  // A sync moves neither.
+  await root.rerender(share(0.5, 0.7, false));
+  expect(host.timing).toHaveBeenCalledTimes(3);
+  expect(solid()).toBeCloseTo(size.potPage * 0.5);
+  await root.unmount();
+});
+
 it("never paints a trial when a sync lowers a pot with no projection", async () => {
   const root = await mount(art(null));
   await root.rerender(
@@ -159,6 +193,32 @@ it("never paints a trial when a sync lowers a pot with no projection", async () 
   );
   expect(host.timing).not.toHaveBeenCalled();
   expect(projected().height).toBe(0);
+  await root.unmount();
+});
+
+it("still on arrival, then its level goes to the new one; empty, no edge (AF30)", async () => {
+  const drawAt = (level: number) => (
+    <FilledPocketArt variant="home" view={{ ...view, level }} />
+  );
+  const y = () =>
+    (
+      last((p) => p.testID === "pot-level").animatedProps as () => {
+        y: number;
+      }
+    )().y;
+  const edge = () =>
+    (
+      last(
+        (p, t) => t === "Rect" && p.testID === undefined && !!p.animatedProps,
+      ).animatedProps as () => { height: number }
+    )().height;
+  const root = await mount(drawAt(0.5));
+  expect(y()).toBe(32);
+  expect(edge()).toBe(2);
+  await root.rerender(drawAt(0));
+  expect(y()).toBe(64);
+  expect(edge()).toBe(0);
+  expect(host.timing).not.toHaveBeenCalled();
   await root.unmount();
 });
 

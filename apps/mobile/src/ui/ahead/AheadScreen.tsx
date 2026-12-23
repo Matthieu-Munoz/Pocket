@@ -272,37 +272,35 @@ function Year({
                         paddingVertical: space.half,
                       }}
                     >
-                      {/* Side by side: a height that opens would shift them down. */}
-                      <RowMotion scope="tickets" own={false}>
-                        {changes.map((t) => {
-                          const [, month, day] = parseIsoDate(t.date);
-                          return (
-                            <Ticket
-                              key={t.line.id + t.month}
-                              view={{
-                                name: t.line.name,
-                                icon: t.icon,
-                                color: t.color,
-                                amount: formatMoney(t.amount),
-                                spoken: [
-                                  t.line.name,
-                                  spokenMoney(t.amount as Cents, {
-                                    planned: true,
-                                  }),
-                                  `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
-                                  t.reason,
-                                ].join(", "),
-                              }}
-                              date={{
-                                number: dayOrdinal(day),
-                                small: monthName(month, "short"),
-                              }}
-                              reason={t.reason}
-                              onPress={() => reveal(t.month)}
-                            />
-                          );
-                        })}
-                      </RowMotion>
+                      {/* Right in the strip, which stretches each to the tallest. */}
+                      {changes.map((t) => {
+                        const [, month, day] = parseIsoDate(t.date);
+                        return (
+                          <Ticket
+                            key={t.line.id + t.month}
+                            view={{
+                              name: t.line.name,
+                              icon: t.icon,
+                              color: t.color,
+                              amount: formatMoney(t.amount),
+                              spoken: [
+                                t.line.name,
+                                spokenMoney(t.amount as Cents, {
+                                  planned: true,
+                                }),
+                                `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
+                                t.reason,
+                              ].join(", "),
+                            }}
+                            date={{
+                              number: dayOrdinal(day),
+                              small: monthName(month, "short"),
+                            }}
+                            reason={t.reason}
+                            onPress={() => reveal(t.month)}
+                          />
+                        );
+                      })}
                     </ScrollView>
                   </ScrollPress>
                 </Arrive>

@@ -87,7 +87,7 @@ export function SwipeAction({
 
   const acted = useSharedValue(false);
   const offset = useSharedValue(0);
-  // A refused local write leaves the same keyed row mounted. Give its
+  // A refused local write, or its undo, leaves the same keyed row mounted. Give its
   // gesture and TalkBack action back without replacing the focus target.
   const restore = useCallback(() => {
     acted.value = false;

@@ -13,6 +13,10 @@ vi.mock("../system/InfoSheet", () => ({
   InfoSheet: ({ children }: { children: (close: unknown) => ReactNode }) =>
     children((then: () => void) => then()),
 }));
+const felt = vi.hoisted(() => [] as string[]);
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => felt.push(kind),
+}));
 vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/RingPressable", async () => {
   const { View } = await import("@/test/native-host");
@@ -53,4 +57,26 @@ it.each([
   expect(tree.nodes.some((n) => /\d \d/.test(n.text))).toBe(false);
   const gap = tree.nodes.find((n) => n.type === "Text" && n.text === " ");
   expect(Number(gap?.style.letterSpacing)).toBeGreaterThan(0);
+});
+
+it("ticks as another month is chosen, never for the one shown (AF23)", () => {
+  const chosen: string[] = [];
+  const tree = render(
+    <MonthListSheet
+      bounds={bounds}
+      selected={bounds.current}
+      today={"2026-12-10" as IsoDate}
+      rules={rules}
+      closed={new Set()}
+      onChoose={(month) => chosen.push(month)}
+      onClose={() => {}}
+    />,
+  );
+  // Newest first: the month shown, then the one before it.
+  const [now, before] = tree.nodes.filter((n) => n.props.onPress);
+  if (!now || !before) throw new Error("no months");
+  (now.props.onPress as () => void)();
+  expect([felt, chosen]).toEqual([[], []]);
+  (before.props.onPress as () => void)();
+  expect([felt, chosen]).toEqual([["segmentTick"], ["2026-11"]]);
 });

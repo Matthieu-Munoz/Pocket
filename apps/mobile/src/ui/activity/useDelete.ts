@@ -24,7 +24,10 @@ export function useDelete(): (tx: Transaction, restore?: () => void) => void {
             message: deletedMessage(tx),
             action: {
               label: C.undo,
-              onPress: () => settle(writes.undoDelete(tx.id)),
+              // Under another screen the swiped row waits, put away, for the
+              // list to show again: it is the one that comes back.
+              onPress: () =>
+                settle(writes.undoDelete(tx.id), { done: () => restore?.() }),
             },
           }),
       });

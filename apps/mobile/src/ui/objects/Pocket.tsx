@@ -34,9 +34,10 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor, springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import type { ViewInstance } from "../splash/target";
+import { Handover } from "../system/Handover";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -74,6 +75,7 @@ export type PocketProps = {
 };
 
 const DOT = springFor(motion.standard.spatialFast);
+const DOT_FADE = fadeFor(motion.expressive.effectsDefault);
 const OUTLINE = size.fieldBorder;
 /** A screen change is over by then. */
 const OUT_OF_SIGHT = lock.size.outOfSight;
@@ -100,24 +102,24 @@ export function Pocket({
       {slips}
       <PocketMonthContext value={month}>
         <PocketBody month={month} bodyRef={bodyRef}>
-          {pages.length > 1 && !loading ? (
-            <Pages pages={pages} />
-          ) : (
-            <>
-              {loading ? (
-                <PocketSkeleton />
-              ) : (
-                // The figure's stroke starts outside the pocket.
-                <View style={styles.page}>{pages[0]?.content}</View>
-              )}
-              {/* Hidden dots keep their room, loading too (D16.2). */}
-              {foot && !loading ? (
-                <Foot text={foot} amount={footAmount} spoken={footSpoken} />
-              ) : (
-                <View testID="pocket-no-dots" style={styles.noDots} />
-              )}
-            </>
-          )}
+          <Handover waiting={loading} skeleton={<PocketSkeleton />}>
+            {pages.length > 1 && !loading ? (
+              <Pages pages={pages} />
+            ) : (
+              <>
+                {loading ? null : (
+                  // The figure's stroke starts outside the pocket.
+                  <View style={styles.page}>{pages[0]?.content}</View>
+                )}
+                {/* Hidden dots keep their room, loading too (D16.2). */}
+                {foot && !loading ? (
+                  <Foot text={foot} amount={footAmount} spoken={footSpoken} />
+                ) : (
+                  <View testID="pocket-no-dots" style={styles.noDots} />
+                )}
+              </>
+            )}
+          </Handover>
         </PocketBody>
       </PocketMonthContext>
     </View>
@@ -305,7 +307,15 @@ function Dot({
   useEffect(() => {
     width.value = reduced ? to : withSpring(to, DOT);
   }, [to, reduced, width]);
-  const mark = useAnimatedStyle(() => ({ width: width.value }));
+  const strength = current ? 1 : 0.5;
+  const opacity = useSharedValue(strength);
+  useEffect(() => {
+    opacity.value = withSpring(strength, DOT_FADE);
+  }, [strength, opacity]);
+  const mark = useAnimatedStyle(() => ({
+    width: width.value,
+    opacity: opacity.value,
+  }));
   return (
     <RingPressable
       ring={{ radius: corner.medium, color: ink.content, inside: true }}
@@ -316,11 +326,7 @@ function Dot({
       style={styles.dotTarget}
     >
       <Animated.View
-        style={[
-          styles.dot,
-          { backgroundColor: ink.content, opacity: current ? 1 : 0.5 },
-          mark,
-        ]}
+        style={[styles.dot, { backgroundColor: ink.content }, mark]}
       />
     </RingPressable>
   );

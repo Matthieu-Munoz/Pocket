@@ -31,16 +31,6 @@ vi.mock("react-native", () =>
     },
   })),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    ReduceMotion: { Never: "never" },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("./Icon", async () => {
   const { View } = await import("@/test/native-host");
   return {

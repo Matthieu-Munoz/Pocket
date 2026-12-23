@@ -34,6 +34,7 @@ import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { MoveSheet, type SheetMove } from "../pocket/MoveSheet";
 import { settle } from "../settle";
+import { Arrival } from "../system/Arrive";
 import { IconButton } from "../system/IconButton";
 import { OverflowMenu } from "../system/OverflowMenu";
 import { Screen } from "../system/Screen";
@@ -202,17 +203,19 @@ function LineActivity({
           ) : null
         }
       >
-        <MonthView
-          data={data}
-          today={today}
-          rules={rules}
-          bounds={bounds}
-          month={month}
-          focus={lineId}
-          week={header?.week ?? null}
-          onClose={() => router.back()}
-          key={month}
-        />
+        <Arrival>
+          <MonthView
+            data={data}
+            today={today}
+            rules={rules}
+            bounds={bounds}
+            month={month}
+            focus={lineId}
+            week={header?.week ?? null}
+            onClose={() => router.back()}
+            key={month}
+          />
+        </Arrival>
       </Screen>
       <OverflowMenu
         open={menu}

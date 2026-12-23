@@ -1,7 +1,7 @@
 // Pocket's switch (pocket-controls § Switch): a 52 × 32 track, Encre with a
 // white thumb and a 16dp Encre check when on, outlined when off. The thumb
-// grows while pressed and slides with the fast spatial spring (it jumps
-// under reduced motion); its check cross-fades with effects.fast, Remove
+// grows while pressed and slides with the fast spatial spring, by transform
+// (it jumps under reduced motion); its check cross-fades with effects.fast, Remove
 // animations included (an opacity change, like the field halo).
 // TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles. With supporting
 // text it is the kit's two-line list row: 72dp, the second line right under
@@ -12,13 +12,12 @@ import { useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   interpolateColor,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor, springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { InlineFields } from "./FieldFrame";
@@ -36,10 +35,9 @@ import { useReducedMotion } from "./useReducedMotion";
 
 const THUMB_SPRING = springFor(motion.expressive.spatialFast);
 /** An opacity fade, which reduced motion keeps (06-motion § Reduced motion). */
-const ICON_FADE = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+const ICON_FADE = fadeFor(motion.expressive.effectsFast);
+/** The thumb is laid out once, as large as it gets, and drawn smaller. */
+const THUMB = size.switchThumbPressed;
 
 export type SwitchProps = {
   label: string;
@@ -105,25 +103,25 @@ export function Switch({
     ),
   }));
 
-  const left = useSharedValue(thumb.left);
-  const top = useSharedValue(thumb.top);
-  const box = useSharedValue(thumb.size);
+  const at = thumb.left + thumb.size / 2 - THUMB / 2;
+  const scale = thumb.size / THUMB;
+  const x = useSharedValue(at);
+  const grown = useSharedValue(scale);
   useEffect(() => {
     const go = (v: number) => (reducedMotion ? v : withSpring(v, THUMB_SPRING));
-    left.value = go(thumb.left);
-    top.value = go(thumb.top);
-    box.value = go(thumb.size);
-  }, [thumb.left, thumb.top, thumb.size, reducedMotion, left, top, box]);
+    x.value = go(at);
+    grown.value = go(scale);
+  }, [at, scale, reducedMotion, x, grown]);
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value }],
+  }));
   const thumbStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       iconOpacity.value,
       [0, 1],
       [off.thumb, on.thumb],
     ),
-    left: left.value,
-    top: top.value,
-    width: box.value,
-    height: box.value,
+    transform: [{ scale: grown.value }],
   }));
 
   const text = disabled
@@ -173,7 +171,8 @@ export function Switch({
       <Animated.View
         style={[styles.track, secondBelow && styles.onLabel, trackStyle]}
       >
-        <Animated.View style={[styles.thumb, thumbStyle]}>
+        <Animated.View style={[styles.thumb, slide]}>
+          <Animated.View style={[styles.disc, thumbStyle]} />
           <Animated.View style={iconStyle}>
             <Icon name="check" size={size.switchIcon} color={icon.tint} />
           </Animated.View>
@@ -214,10 +213,13 @@ const styles = StyleSheet.create({
   // Positioned inside the 2dp border: offsets are from the track's outer edge.
   thumb: {
     position: "absolute",
+    top: (SWITCH_TRACK_HEIGHT - THUMB) / 2,
+    width: THUMB,
+    height: THUMB,
     marginLeft: -size.selectionOutline,
     marginTop: -size.selectionOutline,
-    borderRadius: corner.full,
     alignItems: "center",
     justifyContent: "center",
   },
+  disc: { ...StyleSheet.absoluteFill, borderRadius: corner.full },
 });

@@ -18,17 +18,6 @@ import { device, type HostNode, render, type Tree } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    ReduceMotion: { Never: "never" },
-    interpolateColor: () => "#000000",
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("./haptics", () => ({ haptic: () => {} }));
 vi.mock("./Icon", async () => {
   const { Text } = await import("@/test/native-host");

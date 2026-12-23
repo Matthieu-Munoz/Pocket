@@ -5,6 +5,7 @@ import { live, mount } from "@/test/live-render";
 import { drawn, moves, phone, played, reset } from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
+import { themeFor } from "../theme-map";
 
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
@@ -16,6 +17,11 @@ vi.mock("./useReducedMotion", () => ({
   useReducedMotion: () => phone.reduced,
 }));
 
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
 const { CrossFade } = await import("./CrossFade");
 
 const amount = (cents: number, props: object = {}) => (
@@ -23,10 +29,13 @@ const amount = (cents: number, props: object = {}) => (
     <Text>{`${cents}`}</Text>
   </CrossFade>
 );
+const marks = () => drawn.filter((d) => d.props.testID === "amount-mark");
 /** The layers of the last drawing, oldest first. */
 const layers = (n: number) =>
   drawn
-    .filter((d) => d.type === "Animated.View")
+    .filter(
+      (d) => d.type === "Animated.View" && d.props.testID !== "amount-mark",
+    )
     .slice(-n)
     .map((d) => ({
       hidden: d.props.importantForAccessibility === "no-hide-descendants",
@@ -73,7 +82,7 @@ describe("CrossFade", () => {
     await root.unmount();
   });
 
-  it("a change made here also moves 4 dp the way it went", async () => {
+  it("a change made here also moves 4 dp the way it went, highlighted", async () => {
     const root = await mount(amount(100));
     noteOwnChange();
     drawn.length = 0;
@@ -86,27 +95,44 @@ describe("CrossFade", () => {
           JSON.stringify([{ translateY: motion.offset.change }]),
       ),
     ).toBe(true);
+    // The mark is there at once, waits for the fade, then goes.
     expect(played()).toEqual([
       ["spring", 0],
+      ["spring", 0, motion.web.effectsDefault.duration],
       ["spring", 1],
       ["spring", 0],
     ]);
+    expect(flatten(marks()[0]?.props.style)).toMatchObject({
+      backgroundColor: themeFor("light").pocket.highlight,
+      opacity: 1,
+    });
     await root.unmount();
   });
 
-  it.each([
-    ["quiet", { quiet: true }, false],
-    ["reduced", {}, true],
-  ])("%s: an own change only fades", async (_, props, reduced) => {
-    phone.reduced = reduced;
-    const root = await mount(amount(100, props));
+  it("quiet: an own change only fades, unmarked", async () => {
+    const root = await mount(amount(100, { quiet: true }));
     noteOwnChange();
-    await root.rerender(amount(250, props));
-    for (const m of moves) expect(m.config.reduceMotion).toBe("never");
+    await root.rerender(amount(250, { quiet: true }));
     expect(played()).toEqual([
       ["spring", 0],
       ["spring", 1],
     ]);
+    expect(marks()).toEqual([]);
+    await root.unmount();
+  });
+
+  it("reduced: an own change fades and its mark shows, nothing moves", async () => {
+    phone.reduced = true;
+    const root = await mount(amount(100));
+    noteOwnChange();
+    await root.rerender(amount(250));
+    for (const m of moves) expect(m.config.reduceMotion).toBe("never");
+    expect(played()).toEqual([
+      ["spring", 0],
+      ["spring", 0, motion.web.effectsDefault.duration],
+      ["spring", 1],
+    ]);
+    expect(marks()).not.toEqual([]);
     await root.unmount();
   });
 
