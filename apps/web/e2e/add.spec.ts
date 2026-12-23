@@ -1362,6 +1362,7 @@ test("Add keeps the caret in front of a normalized leading zero", async ({
 test.describe("Add makes, moves and pays back (actions round)", () => {
   const CARREFOUR = "0000e2e3-0000-4000-8000-000000000002";
   const OLD = "0000e2e3-0000-4000-8000-000000000003";
+  const LOOSE = "0000e2e3-0000-4000-8000-000000000004";
   test.use({
     viewport: { width: 1280, height: 900 },
     seed: quietWorld([
@@ -1373,6 +1374,12 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
         emoji: "\u{1F6D2}",
         lineId: exampleIds.lines.courses,
         accountId: exampleIds.accounts.livretA,
+      }),
+      worldTransaction({
+        id: LOOSE,
+        amount: 1500,
+        date: "2026-12-08" as never,
+        lineId: null,
       }),
       worldTransaction({
         id: OLD,
@@ -1611,5 +1618,31 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
         return made !== undefined && tx?.lineId === made.id;
       })
       .toBe(true);
+  });
+
+  test("Changer de ligne: a purchase with no line, from its menu", async ({
+    page,
+    account,
+  }) => {
+    await page.goto("/activity");
+    await page.locator(`#operation-${LOOSE}`).click();
+    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    await page.getByRole("menuitem", { name: "Changer de ligne" }).click();
+    await expect(
+      lines(page).getByRole("option", { name: "Hors plan" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await lineSearch(page).fill("cadeaux");
+    await page.keyboard.press("Enter");
+    await expect(lines(page)).toBeHidden();
+    await page
+      .getByRole("article")
+      .getByRole("button", { name: /^Enregistrer/ })
+      .click();
+    await expect
+      .poll(async () => {
+        const state = await relayState(account.pocketId);
+        return state.get("transaction", LOOSE as never)?.lineId;
+      })
+      .toBe(lineId("Cadeaux"));
   });
 });

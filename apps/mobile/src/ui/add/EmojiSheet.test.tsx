@@ -35,14 +35,22 @@ vi.mock("./sheets", async () => {
       onClose,
     }: {
       title: string;
-      header?: ReactNode;
+      header?: ReactNode | ((close: () => void) => ReactNode);
       onClose: () => void;
       children: (close: () => void, sheet: { maxHeight: number }) => ReactNode;
     }) => (
       <View testID={`sheet:${title}`}>
-        {header}
+        {typeof header === "function" ? header(onClose) : header}
         {children(onClose, { maxHeight: 400 })}
       </View>
+    ),
+  };
+});
+vi.mock("../system/Button", async () => {
+  const { Pressable } = await import("@/test/native-host");
+  return {
+    Button: (p: { label: string; onPress: () => void }) => (
+      <Pressable testID={`button:${p.label}`} onPress={p.onPress} />
     ),
   };
 });
@@ -92,6 +100,28 @@ const inside = (tree: Tree, testID: string) => {
 };
 
 describe("EmojiSheet", () => {
+  it("a name's sheet has Ligne…, which opens once this one is gone (LG-14)", () => {
+    const order: string[] = [];
+    const tree = render(
+      <EmojiSheet
+        selected={null}
+        onLine={() => order.push("line")}
+        onPick={() => {}}
+        onClose={() => order.push("closed")}
+      />,
+    );
+    const button = tree.nodes.find((n) => n.props.testID === "button:Ligne…");
+    (button?.props.onPress as (() => void) | undefined)?.();
+    expect(order).toEqual(["closed", "line"]);
+    // Elsewhere (the editor) there is none.
+    const plain = render(
+      <EmojiSheet selected={null} onPick={() => {}} onClose={() => {}} />,
+    );
+    expect(plain.nodes.some((n) => n.props.testID === "button:Ligne…")).toBe(
+      false,
+    );
+  });
+
   it("is titled Émoji: the search field, Aucun émoji first, then the whole set, each spoken as itself", () => {
     const tree = render(
       <EmojiSheet

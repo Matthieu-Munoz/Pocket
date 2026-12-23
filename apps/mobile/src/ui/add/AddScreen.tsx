@@ -16,6 +16,7 @@ import {
   addClosedNote,
   addDays,
   budgetMonthOf,
+  createLineLabel,
   formatMoney,
   type Id,
   type IsoDate,
@@ -23,7 +24,10 @@ import {
   likelyLines,
   lineIcon,
   newId,
+  newLineOffer,
+  newLineStart,
   recentEmojis,
+  refundStart,
   spendFromPot,
   type Transaction,
   type TransactionUpsert,
@@ -87,6 +91,7 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
+import { holdAdd } from "./deep-link";
 import {
   type AddType,
   addNeedsSetup,
@@ -127,6 +132,7 @@ import {
 } from "./draft";
 import { EmojiSheet } from "./EmojiSheet";
 import { Keypad } from "./Keypad";
+import { keptDraft, openPocketId } from "./kept-draft-device";
 import {
   amountLabel,
   type KeypadKey,
@@ -166,6 +172,7 @@ import {
 import { editedRow, startNote } from "./start-note";
 import { TYPE_ROW_END, typeRowTop } from "./type-row";
 import { useLatestState } from "./useLatestState";
+import { useNewLine } from "./useNewLine";
 import { WhatStep } from "./WhatStep";
 import {
   choiceKey,
@@ -187,18 +194,21 @@ const OFFLINE = createOfflineNotice();
 
 export type AddParams = {
   type?: AddType;
+  /** The account it is on (AC-45); a transfer's _De_. */
   from?: Id;
   line?: Id;
   edit?: Id;
   /** _Payer avec cette poche_ (`/add?pot=<id>`): an expense paid from this pot. */
   pot?: Id;
+  /** _Rembourser_ (`/add?refund=<id>`): the purchase paid back (LG-57). */
+  refund?: Id;
   /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
   via?: "shortcut";
 };
 
 type Sheet =
-  /** _Toutes les lignes_: the link (a line), or _Ligne…_ on _Créer « … »_. */
-  | { kind: "line"; create: WhatRow | null }
+  /** _Toutes les lignes_: the link (a line), or _Ligne…_ on a name's row. */
+  | { kind: "line"; row: WhatRow | null }
   | { kind: "emoji"; row: WhatRow }
   | { kind: EntrySheet }
   | null;
@@ -260,8 +270,19 @@ export function AddScreen({ params }: { params: AddParams }) {
       stored ? { ...stored, rules: monthRules(stored.rules, today) } : null,
     [stored, today],
   );
-  const ctx = useMemo(() => contextOf(data, today), [data, today]);
   const editing = params.edit !== undefined;
+  // _Rembourser_: like an edit it opens on what it knows and a row selects;
+  // like a new operation it is saved with a new id. A purchase gone meanwhile
+  // leaves a plain Add.
+  const [refundGone, setRefundGone] = useState(false);
+  const refunding = params.refund !== undefined && !editing && !refundGone;
+  const selecting = editing || refunding;
+  const ctx = useMemo(() => {
+    const base = contextOf(data, today);
+    if (!editing) return base;
+    const stored = data?.transactions.find((t) => t.id === params.edit);
+    return { ...base, edit: { today, stored: stored?.countsFor ?? null } };
+  }, [data, today, editing, params.edit]);
   const original: Transaction | undefined = useMemo(
     () =>
       editing && data
@@ -287,7 +308,9 @@ export function AddScreen({ params }: { params: AddParams }) {
     }),
   );
   const [start, setStart] = useState<Draft>(draft);
-  const [step, setStepState] = useState<Step>(() => firstStep({ editing }));
+  const [step, setStepState] = useState<Step>(() =>
+    firstStep({ editing, refund: params.refund !== undefined }),
+  );
   const stepNow = useRef(step);
   const [amountEdit, setAmountEdit] = useState<AmountEdit | null>(null);
   const finishEdit = useCallback((edit: AmountEdit) => {
@@ -357,6 +380,12 @@ export function AddScreen({ params }: { params: AddParams }) {
       setStart(d);
       return;
     }
+    const refund = params.refund
+      ? refundStart(
+          data.transactions.find((t) => t.id === params.refund),
+          data,
+        )
+      : null;
     const fresh = newDraft({
       today,
       ctx,
@@ -364,8 +393,17 @@ export function AddScreen({ params }: { params: AddParams }) {
       from: params.from,
       lineId: params.line,
       pot: params.pot,
+      refund,
     });
     setStart(fresh);
+    if (refund) {
+      setDraft(fresh);
+      return;
+    }
+    if (params.refund) {
+      setRefundGone(true);
+      setStep("amount");
+    }
     // A due line opened from its own _Ajouter_ (an income line too) fills
     // its planned amount in pencil (add.md § Revenu).
     const offered = fresh.lineId
@@ -380,6 +418,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       const merged: Draft = {
         ...d,
         accountId: d.accountByHand ? d.accountId : fresh.accountId,
+        accountByHand: d.accountByHand || fresh.accountByHand,
         lineId: d.lineId ?? fresh.lineId,
         paidFromPotId:
           d.type === "expense" && !d.refund
@@ -400,7 +439,9 @@ export function AddScreen({ params }: { params: AddParams }) {
     params.from,
     params.line,
     params.pot,
+    params.refund,
     setDraft,
+    setStep,
   ]);
 
   const [amountErr, setAmountErr] = useState<string | null>(null);
@@ -467,6 +508,68 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     if (needsSetup) close();
   }, [needsSetup, close]);
+
+  // What is typed is kept while the app is in the background: Android may
+  // close it there (AN-40). A plain Add takes it back, unless something was
+  // typed before the data came.
+  const keeps = useRef(false);
+  const forget = useCallback(() => {
+    if (!keeps.current) return;
+    keeps.current = false;
+    void keptDraft.clear();
+  }, []);
+  const plain =
+    !params.type &&
+    !params.from &&
+    !params.line &&
+    !params.edit &&
+    !params.pot &&
+    !params.refund;
+  const typed = useRef<() => boolean>(() => false);
+  typed.current = () =>
+    leaving === null &&
+    !savingNow.current &&
+    closeAsks(latestDraft(), start, editing);
+  useEffect(() => holdAdd(() => typed.current()), []);
+  const loaded = data !== null;
+  useEffect(() => {
+    if (!plain || !loaded) return;
+    const pocket = openPocketId();
+    if (pocket === null) return;
+    let here = true;
+    void keptDraft.read(pocket).then((kept) => {
+      if (!here || kept === null || typed.current()) return;
+      const { today: now, ctx: c } = latest.current;
+      keeps.current = true;
+      setDraft(withSaveDay(kept.draft, kept.today, now, c));
+    });
+    return () => {
+      here = false;
+    };
+  }, [plain, loaded, setDraft]);
+  useEffect(() => {
+    if (editing) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "background") return;
+      const pocketId = openPocketId();
+      if (pocketId === null || !typed.current()) {
+        forget();
+        return;
+      }
+      keeps.current = true;
+      void keptDraft.keep({
+        pocketId,
+        today: latest.current.today,
+        draft: latestDraft(),
+      });
+    });
+    return () => sub.remove();
+  }, [editing, forget, latestDraft]);
+  // Saved, or abandoned: nothing to bring back.
+  useEffect(() => {
+    if (leaving !== null) forget();
+  }, [leaving, forget]);
+
   const leave = () => {
     if (closeAsks(latestDraft(), start, editing)) setDiscard(() => back);
     else close();
@@ -479,16 +582,26 @@ export function AddScreen({ params }: { params: AddParams }) {
   // System back: screen 2 → screen 1 (an edit: screen 1 → screen 2), the
   // amount kept; else leaving. Opened by the shortcut, back lands on Home,
   // whatever is under Add.
-  const backState = useRef({ start, editing, leaving: leaving !== null });
-  backState.current = { start, editing, leaving: leaving !== null };
+  const backState = useRef({
+    start,
+    editing,
+    selecting,
+    leaving: leaving !== null,
+  });
+  backState.current = {
+    start,
+    editing,
+    selecting,
+    leaving: leaving !== null,
+  };
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       const s = backState.current;
-      if (!s.editing && stepNow.current === "what") {
+      if (!s.selecting && stepNow.current === "what") {
         setStep("amount");
         return true;
       }
-      if (s.editing && stepNow.current === "amount") {
+      if (s.selecting && stepNow.current === "amount") {
         setStep("what");
         return true;
       }
@@ -613,8 +726,13 @@ export function AddScreen({ params }: { params: AddParams }) {
     // R3: an edit has no snackbar and no undo; nor does it use up the
     // offline notice, which the next new operation then shows.
     if (editing) return true;
+    const undo = {
+      label: ADD_COPY.undo,
+      onPress: () => settle(writes.deleteTransaction(id)),
+    };
+    // Offline the save is on the phone, so its undo is too (LG-30).
     if (OFFLINE.saved(queuedOffline))
-      snackbar.show({ message: ADD_COPY.savedOffline });
+      snackbar.show({ message: ADD_COPY.savedOffline, action: undo });
     else if (queuedOffline)
       return true; // Later saves while offline are silent.
     else if (from === "what" || origin === "other") {
@@ -622,10 +740,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       // included (quick add § The flow, K2).
       snackbar.show({
         message,
-        action: {
-          label: ADD_COPY.undo,
-          onPress: () => settle(writes.deleteTransaction(id)),
-        },
+        action: undo,
       });
     }
     return true;
@@ -644,7 +759,7 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   const tallKeyOf = (d: Draft) =>
     tallKey({
-      editing,
+      editing: selecting,
       line: params.line !== undefined && d.lineId !== null,
       pot:
         params.pot !== undefined &&
@@ -669,14 +784,14 @@ export function AddScreen({ params }: { params: AddParams }) {
     setStep("what");
   };
 
-  /** A row's answer: a new operation saves; an edit selects. */
+  /** A row's answer: a new operation saves; an edit, a refund select. */
   const answer = (pick: WhatPick) => {
     if (savingNow.current || stepNow.current !== "what") return;
     setWhatError(null);
     const before = latestDraft();
     const next = applyWhat(before, pick, ctx);
     setDraft(next);
-    if (!editing) save(next, "what");
+    if (!selecting) save(next, "what");
     // The emoji's own choice ticked already (EmojiSheet).
     else if (next.lineId !== before.lineId || next.name !== before.name)
       haptic("segmentTick");
@@ -718,17 +833,23 @@ export function AddScreen({ params }: { params: AddParams }) {
   const typeOptions = TYPE_OPTIONS.filter((o) => allowed.includes(o.value));
   const beforePocket = original?.beforePocket === true;
 
-  const accounts = accountOptions(data?.accounts ?? []);
-  // An edit on an archived account still names it.
-  const account =
-    accounts.find((a) => a.id === draft.accountId) ??
-    data?.accounts.find((a) => a.id === draft.accountId);
+  // An edit on an archived account or pot still names it, and offers it.
+  const own = original
+    ? [
+        original.accountId,
+        original.toAccountId,
+        original.potId,
+        original.toPotId,
+      ]
+    : [];
+  const accounts = accountOptions(data?.accounts ?? [], own);
+  const account = accounts.find((a) => a.id === draft.accountId);
   const date = dateChoice(draft.date, today);
   const countsFor = effectiveCountsFor(draft, ctx);
-  const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
+  const ends = transferEnds(data?.accounts ?? [], data?.pots ?? [], own);
 
   // A toggle flips the newest draft: two taps before a render undo each other.
-  const toggleRefund = () => setDraft((d) => setRefund(d, !d.refund));
+  const toggleRefund = () => setDraft((d) => setRefund(d, !d.refund, ctx));
   const optionChips = entryOptions({
     draft,
     beforePocket,
@@ -755,8 +876,15 @@ export function AddScreen({ params }: { params: AddParams }) {
   }
   if (beforePocket) suggestions = suggestions.filter((s) => s.kind === "line");
   const progress = useMemo(() => progressNow(data, today), [data, today]);
-  const pinned = editing
-    ? pinnedOf(original ?? null, draft, data?.lines ?? [])
+  const pinned = selecting
+    ? pinnedOf(
+        original ??
+          (refunding
+            ? { ...start, type: "refund", accountId: start.accountId as Id }
+            : null),
+        draft,
+        data?.lines ?? [],
+      )
     : undefined;
   const rows = screenRows({
     suggestions,
@@ -771,10 +899,10 @@ export function AddScreen({ params }: { params: AddParams }) {
       // account the save lands on.
       savesOn: (pick) => applyWhat(draft, pick, ctx).accountId,
       refund: draft.type === "expense" && draft.refund,
-      editing,
+      editing: selecting,
     },
     pinned,
-    current: editing
+    current: selecting
       ? {
           name: draft.name,
           emoji: draft.emoji,
@@ -782,7 +910,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           accountId: draft.accountId,
         }
       : undefined,
-    selectedKey: editing
+    selectedKey: selecting
       ? choiceKey({
           name: draft.name,
           emoji: draft.emoji,
@@ -819,6 +947,60 @@ export function AddScreen({ params }: { params: AddParams }) {
   const anyLine = data
     ? pickerSections({ ...sectionsInput, ctx: data, query: "" }).length > 0
     : false;
+
+  const openLines = (row: WhatRow | null) => {
+    setLineQuery("");
+    setSheet({ kind: "line", row });
+  };
+  /** The line sheet's answer: for the name it was opened on, or on its own. */
+  const answerLine = (
+    row: WhatRow | null,
+    lineId: Id | null,
+    chip: { due: boolean; planned: number },
+  ) => {
+    if (row?.pick.kind === "create") answer({ ...row.pick, lineId });
+    else if (row?.pick.kind === "name")
+      answer({ ...row.pick, memory: { ...row.pick.memory, lineId } });
+    else
+      answer(
+        lineId === null
+          ? { kind: "none" }
+          : { kind: "line", lineId, due: chip.due, planned: chip.planned },
+      );
+  };
+  const closedMonths = (data?.closes ?? [])
+    .filter((c) => c.reopenedAt === null)
+    .map((c) => c.month);
+  const canMakeLine =
+    data !== null &&
+    newLineOffer({
+      mode,
+      query: lineQuery,
+      lines: data.lines,
+      groups: data.groups,
+    });
+  const newLine = useNewLine<WhatRow | null>(data, month, (row, lineId) =>
+    answerLine(row, lineId, { due: false, planned: 0 }),
+  );
+  const makeLine = (row: WhatRow | null, name: string) => {
+    if (!data || mode === "transfer") return;
+    newLine.show({
+      asked: row,
+      start: newLineStart({
+        mode,
+        name,
+        date: draft.date,
+        // From the operation's month, so the line plans it; a closed or a
+        // coming month waits for this one.
+        month:
+          countsFor > month || closedMonths.includes(countsFor)
+            ? month
+            : countsFor,
+        groups: data.groups,
+        lines: data.lines,
+      }),
+    });
+  };
 
   // Transfer to a pot: its open savings line is offered pre-selected.
   const transferChip: LikelyLine | undefined =
@@ -1071,7 +1253,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           text: draft.amount,
           prefill: draft.prefill,
         })}
-        onBack={() => (editing ? leave() : setStep("amount"))}
+        onBack={() => (selecting ? leave() : setStep("amount"))}
         onAmount={() => setStep("amount")}
         query={query}
         onQuery={setQuery}
@@ -1079,19 +1261,8 @@ export function AddScreen({ params }: { params: AddParams }) {
         rows={rows}
         onRow={(row) => answer(row.pick)}
         onEmoji={(row) => setSheet({ kind: "emoji", row })}
-        onCreateLine={() => {
-          const create = rows.find((r) => r.key === "create") ?? null;
-          setLineQuery("");
-          setSheet({ kind: "line", create });
-        }}
-        onAllLines={
-          anyLine
-            ? () => {
-                setLineQuery("");
-                setSheet({ kind: "line", create: null });
-              }
-            : null
-        }
+        onLine={(row) => openLines(row)}
+        onAllLines={anyLine ? () => openLines(null) : null}
         info={whatInfo}
         transfer={transferEndsView ?? undefined}
         options={optionChips}
@@ -1101,7 +1272,7 @@ export function AddScreen({ params }: { params: AddParams }) {
                 label: ADD_COPY.saveEdit,
                 onPress: () => save(latestDraft(), "what"),
               }
-            : draft.type === "transfer"
+            : draft.type === "transfer" || refunding
               ? {
                   label: ADD_COPY.save,
                   onPress: () => save(latestDraft(), "what"),
@@ -1136,24 +1307,28 @@ export function AddScreen({ params }: { params: AddParams }) {
           sections={sections}
           query={lineQuery}
           onQuery={setLineQuery}
-          selectedId={editing ? draft.lineId : null}
-          onPick={(chip) => {
-            const create = sheet.create;
-            if (create && create.pick.kind === "create") {
-              answer({ ...create.pick, lineId: chip?.line.id ?? null });
-              return;
-            }
-            answer(
-              chip
-                ? {
-                    kind: "line",
-                    lineId: chip.line.id,
-                    due: chip.due,
-                    planned: chip.planned,
-                  }
-                : { kind: "none" },
-            );
-          }}
+          selectedId={
+            sheet.row?.pick.kind === "name"
+              ? sheet.row.pick.memory.lineId
+              : selecting
+                ? draft.lineId
+                : null
+          }
+          create={
+            data && canMakeLine
+              ? {
+                  label: createLineLabel(lineQuery),
+                  onPress: () => makeLine(sheet.row, lineQuery),
+                }
+              : null
+          }
+          onPick={(chip) =>
+            answerLine(
+              sheet.row,
+              chip?.line.id ?? null,
+              chip ?? { due: false, planned: 0 },
+            )
+          }
           onClose={() => setSheet(null)}
         />
       ) : null}
@@ -1181,8 +1356,11 @@ export function AddScreen({ params }: { params: AddParams }) {
                 [emojiKeyOf(row.key, query)]: emoji,
               }));
               // In an edit the row with its new emoji is the choice.
-              if (editing) answer(withEmoji(row, emoji).pick);
+              if (selecting) answer(withEmoji(row, emoji).pick);
             },
+            ...(sheet.row.named && anyLine
+              ? { onLine: () => openLines(sheet.row) }
+              : {}),
             onClose: () => setSheet(null),
           }}
         />
@@ -1228,6 +1406,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           countsFor={countsFor}
           currentMonth={month}
           countsForChoices={countsForChoices(draft, ctx)}
+          closedMonths={editing ? closedMonths : []}
           onCountsFor={(m) => setDraft((d) => setCountsFor(d, m))}
           pot={
             offersPot && !beforePocket
@@ -1249,6 +1428,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           onClose={() => setSheet(null)}
         />
       ) : null}
+      {newLine.sheet}
       {discard ? (
         <DiscardDialog
           onKeep={() => setDiscard(null)}

@@ -6,7 +6,7 @@ import type { Group, Id } from "@pocket/shared";
 import { corner, size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@/test/live-render";
+import { live, mount } from "@/test/live-render";
 import {
   device,
   type HostNode,
@@ -91,6 +91,25 @@ vi.mock("../system/SearchField", async () => {
   };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+/** The pressables as last drawn, by their test id (a live root has no tree). */
+const presses = new Map<string, Record<string, unknown>>();
+vi.mock("../system/Pressable", async (original) => {
+  const real = await original<typeof import("../system/Pressable")>();
+  return {
+    ...real,
+    Pressable: (p: Parameters<typeof real.Pressable>[0]) => {
+      if (p.testID) presses.set(p.testID, p as Record<string, unknown>);
+      return <real.Pressable {...p} />;
+    },
+  };
+});
+const menus: { groups: { label: string; onPress: () => void }[][] }[] = [];
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: (p: (typeof menus)[number]) => {
+    menus.push(p);
+    return null;
+  },
+}));
 vi.mock("./OptionsRow", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -181,7 +200,7 @@ function screen(over: Partial<Props> = {}) {
     rows: [carrefour, row({}), sorties, none],
     onRow: calls.row,
     onEmoji: calls.long,
-    onCreateLine: calls.line,
+    onLine: calls.line,
     onAllLines: calls.all,
     options: [
       {
@@ -355,17 +374,49 @@ describe("WhatStep (add.md § Screen 2)", () => {
     expect(calls.long).not.toHaveBeenCalled();
   });
 
-  it("long-press on a named row opens the emoji sheet; a bare line row has no action", () => {
+  it("TalkBack has a named row's menu as actions; a bare line row has none (LG-14)", () => {
     const { tree, calls } = screen();
     const named = rowNode(tree, "name:carrefour");
     expect(named.props.accessibilityActions).toEqual([
       { name: "activate" },
-      { name: "longpress", label: "Changer l’émoji" },
+      { name: "line", label: "Ligne…" },
+      { name: "emoji", label: "Changer l’émoji" },
     ]);
-    call(named, "onLongPress");
+    const act = named.props.onAccessibilityAction as (e: {
+      nativeEvent: { actionName: string };
+    }) => void;
+    act({ nativeEvent: { actionName: "line" } });
+    expect(calls.line).toHaveBeenCalledWith(carrefour);
+    act({ nativeEvent: { actionName: "emoji" } });
     expect(calls.long).toHaveBeenCalledWith(carrefour);
+    expect(calls.row).not.toHaveBeenCalled();
     const bare = rowNode(tree, "line:courses");
     expect(bare.props.accessibilityActions).toBeUndefined();
+    // No line to pick: the emoji alone.
+    expect(
+      rowNode(screen({ onAllLines: null }).tree, "name:carrefour").props
+        .accessibilityActions,
+    ).toEqual([
+      { name: "activate" },
+      { name: "emoji", label: "Changer l’émoji" },
+    ]);
+  });
+
+  it("a hold on a named row opens its menu, and saves nothing (LG-14)", async () => {
+    menus.length = 0;
+    const { element, calls } = screen({ rows: [carrefour] });
+    const root = await mount(element);
+    expect(menus).toEqual([]);
+    const held = presses.get("what-row-name:carrefour");
+    await live(held?.onLongPress as () => void);
+    const items = menus.at(-1)?.groups.flat() ?? [];
+    expect(items.map((i) => i.label)).toEqual(["Ligne…", "Changer l’émoji"]);
+    items[0]?.onPress();
+    expect(calls.line).toHaveBeenCalledWith(carrefour);
+    items[1]?.onPress();
+    expect(calls.long).toHaveBeenCalledWith(carrefour);
+    expect(calls.row).not.toHaveBeenCalled();
+    await root.unmount();
   });
 
   describe("over its plan: the overspend tag (round 2, item 7)", () => {

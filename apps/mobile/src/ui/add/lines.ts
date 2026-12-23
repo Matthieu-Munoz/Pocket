@@ -116,10 +116,19 @@ export function pickerSections(
   });
 }
 
-/** _Compte_: open accounts a payment can be on (no loans), in their order. */
-export function accountOptions<T extends Account>(accounts: T[]): T[] {
+/**
+ * _Compte_: open accounts a payment can be on (no loans), in their order;
+ * with `keep`, the ones the operation is on, archived since or not.
+ */
+export function accountOptions<T extends Account>(
+  accounts: T[],
+  keep: readonly (Id | null)[] = [],
+): T[] {
   return accounts
-    .filter((a) => a.archivedAt === null && a.kind !== "loan")
+    .filter(
+      (a) =>
+        keep.includes(a.id) || (a.archivedAt === null && a.kind !== "loan"),
+    )
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
@@ -146,9 +155,16 @@ export function readEndValue(value: string): {
   };
 }
 
-/** _De_ / _Vers_: accounts, each followed by its pots (patterns § Pickers). */
-export function transferEnds(accounts: Account[], pots: Pot[]): TransferEnd[] {
-  return accountOptions(accounts).flatMap((account) => [
+/**
+ * _De_ / _Vers_: accounts, each followed by its pots (patterns § Pickers);
+ * with `keep`, the accounts and pots a stored transfer is between.
+ */
+export function transferEnds(
+  accounts: Account[],
+  pots: Pot[],
+  keep: readonly (Id | null)[] = [],
+): TransferEnd[] {
+  return accountOptions(accounts, keep).flatMap((account) => [
     {
       value: endValue(account.id, null),
       label: account.name,
@@ -156,7 +172,11 @@ export function transferEnds(accounts: Account[], pots: Pot[]): TransferEnd[] {
       potId: null,
     },
     ...pots
-      .filter((p) => p.accountId === account.id && p.archivedAt === null)
+      .filter(
+        (p) =>
+          p.accountId === account.id &&
+          (p.archivedAt === null || keep.includes(p.id)),
+      )
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map((pot) => ({
         value: endValue(account.id, pot.id),

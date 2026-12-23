@@ -2,19 +2,29 @@ import {
   ApiError,
   activityEditPreview,
   addDays,
+  addPath,
   budgetMonthOf,
   type CommandOf,
   capitalize,
+  countsForMonths,
+  createLineLabel,
+  type EditorAction,
   ERROR_MESSAGES,
   EXPENSE_NAME_MAX,
+  editorActions,
   formatMoney,
   type Id,
   type LikelyLine,
   type LocalState,
   monthWords,
+  nameSuggestions,
+  newLineOffer,
+  newLineStart,
   type Transaction,
+  tagSuggestions,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
+import { router } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
@@ -44,6 +54,7 @@ import { EmojiSheet } from "../add/EmojiSheet";
 import {
   accountOptions,
   endValue,
+  likelyMode,
   pickerSections,
   readEndValue,
   transferEnds,
@@ -51,6 +62,7 @@ import {
 } from "../add/lines";
 import { potChoices, potLocked } from "../add/pot-payment";
 import { DateSheet, LinePickerSheet } from "../add/sheets";
+import { useNewLine } from "../add/useNewLine";
 import { stacksAt } from "../font-scale";
 import { amountFamily, fieldValueStyle, textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
@@ -66,6 +78,7 @@ import { sharedMonth } from "../shared-month";
 import { Arrival, Arrive } from "../system/Arrive";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { Chip } from "../system/Chip";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { useValueFade } from "../system/CrossFade";
 import { EntryAmountField } from "../system/EntryAmountField";
@@ -81,6 +94,7 @@ import {
   OverflowMenu,
 } from "../system/OverflowMenu";
 import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import type { SelectOption } from "../system/SelectField";
 import { SelectMenu } from "../system/SelectMenu";
@@ -138,8 +152,9 @@ export function TransactionEditor({
       ...data,
       rules: rulesOrDefault(data.rules, today),
       defaultAccountId: data.settings.defaultAccountId,
+      edit: { today, stored: tx.countsFor },
     }),
-    [data, today],
+    [data, today, tx.countsFor],
   );
   const rows = useMemo(() => rowContext(ctx, today), [ctx, today]);
   const [start] = useState(() => editorStart(tx, ctx));
@@ -155,6 +170,8 @@ export function TransactionEditor({
   const [discard, ask] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tag, typeTag] = useState("");
+  // The name as typed here, until a known one is taken (LG-61).
+  const [typedName, setTypedName] = useState("");
   const snackbar = useSnackbar();
   const dirty = isDirty(draft, start);
   const protect = (fn: () => void) => {
@@ -248,31 +265,7 @@ export function TransactionEditor({
   };
   const line = tx.lineId ? rows.lines.get(tx.lineId) : null;
   const limited = openingEntry(tx, ctx);
-  const daily =
-    tx.type === "expense" && (!tx.lineId || line?.kind === "spending");
   const locked = potLocked(tx, data.pendingTransfers);
-  const menuItems: MenuItem[] = [];
-  if (
-    daily &&
-    !tx.beforePocket &&
-    !line?.archivedAt &&
-    !rows.accounts.get(tx.accountId)?.archivedAt
-  )
-    menuItems.push({
-      label: E.repeatToday,
-      onPress: () => protect(() => commit({ kind: "repeat" })),
-    });
-  if (
-    daily &&
-    !tx.beforePocket &&
-    !locked &&
-    tx.amount > 1 &&
-    (tx.lineId || lineItems(data.lines, rows).length)
-  )
-    menuItems.push({
-      label: E.split,
-      onPress: () => protect(() => open("split")),
-    });
   const removeItem: MenuItem = {
     label: C.remove,
     onPress: () => protect(onDelete),
@@ -283,6 +276,24 @@ export function TransactionEditor({
     !tx.lineId &&
     draft.type === "expense" &&
     lineItems(data.lines, rows).length > 0;
+  const does: Record<EditorAction, () => void> = {
+    repeat: () => commit({ kind: "repeat" }),
+    split: () => open("split"),
+    refund: () => router.push(addPath({ refund: tx.id })),
+    line: () => open("line"),
+  };
+  const menuItems: MenuItem[] = editorActions({
+    tx,
+    line: line ?? null,
+    accountOpen: !rows.accounts.get(tx.accountId)?.archivedAt,
+    potLocked: locked,
+    otherLines: lineItems(data.lines, rows).length > 0,
+    lineRow: !offer,
+  }).map(({ key, label }) => ({
+    label,
+    // The line is part of what is being edited; the others leave it.
+    onPress: key === "line" ? does.line : () => protect(does[key]),
+  }));
   const current = budgetMonthOf(today, ctx.rules);
   const month = effectiveCountsFor(draft, ctx);
   const closed = data.closes.some((c) => c.month === month && !c.reopenedAt);
@@ -291,7 +302,9 @@ export function TransactionEditor({
     data.pendingTransfers,
     tx.id,
   );
-  const ends = transferEnds(data.accounts, data.pots);
+  // What the operation is on stays offered, archived since or not.
+  const own = [tx.accountId, tx.toAccountId, tx.potId, tx.toPotId];
+  const ends = transferEnds(data.accounts, data.pots, own);
   const choices = data.lines.filter(
     (l) =>
       !l.archivedAt &&
@@ -312,6 +325,41 @@ export function TransactionEditor({
   const close = () => {
     open(null);
     typeTag("");
+  };
+  const mode = likelyMode(draft.type, draft.refund);
+  const names = useMemo(
+    () =>
+      typedName.trim() === ""
+        ? []
+        : nameSuggestions({
+            mode,
+            typed: typedName,
+            today,
+            month: current,
+            ctx,
+          }),
+    [typedName, mode, today, current, ctx],
+  );
+  const closedMonths = data.closes
+    .filter((c) => !c.reopenedAt)
+    .map((c) => c.month);
+  const newLine = useNewLine<null>(data, current, (_, lineId) =>
+    pickLine(lineId),
+  );
+  const makeLine = (name: string) => {
+    if (mode === "transfer") return;
+    newLine.show({
+      asked: null,
+      start: newLineStart({
+        mode,
+        name,
+        date: draft.date,
+        // From the operation's month; a closed or a coming one, from now.
+        month: month > current || closed ? current : month,
+        groups: data.groups,
+        lines: data.lines,
+      }),
+    });
   };
   return (
     <View style={styles.screen}>
@@ -394,16 +442,42 @@ export function TransactionEditor({
                 <Text style={[sub, styles.note]}>{E.transferNote}</Text>
               ) : null}
               {!limited && !transfer ? (
-                <FieldRow label={E.name}>
-                  <InlineTextField
-                    label={E.name}
-                    disabled={busy}
-                    placeholder={E.optional}
-                    value={draft.name}
-                    onChangeText={(name) => update({ name })}
-                    maxLength={EXPENSE_NAME_MAX}
-                  />
-                </FieldRow>
+                <>
+                  <FieldRow label={E.name}>
+                    <InlineTextField
+                      label={E.name}
+                      disabled={busy}
+                      placeholder={E.optional}
+                      value={draft.name}
+                      onChangeText={(name) => {
+                        update({ name });
+                        setTypedName(name);
+                      }}
+                      maxLength={EXPENSE_NAME_MAX}
+                    />
+                  </FieldRow>
+                  {/* One shop, one spelling: its line and its memory. */}
+                  <Reveal open={names.length > 0 && !busy}>
+                    <View style={styles.names}>
+                      <RowMotion scope="names" own={false}>
+                        {names.map((known) => (
+                          <Chip
+                            key={known.name}
+                            label={known.name}
+                            wrap
+                            onPress={() => {
+                              update({
+                                name: known.name,
+                                emoji: draft.emoji ?? known.emoji,
+                              });
+                              setTypedName("");
+                            }}
+                          />
+                        ))}
+                      </RowMotion>
+                    </View>
+                  </Reveal>
+                </>
               ) : null}
               {!offer && (!transfer || choices.length || selected) ? (
                 <FieldRow
@@ -453,7 +527,7 @@ export function TransactionEditor({
                     <ChoiceRow
                       label={E.account}
                       value={draft.accountId}
-                      options={accountOptions(data.accounts).map((a) => ({
+                      options={accountOptions(data.accounts, own).map((a) => ({
                         value: a.id,
                         label: a.name,
                       }))}
@@ -471,10 +545,11 @@ export function TransactionEditor({
                     <ChoiceRow
                       label={E.countsFor}
                       value={month}
-                      options={countsForChoices(draft, ctx).map((id) => ({
-                        value: id,
-                        label: capitalize(monthWords(id, current)),
-                      }))}
+                      options={countsForMonths(
+                        countsForChoices(draft, ctx),
+                        closedMonths,
+                        (id) => capitalize(monthWords(id, current)),
+                      )}
                       disabled={busy}
                       onChange={(v) => update({ countsFor: v })}
                     />
@@ -526,6 +601,7 @@ export function TransactionEditor({
                                   ctx,
                                 ),
                                 t === "refund",
+                                ctx,
                               ),
                             )
                           }
@@ -621,6 +697,7 @@ export function TransactionEditor({
                 disabled={busy}
                 onPress={() => {
                   setDraft(start);
+                  setTypedName("");
                   setError(null);
                   Keyboard.dismiss();
                 }}
@@ -689,21 +766,31 @@ export function TransactionEditor({
                   typeTag("");
                 }}
               />
+              {/* The ones it has, then those that hold what is typed (LG-23). */}
               {[
-                ...new Set([...draft.tags, ...data.tags.map((t) => t.name)]),
+                ...draft.tags,
+                ...tagSuggestions(
+                  data.tags.map((t) => t.name),
+                  draft.tags,
+                  tag,
+                  data.tags.length,
+                ),
               ].map((t) => (
                 <Button
                   key={t}
                   variant={draft.tags.includes(t) ? "tonal" : "text"}
                   label={t}
                   icon={draft.tags.includes(t) ? "check" : "sell"}
-                  onPress={() =>
+                  onPress={() => {
+                    const has = draft.tags.includes(t);
                     update({
-                      tags: draft.tags.includes(t)
+                      tags: has
                         ? draft.tags.filter((v) => v !== t)
                         : [...draft.tags, t],
-                    })
-                  }
+                    });
+                    // Taken in place of what was typed to find it.
+                    if (!has) typeTag("");
+                  }}
                 />
               ))}
             </View>
@@ -724,6 +811,19 @@ export function TransactionEditor({
           query={lineQuery}
           onQuery={setLineQuery}
           selectedId={draft.lineId}
+          create={
+            newLineOffer({
+              mode,
+              query: lineQuery,
+              lines: data.lines,
+              groups: data.groups,
+            })
+              ? {
+                  label: createLineLabel(lineQuery),
+                  onPress: () => makeLine(lineQuery),
+                }
+              : null
+          }
           onPick={(chip: LikelyLine | null) => pickLine(chip?.line.id ?? null)}
           onClose={() => {
             open(null);
@@ -731,6 +831,7 @@ export function TransactionEditor({
           }}
         />
       ) : null}
+      {newLine.sheet}
       {sheet === "split" ? (
         <Split tx={tx} ctx={rows} busy={busy} close={close} commit={commit} />
       ) : null}
@@ -859,5 +960,11 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   note: { marginBottom: space[3] },
+  names: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: space[2],
+    paddingBottom: space[3],
+  },
   choice: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
 });

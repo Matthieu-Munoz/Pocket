@@ -171,6 +171,28 @@ describe("accounts and transfer ends", () => {
     expect(options.map((a) => a.name)).toContain("Compte courant");
   });
 
+  it("an operation's own archived account and pot stay offered", () => {
+    const archivedAt = "2026-11-01T00:00:00.000Z";
+    const accounts = W.accounts.map((a) =>
+      a.name === "Livret A" ? { ...a, archivedAt } : a,
+    );
+    const livret = accounts.find((a) => a.name === "Livret A");
+    const pots = W.pots.map((p) =>
+      p.name === "Voyage" ? { ...p, archivedAt } : p,
+    );
+    const voyage = pots.find((p) => p.name === "Voyage");
+    if (!livret || !voyage) throw new Error("fixture");
+    const names = (keep: (typeof livret.id | null)[]) =>
+      accountOptions(accounts, keep).map((a) => a.name);
+    expect(names([])).not.toContain("Livret A");
+    expect(names([livret.id, null])).toContain("Livret A");
+    const ends = (keep: (typeof livret.id)[]) =>
+      transferEnds(accounts, pots, keep).map((e) => e.label);
+    expect(ends([])).not.toContain("Voyage");
+    expect(ends([livret.id])).not.toContain("Voyage");
+    expect(ends([livret.id, voyage.id])).toContain("Voyage");
+  });
+
   it("De / Vers list accounts with their pots under them", () => {
     const ends = transferEnds(W.accounts, W.pots);
     const labels = ends.map((e) => e.label);

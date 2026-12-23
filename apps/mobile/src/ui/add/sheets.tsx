@@ -11,11 +11,13 @@ import {
 import {
   ACCOUNTS_COPY,
   type AccountWithBalance,
+  countsForMonths,
   type Id,
   type IsoDate,
   type LikelyLine,
   type MonthKey,
   spokenMoney,
+  tagSuggestions,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -69,7 +71,7 @@ import type { PotChoice } from "./pot-payment";
 type SheetProps = {
   title: string;
   /** Pinned under the title: the search field. */
-  header?: ReactNode;
+  header?: ReactNode | ((close: () => void) => ReactNode);
   /** Pinned under the content, in view above the keyboard too: _Terminé_. */
   footer?: (close: () => void) => ReactNode;
   onClose: () => void;
@@ -233,7 +235,7 @@ export function AddSheet({
                 >
                   {title}
                 </Text>
-                {header}
+                {typeof header === "function" ? header(close) : header}
               </View>
               {children(close, scroll)}
               {footer ? (
@@ -558,16 +560,25 @@ export function DateSheet({
   );
 }
 
-/** _Toutes les lignes_: search, _Hors plan_ first, lines by group in plan order. */
+/**
+ * _Toutes les lignes_: search, _Hors plan_ first, lines by group in plan
+ * order, then the line that isn't there (`create`, patterns § Pickers).
+ */
 export function LinePickerSheet({
   sections,
   query,
   onQuery,
   selectedId,
+  create = null,
   onPick,
   onClose,
 }: {
   sections: PickerSection[];
+  /**
+   * _Nouvelle ligne…_, or _Créer la ligne « … »_; null: not offered. Its
+   * form opens once this sheet is gone (never a sheet in a sheet).
+   */
+  create?: { label: string; onPress: () => void } | null;
   query: string;
   onQuery: (q: string) => void;
   selectedId: Id | null;
@@ -575,11 +586,15 @@ export function LinePickerSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const making = useRef<(() => void) | null>(null);
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
     <AddSheet
       title={ADD_COPY.allLines}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        making.current?.();
+      }}
       long
       reveal={false}
       header={
@@ -672,6 +687,24 @@ export function LinePickerSheet({
                   </RowMotion>
                 </View>
               ))}
+              {create ? (
+                <PickRow
+                  key="create"
+                  label={create.label}
+                  selected={false}
+                  leading={
+                    <Icon
+                      name="add"
+                      size={size.iconInline}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                  }
+                  onPress={() => {
+                    making.current = create.onPress;
+                    close();
+                  }}
+                />
+              ) : null}
             </RowMotion>
           </ScrollView>
         </ScrollPress>
@@ -692,6 +725,7 @@ export function OptionsSheet({
   countsFor,
   currentMonth,
   countsForChoices,
+  closedMonths,
   onCountsFor,
   pot,
   focus,
@@ -719,6 +753,8 @@ export function OptionsSheet({
   countsFor: MonthKey;
   currentMonth: MonthKey;
   countsForChoices: MonthKey[];
+  /** The closed ones among them, which say so. */
+  closedMonths: readonly MonthKey[];
   onCountsFor: (month: MonthKey) => void;
   focus: "description" | "tags" | null;
   onClose: () => void;
@@ -737,14 +773,8 @@ export function OptionsSheet({
     addTag(draftTag);
     onClose();
   };
-  const suggestions = recentTags
-    .filter(
-      (t) =>
-        !tags.some(
-          (s) => s.toLocaleLowerCase("fr") === t.toLocaleLowerCase("fr"),
-        ),
-    )
-    .slice(0, 6);
+  // Nothing typed, the recent ones; then every tag that holds it (LG-23).
+  const suggestions = tagSuggestions(recentTags, tags, draftTag, 6);
   return (
     <AddSheet
       title={ADD_COPY.moreOptions}
@@ -878,10 +908,11 @@ export function OptionsSheet({
               label={ADD_COPY.countsForLabel}
               monthAnchor={currentMonth}
               value={countsFor}
-              options={countsForChoices.map((m) => ({
-                value: m,
-                label: ADD_COPY.countsFor(m),
-              }))}
+              options={countsForMonths(
+                countsForChoices,
+                closedMonths,
+                ADD_COPY.countsFor,
+              )}
               onChange={(m) => onCountsFor(m as MonthKey)}
             />
           </ScrollView>

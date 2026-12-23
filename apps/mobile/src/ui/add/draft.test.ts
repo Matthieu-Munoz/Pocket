@@ -1,5 +1,6 @@
 import {
   EXPENSE_NAME_MAX,
+  type Id,
   type IsoDate,
   type MonthKey,
   SCHEMA_MESSAGES,
@@ -44,6 +45,7 @@ import {
   setName,
   setPot,
   setRefund,
+  setTags,
   setTransferEnd,
   setType,
   showCountsForChip,
@@ -93,6 +95,53 @@ describe("newDraft (patterns § Defaults)", () => {
     expect(withLine.lineId).toBe(L.courses);
     expect(withLine.accountId).toBe(A.carteTitresRestaurant);
   });
+
+  it("opens on a given account, which a line no longer moves (AC-45)", () => {
+    for (const type of ["expense", "income"] as const) {
+      const on = fresh({ type, from: A.livretA });
+      expect(on.accountId).toBe(A.livretA);
+      expect(on.accountByHand).toBe(true);
+    }
+    const lined = fresh({ from: A.livretA, lineId: L.courses });
+    expect(lined.accountId).toBe(A.livretA);
+    // One that can't pay any more: the default, still following lines.
+    const archived = {
+      ...ctx,
+      accounts: W.accounts.map((a) =>
+        a.id === A.livretA
+          ? { ...a, archivedAt: "2026-11-01T00:00:00.000Z" }
+          : a,
+      ),
+    };
+    const gone = newDraft({ today: TODAY, ctx: archived, from: A.livretA });
+    expect(gone.accountId).toBe(A.compteCourant);
+    expect(gone.accountByHand).toBe(false);
+  });
+
+  it("opens as a purchase's refund, dated today (LG-57)", () => {
+    const refund = {
+      amount: 4590,
+      name: "Carrefour",
+      emoji: "🛒",
+      lineId: L.courses,
+      accountId: A.livretA,
+    };
+    expect(fresh({ refund })).toMatchObject({
+      type: "expense",
+      refund: true,
+      amount: "45,90",
+      name: "Carrefour",
+      emoji: "🛒",
+      lineId: L.courses,
+      accountId: A.livretA,
+      date: TODAY,
+      paidFromPotId: null,
+    });
+    // Its account gone: the default one.
+    expect(fresh({ refund: { ...refund, accountId: null } }).accountId).toBe(
+      A.compteCourant,
+    );
+  });
 });
 
 describe("setType (patterns § Switching type)", () => {
@@ -112,7 +161,7 @@ describe("setType (patterns § Switching type)", () => {
     expect(setType(courses, "income", ctx).lineId).toBeNull();
     // The account followed the line: it goes back to the default.
     expect(setType(courses, "income", ctx).accountId).toBe(A.compteCourant);
-    const refund = setRefund(courses, true);
+    const refund = setRefund(courses, true, ctx);
     expect(refund.lineId).toBe(L.courses);
     const salaire = selectLine(fresh({ type: "income" }), L.salaire, ctx, {
       due: false,
@@ -123,7 +172,7 @@ describe("setType (patterns § Switching type)", () => {
   });
 
   it("refund goes off when leaving the expense", () => {
-    const refund = setRefund(fresh(), true);
+    const refund = setRefund(fresh(), true, ctx);
     expect(setType(refund, "income", ctx).refund).toBe(false);
   });
 });
@@ -313,7 +362,7 @@ describe("buildSave (patterns § Validation)", () => {
   });
 
   it("a refund", () => {
-    const draft = setRefund(typeAmount(fresh(), "1", "2"), true);
+    const draft = setRefund(typeAmount(fresh(), "1", "2"), true, ctx);
     const r = buildSave(draft, ctx);
     expect(r.ok && r.body.type).toBe("refund");
   });
@@ -563,7 +612,10 @@ describe("an expense's name and emoji (add.md § Name and emoji)", () => {
   });
 
   it("a refund carries them too", () => {
-    const r = buildSave(setRefund(named(typeAmount(fresh(), "5")), true), ctx);
+    const r = buildSave(
+      setRefund(named(typeAmount(fresh(), "5")), true, ctx),
+      ctx,
+    );
     expect(r.ok && r.body).toMatchObject({
       type: "refund",
       name: "Pharmacie",
@@ -842,7 +894,7 @@ describe("paid from a pot (add.md § Entry options, patterns § Paid from a pot)
     const draft = setPot(typeAmount(fresh(), "9"), P.voyage);
     expect(setType(draft, "income", ctx).paidFromPotId).toBeNull();
     expect(setType(draft, "transfer", ctx).paidFromPotId).toBeNull();
-    expect(setRefund(draft, true).paidFromPotId).toBeNull();
+    expect(setRefund(draft, true, ctx).paidFromPotId).toBeNull();
     expect(
       setPot(setType(draft, "income", ctx), P.voyage).paidFromPotId,
     ).toBeNull();
@@ -864,6 +916,7 @@ describe("the two steps (add.md § Screen 1, § Edit mode)", () => {
   it("a new operation opens on the amount, an edit on screen 2", () => {
     expect(firstStep({ editing: false })).toBe("amount");
     expect(firstStep({ editing: true })).toBe("what");
+    expect(firstStep({ editing: false, refund: true })).toBe("what");
   });
 
   it("the tall key: Suivant; Enregistrer when the line or the pot is known; ✓ back in an edit", () => {
@@ -880,6 +933,27 @@ describe("the two steps (add.md § Screen 1, § Edit mode)", () => {
     );
     expect(amountError(typeAmount(fresh(), "4", ",", "2"))).toBeNull();
     expect(SCHEMA_MESSAGES.amountMissing).toBe("Indique un montant");
+  });
+
+  it("asks for a note or tags typed with no amount, too (LG-34)", () => {
+    const start = fresh();
+    expect(closeAsks(setDescription(start, "Marché"), start, false)).toBe(true);
+    expect(closeAsks(setDescription(start, "  "), start, false)).toBe(false);
+    expect(closeAsks(setTags(start, ["vacances"]), start, false)).toBe(true);
+  });
+
+  it("a refund as it opened is nothing to lose", () => {
+    const start = fresh({
+      refund: {
+        amount: 4590,
+        name: "",
+        emoji: null,
+        lineId: null,
+        accountId: null,
+      },
+    });
+    expect(closeAsks(start, start, false)).toBe(false);
+    expect(closeAsks(typeAmount(start, "clear"), start, false)).toBe(true);
   });
 
   it("close on screen 1 asks only when an amount is typed", () => {
@@ -1061,4 +1135,35 @@ it("validates the planned prefill before both steps", () => {
     message: "Montant trop élevé",
   });
   expect(amountError(draft)).toBe("Montant trop élevé");
+});
+
+describe("what an edit can always keep (actions round)", () => {
+  it("Compte pour offers every month, the stored one with them (LG-58)", () => {
+    const edit = {
+      ...ctx,
+      edit: { today: TODAY, stored: m("2026-07") },
+    };
+    const months = countsForChoices(fresh(), edit);
+    expect(months).toContain(m("2026-07"));
+    expect(months).toContain(m("2027-01"));
+    // By hand, a month a new operation wouldn't offer stays through a date.
+    const picked = setCountsFor(fresh(), m("2026-07"));
+    expect(setDate(picked, d("2026-12-08"), TODAY, edit).draft.countsFor).toBe(
+      m("2026-07"),
+    );
+    expect(
+      setDate(picked, d("2026-12-08"), TODAY, ctx).draft.countsFor,
+    ).toBeNull();
+  });
+
+  it("a refund leaves a bill's line, and keeps an everyday one", () => {
+    const on = (lineId: Id) =>
+      setRefund({ ...fresh(), lineId }, true, ctx).lineId;
+    expect(on(L.loyer)).toBeNull();
+    expect(on(L.courses)).toBe(L.courses);
+    // Off, nothing moves.
+    expect(setRefund({ ...fresh(), lineId: L.loyer }, false, ctx).lineId).toBe(
+      L.loyer,
+    );
+  });
 });

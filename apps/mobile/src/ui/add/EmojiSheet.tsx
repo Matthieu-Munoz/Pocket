@@ -8,10 +8,11 @@
 // grid is the usual way in, the keyboard comes when the field is tapped.
 import { EXPENSE_EMOJIS, isExpenseEmoji, searchEmojis } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Emoji } from "../emoji/Emoji";
 import { textStyle } from "../fonts";
+import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
@@ -59,10 +60,16 @@ export function EmojiSheet({
   recent = [],
   title = ADD_COPY.emojiTitle,
   supporting,
+  onLine,
   onPick,
   onClose,
 }: {
   selected: string | null;
+  /**
+   * _Ligne…_ under the title, for a name in Add: what a hold on its row
+   * also offers (LG-14). Opens once this sheet is gone.
+   */
+  onLine?: () => void;
   /** _Émoji_; _Sans nom_'s is _Émoji de cette dépense_ (D14.7). */
   title?: string;
   /** A line under the title: _Sans nom_'s says the emoji isn't kept. */
@@ -77,13 +84,17 @@ export function EmojiSheet({
 }) {
   const [query, setQuery] = useState("");
   const { colors } = useTheme();
+  const toLine = useRef(false);
   return (
     <AddSheet
       title={title}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        if (toLine.current) onLine?.();
+      }}
       long
       reveal={false}
-      header={
+      header={(close) => (
         <View style={styles.field}>
           {supporting ? (
             <Text
@@ -96,6 +107,17 @@ export function EmojiSheet({
               {supporting}
             </Text>
           ) : null}
+          {onLine ? (
+            <Button
+              variant="text"
+              flush="start"
+              label={ADD_COPY.lineButton}
+              onPress={() => {
+                toLine.current = true;
+                close();
+              }}
+            />
+          ) : null}
           <SearchField
             label={EMOJI_SHEET_COPY.search}
             value={query}
@@ -103,7 +125,7 @@ export function EmojiSheet({
             onClear={() => setQuery("")}
           />
         </View>
-      }
+      )}
     >
       {(close, sheet) => (
         <EmojiPicker

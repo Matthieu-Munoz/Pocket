@@ -5,6 +5,10 @@
 // through the next pull. The store and `useStoreData` are the app's own; the
 // controls are recorders (their last props).
 import { formatMoney, type Id, type IsoDate, newId } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ids, upsertBody } from "@/data/test-fixtures";
@@ -29,6 +33,12 @@ const seen = vi.hoisted(() => ({
   /** The system back's handlers, newest last (BackHandler calls them so). */
   backs: [] as (() => boolean)[],
   canGoBack: true,
+  /** AppState's handlers: the app going to the background. */
+  app: [] as ((state: string) => void)[],
+  /** What the phone kept of Add (kept-draft.ts). */
+  kept: null as unknown,
+  undone: [] as string[],
+  offline: false,
   /** The store's answer to the save, held until the test gives it. */
   answer: null as (() => Promise<void>) | null,
 }));
@@ -50,7 +60,6 @@ vi.mock("@/data/today", () => ({
 }));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
-  const none = { addEventListener: () => ({ remove() {} }) };
   const BackHandler = {
     addEventListener: (_: string, fn: () => boolean) => {
       seen.backs.push(fn);
@@ -61,7 +70,17 @@ vi.mock("react-native", async () => {
       };
     },
   };
-  return { ...reactNative, AppState: none, BackHandler };
+  const AppState = {
+    addEventListener: (_: string, fn: (state: string) => void) => {
+      seen.app.push(fn);
+      return {
+        remove() {
+          seen.app = seen.app.filter((a) => a !== fn);
+        },
+      };
+    },
+  };
+  return { ...reactNative, AppState, BackHandler };
 });
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
@@ -96,8 +115,11 @@ vi.mock("../home/writes", () => ({
     saveTransaction: (_id: string, body: (typeof seen.saved)[number]) => {
       seen.saved.push(body);
       return (seen.answer?.() ?? Promise.resolve()).then(() => ({
-        queuedOffline: false,
+        queuedOffline: seen.offline,
       }));
+    },
+    deleteTransaction: async (id: string) => {
+      seen.undone.push(id);
     },
   },
 }));
@@ -108,8 +130,9 @@ vi.mock("../system/haptics", () => ({
 }));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({
-    show: (s: { message: string }) => {
+    show: (s: { message: string; action?: Props }) => {
       seen.messages.push(s.message);
+      seen.props.snackbar = s;
     },
   }),
   useSnackbarHeight: () => 0,
@@ -126,7 +149,20 @@ vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("./PotAvatar", () => ({ PotAvatar: nothing }));
-vi.mock("./EmojiSheet", () => ({ EmojiSheet: nothing }));
+vi.mock("./EmojiSheet", () => ({ EmojiSheet: record("emoji") }));
+vi.mock("./NewLineSheet", () => ({ NewLineSheet: record("newLine") }));
+vi.mock("./kept-draft-device", () => ({
+  openPocketId: () => "pocket",
+  keptDraft: {
+    keep: async (k: unknown) => {
+      seen.kept = k;
+    },
+    clear: async () => {
+      seen.kept = null;
+    },
+    read: async () => seen.kept,
+  },
+}));
 vi.mock("./AmountEntry", () => ({ AmountEntry: record("amount") }));
 vi.mock("./Keypad", () => ({ Keypad: record("keypad") }));
 vi.mock("./WhatStep", () => ({ WhatStep: record("what") }));
@@ -192,6 +228,10 @@ beforeEach(async () => {
   seen.backs = [];
   seen.canGoBack = true;
   seen.answer = null;
+  seen.app = [];
+  seen.kept = null;
+  seen.undone = [];
+  seen.offline = false;
 });
 
 describe("Add under a sync (Y11)", () => {
@@ -658,5 +698,211 @@ describe("Add on a date before the month's start", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+type AnyRow = {
+  key: string;
+  named: boolean;
+  selected: boolean;
+  pick: { kind: string; name?: string; memory?: { lineId: Id | null } };
+};
+const rowsNow = () => props("what").rows as AnyRow[];
+const typeAndGo = async (...keys: string[]) => {
+  for (const k of keys) await call("keypad", "onKey", k);
+  await call("keypad", "onSave");
+};
+const toBackground = () =>
+  live(() => {
+    for (const fn of seen.app) fn("background");
+  });
+
+describe("Add is there again after Android closed the app (AN-40)", () => {
+  it("keeps what is typed in the background, brings it back, forgets it once abandoned", async () => {
+    const first = await mount(<AddScreen params={{ via: "shortcut" }} />);
+    await call("keypad", "onKey", "4");
+    await call("keypad", "onKey", "2");
+    await toBackground();
+    expect(seen.kept).toMatchObject({
+      pocketId: "pocket",
+      today: TODAY,
+      draft: { amount: "42" },
+    });
+    await first.unmount();
+
+    const again = await mount(<AddScreen params={{ via: "shortcut" }} />);
+    expect(props("amount").text).toBe("42");
+    await live(() => {
+      seen.backs.at(-1)?.();
+    });
+    await call("discard", "onDiscard");
+    expect(seen.kept).toBeNull();
+    await again.unmount();
+  });
+
+  it("forgets it once saved, and never brings it into an Add opened for something", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await typeAndGo("4", "2");
+    await toBackground();
+    expect(seen.kept).not.toBeNull();
+    const kept = seen.kept;
+    await live(() =>
+      (props("what").onRow as (r: AnyRow) => void)(rowsNow()[0] as AnyRow),
+    );
+    expect(seen.saved).toHaveLength(1);
+    expect(seen.kept).toBeNull();
+    await root.unmount();
+
+    seen.kept = kept;
+    const onLine = await mount(
+      <AddScreen params={{ line: ids.lines.courses }} />,
+    );
+    expect(props("amount").text).toBe("");
+    await onLine.unmount();
+  });
+
+  it("keeps nothing of an empty Add", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await toBackground();
+    expect(seen.kept).toBeNull();
+    await root.unmount();
+  });
+});
+
+describe("Add makes, moves and pays back (actions round)", () => {
+  it("offline, the notice undoes the save (LG-30)", async () => {
+    seen.offline = true;
+    const root = await mount(<AddScreen params={{}} />);
+    await typeAndGo("4", "2");
+    await live(() =>
+      (props("what").onRow as (r: AnyRow) => void)(rowsNow()[0] as AnyRow),
+    );
+    expect(seen.messages).toEqual([
+      "Enregistrée sur le téléphone. Envoi dès que possible.",
+    ]);
+    const action = props("snackbar").action as
+      | { label: string; onPress: () => void }
+      | undefined;
+    expect(action?.label).toBe("Annuler");
+    await live(() => action?.onPress());
+    expect(seen.undone).toHaveLength(1);
+    await root.unmount();
+  });
+
+  it("_Ligne…_ on a name marks its line, and the pick saves that name on the other (LG-14)", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await typeAndGo("4", "2");
+    const named = {
+      key: "name:carrefour",
+      named: true,
+      selected: false,
+      avatar: { kind: "unplanned", emoji: null },
+      pick: {
+        kind: "name",
+        name: "Carrefour",
+        memory: { lineId: ids.lines.courses, emoji: null, accountId: null },
+      },
+    };
+    await live(() => (props("what").onLine as (r: unknown) => void)(named));
+    expect(props("picker").selectedId).toBe(ids.lines.courses);
+    const sections = props("picker").sections as {
+      rows: { line: { id: Id; kind: string } }[];
+    }[];
+    const other = sections
+      .flatMap((s) => s.rows)
+      .find((r) => r.line.id !== ids.lines.courses);
+    await call("picker", "onPick", other);
+    expect(seen.saved).toEqual([
+      expect.objectContaining({ name: "Carrefour", lineId: other?.line.id }),
+    ]);
+    await root.unmount();
+  });
+
+  it("a line that isn't there is made over it, then the expense goes on it (LG-17)", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await typeAndGo("4", "2");
+    await live(() => (props("what").onAllLines as () => void)());
+    await call("picker", "onQuery", "Pressing");
+    const create = props("picker").create as {
+      label: string;
+      onPress: () => void;
+    };
+    expect(create.label).toMatch(/^Créer la ligne «.Pressing.»$/);
+    await call("picker", "onClose");
+    await live(create.onPress);
+    expect(props("newLine").start).toMatchObject({
+      name: "Pressing",
+      kind: "spending",
+      startMonth: "2026-12",
+    });
+    expect(seen.saved).toEqual([]);
+    // The sheet wrote it: the screens hear of it after.
+    const id = newId();
+    await live(async () => {
+      const store = seen.world?.store;
+      const like = store?.state.get("line", ids.lines.courses);
+      if (!store || !like) throw new Error("no store");
+      await store.run({
+        type: "line.create",
+        body: {
+          id,
+          groupId: like.groupId,
+          name: "Pressing",
+          kind: "spending",
+          amount: 3000,
+          frequency: "monthly",
+          weekDay: null,
+          anchorMonth: null,
+          dueDay: null,
+          startMonth: like.startMonth,
+          endMonth: null,
+          automatic: false,
+          subscription: false,
+          rollover: false,
+          defaultAccountId: null,
+          potId: null,
+          paidFromPotId: null,
+          loanAccountId: null,
+          instalmentTotal: null,
+          instalmentCount: null,
+        },
+      });
+      (props("newLine").onMade as (id: Id) => void)(id);
+    });
+    expect(seen.saved.map((b) => [b.amount, b.lineId])).toEqual([[4200, id]]);
+    await root.unmount();
+  });
+
+  it("_Rembourser_ opens on what it is; a row selects, Enregistrer saves (LG-57)", async () => {
+    // From the world itself: the screens' data is memoized by version, which
+    // two tests' stores share.
+    const bought = exampleIds.transactions.coursesMardi;
+    const amount = exampleWorld.transactions.find((t) => t.id === bought)
+      ?.amount as number;
+    const root = await mount(<AddScreen params={{ refund: bought }} />);
+    expect(props("what").amount).toBe(
+      formatMoney(amount, { centsMode: "always" }),
+    );
+    expect(rowsNow().find((r) => r.selected)?.key).toBe(
+      `line:${ids.lines.courses}`,
+    );
+    const other = rowsNow().find((r) => !r.selected && r.pick.kind === "line");
+    await live(() => (props("what").onRow as (r: unknown) => void)(other));
+    expect(seen.saved).toEqual([]);
+    const save = props("what").save as { label: string; onPress: () => void };
+    expect(save.label).toBe("Enregistrer");
+    await live(save.onPress);
+    expect(seen.saved).toEqual([
+      expect.objectContaining({ type: "refund", amount }),
+    ]);
+    await root.unmount();
+  });
+
+  it("a purchase gone meanwhile opens a plain Add", async () => {
+    const root = await mount(<AddScreen params={{ refund: newId() }} />);
+    expect(props("amount").text).toBe("");
+    await call("keypad", "onKey", "4");
+    expect(props("amount").text).toBe("4");
+    await root.unmount();
   });
 });
