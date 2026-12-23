@@ -2,45 +2,48 @@
 import {
   OUTLOOK_COPY as C,
   capitalize,
-  endOfMonthParts,
   formatDayMonth,
   formatMoney,
   formatMonth,
   lookout,
   type MonthKey,
-  monthDetails,
   monthWord,
   type Outlook,
   type OutlookRow,
   ofMonth,
   outlook,
   projectAccount,
-  projectionText,
   projectLimit,
   projectOptions,
+  readColumn,
   spokenMoney,
   timelineLabel,
 } from "@pocket/shared";
+import Link from "next/link";
 import {
   type CSSProperties,
   Fragment,
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
+import { lineEditHref } from "@/ui/activity/action-links";
 import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { AmountEntry } from "@/ui/objects/amount-entry";
+import { GuardedSheet } from "@/ui/objects/guarded-sheet";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
-import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { Spoken } from "@/ui/objects/spoken";
 import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
+import { late, useLate } from "@/ui/plan/late-dialog";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { BarFill } from "@/ui/system/bar-fill";
@@ -49,11 +52,13 @@ import { cx } from "@/ui/system/cx";
 import { Chevron } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { Menu, type MenuHandle } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { reducedMotion } from "@/ui/system/web-motion";
+import { fromAddress, historyEntry, keepInAddress } from "./address";
 import { AHEAD_WEB_COPY as W } from "./copy";
 import {
   BarDetails,
@@ -65,6 +70,10 @@ import {
   SaveError,
   useFutureSave,
 } from "./forecast";
+import { MonthDetails } from "./month-details";
+
+/** Comptes' account form, fetched by the press that asks for it (HZ-20). */
+const accountDialog = late(() => import("./new-account"));
 
 /** A month's column in a strip: whole pixels, so the rhythm never flickers. */
 const monthColumn = (count: number) => `round(down, 100% / ${count}, 1px)`;
@@ -92,6 +101,8 @@ export function ComingContent() {
   const today = useToday();
   const view = useMonthsBundle((s) => outlook(s, today), [today]);
   const sheet = useSheet<"project" | "spread">();
+  /** The month a project just saved is in: it opens (HZ-21). */
+  const [landed, land] = useState<{ month: MonthKey } | null>(null);
   return (
     <div className={PAGE}>
       <ForecastHeader
@@ -122,7 +133,11 @@ export function ComingContent() {
         />
       ) : (
         <>
-          <Year view={view} spread={() => sheet.show("spread")} />
+          <Year
+            view={view}
+            spread={() => sheet.show("spread")}
+            landed={landed}
+          />
           {sheet.shown && (
             <Project
               key={sheet.round}
@@ -130,6 +145,10 @@ export function ComingContent() {
               view={view}
               spread={sheet.shown === "spread"}
               close={sheet.close}
+              onSaved={(month) => {
+                sheet.close();
+                land({ month });
+              }}
             />
           )}
         </>
@@ -137,18 +156,33 @@ export function ComingContent() {
     </div>
   );
 }
-function Year({ view, spread }: { view: Outlook; spread: () => void }) {
-  const [index, select] = useState<number | null>(null);
+function Year({
+  view,
+  spread,
+  landed,
+}: {
+  view: Outlook;
+  spread: () => void;
+  landed: { month: MonthKey } | null;
+}) {
+  const [index, select] = useState<number | null>(() =>
+    readColumn(view, fromAddress("read")),
+  );
   const [open, setOpen] = useState<MonthKey | null>(null);
   const [hash, setHash] = useState("");
   const projection = view.projections.find((p) => p.hash === hash);
-  const [lineMonth, read] = useState(view.timeline.current);
+  const [lineMonth, read] = useState(view.timeline.current + (index ?? 0));
   const { months, tight, short } = view;
   const max = Math.max(1, ...months.map((m) => m.margin));
   const changes = months.flatMap((m) => m.tickets);
   // On arrival (a link to a month): there at once.
+  /** The month open, and the history entry it was opened on. */
+  const left = useRef<{ month: MonthKey | null; entry?: string }>({
+    month: null,
+  });
   const reveal = useCallback((month: MonthKey) => {
     setOpen(month);
+    left.current = { month, entry: historyEntry() };
     const row = document.getElementById(`month-${month}`);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: "center" });
@@ -157,9 +191,16 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
   // Pressed on this page (a ticket, _Voir_): the page glides to its bar, which
   // is in its place once the month open above it has closed at once.
   const [asked, ask] = useState<{ month: MonthKey } | null>(null);
-  const see = (month: MonthKey) => {
-    press(month);
+  const seen = useRef(Number.NEGATIVE_INFINITY);
+  const show = (month: MonthKey | null) => {
     setOpen(month);
+    left.current = { month, entry: historyEntry() };
+    keepInAddress("month", month);
+  };
+  const see = (month: MonthKey) => {
+    seen.current = performance.now();
+    press(month);
+    show(month);
     ask({ month });
     document.getElementById(`month-${month}`)?.focus({ preventScroll: true });
   };
@@ -174,12 +215,31 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
     );
     return () => cancelAnimationFrame(frame);
   }, [asked]);
+  // The page glides under a double click: its second half isn't for what came
+  // under the pointer.
+  const once = (event: MouseEvent) => {
+    if (event.detail < 2 || performance.now() - seen.current > 600) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  // Once the sheet has given the focus back; not again on coming back here.
+  const saved = useRef<typeof landed>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per project
+  useEffect(() => {
+    if (!landed || saved.current === landed) return;
+    saved.current = landed;
+    see(landed.month);
+  }, [landed]);
   // Plan's month list links `/ahead?month=`: that month opens, once.
   const listed = months.map((m) => m.month).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
   useEffect(() => {
-    const month = new URLSearchParams(location.search).get("month");
-    if (month && listed.split(",").includes(month)) reveal(month as MonthKey);
+    const month = fromAddress("month");
+    if (!month || !listed.split(",").includes(month)) return;
+    // Back, with the page kept as it was: it stays where it was too.
+    const { current } = left;
+    if (current.month === month && current.entry === historyEntry()) return;
+    reveal(month as MonthKey);
   }, [reveal]);
   useEffect(() => {
     const follow = () => {
@@ -193,15 +253,16 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
   }, []);
   // Refreshes of the local store must not reopen January or steal focus.
   useEffect(() => {
-    if (projection?.id) reveal(view.from);
+    if (projection?.id && !fromAddress("month")) reveal(view.from);
   }, [projection?.id, view.from, reveal]);
   return (
-    <div className={COLUMNS}>
+    <div className={COLUMNS} onClickCapture={once}>
       <ForecastPocket
         chart={lookout(view, index)}
         index={index}
         onRead={(i) => {
           select(i);
+          keepInAddress("read", (i !== null && view.columns[i]?.month) || null);
           read(view.timeline.current + (i ?? 0));
         }}
         slip={
@@ -295,8 +356,6 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
         </div>
         {months.map((m) => {
           const active = m.month === open;
-          const projected = projection && projectionText(m, projection);
-          const end = endOfMonthParts(m);
           const what = m.tickets.map((t) => t.description).join(", ");
           const shown = m.margin >= 0 && what;
           // Its spoken name: _mars 2027, marge prévue 552 €_, then what
@@ -318,7 +377,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 aria-expanded={active}
                 onClick={() => {
                   press(m.month);
-                  setOpen(active ? null : m.month);
+                  show(active ? null : m.month);
                 }}
                 className={cx(
                   // At 200 % zoom (under 300px) the amount goes under the
@@ -355,40 +414,11 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 </Spoken>
               </button>
               <BarDetails open={active} still={still === m.month}>
-                {monthDetails(m).map((r) => (
-                  <p
-                    className="flex flex-wrap justify-between gap-x-2 border-b border-rule py-2"
-                    key={r.label}
-                  >
-                    {r.label}
-                    <span className="num-pencil">{r.value}</span>
-                  </p>
-                ))}
-                {projected && (
-                  <p className="my-2 font-semibold">
-                    <MoneyInText text={projected} />
-                  </p>
-                )}
-                {m.notes.map((n) => (
-                  <p key={n}>
-                    <MoneyInText text={n} />
-                  </p>
-                ))}
-                {end ? (
-                  <p className="my-3 text-body-medium">
-                    {end.map((part, i) =>
-                      part.strong ? (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sentence
-                        <b key={i}>
-                          <MoneyInText text={part.text} />
-                        </b>
-                      ) : (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sentence
-                        <MoneyInText key={i} text={part.text} />
-                      ),
-                    )}
-                  </p>
-                ) : null}
+                <MonthDetails
+                  month={m}
+                  projections={view.projections}
+                  projection={projection}
+                />
                 <Button
                   variant="tonal"
                   size="object"
@@ -416,6 +446,7 @@ function Timeline({
   const [expanded, toggle] = useState<string[]>([]);
   const month = t.months[index] ?? t.now;
   const label = timelineLabel(month, t.now);
+  const list = useRef<MenuHandle>(null);
   function name(r: OutlookRow) {
     const content = (
       <>
@@ -451,6 +482,14 @@ function Timeline({
           className="shrink-0 [--icon-size:1rem]!"
         />
       </button>
+    ) : r.lineId ? (
+      <Link
+        href={lineEditHref(r.lineId, month)}
+        prefetch={false}
+        className="flex min-h-12 min-w-0 items-center gap-1 pe-1.5 max-narrow:col-span-full"
+      >
+        {content}
+      </Link>
     ) : (
       <span className="flex min-w-0 items-center gap-1 pe-1.5 max-narrow:col-span-full max-narrow:min-h-8">
         {content}
@@ -592,7 +631,29 @@ function Timeline({
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2">
         <h2 className={HEADING}>{C.byLine}</h2>
-        <b>{label}</b>
+        {/* The month's words open its list (HZ-17). */}
+        {/* Two years of months: in a short window the list scrolls. */}
+        <span className="[&_[role=menu]]:max-h-[calc(100dvh-1rem)]">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-label={`${C.month}, ${label}`}
+            onClick={(e) => list.current?.openAt(e)}
+            className="touch-target rounded-small font-bold"
+          >
+            {label}
+          </button>
+          <Menu
+            contextOnly
+            ref={list}
+            label={C.month}
+            items={t.months.map((m, i) => ({
+              label: timelineLabel(m, t.now),
+              checked: i === index,
+              onSelect: () => read(i),
+            }))}
+          />
+        </span>
       </div>
       <div>
         <div
@@ -657,11 +718,14 @@ function Project({
   view,
   spread,
   close,
+  onSaved,
 }: {
   open: boolean;
   view: Outlook;
   spread: boolean;
   close: () => void;
+  /** Saved: closes too, on the month it is in. */
+  onSaved: (month: MonthKey) => void;
 }) {
   const proposal = spread ? view.spread : null;
   const { raw, entry, onKey } = useSheetAmount("");
@@ -674,6 +738,13 @@ function Project({
     view.accounts.length > 1 ||
     (view.accounts.length === 1 && (!account || selected !== initial));
   const { save, busy, message } = useFutureSave();
+  const [adding, add] = useState<{ open: boolean } | null>(null);
+  const accounts = useLate(accountDialog, {
+    ask: adding,
+    setAsk: add,
+    where: "project",
+    again: add,
+  });
   const amount = proposal?.ticket.amount ?? rawCents(raw) ?? 0;
   const choices = projectOptions(view.months, amount);
   const option =
@@ -707,15 +778,28 @@ function Project({
         month: option.month,
         billId: proposal?.ticket.line.id,
       },
-      close,
+      () => onSaved(proposal?.ticket.month ?? option.month),
     );
-  return (
-    <ObjectSheet
+  const ready = Boolean(account && title && option && (!spread || proposal));
+  const sheet = (
+    <GuardedSheet
       open={open}
       onClose={close}
       title={spread ? C.prepareTitle(title) : C.projectTitle}
+      dirty={
+        !spread &&
+        !busy &&
+        (raw !== "" || entry.refused !== null || name.trim() !== "")
+      }
     >
-      <div className="grid gap-3">
+      <form
+        noValidate
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) submit();
+        }}
+      >
         {!spread ? <AmountEntry {...entry} /> : null}
         <Reveal
           show
@@ -821,7 +905,7 @@ function Project({
           </PickRows>
         ) : null}
         {view.accounts.length === 0 ? (
-          <Button variant="tonal" href="/accounts">
+          <Button variant="tonal" onClick={() => add({ open: true })}>
             {C.addSavingsAccount}
           </Button>
         ) : null}
@@ -830,11 +914,7 @@ function Project({
           onRetry={submit}
           className="[--reveal-gap:--spacing(3)]"
         />
-        <Button
-          loading={busy}
-          disabled={!account || !title || !option || (spread && !proposal)}
-          onClick={submit}
-        >
+        <Button type="submit" loading={busy} disabled={!ready}>
           {spread ? C.spread : C.addToPlan}
         </Button>
         {spread ? (
@@ -844,7 +924,19 @@ function Project({
         ) : (
           <SheetKeypad onKey={onKey} />
         )}
-      </div>
-    </ObjectSheet>
+      </form>
+    </GuardedSheet>
+  );
+  return (
+    <>
+      {sheet}
+      {accounts && adding ? (
+        <accounts.NewSavingsAccount
+          open={adding.open}
+          onMade={setAccount}
+          onClose={() => add({ open: false })}
+        />
+      ) : null}
+    </>
   );
 }

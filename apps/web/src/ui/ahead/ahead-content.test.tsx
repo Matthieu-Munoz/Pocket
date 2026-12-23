@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
@@ -38,6 +39,7 @@ vi.mock("@/ui/system/snackbar", () => ({
 }));
 
 const { ComingContent } = await import("./ahead-content");
+const { MonthDetails } = await import("./month-details");
 const { ForecastPocket } = await import("./forecast");
 const html = () => renderToStaticMarkup(<ComingContent />);
 
@@ -110,6 +112,51 @@ describe("the year (WM1, WM4, WM7, WM14, WM15, AP-12)", () => {
     expect(sentence).toBeTruthy();
     expect(text).toContain(sentence);
     expect(text).not.toContain("À la fin du mois ·");
+  });
+});
+
+describe("what a press opens (actions round)", () => {
+  const view = outlook(store.state, today);
+  if (view.kind !== "plan") throw Error("empty");
+
+  it("a line of Ligne par ligne opens in Plan, on the month shown (HZ-12)", () => {
+    const row = view.timeline.rows.find((r) => r.lineId);
+    if (!row) throw Error("no line of its own");
+    expect(html()).toContain(
+      `href="/plan?month=${view.timeline.now}&amp;line=${row.lineId}"`,
+    );
+  });
+
+  it("the month's words name the list they open (HZ-17)", () => {
+    expect(html()).toMatch(
+      /<button[^>]*aria-haspopup="menu"[^>]*aria-label="Mois, [^"]+"/,
+    );
+  });
+
+  it("each figure of a month opens on its lines, its sentence on the pots and loans (HZ-09, HZ-11)", () => {
+    const [first] = view.months;
+    if (!first) throw Error("no month");
+    const at = (el: ReactNode) => renderToStaticMarkup(el);
+    const out = at(
+      <MonthDetails
+        month={first}
+        projections={view.projections}
+        projection={view.projections[0]}
+      />,
+    );
+    const figures = Object.values(first.lines).filter((l) => l.length).length;
+    expect(out.match(/aria-expanded="false"/g)).toHaveLength(figures + 1);
+    // The followed pot leads to its page.
+    expect(out).toContain(`/accounts/pots/${view.projections[0]?.id}`);
+    // Closed, none of the lines is there to be read.
+    for (const line of first.lines.income) expect(out).not.toContain(line.id);
+    const bare = {
+      ...first,
+      lines: { income: [], bill: [], spending: [], savings: [] },
+    };
+    expect(at(<MonthDetails month={bare} projections={[]} />)).not.toContain(
+      "aria-expanded",
+    );
   });
 });
 

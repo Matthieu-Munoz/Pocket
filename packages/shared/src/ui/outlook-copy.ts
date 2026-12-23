@@ -76,6 +76,8 @@ export const OUTLOOK_COPY = {
   ready: "Prêt",
   /** _en mars_. */
   inMonth: (month: string) => `en ${month}`,
+  /** The month pressed: the list to choose it from. */
+  month: "Mois",
   sooner: "Plus tôt",
   /** _75 € par mois dès janvier. Il te restera au moins 480 € de marge._ */
   projectLead: (each: string, from: string, left: string) =>

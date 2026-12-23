@@ -78,7 +78,8 @@ export type Tip = (typeof TIPS)[number];
 
 /** What the button does, as data. */
 export type SlipAction =
-  | { kind: "renewal" }
+  /** The subscription Abonnements opens on. */
+  | { kind: "renewal"; lineId: Id }
   | { kind: "words" }
   | { kind: "retry" }
   | { kind: "signIn" }
@@ -310,7 +311,7 @@ function currentSlips(input: SlipInput): HomeSlip[] {
         title: item.name,
         detail: item.detail,
         button: "Voir",
-        action: { kind: "renewal" },
+        action: { kind: "renewal", lineId: item.id },
         more: { text: null, choices: [{ kind: "later", label: "Plus tard" }] },
       }),
     );

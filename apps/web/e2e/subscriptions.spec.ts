@@ -6,6 +6,7 @@
 // expanded, light and dark.
 import type { Page } from "@playwright/test";
 import {
+  exampleIds,
   exampleWorld,
   exampleWorldSchema,
 } from "@pocket/shared/fixtures/example-world";
@@ -89,10 +90,105 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   ).toBeLessThanOrEqual(2);
   await shootPhone(page, "trial-tray");
   await stop.click();
-  await expect(row).toHaveCount(0);
+  // Among _Arrêtés_ now, where it still opens on its line (PL-80).
+  await expect(row).toHaveText(/par an$/);
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("link", { name: "Modifier" }).and(page.locator(":visible")),
+  ).toHaveAttribute("href", /\/plan\?line=/);
   await page.getByRole("button", { name: "Reprendre" }).click();
-  await expect(row).toBeVisible();
+  await expect(row).toContainText("13,49");
 });
+
+/** Netflix due on the 8th, paid `amount` this month. */
+function netflixPaid(amount: number) {
+  const seed = structuredClone(exampleWorld);
+  const line = seed.lines.find((l) => l.id === exampleIds.lines.netflix);
+  const [model] = seed.transactions.filter((t) => t.type === "expense");
+  if (!line || !model) throw Error("no Netflix");
+  line.dueDay = 8;
+  seed.transactions.push({
+    ...model,
+    id: "01939a00-0000-7000-8000-00000000f001" as typeof model.id,
+    lineId: line.id,
+    amount,
+    date: "2026-12-08" as typeof model.date,
+    countsFor: "2026-12" as typeof model.countsFor,
+    occurrenceMonth: "2026-12" as typeof model.occurrenceMonth,
+    source: "automatic",
+  });
+  return exampleWorldSchema.parse(seed);
+}
+
+test.describe("a subscription paid this month", () => {
+  test.use({ seed: netflixPaid(1349) });
+  test("a row's menu, its payments and Accueil's link (PL-75, PL-76, PL-85)", async ({
+    app: page,
+  }) => {
+    const id = exampleIds.lines.netflix;
+    await page.goto(`/subscriptions?open=${id}`);
+    const row = page.getByRole("button", { name: /^Netflix/ });
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    await expect(row).toBeFocused();
+    await shoot(page, "row-open");
+    const payments = page
+      .getByRole("link", { name: /payés depuis/ })
+      .and(page.locator(":not([inert] *)"));
+    await expect(payments).toHaveAttribute(
+      "href",
+      new RegExp(`/activity\\?period=all&line=${id}`),
+    );
+    await payments.click();
+    await expect(page).toHaveURL(/\/activity\?/);
+    await page.goBack();
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    await row.click({ button: "right" });
+    const menu = page.getByRole("menu", { name: "Netflix" });
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      /Tester sans/,
+      /Autre prix/,
+      /Modifier/,
+      /Voir les opérations/,
+    ]);
+    await menu.getByRole("menuitem", { name: "Autre prix" }).click();
+    const sheet = page.getByRole("dialog", { name: /Nouveau prix/ });
+    await sheet.locator("input").first().fill("15");
+    // The browser's own arrows ask before the price is lost (HZ-16).
+    await page.evaluate(() => history.forward());
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Continuer" })
+      .click();
+    await sheet.locator("input").first().press("Enter");
+    await expect(sheet).toBeHidden();
+    await expect(row).toContainText("15 €");
+  });
+});
+
+test.describe("a debit dearer than its price", () => {
+  test.use({ seed: netflixPaid(1499) });
+  test("can be only once: the price stays, and Annuler brings the slip back (PL-78)", async ({
+    app: page,
+  }) => {
+    await page.goto("/subscriptions");
+    const slip = page.locator(".obj-slip", { hasText: "Netflix a augmenté" });
+    await expect(slip).toBeVisible();
+    await shoot(page, "once");
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await slip.getByRole("button", { name: "Juste cette fois" }).click();
+    await expect(slip).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Netflix/ })).toContainText(
+      "13,49 €",
+    );
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(slip).toBeVisible();
+  });
+});
+
 test("Escape clears the month before the subscription trial", async ({
   app: page,
 }) => {
@@ -174,7 +270,8 @@ test.describe("long yearly subscription", () => {
     }
     await page.setViewportSize({ width: 320, height: 480 });
     await stop.click();
-    await expect(row).toHaveCount(0);
+    await expect(row).toHaveText(/par an$/);
+    await expect(page.getByRole("button", { name: "Reprendre" })).toBeVisible();
   });
 });
 
@@ -212,6 +309,27 @@ test("an existing bill can join without a duplicate", async ({ app: page }) => {
   await page.goto("/subscriptions");
   await page.getByRole("button", { name: "Nouveau" }).click();
   const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Nom").fill("elec");
+  // It can also be another one: the form is free again (B5).
+  await sheet
+    .getByRole("button", { name: "Créer un autre abonnement" })
+    .click();
+  await expect(
+    sheet.getByRole("button", { name: "Ajouter au plan" }),
+  ).toBeVisible();
+  await sheet.getByLabel("Nom").fill("");
+  await sheet.getByLabel("Nom").fill("loye");
+  await expect(
+    sheet.getByRole("button", { name: "L’ajouter ici" }),
+  ).toBeVisible();
+  await sheet.getByLabel("Nom").fill("elec");
+  await sheet.getByRole("button", { name: "Ajouter au plan" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Abandonner" })
+    .click();
+  await page.getByRole("button", { name: "Nouveau" }).click();
   await sheet.getByLabel("Nom").fill("elec");
   await sheet.getByRole("button", { name: "L’ajouter ici" }).click();
   await expect(page.getByRole("button", { name: /^Électricité/ })).toHaveCount(
@@ -531,6 +649,7 @@ test.describe("an earlier account debit remains due in this budget month", () =>
       await checkDue();
       if (after) await expect(january).toContainText("dernier paiement");
       else {
+        // Stopped: it has no date any more.
         await expect(january).toHaveCount(0);
         await expect(
           page.getByRole("button", { name: "Reprendre" }),

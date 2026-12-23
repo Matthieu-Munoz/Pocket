@@ -20,10 +20,13 @@ import { IconButton } from "@/ui/system/icon-button";
 export function ObjectSheet({
   open: asked,
   onClose,
+  onLeave,
   ...content
 }: {
   open: boolean;
   onClose: () => void;
+  /** Runs instead of closing on _Fermer_, Escape and the scrim (`GuardedSheet`). */
+  onLeave?: () => void;
   title: string;
   children: ReactNode;
 }) {
@@ -33,19 +36,28 @@ export function ObjectSheet({
   const { title, children } = shown;
   useKeyboardInset(ref, open);
   // Its `close` tells the owner, hidden or not; the scrim and Escape (even
-  // with focus gone from it) close it (RC18, WS-16).
+  // with focus gone from it) close it (RC18, WS-16). The scrim is its own:
+  // the second click of a double click opened it, and doesn't close it.
   useModalDialog(ref, open, {
     onClose,
-    scrimCloses: true,
+    dismissible: !onLeave,
     // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
     onOpen: (dialog) =>
       dialog
         .querySelector<HTMLElement>("[data-sheet-focus]")
         ?.focus({ preventScroll: true }),
   });
+  const leave = onLeave ?? (() => ref.current?.close());
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the scrim; Escape is its key
     <dialog
       ref={ref}
+      onClick={(event) => {
+        if (event.target === ref.current && event.detail < 2) leave();
+      }}
+      onCancel={(event) => {
+        if (event.target === ref.current) onLeave?.();
+      }}
       aria-labelledby={titleId}
       className="pocket-dialog obj-sheet flex-col p-0 wrap-anywhere text-on-surface open:flex"
     >
@@ -56,11 +68,7 @@ export function ObjectSheet({
         >
           {title}
         </h2>
-        <IconButton
-          icon="close"
-          label="Fermer"
-          onClick={() => ref.current?.close()}
-        />
+        <IconButton icon="close" label="Fermer" onClick={leave} />
       </div>
       {/* Reserve the pinned portion of SheetKeypad when the browser
           scrolls a field or action into view during Tab navigation. */}

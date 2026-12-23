@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import {
   SUBSCRIPTIONS_COPY as C,
   type IsoDate,
+  type MonthKey,
+  type Renewal,
   renewals,
 } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
@@ -60,6 +62,48 @@ describe("SubscriptionsScreen", () => {
     expect(html).toContain(C.empty);
     expect(html).toContain(`>${C.add}<`);
     expect(html).not.toContain("Aucun abonnement");
+  });
+});
+
+describe("what a row opens (actions round)", () => {
+  const [row] = view.rows;
+  if (!row) throw new Error("no row");
+  const corrected = {
+    date: "2026-12-15",
+    amount: 1499,
+  } as unknown as NonNullable<Renewal["corrected"]>;
+  const once = {
+    lineId: row.line.id,
+    month: "2026-12" as MonthKey,
+    amount: 1499,
+    was: null,
+  };
+
+  it("a stopped one opens too, on its payments and its line, beside Reprendre (PL-80)", () => {
+    const stopped = { ...row, stopped: true, since: "2026-10-15" as IsoDate };
+    const html = render(
+      <SubscriptionsScreen view={{ ...view, rows: [], stopped: [stopped] }} />,
+    );
+    expect(html).toMatch(
+      /<button type="button" aria-expanded="false"[^>]*><strong/,
+    );
+    expect(html).toContain(`/activity?period=all&amp;line=${row.line.id}`);
+    expect(html).toContain(
+      `/plan?line=${row.line.id}&amp;source=subscriptions`,
+    );
+    expect(html).toContain(`>${C.resume}<`);
+  });
+
+  it("says a dearer price can be once only, never for one that fell (PL-78)", () => {
+    const shown = (paid: typeof once | null) =>
+      render(
+        <SubscriptionsScreen
+          view={{ ...view, rows: [{ ...row, corrected, once: paid }] }}
+        />,
+      );
+    expect(shown(once)).toContain(`>${C.justOnce}<`);
+    expect(shown(once)).toContain(`>${C.update}<`);
+    expect(shown(null)).not.toContain(C.justOnce);
   });
 });
 

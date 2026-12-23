@@ -1,7 +1,7 @@
-import type { ComingMonth, YearGridRow } from "../api/ahead";
+import type { ComingMonth, Milestone, YearGridRow } from "../api/ahead";
 import type { GroupColor } from "../domain/groups";
 import type { LineKind } from "../domain/lines";
-import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { comingMonths, milestones, yearGrid } from "../engine/projection";
 import { dueDate, lastMonthOf, planFor } from "../engine/schedule";
@@ -29,6 +29,8 @@ export function currentPlan(state: LocalState, today: IsoDate) {
 type Cell = YearGridRow["cells"][number];
 export type OutlookRow = {
   id: string;
+  /** The line it stands for, which it opens; none for a section or _Hors plan_. */
+  lineId?: Id;
   name: string;
   icon: string;
   color: GroupColor;
@@ -79,6 +81,7 @@ function timeline(input: MonthInput, today: IsoDate) {
         const g = input.groups.find((g) => g.id === l.groupId);
         return {
           id: l.id,
+          lineId: l.id,
           name: l.name,
           color: g?.color ?? color,
           icon: lineIcon(l, { icon: g?.icon ?? icon }, input.pots),
@@ -203,6 +206,39 @@ function events(input: MonthInput, month: MonthKey, ends: Id[]) {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+/** What a coming month says of a pot, and the pot it opens (null: archived). */
+export type MonthNote = { text: string; potId: Id | null };
+
+/** A line in a coming month's figure; `amount` null: its pot pays it all. */
+export type MonthLine = { id: Id; name: string; amount: Cents | null };
+
+/**
+ * What each figure of a coming month is made of, in the plan's order, so the
+ * amounts add up to it: only the part of a bill its pot can't pay counts
+ * (`comingMonths`). A bill its pot pays in full is there without an amount.
+ */
+function monthLines(
+  input: MonthInput,
+  month: MonthKey,
+  notes: Milestone[],
+): Record<LineKind, MonthLine[]> {
+  const lines: Record<LineKind, MonthLine[]> = {
+    income: [],
+    bill: [],
+    spending: [],
+    savings: [],
+  };
+  for (const { line, planned } of planFor(month, input)) {
+    if (!planned) continue;
+    const amount = line.paidFromPotId
+      ? (notes.find((n) => n.kind === "potShort" && n.lineId === line.id)
+          ?.amount ?? null)
+      : planned;
+    lines[line.kind].push({ id: line.id, name: line.name, amount });
+  }
+  return lines;
+}
+
 export function outlook(state: LocalState, today: IsoDate) {
   const input = currentPlan(state, today);
   if (!input?.lines.some((l) => !l.archivedAt))
@@ -228,16 +264,24 @@ export function outlook(state: LocalState, today: IsoDate) {
       tickets,
       aside: m.pots.reduce((a, b) => a + b.balance, 0),
       debt: m.loans.reduce((a, b) => a + b.remaining, 0),
-      notes: notes.flatMap((c) => {
+      lines: monthLines(input, m.month, notes),
+      notes: notes.flatMap((c): MonthNote[] => {
         const name = input.lines.find((l) => l.id === c.lineId)?.name;
+        const pot = input.pots.find((p) => p.id === c.potId);
+        const potId = pot && !pot.archivedAt ? pot.id : null;
         if (c.kind === "potShort")
-          return [C.potShort(name ?? "", formatMoney(c.amount ?? 0))];
-        if (c.kind === "potPaysBill")
-          return [C.potPays(name ?? "", formatMoney(c.amount ?? 0))];
-        if (c.kind === "potTarget")
           return [
-            C.potTarget(input.pots.find((p) => p.id === c.potId)?.name ?? ""),
+            {
+              text: C.potShort(name ?? "", formatMoney(c.amount ?? 0)),
+              potId,
+            },
           ];
+        if (c.kind === "potPaysBill")
+          return [
+            { text: C.potPays(name ?? "", formatMoney(c.amount ?? 0)), potId },
+          ];
+        if (c.kind === "potTarget")
+          return [{ text: C.potTarget(pot?.name ?? ""), potId }];
         return [];
       }),
     };
@@ -271,13 +315,19 @@ export function outlook(state: LocalState, today: IsoDate) {
     tight,
     projections: [
       ...input.pots.map((p) => ({
+        kind: "pot" as const,
         hash: `#pot-${p.id}`,
         name: p.name,
         id: p.id,
       })),
       ...input.accounts
         .filter((a) => a.kind === "loan")
-        .map((a) => ({ hash: `#loan-${a.id}`, name: a.name, id: a.id })),
+        .map((a) => ({
+          kind: "loan" as const,
+          hash: `#loan-${a.id}`,
+          name: a.name,
+          id: a.id,
+        })),
     ],
     short,
     spread,
@@ -395,18 +445,70 @@ export function endOfMonthText(
   );
 }
 
+/** A pot or a loan at the end of a coming month, which it opens. */
+export type MonthPlace = {
+  kind: "pot" | "loan";
+  id: Id;
+  name: string;
+  value: string;
+};
+
+/**
+ * What the end-of-month sentence adds up: each pot with money in it, then
+ * each loan still to repay.
+ */
+export function monthPlaces(
+  m: Pick<Outlook["months"][number], "pots" | "loans">,
+  projections: Outlook["projections"],
+): MonthPlace[] {
+  const named = (
+    kind: MonthPlace["kind"],
+    id: Id,
+    amount: Cents,
+  ): MonthPlace[] => {
+    const at = projections.find((p) => p.kind === kind && p.id === id);
+    return at && amount
+      ? [{ kind, id, name: at.name, value: formatMoney(amount) }]
+      : [];
+  };
+  return [
+    ...m.pots.flatMap((p) => named("pot", p.potId, p.balance)),
+    ...m.loans.flatMap((l) => named("loan", l.accountId, l.remaining)),
+  ];
+}
+
+/** A coming month's four figures, each with the lines it is made of. */
 export function monthDetails(m: Outlook["months"][number]) {
+  const signed = (value: Cents) => (value > 0 ? "+" : "") + formatMoney(value);
   return (
     [
-      [PLAN_BAND_TITLES.income, m.income],
-      [PLAN_BAND_TITLES.bill, -m.bills],
-      [PLAN_BAND_TITLES.spending, -m.spending],
-      [PLAN_BAND_TITLES.savings, -m.savings],
+      ["income", m.income, 1],
+      ["bill", m.bills, -1],
+      ["spending", m.spending, -1],
+      ["savings", m.savings, -1],
     ] as const
-  ).map(([label, value]) => ({
-    label,
-    value: (value > 0 ? "+" : "") + formatMoney(value),
+  ).map(([kind, total, sign]) => ({
+    kind,
+    label: PLAN_BAND_TITLES[kind],
+    value: signed(sign * total),
+    lines: m.lines[kind].map(({ id, name, amount }) => ({
+      id,
+      name,
+      value: amount === null ? C.reasons.pot : signed(sign * amount),
+    })),
   }));
+}
+
+/**
+ * The column a month in the address reads (`?read=2027-03`); null for none,
+ * or one that isn't among the thirteen.
+ */
+export function readColumn(
+  view: Pick<Outlook, "columns">,
+  month: string | null,
+): number | null {
+  const at = view.columns.findIndex((c) => c.month === month);
+  return at < 0 ? null : at;
 }
 export function timelineLabel(month: MonthKey, current: MonthKey) {
   return capitalize(

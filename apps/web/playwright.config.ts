@@ -28,6 +28,7 @@ const SEEDED = [
   "db.spec.ts",
   "press.spec.ts",
   "objects.spec.ts",
+  "ahead-account.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
   "changes.spec.ts",
