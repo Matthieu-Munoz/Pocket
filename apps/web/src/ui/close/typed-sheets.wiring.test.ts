@@ -104,6 +104,12 @@ describe.each(typed)("%s", (_, query, type, value) => {
     page = await harness.open(query, 1100);
     await type();
     const kept = await value();
+    // The sheet hears of a change in an effect: a key in the same frame,
+    // which only a script sends, would come first.
+    await page.evaluate(
+      () =>
+        new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
+    );
     await leave();
     await question().waitFor();
     await question()
