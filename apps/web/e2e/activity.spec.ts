@@ -949,6 +949,85 @@ test.describe("another month and a detail", () => {
   });
 });
 
+/** Everything that plays inside the page from now on, by CSS or by script. */
+async function watchAll(page: Page) {
+  await page.evaluate(() => {
+    const plays: string[] = [];
+    Object.assign(window, { all: plays });
+    const note = (el: Element, what: string) => {
+      // Not the shell's own, the pointer's state layers, nor a row's tint
+      // leaving with its selection.
+      if (!el.closest("main") || /::before|background-color/.test(what)) return;
+      plays.push(`${what} ${el.tagName}.${el.getAttribute("class")}`);
+    };
+    for (const type of ["transitionrun", "animationstart"] as const)
+      document.addEventListener(
+        type,
+        (e) =>
+          note(
+            e.target as Element,
+            `${e.pseudoElement} ${"propertyName" in e ? e.propertyName : e.animationName}`,
+          ),
+        true,
+      );
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      note(this, `script ${JSON.stringify(frames)}`);
+      return animate.call(this, frames, options);
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { all: string[] }).all);
+}
+
+for (const width of [390, 1280])
+  test.describe(`Back to a page Next kept, ${width}`, () => {
+    test.use({ seed: exampleWorld, viewport: { width, height: 844 } });
+
+    test("from another tab: the month, the rows and an open operation play nothing again", async ({
+      page,
+    }) => {
+      await page.goto("/activity");
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.getByRole("link", { name: "Mois précédent" }).first().click();
+      await expect(page).toHaveURL(/month=2026-11/);
+      const url = /\/activity\?month=2026-11/;
+      if (width === 1280) {
+        await page.getByRole("option").first().click();
+        await page.locator("article details > summary").last().click();
+      }
+      await page.waitForTimeout(800);
+      await page
+        .getByRole("link", { name: "Plan", exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/plan/);
+      await page.waitForTimeout(800);
+      const plays = await watchAll(page);
+      await page.goBack();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await plays()).toEqual([]);
+    });
+
+    test("from an operation: the list plays nothing again", async ({
+      page,
+    }) => {
+      await page.goto("/activity");
+      await page.getByRole("option").first().click();
+      await expect(page.getByRole("article")).toBeVisible();
+      await page.waitForTimeout(800);
+      const plays = await watchAll(page);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/activity$/);
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await plays()).toEqual([]);
+    });
+  });
+
 test.describe("deleting from a detail on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

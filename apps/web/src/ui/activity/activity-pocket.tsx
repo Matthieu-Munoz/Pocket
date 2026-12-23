@@ -21,6 +21,7 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -446,7 +447,9 @@ export function Breakdown({ data, query, filter }: Props) {
               aria-pressed={query.focus === key}
               onClick={() => filter(key)}
             >
-              <span
+              <BarFill
+                // Another month's level is at rest: its page comes in whole.
+                key={data.month}
                 className={cx("obj-level", !group && "bg-pencil-line/50!")}
                 {...levelFill(max > 0 ? amount / max : 0)}
               />
