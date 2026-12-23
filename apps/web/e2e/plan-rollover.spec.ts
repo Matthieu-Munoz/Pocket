@@ -300,6 +300,56 @@ test("a line's menu moves money to it, and gives it back with Annuler", async ({
   await expect(rowOf(page, "Carburant")).toHaveText(before ?? "");
 });
 
+test("a write that touches the open line asks about its draft first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  const ask = page.getByRole("alertdialog", {
+    name: /Abandonner les modifications/,
+  });
+  const sheet = page.getByRole("dialog", {
+    name: "Prendre sur une autre ligne",
+  });
+  await rowOf(page, "Cadeaux").click();
+  await amount.fill("90");
+
+  // Another line's menu: Cadeaux is among those that can give.
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await pick(page, "Prendre sur une autre ligne");
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(amount).toHaveValue("90");
+  await rowOf(page, "Carburant").click({ button: "right" });
+  await pick(page, "Prendre sur une autre ligne");
+  await ask.getByRole("button", { name: "Abandonner" }).click();
+  await expect(amount).toHaveValue("120");
+  await sheet.getByLabel("Montant", { exact: true }).fill("10");
+  await sheet.getByRole("radio", { name: /^Cadeaux/ }).click();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+
+  // The snackbar's Annuler writes on Cadeaux again.
+  await amount.fill("95");
+  await page
+    .getByRole("status")
+    .getByRole("button", { name: "Annuler", exact: true })
+    .click();
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(amount).toHaveValue("95");
+
+  // A move in the list writes on both lines.
+  await page.goto("/plan");
+  await rowOf(page, "Netflix").click();
+  await amount.fill("19");
+  await editor.getByRole("button", { name: "Plus d’actions" }).click();
+  await pick(page, "Monter");
+  await ask.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(amount).toHaveValue("19");
+});
+
 test("a change to come opens its line on the month it changes", async ({
   page,
 }) => {
@@ -414,7 +464,15 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
   await restore.click();
   await expect(restore).toBeHidden();
   await expect(page.getByText("Ligne désarchivée")).toBeVisible();
-  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  // Archiving again would date it today: no Annuler for it.
+  await expect(
+    page.getByRole("button", { name: "Annuler", exact: true }),
+  ).toBeHidden();
+  await page.goto("/plan");
+  await rowOf(page, "Netflix").click({ button: "right" });
+  await pick(page, "Archiver la ligne");
+  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
+  await page.goto("/plan?archived=1");
   await expect(restore).toBeVisible();
   await expectAccessible(page, "Lignes archivées");
   await shoot(page, "archived");
@@ -422,10 +480,19 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
     .getByRole("button", { name: "Plus d’actions pour Netflix" })
     .click();
   await pick(page, "Supprimer");
-  await expect(restore).toBeHidden();
-  await expect(page.getByText("Ligne supprimée")).toBeVisible();
-  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  // Asked, with no undo after it.
+  const ask = page.getByRole("alertdialog", { name: /Supprimer «.Netflix.»/ });
+  await expect(ask.getByRole("button", { name: "Archiver" })).toBeHidden();
+  await expectAccessible(page, "Supprimer une ligne archivée");
+  await shoot(page, "archived-delete");
+  await ask.getByRole("button", { name: "Annuler" }).click();
   await expect(restore).toBeVisible();
+  await page
+    .getByRole("button", { name: "Plus d’actions pour Netflix" })
+    .click();
+  await pick(page, "Supprimer");
+  await ask.getByRole("button", { name: "Supprimer" }).click();
+  await expect(restore).toBeHidden();
 
   await page.goto("/plan?panel=groups");
   await pane.getByRole("button", { name: "Abonnements", exact: true }).click();

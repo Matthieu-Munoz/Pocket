@@ -31,7 +31,7 @@ import {
   endedLineItems,
   lastOperationMonth,
 } from "./archived-lines";
-import { removeLine, restoreLine, type Undo } from "./archived-writes";
+import { restoreLine } from "./archived-writes";
 import { PLAN_COPY } from "./copy";
 import { endedLines } from "./ended-lines";
 import { countLineOperations } from "./plan-actions";
@@ -249,24 +249,11 @@ export function ArchivedLinesScreen() {
 
   const failed = (e: unknown) =>
     snackbar.show({ message: writeErrorMessage(e) });
-  const done = (message: string, undo: Undo) =>
-    snackbar.show({
-      message,
-      action: {
-        label: PLAN_COPY.undo,
-        onPress: () => void undo().catch(failed),
-      },
-    });
   const write = (id: Id, work: () => Promise<void>) => {
     setBusy(id);
     settle(work(), { failed, always: () => setBusy(null) });
   };
 
-  const remove = (line: Line, withUndo: boolean) =>
-    write(line.id, async () => {
-      const undo = await removeLine(api, line, data?.overrides ?? []);
-      if (withUndo) done(PLAN_COPY.lineDeleted, undo);
-    });
   const menuFor = (line: Line): MenuItem[] => [
     {
       label: M.operations,
@@ -281,11 +268,13 @@ export function ArchivedLinesScreen() {
     {
       label: PLAN_COPY.remove,
       danger: true,
-      onPress: () => {
-        const count = countLineOperations(data?.transactions ?? [], line.id);
-        if (count > 0) setDeleteAsk({ line, count });
-        else remove(line, true);
-      },
+      // Always asked, with no operation too: an _Annuler_ couldn't give back
+      // the date it was archived on (patterns § Confirmations).
+      onPress: () =>
+        setDeleteAsk({
+          line,
+          count: countLineOperations(data?.transactions ?? [], line.id),
+        }),
     },
   ];
   return (
@@ -297,9 +286,10 @@ export function ArchivedLinesScreen() {
           archivedGroups={(data?.groups ?? []).filter((g) => g.archivedAt)}
           busy={busy}
           onUnarchive={({ line, group }) =>
-            write(line.id, async () =>
-              done(M.lineUnarchived, await restoreLine(api, line, group)),
-            )
+            write(line.id, async () => {
+              await restoreLine(api, line, group);
+              snackbar.show({ message: M.lineUnarchived });
+            })
           }
           onUnarchiveGroup={({ id }) =>
             write(id, async () => {
@@ -320,9 +310,11 @@ export function ArchivedLinesScreen() {
           destructive
           cancel={PLAN_COPY.cancel}
           onConfirm={() => {
-            const { line } = deleteAsk;
+            const { id } = deleteAsk.line;
             setDeleteAsk(null);
-            remove(line, false);
+            write(id, async () => {
+              await api.linesDelete({ params: { id } });
+            });
           }}
           onClose={() => setDeleteAsk(null)}
         />

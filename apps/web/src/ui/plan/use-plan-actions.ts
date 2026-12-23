@@ -18,7 +18,7 @@ import {
   type PlanBoard,
   type Pot,
 } from "@pocket/shared";
-import { type RefObject, useMemo, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { lineActivityHref } from "@/ui/activity/links";
 import type { IconName } from "@/ui/system/icon-names";
@@ -34,11 +34,12 @@ import { type LineMenuActions, lineMenuSections, moveItems } from "./line-menu";
 import { lineMovePatches, lineNeighbour } from "./line-moves";
 import { neighbourAfterRemoval } from "./list-nav";
 import { useStoreWriter } from "./local-data";
-import { monthActions } from "./month-actions";
+import { monthActions, sourcesFor } from "./month-actions";
 import type { Move, MoveAsk } from "./move-sheet";
 import type { PlaceAsk } from "./place-dialog";
 import type { PlanView } from "./plan-view";
 import {
+  asksBeforeDelete,
   bringBackLine,
   putBackOverrides,
   saveGroup as saveGroupLook,
@@ -114,11 +115,20 @@ export function usePlanActions(ctx: {
   const fail = (error: unknown) => {
     snackbar.show(apiErrorMessage(error));
   };
-  /** Said with its _Annuler_ (patterns § Undo). */
-  const done = (message: string, undo: Undo) =>
+  /** The line whose editor is open now: an _Annuler_ may run after it changed. */
+  const open = useRef(ctx.selected);
+  open.current = ctx.selected;
+  /**
+   * A write on these lines starts their open editor again, so its draft is
+   * asked about first (patterns § Leaving unsaved changes).
+   */
+  const onLines = (ids: readonly Id[], work: () => void) =>
+    open.current && ids.includes(open.current.id) ? ctx.leaving(work) : work();
+  /** Said with its _Annuler_ (patterns § Undo), which writes on `ids`. */
+  const done = (message: string, undo: Undo, ids: readonly Id[] = []) =>
     snackbar.show(message, {
       label: "Annuler",
-      onAction: () => void undo().catch(fail),
+      onAction: () => onLines(ids, () => void undo().catch(fail)),
     });
 
   const inMonth = useMemo(
@@ -295,32 +305,34 @@ export function usePlanActions(ctx: {
       .map((cluster) => cluster.rows.map((row) => row.line))
       .find((drawn) => drawn.some((l) => l.id === line.id)) ?? [];
 
-  const moveLine = async (line: Line, by: -1 | 1) => {
-    try {
-      for (const { id, sortOrder } of lineMovePatches(
-        lines,
-        drawnWith(line),
-        line,
-        by,
-      )) {
+  const moveLine = (line: Line, by: -1 | 1) => {
+    const patches = lineMovePatches(lines, drawnWith(line), line, by);
+    const write = async () => {
+      for (const { id, sortOrder } of patches) {
         await run({ type: "line.patch", id, body: { sortOrder } });
       }
-    } catch (error) {
-      fail(error);
-    }
+    };
+    onLines(
+      patches.map((p) => p.id),
+      () => void write().catch(fail),
+    );
   };
 
   /**
-   * A write on the month's amounts, which starts an open editor again: its
-   * own line's draft is asked about first.
+   * The move sheet over the plan. Any line it offers may be written, and the
+   * sheet can't ask over itself: an open one's draft is asked about before.
    */
-  const onMonth = (line: Line, work: () => void) => () =>
-    ctx.selected?.id === line.id ? ctx.leaving(work) : work();
+  const askMove = (line: Line) => {
+    const { spending, savings } = sourcesFor(input, today, line.id);
+    onLines([line.id, ...[...spending, ...savings].map((s) => s.lineId)], () =>
+      setMoveAsk({ line, over: inMonth.over(line) }),
+    );
+  };
 
   const skipLine = async (line: Line, amount: number) => {
     try {
       const undo = await skipMonth(writer, { lineId: line.id, month, amount });
-      done(dueSkippedMessage(line.name), undo);
+      done(dueSkippedMessage(line.name), undo, [line.id]);
     } catch (error) {
       fail(error);
     }
@@ -333,8 +345,10 @@ export function usePlanActions(ctx: {
       body: { id, month, fromLineId: from.id, toLineId: to.id, amount },
     });
     setMoveAsk(null);
-    done(movedMessage(amount, from.name, to.name), () =>
-      putBackOverrides(run, previous),
+    done(
+      movedMessage(amount, from.name, to.name),
+      () => putBackOverrides(run, previous),
+      previous.map((o) => o.lineId),
     );
   };
 
@@ -355,14 +369,21 @@ export function usePlanActions(ctx: {
     go(afterRemoval(line));
   };
 
+  /** The line _Annuler_ brought back, unless another's draft is open by then. */
+  const reopen = (line: Line) => {
+    if (dirty.current) return;
+    go(isLarge() ? href({ line: line.id }) : href());
+  };
+
   const archiveLine = async (line: Line) => {
     try {
       await run({ type: "line.archive", id: line.id });
       leaveRemoved(line);
-      done("Ligne archivée", async () => {
+      const undo = async () => {
         await run({ type: "line.unarchive", id: line.id });
-        go(isLarge() ? href({ line: line.id }) : href());
-      });
+        reopen(line);
+      };
+      done("Ligne archivée", undo, [line.id]);
     } catch (error) {
       fail(error);
     }
@@ -372,11 +393,11 @@ export function usePlanActions(ctx: {
    * Deletes the line. Without history it offers undo; after the
    * confirmation dialog (history) it doesn't: never confirm then also offer
    * undo (patterns § Dialog rules), and undo couldn't put the operations back
-   * on the line anyway.
+   * on the line anyway, nor an archived line's date.
    */
   const deleteLine = async (line: Line, withUndo: boolean) => {
     const saved = ctx.overrides.filter((o) => o.lineId === line.id);
-    // _Lignes archivées_ keeps its place: the row leaves, and comes back.
+    // _Lignes archivées_ keeps its place: only the row leaves.
     const listed = line.archivedAt !== null;
     try {
       await run({ type: "line.delete", id: line.id });
@@ -384,7 +405,7 @@ export function usePlanActions(ctx: {
       if (!withUndo) return;
       done("Ligne supprimée", async () => {
         await bringBackLine(run, line, saved);
-        if (!listed) go(isLarge() ? href({ line: line.id }) : href());
+        reopen(line);
       });
     } catch (error) {
       fail(error);
@@ -428,7 +449,7 @@ export function usePlanActions(ctx: {
     const alone = oneLineGroupOf(line);
     const drawn = drawnWith(line);
     const move = (by: -1 | 1) =>
-      lineNeighbour(drawn, line, by) ? () => void moveLine(line, by) : null;
+      lineNeighbour(drawn, line, by) ? () => moveLine(line, by) : null;
     const skipped = inMonth.skip(line);
     return lineMenuSections({
       operations: lineActivityHref(line.id, month),
@@ -437,13 +458,11 @@ export function usePlanActions(ctx: {
         line.kind === "spending" && month === current
           ? `/add?line=${line.id}`
           : null,
-      takeFrom: inMonth.takes(line)
-        ? onMonth(line, () => setMoveAsk({ line, over: inMonth.over(line) }))
-        : null,
+      takeFrom: inMonth.takes(line) ? () => askMove(line) : null,
       skip:
         skipped === null
           ? null
-          : onMonth(line, () => void skipLine(line, skipped)),
+          : () => onLines([line.id], () => void skipLine(line, skipped)),
       places: placesOf(line),
       rename: () => navigate(href({ line: line.id, panel: "rename" })),
       duplicate: () =>
@@ -463,11 +482,11 @@ export function usePlanActions(ctx: {
     });
   };
 
-  /** With operations, the dialog; without, deleted with undo (plan.md § Archive and delete). */
+  /** With operations or archived, the dialog; else deleted with undo (plan.md § Archive and delete). */
   const askDelete = async (line: Line, known: number | null) => {
     try {
       const count = known ?? ctx.countOperations(line.id as Id);
-      if (count > 0) setDeleteAsk({ line, count });
+      if (asksBeforeDelete(line, count)) setDeleteAsk({ line, count });
       else await deleteLine(line, true);
     } catch (error) {
       fail(error);
@@ -477,7 +496,8 @@ export function usePlanActions(ctx: {
   const unarchiveLine = async (line: Line) => {
     const group = allGroups.find((g) => g.id === line.groupId);
     try {
-      done("Ligne désarchivée", await unarchiveLineWrites(run, line, group));
+      await unarchiveLineWrites(run, line, group);
+      snackbar.show("Ligne désarchivée");
     } catch (error) {
       fail(error);
     }

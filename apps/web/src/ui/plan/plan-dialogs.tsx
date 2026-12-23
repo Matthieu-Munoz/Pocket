@@ -144,7 +144,8 @@ export function PlanDialogs({
           </>
         }
       >
-        {deleteAsk ? deleteLineBody(deleteAsk.count, archived) : null}
+        {/* An archived line may have none: the question says it all. */}
+        {deleteAsk?.count ? deleteLineBody(deleteAsk.count, archived) : null}
       </Dialog>
 
       <MoveSheet

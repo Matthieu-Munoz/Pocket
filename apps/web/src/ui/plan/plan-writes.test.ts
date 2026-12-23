@@ -12,6 +12,7 @@ import { LeaderLostError } from "@/local";
 import { emptyLineForm, validateLineForm } from "./line-form";
 import { commandResult, type Run } from "./local-data";
 import {
+  asksBeforeDelete,
   bringBackLine,
   putBackOverrides,
   saveGroup,
@@ -158,41 +159,43 @@ describe("the menus' writes and their Annuler", () => {
     expect(own("Loyer")).toContainEqual([DEC, 70000]);
   });
 
-  it("a deleted line comes back with its amounts, and archived if it was", async () => {
+  it("a deleted line comes back with its amounts", async () => {
     const { run, local, line, own } = example();
-    const { id } = line("Loyer");
+    const before = line("Loyer");
+    const { id } = before;
     await putBackOverrides(run, [{ lineId: id, month: DEC, amount: 70000 }]);
-    await run({ type: "line.archive", id });
-    const archived = line("Loyer");
     const overrides = local.all("lineOverride").filter((o) => o.lineId === id);
     await run({ type: "line.delete", id });
     expect(local.all("line").some((l) => l.id === id)).toBe(false);
-    await bringBackLine(run, archived, overrides);
+    await bringBackLine(run, before, overrides);
     expect(line("Loyer")).toMatchObject({
       id,
-      sortOrder: archived.sortOrder,
-      archivedAt: expect.any(String),
+      sortOrder: before.sortOrder,
+      archivedAt: null,
     });
     expect(own("Loyer")).toContainEqual([DEC, 70000]);
   });
 
-  it("restoring a line of an archived group, then Annuler, archives both again", async () => {
+  it("deleting asks for a line with operations, and for any archived one", () => {
+    const { line } = example();
+    const live = line("Loyer");
+    const archived = { archivedAt: "2026-10-10T08:00:00.000Z" };
+    expect(asksBeforeDelete(live, 0)).toBe(false);
+    expect(asksBeforeDelete(live, 1)).toBe(true);
+    expect(asksBeforeDelete(archived, 0)).toBe(true);
+  });
+
+  it("restoring a line of an archived group brings both back; of a live one, the line", async () => {
     const { run, local, line } = example();
     const { id, groupId } = line("Loyer");
     const group = () => local.all("group").find((g) => g.id === groupId);
     await run({ type: "group.archive", id: groupId });
-    const undo = await unarchiveLine(run, line("Loyer"), group());
+    await unarchiveLine(run, line("Loyer"), group());
     expect(line("Loyer").archivedAt).toBeNull();
     expect(group()?.archivedAt).toBeNull();
-    await undo();
-    expect(line("Loyer").archivedAt).not.toBeNull();
-    expect(group()?.archivedAt).not.toBeNull();
 
-    // Alone in a live group: only the line.
-    await run({ type: "group.unarchive", id: groupId });
     await run({ type: "line.archive", id });
-    await (await unarchiveLine(run, line("Loyer"), group()))();
-    expect(line("Loyer").archivedAt).not.toBeNull();
-    expect(group()?.archivedAt).toBeNull();
+    await unarchiveLine(run, line("Loyer"), group());
+    expect(line("Loyer").archivedAt).toBeNull();
   });
 });

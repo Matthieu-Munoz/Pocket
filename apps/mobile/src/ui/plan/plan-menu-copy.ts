@@ -22,9 +22,14 @@ export const PLAN_MENU_COPY = {
   /** A line whose last month is over. */
   endedIn: (last: MonthKey, current: MonthKey) =>
     `Terminé en ${monthWords(last, current)}`,
-  /** The delete dialog's body for an archived line: no advice to archive it. */
-  deleteArchived: (count: number) =>
-    count === 1
+  /**
+   * The delete dialog's body for an archived line: no advice to archive it,
+   * and none at all without operations.
+   */
+  deleteArchived: (count: number) => {
+    if (count === 0) return undefined;
+    return count === 1
       ? "Son opération passera hors plan."
-      : `Ses ${count} opérations passeront hors plan.`,
+      : `Ses ${count} opérations passeront hors plan.`;
+  },
 } as const;

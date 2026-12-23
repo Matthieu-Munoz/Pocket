@@ -4,14 +4,26 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 import { archivedLineItems, endedLineItems } from "./archived-lines";
+import { PLAN_MENU_COPY } from "./plan-menu-copy";
+
+/** The store the screen reads, what it wrote and what it said. */
+const fake = vi.hoisted(() => ({
+  data: null as unknown,
+  wrote: [] as string[],
+  said: [] as { message: string; action?: unknown }[],
+  menus: [] as { label: string; onPress: () => void }[][][],
+}));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("./pocket-store", () => ({
-  localApi: {},
-  usePocketData: () => ({ data: null }),
+  localApi: {
+    linesUnarchive: async () => void fake.wrote.push("unarchive"),
+    linesDelete: async () => void fake.wrote.push("delete"),
+  },
+  usePocketData: () => ({ data: fake.data }),
 }));
 vi.mock("./useOnline", () => ({
   useOnline: () => true,
@@ -21,7 +33,11 @@ vi.mock("../system/Screen", () => ({
   Screen: ({ children }: { children: ReactNode }) => children,
   ScreenScrollView: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({
+    show: (m: { message: string; action?: unknown }) => fake.said.push(m),
+  }),
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -42,13 +58,18 @@ vi.mock("../system/Pressable", async () => {
 vi.mock("../system/OverflowMenu", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
-    OverflowMenu: (p: { groups: { label: string }[][] }) => (
-      <View testID="menu">
-        {p.groups.flat().map((i) => (
-          <Text key={i.label}>{i.label}</Text>
-        ))}
-      </View>
-    ),
+    OverflowMenu: (p: {
+      groups: { label: string; onPress: () => void }[][];
+    }) => {
+      fake.menus.push(p.groups);
+      return (
+        <View testID="menu">
+          {p.groups.flat().map((i) => (
+            <Text key={i.label}>{i.label}</Text>
+          ))}
+        </View>
+      );
+    },
   };
 });
 vi.mock("../system/Button", async () => {
@@ -82,7 +103,9 @@ vi.mock("../pocket/EmptyState", async () => {
   };
 });
 
-const { ArchivedLinesList } = await import("./ArchivedLinesScreen");
+const { ArchivedLinesList, ArchivedLinesScreen } = await import(
+  "./ArchivedLinesScreen"
+);
 
 const ARCHIVED = "2026-11-20T10:00:00.000Z";
 const groups = [
@@ -190,5 +213,49 @@ describe("ArchivedLinesList", () => {
     if (!button) throw new Error("no Désarchiver Sorties");
     (button.props.onPress as () => void)();
     expect(onUnarchiveGroup).toHaveBeenCalledWith(groups[0]);
+  });
+});
+
+describe("ArchivedLinesScreen's writes: none offers an Annuler that would date the archive today", () => {
+  const open = () => {
+    fake.wrote.length = fake.said.length = fake.menus.length = 0;
+    fake.data = {
+      lines: [lines[0]],
+      groups,
+      rules: [],
+      accounts: [],
+      transactions: [],
+      overrides: [],
+    };
+    return render(<ArchivedLinesScreen />);
+  };
+  const settle = () => new Promise((done) => setTimeout(done, 0));
+
+  it("_Désarchiver_ says it, without Annuler", async () => {
+    const button = open().nodes.find(
+      (n) => n.props.accessibilityLabel === "Désarchiver Cinéma",
+    );
+    if (!button) throw new Error("no Désarchiver Cinéma");
+    (button.props.onPress as () => void)();
+    await settle();
+    expect(fake.wrote).toEqual(["unarchive"]);
+    expect(fake.said).toEqual([{ message: "Ligne désarchivée" }]);
+  });
+
+  it("_Supprimer_ asks, with no operation on the line too", async () => {
+    open();
+    const remove = fake.menus.flat(2).find((i) => i.label === "Supprimer");
+    if (!remove) throw new Error("no Supprimer");
+    remove.onPress();
+    await settle();
+    expect(fake.wrote).toEqual([]);
+    expect(fake.said).toEqual([]);
+  });
+
+  it("the question's body counts the operations, and is left out with none", () => {
+    expect(PLAN_MENU_COPY.deleteArchived(0)).toBeUndefined();
+    expect(PLAN_MENU_COPY.deleteArchived(2)).toBe(
+      "Ses 2 opérations passeront hors plan.",
+    );
   });
 });

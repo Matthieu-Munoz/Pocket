@@ -103,7 +103,11 @@ function recreateBody(line: Line) {
   return fields;
 }
 
-/** A deleted line back with its months' own amounts, archived if it was. */
+/**
+ * A deleted live line back with its months' own amounts. An archived one
+ * can't come back whole: `line.archive` dates it today, and the month of that
+ * date plans it again (`asksBeforeDelete`).
+ */
 export async function bringBackLine(
   run: Run,
   line: Line,
@@ -118,20 +122,27 @@ export async function bringBackLine(
       body: { amount },
     });
   }
-  if (line.archivedAt) await run({ type: "line.archive", id: line.id });
 }
 
-/** An archived line back, its group too when that was archived. */
+/**
+ * Whether deleting the line asks first: its operations go off plan, or it is
+ * archived, and no command gives back the date it was archived on (patterns §
+ * Confirmations: a dialog where undo can't restore the state).
+ */
+export const asksBeforeDelete = (
+  line: Pick<Line, "archivedAt">,
+  operations: number,
+): boolean => operations > 0 || line.archivedAt !== null;
+
+/**
+ * An archived line back, its group too when that was archived. Without an
+ * undo, for the same reason: archiving again would date it today.
+ */
 export async function unarchiveLine(
   run: Run,
   line: Line,
   group: Group | undefined,
-): Promise<Undo> {
-  const withGroup = group?.archivedAt ? group : null;
-  if (withGroup) await run({ type: "group.unarchive", id: withGroup.id });
+): Promise<void> {
+  if (group?.archivedAt) await run({ type: "group.unarchive", id: group.id });
   await run({ type: "line.unarchive", id: line.id });
-  return async () => {
-    if (withGroup) await run({ type: "group.archive", id: withGroup.id });
-    else await run({ type: "line.archive", id: line.id });
-  };
 }
