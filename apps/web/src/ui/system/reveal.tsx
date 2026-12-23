@@ -40,9 +40,19 @@ export function Reveal({
 }) {
   const ref = useRef<HTMLElement>(null);
   const { shown, leaving } = useKept(ref, show, children);
-  // Moves only once it has been away.
-  const away = useRef(!show);
-  if (!show) away.current = true;
+  // Moves only once it has been away on screen: not for what came while its
+  // page was hidden, where layout effects don't run.
+  const away = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows, or shows again
+  useLayoutEffect(() => {
+    away.current = !show;
+    return () => {
+      away.current = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (!show) away.current = true;
+  }, [show]);
   // Its entrance is over once it has settled, or its page is left: shown
   // again by Next, a page it kept is at rest.
   useLayoutEffect(() => {

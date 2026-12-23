@@ -379,6 +379,23 @@ describe("a page Next kept comes back at rest", () => {
       for (const frame of seen) expect(frame).toEqual(["", 0, end]);
     },
   );
+  it.each([false, true])(
+    "with what opened meanwhile, seen there before: %s",
+    async (seenThere) => {
+      // Its address says another month while it is hidden (WR30).
+      const p = await at("kept");
+      if (seenThere) {
+        await p.evaluate("window.open(true)");
+        await p.waitForTimeout(400);
+      }
+      await p.evaluate("window.away(true)");
+      await p.evaluate("window.open(false)");
+      await p.evaluate("window.open(true)");
+      const back = await film(p, "window.away(false)", playing);
+      const end = back.at(-1)?.[2 as never];
+      for (const frame of back) expect(frame).toEqual(["", 0, end]);
+    },
+  );
   it("and what opens after it still moves", async () => {
     const p = await at("kept");
     await p.evaluate("window.away(true)");
