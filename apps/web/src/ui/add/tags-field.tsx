@@ -1,7 +1,7 @@
 "use client";
 
-import type { Tag } from "@pocket/shared";
-import { useState } from "react";
+import { type Tag, tagSuggestions } from "@pocket/shared";
+import { type KeyboardEvent, useState } from "react";
 import { PickRow } from "@/ui/objects/pick-row";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
@@ -9,8 +9,8 @@ import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { TextField } from "@/ui/system/text-field";
 
-/** Recent tags offered as suggestion chips. */
-const RECENT = 5;
+/** Tags offered as suggestion chips, the recent ones or those typed. */
+const SUGGESTED = 5;
 
 /** Adds a tag unless one with the same name (any case) is there. */
 export function addTag(tags: readonly string[], name: string): string[] {
@@ -23,8 +23,9 @@ export function addTag(tags: readonly string[], name: string): string[] {
 
 /**
  * _Étiquettes_ (pocket-components § Entry options): the chosen tags as input
- * chips, recent tags as suggestion chips, and a field to type a new one
- * (Enter or a comma adds it). `row`: the field is a pick row (Add's options
+ * chips, suggestion chips (the recent tags; once typing, every tag that holds
+ * it, LG-23), and a field to type a new one (Enter or a comma adds it,
+ * Backspace in it empty takes the last one off). `row`: the field is a pick row (Add's options
  * from medium, WT3), the chips under it.
  */
 export function TagsField({
@@ -49,10 +50,12 @@ export function TagsField({
   onChange: (tags: string[]) => void;
 }) {
   const [text, setText] = useState("");
-  const chosen = new Set(tags.map((t) => t.toLocaleLowerCase("fr-FR")));
-  const suggestions = recent
-    .filter((t) => !chosen.has(t.name.toLocaleLowerCase("fr-FR")))
-    .slice(0, RECENT);
+  const suggestions = tagSuggestions(
+    recent.map((t) => t.name),
+    tags,
+    text,
+    SUGGESTED,
+  );
   const commit = () => {
     if (text.trim() === "") return false;
     onChange(addTag(tags, text));
@@ -65,8 +68,22 @@ export function TagsField({
       setText("");
     } else setText(value);
   };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && commit()) event.preventDefault();
+    // Held down, it stops at the empty field.
+    if (event.key !== "Backspace" || event.repeat || readOnly) return;
+    if (text === "" && tags.length > 0) onChange(tags.slice(0, -1));
+  };
   return (
-    <div className="flex flex-col gap-2">
+    // biome-ignore lint/a11y/noStaticElementInteractions: only listens for the focus leaving the field and its chips
+    <div
+      className="flex flex-col gap-2"
+      // Left for good, what was typed is a tag; going to a suggestion, that
+      // one takes its place.
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) commit();
+      }}
+    >
       {row ? (
         <>
           <PickRow label="Étiquettes">
@@ -81,10 +98,7 @@ export function TagsField({
               aria-invalid={errorText ? true : undefined}
               aria-describedby={errorText ? `${id}-error` : undefined}
               onChange={(event) => type(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && commit()) event.preventDefault();
-              }}
-              onBlur={commit}
+              onKeyDown={onKeyDown}
             />
           </PickRow>
           <Reveal
@@ -109,10 +123,7 @@ export function TagsField({
           errorText={errorText}
           data-sheet-focus={focusFirst || undefined}
           onChange={(event) => type(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && commit()) event.preventDefault();
-          }}
-          onBlur={commit}
+          onKeyDown={onKeyDown}
         />
       )}
       <Reveal
@@ -120,8 +131,11 @@ export function TagsField({
         className="[--reveal-gap:--spacing(2)]"
       >
         <RowFades scope="" rows="[data-tags] > *">
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: keeps the field's focus; the chips are the buttons */}
           <div
             data-tags=""
+            // A press here leaves the field its focus, and what it holds.
+            onMouseDown={(event) => event.preventDefault()}
             className={cx(
               "flex flex-wrap gap-2",
               // Under the row's value column, with the room the row ends on (FH-13).
@@ -141,12 +155,15 @@ export function TagsField({
             ))}
             {suggestions.map((t) => (
               <Chip
-                key={t.id}
+                key={t}
                 pill
                 disabled={readOnly}
-                onClick={() => onChange(addTag(tags, t.name))}
+                onClick={() => {
+                  onChange(addTag(tags, t));
+                  setText("");
+                }}
               >
-                {t.name}
+                {t}
               </Chip>
             ))}
           </div>

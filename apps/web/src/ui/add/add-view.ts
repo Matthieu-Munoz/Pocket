@@ -26,6 +26,7 @@ import {
   type PotWithBalance,
   planFor,
   plural,
+  type RefundStart,
   scheduledIn,
   searchKey,
   type Tag,
@@ -61,6 +62,8 @@ export type AddData = {
   progress: LineProgress[];
   /** Edit mode: the transaction (null: it no longer exists). */
   edit?: Transaction | null;
+  /** _Rembourser_ (`?refund=`): what the purchase gives its refund. */
+  refund?: RefundStart | null;
 };
 
 export function addContext(data: AddData): AddContext {
@@ -73,6 +76,7 @@ export function addContext(data: AddData): AddContext {
     pendingTransfers: data.pendingTransfers,
     defaultAccountId: data.defaultAccountId,
     storedCountsFor: data.edit?.countsFor ?? null,
+    anyMonth: Boolean(data.edit),
   };
 }
 

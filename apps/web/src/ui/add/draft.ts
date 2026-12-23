@@ -12,6 +12,7 @@ import {
   type Cents,
   checkTransactionRules,
   countsForMonth,
+  countsForRange,
   DESCRIPTION_MAX,
   EXPENSE_NAME_MAX,
   formatMoney,
@@ -27,6 +28,7 @@ import {
   type PotWithBalance,
   potAvailable,
   potPaymentLine,
+  type RefundStart,
   SCHEMA_MESSAGES,
   spendFromPot,
   TAG_MAX,
@@ -63,6 +65,11 @@ export type AddContext = {
    * validated late: dated 7 December, counts for November).
    */
   storedCountsFor?: MonthKey | null;
+  /**
+   * An edit: _Compte pour_ offers every month (patterns § Counts-for
+   * suggestion: _any other month is set from the edit screen_).
+   */
+  anyMonth?: boolean;
 };
 
 export type AddDraft = {
@@ -104,7 +111,7 @@ export type Side = { account: Id } | { pot: Id };
 export type AddParams = {
   type?: AddType;
   lineId?: Id;
-  /** `?from=`: the transfer's _De_ account. */
+  /** `?from=`: the account it is on; a transfer's _De_. */
   from?: Id;
   /** `?pot=`: _Payer avec cette poche_ (Comptes), an expense paid from it. */
   pot?: Id;
@@ -154,8 +161,27 @@ function defaultAccountFor(ctx: AddContext, lineId: Id | null): Id | null {
   return globalDefault(ctx);
 }
 
-/** A fresh Add: today, the defaults, what the query asks for. */
-export function newDraft(ctx: AddContext, params: AddParams = {}): AddDraft {
+/**
+ * A fresh Add: today, the defaults, what the query asks for. `refund`: as a
+ * purchase's refund (_Rembourser_), everything it knows still to change.
+ */
+export function newDraft(
+  ctx: AddContext,
+  params: AddParams = {},
+  refund: RefundStart | null = null,
+): AddDraft {
+  if (refund) {
+    const draft = setRefund(newDraft(ctx), true, ctx);
+    return {
+      ...draft,
+      amountText: rawFromCents(refund.amount),
+      name: refund.name,
+      emoji: refund.emoji,
+      lineId: refund.lineId,
+      accountId: refund.accountId ?? defaultAccountFor(ctx, refund.lineId),
+      accountByHand: refund.accountId !== null,
+    };
+  }
   const type = params.type ?? "expense";
   const line = lineOf(ctx, params.lineId ?? null);
   const lineId =
@@ -165,9 +191,7 @@ export function newDraft(ctx: AddContext, params: AddParams = {}): AddDraft {
       ? line.id
       : null;
   const from =
-    type === "transfer" &&
-    params.from &&
-    usableAccounts(ctx).some((a) => a.id === params.from)
+    params.from && usableAccounts(ctx).some((a) => a.id === params.from)
       ? params.from
       : null;
   return {
@@ -524,9 +548,17 @@ export function countsForShown(draft: AddDraft, ctx: AddContext): boolean {
 /**
  * The date's month, the next, the one the rule suggests (the month before,
  * for an account that starts its months later than the budget) and an edit's
- * stored month, oldest first.
+ * stored month, oldest first; in an edit, every other month too.
  */
 function offeredMonths(draft: AddDraft, ctx: AddContext): MonthKey[] {
+  if (ctx.anyMonth)
+    return countsForRange({
+      rules: ctx.rules,
+      today: ctx.today,
+      date: draft.date,
+      suggested: suggestedCountsFor(draft, ctx),
+      stored: ctx.storedCountsFor ?? null,
+    });
   const own = budgetMonthOf(draft.date, ctx.rules);
   const months = new Set([
     own,

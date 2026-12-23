@@ -5,10 +5,12 @@ import {
   isExpenseEmoji,
   NARROW_NBSP,
   searchEmojis,
+  whatRowActions,
 } from "@pocket/shared";
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type Ref,
   type SyntheticEvent,
   useId,
   useRef,
@@ -16,10 +18,12 @@ import {
 } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { Emoji } from "@/ui/emoji/emoji";
+import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useModalDialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { Menu, type MenuHandle } from "@/ui/system/menu";
 import { SearchField } from "@/ui/system/search-field";
 
 /** 09-content § Add: the button's spoken name, none chosen or one chosen. */
@@ -206,6 +210,8 @@ export type EmojiPickerDialogProps = {
   title?: string;
   /** A line under the title saying what the emoji does (D14.7). */
   supporting?: string;
+  /** _Ligne…_ under the title: the name's line this time (LG-14). */
+  onLine?: () => void;
 };
 
 /**
@@ -232,6 +238,7 @@ export function EmojiPickerDialog({
   disabled = false,
   title = "Émoji",
   supporting,
+  onLine,
 }: EmojiPickerDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -436,6 +443,21 @@ export function EmojiPickerDialog({
             {supporting}
           </p>
         ) : null}
+        {onLine ? (
+          <div className="px-6 pb-1 medium:px-4">
+            <Button
+              variant="text"
+              flush="start"
+              aria-haspopup="dialog"
+              onClick={() => {
+                shut();
+                onLine();
+              }}
+            >
+              Ligne…
+            </Button>
+          </div>
+        ) : null}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble from the search field inside */}
         <div
           ref={searchRef}
@@ -516,6 +538,8 @@ export function EmojiPicker({
   onChange,
   recent = [],
   disabled = false,
+  onLine,
+  menuRef,
 }: {
   rowTitle?: string;
   value: string | null;
@@ -524,6 +548,10 @@ export function EmojiPicker({
   recent?: readonly string[];
   /** Read-only while the form saves. */
   disabled?: boolean;
+  /** A row of _C’était quoi ?_ with a name: _Ligne…_, in the picker and its menu. */
+  onLine?: () => void;
+  /** Opens the row's menu (right click, the context-menu key). */
+  menuRef?: Ref<MenuHandle>;
 }) {
   const id = useId();
   const anchor = `--emoji${id.replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -558,6 +586,22 @@ export function EmojiPicker({
           recent={recent}
           anchor={anchor}
           disabled={disabled}
+          onLine={onLine}
+        />
+      ) : null}
+      {menuRef ? (
+        <Menu
+          ref={menuRef}
+          contextOnly
+          label={rowTitle}
+          items={whatRowActions({
+            named: true,
+            anyLine: onLine !== undefined,
+          }).map((a) => ({
+            label: a.label,
+            icon: a.key === "line" ? "edit_note" : "add_reaction",
+            onSelect: () => (a.key === "line" ? onLine?.() : setOpen(true)),
+          }))}
         />
       ) : null}
     </>

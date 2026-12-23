@@ -4,13 +4,16 @@ import { ADD_NONAME_COPY, NARROW_NBSP } from "@pocket/shared";
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type Ref,
+  useRef,
   useState,
 } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { OverTag } from "@/ui/pocket/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import type { MenuHandle } from "@/ui/system/menu";
 import { RowFades } from "@/ui/system/row-fades";
 import { SearchField } from "@/ui/system/search-field";
 import { AvatarEmojiPicker, EmojiPicker } from "./emoji-picker";
@@ -79,7 +82,10 @@ export function WhatList({
   onEmoji: (row: WhatRow, emoji: string | null) => void;
   /** The emoji picker's _Récents_, newest first. */
   recentEmojis?: readonly string[];
-  /** _Ligne…_ on _Créer « … »_. */
+  /**
+   * _Ligne…_: on _Créer « … »_ a button; on a known name behind its menu
+   * (right click, the context-menu key) and in its emoji picker (LG-14).
+   */
   onLine: (row: WhatRow) => void;
   onAllLines: () => void;
   showAllLines: boolean;
@@ -96,8 +102,32 @@ export function WhatList({
     if (row && !disabled) onPick(row);
   };
 
+  const menus = useRef(new Map<string, MenuHandle>());
+  /** The row's menu at the pointer; a row without one keeps the browser's. */
+  const openMenu = (row: WhatRow, event: MouseEvent) => {
+    const menu = disabled ? undefined : menus.current.get(row.key);
+    menu?.openAt({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      preventDefault: () => event.preventDefault(),
+    });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
+    // The highlighted row's menu, under it: the row itself never has focus.
+    if (
+      event.key === "ContextMenu" ||
+      (event.key === "F10" && event.shiftKey)
+    ) {
+      const row = rows[at];
+      const menu = row && !disabled ? menus.current.get(row.key) : undefined;
+      const box = document.getElementById(rowId(at))?.getBoundingClientRect();
+      if (!menu || !box) return;
+      event.preventDefault();
+      menu.openAt({ clientX: box.left, clientY: box.bottom });
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
       pick(rows[at]);
@@ -161,6 +191,7 @@ export function WhatList({
                   aria-disabled={disabled || undefined}
                   data-active={(focused && i === at) || undefined}
                   onClick={() => pick(row)}
+                  onContextMenu={(event) => openMenu(row, event)}
                   className={cx(
                     "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start transition-colors duration-(--duration-effects-default) ease-effects-default",
                     ["col-span-3", "col-span-2", "col-span-1"][buttons(row)],
@@ -252,6 +283,11 @@ export function WhatList({
                     recent={recentEmojis}
                     disabled={disabled}
                     onChange={(emoji) => onEmoji(row, emoji)}
+                    onLine={showAllLines ? () => onLine(row) : undefined}
+                    menuRef={(menu) => {
+                      if (menu) menus.current.set(row.key, menu);
+                      else menus.current.delete(row.key);
+                    }}
                   />
                 ) : null}
               </div>
