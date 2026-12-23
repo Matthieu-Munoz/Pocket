@@ -128,11 +128,15 @@ describe("under the pocket", () => {
     expect(s(rows.find((r) => r.name === "Pharmacie"))).toMatchObject({
       tag: "à ranger",
       amount: "7,40 €",
+      href: `/activity?month=2026-12&tx=${X.transactions.pharmacie}`,
     });
   });
 
   it("Budget de la semaine: Courses, 22 € of 35 €, reste 13 €", () => {
     const bars = weekBars(data);
+    expect(bars[0]?.operations).toBe(
+      `/activity?month=2026-12&focus=${bars[0]?.id}&period=counted`,
+    );
     expect(s(bars[0]?.end)).toBe("reste 13 €");
     expect(s(bars[0]?.name)).toBe("Courses");
   });
@@ -145,44 +149,15 @@ describe("under the pocket", () => {
 });
 
 describe("the week finished (D14 XV)", () => {
-  it("slips left: nothing written, the pocket open", () => {
-    expect(weekFinish(2, 0, false, false)).toEqual({
-      write: false,
-      shut: false,
-    });
-    expect(weekFinish(1, 1, false, true)).toEqual({
-      write: false,
-      shut: false,
-    });
+  it("slips left, or the last answer undone: the pocket open", () => {
+    expect(weekFinish(2, 0)).toBe(false);
+    expect(weekFinish(1, 1)).toBe(false);
   });
-
-  it("nothing to answer on arrival: no checkIn.done, the pocket shut as it was", () => {
-    expect(weekFinish(0, 0, false, true)).toEqual({
-      write: false,
-      shut: "done",
-    });
-    expect(weekFinish(0, 0, true, true)).toEqual({
-      write: false,
-      shut: "done",
-    });
+  it("nothing to answer on arrival: the pocket shut as it was", () => {
+    expect(weekFinish(0, 0)).toBe("done");
   });
-
-  it("the last slip answered here: the stroke at once, checkIn.done once it can't be undone", () => {
-    // Annuler still offered: no write, so an undo brings the slip back.
-    expect(weekFinish(0, 1, false, false)).toEqual({
-      write: false,
-      shut: "new",
-    });
-    expect(weekFinish(0, 1, false, true)).toEqual({ write: true, shut: "new" });
-    // Already written (or done before): the stroke still draws in, no write.
-    expect(weekFinish(0, 2, true, true)).toEqual({ write: false, shut: "new" });
-  });
-
-  it("the last answer undone before it settled: its slip is back, the week open", () => {
-    expect(weekFinish(1, 0, false, false)).toEqual({
-      write: false,
-      shut: false,
-    });
+  it("the last slip answered here: the stroke at once", () => {
+    expect(weekFinish(0, 1)).toBe("new");
   });
 });
 

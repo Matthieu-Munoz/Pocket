@@ -10,15 +10,19 @@ import {
   type Id,
   MAX_CENTS,
   MINUS,
+  newLineGroupId,
+  OPERATIONS,
   POINT_COPY,
   type PointChip,
   spokenMoney,
   type Transaction,
   ticketsView,
 } from "@pocket/shared";
+import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   useEffect,
   useMemo,
@@ -28,6 +32,11 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import { useClockOffset } from "@/local/react";
 import { amountKey } from "@/ui/accounts/account-sheet-model";
+import {
+  loadOperationMenu,
+  useOperationMenu,
+} from "@/ui/activity/use-operation-menu";
+import { useNewLine } from "@/ui/add/use-new-line";
 import { SlipFigure } from "@/ui/close/bills-slip";
 import {
   LOCK_TITLE,
@@ -42,13 +51,15 @@ import {
 } from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { SlipPocket, useCountTo, useSlipDrop } from "@/ui/close/slip-pocket";
+import { operationHref } from "@/ui/home/home-view";
 import { SheetAmountField } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf } from "@/ui/objects/look";
-import { ObjectSheet } from "@/ui/objects/sheet";
+import { ObjectSheet, useSheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad } from "@/ui/objects/sheet-keypad";
-import { SpendingBar } from "@/ui/objects/spending-bar";
+import { BarActions, SpendingBar } from "@/ui/objects/spending-bar";
 import { Tickets } from "@/ui/objects/ticket";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { planLineHref } from "@/ui/pocket/budget-rows";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
@@ -74,19 +85,16 @@ import {
   weekBars,
   weekFinish,
 } from "./point-lock";
+import { useWeekDone } from "./use-week-done";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
 type Slip = Data["point"]["slips"][number];
 
 const P = POINT_COPY;
 const SLIP_TITLE = "point-slip";
-/** How often the last answer's _Annuler_ is looked for while it shows. */
-const UNDO_POLL = 300;
-
-/** A snackbar still offers its action (_Annuler_): not leaving, with a button. */
-const undoOffered = () =>
-  document.querySelector(".pocket-snackbar:not([data-leaving]) button") !==
-  null;
+const DAY_READER = "point-days";
+/** An operation, opened by its name or by a right click. */
+type OperationMenu = (id: Id, event: MouseEvent<HTMLElement>) => void;
 
 /** The loading state's page. */
 export function CheckInPage({ children }: { children: React.ReactNode }) {
@@ -117,7 +125,12 @@ export function CheckInScreen({ data }: { data: Data }) {
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [read, setRead] = useState<number | null>(null);
   const [fixing, setFixing] = useState<Id | null>(null);
-  const finishing = useRef(false);
+  // An operation opened from here with questions left: one of them may be
+  // answered there.
+  const [opened, setOpened] = useState(false);
+  const onOpen = () => {
+    if (slips.length > 0) setOpened(true);
+  };
 
   const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
   // Its slip is back: the pocket moves down for it.
@@ -152,56 +165,21 @@ export function CheckInScreen({ data }: { data: Data }) {
 
   // The last slip answered here: the stroke draws in at once, however late
   // the write lands; the week is written done (never on arrival) once that
-  // answer can't be undone any more: its _Annuler_ gone (a hover or a focus
-  // keeps it), or the page left. Undone before, its slip comes back.
-  const [settled, setSettled] = useState(false);
+  // answer can't be undone any more (`useWeekDone`). Undone before, its slip
+  // comes back.
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
   const offset = useClockOffset();
-  const finish = weekFinish(slips.length, answered.size, done, settled);
-  const pending = finish.shut === "new" && !done;
-  const markDone = () =>
-    run({ type: "checkIn.done", body: { week: review.week.start } });
-  const leaving = useRef<(() => void) | null>(null);
-  leaving.current = pending ? () => void markDone().catch(() => {}) : null;
+  const shut = weekFinish(slips.length, answered.size + (opened ? 1 : 0));
+  const pending = shut === "new" && !done;
+  const { lastAnswered } = useWeekDone(
+    pending,
+    undoing,
+    () => run({ type: "checkIn.done", body: { week: review.week.start } }),
+    failed,
+  );
   useEffect(() => {
-    if (!pending) {
-      setSettled(false);
-      finishing.current = false;
-      return;
-    }
-    setFinishedAt(new Date(Date.now() + offset).toISOString());
-    let timer: ReturnType<typeof setTimeout>;
-    const wait = (ms: number) => {
-      timer = setTimeout(
-        () =>
-          undoOffered() || undoing.current > 0
-            ? wait(UNDO_POLL)
-            : setSettled(true),
-        ms,
-      );
-    };
-    wait(UNDO_POLL);
-    return () => clearTimeout(timer);
+    if (pending) setFinishedAt(new Date(Date.now() + offset).toISOString());
   }, [pending, offset]);
-  // Leaving with the last answer still undoable: the week is done.
-  useEffect(() => {
-    const left = () => {
-      leaving.current?.();
-      leaving.current = null;
-    };
-    window.addEventListener("pagehide", left);
-    return () => {
-      window.removeEventListener("pagehide", left);
-      left();
-    };
-  }, []);
-  // Written once per finish: a failure says so once and isn't retried on
-  // every render; the guard lifts when the finish is undone or lands.
-  useEffect(() => {
-    if (!finish.write || finishing.current || undoing.current > 0) return;
-    finishing.current = true;
-    markDone().catch(failed);
-  });
 
   // After an answer, the next slip's question takes the focus; the last
   // one, the title.
@@ -217,12 +195,14 @@ export function CheckInScreen({ data }: { data: Data }) {
   }, [drop.round]);
 
   const dropThen = async (id: string, write: () => Promise<unknown>) => {
+    const last = slips.length === 1;
     try {
       refocus.current = true;
       // Answered within the drop: the next slip shows once this one is in.
       await drop.drop(async () => {
         await write();
         answer(id);
+        if (last) lastAnswered();
       });
     } catch (problem) {
       refocus.current = false;
@@ -246,6 +226,44 @@ export function CheckInScreen({ data }: { data: Data }) {
         unanswer(tx.id);
       });
     });
+
+  // _Nouvelle ligne_: the purchase goes in the line made for it. Closed, or
+  // made of another kind or for another month, its question stays.
+  const newLine = useNewLine<Id>(data.lines, (asked, lineId) => {
+    const line = data.lines.find((l) => l.id === lineId);
+    if (
+      line &&
+      front?.kind === "purchase" &&
+      front.transaction.id === asked &&
+      front.chips.some((chip) => chip.lineId === lineId)
+    )
+      void file(front.transaction, { lineId, name: line.name });
+  });
+  // A purchase's own menu, on a right click; its page has it behind its ⋮.
+  const { open: openMenu, menu } = useOperationMenu();
+  const onMenu: OperationMenu = (id, event) => {
+    onOpen();
+    openMenu(id, event);
+  };
+  // After the first paint, so it opens offline too.
+  useEffect(() => {
+    void loadOperationMenu().catch(() => {});
+  }, []);
+  // Escape comes back to the week from anywhere, not only from the reader.
+  useEffect(() => {
+    if (read === null) return;
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open], [popover]:popover-open"))
+        return;
+      event.preventDefault();
+      // The day's list goes with its focus: the reader takes it.
+      document.getElementById(DAY_READER)?.focus();
+      setRead(null);
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [read]);
 
   const keep = (tx: Transaction) =>
     dropThen(tx.id, async () => {
@@ -300,7 +318,6 @@ export function CheckInScreen({ data }: { data: Data }) {
 
   const doneAt = review.doneAt ?? (pending ? finishedAt : null);
   const header = pointHeader(review.week, doneAt);
-  const shut = finish.shut;
   const monthEnded = data.monthEnded
     ? checkInMonthEnded(data.monthEnded)
     : null;
@@ -329,6 +346,24 @@ export function CheckInScreen({ data }: { data: Data }) {
                 data={data}
                 onFile={(chip) => void file(front.transaction, chip)}
                 onKeep={() => void keep(front.transaction)}
+                onNew={() =>
+                  newLine.show({
+                    asked: front.transaction.id,
+                    start: {
+                      name: "",
+                      kind: "spending",
+                      groupId: newLineGroupId(
+                        "spending",
+                        data.groups,
+                        data.lines,
+                      ),
+                      startMonth: front.month,
+                      dueDay: null,
+                    },
+                  })
+                }
+                onOpen={onOpen}
+                onMenu={onMenu}
               />
             ) : front?.kind === "balance" ? (
               <BalanceSlip
@@ -371,7 +406,13 @@ export function CheckInScreen({ data }: { data: Data }) {
             swap={read === null ? "week" : "day"}
             className="flex min-w-0 flex-col gap-6"
           >
-            <Underneath data={data} read={read} answered={answered} />
+            <Underneath
+              data={data}
+              read={read}
+              answered={answered}
+              onOpen={onOpen}
+              onMenu={onMenu}
+            />
           </Reveal>
         </>
       }
@@ -386,6 +427,8 @@ export function CheckInScreen({ data }: { data: Data }) {
           void correct(slipId(balanceSlip), balanceSlip.accountId, typed);
         }}
       />
+      {newLine.dialog}
+      {menu}
     </LockPage>
   );
 }
@@ -396,18 +439,32 @@ function PurchaseSlip({
   data,
   onFile,
   onKeep,
+  onNew,
+  onOpen,
+  onMenu,
 }: {
   slip: Extract<Slip, { kind: "purchase" }>;
   data: Data;
   onFile: (chip: { lineId: Id; name: string }) => void;
   onKeep: () => void;
+  onNew: () => void;
+  onOpen: () => void;
+  onMenu: OperationMenu;
 }) {
+  const { transaction } = slip;
   const view = purchaseView(slip.transaction, data);
   const chips = chipViews(slip.chips as readonly PointChip[], data);
   return (
     <>
       <SlipTitle id={SLIP_TITLE} end={view.amount}>
-        {view.title}
+        <Link
+          href={operationHref(transaction.id, slip.month)}
+          className="state-layer rounded-small"
+          onClick={onOpen}
+          onContextMenu={(event) => onMenu(transaction.id, event)}
+        >
+          {view.title}
+        </Link>
       </SlipTitle>
       <p className="mt-0.5 text-body-large text-on-surface-variant">
         {view.sub}
@@ -438,6 +495,17 @@ function PurchaseSlip({
             </span>
           </button>
         ))}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="cl-tile state-layer relative flex min-h-12 items-center gap-2.5 px-3 py-1.5 text-start [--fill:var(--color-surface-container-high)]"
+          onClick={onNew}
+        >
+          <Icon name="add" className="shrink-0" />
+          <span className="min-w-0 text-label-large wrap-break-word">
+            {P.newLine}
+          </span>
+        </button>
       </div>
       <div className="mt-2 flex justify-center">
         <Button variant="text" onClick={onKeep}>
@@ -527,6 +595,7 @@ function FixForm({
           ? "Montant trop élevé"
           : null;
   const typed = refusal ? null : amount;
+  useSheetDraft(draft !== "");
   return (
     <form
       noValidate
@@ -630,6 +699,7 @@ function WeekPocket({
         <TotalFigure amount={view.amount} tone="ink" />
       </div>
       <div
+        id={DAY_READER}
         role="slider"
         tabIndex={0}
         aria-label={P.dayReader}
@@ -702,7 +772,7 @@ function WeekPocket({
   );
 }
 
-/** Tap, drag, the arrows, Home and End read a day; the same day or Escape, the week. */
+/** Tap, drag, the arrows, Home and End read a day; the same day, the week (Escape is the screen's). */
 function useDayReader(
   read: number | null,
   onRead: (day: number | null) => void,
@@ -748,12 +818,6 @@ function useDayReader(
           number
         >
       )[event.key];
-      if (event.key === "Escape") {
-        if (read === null) return;
-        event.preventDefault();
-        onRead(null);
-        return;
-      }
       if (!step && event.key !== "Home" && event.key !== "End") return;
       event.preventDefault();
       const at = read ?? 7;
@@ -771,10 +835,14 @@ function Underneath({
   data,
   read,
   answered,
+  onOpen,
+  onMenu,
 }: {
   data: Data;
   read: number | null;
   answered: ReadonlySet<string>;
+  onOpen: () => void;
+  onMenu: OperationMenu;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
@@ -796,7 +864,7 @@ function Underneath({
       }),
     [data],
   );
-  const list = <PurchaseList rows={rows} />;
+  const list = <PurchaseList rows={rows} onOpen={onOpen} onMenu={onMenu} />;
   if (read !== null)
     return (
       <Section title={dayTitle(data.point, read)}>
@@ -827,6 +895,10 @@ function Underneath({
                   }}
                 >
                   <p className="text-body-medium">{bar.sentence}</p>
+                  <BarActions
+                    actions={[OPERATIONS]}
+                    onAction={() => router.push(bar.operations)}
+                  />
                 </SpendingBar>
               </li>
             ))}
@@ -855,7 +927,9 @@ function Underneath({
             <Tickets
               view={tickets}
               datesEach
-              onOpen={() => router.push("/ahead")}
+              onOpen={({ lineId, month }) =>
+                router.push(planLineHref(lineId, month, data.current))
+              }
             />
             {left ? (
               <p className="text-body-medium text-on-surface-variant">
@@ -893,33 +967,49 @@ function Section({
   );
 }
 
-function PurchaseList({ rows }: { rows: ReturnType<typeof dayRows> }) {
+/** Each opens its operation; a right click has its menu. */
+function PurchaseList({
+  rows,
+  onOpen,
+  onMenu,
+}: {
+  rows: ReturnType<typeof dayRows>;
+  onOpen: () => void;
+  onMenu: OperationMenu;
+}) {
   return (
     <ul className="flex flex-col">
       {rows.map((row) => (
         <li
           key={row.id}
-          className="flex min-h-12 items-center gap-3 border-b border-outline-variant last:border-b-0"
+          className="flex border-b border-outline-variant last:border-b-0"
         >
-          <span className="min-w-0 flex-1 text-body-large text-on-surface wrap-break-word">
-            {row.name}
-            {row.tag ? (
-              <small
-                className={cx(
-                  "ms-2 text-body-small text-on-surface-variant",
-                  row.tag === P.toSortTag && "text-on-surface",
-                )}
-              >
-                {row.tag}
+          <Link
+            href={row.href}
+            className="state-layer focus-inset -mx-2 flex min-h-12 flex-1 items-center gap-3 rounded-small px-2"
+            onClick={onOpen}
+            onContextMenu={(event) => onMenu(row.id, event)}
+          >
+            <span className="min-w-0 flex-1 text-body-large text-on-surface wrap-break-word">
+              {row.name}
+              {row.tag ? (
+                <small
+                  className={cx(
+                    "ms-2 text-body-small text-on-surface-variant",
+                    row.tag === P.toSortTag && "text-on-surface",
+                  )}
+                >
+                  {row.tag}
+                </small>
+              ) : null}
+            </span>
+            {row.day ? (
+              <small className="text-body-small text-on-surface-variant">
+                {row.day}
               </small>
             ) : null}
-          </span>
-          {row.day ? (
-            <small className="text-body-small text-on-surface-variant">
-              {row.day}
-            </small>
-          ) : null}
-          <b className="num-ink text-body-large">{row.amount}</b>
+            <b className="num-ink text-body-large">{row.amount}</b>
+          </Link>
         </li>
       ))}
     </ul>
