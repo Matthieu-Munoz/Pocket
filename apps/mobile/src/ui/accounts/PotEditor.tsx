@@ -132,7 +132,6 @@ function StepButton({
       minTarget={size.touchTarget}
       objectStyle={[styles.step, { backgroundColor: pocket.object }]}
       stateLayer={pocket.ink}
-      haptic={null}
       accessibilityLabel={step?.spoken ?? copy[direction]}
       disabled={busy || !step}
       onPress={() => onStep(direction)}
