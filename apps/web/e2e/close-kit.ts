@@ -108,7 +108,7 @@ export async function watchDrop(page: Page): Promise<() => Promise<Drop>> {
   };
 }
 
-/** The fall lasts --duration-standard-spatial-slow (296 ms); then the rise. */
+/** The fall lasts --budget-slip-fall (260 ms); then the rise. */
 export function expectDropped(drop: Drop) {
   expect(drop.fell).toBeGreaterThan(250);
   expect(drop.rise).toContainEqual(expect.stringMatching(/1\.75rem|28px/));

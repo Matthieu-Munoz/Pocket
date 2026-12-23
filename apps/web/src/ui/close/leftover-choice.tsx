@@ -7,22 +7,32 @@ import {
   formatMoney,
   type ObjectPot,
 } from "@pocket/shared";
-import { type Ref, useId, useLayoutEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type Ref,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
+import { percent } from "@/ui/objects/look";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { usePressKey } from "@/ui/system/press-key";
+import { Reveal } from "@/ui/system/reveal";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import { potTileView } from "./close-lock";
 import { SlipTitle } from "./close-parts";
+import { useCountTo } from "./slip-pocket";
 
 const C = CLOTURE_COPY;
 
 /**
  * _Où vont les 126,40 € ?_ (over: _Où prendre les 150 € ?_), as locked
  * (`close.radio.choose-what-happens-to-the-leftover`): Comptes' filled pots
- * in a radiogroup, each at its later level and balance once chosen (the
- * level moves over 450 ms; reduced, at once), or _En décembre_ with what it
+ * in a radiogroup, each at its later level and balance once chosen (both
+ * move over 450 ms; reduced, at once), or _En décembre_ with what it
  * adds per day. Nothing is chosen in advance. With a pot, − and + move its
  * share by 10 €, the rest goes to the next month. _Clôturer novembre_
  * without a choice says so and puts focus on the first pot. Nothing left:
@@ -66,6 +76,12 @@ export function LeftoverChoice({
   const errorId = useId();
   const { lessRef, moreRef, step } = useStepFocus(onStep, view.step?.put);
   const over = view.kind === "short";
+  const chosen = view.pots.find((p) => p.selected);
+  const inNext =
+    chosen && view.nextMonth.rest !== 0
+      ? C.restChange(formatMoney(Math.abs(view.nextMonth.rest)), over)
+      : C.perDay(formatMoney(Math.abs(view.nextMonth.perDay)), over);
+  const nextRef = useValueFade<HTMLElement>(inNext);
   const closeButton = (
     <Button
       variant="primary"
@@ -87,7 +103,6 @@ export function LeftoverChoice({
       </>
     );
   const amount = formatMoney(view.amount);
-  const chosen = view.pots.find((p) => p.selected);
   const chosenPot = pots.find((p) => p.id === chosen?.id);
   const tiles = view.pots.flatMap((p) => {
     const pot = pots.find((x) => x.id === p.id);
@@ -120,7 +135,10 @@ export function LeftoverChoice({
                   aria-label={tile.spoken}
                   onChange={() => onChoose(tile.id)}
                 />
-                <span className="mb-2 w-full">
+                <span
+                  className="mb-2 w-full"
+                  style={{ "--level": percent(tile.level) } as CSSProperties}
+                >
                   <PocketDrawing pot={tile} size="tile" />
                 </span>
                 <span
@@ -133,7 +151,7 @@ export function LeftoverChoice({
                   aria-hidden
                   className="text-title-medium font-semibold whitespace-nowrap num-ink"
                 >
-                  {tile.amount}
+                  <Counted cents={share.after as Cents} />
                 </b>
                 {tile.goal ? (
                   <span
@@ -157,48 +175,44 @@ export function LeftoverChoice({
             onChange={() => onChoose("nextMonth")}
           />
           <span>{C.inMonth(nextMonth)}</span>
-          <small className="text-body-medium font-normal whitespace-nowrap text-on-surface-variant">
-            <MoneyInText
-              text={
-                chosen && view.nextMonth.rest !== 0
-                  ? C.restChange(
-                      formatMoney(Math.abs(view.nextMonth.rest)),
-                      over,
-                    )
-                  : C.perDay(formatMoney(Math.abs(view.nextMonth.perDay)), over)
-              }
-            />
+          <small
+            ref={nextRef}
+            className="text-body-medium font-normal whitespace-nowrap text-on-surface-variant"
+          >
+            <MoneyInText text={inNext} />
           </small>
         </label>
       </div>
-      {view.step && chosenPot ? (
-        <div className="mt-3 flex min-h-12 items-center gap-1.5">
-          <span className="min-w-0 flex-1 text-body-large font-medium">
-            {chosenPot.name}
-          </span>
-          <StepButton
-            ref={lessRef}
-            label={C.less}
-            glyph="−"
-            disabled={!view.step.canLess}
-            onClick={() => step("less")}
-          />
-          <b
-            aria-live="polite"
-            className="min-w-19 text-center text-title-medium font-semibold whitespace-nowrap num-ink"
-          >
-            {formatMoney(view.step.put)}
-          </b>
-          <StepButton
-            ref={moreRef}
-            label={C.more}
-            glyph="+"
-            disabled={!view.step.canMore}
-            onClick={() => step("more")}
-          />
-        </div>
-      ) : null}
-      {error ? (
+      <Reveal show={Boolean(view.step && chosenPot)}>
+        {view.step && chosenPot ? (
+          <div className="mt-3 flex min-h-12 items-center gap-1.5">
+            <span className="min-w-0 flex-1 text-body-large font-medium">
+              {chosenPot.name}
+            </span>
+            <StepButton
+              ref={lessRef}
+              label={C.less}
+              glyph="−"
+              disabled={!view.step.canLess}
+              onClick={() => step("less")}
+            />
+            <b
+              aria-live="polite"
+              className="min-w-19 text-center text-title-medium font-semibold whitespace-nowrap num-ink"
+            >
+              {formatMoney(view.step.put)}
+            </b>
+            <StepButton
+              ref={moreRef}
+              label={C.more}
+              glyph="+"
+              disabled={!view.step.canMore}
+              onClick={() => step("more")}
+            />
+          </div>
+        ) : null}
+      </Reveal>
+      <Reveal show={error}>
         <p
           id={errorId}
           role="alert"
@@ -206,11 +220,16 @@ export function LeftoverChoice({
         >
           {C.noChoice}
         </p>
-      ) : null}
+      </Reveal>
       {closeButton}
       {note}
     </>
   );
+}
+
+/** A pot's balance counts with its level (450 ms), from what is painted. */
+function Counted({ cents }: { cents: Cents }) {
+  return formatMoney(useCountTo(cents));
 }
 
 /**

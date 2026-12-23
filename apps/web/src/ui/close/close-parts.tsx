@@ -5,8 +5,8 @@ import { percent } from "@/ui/objects/look";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
+import { Chevron, Disclosure } from "@/ui/system/disclosure";
 import { ICON_END } from "@/ui/system/header-end";
-import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { CloseDetailView, ClosePocketView } from "./close-lock";
 import { pocketSpoken } from "./close-lock";
@@ -18,7 +18,8 @@ export const LOCK_TITLE = "lock-title";
 /**
  * Clôture's and Point de la semaine's page (cloture-point lock): no dock on
  * a phone (the shell's full-screen hook), the header, then on a computer
- * the slips and the pocket on the left and the detail on the right.
+ * the slips and the pocket on the left and the detail on the right (it
+ * follows the pocket's move only where it is under it: SlipGlide).
  */
 export function LockPage({
   header,
@@ -261,15 +262,18 @@ export function CloseDetail({
               </div>
             );
           return (
-            <details
+            <Disclosure
               key={group.key}
               open={open?.includes(group.key) || undefined}
+              summaryClassName="flex-wrap text-body-large text-on-surface"
+              summary={
+                <>
+                  <Chevron />
+                  <span className="flex-1">{group.label}</span>
+                  {amount}
+                </>
+              }
             >
-              <summary className="state-layer flex-wrap text-body-large text-on-surface">
-                <Icon name="expand_more" size={20} />
-                <span className="flex-1">{group.label}</span>
-                {amount}
-              </summary>
               <ul className="flex flex-col gap-2 pb-3.5 ps-6.5 text-body-medium text-on-surface">
                 {group.rows.map((row, i) => (
                   <li
@@ -296,7 +300,7 @@ export function CloseDetail({
                   </li>
                 ))}
               </ul>
-            </details>
+            </Disclosure>
           );
         })}
         <p className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 text-body-large font-semibold text-on-surface">

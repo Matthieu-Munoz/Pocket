@@ -55,7 +55,9 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { readMoneyInput } from "@/ui/system/money-field-logic";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useBarHold } from "@/ui/system/use-bar-hold";
 import { CheckInLoading } from "./checkin-loading";
 import { assignUpsert, type CheckInData, checkInDataOf } from "./checkin-view";
 import {
@@ -117,12 +119,15 @@ export function CheckInScreen({ data }: { data: Data }) {
   const finishing = useRef(false);
 
   const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
-  const unanswer = (id: string) =>
+  // Its slip is back: the pocket moves down for it.
+  const unanswer = (id: string) => {
+    drop.back();
     setAnswered((s) => {
       const next = new Set(s);
       next.delete(id);
       return next;
     });
+  };
   const failed = (problem: unknown) => snackbar.show(apiErrorMessage(problem));
   // An _Annuler_ in flight: its snackbar has left but its slip isn't back
   // yet, so the last answer isn't settled and the week isn't written done.
@@ -356,7 +361,16 @@ export function CheckInScreen({ data }: { data: Data }) {
               </Button>
             </div>
           ) : null}
-          <Underneath data={data} read={read} answered={answered} />
+          {/* A day read takes the week's place, and gives it back, with a
+              quiet fade; from day to day the finger is followed at once. */}
+          <Reveal
+            show
+            fade
+            swap={read === null ? "week" : "day"}
+            className="flex min-w-0 flex-col gap-6"
+          >
+            <Underneath data={data} read={read} answered={answered} />
+          </Reveal>
         </>
       }
     >
@@ -594,15 +608,13 @@ function WeekPocket({
     <div className="px-pocket-inset pt-3.25">
       <div className="flex min-h-12 items-center justify-between gap-2">
         <p className="text-object-name">{view.label}</p>
-        {read !== null ? (
-          <span className="-me-2">
-            <IconButton
-              icon="close"
-              label={P.backToWeek}
-              onClick={() => onRead(null)}
-            />
-          </span>
-        ) : null}
+        <Reveal show={read !== null} fade as="span" className="-me-2">
+          <IconButton
+            icon="close"
+            label={P.backToWeek}
+            onClick={() => onRead(null)}
+          />
+        </Reveal>
       </div>
       <div aria-hidden>
         <TotalFigure amount={view.amount} tone="ink" />
@@ -626,21 +638,27 @@ function WeekPocket({
             className="cl-day"
             data-on={i === read || undefined}
           >
-            {c.toSort > 0 ? (
-              <i
-                className="cl-bar"
-                data-to-sort=""
-                style={{ blockSize: `max(${c.sortHeight * 80}%, 4px)` }}
-              />
-            ) : null}
-            {c.height > 0 ? (
-              <i
-                className="cl-bar"
-                style={{ blockSize: `max(${c.height * 80}%, 4px)` }}
-              />
-            ) : c.toSort > 0 ? null : (
-              <i className="cl-bar" data-none="" />
-            )}
+            <i
+              className="cl-bar"
+              data-to-sort=""
+              data-zero={c.toSort <= 0 || undefined}
+              style={{
+                blockSize: c.toSort > 0 ? `max(${c.sortHeight * 80}%, 4px)` : 0,
+              }}
+            />
+            <i
+              className="cl-bar"
+              data-none={(c.height <= 0 && c.toSort <= 0) || undefined}
+              data-zero={(c.height <= 0 && c.toSort > 0) || undefined}
+              style={{
+                blockSize:
+                  c.height > 0
+                    ? `max(${c.height * 80}%, 4px)`
+                    : c.toSort > 0
+                      ? 0
+                      : 2,
+              }}
+            />
             <small className="pt-1 text-center text-body-small">
               <span className="max-narrow:hidden">{c.label}</span>
               <span className="narrow:hidden">{c.label[0]}</span>
@@ -750,6 +768,7 @@ function Underneath({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
+  const { list: barList, still, press } = useBarHold<HTMLUListElement>(open);
   const bars = weekBars(data);
   const rows = dayRows(data.point, data, read, answered);
   const left = nextWeekLeft(data);
@@ -784,16 +803,18 @@ function Underneath({
     <>
       {bars.length ? (
         <Section title={P.weekBudget}>
-          <ul className="flex flex-col gap-2">
+          <ul ref={barList} className="flex flex-col gap-2">
             {bars.map((bar) => (
-              <li key={bar.id}>
+              <li key={bar.id} data-bar={bar.id}>
                 <SpendingBar
                   bar={bar}
                   open={open === bar.id}
+                  still={still === bar.id}
                   note={bar.sentence}
-                  onToggle={() =>
-                    setOpen((o) => (o === bar.id ? null : bar.id))
-                  }
+                  onToggle={() => {
+                    press(bar.id);
+                    setOpen(open === bar.id ? null : bar.id);
+                  }}
                 >
                   <p className="text-body-medium">{bar.sentence}</p>
                 </SpendingBar>
