@@ -110,6 +110,7 @@ type Props = {
   onKeep: () => void;
   onCancel: () => void;
   busy: boolean;
+  /** Its `FormError`, always mounted. */
   error: ReactNode;
 };
 
@@ -312,7 +313,7 @@ export function PotEditor({
             </CrossFade>
           ) : null}
         </Reveal>
-        <Reveal open={Boolean(error)}>{error}</Reveal>
+        {error}
         <Reveal open={Boolean(change)}>
           {change ? (
             <View style={styles.actions}>

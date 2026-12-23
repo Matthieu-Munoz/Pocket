@@ -83,9 +83,12 @@ it("_Effacer_ erases an amount filled in, then one digit at a time", async () =>
 });
 
 /** What the amount paints now: its own digits, then the moving ones. */
-async function painted(root: { rerender: (el: ReactElement) => unknown }) {
+async function painted(
+  root: { rerender: (el: ReactElement) => unknown },
+  filled: number | null = null,
+) {
   drawn.length = 0;
-  await root.rerender(<Sheet ink filled={null} />);
+  await root.rerender(<Sheet ink filled={filled} />);
   const own = drawn.findIndex((d) => d.props.testID === "amount-moving");
   const read = (from: number, to: number) =>
     drawn
@@ -104,6 +107,26 @@ async function painted(root: { rerender: (el: ReactElement) => unknown }) {
     ? { still: read(0, keys), moving: "" }
     : { still: read(0, own), moving: read(own, keys) };
 }
+
+it.each([
+  ["6", "the first digit of the amount filled in"],
+  ["7", "another one"],
+])("over 68 filled in, %s rises: nothing is erased (%s)", async (key) => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  await type(key);
+  // The moving digit is the new one: an erased 8 would be painted here.
+  expect(await painted(root, 6800)).toEqual({ still: "", moving: key });
+  await type("8");
+  expect((await painted(root, 6800)).moving).toBe("8");
+  await root.unmount();
+});
+
+it("_Effacer_ over 68 filled in takes both digits away", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  await type("Effacer");
+  expect((await painted(root, 6800)).moving).toBe("68");
+  await root.unmount();
+});
 
 it("typed fast, every digit is painted with its own key, the last one alone still rising (AF21)", async () => {
   const root = await mount(<Sheet ink filled={null} />);
