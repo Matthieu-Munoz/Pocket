@@ -11,7 +11,7 @@
 //   and `prevoirCommands` (the write and its undo).
 import type { CommandInput } from "../commands/types";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { addMonths, budgetMonthOf } from "../engine/calendar";
+import { addMonths, budgetMonthOf, budgetMonthRange } from "../engine/calendar";
 import {
   purchaseKey,
   REPORT_BARS,
@@ -129,6 +129,15 @@ export function rapportsSince(
   months: readonly Pick<ReportMonth, "month">[],
 ): MonthKey | null {
   return months.length < RAPPORTS_MONTHS ? null : (months[0]?.month ?? null);
+}
+
+/** That month's first day, for a list read by dates. */
+export function rapportsSinceDay(
+  state: LocalState,
+  months: readonly Pick<ReportMonth, "month">[],
+): IsoDate | null {
+  const since = rapportsSince(months);
+  return since && budgetMonthRange(since, rulesOf(state)).start;
 }
 
 /** Whether Rapports has this month's column, read from `current`. */

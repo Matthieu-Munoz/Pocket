@@ -17,6 +17,7 @@ import {
   rapportsBundle,
   rapportsOverview,
   rapportsSince,
+  rapportsSinceDay,
   rapportsView,
 } from "./rapports";
 import { TestStore } from "./testing";
@@ -87,6 +88,10 @@ describe("what a row leads to", () => {
     expect(rapportsSince(twelve)).toBe("2026-07");
     expect(rapportsSince(twelve.slice(1))).toBeNull();
     expect(rapportsSince([])).toBeNull();
+    // The example world's months start on the 5th.
+    const { state } = new TestStore(W, today);
+    expect(rapportsSinceDay(state, twelve)).toBe("2026-07-05");
+    expect(rapportsSinceDay(state, [])).toBeNull();
   });
 
   it("a month has a column for twelve months, today's among them (HZ-76)", () => {

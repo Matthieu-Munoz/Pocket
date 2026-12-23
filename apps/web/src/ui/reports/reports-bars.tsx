@@ -6,8 +6,9 @@ import {
   type MonthKey,
   type RapportsView,
 } from "@pocket/shared";
+import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
-import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
+import { linesActivityHref } from "@/ui/activity/links";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { MoneyInText } from "@/ui/pocket/money-text";
@@ -21,8 +22,10 @@ import {
   barLineRows,
   barRows,
   footText,
+  linesHref,
   monthWord,
   type ReportsData,
+  unplannedHref,
   whereTitle,
 } from "./reports-view";
 
@@ -155,6 +158,33 @@ function Said({ name, children }: { name?: string; children: ReactNode }) {
   return name ? <Spoken name={name}>{children}</Spoken> : children;
 }
 
+/**
+ * What a row of an opened bar says, led to where its figure comes from: the
+ * same look, a link when it has somewhere to go. Not prefetched: a bar's
+ * rows are in the page while it is shut.
+ */
+export function Row({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <Link
+      href={href}
+      prefetch={false}
+      className={cx("state-layer focus-inset rounded-small", className)}
+    >
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
 /** Each line of an opened bar, its months as small columns (À venir's strip). */
 // At 200 % zoom (max-narrow) a line's name and amount share the row and its
 // columns go under them: three tracks would cut the amounts.
@@ -167,28 +197,30 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
           style={r.key === "leftover" ? LEFTOVER : looks(r.color)}
           className="report-line"
         >
-          <span className="report-name">{r.name}</span>
-          <span aria-hidden className="report-columns">
-            {r.columns.map((c) => (
-              <i
-                key={c.month}
-                className={cx(
-                  "mx-[0.09375rem] flex-1 rounded-t-extra-small transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-                  c.dim && "opacity-40",
-                )}
-                style={{
-                  blockSize: percent(c.height),
-                  background: `linear-gradient(to top, var(--fill) ${percent(c.fill)}, color-mix(in srgb, var(--fill) 40%, var(--color-slip)) ${percent(c.fill)})`,
-                }}
-              />
-            ))}
-          </span>
-          <span className="report-numbers">
-            <b className="report-amount">{r.amount}</b>
-            {r.planned ? (
-              <small className="report-planned">{r.planned}</small>
-            ) : null}
-          </span>
+          <Row href={r.href} className="report-link">
+            <span className="report-name">{r.name}</span>
+            <span aria-hidden className="report-columns">
+              {r.columns.map((c) => (
+                <i
+                  key={c.month}
+                  className={cx(
+                    "mx-[0.09375rem] flex-1 rounded-t-extra-small transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                    c.dim && "opacity-40",
+                  )}
+                  style={{
+                    blockSize: percent(c.height),
+                    background: `linear-gradient(to top, var(--fill) ${percent(c.fill)}, color-mix(in srgb, var(--fill) 40%, var(--color-slip)) ${percent(c.fill)})`,
+                  }}
+                />
+              ))}
+            </span>
+            <span className="report-numbers">
+              <b className="report-amount">{r.amount}</b>
+              {r.planned ? (
+                <small className="report-planned">{r.planned}</small>
+              ) : null}
+            </span>
+          </Row>
         </li>
       ))}
     </ul>
@@ -198,19 +230,17 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
 /** _Voir les opérations_ opens the bar's lines. Only a selected month
  * scopes the search to operations counted in that month. */
 function activityHref(
+  data: ReportsData,
   rows: BarLineRow[],
   bar: Bar,
   month: MonthKey | null,
 ): string | undefined {
-  if (bar === "unplanned")
-    return month ? unplannedActivityHref(month) : "/activity?unplanned=1";
+  if (bar === "unplanned") return unplannedHref(data, month);
   const ids = rows.flatMap(({ key }) =>
     key === "leftover" || key === "unplanned" ? [] : [key],
   );
   if (!ids.length) return undefined;
-  return month
-    ? linesActivityHref(ids, month)
-    : `/activity?line=${ids.join("&line=")}`;
+  return month ? linesActivityHref(ids, month) : linesHref(data, ids);
 }
 
 /** _Où sont passés tes 2 580 €_: the four bars, one open at a time, and what they add up to. */
@@ -235,7 +265,7 @@ export function WhereBars({
       <ul ref={list} className="flex flex-col gap-(--spacing-spending-bar-gap)">
         {barRows(view).map((b) => {
           const rows = barLineRows(data, b.bar, view.reading);
-          const href = activityHref(rows, b.bar, view.reading);
+          const href = activityHref(data, rows, b.bar, view.reading);
           return (
             <ReportBar
               key={b.bar}

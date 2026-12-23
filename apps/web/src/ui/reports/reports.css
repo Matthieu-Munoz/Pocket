@@ -8,6 +8,9 @@
   .report-line {
     @apply col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0 max-narrow:col-span-2 max-narrow:py-1.5;
   }
+  .report-link {
+    @apply col-span-full grid grid-cols-subgrid items-center self-stretch;
+  }
   .report-name {
     @apply pe-2 text-object-label-loose wrap-anywhere max-narrow:hyphens-auto;
   }
