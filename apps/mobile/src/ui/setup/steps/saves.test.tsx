@@ -123,6 +123,7 @@ beforeEach(() => {
   seen.calls = [];
   seen.haptics = [];
   seen.fails = false;
+  seen.sheets = 0;
 });
 
 describe.each([
