@@ -14,9 +14,19 @@ import {
 } from "@/test/motion-host";
 import type { RangeSyncView } from "../sync/sync-status";
 
-vi.mock("react-native", () =>
-  import("@/test/motion-host").then((m) => m.reactNative),
-);
+/** The texts that measure themselves: the dock's hidden labels. */
+const labels = vi.hoisted(() => [] as { props: Record<string, unknown> }[]);
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("@/test/motion-host");
+  const { Text } = reactNative;
+  return {
+    ...reactNative,
+    Text: (props: Record<string, unknown>) => {
+      if (props.onLayout) labels.push({ props });
+      return <Text {...props} />;
+    },
+  };
+});
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );
@@ -29,9 +39,16 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+vi.mock("@/data/local-store", () => ({ useBundle: () => [] }));
+vi.mock("../system/Tooltip", () => ({
+  usePlainTooltip: () => ({ show: () => {}, tooltip: null }),
+}));
+vi.mock("./Glyph", () => ({ Glyph: () => null }));
+
 const { BackToNowAccessory } = await import("./BackToNowAccessory");
 const { ChromeLayer } = await import("./ChromeLayer");
 const { CountBadge } = await import("./CountBadge");
+const { Dock } = await import("./Dock");
 const { SyncIcon } = await import("./SyncIcon");
 
 const exit = motion.web.exit.duration;
@@ -149,6 +166,54 @@ describe("the sync icon", () => {
     phone.reduced = true;
     const root = await mount(<SyncIcon view={view("sync")} size={16} />);
     expect(moves).toEqual([]);
+    await root.unmount();
+  });
+});
+
+describe("the dock", () => {
+  const dock = (selected: "index" | "plan") => (
+    <Dock selected={selected} onPress={() => true} />
+  );
+  /** The labels' widths, as the hidden copies measure them. */
+  const measured = () =>
+    live(() => {
+      for (const { props } of labels)
+        (props.onLayout as (e: object) => void)({
+          nativeEvent: { layout: { width: 60 } },
+        });
+    });
+
+  it("takes its place at once when measured; only a switch moves it", async () => {
+    const root = await mount(dock("index"));
+    await measured();
+    expect(moves.filter((m) => m.how !== "set")).toEqual([]);
+    reset();
+    await root.rerender(dock("plan"));
+    const stiff = moves.filter(
+      (m) => m.config.stiffness === motion.expressive.spatialFast.stiffness,
+    );
+    // The pill's place and width, and the icons that make room for it.
+    expect(stiff.length).toBeGreaterThanOrEqual(2);
+    // The label left goes within the exit, the new one fades in.
+    expect(moves).toContainEqual(
+      expect.objectContaining({ how: "timing", to: 0 }),
+    );
+    await root.unmount();
+  });
+
+  it("reduced: nothing slides, the pill and the labels cross-fade", async () => {
+    phone.reduced = true;
+    const root = await mount(dock("index"));
+    await measured();
+    phone.reduced = true;
+    moves.length = 0;
+    await root.rerender(dock("plan"));
+    const played = moves.filter((m) => m.how !== "set");
+    expect(played.length).toBeGreaterThan(0);
+    for (const m of played) {
+      expect([0, 1]).toContain(m.to);
+      expect(m.config.reduceMotion).toBe("never");
+    }
     await root.unmount();
   });
 });
