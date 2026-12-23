@@ -141,3 +141,47 @@ it("elides de before août in leftover history", () => {
   );
   expect(history.rows[0]?.label).toBe("Reste d’août");
 });
+
+it("opens a planned row's line on its month, or the transfer to make (AC-46)", () => {
+  const point = (items: { id: string; transfer?: true }[]) => ({
+    points: [
+      {
+        day: addDays(today, 1),
+        real: false,
+        balance: 0,
+        undated: 0,
+        items: items.map((i) => ({ label: "x", amount: -100, ...i })),
+      },
+    ],
+    undated: -500,
+  });
+  const line = X.lines.electricite;
+  const id = X.pendingTransfers.voyageBilletsDeTrain;
+  const rows = upcomingView(
+    point([
+      { id: `${line}:2027-01` },
+      { id: `${line}:2027-01:pot` },
+      { id, transfer: true },
+    ]),
+    today,
+  )?.rows.map((r) => r.opens);
+  expect(rows).toEqual([
+    { kind: "line", id: line, month: "2027-01" },
+    { kind: "line", id: line, month: "2027-01" },
+    { kind: "pending", id },
+    null,
+  ]);
+});
+
+it("names an older purchase by its description, as Activité does", () => {
+  const tx = transactionsOf(state).find((t) => t.type === "expense");
+  if (!tx) throw Error("no expense");
+  const main = { kind: "account" as const, id: X.accounts.compteCourant };
+  const label = (over: Partial<typeof tx>) =>
+    datedHistory(main, [{ ...tx, accountId: main.id, ...over }], b).rows[0]
+      ?.label;
+  const old = { name: null, description: "Pharmacie", lineId: null };
+  expect(label(old)).toBe("Pharmacie");
+  expect(label({ ...old, name: "Doliprane" })).toBe("Doliprane");
+  expect(label({ ...old, description: null })).toBe("Dépense hors plan");
+});

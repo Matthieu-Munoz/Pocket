@@ -4,6 +4,7 @@ import {
   type Id,
   type IsoDate,
   isoWeekday,
+  type MonthKey,
   parseIsoDate,
   parseMonthKey,
 } from "../../domain/primitives";
@@ -82,6 +83,24 @@ export function dayReading(point: Reading, today: IsoDate) {
   };
 }
 
+/** What a planned row opens: its line's editor on the month it falls in, or
+ * the transfer to make. Null for the money that has no line of its own. */
+export type UpcomingTarget =
+  | { kind: "line"; id: Id; month: MonthKey }
+  | { kind: "pending"; id: Id };
+
+/** `accountPath` names a planned item _line:month_, with its side after it. */
+function upcomingTarget(item: {
+  id: string;
+  transfer?: true;
+}): UpcomingTarget | null {
+  if (item.transfer) return { kind: "pending", id: item.id as Id };
+  const [id, month] = item.id.split(":");
+  return id && month
+    ? { kind: "line", id: id as Id, month: month as MonthKey }
+    : null;
+}
+
 export function upcomingView(path: AccountForecast, today: IsoDate) {
   const end = path.points.at(-1);
   const items = upcomingItems(path);
@@ -91,6 +110,7 @@ export function upcomingView(path: AccountForecast, today: IsoDate) {
     day: IsoDate | null;
     label: string;
     amount: number;
+    transfer?: true;
   }[] = items;
   if (path.undated !== 0)
     rows.push({
@@ -105,6 +125,7 @@ export function upcomingView(path: AccountForecast, today: IsoDate) {
     endLabel: formatMoney(end.balance, { centsMode: "always" }),
     rows: rows.map((row, i) => ({
       ...row,
+      opens: upcomingTarget(row),
       dayLabel:
         row.day && row.day !== rows[i - 1]?.day ? short(row.day, today) : null,
       amountLabel: formatMoney(row.amount, { sign: "ledger" }),
@@ -148,8 +169,12 @@ export function movementName(
     return `${into ? "Depuis" : "Vers"} ${other}${leftover ? `, ${leftover}` : ""}`;
   }
   if (tx.type === "adjustment") return "Ajustement de solde";
-  return rowName(tx, b.lines.find((l) => l.id === tx.lineId)?.name ?? null)
-    .primary;
+  // As Activité's rows: an older purchase has its words in the description.
+  const name = tx.name?.trim() ? tx.name : tx.description;
+  return rowName(
+    { ...tx, name },
+    b.lines.find((l) => l.id === tx.lineId)?.name ?? null,
+  ).primary;
 }
 
 export function datedHistory(

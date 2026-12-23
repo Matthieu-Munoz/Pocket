@@ -8,6 +8,12 @@ const kindOf = {
   "transaction.delete": "transaction",
   "transfer.restore": "pendingTransfer",
   "account.star": "account",
+  "account.patch": "account",
+  "account.delete": "account",
+  "account.restore": "account",
+  "pot.patch": "pot",
+  "pot.delete": "pot",
+  "pot.restore": "pot",
   "account.unarchive": "account",
   "pot.unarchive": "pot",
 } as const;

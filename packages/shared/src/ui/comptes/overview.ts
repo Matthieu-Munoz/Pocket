@@ -33,6 +33,11 @@ import { potView } from "./pot";
 import { comptesSlips } from "./slips";
 
 export type Selection = { kind: "account" | "pot"; id: Id };
+
+/** Why a detail isn't there, and what its address opens instead: a loan opens
+ * in its place on Comptes, an archived account or pot in _Comptes archivés_. */
+export type GoneInstead = { kind: "loan"; id: Id } | { kind: "archived" };
+
 type Warning = ReturnType<typeof accountWarnings>[number];
 
 export function warningSlip(warning: Warning, today: IsoDate) {
@@ -148,16 +153,39 @@ export function comptesView(
   function detail(choice: Selection) {
     const history = () =>
       datedHistory(choice, input.history ?? input.transactions, b);
+    const gone = (
+      stored: readonly { id: Id; archivedAt: string | null; kind?: string }[],
+      archived: string,
+      missing: string,
+    ) => {
+      const row = stored.find((r) => r.id === choice.id);
+      const instead: GoneInstead | undefined =
+        row && row.archivedAt !== null
+          ? { kind: "archived" }
+          : row?.kind === "loan"
+            ? { kind: "loan", id: row.id }
+            : undefined;
+      return {
+        kind: "gone" as const,
+        message: instead?.kind === "archived" ? archived : missing,
+        instead,
+      };
+    };
     if (choice.kind === "pot") {
       const pot = savings
         .flatMap((a) => a.pots)
         .find((p) => p.id === choice.id);
       return pot
         ? { kind: "pot" as const, pot, history: history() }
-        : { kind: "gone" as const, message: COMPTES_COPY.gonePot };
+        : gone(b.pots, COMPTES_COPY.potArchived, COMPTES_COPY.gonePot);
     }
     const a = active.find((a) => a.id === choice.id && a.kind !== "loan");
-    if (!a) return { kind: "gone" as const, message: COMPTES_COPY.goneAccount };
+    if (!a)
+      return gone(
+        b.accounts,
+        ACCOUNTS_COPY.accountArchived,
+        COMPTES_COPY.goneAccount,
+      );
     const path = paths.get(a.id);
     const home = homeAccountSelection(
       active.map((item) => (item === a ? { ...a, starred: !a.starred } : item)),

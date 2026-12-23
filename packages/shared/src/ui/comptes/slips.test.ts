@@ -199,3 +199,9 @@ it("checks the transfer words that were on screen before applying a decision", (
   ).toBeNull();
   expect(pendingReview(b, id, newId, { ...review, amount: "1 €" })).toBeNull();
 });
+
+it("names the purchase a transfer repays, for its row to open it (AC-04)", () => {
+  expect(pendingReview(b, id, newId)?.expenseId).toBe(
+    state.get("pendingTransfer", id)?.sourceTransactionId,
+  );
+});

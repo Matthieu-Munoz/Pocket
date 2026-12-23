@@ -28,7 +28,7 @@ function action(kind: keyof typeof labels, id: Id) {
 
 function actions({ kind, id, lineId, payment }: DebtRow) {
   if (kind === "instalment") {
-    return { actions: [action("line", id)], menu: [] };
+    return { actions: [action("line", id), action("payments", id)], menu: [] };
   }
   const actions = [action("correct", id)];
   const menu = [action("edit", id), action("delete", id)];
@@ -46,7 +46,24 @@ function monthly(payment: Cents | null) {
   };
 }
 
-function trialView(trial: DebtTrial) {
+/** Keeps the payment tried on the loan's line, and puts it back. */
+function keepTrial({ lineId, payment }: DebtRow, tried: Cents) {
+  if (lineId === null || payment === null) return null;
+  const patch = (amount: Cents) => ({
+    type: "line.patch" as const,
+    id: lineId,
+    body: { amount },
+  });
+  return {
+    label: `Garder ${formatMoney(tried)}`,
+    spoken: `Garder ${spokenMoney(tried)}`,
+    saved: `${formatMoney(tried)} par mois`,
+    save: patch(tried),
+    undo: patch(payment),
+  };
+}
+
+function trialView(row: DebtRow, trial: DebtTrial) {
   const { end, monthsEarlier } = trial;
   const gain = monthsEarlier > 0 ? `, ${monthsEarlier} mois plus tôt` : "";
   const result = (style: "short" | "long") =>
@@ -57,6 +74,7 @@ function trialView(trial: DebtTrial) {
     ...monthly(trial.payment),
     result: result("short"),
     note,
+    keep: keepTrial(row, trial.payment),
     spoken: `${result("long")}. ${note}`,
   };
 }
@@ -120,7 +138,7 @@ function debtView(row: DebtRow, input: MonthInput) {
     trialPrompt: row.trials.length > 0 ? "Et si tu payais chaque mois" : null,
     result: result("short"),
     resultSpoken: result("long"),
-    trials: row.trials.map(trialView),
+    trials: row.trials.map((trial) => trialView(row, trial)),
   };
 }
 
