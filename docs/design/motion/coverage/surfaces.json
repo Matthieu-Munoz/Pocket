@@ -35,10 +35,10 @@
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
-    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
+    "reason": "Only hands the subscription to open to the list; the views' switch and arrival are unchanged.",
+    "evidence": "Render tests of ui/subscriptions (arrives open, once). Not run on a device or emulator.",
     "area": "plan",
-    "digest": "1e449edecedacca534f9ff98784f5c706a63b7b389256bf6053f2d266c45ac52"
+    "digest": "8f22862c5f0eaa1a3ab5444bc35586acf26db26d63305e5823173924e88313d5"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -1198,17 +1198,17 @@
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "reuse",
     "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "ahead.pocket.read",
       "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
       "ahead.project.open",
-      "ahead.project.save"
+      "ahead.project.save",
+      "ahead.ticket.open"
     ],
-    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
-    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
+    "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
     "area": "ahead",
-    "digest": "edbcfa8c88ccd796b0a7541493bdbdaeb5d7a863320ea57b958725ac6db166e2"
+    "digest": "8952ed9ee1da0ddb12c67cbad391ac4afed1b41c260a329fb6df0a2934d5cd48"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1219,12 +1219,20 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
     "area": "ahead",
-    "digest": "04f5b8ebda01bab52797245e9036c3f3a3a38eaf1d86b79d318ce984e3b0abf9"
+    "digest": "cf85b308aabc3020e002cf706c4c4ca4e64df82f36cecfcf74e1b9a297037492"
   },
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "decision": "unchanged",
@@ -1465,17 +1473,11 @@
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "ahead.subscription.slip",
-      "home.slips.bring-forward",
-      "controls.snack.undo-a-recent-change",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "home.slips.put-away"
-    ],
-    "reason": "No movement touched: a detail opens its line on the line's own month.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
+    "ids": ["ahead.subscription.slip"],
+    "reason": "The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged.",
+    "evidence": "Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved.",
     "area": "accounts",
-    "digest": "9963034b8ad0dcb7ff33f5e0af20dbec7df94cb37e558691b3dfe6bddbd5b717"
+    "digest": "8fd5443d61654197d5149ecfdd553a1b22127ec40438c1e17e2519606a282619"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -2543,21 +2545,18 @@
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
     "decision": "reuse",
     "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "ahead.subscription.form",
-      "ahead.amount.change-a-subscription",
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.validate.submit-missing-or-invalid-values",
-      "ahead.pocket.read",
       "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
       "ahead.subscription.trial",
-      "ahead.subscription.save"
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Back clears the chosen month first. Keep the existing trial and stop timing unless Back is pressed again.",
-    "evidence": "Keel API 37 before capture and mounted host test. Reviewed the existing read and trial previews at both preferences. Screen reader and physical haptic checks remain open.",
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
     "area": "ahead",
-    "digest": "8c44ac5a647a3695fe959a2ec1edee3a39e140f4379a0e6283735acf2a6bb0ca"
+    "digest": "593663862a3728f60c517df740a4ebf961e2b3aa73a5bb7ced2eb60479176775"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -4296,17 +4295,18 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "reuse",
     "ids": [
-      "ahead.lines.read",
-      "ahead.lines.expand",
       "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "controls.menu.open-more-actions",
       "ahead.project.open",
-      "ahead.project.preview",
-      "ahead.project.save"
+      "ahead.project.save",
+      "ahead.ticket.open"
     ],
-    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
-    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
+    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does.",
+    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion.",
     "area": "ahead",
-    "digest": "d377ab09f9a4d9147724e2d759a61440b0f264f5682b245bd4cbbc8a02eb9e5b"
+    "digest": "2530939b4b5cd3a0b0280e4c93486c318942eba0f843f9ff66df26aa70dc945a"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -4342,11 +4342,11 @@
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "reuse",
-    "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
-    "reason": "Outside reader focus, Escape clears the selected month without discarding the trial. Wrap the trial headline without changing motion.",
-    "evidence": "Local Chromium subscriptions.spec.ts passed Escape from a stop date and trial changes under both motion preferences. No device or screen reader observation.",
+    "ids": ["ahead.subscription.slip", "ahead.slip.leave"],
+    "reason": "The price slip's second answer writes through the folder's save hook and the slip leaves as it did; no motion added.",
+    "evidence": "Unit: future-save.test.ts. e2e: subscriptions.spec.ts (Juste cette fois, Annuler).",
     "area": "ahead",
-    "digest": "cee44c12d7051f8c22b5bc52162dfc7be9351e9c2d6d1ab92502c770994e7c85"
+    "digest": "2b3caeda123242f8ccc0a2b50270c5ba97dac00cce78f416e7660ef3cd0b223b"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
@@ -4696,16 +4696,12 @@
     "digest": "f3efaf7c4780c7f8263e263f8547200dd9dd23e17f67ed85da86c8fbbb5007a1"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "home.lines.reveal-above-the-dock",
-      "home.lines.open",
-      "controls.focus.tab-or-shift-tab-through-actions"
-    ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": ["ahead.subscription.slip"],
+    "reason": "The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged.",
+    "evidence": "Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved.",
     "area": "home",
-    "digest": "45210dff728f5aaf81090cddfd7275af828b1e3742782140b30fc3cb9985fbed"
+    "digest": "7154a1885178245887b4c5ae608316bc0aae42358ba2f2ecb88b53dd8831dfd1"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4913,14 +4909,11 @@
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
-    "ids": [
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.focus.tab-or-shift-tab-through-actions"
-    ],
-    "reason": "Account for the sticky keypad during browser focus scrolling. Keep native dialog focus, select, dismissal and focus outline unchanged.",
-    "evidence": "Keel K48. Offline normal and reduced focus and sheet previews. counter/retest5/typeahead.json hid focus at 320x480, focus-scroll/keys2 and typeahead check tab, select and submit from root sizes 16 to 32. Screen reader and physical keyboard on phone remain open.",
+    "ids": ["controls.dialog.close-an-edited-form"],
+    "reason": "The sheet asks before an edited form closes, with the kit's DiscardDialog; ObjectSheet's own motion is untouched, only what its close, Escape and scrim run.",
+    "evidence": "Chromium: guarded-sheet.wiring.test.ts (nine cases), e2e ahead and subscriptions.",
     "area": "controls",
-    "digest": "885b65dae3683bb2be577a93ecc1032cd6ad2f7950cd27c8d3b1841f3dd198e2"
+    "digest": "f27090dc9ccd30efc0c47e5de018262b9c3f0c64976bb54e90a6c9741a41f76f"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
@@ -5553,13 +5546,18 @@
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
       "ahead.subscription.form",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion.",
     "area": "ahead",
-    "digest": "6d3c797c536d76bf08dba541ebcda30a3ae59da81f0ac3d9220d9cb326b72e6b"
+    "digest": "553b11fea8f8e72609bef6c4900286272e848d3a0955036f31b2b674703456d5"
   },
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
     "decision": "unchanged",
@@ -5580,19 +5578,18 @@
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "controls.focus.tab-or-shift-tab-through-actions",
-      "ahead.amount.change-a-subscription",
-      "ahead.pocket.read",
-      "ahead.subscription.trial",
-      "controls.button.press",
-      "controls.button.cancel",
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
       "ahead.subscription.save",
-      "ahead.detail.open-a-subscription"
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
-    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion.",
     "area": "ahead",
-    "digest": "8ba5421be8878d9e457d13156a6ac4718a22ca1445cbcd3c52d3655759a1fbce"
+    "digest": "f9c53dba1aae554f78dc200725370dfdbc6ca059d7ac85868fc08cbb71b4c994"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -6188,5 +6185,84 @@
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
+  },
+  "apps/web/src/ui/ahead/month-details.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "controls.menu.open-more-actions",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open"
+    ],
+    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does.",
+    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion.",
+    "area": "ahead",
+    "digest": "d41ca43fe4bab219f09f1aaad2a3cc13a4537c0281128dbcefc62aed4aacf52e"
+  },
+  "apps/web/src/ui/ahead/new-account.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.project.open"],
+    "reason": "Comptes' own form dialog over the project's sheet; the dialog's motion is the kit's.",
+    "evidence": "e2e: ahead-account.spec.ts, screenshot at 390.",
+    "area": "ahead",
+    "digest": "108c525521ec4b64ff768dfac08da7cff9cb7a8d397d4fdc581cb8dc4826c907"
+  },
+  "apps/web/src/ui/objects/guarded-sheet.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.dialog.close-an-edited-form"],
+    "reason": "The sheet asks before an edited form closes, with the kit's DiscardDialog; ObjectSheet's own motion is untouched, only what its close, Escape and scrim run.",
+    "evidence": "Chromium: guarded-sheet.wiring.test.ts (nine cases), e2e ahead and subscriptions.",
+    "area": "controls",
+    "digest": "e5604ac02d90a0d07e48fc08715e376e4ba3c6babb466441899d5d916d9cb697"
+  },
+  "apps/web/src/ui/subscriptions/row-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal.",
+    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion.",
+    "area": "ahead",
+    "digest": "1f7c7ef25a9e7f42846d0d60d6b8075deac8db33ad308453d5ec11485ae4076a"
+  },
+  "apps/mobile/src/ui/ahead/MonthDetails.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "controls.dependent.open",
+      "controls.details.open",
+      "ahead.project.open",
+      "ahead.project.save",
+      "ahead.ticket.open"
+    ],
+    "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
+    "area": "ahead",
+    "digest": "094f014b6b5c2fb945077ec4019a22c2f73806441299b1dfb6d5612801592c21"
+  },
+  "apps/mobile/src/ui/subscriptions/row-menu.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.edit",
+      "ahead.subscription.form",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.subscription.trial",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip.",
+    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked.",
+    "area": "ahead",
+    "digest": "fce56d5cb4f896b8dc580a82a512b27d38164c8b65be28e4c9319caa53f44f30"
   }
 }

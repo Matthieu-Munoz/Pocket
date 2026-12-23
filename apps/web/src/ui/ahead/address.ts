@@ -20,6 +20,9 @@ export const fromAddress = (key: string): string | null =>
     ? null
     : new URLSearchParams(location.search).get(key);
 
+/** The history entry on screen: the same one again on Back, a new one by a link. */
+export const historyEntry = () => window.navigation?.currentEntry?.key;
+
 /** Replaces the entry: Back leaves the page rather than walk its months. */
 export function keepInAddress(key: string, value: string | null): void {
   const next = withParam(location.href, key, value);

@@ -58,7 +58,7 @@ import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { reducedMotion } from "@/ui/system/web-motion";
-import { fromAddress, keepInAddress } from "./address";
+import { fromAddress, historyEntry, keepInAddress } from "./address";
 import { AHEAD_WEB_COPY as W } from "./copy";
 import {
   BarDetails,
@@ -176,8 +176,13 @@ function Year({
   const max = Math.max(1, ...months.map((m) => m.margin));
   const changes = months.flatMap((m) => m.tickets);
   // On arrival (a link to a month): there at once.
+  /** The month open, and the history entry it was opened on. */
+  const left = useRef<{ month: MonthKey | null; entry?: string }>({
+    month: null,
+  });
   const reveal = useCallback((month: MonthKey) => {
     setOpen(month);
+    left.current = { month, entry: historyEntry() };
     const row = document.getElementById(`month-${month}`);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: "center" });
@@ -189,6 +194,7 @@ function Year({
   const seen = useRef(Number.NEGATIVE_INFINITY);
   const show = (month: MonthKey | null) => {
     setOpen(month);
+    left.current = { month, entry: historyEntry() };
     keepInAddress("month", month);
   };
   const see = (month: MonthKey) => {
@@ -216,17 +222,24 @@ function Year({
     event.preventDefault();
     event.stopPropagation();
   };
-  // Once the sheet has given the focus back.
+  // Once the sheet has given the focus back; not again on coming back here.
+  const saved = useRef<typeof landed>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per project
   useEffect(() => {
-    if (landed) see(landed.month);
+    if (!landed || saved.current === landed) return;
+    saved.current = landed;
+    see(landed.month);
   }, [landed]);
   // Plan's month list links `/ahead?month=`: that month opens, once.
   const listed = months.map((m) => m.month).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
   useEffect(() => {
     const month = fromAddress("month");
-    if (month && listed.split(",").includes(month)) reveal(month as MonthKey);
+    if (!month || !listed.split(",").includes(month)) return;
+    // Back, with the page kept as it was: it stays where it was too.
+    const { current } = left;
+    if (current.month === month && current.entry === historyEntry()) return;
+    reveal(month as MonthKey);
   }, [reveal]);
   useEffect(() => {
     const follow = () => {

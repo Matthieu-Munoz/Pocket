@@ -14,9 +14,13 @@ The first of thirteen columns represents the current month. Tap, drag or use the
 
 _Ce qui change_ uses tickets for exceptions over the whole year, including annual bills, projects and final payments. Each opens its month. _Mois après mois_ compares twelve margins on one scale. Name the tightest month or put the first shortfall on a slip. A bar opens income, fixed bills, everyday spending, savings, projection notes, pot balances and remaining debt in place. _Ouvrir le plan_ continues to that month. Only the uncovered part of a provisioned bill reduces margin.
 
+In an open month, each figure opens on the lines it is made of, which add up to it. A bill its pot pays whole says _avec sa poche_ instead of an amount. A line opens its editor on that month. A note about a pot opens the pot, the pot or loan followed from Comptes opens its page, and the end-of-month sentence opens on the pots with money and the loans still to repay. An archived pot's note leads nowhere.
+
+On the web the month read stays in the address as `read` and the open month as `month`, so Back from a line or a pot finds the page as it was left. They replace the history entry rather than add one.
+
 ## Ligne par ligne
 
-Show up to five earlier months, the current one and twelve forecasts. A single marker selects the column for the amounts. Strong colour records actuals, lighter colour shows the plan and the current month can have both. Expand _Revenus_, _À date fixe_ or _Épargne_ to see individual lines. The shared projection supplies closed figures and actuals. The old web table, per-cell links and closing markers are retired.
+Show up to five earlier months, the current one and twelve forecasts. A single marker selects the column for the amounts. Strong colour records actuals, lighter colour shows the plan and the current month can have both. Expand _Revenus_, _À date fixe_ or _Épargne_ to see individual lines. A line's name opens its editor on the month shown, _Hors plan_ stays plain. The month's words open the list of months. The shared projection supplies closed figures and actuals. The old web table, per-cell links and closing markers are retired.
 
 Under 300 px wide (a phone at 200 % zoom), the chart stacks: each name sits above its strip and amount, and nothing scrolls sideways (D14.5, supersedes D12's first point). The month track spans the full width above the stacked rows, since a strip column of about 60 px at 195 px can't hold two month captions (D15). The scrubber reads the same columns and keeps its keys and its adjustable value.
 
@@ -24,7 +28,7 @@ On large screens the pocket and margins sit on the left, tickets and the timelin
 
 ## Projects and shortfalls
 
-For a price in cents and a horizon of N months, round the monthly contribution up to a cent. Test every affected margin from next month through the target. Offer the earliest affordable target, allow later affordable choices and show the smallest remaining margin. For 1 200 € in the example, March costs 400 € a month and leaves at least 152,36 €. If no target fits, show the highest affordable price over the next twelve months. For each horizon, multiply the smallest margin so far by the month count and take the largest nonnegative result. A savings account is required.
+For a price in cents and a horizon of N months, round the monthly contribution up to a cent. Test every affected margin from next month through the target. Offer the earliest affordable target, allow later affordable choices and show the smallest remaining margin. For 1 200 € in the example, March costs 400 € a month and leaves at least 152,36 €. If no target fits, show the highest affordable price over the next twelve months. For each horizon, multiply the smallest margin so far by the month count and take the largest nonnegative result. A savings account is required: without one, _Ajouter un compte épargne_ makes it and the project comes back as it was typed. Enter or the keyboard's _Terminé_ saves. Once saved, the project's month opens. On the web, _Fermer_, Escape, the scrim, the browser's arrows and links ask before what was typed is lost, as Android's sheet does.
 
 Save a new pot, its time-limited monthly saving and a planned one-off purchase paid from that pot in one local change. Any rounding surplus stays in the pot. _Préparer_ instead links the existing yearly or one-off bill, removing its direct cost from that month's margin before testing the contributions. Show each revised margin before saving. If spreading cannot cover the gap, _Voir_ opens the month. Recheck the schedule and balances on save. Undo restores the previous rows unless another change intervened.
 

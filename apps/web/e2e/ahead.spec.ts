@@ -263,16 +263,22 @@ test("a month's figures, notes and sentence lead to their lines, pots and loans 
     month.getByRole("link", { name: /est payée par sa poche/ }),
   ).toHaveAttribute("href", `/accounts/pots/${exampleIds.pots.provision}`);
   await month.getByRole("button", { name: /^À la fin du mois/ }).click();
-  await expect(month.getByRole("link", { name: /^Prêt auto/ })).toHaveAttribute(
-    "href",
-    `/accounts/loans/${exampleIds.accounts.pretAuto}`,
-  );
+  await expect(
+    month.getByRole("link", { name: /^Prêt auto/ }).last(),
+  ).toHaveAttribute("href", `/accounts/loans/${exampleIds.accounts.pretAuto}`);
   await expectAccessible(page, "Un mois ouvert");
   await shoot(page, "month-open");
-  // Back from the line finds the month open.
-  await month.getByRole("link", { name: /^Loyer/ }).click();
+  // Back from the line finds the month open, the page where it was.
+  const loyer = month.getByRole("link", { name: /^Loyer/ });
+  await loyer.scrollIntoViewIfNeeded();
+  const top = await page.evaluate(() => Math.round(scrollY));
+  await loyer.click();
   await expect(page).toHaveURL(/\/plan\?month=2027-07&line=/);
   await page.goBack();
+  await expect(loyer).toBeInViewport();
+  await expect
+    .poll(() => page.evaluate((y) => Math.abs(scrollY - y), top))
+    .toBeLessThan(4);
   await expect(page.locator("#month-2027-07")).toHaveAttribute(
     "aria-expanded",
     "true",
