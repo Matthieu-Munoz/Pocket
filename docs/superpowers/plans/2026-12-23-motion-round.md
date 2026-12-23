@@ -2,7 +2,7 @@
 
 The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
 
-Round name `motion`, base branch `motion-round`, cut from main d81cee0d. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
 
 ## Decisions
 
@@ -24,15 +24,16 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d. Finding
 
 ## Files shared with other work
 
-- `actions-round` (another session) goes first on web `ui/add`, `app/(app)/{add,activity}`, `ui/activity`, and Android `ui/add`, `ui/activity`. No lane edits those until it says they are committed. A shared change that needs an edit there keeps the old export working and is listed as a follow-up.
-- `keel-round` (unmerged) touches about 70 of the same screen files. Keep diffs small: wrap, don't rewrite or reformat.
+- `actions-round` (another session) holds, until it says they are merged: web `src/keys`, `app/setup`, `ui/settings`, `ui/plan`, `app/(app)/plan`; Android `src/keys/screens`, the restore screen in `src/safety`, `ui/setup`, `ui/settings`, and `ui/plan/{ArchivedLinesScreen,GroupActions,LineFields}.tsx`, `ui/plan/plan-actions.ts`. No lane edits those.
+- Motion holds Home, Comptes, Ajouter, Activité (both apps) and the rest of Android's Plan, then tells `actions-round` the commit per folder.
+- Keep diffs small in every screen file: wrap, don't rewrite or reformat.
 
 ## Waves
 
 1. **Shared parts.** `android-base`, `web-base`.
-2. **Accueil and Comptes**, both apps.
-3. **Plan, Abonnements, À venir, Rapports, Clôture, Point, Réglages, setup, keys**, agreed with `actions-round` folder by folder.
-4. **Ajouter and Activité**, after `actions-round` commits them.
+2. **Accueil, Comptes, Ajouter, Activité**, both apps, and Android's Plan.
+3. **À venir, Rapports, Clôture, Point, Abonnements**, agreed with `actions-round`.
+4. **Web Plan, Réglages, setup, keys**, after `actions-round` merges them.
 5. **Integration.** Receipts, catalogue, principles, the web frame probe before and after, the emulator pass, independent review, then the full `pnpm verify`.
 
 Nothing is merged into main, pushed or deployed without the owner's word.
