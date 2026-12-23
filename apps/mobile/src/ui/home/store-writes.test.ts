@@ -557,8 +557,7 @@ describe("own-change (rows move on this phone's writes, and only fade on a sync)
   /** The screens have drawn the last change. */
   const drawn = () => vi.advanceTimersByTime(100);
   const id = "01939a00-0000-7000-8000-0000000c0201" as Id;
-  const expense = () =>
-    upsertBody({ date: today, lineId: null, amount: 2500 });
+  const expense = () => upsertBody({ date: today, lineId: null, amount: 2500 });
 
   it("a tap and its undo are the person's own", async () => {
     await writes.saveTransaction(id, expense());

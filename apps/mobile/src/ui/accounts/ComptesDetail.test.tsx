@@ -27,6 +27,7 @@ import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { drawn, motionOff, reactNative } from "../objects/testing";
+import { noteOwnChange } from "../own-change";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
 
@@ -77,6 +78,12 @@ const ui = vi.hoisted(() => {
     pot: null as ComptesPot | null,
   };
 });
+/** How a write of the person's runs: its rows move (own-change). */
+const OWN = { beforeEmit: noteOwnChange };
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
@@ -310,12 +317,17 @@ it("toggles Home on a savings account, with undo, and opens its own pot", async 
     body: { starred: !item.checked },
   });
   await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
-  expect(ui.run).toHaveBeenLastCalledWith({
-    type: "account.star",
-    id: bank,
-    body: { starred: item.checked },
-    ifUnchanged: [{ kind: "account", id: bank, revision: expect.any(String) }],
-  });
+  expect(ui.run).toHaveBeenLastCalledWith(
+    {
+      type: "account.star",
+      id: bank,
+      body: { starred: item.checked },
+      ifUnchanged: [
+        { kind: "account", id: bank, revision: expect.any(String) },
+      ],
+    },
+    OWN,
+  );
   expect(ui.haptic).not.toHaveBeenCalledWith("confirm");
 });
 
@@ -395,20 +407,23 @@ it("retains a failed trial, locks the saving step, then retries once offline wit
   });
   expect(ui.pot?.editor?.amount).toBe(19000);
   expect(control("error").message).toBe("refus");
-  expect(ui.haptic).not.toHaveBeenCalled();
+  expect(ui.haptic.mock.calls).toEqual([["reject"]]);
   commitAmount(change.save.body.amount);
   await live(() => {
     control("error").onRetry();
   });
   expect(ui.run).toHaveBeenCalledTimes(2);
   expect(ui.show.mock.calls[0]?.[0].message).toBe(change.saved);
-  expect(ui.haptic).toHaveBeenCalledExactlyOnceWith("confirm");
+  expect(ui.haptic.mock.calls).toEqual([["reject"], ["confirm"]]);
   await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
-  expect(ui.run).toHaveBeenLastCalledWith({
-    ...change.undo,
-    ifUnchanged: [{ kind: "line", id: line, revision: expect.any(String) }],
-  });
-  expect(ui.haptic).toHaveBeenCalledOnce();
+  expect(ui.run).toHaveBeenLastCalledWith(
+    {
+      ...change.undo,
+      ifUnchanged: [{ kind: "line", id: line, revision: expect.any(String) }],
+    },
+    OWN,
+  );
+  expect(ui.haptic).toHaveBeenCalledTimes(2);
 });
 
 it("keeps a trial across sync, uses the latest amount for undo and never patches a replacement line", async () => {
@@ -501,12 +516,17 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     id: voyage,
   });
   expect(ui.back).toHaveBeenCalledOnce();
+  // A dialog's confirming action (AS41).
+  expect(ui.haptic.mock.calls).toEqual([["confirm"]]);
   await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
-  expect(ui.run).toHaveBeenLastCalledWith({
-    type: "pot.unarchive",
-    id: voyage,
-    ifUnchanged: [{ kind: "pot", id: voyage, revision: expect.any(String) }],
-  });
+  expect(ui.run).toHaveBeenLastCalledWith(
+    {
+      type: "pot.unarchive",
+      id: voyage,
+      ifUnchanged: [{ kind: "pot", id: voyage, revision: expect.any(String) }],
+    },
+    OWN,
+  );
 });
 
 it("offers the prefilled savings form with no line and individual editors with several", async () => {
@@ -804,10 +824,11 @@ it.each(["stale", "crossing zero", "large text", "reduced", "off screen"])(
       reason === "stale",
     );
     expect(ui.roll).not.toHaveBeenCalled();
+    // Reduced motion keeps the fade (AS16).
     if (reason === "off screen" || reason === "reduced")
       expect(
         drawn.some((d) => d.type === "Animated.View" && d.props.entering),
-      ).toBe(false);
+      ).toBe(reason === "reduced");
     if (reason === "off screen") expect(ui.say).not.toHaveBeenCalled();
   },
 );

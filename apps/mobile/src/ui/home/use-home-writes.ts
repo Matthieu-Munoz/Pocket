@@ -88,12 +88,16 @@ export function useHomeWrites(data: LocalData) {
         }),
       /** _Pas ce mois-ci_. */
       skip: (lineId: Id, month: MonthKey) =>
-        once(`skip:${lineId}:${month}`, async () => {
-          const receipt = await writes.skipDue({ lineId, month });
-          say(dueSkippedMessage(nameOf(lineId)), () =>
-            writes.undoSkip(receipt),
-          );
-        }, refused),
+        once(
+          `skip:${lineId}:${month}`,
+          async () => {
+            const receipt = await writes.skipDue({ lineId, month });
+            say(dueSkippedMessage(nameOf(lineId)), () =>
+              writes.undoSkip(receipt),
+            );
+          },
+          refused,
+        ),
       /** _20 € pris sur Cadeaux pour Sorties_. */
       move: (to: { lineId: Id | null; month: MonthKey }, sent: SheetMove) =>
         once(`move:${sent.id}`, async () => {
@@ -114,35 +118,46 @@ export function useHomeWrites(data: LocalData) {
         }),
       /** _C’est fait_, on a transfer to make. */
       transferDone: (id: Id) =>
-        once(`transfer:${id}`, async () => {
-          const pending = latest.current.pendingTransfers.find(
-            (p) => p.id === id,
-          );
-          if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
-          const said = doneMessage(latest.current, id);
-          const { transactionId } = await writes.markTransferDone(
-            id,
-            deviceToday(),
-            pending.amount,
-          );
-          haptic("confirm");
-          say(said, () => writes.undoTransferDone(transactionId));
-        }, refused),
+        once(
+          `transfer:${id}`,
+          async () => {
+            const pending = latest.current.pendingTransfers.find(
+              (p) => p.id === id,
+            );
+            if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
+            const said = doneMessage(latest.current, id);
+            const { transactionId } = await writes.markTransferDone(
+              id,
+              deviceToday(),
+              pending.amount,
+            );
+            haptic("confirm");
+            say(said, () => writes.undoTransferDone(transactionId));
+          },
+          refused,
+        ),
       /** _Ignorer_: the money isn't moved. */
       transferIgnore: (id: Id, today: IsoDate) =>
-        once(`transfer:${id}`, async () => {
-          const now = latest.current;
-          const pending = now.pendingTransfers.find((p) => p.id === id);
-          const month = budgetMonthOf(today, rulesOrDefault(now.rules, today));
-          if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
-          const said = pendingItem(pending, now, month).view.ignoredMessage;
-          await writes.run({
-            type: "transfer.delete",
-            id,
-            expectedAmount: pending.amount,
-          });
-          say(said, () => writes.run({ type: "transfer.restore", id }));
-        }, refused),
+        once(
+          `transfer:${id}`,
+          async () => {
+            const now = latest.current;
+            const pending = now.pendingTransfers.find((p) => p.id === id);
+            const month = budgetMonthOf(
+              today,
+              rulesOrDefault(now.rules, today),
+            );
+            if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
+            const said = pendingItem(pending, now, month).view.ignoredMessage;
+            await writes.run({
+              type: "transfer.delete",
+              id,
+              expectedAmount: pending.amount,
+            });
+            say(said, () => writes.run({ type: "transfer.restore", id }));
+          },
+          refused,
+        ),
     };
   }, [snackbar]);
 }

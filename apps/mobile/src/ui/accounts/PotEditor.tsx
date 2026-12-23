@@ -19,9 +19,13 @@ import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { SETTLE_MS } from "../pocket/result-strip";
+import { Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { DetailRow } from "./DatedRows";
@@ -163,148 +167,172 @@ export function PotEditor({
   const total = amountTextStyle("body", "real", true);
   return (
     <>
-      <View
-        style={[
-          styles.hero,
-          !stacked && styles.heroRow,
-          { gap: narrow ? 14 : 18 },
-        ]}
-        accessible
-        accessibilityLabel={[pot.spoken, pot.owedSpoken, pot.billSpoken]
-          .filter(Boolean)
-          .join(". ")}
-      >
+      <Arrive index={0}>
         <View
-          style={{ width: narrow ? 118 : 150, height: size.potPage }}
-          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.hero,
+            !stacked && styles.heroRow,
+            { gap: narrow ? 14 : 18 },
+          ]}
+          accessible
+          accessibilityLabel={[pot.spoken, pot.owedSpoken, pot.billSpoken]
+            .filter(Boolean)
+            .join(". ")}
         >
-          {renderPot(pot)}
-        </View>
-        <View style={styles.summary}>
-          <Text
-            style={[number, { color: pocket.ink }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
+          <View
+            style={{ width: narrow ? 118 : 150, height: size.potPage }}
+            importantForAccessibility="no-hide-descendants"
           >
-            {widenSeparators(pot.balance, number)}
-          </Text>
-          {pot.goal ? (
-            <Text style={fact}>{widenSeparators(pot.goal, fact)}</Text>
-          ) : null}
-          {pot.owed ? (
-            <Text style={fact}>{widenSeparators(pot.owed, fact)}</Text>
-          ) : null}
-          {pot.bill ? (
-            <Text style={fact}>{widenSeparators(pot.bill, fact)}</Text>
-          ) : null}
-        </View>
-      </View>
-      <View>
-        {editor ? (
-          <View style={styles.row}>
-            <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
-              {editor.label}
-            </Text>
-            <View style={styles.controls}>
-              <StepButton
-                editor={editor}
-                direction="decrease"
-                busy={busy}
-                onStep={onStep}
-              />
+            {renderPot(pot)}
+          </View>
+          <View style={styles.summary}>
+            <CrossFade value={pot.balance}>
               <Text
-                style={[monthly, styles.monthly, { color: pocket.pencil }]}
-                accessibilityLabel={editor.spoken}
+                style={[number, { color: pocket.ink }]}
                 adjustsFontSizeToFit
                 numberOfLines={1}
               >
-                {widenSeparators(editor.amountText, monthly)}
+                {widenSeparators(pot.balance, number)}
               </Text>
-              <StepButton
-                editor={editor}
-                direction="increase"
-                busy={busy}
-                onStep={onStep}
+            </CrossFade>
+            <RowMotion scope={pot.id}>
+              {(["goal", "owed", "bill"] as const).map((key) => {
+                const said = pot[key];
+                return said ? (
+                  <CrossFade key={key} value={said} quiet>
+                    <Text style={fact}>{widenSeparators(said, fact)}</Text>
+                  </CrossFade>
+                ) : null;
+              })}
+            </RowMotion>
+          </View>
+        </View>
+      </Arrive>
+      <Arrive index={1}>
+        <RowMotion scope={pot.id}>
+          {editor ? (
+            <View key="editor" style={styles.row}>
+              <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+                {editor.label}
+              </Text>
+              <View style={styles.controls}>
+                <StepButton
+                  editor={editor}
+                  direction="decrease"
+                  busy={busy}
+                  onStep={onStep}
+                />
+                {/* A press of − or + is the person's, though nothing is saved. */}
+                <CrossFade
+                  value={editor.amount}
+                  own={change ? true : undefined}
+                  align="center"
+                  style={styles.monthly}
+                >
+                  <Text
+                    style={[monthly, styles.center, { color: pocket.pencil }]}
+                    accessibilityLabel={editor.spoken}
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                  >
+                    {widenSeparators(editor.amountText, monthly)}
+                  </Text>
+                </CrossFade>
+                <StepButton
+                  editor={editor}
+                  direction="increase"
+                  busy={busy}
+                  onStep={onStep}
+                />
+              </View>
+            </View>
+          ) : null}
+          {create ? (
+            <Button
+              key="create"
+              variant="text"
+              flush="start"
+              label={create.label}
+              onPress={() =>
+                router.push({
+                  pathname: "/plan/line/[id]",
+                  params: { id: "new", kind: create.kind, pot: create.potId },
+                })
+              }
+            />
+          ) : null}
+          {pot.lines.map((line) => (
+            <DetailRow
+              key={line.lineId}
+              label={line.name}
+              amount={line.amount}
+              planned
+              spoken={line.spoken}
+              onPress={() => openLineEditor(line.lineId)}
+            />
+          ))}
+          {result || editor?.aim ? (
+            <View key="result" style={styles.row}>
+              {result ? (
+                <CrossFade value={result.text} quiet>
+                  <Text
+                    style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
+                    accessibilityLabel={result.spoken}
+                  >
+                    {result.amount ? (
+                      <Text style={[total, { color: pocket.ink }]}>
+                        {widenSeparators(result.amount, total)}
+                      </Text>
+                    ) : null}
+                    {result.amount
+                      ? result.suffix
+                      : widenSeparators(result.text, fact)}
+                  </Text>
+                </CrossFade>
+              ) : null}
+              {editor?.aim ? (
+                <Button
+                  label={editor.aim.label}
+                  accessibilityLabel={editor.aim.spoken}
+                  variant="text"
+                  flush="end"
+                  style={styles.aim}
+                  onPress={() => onStep("aim")}
+                  disabled={busy}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </RowMotion>
+        <Reveal open={Boolean(change)}>
+          {change ? (
+            <CrossFade value={change.effect} quiet>
+              <Text style={fact} accessibilityLabel={change.spoken}>
+                {widenSeparators(change.effect, fact)}
+              </Text>
+            </CrossFade>
+          ) : null}
+        </Reveal>
+        <Reveal open={Boolean(error)}>{error}</Reveal>
+        <Reveal open={Boolean(change)}>
+          {change ? (
+            <View style={styles.actions}>
+              <Button
+                label={change.keep}
+                accessibilityLabel={change.keepSpoken}
+                variant="tonal"
+                loading={busy}
+                onPress={onKeep}
+              />
+              <Button
+                label={change.cancel}
+                variant="text"
+                disabled={busy}
+                onPress={onCancel}
               />
             </View>
-          </View>
-        ) : null}
-        {create ? (
-          <Button
-            variant="text"
-            flush="start"
-            label={create.label}
-            onPress={() =>
-              router.push({
-                pathname: "/plan/line/[id]",
-                params: { id: "new", kind: create.kind, pot: create.potId },
-              })
-            }
-          />
-        ) : null}
-        {pot.lines.map((line) => (
-          <DetailRow
-            key={line.lineId}
-            label={line.name}
-            amount={line.amount}
-            planned
-            spoken={line.spoken}
-            onPress={() => openLineEditor(line.lineId)}
-          />
-        ))}
-        {result || editor?.aim ? (
-          <View style={styles.row}>
-            {result ? (
-              <Text
-                style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
-                accessibilityLabel={result.spoken}
-              >
-                {result.amount ? (
-                  <Text style={[total, { color: pocket.ink }]}>
-                    {widenSeparators(result.amount, total)}
-                  </Text>
-                ) : null}
-                {result.amount
-                  ? result.suffix
-                  : widenSeparators(result.text, fact)}
-              </Text>
-            ) : null}
-            {editor?.aim ? (
-              <Button
-                label={editor.aim.label}
-                accessibilityLabel={editor.aim.spoken}
-                variant="text"
-                flush="end"
-                style={styles.aim}
-                onPress={() => onStep("aim")}
-                disabled={busy}
-              />
-            ) : null}
-          </View>
-        ) : null}
-        {change ? (
-          <Text style={fact} accessibilityLabel={change.spoken}>
-            {widenSeparators(change.effect, fact)}
-          </Text>
-        ) : null}
-        {error}
-        {change ? (
-          <View style={styles.actions}>
-            <Button
-              label={change.keep}
-              accessibilityLabel={change.keepSpoken}
-              variant="tonal"
-              loading={busy}
-              onPress={onKeep}
-            />
-            <Button
-              label={change.cancel}
-              variant="text"
-              disabled={busy}
-              onPress={onCancel}
-            />
-          </View>
-        ) : null}
+          ) : null}
+        </Reveal>
         {pay ? (
           <View style={styles.actions}>
             <Button
@@ -316,7 +344,7 @@ export function PotEditor({
             {pay.hint ? <Text style={fact}>{pay.hint}</Text> : null}
           </View>
         ) : null}
-      </View>
+      </Arrive>
     </>
   );
 }
@@ -341,7 +369,8 @@ const styles = StyleSheet.create({
   // At the row's end, on a line of its own too.
   aim: { marginStart: "auto" },
   step: { height: size.button, alignItems: "center", justifyContent: "center" },
-  monthly: { flexShrink: 1, textAlign: "center" },
+  monthly: { flexShrink: 1 },
+  center: { textAlign: "center" },
   actions: {
     marginTop: space[2],
     flexDirection: "row",

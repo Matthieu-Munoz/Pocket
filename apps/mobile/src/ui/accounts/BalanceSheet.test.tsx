@@ -15,6 +15,7 @@ import {
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
 import { TestStore } from "@pocket/shared/views/testing";
+import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -70,6 +71,16 @@ const ui = vi.hoisted(() => {
     },
   };
 });
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => true,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
@@ -337,7 +348,16 @@ it.each(["C’est fait", "Ignorer"])(
       ui.state = ledger.state;
       await screen.rerender(sheet(request));
       expect(ui.words.has("90 €")).toBe(true);
-      expect(control("error").message).toBeNull();
+      // The line leaves, out of reach, then is gone.
+      await live(
+        () =>
+          new Promise((gone) =>
+            setTimeout(gone, motion.web.exit.duration + 20),
+          ),
+      );
+      ui.controls.delete("error");
+      await screen.rerender(sheet(request));
+      expect(ui.controls.has("error")).toBe(false);
       await live(() => retry());
       expect(ui.run).toHaveBeenCalledOnce();
       expect(ui.saved).not.toHaveBeenCalled();

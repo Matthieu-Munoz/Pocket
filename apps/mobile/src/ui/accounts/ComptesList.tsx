@@ -23,6 +23,7 @@ import { useBundle } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { TitleHeader } from "../bars/Headers";
 import { usePocketData } from "../plan/pocket-store";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { BAR_ACTION_END } from "../system/button-look";
 import { ConfirmDialog } from "../system/ConfirmDialog";
@@ -32,7 +33,10 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SharedAxis } from "../system/SharedAxis";
 import { StoreFailed } from "../system/StoreGate";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
 import { saveWithUndo, useAccountSave } from "./account-sheet-save";
@@ -59,6 +63,8 @@ type ListProps = Pick<ComptesSectionsProps, "renderPot"> & {
   loading: ReactNode;
 };
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
+
+const inPlace = () => 0 as const;
 
 export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
   const { readerRef, onStartShouldSetResponderCapture } = useReadingDismissal();
@@ -91,7 +97,6 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
       saveWithUndo(store, choice.save, {
         message: choice.saved,
         undo: choice.undo,
-        quiet: true,
       }),
     () => {
       setOpen(null);
@@ -189,69 +194,82 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
       onStartShouldSetResponderCapture={onStartShouldSetResponderCapture}
     >
       <Screen header={header} tab="accounts">
-        {page && view ? (
-          <ScreenScrollView
-            ref={(node) => {
-              scroll.current = node;
-            }}
-            contentContainerStyle={[styles.column, styles.content]}
+        <Arrival ready={!!view}>
+          {/* The skeleton dissolves into the arrival. */}
+          <SharedAxis
+            at={view ? "page" : failed ? "failed" : "loading"}
+            direction={inPlace}
+            style={styles.screen}
           >
-            {renderPocket({
-              readerRef,
-              view,
-              onSheet: openSheet,
-              request,
-              onCreateAccount: () => {
-                setFromBar(false);
-                kinds();
-              },
-            })}
-            <ComptesSections
-              view={view}
-              openLoan={active}
-              focusLoan={active === focus ? focus : null}
-              onToggleLoan={(id) => {
-                setFocus(null);
-                setOpen((active) => (active === id ? null : id));
-              }}
-              onCreatePot={openNewPot}
-              onSheet={setSheet}
-              onEditLoan={openEditAccount}
-              onDeleteLoan={(id) =>
-                setAsk(archiveChoice(page.bundle, "loan", id))
-              }
-              renderPot={renderPot}
-              renderBar={(props) => (
-                <RepaymentBar
-                  {...props}
-                  focus={props.focus || (!open && focus === props.row.id)}
-                  scroll={scroll}
+            {page && view ? (
+              <ScreenScrollView
+                ref={(node) => {
+                  scroll.current = node;
+                }}
+                contentContainerStyle={[styles.column, styles.content]}
+              >
+                <Arrive index={0}>
+                  {renderPocket({
+                    readerRef,
+                    view,
+                    onSheet: openSheet,
+                    request,
+                    onCreateAccount: () => {
+                      setFromBar(false);
+                      kinds();
+                    },
+                  })}
+                </Arrive>
+                <ComptesSections
+                  view={view}
+                  openLoan={active}
+                  focusLoan={active === focus ? focus : null}
+                  onToggleLoan={(id) => {
+                    setFocus(null);
+                    setOpen((active) => (active === id ? null : id));
+                  }}
+                  onCreatePot={openNewPot}
+                  onSheet={setSheet}
+                  onEditLoan={openEditAccount}
+                  onDeleteLoan={(id) =>
+                    setAsk(archiveChoice(page.bundle, "loan", id))
+                  }
+                  renderPot={renderPot}
+                  renderBar={(props) => (
+                    <RepaymentBar
+                      {...props}
+                      focus={props.focus || (!open && focus === props.row.id)}
+                      scroll={scroll}
+                    />
+                  )}
                 />
-              )}
-            />
-            {remove.error ? (
-              <FormError
-                message={remove.error.message}
-                onRetry={remove.retry}
-              />
-            ) : null}
-            {view.archives ? (
-              <View style={styles.archive}>
-                <Button
-                  label={copy.archived}
-                  variant="text"
-                  tone="muted"
-                  flush="start"
-                  onPress={openArchived}
-                />
-              </View>
-            ) : null}
-          </ScreenScrollView>
-        ) : failed ? (
-          <StoreFailed />
-        ) : (
-          <View style={styles.column}>{loading}</View>
-        )}
+                <Reveal open={remove.error !== null}>
+                  <FormError
+                    message={remove.error?.message ?? null}
+                    onRetry={remove.retry}
+                  />
+                </Reveal>
+                <RowMotion scope="archives">
+                  {view.archives ? (
+                    <Arrive key="archives" index={3} style={styles.archive}>
+                      <Button
+                        label={copy.archived}
+                        variant="text"
+                        tone="muted"
+                        flush="start"
+                        onPress={openArchived}
+                      />
+                    </Arrive>
+                  ) : null}
+                </RowMotion>
+              </ScreenScrollView>
+            ) : failed ? (
+              <StoreFailed />
+            ) : (
+              <View style={styles.column}>{loading}</View>
+            )}
+          </SharedAxis>
+        </Arrival>
       </Screen>
       <OverflowMenu
         key={menu}

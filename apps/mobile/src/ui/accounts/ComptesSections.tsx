@@ -10,8 +10,11 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { Arrive } from "../system/Arrive";
+import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { AccountSheetRequest } from "./BalanceSheet";
@@ -67,9 +70,11 @@ function TotalHeading({
         ) : null}
       </View>
       {total ? (
-        <MoneyInText style={[styles.total, { color: pocket.ink }]}>
-          {total.text}
-        </MoneyInText>
+        <CrossFade value={total.text} align={stacked ? "start" : "end"}>
+          <MoneyInText style={[styles.total, { color: pocket.ink }]}>
+            {total.text}
+          </MoneyInText>
+        </CrossFade>
       ) : null}
     </>
   );
@@ -119,8 +124,8 @@ export function ComptesSections(props: ComptesSectionsProps) {
   } = props;
   const { accounts } = savings;
   return (
-    <>
-      <View style={styles.section}>
+    <RowMotion scope="sections">
+      <Arrive key="savings" index={1} style={styles.section}>
         <TotalHeading
           title={copy.savings}
           total={accounts.length ? savings.total : null}
@@ -132,14 +137,14 @@ export function ComptesSections(props: ComptesSectionsProps) {
           renderPot={renderPot}
           onSheet={actions.onSheet}
         />
-      </View>
+      </Arrive>
       {debts ? (
-        <View style={styles.section}>
+        <Arrive key="debts" index={2} style={styles.section}>
           <TotalHeading title={copy.loans} total={debts.total} />
           <ComptesDebts {...actions} rows={debts.rows} />
-        </View>
+        </Arrive>
       ) : null}
-    </>
+    </RowMotion>
   );
 }
 

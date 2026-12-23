@@ -1,6 +1,7 @@
 // Home on the phone (home redesign H2, H3): each state of home.md and what
 // each part opens, on a real local store holding the example world.
 import {
+  ApiError,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -12,7 +13,7 @@ import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { upsertBody } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
-import { device } from "@/test/native-host";
+import { device, flatten } from "@/test/native-host";
 import { drawn, motionOff, press } from "../objects/testing";
 import { emptyStore, type WorldStore, worldStore } from "./test-store";
 
@@ -29,6 +30,10 @@ const at = vi.hoisted(() => ({
   went: [] as unknown[],
   said: [] as { message: string; action?: { onPress: () => void } }[],
   haptics: [] as string[],
+  /** Accueil is the tab chosen, with nothing over it. */
+  shown: { focused: true, chosen: true },
+  /** Whether Home's content could arrive, at each draw. */
+  arrivals: [] as (boolean | undefined)[],
   header: null as null | {
     month: string;
     onChange: (m: string) => void;
@@ -105,8 +110,18 @@ vi.mock("../system/Screen", () => {
   ];
   return { Screen: Pass, ScreenScrollView: Pass };
 });
+vi.mock("../system/Arrive", async (real) => {
+  const { Arrival, Arrive } = await real<typeof import("../system/Arrive")>();
+  return {
+    Arrive,
+    Arrival: (p: Parameters<typeof Arrival>[0]) => {
+      at.arrivals.push(p.ready);
+      return <Arrival {...p} />;
+    },
+  };
+});
 vi.mock("../system/screen-shown", () => ({
-  useScreenShown: () => ({ focused: true, chosen: true }),
+  useScreenShown: () => ({ ...at.shown }),
   useBackNow: () => () => false,
 }));
 vi.mock("../system/PocketHost", () => ({
@@ -204,6 +219,8 @@ vi.mock("../theme", async () => {
 const { HomeScreen } = await import("./HomeScreen");
 const { beforeSetup } = await import("./purchase");
 const { putOff } = await import("./use-slips");
+const { homeReady } = await import("./home-ready");
+const { writes } = await import("./writes");
 const { relayRangeView } = await import("../sync/relay-status");
 
 const plain = (s: unknown) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
@@ -668,6 +685,7 @@ describe("what each part opens (home.md § Interactions)", () => {
       "20 € pris sur Cadeaux pour Sorties",
     );
     expect(await home.sheet()).toBeNull();
+    expect(at.haptics).toEqual(["confirm"]);
     // Caught up: what is left goes up by the 20 €.
     expect((await home.labels()).some((s) => s.includes("527 euros 85"))).toBe(
       true,
@@ -698,6 +716,72 @@ describe("what each part opens (home.md § Interactions)", () => {
       { pathname: "/plan", params: { view: "ahead" } },
       { pathname: "/pots/[id]", params: { id: X.pots.voyage } },
     ]);
+    await home.unmount();
+  });
+});
+
+describe("how Home moves", () => {
+  /** The first look of what is drawn: its rows start faded out. */
+  const arrives = () =>
+    drawn.some(
+      (d) => d.type === "Animated.View" && flatten(d.props.style).opacity === 0,
+    );
+  beforeEach(() => {
+    at.shown = { focused: true, chosen: true };
+    homeReady.set(false);
+  });
+
+  it("at launch it is at its place under the splash, and arrives once its tab is chosen again", async () => {
+    drawn.length = 0;
+    at.arrivals.length = 0;
+    const root = await mount(<HomeScreen />);
+    expect(homeReady.get()).toBe(true);
+    expect(arrives()).toBe(false);
+    expect(at.arrivals).not.toContain(true);
+    at.shown = { focused: false, chosen: false };
+    await root.rerender(<HomeScreen />);
+    expect(at.arrivals.at(-1)).toBe(true);
+    await root.unmount();
+  });
+
+  it("opened after the launch, it arrives", async () => {
+    homeReady.set(true);
+    drawn.length = 0;
+    const root = await mount(<HomeScreen />);
+    expect(arrives()).toBe(true);
+    await root.unmount();
+  });
+
+  it("another month takes the place of this one, without an arrival", async () => {
+    homeReady.set(true);
+    const home = await screen();
+    drawn.length = 0;
+    await showMonth("2027-01");
+    const leaving = drawn.find((d) => d.props.exiting !== undefined);
+    expect(leaving?.props.pointerEvents).toBe("none");
+    expect(leaving?.props.importantForAccessibility).toBe(
+      "no-hide-descendants",
+    );
+    expect(await home.headings()).toContain("Reste prévu");
+    await home.unmount();
+  });
+
+  it("a refused _Pas ce mois-ci_ is felt, and nothing goes", async () => {
+    const home = await screen();
+    await home.press("Électricité, 68 € aujourd’hui");
+    // Validated from elsewhere while its sheet was open.
+    const skip = await home.find(
+      (p) => plain(p.accessibilityLabel) === "Pas ce mois-ci",
+    );
+    vi.spyOn(writes, "skipDue").mockRejectedValueOnce(
+      new ApiError(409, "conflict", "Déjà fait"),
+    );
+    vi.spyOn(console, "log").mockImplementationOnce(() => {});
+    await live(() => press(skip ?? {}));
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(at.haptics).toEqual(["reject"]);
+    expect(at.said.map((s) => s.message)).toEqual(["Déjà fait"]);
+    expect(await home.labels()).toContain("À faire, 2");
     await home.unmount();
   });
 });

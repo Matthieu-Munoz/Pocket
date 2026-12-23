@@ -5,6 +5,7 @@ import { size, space } from "@pocket/tokens";
 import { expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
