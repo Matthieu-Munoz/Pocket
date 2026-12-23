@@ -360,6 +360,30 @@ test.describe("Add", () => {
     expect(saved.filter((t) => t.amount === 444)).toHaveLength(1);
   });
 
+  // LG-30: the notice offline undoes as the one online does.
+  test("offline, Annuler takes the save back before it is ever sent", async ({
+    app: page,
+    context,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await context.setOffline(true);
+    await page.keyboard.type("4,46");
+    await row(dialog, NONE).click();
+    await expect(page.getByText(SAVED_OFFLINE)).toBeVisible();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(page.getByText(SAVED_OFFLINE)).toBeHidden();
+    await context.setOffline(false);
+    // Another save reaches the relay; the undone one never shows there.
+    await openAdd(page);
+    await page.keyboard.type("4,47");
+    await row(page.getByRole("dialog"), NONE).click();
+    const live = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.amount === 447),
+    );
+    expect(live.some((t) => t.amount === 446)).toBe(false);
+  });
+
   // Ledger Y11 (Phase 7, WA2): a sync while Add is open changes the figures
   // in place; what was typed stays, the dialog stays open.
   test("a sync while typing keeps the typed amount and the open dialog", async ({
@@ -742,7 +766,7 @@ test.describe("Add", () => {
     const sheet = page.getByRole("dialog", { name: "Toutes les lignes" });
     await expect(sheet).toBeVisible();
     await expectAccessible(page, "Add, Ligne… on a new name");
-    await sheet.getByRole("button", { name: /^Courses/ }).click();
+    await sheet.getByRole("option", { name: /^Courses/ }).click();
     await expect(sheet).toBeHidden();
     await expect(
       row(page, /^Créer «\s?Pharmacie de garde\s?», Courses/),
@@ -858,7 +882,7 @@ test.describe("Add", () => {
     await dialog.getByRole("button", { name: "Ligne…" }).click();
     await page
       .getByRole("dialog", { name: "Toutes les lignes" })
-      .getByRole("button", { name: /^Courses/ })
+      .getByRole("option", { name: /^Courses/ })
       .click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText(/^Courses\s:\s/)).toBeVisible();
@@ -1059,10 +1083,13 @@ test.describe("Add's options and its dialog (polish round)", () => {
     const sheet = page.getByRole("dialog", { name: "Date" });
     await expect(sheet).toBeVisible();
     await shootLane(page, "add-chips-date-sheet-360");
-    await sheet
-      .getByRole("combobox", { name: "Date" })
-      .selectOption({ label: "Hier" });
-    await sheet.getByRole("button", { name: "OK" }).click();
+    // One press is the answer (WB-58): no list to open, no OK.
+    await expect(
+      sheet.getByRole("button", { name: "Aujourd’hui" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByRole("button", { name: "OK" })).toBeHidden();
+    await expectAccessible(page, "Add, the Date sheet");
+    await sheet.getByRole("button", { name: "Hier" }).click();
     await expect(sheet).toBeHidden();
     await expect(
       dialog.getByRole("button", { name: "Date : Hier" }),
@@ -1096,9 +1123,7 @@ test.describe("Add on a phone: an invalid save shows its error at the field (WT3
     const dialog = await phoneAdd(page);
     await dialog.getByRole("button", { name: "Date : Aujourd’hui" }).click();
     const sheet = page.getByRole("dialog", { name: "Date" });
-    await sheet
-      .getByRole("combobox", { name: "Date" })
-      .selectOption({ label: "Autre date…" });
+    await sheet.getByRole("button", { name: "Autre date…" }).click();
     const field = sheet.getByLabel("Date", { exact: true });
     await field.fill(tomorrow);
     await expect(
@@ -1332,4 +1357,259 @@ test("Add keeps the caret in front of a normalized leading zero", async ({
   await row(dialog, NONE).click();
   const saved = await synced(account.pocketId, (txs) => txs.length > 0);
   expect(saved).toMatchObject([{ amount: 9230 }]);
+});
+
+test.describe("Add makes, moves and pays back (actions round)", () => {
+  const CARREFOUR = "0000e2e3-0000-4000-8000-000000000002";
+  const OLD = "0000e2e3-0000-4000-8000-000000000003";
+  test.use({
+    viewport: { width: 1280, height: 900 },
+    seed: quietWorld([
+      worldTransaction({
+        id: CARREFOUR,
+        amount: 4590,
+        date: "2026-12-09" as never,
+        name: "Carrefour",
+        emoji: "\u{1F6D2}",
+        lineId: exampleIds.lines.courses,
+        accountId: exampleIds.accounts.livretA,
+      }),
+      worldTransaction({
+        id: OLD,
+        amount: 2000,
+        date: "2026-08-20" as never,
+        lineId: exampleIds.lines.courses,
+      }),
+    ]),
+  });
+  // By its name: another dialog may still be leaving over it.
+  const add = (page: Page) =>
+    page.getByRole("dialog", { name: /^Nouve(lle dépense|au remboursement)$/ });
+  const lines = (page: Page) =>
+    page.getByRole("dialog", { name: "Toutes les lignes" });
+  const lineSearch = (page: Page) =>
+    lines(page).getByRole("combobox", { name: "Rechercher une ligne" });
+
+  test("LG-14: right click on a known name, Ligne…, puts this one on another line", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("6,66");
+    const known = row(dialog, /^Carrefour, /);
+    await known.click({ button: "right" });
+    await expect(
+      page.getByRole("menuitem", { name: "Changer l’émoji" }),
+    ).toBeVisible();
+    await shoot(page, "row-menu-1280");
+    await page.getByRole("menuitem", { name: "Ligne…" }).click();
+    // Its line now is the one marked, in view (LG-19).
+    const courses = lines(page).getByRole("option", { name: /^Courses/ });
+    await expect(courses).toHaveAttribute("aria-selected", "true");
+    await expect(courses).toBeInViewport();
+    await expectAccessible(page, "Add, the line sheet");
+    await shoot(page, "lines-1280");
+    // Typed, then Enter: the first one found (LG-18).
+    await lineSearch(page).fill("sorties");
+    await page.keyboard.press("Enter");
+    await expect(add(page)).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.amount === 666),
+    );
+    expect(saved.find((t) => t.amount === 666)).toMatchObject({
+      name: "Carrefour",
+      lineId: exampleIds.lines.sorties,
+    });
+  });
+
+  test("LG-17: a line that isn't there is made over the expense, which goes on it", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("7,77");
+    await search(dialog).fill("Pressing du coin");
+    await dialog.getByRole("button", { name: "Ligne…" }).click();
+    await lineSearch(page).fill("Pressing");
+    await expect(
+      lines(page).getByText(/^Aucune ligne pour «\s?Pressing\s?»$/),
+    ).toBeVisible();
+    await shoot(page, "lines-create-1280");
+    await page.keyboard.press("Enter");
+    const editor = page.getByRole("dialog", { name: "Nouvelle ligne" });
+    const name = editor.getByRole("textbox", { name: "Nom" });
+    await expect(name).toHaveValue("Pressing");
+    await expectAccessible(page, "Add, a new line over it");
+    await shoot(page, "new-line-1280");
+    // Cancelled, the expense is as it was.
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expect(dialog.getByRole("textbox", { name: /^Montant/ })).toHaveValue(
+      "7,77",
+    );
+    await dialog.getByRole("button", { name: "Ligne…" }).click();
+    await lineSearch(page).fill("Pressing");
+    await page.keyboard.press("Enter");
+    await editor.getByRole("textbox", { name: /^Montant/ }).fill("30");
+    await editor.getByRole("button", { name: "Ajouter au plan" }).click();
+    await expect(editor).toBeHidden();
+    await expect(add(page)).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.amount === 777),
+    );
+    const made = (await relayState(account.pocketId))
+      .all("line")
+      .find((l) => l.name === "Pressing");
+    expect(made).toBeDefined();
+    expect(saved.find((t) => t.amount === 777)).toMatchObject({
+      name: "Pressing du coin",
+      lineId: made?.id,
+    });
+  });
+
+  test("LG-57: Rembourser in the operation's menu opens Add on its refund", async ({
+    app: page,
+    account,
+  }) => {
+    await page.goto("/activity");
+    await page.locator(`#operation-${CARREFOUR}`).click();
+    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    await page.getByRole("menuitem", { name: "Rembourser" }).click();
+    await expect(page).toHaveURL(new RegExp(`/add\\?refund=${CARREFOUR}`));
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: /^Montant/ })).toHaveValue(
+      "45,90",
+    );
+    await expect(row(dialog, /^Carrefour/)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(dialog.getByRole("combobox", { name: "Compte" })).toHaveValue(
+      exampleIds.accounts.livretA,
+    );
+    await expectAccessible(page, "Add, a refund");
+    await shoot(page, "refund-1280");
+    await dialog
+      .getByRole("button", { name: "Enregistrer", exact: true })
+      .click();
+    await expect(add(page)).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.type === "refund"),
+    );
+    expect(saved.find((t) => t.type === "refund")).toMatchObject({
+      amount: 4590,
+      name: "Carrefour",
+      date: today,
+      lineId: exampleIds.lines.courses,
+    });
+  });
+
+  test("a refund on a phone opens on what it is, the amount above", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/add?refund=${CARREFOUR}`);
+    await expect(row(page, /^Carrefour/)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expectAccessible(page, "Add, a refund, compact");
+    await shoot(page, "refund-390");
+    // Untouched, closing asks nothing.
+    await page.getByRole("button", { name: "Fermer" }).click();
+    await expect(page).not.toHaveURL(/\/add/);
+  });
+
+  test("AC-45: Add opens on a given account, for an income too", async ({
+    page,
+  }) => {
+    for (const type of ["expense", "income"]) {
+      await page.goto(`/add?type=${type}&from=${exampleIds.accounts.livretA}`);
+      await expect(page.getByRole("combobox", { name: "Compte" })).toHaveValue(
+        exampleIds.accounts.livretA,
+      );
+    }
+  });
+
+  test("WB-45: Escape leaves Add opened as a page, and asks once typed in", async ({
+    page,
+  }) => {
+    await page.goto("/add");
+    const amount = page.getByRole("textbox", { name: /^Montant/ });
+    await amount.fill("5");
+    await page.keyboard.press("Escape");
+    const discard = page.getByRole("alertdialog");
+    await expect(discard).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(discard).toBeHidden();
+    await expect(amount).toHaveValue("5");
+    await page.keyboard.press("Escape");
+    await discard.getByRole("button", { name: "Abandonner" }).click();
+    await expect(page).not.toHaveURL(/\/add/);
+  });
+
+  test("LG-23, LG-24: tags as typed; Backspace in the empty field takes the last off", async ({
+    app: page,
+  }) => {
+    const dialog = await openAdd(page);
+    const field = dialog.getByRole("textbox", { name: /^Étiquettes/ });
+    await field.fill("cadeau");
+    await field.press("Enter");
+    await field.fill("vacances");
+    await field.press("Enter");
+    const off = (name: string) =>
+      dialog.getByRole("button", { name: new RegExp(`^Retirer.*${name}`) });
+    await expect(off("vacances")).toBeVisible();
+    await field.press("Backspace");
+    await expect(off("vacances")).toHaveCount(0);
+    await expect(off("cadeau")).toBeVisible();
+  });
+
+  test("LG-58: an edit reaches the months around its day, a closed one named so", async ({
+    page,
+  }) => {
+    await page.goto(`/add?edit=${OLD}`);
+    await page.getByRole("button", { name: "Plus d’options" }).click();
+    const month = page.getByRole("combobox", { name: /^Compte pour/ });
+    const labels = await month.getByRole("option").allTextContents();
+    expect(labels.length).toBeGreaterThan(2);
+    await expect(month.locator("option:checked")).toHaveCount(1);
+  });
+
+  test("LG-60, LG-61: the editor makes a line and offers known names", async ({
+    page,
+    account,
+  }) => {
+    await page.goto("/activity");
+    await page.locator(`#operation-${CARREFOUR}`).click();
+    const form = page.getByRole("article");
+    await form.getByRole("textbox", { name: "Nom", exact: true }).fill("Carr");
+    await form.getByRole("button", { name: "Carrefour", exact: true }).click();
+    await expect(
+      form.getByRole("textbox", { name: "Nom", exact: true }),
+    ).toHaveValue("Carrefour");
+    await form
+      .getByRole("combobox", { name: "Ligne", exact: true })
+      .selectOption({ label: "Nouvelle ligne…" });
+    const editor = page.getByRole("dialog", { name: "Nouvelle ligne" });
+    await editor.getByRole("textbox", { name: "Nom" }).fill("Drive");
+    await editor.getByRole("textbox", { name: /^Montant/ }).fill("30");
+    await editor.getByRole("button", { name: "Ajouter au plan" }).click();
+    await expect(editor).toBeHidden();
+    await expect(
+      form
+        .getByRole("combobox", { name: "Ligne", exact: true })
+        .locator("option:checked"),
+    ).toHaveText("Drive");
+    await shoot(page, "editor-new-line-1280");
+    await form.getByRole("button", { name: /^Enregistrer/ }).click();
+    await expect
+      .poll(async () => {
+        const state = await relayState(account.pocketId);
+        const made = state.all("line").find((l) => l.name === "Drive");
+        const tx = state.get("transaction", CARREFOUR as never);
+        return made !== undefined && tx?.lineId === made.id;
+      })
+      .toBe(true);
+  });
 });
