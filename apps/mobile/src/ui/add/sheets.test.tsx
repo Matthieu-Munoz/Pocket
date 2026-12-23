@@ -17,6 +17,7 @@ const drawn = vi.hoisted(() => ({
   caps: [] as number[],
   keyboard: 0,
   choices: [] as (() => void)[],
+  haptics: [] as string[],
   dialog: vi.fn((_props: DatePickerDialogProps) => null),
 }));
 vi.mock("react-native", async () => {
@@ -42,6 +43,20 @@ vi.mock("react-native", async () => {
     },
   };
 });
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => {
+    drawn.haptics.push(kind);
+  },
+}));
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+}));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
 }));
@@ -209,13 +224,15 @@ describe("Date quick choices on Add and Activity", () => {
   });
 
   it.each([
-    ["now", today],
-    ["previous", yesterday],
+    ["now", today, []],
+    ["previous", yesterday, ["segmentTick"]],
   ] as const)(
-    "keeps the %s shortcut independent of the calendar",
-    async (key, date) => {
+    "keeps the %s shortcut independent of the calendar, ticking on a change",
+    async (key, date, ticks) => {
       const sheet = await show();
+      drawn.haptics = [];
       await live(sheet[key]);
+      expect(drawn.haptics).toEqual(ticks);
       expect(sheet.pick.mock.calls).toEqual([[date]]);
       expect(sheet.close).toHaveBeenCalledTimes(1);
       expect(drawn.dialog).not.toHaveBeenCalled();

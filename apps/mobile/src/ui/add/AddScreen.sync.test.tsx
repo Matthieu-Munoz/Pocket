@@ -29,6 +29,8 @@ const seen = vi.hoisted(() => ({
   /** The system back's handlers, newest last (BackHandler calls them so). */
   backs: [] as (() => boolean)[],
   canGoBack: true,
+  /** The store's answer to the save, held until the test gives it. */
+  answer: null as (() => Promise<void>) | null,
 }));
 const record = (name: string) => (p: Props) => {
   seen.props[name] = p;
@@ -61,16 +63,9 @@ vi.mock("react-native", async () => {
   };
   return { ...reactNative, AppState: none, BackHandler };
 });
-vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    default: { View },
-    ReduceMotion: { Never: "never", System: "system" },
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-    withTiming: (value: unknown) => value,
-  };
-});
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -100,7 +95,9 @@ vi.mock("../home/writes", () => ({
   writes: {
     saveTransaction: (_id: string, body: (typeof seen.saved)[number]) => {
       seen.saved.push(body);
-      return Promise.resolve({ queuedOffline: false });
+      return (seen.answer?.() ?? Promise.resolve()).then(() => ({
+        queuedOffline: false,
+      }));
     },
   },
 }));
@@ -194,6 +191,7 @@ beforeEach(async () => {
   seen.saved = [];
   seen.backs = [];
   seen.canGoBack = true;
+  seen.answer = null;
 });
 
 describe("Add under a sync (Y11)", () => {
@@ -361,6 +359,53 @@ describe("Add under fast keys (G-6)", () => {
       onTags((t) => [...t, "train"]);
     });
     expect(props("options").tags).toEqual(["vacances", "train"]);
+    await root.unmount();
+  });
+});
+
+// The motion round, AS10: one haptic per save, once the store has answered.
+describe("Add's save says it once", () => {
+  const typed = async () => {
+    const root = await mount(
+      <AddScreen params={{ line: ids.lines.courses }} />,
+    );
+    await call("keypad", "onKey", "4");
+    return root;
+  };
+
+  it("confirms after the write is accepted, not before", async () => {
+    let accept = () => {};
+    seen.answer = () =>
+      new Promise((resolve) => {
+        accept = resolve;
+      });
+    const root = await typed();
+    await call("keypad", "onSave");
+    expect(seen.saved).toHaveLength(1);
+    expect(seen.haptics).toEqual([]);
+    await live(() => accept());
+    expect(seen.haptics).toEqual(["confirm"]);
+    expect(seen.left).toEqual(["back"]);
+    await root.unmount();
+  });
+
+  it("rejects a failed save, without a confirm, and stays", async () => {
+    seen.answer = () => Promise.reject(new Error("Ligne introuvable"));
+    const root = await typed();
+    await call("keypad", "onSave");
+    expect(seen.haptics).toEqual(["reject"]);
+    expect(props("amount").error).toBe("Ligne introuvable");
+    expect(seen.left).toEqual([]);
+    await root.unmount();
+  });
+
+  it("rejects a save refused before the write", async () => {
+    const root = await mount(
+      <AddScreen params={{ line: ids.lines.courses }} />,
+    );
+    await call("keypad", "onSave");
+    expect(seen.saved).toEqual([]);
+    expect(seen.haptics).toEqual(["reject"]);
     await root.unmount();
   });
 });

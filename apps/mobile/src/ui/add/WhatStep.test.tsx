@@ -31,6 +31,15 @@ vi.mock("react-native", async () => {
     },
   };
 });
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+}));
 vi.mock("react-native-svg", async () => {
   const { View } = await import("@/test/native-host");
   const part =
