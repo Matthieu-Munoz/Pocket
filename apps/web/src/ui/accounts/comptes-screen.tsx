@@ -8,7 +8,6 @@ import {
   COMPTES_COPY as copy,
   formatMoney,
   type Id,
-  type PotWithBalance,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -33,16 +32,12 @@ import {
 import type { PendingAction } from "./account-sheet-model";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
+import { ComptesDialogs, type PotSheet } from "./comptes-dialogs";
 import { useComptesReturn } from "./comptes-return";
 import styles from "./comptes-screen.module.css";
 import { ComptesSections } from "./comptes-sections";
 import { useRequiredWrite } from "./comptes-write";
-import {
-  AccountDialog,
-  type AccountSheet,
-  ArchivedDialog,
-  PotDialog,
-} from "./dialogs";
+import type { AccountSheet } from "./dialogs";
 
 type SheetClose = (saved?: PendingAction) => void;
 
@@ -82,10 +77,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
     (AccountSheetRequest & { finish?: SheetClose }) | null
   >(null);
   const [account, setAccount] = useState<AccountSheet | null>(null);
-  const [pot, setPot] = useState<{
-    pot: PotWithBalance | null;
-    accountId?: Id;
-  } | null>(null);
+  const [pot, setPot] = useState<PotSheet | null>(null);
   const [archived, setArchived] = useState(false);
   const [archive, setArchive] = useState<Archive | null>(null);
   const [error, setError] = useState<string>();
@@ -269,19 +261,16 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
         }}
         onPending={pending}
       />
-      <AccountDialog
-        sheet={account}
+      <ComptesDialogs
+        account={account}
+        pot={pot}
+        archived={archived}
+        archives={!!view.archives}
         data={bundle}
-        onClose={() => setAccount(null)}
+        onAccount={setAccount}
+        onPot={setPot}
+        onArchived={setArchived}
       />
-      <PotDialog sheet={pot} data={bundle} onClose={() => setPot(null)} />
-      {view.archives || archived ? (
-        <ArchivedDialog
-          open={archived}
-          data={bundle}
-          onClose={() => setArchived(false)}
-        />
-      ) : null}
       <Dialog
         open={!!archive}
         alert

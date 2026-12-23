@@ -24,6 +24,7 @@ export function Reveal({
   swap,
   as: Tag = "div",
   className,
+  inside,
   children,
 }: {
   show: boolean;
@@ -33,6 +34,8 @@ export function Reveal({
   /** `li` only with `fade`: the row itself is what fades. */
   as?: "div" | "span" | "li";
   className?: string;
+  /** The class of what it opens: a subgrid that keeps its rows' columns. */
+  inside?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -73,7 +76,7 @@ export function Reveal({
       data-across={across}
       className={cx(fade ? "m-fade" : "m-reveal", className)}
     >
-      {fade ? shown : <Tag>{shown}</Tag>}
+      {fade ? shown : <Tag className={inside}>{shown}</Tag>}
     </Tag>
   );
 }

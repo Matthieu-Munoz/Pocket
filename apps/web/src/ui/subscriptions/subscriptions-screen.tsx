@@ -106,7 +106,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const tray = (
     <Reveal
       show={Boolean(first && stop && Tray)}
-      className="max-large:-mx-4 max-large:order-4 max-large:mt-4.5 max-large:[--reveal-gap:--spacing(11.5)] large:[--reveal-gap:--spacing(4)] max-large:[@media(min-height:28.0625rem)]:sticky max-large:bottom-0 max-large:z-3"
+      className="max-large:-mx-4 max-large:order-4 max-large:mt-4.5 max-large:[--reveal-gap:--spacing(11.5)] large:[--reveal-gap:--spacing(4)] max-large:[@media(min-height:28.0625rem)]:sticky max-large:bottom-0 max-large:z-(--z-sticky)"
     >
       {first && stop && Tray ? (
         <div data-plan-detail="" data-full-screen-form="">

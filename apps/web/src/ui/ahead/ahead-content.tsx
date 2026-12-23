@@ -575,7 +575,8 @@ function Timeline({
         >
           <Reveal
             show={expanded.includes(r.id)}
-            className="col-span-full grid-cols-subgrid! [&>div]:col-span-full [&>div]:grid [&>div]:grid-cols-subgrid"
+            className="col-span-full grid-cols-subgrid!"
+            inside="col-span-full grid grid-cols-subgrid"
           >
             {r.children.map((child) => line(child, null))}
           </Reveal>
