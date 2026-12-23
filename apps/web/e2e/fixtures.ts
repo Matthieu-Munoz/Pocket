@@ -134,6 +134,18 @@ export const test = base.extend<
 });
 
 /**
+ * Réglages with its Budget rows in. They come with the first sync: they push
+ * _Compte Google_ down, so a click aimed before then can miss its button,
+ * and fade the page in, which axe reads as a faded dialog.
+ */
+export async function openSettings(page: Page): Promise<void> {
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("combobox", { name: "Compte par défaut" }),
+  ).toBeVisible();
+}
+
+/**
  * R38: the page as it stands passes axe's WCAG 2.1 A and AA rules. Next's
  * dev overlay is not part of the app. `label` names the state in the
  * failure message.
