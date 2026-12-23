@@ -10,10 +10,9 @@ import { live, mount } from "@/test/live-render";
 type Props = {
   value: string;
   errorText: string | null;
-  returnKeyType: string;
   onChangeText: (text: string) => void;
   onBlur: () => void;
-  onSubmit?: (text: string) => void;
+  onNext?: () => void;
   ref: (field: { focus: () => void } | null) => void;
 };
 const seen = vi.hoisted(() => ({
@@ -104,11 +103,9 @@ describe("the 12 word fields", () => {
 
   it("Suivant focuses the next field; the last says Terminé (SY-49, B2)", async () => {
     const root = await form();
-    expect(field(4).returnKeyType).toBe("next");
-    await live(() => field(4).onSubmit?.(""));
+    await live(() => field(4).onNext?.());
     expect(seen.focused).toEqual([5]);
-    expect(field(12).returnKeyType).toBe("done");
-    expect(field(12).onSubmit).toBeUndefined();
+    expect(field(12).onNext).toBeUndefined();
     await root.unmount();
   });
 

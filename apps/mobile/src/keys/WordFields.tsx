@@ -110,8 +110,7 @@ export function WordFields({
         onChangeText={(text) => entry.change(i, text)}
         onBlur={() => entry.leave(i)}
         errorText={entry.errors[i] ?? null}
-        returnKeyType={last ? "done" : "next"}
-        onSubmit={last ? undefined : () => entry.next(i)}
+        onNext={last ? undefined : () => entry.next(i)}
         disabled={disabled}
         inputProps={{ autoCapitalize: "none", autoCorrect: false }}
       />

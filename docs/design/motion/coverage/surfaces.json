@@ -305,10 +305,10 @@
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase"
     ],
-    "reason": "The fields keep TextField motion; a paste read from the field's whole new text adds none",
-    "evidence": "mobile vitest src/keys/word-entry.test.tsx 7 passed; no device or TalkBack run, pending",
+    "reason": "Suivant keeps the keyboard up and moves the focus; nothing drawn changes",
+    "evidence": "word-entry tests pass. No device check.",
     "area": "recovery",
-    "digest": "173d0ed3ccbfc51d4c3dc75a392af4a013f6984e8429210fb07cc9bcc4dcd7f3"
+    "digest": "f51d5516c1a18793460650f761f41a191b19f84426454b71d9c21e788811e1b5"
   },
   "apps/mobile/src/keys/dialogs.tsx": {
     "decision": "reuse",
@@ -574,10 +574,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "Moved from RevokedScreen; the sheet and dialog are the account section ones",
-    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "reason": "Same button and dialog; a refusal and a finished sign-out keep the haptics the motion round gave RevokedScreen, now shared by PairScreen",
+    "evidence": "src/ui/account and src/keys tests pass. No capture or device check for this change.",
     "area": "settings",
-    "digest": "362f0d4b94133ab467ff17d93a15ac55e116d34ade27cbdb2fd4bdd864d70a2b"
+    "digest": "deb8a7665f4a0878526a4ff3e8a6c0c28139fb5e120fde7486e25fd74d475cd5"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "unchanged",
@@ -1674,10 +1674,10 @@
       "plan.detail.view-archived-lines",
       "plan.insert.restore-an-archived-line"
     ],
-    "reason": "An archived line's delete always asks, in the same native dialog; Désarchiver's snackbar has no action. The undo left the file: it would have dated the archive today",
-    "evidence": "ArchivedLinesScreen.test.tsx and archived-writes.test.ts pass (the two write tests fail on the earlier code). No moving capture, no Android device run.",
+    "reason": "Only which lines have ended changed (the account's own month); rows and dialog as before",
+    "evidence": "src/ui/plan tests pass. No capture or device check for this change.",
     "area": "plan",
-    "digest": "d68511f7938c722af349effb7afdd307c8cda3dbf83e5560eaf6b593b7b1eeec"
+    "digest": "fc6eff44c24de8a5d6c22b6256766c47c9c6e432a3307d4f40f9c362596f6fee"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -2308,10 +2308,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "After the confirmation dialog the same snackbar has no action; without a dialog it still offers Annuler",
+    "evidence": "setup removal tests pass on Android, setup tests on web. No capture or device check for this change.",
     "area": "setup",
-    "digest": "1f4f931b0134097dd6ecc78561cd6decf8ea5577ff9f929baad3560c2ee401a5"
+    "digest": "d9b6dd024f965166f92a5879f700328411be8f18e85e283d263697648ceaef91"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "decision": "reuse",
@@ -2329,10 +2329,10 @@
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "reuse",
     "ids": ["controls.result.update", "setup.step.return-to-a-previous-step"],
-    "reason": "Same rows and figure; the corrections are kept when the step is left",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "Réessayer sends the amounts on screen; nothing drawn changes",
+    "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change.",
     "area": "setup",
-    "digest": "a5f6ca45f7a56dc0669600335f5797765a0e11a9b1714a3f49f722912d7092bf"
+    "digest": "36248024a14990245add9088b767c38bc27b4926fb32491063e4c9140e2a70f9"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
     "decision": "reuse",
@@ -2353,10 +2353,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "After the confirmation dialog the same snackbar has no action; without a dialog it still offers Annuler",
+    "evidence": "setup removal tests pass on Android, setup tests on web. No capture or device check for this change.",
     "area": "setup",
-    "digest": "52f636beb46e34aa8bc6944f30777f3188f5dff1f95902a5f2b294317b538008"
+    "digest": "45f0114d84de33ec3f61f3e2bcff59807e229a82595e3014c5e3c3887b96905b"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "reuse",
@@ -3140,10 +3140,10 @@
       "plan.detail.view-archived-lines",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "More items in the approved menu, a folded group opens it too; rows keep their press, pane and snackbar",
-    "evidence": "plan-rollover.spec.ts in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "The row asks about an open draft itself, so the list keeps its place; a later line's row is a link with the same class. Focus after Delete moves only when the line is gone",
+    "evidence": "src/ui/plan and (app)/plan tests pass. No capture or device check for this change.",
     "area": "plan",
-    "digest": "26787f79b29b41d2e88b55892cc7a021ac4299e70b6df96585707b33b79fb0a9"
+    "digest": "1d395bfc21ccfadf8774f4eb21a141741487a7adccbb028d6be2f55b24e1de18"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -3457,10 +3457,10 @@
       "setup.step.return-to-a-previous-step",
       "controls.result.update"
     ],
-    "reason": "Same rows and figure; the corrections are kept when the step is left",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "Réessayer sends the amounts on screen; nothing drawn changes",
+    "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change.",
     "area": "setup",
-    "digest": "55214c7bfc89a1d5dbfbea975301714bb05010264eecc6d281fd62efd44fc870"
+    "digest": "172e9b9e6ef2c7cbc81c2fe26d403c045849fd72406a4e42f5c71603cf9310d7"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
     "decision": "reuse",
@@ -3482,10 +3482,10 @@
       "setup.sheet.edit-an-existing-setup-row",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "After the confirmation dialog the same snackbar has no action; without a dialog it still offers Annuler",
+    "evidence": "setup removal tests pass on Android, setup tests on web. No capture or device check for this change.",
     "area": "setup",
-    "digest": "40d9c84259dd731ae99ab02051167fdad039cb2abc5a83276936d69cd89cf59b"
+    "digest": "851cf39786386e35dd90521a285710590536c3bc25398455431a66d32b0171f2"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
     "decision": "reuse",
@@ -3507,10 +3507,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "After the confirmation dialog the same snackbar has no action; without a dialog it still offers Annuler",
+    "evidence": "setup removal tests pass on Android, setup tests on web. No capture or device check for this change.",
     "area": "setup",
-    "digest": "4014d95c1af25176d36c5cd3f1ccde6797424938ad3ee55f160f1109e7322609"
+    "digest": "5848755bec8cd7e026507bdecc549977024ac979cf2633376bc92a0922340dc5"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
     "decision": "unchanged",
@@ -5011,10 +5011,10 @@
       "plan.expand.open-or-collapse-a-group",
       "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "The bar can be a link; its fill, fold and outline are unchanged",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "The row asks about an open draft itself, so the list keeps its place; a later line's row is a link with the same class. Focus after Delete moves only when the line is gone",
+    "evidence": "src/ui/plan and (app)/plan tests pass. No capture or device check for this change.",
     "area": "plan",
-    "digest": "70e24c27a898031b45448384aeb78c11767506b4d3b0b996683421429a40e2b0"
+    "digest": "3f097b6a7dbf13dc81c6b9b25c7dc6ef28d260be701caa02b87c5c676460b7f6"
   },
   "apps/web/src/ui/plan/plan-detail.tsx": {
     "decision": "reuse",

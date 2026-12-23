@@ -131,7 +131,34 @@ Written at the gate.
 
 ## Outcome
 
-Written after each wave.
+### Wave A and the shared contracts (23 December)
+
+On `actions/act-fields`, over Keel `4c8e2f1e` and motion `2cea52bc`. Each lane had one review, one round of fixes and a second review; the round session fixed what was left while merging. The shared contracts had a further review of the account and pot deletions.
+
+**What a person can now do**
+
+- **12 words, unlock, pairing (`keys`):** paste the whole phrase into a field, go from word to word with _Suivant_, be told which word is blank or unknown, and sign out from the locked, revoked and missing-key pages with the right warning.
+- **Setup and Réglages (`setup`):** go back and come again without losing what was typed; remove a pot or a line; read why a step can't go on.
+- **Plan (`plan-web`, web and the free Android files):** the same line and group menus by right click, hold and ⋮; duplicate, rename, move, skip this month, take money from another line; open a line in a new tab; create a group, a pot or an account from its picker without losing the form; find ended and archived lines and groups.
+- **Shared, not on a screen yet (`contracts`):** rename and delete a tag; delete an account or a pot made by mistake; restore one line of an archived group; undo a plan save; type a sum.
+
+**Not built, or on one app only**
+
+- SY-27, the device list kept offline: Android only. On web it stays while the page is open, not after an offline reload; keeping it would mean storing device names in clear in the browser.
+- _Annuler_ on _Désarchiver_ and on deleting an archived line: `plan.restore` now exists, so `plan-android` and `gaps` can offer it.
+- The setup removal snackbar covers _Marge prévue_ while it changes (web): `gaps`.
+- A backup or export snackbar may sit behind the web's data-home page (`sync-mode/data-home.tsx`): `shell`, to check in a browser first.
+
+**Known limits, accepted**
+
+- An APK of 2800 or older can read but not edit an operation whose pot was deleted elsewhere, or that still holds a deleted tag, until it is updated. A balance adjustment on a deleted pot can't be corrected.
+- The first month's opening is one record. Two devices that each delete a different duplicate account before they sync keep one of the two amounts in it, and an account deleted on one device but edited later on the other comes back without its amount. An account whose balance or kind was changed after setup by a second device still in setup is taken out at its new value.
+- A browser that holds several Pockets' copies and never opened this version before being removed signs out without deleting them.
+- Setup: a group created on another device while step 4's draft is kept shows twice; step 6 keeps an amount typed before the line changed (it is on screen); a reload outside the setup pages drops the draft without asking.
+
+**Checked:** both typechecks, lint, and the touched folders' tests on the merged tree (web: keys, setup, plan, pocket; Android: data, account, setup, plan, keys; shared: commands, keys). **Not checked:** browser tests on the merged tree (held while Keel's gate runs), any device, TalkBack. `motion:check` still lists 99 files, all from the motion merge.
+
+**Cost:** wave A used 12 agents and 2.1 M tokens in 1 h 51.
 
 ## Gate
 
