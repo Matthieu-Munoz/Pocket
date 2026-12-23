@@ -5,6 +5,7 @@
 // validated), Cadeaux carrying 30 € into décembre.
 import {
   type Cents,
+  carriedOf,
   closePreview,
   closeSnapshot,
   type Id,
@@ -15,16 +16,24 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import {
+  fixtureRecord,
+  recordsFromWorld,
+  stateFromRecords,
+  stateFromWorld,
+} from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   inputOf,
   NOV,
+  tx,
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
   closeDetailView,
   closedLateText,
   closedWhere,
+  closeExtrasOf,
   closeHeader,
   closePocketView,
   closeSlips,
@@ -431,6 +440,7 @@ describe("a closed month changed after its close", () => {
   const nov = "2026-11" as MonthKey;
   const pharmacie = {
     name: "Pharmacie",
+    intoMonth: "2026-12" as MonthKey,
     amount: 1200 as Cents,
     date: "2026-12-08" as IsoDate,
   };
@@ -456,4 +466,64 @@ describe("a closed month changed after its close", () => {
     expect(closedLateText(null, null, nov)).toBeNull();
     expect(closedLateText(pharmacie, null, nov)).toBeNull();
   });
+});
+
+it("opens only the six net Hors plan expenses in the frozen November sum", () => {
+  const world = worldWithNovembre();
+  const close = world.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  const extras = closeExtrasOf(stateFromWorld(world), close);
+  expect(extras.late).toMatchObject({ amount: 1200, date: "2026-12-08" });
+  expect(extras.unplanned.map((t) => t.amount)).toEqual([
+    20000, 12000, 9000, 5000, 3205, 2000,
+  ]);
+  expect(extras.unplanned.reduce((sum, t) => sum + t.amount, 0)).toBe(
+    close.snapshot.unplanned,
+  );
+});
+
+it("keeps a negative carry after the opening even when there is no income group", () => {
+  const { groups } = closeDetailView({
+    snapshot: {
+      ...closeSnapshot(ready),
+      income: 0,
+      opening: 7500,
+      carriedIn: -1234,
+      lines: [],
+    },
+    lines: [],
+    month: NOV,
+    unresolved: [],
+    skipped: [],
+    unplanned: [],
+  });
+  expect(s(groups.slice(0, 2).map((g) => [g.label, g.amount]))).toEqual([
+    ["Sur tes comptes", "+ 75 €"],
+    ["Reporté d’octobre", "− 12,34 €"],
+  ]);
+});
+
+it("an October purchase recorded after November closed counts in December", () => {
+  const world = worldWithNovembre();
+  const close = world.closes.find((c) => c.month === "2026-10");
+  if (!close) throw new Error("no October close");
+  const late = tx({
+    name: "Musée",
+    amount: 750,
+    date: "2026-10-19",
+    createdAt: "2026-12-11T12:23:00.000Z",
+    updatedAt: "2026-12-11T12:23:00.000Z",
+  });
+  const state = stateFromRecords([
+    ...recordsFromWorld(world),
+    fixtureRecord("transaction", late),
+  ]);
+  const carry = carriedOf(state, world.rules).find(
+    (c) => c.fromMonth === close.month && c.reason === "lateChange",
+  );
+  expect(carry).toMatchObject({ intoMonth: "2026-12", amount: -750 });
+  const extras = closeExtrasOf(state, close);
+  expect(
+    s(closedLateText(extras.late, carry?.amount ?? null, close.month)),
+  ).toBe("Musée, 7,50 €, ajoutée le 11 décembre : comptée en décembre.");
 });

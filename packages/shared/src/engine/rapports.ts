@@ -9,7 +9,7 @@ import { countedMonthOf } from "./account-months";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { closePreview, liveClose } from "./close";
 import { potCovered } from "./pots";
-import { lateChangeRows, sentToPotOf } from "./reports";
+import { lateChangeRows, reportActuals, sentToPotOf } from "./reports";
 import type { MonthInput, PlanContext } from "./types";
 
 /**
@@ -101,6 +101,7 @@ export function reportMonths(
     const close = liveClose(ctx.closes, month);
     const s = close ? close.snapshot : closePreview(input, []);
     const late = close ? lateChangeRows(close, ctx) : null;
+    const actuals = late?.actuals ?? reportActuals(s, input, !!close);
     const kinds = new Map(ctx.lines.map((l) => [l.id, l.kind]));
     const lines: ReportLine[] = [];
     for (const r of s.lines) {
@@ -111,7 +112,9 @@ export function reportMonths(
         kind,
         bar: BAR_OF[kind],
         planned: r.planned,
-        real: r.actual + (late?.onLines.get(r.lineId) ?? 0),
+        real:
+          (actuals.get(r.lineId) ?? 0) +
+          (late?.actuals ? 0 : (late?.onLines.get(r.lineId) ?? 0)),
       });
     }
     let fixedLate = 0;
@@ -129,6 +132,15 @@ export function reportMonths(
             planned: 0,
             real: amount,
           });
+      }
+    }
+    for (const [lineId, real] of late?.actuals ?? []) {
+      if (
+        real !== 0 &&
+        kinds.get(lineId) === "savings" &&
+        !s.lines.some((l) => l.lineId === lineId)
+      ) {
+        lines.push({ lineId, kind: "savings", bar: "saved", planned: 0, real });
       }
     }
     const lateUnplanned = late ? late.unplanned - late.rest : 0;

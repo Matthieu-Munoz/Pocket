@@ -7,10 +7,12 @@ import {
   type Id,
   longDay,
   monthOf,
-  type Renewal,
+  type RenewalPayment,
   type Renewals,
   renewalChoices,
   renewals,
+  type SubscriptionStop,
+  toggleSubscriptionTrial,
   trial,
 } from "@pocket/shared";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -53,32 +55,31 @@ export function SubscriptionList() {
 
 export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const [selected, select] = useState<number | null>(null);
-  const [ids, tryIds] = useState<Id[]>([]);
-  const [after, setAfter] = useState(false);
-  const [open, expand] = useState<Id | null>(null);
+  const [stop, setStop] = useState<SubscriptionStop | null>(null);
+  const ids = stop?.items.map((item) => item.id) ?? [];
+  const after = stop?.after ?? false;
+  const [open, expand] = useState<string | null>(null);
   const [sheet, edit] = useState<"new" | Id | null>(null);
   const { save, busy, error } = useFutureSave();
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
   const first = tried[0];
   const one = tried.length === 1;
-  const max = Math.max(1, ...v.rows.map((r) => r.barCost));
+  const max = Math.max(1, ...[...soon, ...later].map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
   useEffect(() => {
     void loadForm();
     void loadTray();
   }, []);
   const reset = () => {
-    tryIds([]);
-    setAfter(false);
+    setStop(null);
     select(null);
   };
   useEffect(() => {
     if (!first) return;
     function cancel(e: KeyboardEvent) {
       if (e.key === "Escape" && selected === null && !sheet) {
-        tryIds([]);
-        setAfter(false);
+        setStop(null);
       }
     }
     window.addEventListener("keydown", cancel);
@@ -86,59 +87,62 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   }, [first, selected, sheet]);
   // The lock's tray (RC10, WP-07): at the foot of the page on a phone, the
   // dock out of its way; from 1200 under the pocket, in the flow.
-  const tray = first ? (
-    <div data-plan-detail="" data-full-screen-form="" className="contents">
-      <Suspense fallback={null}>
-        <Tray
-          // The order on the tray itself: a `contents` box's order is
-          // not its children's, which put the tray over the pocket.
-          className="max-large:order-4"
-          staticWide
-          choice={
-            tried.every((r) => r.next)
-              ? {
-                  label: C.when,
-                  value: after ? "after" : "now",
-                  options: [
-                    { value: "now", label: C.now },
-                    {
-                      value: "after",
-                      label:
-                        one && first.next
-                          ? C.afterDate(formatDayMonth(first.next.date))
-                          : C.afterNext,
-                    },
-                  ],
-                  onChange: (x) => setAfter(x === "after"),
+  const tray =
+    first && stop ? (
+      <div data-plan-detail="" data-full-screen-form="" className="contents">
+        <Suspense fallback={null}>
+          <Tray
+            // The order on the tray itself: a `contents` box's order is
+            // not its children's, which put the tray over the pocket.
+            className="max-large:order-4 [&_[data-tray-primary]]:max-w-full"
+            staticWide
+            choice={
+              tried.every((r) => r.next)
+                ? {
+                    label: C.when,
+                    value: after ? "after" : "now",
+                    options: [
+                      { value: "now", label: C.now },
+                      {
+                        value: "after",
+                        label:
+                          one && first.next
+                            ? C.afterDate(formatDayMonth(first.next.date))
+                            : C.afterNext,
+                      },
+                    ],
+                    onChange: (x) =>
+                      setStop({ ...chart.stop, after: x === "after" }),
+                  }
+                : undefined
+            }
+            note={C.cancelReminder(tried.length)}
+            primary={
+              <Button
+                className="h-auto! min-h-button py-2 wrap-anywhere whitespace-normal!"
+                loading={busy}
+                onClick={() =>
+                  save(stop, () => {
+                    reset();
+                    expand(null);
+                  })
                 }
-              : undefined
-          }
-          note={C.cancelReminder(tried.length)}
-          primary={
-            <Button
-              loading={busy}
-              onClick={() =>
-                save(chart.stop, () => {
-                  reset();
-                  expand(null);
-                })
-              }
-            >
-              {C.stopAll(tried.length, first.line.name)}
-            </Button>
-          }
-          secondary={
-            <Button variant="text" onClick={reset}>
-              {one ? C.keep : C.keepAll}
-            </Button>
-          }
-        >
-          {error}
-        </Tray>
-      </Suspense>
-    </div>
-  ) : null;
-  function section(title: string, rows: Renewal[], total?: number) {
+              >
+                {C.stopAll(tried.length, first.line.name)}
+              </Button>
+            }
+            secondary={
+              <Button variant="text" onClick={reset}>
+                {one ? C.keep : C.keepAll}
+              </Button>
+            }
+          >
+            {error}
+          </Tray>
+        </Suspense>
+      </div>
+    ) : null;
+  function section(title: string, rows: RenewalPayment[], total?: number) {
     return rows.length ? (
       <section className="mb-7">
         <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
@@ -151,12 +155,12 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         </div>
         {rows.map((r) => {
           const { line: l } = r;
-          const active = open === l.id;
-          const testing = ids.includes(l.id);
+          const active = open === r.key;
+          const testing = !r.readOnly && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <div
-              key={l.id}
+              key={r.key}
               className={cx("mb-2 rounded-small", active && "bg-slip")}
             >
               <button
@@ -168,7 +172,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 style={groupVars("lilas")}
                 data-track={!testing || undefined}
                 aria-expanded={active}
-                onClick={() => expand(active ? null : l.id)}
+                onClick={() => expand(active ? null : r.key)}
               >
                 {!testing ? (
                   <span
@@ -178,7 +182,9 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 ) : null}
                 <Icon name={iconOf(r.icon)} size={20} />
                 <span className="flex min-w-0 flex-1 basis-22 flex-wrap items-baseline gap-x-2">
-                  <span className="text-object-name font-[550]">{l.name}</span>
+                  <span className="text-object-name font-[550] wrap-anywhere">
+                    {l.name}
+                  </span>
                   <time
                     className="text-body-medium text-pencil"
                     dateTime={r.next?.date}
@@ -221,7 +227,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                     {C.was(formatMoney(r.previous), formatMoney(l.amount))}
                   </p>
                 ) : null}
-                {yearly && !r.final ? (
+                {yearly && !r.readOnly && !r.final ? (
                   <PickRows className="mt-2.5">
                     <PickRow label={C.warn}>
                       <select
@@ -248,7 +254,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </PickRows>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {r.final ? (
+                  {r.readOnly ? null : r.final ? (
                     <Button
                       variant="tonal"
                       size="object"
@@ -263,13 +269,8 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                         size="object"
                         aria-pressed={testing}
                         onClick={() => {
-                          tryIds(
-                            testing
-                              ? ids.filter((x) => x !== l.id)
-                              : [...ids, l.id],
-                          );
+                          setStop(toggleSubscriptionTrial(stop, r));
                           select(null);
-                          setAfter(false);
                           expand(null);
                         }}
                       >
@@ -284,13 +285,15 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       </Button>
                     </>
                   )}
-                  <Button
-                    variant="text"
-                    size="object"
-                    href={`/plan?line=${l.id}&source=subscriptions`}
-                  >
-                    {C.edit}
-                  </Button>
+                  {!r.readOnly ? (
+                    <Button
+                      variant="text"
+                      size="object"
+                      href={`/plan?line=${l.id}&source=subscriptions`}
+                    >
+                      {C.edit}
+                    </Button>
+                  ) : null}
                 </div>
               </Reveal>
             </div>
@@ -308,7 +311,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           key={r.line.id}
         >
           <div>
-            <strong>{r.line.name}</strong>
+            <strong className="wrap-anywhere">{r.line.name}</strong>
             <p className="text-body-medium text-pencil">
               {C.perYear(formatMoney(r.perYear))}
             </p>
@@ -337,7 +340,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
       <div className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}>
         <div className="contents large:flex large:min-w-0 large:flex-col large:gap-4">
           <div className="max-large:order-1">
-            {v.rows.length ? (
+            {soon.length || later.length ? (
               <ForecastPocket
                 chart={chart}
                 index={selected}

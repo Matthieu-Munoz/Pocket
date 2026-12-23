@@ -88,6 +88,16 @@ export function readWhole(text: string): number | null {
 /** The most payment fields _Chaque paiement_ shows (the API's bound). */
 export const MAX_PAYMENTS = 10 * 12;
 
+function paymentCount(text: string) {
+  const count = readWhole(text);
+  return count !== null &&
+    Number.isInteger(count) &&
+    count >= 2 &&
+    count <= MAX_PAYMENTS
+    ? count
+    : null;
+}
+
 /**
  * Switches mode. Into _Chaque paiement_: one field per month of the count,
  * prefilled with the split when the total divides. Back to _Nombre de
@@ -126,10 +136,10 @@ export function setMode(
 /** _Nombre de mois_ in _Chaque paiement_ mode: fields added (empty) or dropped at the end. */
 export function setCount(form: InstalmentForm, text: string): InstalmentForm {
   if (form.mode === "count") return { ...form, count: text };
-  const n = readWhole(text);
-  if (n === null || !Number.isInteger(n) || n < 1)
-    return { ...form, count: text };
-  const size = Math.min(n, MAX_PAYMENTS);
+  const size = paymentCount(text);
+  // Keep the draft amounts during a partial edit (e.g. typing 12). They
+  // cannot be previewed or submitted until the count agrees again.
+  if (size === null) return { ...form, count: text };
   const payments = Array.from(
     { length: size },
     (_, i) => form.payments[i] ?? null,
@@ -153,23 +163,32 @@ function sumOf(payments: readonly (Cents | null)[]): Cents | null {
 }
 
 /** The preview under the fields (pencil), or null while it can't be saved as typed. */
-export function instalmentFormPreview(form: InstalmentForm): string | null {
-  if (form.total === null) return null;
+export function instalmentFormPreview(
+  form: InstalmentForm,
+  months?: readonly MonthKey[],
+): string | null {
+  const count = paymentCount(form.count);
+  if (form.total === null || count === null) return null;
   if (form.mode === "payments") {
-    if (form.payments.some((p) => p === null)) return null;
-    return instalmentPreview({
-      total: form.total,
-      payments: form.payments as Cents[],
-      firstMonth: form.firstMonth,
-    });
+    if (count !== form.payments.length || form.payments.some((p) => p === null))
+      return null;
+    return instalmentPreview(
+      {
+        total: form.total,
+        payments: form.payments as Cents[],
+        firstMonth: form.firstMonth,
+      },
+      months,
+    );
   }
-  const count = readWhole(form.count);
-  if (count === null || !Number.isInteger(count)) return null;
-  return instalmentPreview({
-    total: form.total,
-    count,
-    firstMonth: form.firstMonth,
-  });
+  return instalmentPreview(
+    {
+      total: form.total,
+      count,
+      firstMonth: form.firstMonth,
+    },
+    months,
+  );
 }
 
 export type InstalmentValidation =
@@ -216,11 +235,8 @@ export function validateInstalment(form: InstalmentForm): InstalmentValidation {
       errors.paymentAt = empty;
       errors.payments = SCHEMA_MESSAGES.amountMissing;
     }
-    if (form.payments.length < 2) {
-      errors.count =
-        count === 0
-          ? SCHEMA_MESSAGES.instalmentCountMin
-          : SCHEMA_MESSAGES.invalidRequest;
+    if (paymentCount(form.count) !== form.payments.length) {
+      errors.count = "Indique entre 2 et 120 mois";
     }
   }
 

@@ -11,11 +11,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { cx } from "@/ui/system/cx";
 import { draggedTo, keyPage, pageAt } from "./pager-logic";
 
-/** `future`: outlined in pencil; `past`: the night pocket. */
-export type PocketLook = "current" | "future" | "past";
+import {
+  DotsRoom,
+  PocketFrame,
+  type PocketLook,
+  SinglePocket,
+} from "./pocket-frame";
+
+export type { PocketLook } from "./pocket-frame";
 
 export type PocketPage = {
   id: string;
@@ -51,36 +56,15 @@ export function Pocket({
   /** Keep the first page mounted while a filter removes the second. */
   dynamic?: boolean;
 }) {
-  const [first] = pages;
-  return (
-    <div className={cx("obj-pocket", className)}>
-      {slips}
-      <div className="obj-front" data-look={look}>
-        {dynamic || pages.length > 1 ? (
-          <Pages pages={pages} />
-        ) : (
-          <>
-            {first?.content}
-            {line ? (
-              <div className="-mb-9.5 flex min-h-11 items-center justify-center px-12 text-center text-body-medium">
-                {line}
-              </div>
-            ) : (
-              <DotsRoom />
-            )}
-          </>
-        )}
-      </div>
-    </div>
+  return dynamic || pages.length > 1 ? (
+    <PocketFrame look={look} slips={slips} className={className}>
+      <Pages pages={pages} />
+    </PocketFrame>
+  ) : (
+    <SinglePocket look={look} slips={slips} className={className} line={line}>
+      {pages[0]?.content}
+    </SinglePocket>
   );
-}
-
-/**
- * Where the dots would be (D16.2): a pocket without them keeps their room,
- * so its last row stays as far from the arc as on a pocket with pages.
- */
-function DotsRoom() {
-  return <div aria-hidden data-dots-room="" className="-mb-9.5 h-11" />;
 }
 
 function Pages({ pages }: { pages: readonly PocketPage[] }) {

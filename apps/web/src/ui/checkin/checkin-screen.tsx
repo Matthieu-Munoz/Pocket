@@ -3,10 +3,13 @@
 import {
   type Cents,
   CLOTURE_COPY,
+  COMPTES_COPY,
   checkInMonthEnded,
   formatMoney,
   HOME_COPY,
   type Id,
+  MAX_CENTS,
+  MINUS,
   POINT_COPY,
   type PointChip,
   spokenMoney,
@@ -24,7 +27,7 @@ import {
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useClockOffset } from "@/local/react";
-import { rawCents, rawFromCents } from "@/ui/add/amount";
+import { amountKey } from "@/ui/accounts/account-sheet-model";
 import { SlipFigure } from "@/ui/close/bills-slip";
 import {
   LOCK_TITLE,
@@ -39,10 +42,10 @@ import {
 } from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { SlipPocket, useCountTo, useSlipDrop } from "@/ui/close/slip-pocket";
-import { AmountEntry } from "@/ui/objects/amount-entry";
+import { SheetAmountField } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf } from "@/ui/objects/look";
 import { ObjectSheet } from "@/ui/objects/sheet";
-import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { SheetKeypad } from "@/ui/objects/sheet-keypad";
 import { SpendingBar } from "@/ui/objects/spending-bar";
 import { Tickets } from "@/ui/objects/ticket";
 import { TotalFigure } from "@/ui/objects/total-figure";
@@ -51,6 +54,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
+import { readMoneyInput } from "@/ui/system/money-field-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { CheckInLoading } from "./checkin-loading";
 import { assignUpsert, type CheckInData, checkInDataOf } from "./checkin-view";
@@ -109,7 +113,7 @@ export function CheckInScreen({ data }: { data: Data }) {
   // tard_), and what it says a moment later (a purchase filed).
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [read, setRead] = useState<number | null>(null);
-  const [fixing, setFixing] = useState(false);
+  const [fixing, setFixing] = useState<Id | null>(null);
   const finishing = useRef(false);
 
   const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
@@ -253,24 +257,29 @@ export function CheckInScreen({ data }: { data: Data }) {
     });
 
   const balanceSlip = front?.kind === "balance" ? front : null;
-  const correct = (id: string, accountId: Id, balance: Cents, was: Cents) =>
+  // A new default account can have the very same balance. A correction
+  // belongs to the account that opened it, never to its replacement.
+  if (fixing && fixing !== balanceSlip?.accountId) setFixing(null);
+  const correct = (id: string, accountId: Id, balance: Cents) =>
     dropThen(id, async () => {
       const { transaction } = await run({
         type: "account.correct",
         id: accountId,
         body: { balance },
       });
-      const gap = balance - was;
       if (!transaction) {
         // Nothing to take back in the store (the balance was right): the
         // slip comes back to be answered again.
         undoable(P.checked, async () => unanswer(id));
         return;
       }
-      undoable(P.corrected(formatMoney(Math.abs(gap))), async () => {
-        await run({ type: "transaction.delete", id: transaction.id });
-        unanswer(id);
-      });
+      undoable(
+        P.corrected(formatMoney(Math.abs(transaction.amount))),
+        async () => {
+          await run({ type: "transaction.delete", id: transaction.id });
+          unanswer(id);
+        },
+      );
     });
 
   const later = (id: string) => {
@@ -319,14 +328,9 @@ export function CheckInScreen({ data }: { data: Data }) {
               <BalanceSlip
                 balance={front.balance}
                 onSame={() =>
-                  void correct(
-                    slipId(front),
-                    front.accountId,
-                    front.balance,
-                    front.balance,
-                  )
+                  void correct(slipId(front), front.accountId, front.balance)
                 }
-                onFix={() => setFixing(true)}
+                onFix={() => setFixing(front.accountId)}
                 onLater={() => later(slipId(front))}
               />
             ) : null
@@ -357,18 +361,13 @@ export function CheckInScreen({ data }: { data: Data }) {
       }
     >
       <FixSheet
-        open={fixing && balanceSlip !== null}
+        open={fixing === balanceSlip?.accountId}
         balance={balanceSlip?.balance ?? (0 as Cents)}
-        onClose={() => setFixing(false)}
+        onClose={() => setFixing(null)}
         onFix={(typed) => {
-          setFixing(false);
-          if (!balanceSlip) return;
-          void correct(
-            slipId(balanceSlip),
-            balanceSlip.accountId,
-            typed,
-            balanceSlip.balance,
-          );
+          setFixing(null);
+          if (!balanceSlip || balanceSlip.accountId !== fixing) return;
+          void correct(slipId(balanceSlip), balanceSlip.accountId, typed);
         }}
       />
     </LockPage>
@@ -484,7 +483,7 @@ function FixSheet({
 }) {
   return (
     <ObjectSheet open={open} onClose={onClose} title={P.fixTitle}>
-      {open ? <FixForm key={balance} balance={balance} onFix={onFix} /> : null}
+      {open ? <FixForm balance={balance} onFix={onFix} /> : null}
     </ObjectSheet>
   );
 }
@@ -496,11 +495,22 @@ function FixForm({
   balance: Cents;
   onFix: (balance: Cents) => void;
 }) {
-  const { raw, onRaw, onKey } = useSheetAmount(
-    rawFromCents(Math.max(0, balance) as Cents),
-  );
-  const typed = rawCents(raw);
-  const gap = typed === null ? 0 : typed - balance;
+  // The locked sheet asks for the bank's figure from scratch. A balance
+  // can be zero or overdrawn and has the account limit, not the Add limit.
+  const [draft, setDraft] = useState<string | null>("");
+  const raw = draft ?? "";
+  const result = readMoneyInput(raw, { allowZero: true, allowNegative: true });
+  const amount = "cents" in result ? result.cents : null;
+  const gap = amount === null ? 0 : amount - balance;
+  const refusal =
+    draft === "" || raw === "-" || raw === MINUS
+      ? null
+      : "error" in result
+        ? result.error
+        : Math.abs(gap) > MAX_CENTS
+          ? "Montant trop élevé"
+          : null;
+  const typed = refusal ? null : amount;
   return (
     <form
       noValidate
@@ -511,16 +521,31 @@ function FixForm({
         onFix(typed);
       }}
     >
-      <p className="text-center text-body-medium text-on-surface-variant">
-        {P.inPocket(formatMoney(balance))}
-      </p>
-      <AmountEntry raw={raw} onRaw={onRaw} ink />
+      <div className="flex items-center justify-center [container-type:inline-size] [--entry-width:calc(100cqi-5rem)]">
+        <Button
+          type="button"
+          variant="text"
+          aria-label={COMPTES_COPY.sign}
+          onClick={() => setDraft(amountKey(raw, "sign", false))}
+        >
+          ±
+        </Button>
+        <div className="min-w-0">
+          <SheetAmountField
+            ink
+            shown={raw.replace("-", MINUS)}
+            refusal={refusal}
+            onJoined={() => setDraft(null)}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+          />
+        </div>
+      </div>
       <p
         aria-live="polite"
         className="min-h-5 text-center text-body-medium text-pencil"
       >
         {typed === null
-          ? ""
+          ? P.inPocket(formatMoney(balance))
           : gap === 0
             ? P.same
             : P.diffPocket(formatMoney(Math.abs(gap)), gap < 0)}
@@ -534,7 +559,13 @@ function FixForm({
       >
         {P.fixButton}
       </Button>
-      <SheetKeypad onKey={onKey} />
+      <SheetKeypad
+        onKey={(key) => {
+          if (key === "clear") setDraft("");
+          else if (!refusal || key === "back")
+            setDraft(amountKey(raw, key, false));
+        }}
+      />
     </form>
   );
 }

@@ -74,7 +74,7 @@ export function SubscriptionForm({
   const row = view.rows.find((r) => r.line.id === target && !r.final);
   const [from] = useState(row?.line.amount ?? 0);
   const start = row ? rawFromCents(row.line.amount) : "";
-  const { raw, onRaw, onKey } = useSheetAmount(start);
+  const { raw, entry, onKey } = useSheetAmount(start);
   const amount = rawCents(raw) ?? 0;
   const [name, setName] = useState("");
   const [yearly, annual] = useState(false);
@@ -108,7 +108,7 @@ export function SubscriptionForm({
       onClose={close}
     >
       <div ref={body} className="grid gap-3">
-        <AmountEntry raw={raw} onRaw={onRaw} />
+        <AmountEntry {...entry} />
         {row ? (
           <>
             <p aria-live="polite" className="text-object-detail text-pencil">

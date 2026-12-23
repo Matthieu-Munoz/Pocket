@@ -171,6 +171,7 @@ export const VALIDATION_MESSAGES = {
 
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */
 export const CONFLICT_MESSAGES = {
+  changedDue: "Cette échéance a changé. Vérifie-la avant de continuer.",
   changedTransfer: "Ce virement a changé. Vérifie-le avant de continuer.",
   changedRecord: "Les données ont changé : rien n’a été annulé.",
   groupHasLines: "Ce groupe a encore des lignes",

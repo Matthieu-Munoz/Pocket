@@ -25,6 +25,7 @@ import {
   PullSession,
   pushBatch,
   pushSealed,
+  relayTime,
   type SealedRecordWire,
   type SealedRow,
   SYNC_BATCH_MAX,
@@ -61,6 +62,9 @@ export type SyncStatus = {
    * holds may be half the Pocket (`firstPullDone`).
    */
   lastPulledAt: string | null;
+  /** A page arrived without all the following pages, including after a restart. */
+  pullIncomplete?: boolean;
+  receivedPlanVersion?: number;
   /**
    * The store has pulled to the end once (`LocalStore.firstPullDone`): kept
    * across launches and across a clock correction, which forgets
@@ -105,7 +109,8 @@ export type SyncTarget = Pick<
   | "outboxCount"
   | "firstPullDone"
   | "meta"
->;
+> &
+  Partial<Pick<LocalStore, "receivedPlanVersion">>;
 
 export type Timers = {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -183,6 +188,7 @@ export class SyncRunner {
   private failures = 0;
   private retryTimer: unknown = null;
   private stopped = false;
+  private clockWait: { done: Promise<void>; finish: () => void } | null = null;
 
   constructor(store: SyncTarget, options: SyncRunnerOptions) {
     this.store = store;
@@ -193,6 +199,8 @@ export class SyncRunner {
       lastSyncedAt: null,
       lastPulledAt: store.meta.lastPulledAt,
       pulled: store.firstPullDone,
+      pullIncomplete: store.meta.pullIncomplete,
+      receivedPlanVersion: store.receivedPlanVersion,
       quarantine: store.quarantineCount,
       unsent: store.outboxCount,
       progress: null,
@@ -240,9 +248,57 @@ export class SyncRunner {
     while (this.running) await this.running;
   }
 
+  /**
+   * Prefer the current pull. At the offline indicator's deadline a body may
+   * be stalled despite a valid Date. If the first headers are still in
+   * flight, share one timer until a Date, settled pull or actual disconnect.
+   * Only automatic work waits, outside the store write queue.
+   */
+  private waitForClock(running: Promise<void>): Promise<void> {
+    if (this.clockWait) return this.clockWait.done;
+    let timer: unknown;
+    let wake!: () => void;
+    const done = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    const finish = () => {
+      if (this.clockWait?.done !== done) return;
+      this.timers.clearTimeout(timer);
+      this.clockWait = null;
+      wake();
+    };
+    this.clockWait = { done, finish };
+    const check = () => {
+      if (
+        !this.options.lastServerDate ||
+        this.serverNow() !== null ||
+        globalThis.navigator?.onLine === false
+      )
+        finish();
+      else timer = this.timers.setTimeout(check, 1000);
+    };
+    timer = this.timers.setTimeout(check, 10000);
+    void running.then(finish, finish);
+    return done;
+  }
+
+  /** Recheck even on a follower's focus-only return. */
+  async beforeAutomatic(): Promise<void> {
+    if (this.running && !this.stopped) await this.waitForClock(this.running);
+    if (this.stopped) return;
+    const before = this.store.meta.clockOffsetMs;
+    await this.checkClock();
+    if (!this.stopped && this.store.meta.clockOffsetMs !== before)
+      this.publish({
+        ...this.current,
+        lastPulledAt: this.store.meta.lastPulledAt,
+      });
+  }
+
   /** The tab hands over or closes: no more syncs, no retry timer. */
   stop(): void {
     this.stopped = true;
+    this.clockWait?.finish();
     this.wanted = false;
     this.clearRetry();
   }
@@ -299,6 +355,8 @@ export class SyncRunner {
         error: null,
       });
     } catch (error) {
+      // A refused or interrupted response can still carry a usable Date.
+      if (!this.stopped) await this.checkClock().catch(() => undefined);
       const stop = error instanceof Stop ? error : stopFor(error);
       this.publish({
         ...this.current,
@@ -369,12 +427,10 @@ export class SyncRunner {
 
   /** The server's time now, from its last `Date` and how long ago it came; or null. */
   private serverNow(): number | null {
-    const last = this.options.lastServerDate?.() ?? null;
-    if (last === null) return null;
-    const ms = Date.parse(last.date);
-    if (!Number.isFinite(ms)) return null;
-    const monoNow = this.options.monoNow ?? this.options.wallMs;
-    return ms + Math.max(0, monoNow() - last.receivedAtMs);
+    return relayTime(
+      this.options.lastServerDate?.(),
+      this.options.monoNow ?? this.options.wallMs,
+    );
   }
 
   /** The offset from the relay's last `Date`, when the corrected clock is far off. */
@@ -456,6 +512,8 @@ export class SyncRunner {
       ...status,
       unsent: this.store.outboxCount,
       pulled: this.store.firstPullDone,
+      pullIncomplete: this.store.meta.pullIncomplete,
+      receivedPlanVersion: this.store.receivedPlanVersion,
     };
     this.options.onStatus?.(this.current);
   }

@@ -52,6 +52,11 @@ export async function runOn<T extends CommandType>(
   return outcome.result;
 }
 
+type OverrideGuard = Pick<
+  Extract<CommandInput, { type: "lineOverride.put" }>,
+  "expected" | "requireOpen"
+>;
+
 type Args<K extends keyof ApiClient> = Parameters<ApiClient[K]>[0];
 
 /** The API calls Plan, setup and Comptes make, over the local store. */
@@ -164,18 +169,27 @@ export function createLocalApi(source: () => CommandRunner | null) {
       run<"line.archive">({ type: "line.archive", id: a.params.id }),
     linesUnarchive: (a: Args<"linesUnarchive">) =>
       run<"line.unarchive">({ type: "line.unarchive", id: a.params.id }),
-    lineOverridesPut: (a: Args<"lineOverridesPut">) =>
+    lineOverridesPut: ({
+      params,
+      body,
+      ...guard
+    }: Args<"lineOverridesPut"> & OverrideGuard) =>
       run<"lineOverride.put">({
         type: "lineOverride.put",
-        lineId: a.params.id,
-        month: a.params.month,
-        body: a.body,
+        ...guard,
+        lineId: params.id,
+        month: params.month,
+        body,
       }),
-    lineOverridesDelete: (a: Args<"lineOverridesDelete">) =>
+    lineOverridesDelete: ({
+      params,
+      ...guard
+    }: Args<"lineOverridesDelete"> & OverrideGuard) =>
       run<"lineOverride.delete">({
         type: "lineOverride.delete",
-        lineId: a.params.id,
-        month: a.params.month,
+        ...guard,
+        lineId: params.id,
+        month: params.month,
       }),
     linesInstalment: (a: Args<"linesInstalment">) =>
       run<"instalment.create">({ type: "instalment.create", body: a.body }),
@@ -183,9 +197,10 @@ export function createLocalApi(source: () => CommandRunner | null) {
       run<"setAside.create">({ type: "setAside.create", body: a.body }),
 
     // pending transfers (Comptes' _Virements à faire_)
-    transfersDone: (a: Args<"transfersDone">) =>
+    transfersDone: (a: Args<"transfersDone"> & { expectedAmount?: number }) =>
       run<"transfer.done">({
         type: "transfer.done",
+        expectedAmount: a.expectedAmount,
         id: a.params.id,
         body: a.body,
       }),
@@ -195,8 +210,14 @@ export function createLocalApi(source: () => CommandRunner | null) {
         id: a.params.id,
         body: a.body,
       }),
-    transfersDelete: (a: Args<"transfersDelete">) =>
-      run<"transfer.delete">({ type: "transfer.delete", id: a.params.id }),
+    transfersDelete: (
+      a: Args<"transfersDelete"> & { expectedAmount?: number },
+    ) =>
+      run<"transfer.delete">({
+        type: "transfer.delete",
+        id: a.params.id,
+        expectedAmount: a.expectedAmount,
+      }),
     transfersRestore: (a: Args<"transfersRestore">) =>
       run<"transfer.restore">({ type: "transfer.restore", id: a.params.id }),
     /** _Annuler_ after _C’est fait_: its transfer deleted, which reopens the row. */

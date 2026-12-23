@@ -28,7 +28,7 @@ import {
   LocalStore,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
-import type { SqliteAdapter } from "./sqlite-adapter";
+import { type SqliteAdapter, SWITCH_PREF } from "./sqlite-adapter";
 
 export type OpenDeps = {
   adapter: SqliteAdapter;
@@ -38,6 +38,7 @@ export type OpenDeps = {
   wallMs: () => number;
   /** The phone's since-boot clock (`StoreContext.bootClock`, G-5). */
   bootClock?: () => BootClock | null;
+  relayNow?: () => number | null;
   /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
   today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
@@ -79,12 +80,30 @@ export type LocalOpen =
       fresh?: true;
     }
   | { status: "noKey" }
-  | { status: "keyMissing"; aside: string };
+  | { status: "keyMissing"; aside?: string };
+
+export const switchTarget = (entry: DataKeyEntry) =>
+  `${entry.pocketId}:${entry.epoch}`;
+
+/** An explicit owner-authorized retry can complete even a same-epoch
+ * replacement (the refused first envelope), where the saved epoch alone
+ * cannot distinguish the two copies. */
+export async function checkSwitchTarget(a: SqliteAdapter, entry: DataKeyEntry) {
+  const pending = await a.readPref(SWITCH_PREF);
+  const target = switchTarget(entry);
+  if (pending && pending !== target && pending !== `confirm:${target}`)
+    throw new Error("rotation: another switch is pending");
+  return pending;
+}
 
 /** Opens the store with the key it was sealed with; see the file's head for each case. */
 export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   const startedAt = deps.startedAt ?? (deps.perfNow ?? Date.now)();
   const entry = await (deps.keyRead ?? deps.keys.read());
+  const pending = await deps.adapter.readPref(SWITCH_PREF);
+  if (pending && (!entry || pending !== switchTarget(entry))) {
+    return { status: "keyMissing" };
+  }
   if (entry === null) {
     if (await deps.adapter.hasData()) {
       const aside = await deps.adapter.moveAside("key_missing");
@@ -97,13 +116,14 @@ export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
       ? { status: "keyMissing", aside: waiting.name }
       : { status: "noKey" };
   }
-  return openWithKey({ ...deps, startedAt }, entry);
+  return openWithKey({ ...deps, startedAt }, entry, pending);
 }
 
 /** Opens (or starts) the store of `entry`'s Pocket; another Pocket's store is moved aside first. */
 export async function openWithKey(
   deps: OpenDeps,
   entry: DataKeyEntry,
+  pendingSwitch?: string | null,
 ): Promise<LocalOpen & { status: "ready" }> {
   const perfNow = deps.perfNow ?? (() => Date.now());
   const started = deps.startedAt ?? perfNow();
@@ -112,6 +132,10 @@ export async function openWithKey(
   // The derived keys don't depend on the store: derived while it's read.
   const derived = deriveKeys(deps.provider, entry.dataKey, entry.epoch);
   derived.catch(() => {}); // Awaited below; its failure is the open's.
+  const pending =
+    pendingSwitch === undefined
+      ? await checkSwitchTarget(deps.adapter, entry)
+      : pendingSwitch;
   let meta = await deps.adapter.readMeta();
   let fresh = false;
   if (meta !== null && meta.pocketId !== entry.pocketId) {
@@ -129,7 +153,7 @@ export async function openWithKey(
         a.name !== aside &&
         a.pocketId === entry.pocketId,
     );
-    if (mine && !(await deps.stopped?.(entry.pocketId))) {
+    if (!pending && mine && !(await deps.stopped?.(entry.pocketId))) {
       await deps.adapter.restoreAside(mine.name);
       restored = mine.name;
       fresh = false;
@@ -144,9 +168,18 @@ export async function openWithKey(
     deviceId: entry.deviceId,
     wallMs: deps.wallMs,
     bootClock: deps.bootClock,
+    relayNow: deps.relayNow,
     today: deps.today,
     newId: deps.newId,
   });
+  // LocalStore.open has now committed the new store's own meta. From here
+  // a restart can distinguish it from an empty store waiting for restore.
+  if (pending) {
+    await deps.adapter.writePref(SWITCH_PREF, "").catch((error) => {
+      store.close();
+      throw error;
+    });
+  }
   const coldMs = Math.max(0, Math.round(perfNow() - started));
   return {
     status: "ready",

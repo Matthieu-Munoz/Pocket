@@ -15,6 +15,7 @@ import {
   ofMonth,
   outlook,
   parseIsoDate,
+  projectAccount,
   projectionText,
   projectLimit,
   projectOptions,
@@ -678,7 +679,8 @@ function Project({
   const keys = useKeypadAmount(null);
   const [name, setName] = useState("");
   const [target, setTarget] = useState<MonthKey | null>(null);
-  const [account, setAccount] = useState(view.accounts[0]?.id);
+  const [selected, setAccount] = useState(view.accounts[0]?.id);
+  const account = projectAccount(view.accounts, selected);
   const { save, busy, error } = useFutureSave();
   const amount = proposal?.ticket.amount ?? keys.cents ?? 0;
   const choices = projectOptions(view.months, amount);

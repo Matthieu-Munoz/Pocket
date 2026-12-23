@@ -7,6 +7,7 @@ import {
   formatMonth,
   type Group,
   type Id,
+  instalmentDraftCalendar,
   type Line,
   type MonthKey,
   newId,
@@ -142,7 +143,6 @@ export function InstalmentDialog({
   const payingAccounts = accounts.filter(
     (a) => a.kind !== "loan" && a.archivedAt === null,
   );
-  const preview = instalmentFormPreview(form);
 
   const save = async () => {
     if (saving) return;
@@ -172,6 +172,8 @@ export function InstalmentDialog({
     }
   };
 
+  const { months: paymentMonths } = instalmentDraftCalendar(form, input);
+  const preview = instalmentFormPreview(form, paymentMonths);
   const modePicker = (
     <SegmentedButtons<InstalmentMode>
       label="Saisie des paiements"
@@ -194,7 +196,7 @@ export function InstalmentDialog({
           Chaque paiement
         </legend>
         {form.payments.map((amount, i) => {
-          const month = addMonths(form.firstMonth, i);
+          const month = paymentMonths[i] ?? addMonths(form.firstMonth, i);
           return (
             <MoneyField
               // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, in order

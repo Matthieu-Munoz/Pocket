@@ -533,11 +533,46 @@ test.describe("at 200 % zoom", () => {
   test.describe("signed out", () => {
     test.use({ seed: null, storageState: { cookies: [], origins: [] } });
     test("nothing is cut: connexion", async ({ page }) => {
+      // Exercise the fixed-size provider control, including its 200 px
+      // minimum. A slow external script used to let this pass before the
+      // button appeared, or expand the page after the width check.
+      await page.route("https://accounts.google.com/gsi/client", (route) =>
+        route.fulfill({
+          contentType: "text/javascript",
+          body: `
+            window.google = { accounts: { id: {
+              initialize() {},
+              renderButton(parent, options) {
+                const b = document.createElement('button');
+                b.textContent = 'Continuer avec Google';
+                b.style.cssText = 'min-width:200px;height:44px;white-space:nowrap';
+                b.style.width = options.width + 'px';
+                parent.append(b);
+              }
+            } } };`,
+        }),
+      );
+      const button = page.getByRole("button", {
+        name: "Continuer avec Google",
+      });
       for (const [width, height] of NARROW) {
         await page.setViewportSize({ width, height });
         await settled(page, "/connexion");
+        await expect(button).toBeVisible();
         await expectNothingCut(page, "connexion");
       }
+      // Browser zoom can change while the provider button is mounted.
+      await button.focus();
+      await page.setViewportSize({ width: 195, height: 422 });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeFocused();
+      await expectNothingCut(page, "connexion resized");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect
+        .poll(() => button.evaluate((el) => el.getBoundingClientRect().width))
+        .toBe(294);
+      await expect(button).toBeFocused();
+      await expectNothingCut(page, "connexion restored");
     });
   });
 

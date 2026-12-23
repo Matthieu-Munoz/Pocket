@@ -44,7 +44,7 @@ export function PurchaseSheet({
   /** _C’est déjà acheté_: logged at once. Without an account to log on, none. */
   onBought?: (test: PurchaseTest) => void;
 }) {
-  const { raw, onRaw, onKey } = useSheetAmount("");
+  const { raw, entry, onKey } = useSheetAmount("");
   const [when, setWhen] = useState<PurchaseWhen>(start);
   const test = { amount: rawCents(raw) ?? 0, when };
   const view = purchaseView(input, test);
@@ -58,7 +58,7 @@ export function PurchaseSheet({
 
   return (
     <div className="text-on-surface">
-      <AmountEntry raw={raw} onRaw={onRaw} />
+      <AmountEntry {...entry} />
       <p
         ref={verdict}
         className={cx(

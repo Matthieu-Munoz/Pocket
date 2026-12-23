@@ -102,6 +102,10 @@ export async function readAddData(
     defaultAccountId: settings.defaultAccountId,
     tags,
     transactions: unique([...recent, ...months]),
+    closes: monthInput.closes.map(({ month, reopenedAt }) => ({
+      month,
+      reopenedAt,
+    })),
     progress: lineProgress(monthInput, today),
     ...(editId ? { edit: edit && edit.deletedAt === null ? edit : null } : {}),
   };

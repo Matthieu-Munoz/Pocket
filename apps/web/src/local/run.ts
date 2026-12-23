@@ -94,8 +94,9 @@ export function localApi(store: CommandRunner): LocalApi {
         month: params.month as never,
       }),
     dueValidate: ({ body }) =>
-      runOrThrow(store, { type: "due.validate", body }),
-    dueSkip: ({ body }) => runOrThrow(store, { type: "due.skip", body }),
+      runOrThrow(store, { type: "due.validate", pendingOnly: true, body }),
+    dueSkip: ({ body }) =>
+      runOrThrow(store, { type: "due.skip", pendingOnly: true, body }),
     planMove: ({ body }) => runOrThrow(store, { type: "plan.move", body }),
   };
 }
@@ -116,8 +117,28 @@ export function useAutomaticEntries(today?: IsoDate): void {
   const actions = useStoreActions();
   const run = useRef(actions.run);
   run.current = actions.run;
-  const ready = useStoreSelect((s) => s.phase === "ready");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Home stays open across midnight
+  // A partial pull can withhold an automatic payment even after this copy
+  // has been ready for days. Resume when the missing rows arrive, without
+  // making every routine sync trigger another pass.
+  const ready = useStoreSelect(
+    (s) => s.phase === "ready" && !s.sync?.pullIncomplete,
+  );
+  const received = useStoreSelect((s) => s.sync?.receivedPlanVersion);
+  // A line and its custom amounts may arrive in different *completed*
+  // pulls. A later one releases only the entries still waiting for keys.
+  const waiting = useStoreSelect((s) => {
+    const state = s.state;
+    return state
+      ?.all("line")
+      .filter((line) =>
+        line.instalmentOverrideIds?.some(
+          (id) => !state.record("lineOverride", id),
+        ),
+      )
+      .map((line) => line.id)
+      .join(",");
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: New plans and days can both add due entries
   useEffect(() => {
     if (!ready) return;
     run
@@ -125,5 +146,5 @@ export function useAutomaticEntries(today?: IsoDate): void {
       // Then the icon move (D16.36): nothing to write once it has run.
       .then(() => run.current({ type: "icons.move" }))
       .catch(() => undefined);
-  }, [ready, today]);
+  }, [ready, today, waiting, received]);
 }

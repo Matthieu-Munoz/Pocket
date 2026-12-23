@@ -33,6 +33,9 @@ describe("the pocket", () => {
   it("the columns are one slider named Mois, at all the months, with no ×", () => {
     const html = pocket(rapportsView(months, null));
     expect(html).toContain('role="slider"');
+    expect(html).not.toContain("//");
+    expect(html).not.toContain("data-pocket-pages");
+    expect(html).toContain("data-dots-room");
     expect(html).toContain('aria-label="Mois"');
     expect(html).toContain('aria-valuemax="6"');
     expect(html).toContain('aria-valuenow="6"');
@@ -94,6 +97,35 @@ describe("Où sont passés tes 2 580 €", () => {
     expect(html.replace(/<[^>]+>/g, "")).toContain(
       "2 135 € dépensés par mois, 18 € gardés pour décembre.",
     );
+  });
+
+  it("overview links have no implicit monthly scope", () => {
+    const html = where(rapportsView(months, null), "everyday");
+    expect(html).toContain("/activity?unplanned=1");
+    expect(html).toContain("/activity?line=");
+    expect(html).not.toContain("period=counted");
+  });
+
+  it("a bar with no associated lines never links to the whole ledger", () => {
+    const blank = {
+      ...data,
+      bundle: {
+        ...data.bundle,
+        months: months.map((m) => ({ ...m, lines: [] })),
+      },
+    };
+    for (const month of [null, "2026-10" as MonthKey]) {
+      const html = renderToStaticMarkup(
+        <WhereBars
+          data={blank}
+          view={rapportsView(months, month)}
+          open="everyday"
+          onToggle={none}
+        />,
+      );
+      expect(html).not.toContain('href="/activity"');
+      expect(html).not.toContain('href="/activity?month=2026-10"');
+    }
   });
 
   it("octobre: _d’habitude_ beside the far bars, _Voir octobre dans Activité_ on its month", () => {

@@ -12,7 +12,7 @@ import {
 import { useCallback, useState } from "react";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
-import { EmptyState } from "@/ui/pocket/empty-state";
+import { EmptyLock } from "@/ui/pocket/empty-lock";
 import { Button } from "@/ui/system/button";
 import { useMedia } from "@/ui/system/use-compact";
 import { REPORTS_WEB_COPY } from "./copy";
@@ -77,16 +77,12 @@ function Report({
     else url.searchParams.delete("month");
     window.history.replaceState(window.history.state, "", url);
   }, []);
-  if (!data)
-    return (
-      <EmptyState variant="lock" title={C.firstReport(monthWord(month))} />
-    );
+  if (!data) return <EmptyLock title={C.firstReport(monthWord(month))} />;
   const view = rapportsView(months, readingOf(months, reading ?? undefined));
   if (view.firstMonth || view.closedCount === 0) {
     const waiting = view.toClose;
     return (
-      <EmptyState
-        variant="lock"
+      <EmptyLock
         title={C.firstReport(monthWord(waiting ?? data.current))}
         action={
           waiting ? (

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { ReportMonth } from "../engine/rapports";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { monthInputFor } from "./month-input";
+import { planPocket } from "./plan-board";
 import {
   euroAverage,
   prevoirCommands,
@@ -10,6 +12,7 @@ import {
   prevoirStep,
   rapportsBarLines,
   rapportsBundle,
+  rapportsOverview,
   rapportsView,
 } from "./rapports";
 import { TestStore } from "./testing";
@@ -59,6 +62,11 @@ describe("rapportsBundle", () => {
       status: "current",
     });
     expect(b.nextMonth.month).toBe("2027-01");
+    expect(b.nextMonth.margin).toBe(58235);
+    expect(rapportsOverview(s.state, { today })).toEqual({
+      ...b,
+      nextMonth: { month: "2027-01" },
+    });
     expect(b.surprisesLine).toBeNull();
     const view = rapportsView(b.months, null);
     expect(view.closedCount).toBe(5);
@@ -243,6 +251,51 @@ describe("Prévoir", () => {
     expect(s.get("line", id)).toBeNull();
   });
 
+  it.each(["2026-12", "2026-11"])(
+    "restarts Imprévus ending in %s without filling a gap or changing earlier budgets on undo",
+    (endMonth) => {
+      const s = new TestStore(W, today);
+      const id = s.ctx.newId();
+      s.ok({
+        type: "line.create",
+        body: {
+          id,
+          groupId: X.groups.courses,
+          name: "Imprévus",
+          kind: "spending",
+          amount: 4100,
+          frequency: "monthly",
+          startMonth: "2026-11",
+          endMonth,
+          catchesUnplanned: true,
+        },
+      });
+      const b = rapportsBundle(s.state, { today });
+      if (!b) throw new Error("Missing bundle");
+      const { write, undo } = prevoirCommands(b, {
+        habit: { kind: "oneOff", name: null },
+        name: "Imprévus",
+        amount: 6000,
+        groupId: X.groups.courses,
+        id: s.ctx.newId(),
+      });
+      const decemberMargin = () =>
+        planPocket(monthInputFor(s.state, m("2026-12"))).margin;
+      const december = decemberMargin();
+      expect(b.nextMonth.margin).toBe(58235);
+      s.ok(write as never);
+      expect(rapportsBundle(s.state, { today })?.nextMonth.margin).toBe(52235);
+      expect(decemberMargin()).toBe(december);
+      s.ok(undo as never);
+      expect(decemberMargin()).toBe(december);
+      expect(s.get("line", id)?.endMonth).toBe(endMonth);
+      expect(rapportsBundle(s.state, { today })?.nextMonth.margin).toBe(58235);
+      expect(
+        s.state.all("lineOverride").filter((o) => o.lineId === id),
+      ).toEqual([]);
+    },
+  );
+
   it("with a surprises line already: its amount changes from the next month, and back", () => {
     const s = new TestStore(W, today);
     const id = "01939a00-0000-7000-8000-0000000007ab" as Id;
@@ -278,6 +331,60 @@ describe("Prévoir", () => {
     expect(s.get("line", id)?.amount).toBe(44000);
     s.ok(undo as never);
     expect(s.get("line", id)?.amount).toBe(30000);
+    expect(s.state.all("lineOverride").filter((o) => o.lineId === id)).toEqual(
+      [],
+    );
+    const draft = prevoirDraft({ step: 1000 }, 44000, 28235, 30000);
+    expect(draft).toMatchObject({
+      marginBefore: 28235,
+      marginAfter: 14235,
+      canMore: true,
+    });
+    expect(prevoirStep(draft, "more").marginAfter).toBe(13235);
+  });
+
+  it("uses the actual next-month exception and restores it on undo", () => {
+    const s = new TestStore(W, today);
+    const id = "01939a00-0000-7000-8000-0000000007ab" as Id;
+    const next = m("2027-01");
+    s.ok({
+      type: "line.create",
+      body: {
+        id,
+        groupId: X.groups.courses,
+        name: "Imprévus",
+        kind: "spending",
+        amount: 30000,
+        frequency: "monthly",
+        startMonth: m("2026-12"),
+        catchesUnplanned: true,
+      },
+    });
+    s.ok({
+      type: "lineOverride.put",
+      lineId: id,
+      month: next,
+      body: { amount: 6000 },
+    });
+    const b = rapportsBundle(s.state, { today });
+    if (!b) throw new Error("Missing bundle");
+    const { write, undo } = prevoirCommands(b, {
+      habit: { kind: "oneOff", name: null },
+      name: "Imprévus",
+      amount: 44000,
+      groupId: X.groups.courses,
+      id,
+    });
+    s.ok(write as never);
+    s.ok(undo as never);
+    expect(
+      s.state
+        .all("lineOverride")
+        .find((o) => o.lineId === id && o.month === next)?.amount,
+    ).toBe(6000);
+    expect(b.nextMonth.margin).toBe(52235);
+    expect(b.surprisesLine?.override).toBe(6000);
+    expect(rapportsBundle(s.state, { today })?.nextMonth.margin).toBe(52235);
   });
 
   it("a habit: an ordinary spending line named after it", () => {

@@ -9,11 +9,12 @@ import { useEffect, useRef } from "react";
 import { Reader } from "@/ui/ahead/month-reader";
 import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
-import { Pocket } from "@/ui/objects/pocket-pager";
+import { SinglePocket } from "@/ui/objects/pocket-frame";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import "./reports.css";
 import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
 
 /** reports.month.change-the-breakdown-month: a length eases from where it is painted. */
@@ -58,7 +59,7 @@ export function ReportsPocket({
   // At 200 % zoom the short names don't fit side by side: initials.
   const initials = columnLabels(columns, true);
   const slip = view.toClose ? (
-    <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+    <div className="obj-slip report-reminder">
       <div className="min-w-0">
         <strong>{C.toClose(capitalize(monthWord(view.toClose)))}</strong>
         <p>{C.countsAfter}</p>
@@ -69,100 +70,89 @@ export function ReportsPocket({
     </div>
   ) : null;
   return (
-    <Pocket
-      slips={slip}
-      pages={[
-        {
-          id: "saved",
-          name: words.label,
-          content: (
-            // The lock's pocket closes 34px under its key.
-            <div className="relative px-pocket-inset pt-4 pb-2">
-              <p className="pe-10 text-object-name">{words.label}</p>
-              {reading !== null ? (
-                <PocketClose label={C.backToAll} onClick={back} />
-              ) : null}
-              <TotalFigure amount={words.amount} tone="ink" />
-              <p className="min-h-6 text-object-label-loose text-brand-pencil">
-                <MoneyInText text={words.sentence} />
-              </p>
-              {/* À venir's reader (ahead.pocket.read), with all of them past the last. */}
-              <Reader
-                ref={reader}
-                all
-                label={C.reader}
-                count={columns.length}
-                index={index}
-                value={words.value}
-                onRead={read}
-                clear={index === null ? undefined : back}
-                className="mt-3.5"
+    <SinglePocket slips={slip}>
+      {/* The lock's pocket closes 34px under its key. */}
+      <div className="relative px-pocket-inset pt-4 pb-2">
+        <p className="pe-10 text-object-name">{words.label}</p>
+        {reading !== null ? (
+          <PocketClose label={C.backToAll} onClick={back} />
+        ) : null}
+        <TotalFigure amount={words.amount} tone="ink" />
+        <p className="report-caption">
+          <MoneyInText text={words.sentence} />
+        </p>
+        {/* À venir's reader (ahead.pocket.read), with all of them past the last. */}
+        <Reader
+          ref={reader}
+          all
+          label={C.reader}
+          count={columns.length}
+          index={index}
+          value={words.value}
+          onRead={read}
+          clear={index === null ? undefined : back}
+          className="mt-3.5"
+        >
+          <div aria-hidden className="flex h-32">
+            {columns.map((c, i) => (
+              <span
+                key={c.month}
+                data-column={c.month}
+                className={cx(
+                  "flex flex-1 flex-col px-0.5 motion-safe:transition-opacity motion-safe:duration-(--duration-effects-fast)",
+                  index !== null && i !== index && "opacity-50",
+                )}
               >
-                <div aria-hidden className="flex h-32">
-                  {columns.map((c, i) => (
-                    <span
-                      key={c.month}
-                      data-column={c.month}
-                      className={cx(
-                        "flex flex-1 flex-col px-0.5 motion-safe:transition-opacity motion-safe:duration-(--duration-effects-fast)",
-                        index !== null && i !== index && "opacity-50",
-                      )}
-                    >
-                      <span className="flex min-h-0 flex-1 flex-col justify-end">
-                        <Part
-                          height={c.ghost / max}
-                          // The month in progress is marked by the lock's thin
-                          // lighter cap, even with nothing left to plan (FO-14).
-                          atLeast={c.status === "current"}
-                          className="mb-0.5 rounded-t-small bg-on-brand/24"
-                        />
-                        <Part
-                          height={c.sent / max}
-                          className="mb-0.5 rounded-t-small bg-hero-swipe"
-                        />
-                        <Part
-                          height={c.saved / max}
-                          className={cx(
-                            "rounded-extra-small bg-on-brand/85",
-                            !c.sent && !c.ghost && "rounded-t-small",
-                          )}
-                        />
-                      </span>
-                    </span>
-                  ))}
-                </div>
-                <div aria-hidden className="mt-1 flex">
-                  {columns.map((c, i) => (
-                    <span
-                      key={c.month}
-                      className={cx(
-                        "flex-1 text-center text-object-caption whitespace-nowrap",
-                        i === index
-                          ? "font-semibold text-on-brand"
-                          : "text-brand-pencil",
-                      )}
-                    >
-                      <span className="max-narrow:hidden">{labels[i]}</span>
-                      <span className="hidden max-narrow:inline">
-                        {initials[i]}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </Reader>
-              <p className="flex min-h-6.5 items-center gap-1.75 pt-1.5 text-object-detail text-brand-pencil">
-                {words.key ? (
-                  <>
-                    <span className="size-3 flex-none rounded-extra-small bg-hero-swipe" />
-                    <MoneyInText text={words.key} />
-                  </>
-                ) : null}
-              </p>
-            </div>
-          ),
-        },
-      ]}
-    />
+                <span className="report-stack">
+                  <Part
+                    height={c.ghost / max}
+                    // The month in progress is marked by the lock's thin
+                    // lighter cap, even with nothing left to plan (FO-14).
+                    atLeast={c.status === "current"}
+                    className="mb-0.5 rounded-t-small bg-on-brand/24"
+                  />
+                  <Part
+                    height={c.sent / max}
+                    className="mb-0.5 rounded-t-small bg-hero-swipe"
+                  />
+                  <Part
+                    height={c.saved / max}
+                    className={cx(
+                      "rounded-extra-small bg-on-brand/85",
+                      !c.sent && !c.ghost && "rounded-t-small",
+                    )}
+                  />
+                </span>
+              </span>
+            ))}
+          </div>
+          <div aria-hidden className="mt-1 flex">
+            {columns.map((c, i) => (
+              <span
+                key={c.month}
+                className={cx(
+                  "report-month",
+                  i === index
+                    ? "font-semibold text-on-brand"
+                    : "text-brand-pencil",
+                )}
+              >
+                <span className="max-narrow:hidden">{labels[i]}</span>
+                <span className="hidden max-narrow:inline">{initials[i]}</span>
+              </span>
+            ))}
+          </div>
+        </Reader>
+        <p className="report-legend">
+          {words.key ? (
+            <>
+              <span className="report-swatch" />
+              <MoneyInText text={words.key} />
+            </>
+          ) : null}
+        </p>
+      </div>
+    </SinglePocket>
   );
 }
 

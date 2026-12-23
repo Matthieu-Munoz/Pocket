@@ -218,25 +218,31 @@ function Detail({
 function PendingNote({
   pending,
 }: {
-  pending: { id: Id; text: string; spoken: string };
+  pending: { id: Id; amount: number; text: string; spoken: string };
 }) {
   const { colors, pocket } = useTheme();
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const done = () => {
-    if (busy) return;
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
-    haptic("confirm");
-    settle(writes.markTransferDone(pending.id, deviceToday()), {
-      done: ({ transactionId }) =>
+    settle(writes.markTransferDone(pending.id, deviceToday(), pending.amount), {
+      done: ({ transactionId }) => {
+        haptic("confirm");
         snackbar.show({
           message: ACCOUNTS_COPY.doneMessage,
           action: {
             label: C.undo,
             onPress: () => settle(writes.undoTransferDone(transactionId)),
           },
-        }),
-      failed: () => setBusy(false),
+        });
+      },
+      failed: () => {
+        saving.current = false;
+        setBusy(false);
+      },
     });
   };
   return (

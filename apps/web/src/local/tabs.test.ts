@@ -4,6 +4,7 @@
 import {
   ApiError,
   bytesToBase64url,
+  CAUGHT_UP_MS,
   CONFLICT_MESSAGES,
   type CommandInput,
   deriveKeys,
@@ -16,7 +17,9 @@ import {
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { undoMonthClose } from "@/ui/close/close-screen";
+import { closeGate, resultOf } from "@/ui/close/local-run";
 import { KeyStore } from "./key";
 import { sealedWorld } from "./seed";
 import {
@@ -228,6 +231,177 @@ const failed = (t: TabStore) => t.snapshot.phase === "failed";
 const txCount = (t: TabStore) =>
   t.snapshot.state?.all("transaction").length ?? -1;
 
+describe("month changes at the leader's turn", () => {
+  const month = "2026-11" as MonthKey;
+  const reopen = { type: "month.reopen", month } as const;
+  const close = {
+    type: "month.close",
+    month,
+    body: { leftoverChoice: { kind: "carry" } },
+  } as const;
+  const refused = { error: "conflict", message: "Disponible en ligne" };
+  const readyToClose = (tab: TabStore) =>
+    closeGate(tab.snapshot.sync, true, Date.now()) === "ready";
+
+  it.each([close, reopen])(
+    "$type from a ready follower waits for a new attempt after a lost push answer",
+    async (command) => {
+      const { tab, relay } = await browser();
+      const leader = tab();
+      await until(() => readyToClose(leader), "initial sync");
+      if (command.type === "month.close") {
+        expect(await leader.run(reopen)).toHaveProperty("result");
+        await until(() => readyToClose(leader), "November reopened and sent");
+      }
+
+      // Hold only the outbound command. The leader can still publish changes.
+      let deliver!: () => void;
+      const follower = tab({
+        channel: (name) => {
+          const channel = new BroadcastChannel(name);
+          const send = channel.postMessage.bind(channel);
+          channel.postMessage = (msg) => {
+            if (msg.t === "run") {
+              deliver = () => send(msg);
+              channel.postMessage = send;
+            } else send(msg);
+          };
+          return channel;
+        },
+      });
+      await until(() => readyToClose(follower), "follower gate open");
+      expect(follower.snapshot.role).toBe("follower");
+      const pending = follower.run(command);
+      relay.dropPushAnswer = 1;
+      const id = randomPocket();
+      expect(await leader.run(expense(id, 1200))).toHaveProperty("result");
+      await until(
+        () => leader.snapshot.sync?.state === "offline",
+        "lost reply",
+      );
+      const version = leader.snapshot.version;
+      deliver();
+      expect(await pending).toEqual(refused);
+      expect(leader.snapshot.version).toBe(version);
+      expect((await leader.unsentRecords()).map((r) => r.id)).toEqual([id]);
+      leader.syncNow();
+      await until(() => readyToClose(follower), "sent and pulled");
+      expect(await follower.run(command)).toMatchObject({
+        writes: expect.arrayContaining([
+          expect.objectContaining({ kind: "monthClose" }),
+        ]),
+      });
+    },
+  );
+
+  it("Undo in the follower waits for the leader's in-flight close push", async () => {
+    const { tab, relay } = await browser();
+    const leader = tab();
+    await until(() => readyToClose(leader), "initial sync");
+    expect(await leader.run(reopen)).toHaveProperty("result");
+    await until(() => readyToClose(leader), "November reopened and sent");
+    const follower = tab();
+    await until(() => readyToClose(follower), "follower gate open");
+    const push = relay.syncPush.bind(relay);
+    const held = Promise.withResolvers<void>();
+    relay.syncPush = async (args) => {
+      await held.promise;
+      return push(args);
+    };
+    expect(await follower.run(close)).toHaveProperty("result");
+    await until(
+      () => follower.snapshot.sync?.state === "syncing",
+      "close sending",
+    );
+    expect(follower.snapshot.sync?.unsent).toBeGreaterThan(0);
+    const show = vi.fn();
+    const undo = vi.fn(async () => resultOf(await follower.run(reopen)));
+    const pending = undoMonthClose(
+      new AbortController().signal,
+      {
+        read: () => follower.snapshot.sync,
+        syncNow: () => follower.syncNow(),
+      },
+      undo,
+      show,
+    );
+    expect(undo).not.toHaveBeenCalled();
+    held.resolve();
+    await pending;
+    expect(show).not.toHaveBeenCalled();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(
+      leader.snapshot.state?.all("monthClose").find((c) => c.month === month)
+        ?.reopenedAt,
+    ).toEqual(expect.any(String));
+  });
+
+  it("rechecks after a queued edit even if the last sync was fresh", async () => {
+    const { tab } = await browser();
+    let hold = false;
+    const leader = tab({ holdPush: () => hold });
+    await until(() => readyToClose(leader), "initial sync");
+    hold = true;
+    const edit = leader.run(expense(randomPocket(), 1200));
+    expect(readyToClose(leader)).toBe(true);
+    const pending = leader.run(reopen);
+    expect(await edit).toHaveProperty("result");
+    expect(await pending).toEqual(refused);
+    await leader.pushNow();
+    expect(leader.snapshot.sync).toMatchObject({ state: "idle", unsent: 1 });
+    expect(await leader.run(reopen)).toEqual(refused);
+  });
+
+  it("checks expiry at execution and accepts the exact boundary", async () => {
+    const { tab } = await browser();
+    let now = Date.now();
+    const leader = tab({ wallMs: () => now });
+    await until(() => readyToClose(leader), "initial sync");
+    const pending = leader.run(reopen);
+    now += CAUGHT_UP_MS + 1;
+    expect(await pending).toEqual(refused);
+    now -= 1;
+    expect(await leader.run(reopen)).toHaveProperty("result");
+  });
+
+  it("a complete pull without a complete sync cannot authorize a month change", async () => {
+    const { tab } = await browser();
+    const leader = tab({ holdPush: () => true });
+    await until(
+      () =>
+        leader.snapshot.sync?.state === "idle" && leader.snapshot.sync.pulled,
+      "pulled",
+    );
+    expect(leader.snapshot.sync).toMatchObject({
+      unsent: 0,
+      lastSyncedAt: null,
+    });
+    expect(await leader.run(reopen)).toEqual(refused);
+  });
+
+  it("offline with sync off, a pending edit does not prevent either operation", async () => {
+    const { tab, relay } = await browser();
+    const leader = tab();
+    await until(() => readyToClose(leader), "initial sync");
+    vi.stubGlobal("navigator", { onLine: false });
+    try {
+      expect(await leader.run(reopen)).toEqual(refused);
+      relay.failPush = Array.from(
+        { length: 4 },
+        () => new ApiError(409, "sync_off", "off"),
+      );
+      await leader.run(expense(randomPocket(), 1200));
+      await until(() => leader.snapshot.sync?.state === "off", "local only");
+      expect(leader.snapshot.sync?.unsent).toBe(1);
+      expect(await leader.run(reopen)).toHaveProperty("result");
+      await until(() => leader.snapshot.sync?.state === "off", "still local");
+      expect(await leader.run(close)).toHaveProperty("result");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("TabStore", () => {
   it("one leader: it opens the store and syncs; the other tab follows with the same state", async () => {
     const { tab } = await browser();
@@ -248,6 +422,54 @@ describe("TabStore", () => {
       a.snapshot.state?.records("line"),
     );
     expect(b.snapshot.sync?.state).toBe("idle");
+  });
+
+  it("waits for the pending time correction before posting automatic bills on reload", async () => {
+    const { tab, relay } = await browser();
+    const first = tab();
+    await until(
+      () => txCount(first) > 0 && first.snapshot.sync?.state === "idle",
+      "loaded",
+    );
+    const existing = new Set(
+      first.snapshot.state?.all("transaction").map((t) => t.id),
+    );
+    await first.close();
+    const pull = relay.syncPull.bind(relay);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let pulling = false;
+    relay.syncPull = async (args) => {
+      pulling = true;
+      await pending;
+      return pull(args);
+    };
+    const a = tab({
+      pinnedToday: null,
+      wallMs: () => Date.parse("2027-03-15T11:00:00Z"),
+      lastServerDate: () => ({
+        date: "Thu, 10 Dec 2026 18:00:00 GMT",
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    try {
+      await until(() => ready(a) && pulling, "sync pending");
+      const log = a.run({ type: "automatic.materialize" });
+      // A regular command still completes immediately while offline or waiting.
+      await a.run({ type: "icons.move" });
+      release();
+      expect(await log).not.toHaveProperty("error");
+      const future = a.snapshot.state
+        ?.all("transaction")
+        .filter((t) => !existing.has(t.id) && t.date > TODAY);
+      expect(future?.map((t) => t.date)).toEqual([]);
+      expect(a.snapshot.clockOffsetMs).toBeLessThan(0);
+    } finally {
+      release();
+    }
   });
 
   it("a browser set to 2030: once the relay's Date is known, the store's today is the relay's and an expense dated 2030 is refused (R4, R5)", async () => {
@@ -702,6 +924,67 @@ describe("TabStore", () => {
     });
     expect(planned(b, X.lines.coiffeur)).toBe(1500);
     expect(planned(b, X.lines.sorties)).toBe(7000);
+  });
+
+  it("a leader handing over during a pull refuses an automatic command it has not started", async () => {
+    const { tab, relay } = await browser();
+    const first = tab();
+    await until(
+      () => txCount(first) > 0 && first.snapshot.sync?.state === "idle",
+      "seeded",
+    );
+    const count = txCount(first);
+    await first.close();
+    let release!: () => void;
+    let pulling = false;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pull = relay.syncPull.bind(relay);
+    relay.syncPull = async (args) => {
+      pulling = true;
+      await pending;
+      return pull(args);
+    };
+    let closing: Promise<void> | undefined;
+    const channel = cuttable(() => {
+      closing = leader.close();
+    });
+    const leader = tab({
+      channel: channel.factory,
+      pinnedToday: null,
+      wallMs: () => Date.parse("2027-03-15T11:00:00Z"),
+      lastServerDate: () => ({
+        date: "Thu, 10 Dec 2026 18:00:00 GMT",
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    await until(() => ready(leader) && pulling, "returning");
+    const follower = tab();
+    await until(() => ready(follower), "follower");
+    try {
+      const answer = settles(
+        follower.run({ type: "automatic.materialize" }),
+      ).catch((e) => e.name);
+      await until(() => !!closing, "closing");
+      // The lock can move before the queued answer reaches the follower.
+      // Neither delivery order permits a successful materialization.
+      expect(["NoLeaderError", "LeaderLostError"]).toContain(await answer);
+      release();
+      await closing;
+      await until(
+        () => follower.snapshot.role === "leader" && ready(follower),
+        "handover",
+      );
+      expect(txCount(follower)).toBe(count);
+      await expect(
+        follower.run({ type: "automatic.materialize" }),
+      ).resolves.toMatchObject({ result: { logged: 0 } });
+      expect(txCount(follower)).toBe(count);
+    } finally {
+      release();
+    }
   });
 
   it("the leader closing mid-command still answers: the follower gets the outcome, not a refusal", async () => {

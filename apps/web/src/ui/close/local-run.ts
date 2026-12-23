@@ -36,7 +36,11 @@ export function resultOf<R>(outcome: CommandOutcome<R>): R {
 
 /** A complete sync (pushed everything, pulled to the end) within `CAUGHT_UP_MS`, and the relay answering. */
 export function isCaughtUp(sync: SyncStatus | null, nowMs: number): boolean {
-  if (sync?.state !== "idle" || sync.lastSyncedAt === null) {
+  if (
+    sync?.state !== "idle" ||
+    sync.unsent !== 0 ||
+    sync.lastSyncedAt === null
+  ) {
     return false;
   }
   const age = nowMs - Date.parse(sync.lastSyncedAt);

@@ -12,13 +12,13 @@
 // motion: every change at once.
 import {
   REPORTS_COPY as C,
-  type Cents,
   euroAverage,
   formatMoney,
   type IsoDate,
   type LocalState,
   monthWord,
   type ReportBar,
+  rapportsBarLines,
   rapportsView,
   type UnplannedHabit,
 } from "@pocket/shared";
@@ -30,7 +30,6 @@ import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -107,7 +106,6 @@ export function Reports({
   const reading = index === null ? null : (months[index]?.month ?? null);
   const view = useMemo(() => rapportsView(months, reading), [months, reading]);
   const bars = useOneOpen(openBar);
-  const [planned, setPlanned] = useState<Record<string, Cents>>({});
   const [sheet, setSheet] = useState<UnplannedHabit | null>(null);
   const ink = { color: pocket.ink };
 
@@ -127,7 +125,7 @@ export function Reports({
     );
 
   const pocketWords = pocketText(view, current);
-  const unplanned = unplannedText(view, nextMonth.month, planned);
+  const unplanned = unplannedText(view, read.scheduled);
   const month = monthUnplannedText(view);
   const closed = months.filter((m) => m.status === "closed");
   const read1 = reading ? months.find((m) => m.month === reading) : undefined;
@@ -137,10 +135,21 @@ export function Reports({
         closed.map((m) => m.income),
         closed.length,
       );
-  // Activité on the month read; with all months shown, the current one.
-  const seeOperations = () => {
-    sharedMonth.set(reading);
-    router.navigate("/activity");
+  // Keep the tab's own search and month intact. A panel's synthetic
+  // Restes du mois row isn't a line.
+  const seeOperations = (report: ReportBar) => {
+    const lines =
+      report === "unplanned"
+        ? []
+        : rapportsBarLines(months, report, reading).map((l) => l.lineId);
+    router.push({
+      pathname: "/activity/history",
+      params: {
+        report,
+        ...(lines.length ? { lines: lines.join(",") } : {}),
+        ...(reading ? { month: reading } : {}),
+      },
+    });
   };
   return (
     <Refreshable>
@@ -187,7 +196,7 @@ export function Reports({
                   label={
                     reading ? C.seeMonth(monthWord(reading)) : C.seeOperations
                   }
-                  onPress={seeOperations}
+                  onPress={() => seeOperations(b.bar)}
                 />
               </View>
             </ReportsBar>
@@ -208,13 +217,11 @@ export function Reports({
             habit={sheet}
             read={read}
             onClose={() => setSheet(null)}
-            onPlanned={(amount) => {
-              const key = habitKey(sheet);
-              setPlanned((was) => {
-                const { [key]: _, ...rest } = was;
-                return amount === null ? rest : { ...rest, [key]: amount };
-              });
-            }}
+            available={
+              !!unplanned?.habits.some(
+                (h) => h.key === habitKey(sheet) && h.button,
+              )
+            }
           />
         ) : null}
       </ScreenScrollView>

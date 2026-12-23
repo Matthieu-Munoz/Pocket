@@ -1,0 +1,62 @@
+@reference "../../app/globals.css";
+
+/* The breakdown uses a subgrid until the labels need a second row. */
+@layer components {
+  .report-rows {
+    @apply grid grid-cols-[7rem_minmax(0,1fr)_5.25rem] max-slim:grid-cols-[5.75rem_minmax(0,1fr)_4.875rem] max-narrow:grid-cols-[minmax(0,1fr)_auto] large:grid-cols-[9.375rem_minmax(0,1fr)_5.75rem];
+  }
+  .report-line {
+    @apply col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0 max-narrow:col-span-2 max-narrow:py-1.5;
+  }
+  .report-name {
+    @apply pe-2 text-object-label-loose wrap-anywhere max-narrow:hyphens-auto;
+  }
+  .report-columns {
+    @apply flex h-7.5 items-end max-narrow:order-last max-narrow:col-span-2;
+  }
+  .report-numbers {
+    @apply text-end whitespace-nowrap;
+  }
+  .report-amount {
+    @apply block num-ink text-object-label-loose font-semibold;
+  }
+  .report-planned {
+    @apply block text-object-caption num-pencil text-pencil;
+  }
+  .report-heading {
+    @apply mb-3 flex flex-wrap items-baseline gap-x-1;
+  }
+  .report-frequency {
+    @apply ms-auto text-object-label-loose whitespace-nowrap text-pencil max-slim:text-object-caption;
+  }
+  .report-bar {
+    @apply flex min-h-11.5 w-full flex-wrap items-center gap-x-2.75 py-1.25 ps-3 pe-3.5 text-start text-on-surface;
+  }
+  .report-bar-label {
+    @apply flex min-w-0 flex-1 basis-24 flex-wrap items-baseline gap-x-1.5;
+  }
+  .report-bar-title {
+    @apply min-w-0 text-body-large font-[550] wrap-anywhere;
+  }
+  .report-bar-total {
+    @apply ms-auto num-ink text-body-large font-semibold whitespace-nowrap;
+  }
+  .report-reminder {
+    @apply mx-2 flex items-center justify-between gap-2;
+  }
+  .report-caption {
+    @apply min-h-6 text-object-label-loose text-brand-pencil;
+  }
+  .report-stack {
+    @apply flex min-h-0 flex-1 flex-col justify-end;
+  }
+  .report-month {
+    @apply flex-1 text-center text-object-caption whitespace-nowrap;
+  }
+  .report-legend {
+    @apply flex min-h-6.5 items-center gap-1.75 pt-1.5 text-object-detail text-brand-pencil;
+  }
+  .report-swatch {
+    @apply size-3 flex-none rounded-extra-small bg-hero-swipe;
+  }
+}

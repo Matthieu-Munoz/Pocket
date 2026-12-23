@@ -344,10 +344,11 @@ export function potLine(
     (c) => c.pot.id === draft.paidFromPotId,
   );
   if (!choice) return null;
-  const amount =
+  const amount = readAddAmount(
     draft.amountText === "" && opts.prefill
-      ? { cents: opts.prefill }
-      : readAddAmount(draft.amountText);
+      ? rawFromCents(opts.prefill)
+      : draft.amountText,
+  );
   if (!("cents" in amount) || amount.cents <= 0) return null;
   return potPaymentLine(
     spendFromPot(choice.available, amount.cents),
@@ -646,10 +647,11 @@ export function validateDraft(
   } = {},
 ): DraftResult {
   const errors: AddErrors = {};
-  const amount =
+  const amount = readAddAmount(
     draft.amountText === "" && opts.prefill
-      ? { cents: opts.prefill }
-      : readAddAmount(draft.amountText);
+      ? rawFromCents(opts.prefill)
+      : draft.amountText,
+  );
   if ("error" in amount) errors.amount = amount.error;
 
   const original = opts.original;

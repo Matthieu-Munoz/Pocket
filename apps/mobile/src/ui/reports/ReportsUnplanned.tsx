@@ -5,7 +5,6 @@
 // (`FormSheet` `cross`); a habit opens in place as the bars do.
 import {
   REPORTS_COPY as C,
-  type Cents,
   type CommandType,
   formatMoney,
   type MonthKey,
@@ -18,7 +17,7 @@ import {
   type UnplannedHabit,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { localController } from "@/data/local-store/device";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
@@ -92,7 +91,7 @@ export function UnplannedSection({
             <MoneyInText style={[textStyle("bodyMedium"), ink]}>
               {h.inPlan}
             </MoneyInText>
-          ) : (
+          ) : h.button ? (
             <View style={styles.actions}>
               <Button
                 object
@@ -102,7 +101,7 @@ export function UnplannedSection({
                 onPress={() => onPlan(h)}
               />
             </View>
-          )}
+          ) : null}
         </ReportsBar>
       ))}
     </View>
@@ -168,34 +167,45 @@ export function SectionTitle({
   );
 }
 
-/** _Prévoir_'s tray. Saved: `onPlanned` with the amount, and the snackbar. */
+/** _Prévoir_'s tray. The store supplies the saved row, including after Undo. */
 export function PrevoirSheet({
   habit,
   read,
   onClose,
-  onPlanned,
+  available,
 }: {
   habit: UnplannedHabit;
   read: NonNullable<ReportsRead>;
   onClose: () => void;
-  onPlanned: (amount: Cents | null) => void;
+  available: boolean;
 }) {
   const { pocket } = useTheme();
   const snackbar = useSnackbar();
-  const { nextMonth } = read.bundle;
-  const [draft, setDraft] = useState(() =>
-    prevoirDraft(habit, habit.suggested, nextMonth.margin),
+  const { nextMonth, surprisesLine } = read.bundle;
+  const existing = habit.kind === "oneOff" ? surprisesLine : null;
+  const [amount, setAmount] = useState(habit.suggested);
+  const draft = prevoirDraft(
+    habit,
+    amount,
+    nextMonth.margin,
+    existing?.ended ? 0 : (existing?.override ?? existing?.amount),
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  // A sync can plan this habit elsewhere. Dismiss its stale draft, but
+  // let our own successful save finish the native sheet dismissal.
+  useEffect(() => {
+    if (!available && !busy) onClose();
+  }, [available, busy, onClose]);
+  if (!available && !busy) return null;
   const oneOff = habit.kind === "oneOff";
   const name = oneOff ? C.surprisesLine : (habit.name ?? C.surprisesLine);
   const month = monthWord(nextMonth.month as MonthKey);
   const ink = { color: pocket.ink };
   const figure = sheetAmountStyle("pot", "planned", "bold");
   async function add(done: () => void) {
-    if (locked.current || !read.groupId) return;
+    if (locked.current || !available || !read.groupId) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -210,14 +220,12 @@ export function PrevoirSheet({
         id: newId(),
       });
       await runOn<CommandType>(store, write);
-      onPlanned(draft.amount);
       done();
       snackbar.show({
         message: C.plannedSnack(name, formatMoney(draft.amount), month),
         action: {
           label: C.undo,
           onPress: () => {
-            onPlanned(null);
             void runOn<CommandType>(store, undo).catch((e: unknown) =>
               snackbar.show({
                 message: e instanceof Error ? e.message : String(e),
@@ -228,7 +236,6 @@ export function PrevoirSheet({
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-    } finally {
       locked.current = false;
       setBusy(false);
     }
@@ -249,13 +256,16 @@ export function PrevoirSheet({
               {error}
             </Text>
           ) : null}
-          <Button
-            variant="primary"
-            label={C.addToPlan}
-            loading={busy}
-            disabled={!read.groupId}
-            onPress={() => void add(done)}
-          />
+          <View style={styles.primary}>
+            <Button
+              variant="primary"
+              fullWidth
+              label={C.addToPlan}
+              loading={busy}
+              disabled={!read.groupId}
+              onPress={() => void add(done)}
+            />
+          </View>
           <Button variant="text" label={C.later} onPress={done} />
         </>
       )}
@@ -280,13 +290,13 @@ export function PrevoirSheet({
             icon="remove"
             label={C.less}
             disabled={!draft.canLess}
-            onPress={() => setDraft((d) => prevoirStep(d, "less"))}
+            onPress={() => setAmount(prevoirStep(draft, "less").amount)}
           />
           <IconButton
             icon="add"
             label={C.more}
             disabled={!draft.canMore}
-            onPress={() => setDraft((d) => prevoirStep(d, "more"))}
+            onPress={() => setAmount(prevoirStep(draft, "more").amount)}
           />
         </View>
         <MoneyInText
@@ -325,6 +335,7 @@ const styles = StyleSheet.create({
   rowName: { flex: 1 },
   actions: { flexDirection: "row", flexWrap: "wrap", marginTop: space[2] },
   late: { marginTop: space[2] },
+  primary: { width: "100%" },
   sheet: { paddingHorizontal: space[3], gap: space[3] },
   amountRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
 });

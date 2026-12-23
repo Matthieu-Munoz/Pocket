@@ -29,7 +29,7 @@ import {
   recordsFromWorld,
   stateFromRecords,
 } from "../fixtures/state-from-world";
-import { parseRecord, RECORD_VERSION } from "../local/records";
+import { parseRecord, potOrderOf, RECORD_VERSION } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
 import { materializeAutomatic } from "./automatic";
 import { closedMonthEditsOf } from "./closed-edits";
@@ -228,6 +228,7 @@ export class Ledger {
         kind: w.kind,
         id: w.id,
         v: RECORD_VERSION[w.kind],
+        potOrder: potOrderOf(prev),
         hlc,
         deletedAt,
         data,

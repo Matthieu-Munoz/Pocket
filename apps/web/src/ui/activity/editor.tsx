@@ -17,7 +17,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
 import { accountHref } from "@/ui/accounts/accounts-view";
-import { rawCents, typeAmount } from "@/ui/add/amount";
+import { preventJoinedAmounts, rawCents, typeAmount } from "@/ui/add/amount";
 import {
   type AddDraft,
   countsForChoices,
@@ -153,7 +153,7 @@ export function Editor({
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [split, setSplit] = useState(false);
-  const { raw: part, onRaw: setPart, onKey } = useSheetAmount("");
+  const { raw: part, onRaw: setPart, entry, onKey } = useSheetAmount("");
   const changed = draftChanged(start, draft);
   useLeaveGuard(changed && !busy);
   const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
@@ -396,6 +396,7 @@ export function Editor({
           <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
+              {...preventJoinedAmounts(() => update({ amountText: "" }))}
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
@@ -404,7 +405,9 @@ export function Editor({
               className="min-w-0 max-w-[85%] [field-sizing:content]"
               onChange={(e) => {
                 const step = typeAmount(e.target.value);
-                if ("raw" in step) update({ amountText: step.raw });
+                update({
+                  amountText: "raw" in step ? step.raw : e.target.value,
+                });
               }}
             />
             <span
@@ -729,7 +732,7 @@ export function Editor({
         onClose={() => setSplit(false)}
         title="Séparer une partie"
       >
-        <AmountEntry raw={part} onRaw={setPart} ink />
+        <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready
             ? `${formatMoney(tx.amount - cents)} restent ${originalLine ? `dans ${originalLine.name}` : "hors plan"}.`

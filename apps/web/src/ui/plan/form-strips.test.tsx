@@ -6,7 +6,10 @@ import {
   type MonthKey,
   monthInputFor,
 } from "@pocket/shared";
-import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -66,6 +69,31 @@ describe("the set-aside dialog (P12)", () => {
 // Home's _Tester un achat_ hosts it in its dialog, which holds the title.
 describe("the instalment pane (P12, WP-11)", () => {
   const input = monthInputFor(new TestStore(exampleWorld).state, DEC);
+  it("previews the account's first and last actual payment months", () => {
+    const s = new TestStore(exampleWorld, "2026-12-15" as IsoDate);
+    const card = exampleIds.accounts.carteTitresRestaurant;
+    s.ok({ type: "account.monthStart", id: card, body: { startDay: 2 } });
+    const adjusted = monthInputFor(s.state, DEC);
+    const html = plain(
+      renderToStaticMarkup(
+        <WithLocalStore>
+          <InstalmentDialog
+            input={adjusted}
+            today={"2026-12-15" as IsoDate}
+            current={DEC}
+            groups={adjusted.groups}
+            accounts={adjusted.accounts}
+            defaultAccountId={card}
+            prefill={{ total: 40000, count: 4, dueDay: 3 }}
+            onClose={() => {}}
+            onSaved={() => {}}
+          />
+        </WithLocalStore>,
+      ),
+    );
+    expect(html).toContain("4 paiements de 100 €, de janvier à avril 2027");
+  });
+
   const pane = (hosted: boolean) =>
     plain(
       renderToStaticMarkup(

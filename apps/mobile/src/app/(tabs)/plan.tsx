@@ -3,13 +3,16 @@
 // from anywhere (Home, Comptes, the line editor), with the dock (RC26);
 // Rapports from Plan's list (D14.2).
 import { useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
 import { AheadScreen } from "@/ui/ahead/AheadScreen";
 import { planViewOf } from "@/ui/ahead/PlanViewSegment";
 import { PlanScreen } from "@/ui/plan/PlanScreen";
+import type { PlanPosition } from "@/ui/plan/plan-scroll";
 import { ReportsScreen } from "@/ui/reports/ReportsScreen";
 import { SubscriptionsScreen } from "@/ui/subscriptions/SubscriptionsScreen";
 
 export default function PlanTab() {
+  const position = useRef<PlanPosition["current"]>(null);
   const { view, projection } = useLocalSearchParams<{
     view?: string;
     projection?: string;
@@ -19,6 +22,6 @@ export default function PlanTab() {
   return planViewOf(view) === "ahead" ? (
     <AheadScreen key={projection} projection={projection} />
   ) : (
-    <PlanScreen />
+    <PlanScreen position={position} />
   );
 }

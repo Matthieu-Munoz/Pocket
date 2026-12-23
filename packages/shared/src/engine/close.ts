@@ -293,6 +293,66 @@ export function lateChange(
   return recomputed.leftToSpend - snapshot.leftToSpend;
 }
 
+/**
+ * What can be itemised under Hors plan. Keep the same month membership and
+ * signed amounts as closePreview. A later purchase belongs below the sum.
+ * Old closes store totals, not a transaction list. After an edit, deletion
+ * or incomplete import, don't present a list that no longer adds up.
+ */
+export function closeSpendingRows(
+  input: MonthInput,
+  closedAt: string | null,
+  snapshot = liveClose(input.closes, input.month)?.snapshot,
+) {
+  const lines = new Set(input.lines.map((l) => l.id));
+  const unplanned: { tx: Transaction; amount: Cents }[] = [];
+  const late: typeof unplanned = [];
+  for (const tx of rowsOfMonth(input)) {
+    // The month input already excludes purchases held in the opening.
+    // beforePocket affects balances only.
+    if (tx.deletedAt !== null) continue;
+    const amount = spendingOf(tx, input.pendingTransfers);
+    if (!amount) continue;
+    if (closedAt && tx.createdAt > closedAt) {
+      if (tx.type === "expense") late.push({ tx, amount });
+    } else if (tx.lineId === null || !lines.has(tx.lineId)) {
+      unplanned.push({ tx, amount });
+    }
+  }
+  if (
+    closedAt &&
+    snapshot &&
+    // Opposite corrections can leave both the subtotal and count intact.
+    // A row revised since closing cannot establish the original detail.
+    (unplanned.some(
+      ({ tx }) => Date.parse(tx.updatedAt) > Date.parse(closedAt),
+    ) ||
+      unplanned.reduce((sum, row) => sum + row.amount, 0) !==
+        snapshot.unplanned ||
+      unplanned.filter((row) => row.amount > 0).length !==
+        snapshot.unplannedCount)
+  )
+    return { unplanned: [], late };
+  return { unplanned, late };
+}
+
+/** Late changes go to the first open month. Several later closes may
+ * have absorbed parts of a change, in which case only the net is known. */
+export function lateCarryDestination(
+  input: Pick<MonthInput, "month" | "carried">,
+  purchases: readonly { amount: Cents }[],
+): MonthKey | null {
+  const carries = input.carried.filter(
+    (c) => c.reason === "lateChange" && c.fromMonth === input.month,
+  );
+  const only = carries.length === 1 ? carries[0] : undefined;
+  return only &&
+    only.intoMonth > input.month &&
+    only.amount === purchases.reduce((sum, p) => sum - p.amount, 0)
+    ? only.intoMonth
+    : null;
+}
+
 // ---- helpers ----
 
 /** Expenses less what a pot pays, refunds back out; nothing for the other types. */

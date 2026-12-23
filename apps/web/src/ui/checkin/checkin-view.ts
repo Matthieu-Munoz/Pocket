@@ -87,6 +87,10 @@ function addDataOf(add: AddBundle): AddData {
       seen.add(tx.id);
       return true;
     }),
+    closes: add.monthInput.closes.map(({ month, reopenedAt }) => ({
+      month,
+      reopenedAt,
+    })),
     progress: progressToday(add.monthInput, add.today),
   };
 }

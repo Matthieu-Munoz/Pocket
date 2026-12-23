@@ -1,7 +1,7 @@
 "use client";
 
 import { ApiError, type User } from "@pocket/shared";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { SIGN_IN_PATH, signInHref } from "@/app/connexion/next-path";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
 import { useOptionalStoreSelect } from "@/local";
@@ -11,11 +11,13 @@ import {
   UnsentChangesError,
 } from "@/local/leave";
 import {
+  useLocalPocketId,
   useLocalUnsent,
   useLocalUnsentKnown,
   useLocalWipe,
   useToday,
 } from "@/local/react";
+import { outboxRevision } from "@/local/wipe";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -201,10 +203,14 @@ export function SignOutDialog({
 }) {
   const snackbar = useSnackbar();
   const wipe = useLocalWipe();
+  const pocketId = useLocalPocketId();
   const countUnsent = useLocalUnsent();
   // Until the session's Pocket is known here, no count holds (it reads 0):
   // _Se déconnecter_ waits as while sending.
   const known = useLocalUnsentKnown();
+  // A tab waiting for the leader lock has no count or sender yet. Its
+  // first snapshot can still reveal changes left by the preceding tab.
+  const opening = useOptionalStoreSelect((s) => s?.phase === "opening");
   const online = useOnline();
   // The leader keeps the count in every tab's sync status (a change written
   // while the dialog is open brings the question back); `counted` is a
@@ -218,26 +224,50 @@ export function SignOutDialog({
   const today = useToday();
   const fieldId = useId();
   const [busy, setBusy] = useState(false);
-  // Sending the unsent changes first (on opening, online).
-  const [sending, setSending] = useState(false);
+  // Arm the wait while closed, before the next dialog can be painted.
+  // An initially open static render uses its supplied count.
+  const [sending, setSending] = useState(!open);
   const [counted, setCounted] = useState(initialUnsent);
   const [typed, setTyped] = useState("");
   const unsent = signOutUnsent(live, counted);
   const unsentLine = signOutUnsentLine(unsent);
-  const ready = known && (unsent === 0 || deleteConfirmed(typed));
+  const ready = known && !opening && (unsent === 0 || deleteConfirmed(typed));
   const hasLive = live !== null;
+  const cancelId = useId();
+  const hadWarning = useRef(false);
+  useLayoutEffect(() => {
+    // When the upload removes the focused field or export button, return
+    // to the safe choice. Leave focus alone if the user moved elsewhere.
+    if (
+      hadWarning.current &&
+      open &&
+      !busy &&
+      !unsentLine &&
+      document.activeElement === document.body &&
+      document.hasFocus()
+    ) {
+      const cancel = document.getElementById(cancelId);
+      if (cancel?.closest("dialog:modal")) cancel.focus();
+    }
+    hadWarning.current = open && !!unsentLine;
+  }, [open, busy, unsentLine, cancelId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
   useEffect(() => {
-    if (!open) return;
+    if (!open || !known || opening) {
+      setSending(true);
+      return;
+    }
     let alive = true;
     setTyped("");
     setCounted(initialUnsent);
-    if (!known) return;
     // Online, unsent changes go first; the live count follows them out.
     const push = online && (live === null || live > 0);
-    if (hasLive && !push) return;
-    setSending(push);
+    if (hasLive && !push) {
+      setSending(false);
+      return;
+    }
+    setSending(true);
     countUnsent({ push }).then(
       (n) => {
         if (!alive) return;
@@ -251,7 +281,7 @@ export function SignOutDialog({
     return () => {
       alive = false;
     };
-  }, [open, known, countUnsent, hasLive, initialUnsent]);
+  }, [open, known, opening, countUnsent, hasLive, initialUnsent]);
 
   // A new live count replaces a refusal's older one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the live count moves
@@ -266,11 +296,14 @@ export function SignOutDialog({
       // Already signed out (the session ended elsewhere) counts as done.
       // Either way this browser's copy of the budget goes, unsent changes
       // only once SUPPRIMER is typed.
+      const lossConfirmed = unsent > 0 && deleteConfirmed(typed);
+      const through =
+        lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
       await signOutAndWipe({
         unsent: () => countUnsent({ push: online }),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
-        wipe,
-        lossConfirmed: unsent > 0 && deleteConfirmed(typed),
+        wipe: () => wipe({ through }),
+        lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });
       toSignIn();
@@ -290,13 +323,20 @@ export function SignOutDialog({
     <Dialog
       open={open}
       alert
+      dismissible={!busy}
       onClose={() => {
         if (!busy) onClose();
       }}
       title={C.signOutTitle}
       actions={
         <>
-          <Button variant="text" autoFocus onClick={onClose} disabled={busy}>
+          <Button
+            variant="text"
+            id={cancelId}
+            autoFocus
+            onClick={onClose}
+            disabled={busy}
+          >
             {C.cancel}
           </Button>
           <Button
@@ -305,7 +345,7 @@ export function SignOutDialog({
             type="submit"
             form={fieldId}
             disabled={!ready}
-            loading={busy || sending || !known}
+            loading={busy || (open && (sending || !known || opening))}
           >
             {C.signOut}
           </Button>
@@ -424,6 +464,7 @@ export function DeleteAccountDialog({
     <Dialog
       open={open}
       alert
+      dismissible={!busy}
       onClose={cancel}
       title={C.deleteTitle}
       actions={
@@ -484,18 +525,31 @@ export function DeleteLocalDataDialog({
   onKeep: () => void;
   onDelete: () => void;
 }) {
+  const [busy, setBusy] = useState(false);
   return (
     <Dialog
       open={open}
       alert
-      onClose={onKeep}
+      dismissible={!busy}
+      onClose={() => {
+        if (!busy) onKeep();
+      }}
       title={C.deleteLocalTitle}
       actions={
         <>
-          <Button variant="text" autoFocus onClick={onKeep}>
+          <Button variant="text" autoFocus onClick={onKeep} disabled={busy}>
             {C.deleteLocalKeep}
           </Button>
-          <Button variant="text" destructive onClick={onDelete}>
+          <Button
+            variant="text"
+            destructive
+            loading={busy}
+            onClick={() => {
+              if (busy) return;
+              setBusy(true);
+              onDelete();
+            }}
+          >
             {C.deleteLocalConfirm}
           </Button>
         </>

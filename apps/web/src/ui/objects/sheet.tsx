@@ -56,7 +56,9 @@ export function ObjectSheet({
           onClick={() => ref.current?.close()}
         />
       </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] medium:px-6 medium:pb-6">
+      {/* Reserve the pinned portion of SheetKeypad when the browser
+          scrolls a field or action into view during Tab navigation. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain max-medium:[@media(min-height:480px)]:has-[[data-sheet-keypad]]:scroll-pb-[clamp(0px,100dvh-11rem,15rem)] px-4 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] medium:px-6 medium:pb-6">
         {children}
       </div>
     </dialog>

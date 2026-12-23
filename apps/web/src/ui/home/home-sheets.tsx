@@ -3,6 +3,7 @@
 import {
   type AccountSheetView,
   type DueItem,
+  dueDestinationError,
   type HomeSlip,
   type Id,
   OBJECTS_COPY,
@@ -192,7 +193,13 @@ export function HomeSheets({
           <BillSheet
             key={ask.round}
             item={asking.item}
+            current={data.currentDue(asking.item)}
             line={line}
+            destinationError={dueDestinationError(
+              line,
+              data.pots,
+              data.allAccounts,
+            )}
             pot={data.potsLeft.find((p) => p.id === line.paidFromPotId) ?? null}
             today={data.today}
             rules={data.rules}

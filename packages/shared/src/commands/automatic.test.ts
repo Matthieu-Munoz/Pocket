@@ -212,6 +212,42 @@ describe("materializeAutomatic", () => {
     expect(automaticRows(L.telephone)).toHaveLength(0);
   });
 
+  it("never redirects an archived line account, and only catches up once on restore", () => {
+    ledger.edit("settings", X.settings, { defaultAccountId: A.livretA });
+    ledger.ok({ type: "account.archive", id: A.compteCourant });
+    const balance = ledger.accountBalance(A.compteCourant);
+    expect(on("2026-12-20")).toBe(0);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(balance);
+    expect(automaticRows(L.telephone, DEC)).toHaveLength(0);
+    ledger.ok({ type: "account.unarchive", id: A.compteCourant });
+    expect(on("2026-12-20")).toBe(3);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(
+      balance - 1599 - 1349 - 9500,
+    );
+    expect(on("2026-12-20")).toBe(0);
+  });
+
+  it("waits if the only default account has been archived", () => {
+    ledger.edit("line", L.telephone, { defaultAccountId: null });
+    ledger.ok({ type: "account.archive", id: A.compteCourant });
+    expect(on("2026-12-12")).toBe(0);
+  });
+
+  it.each(["account", "pot", "same account"] as const)(
+    "skips an unavailable savings destination (%s) and still posts unrelated bills",
+    (target) => {
+      ledger.edit("line", L.provision, { automatic: true });
+      if (target === "account")
+        ledger.ok({ type: "account.archive", id: A.livretA });
+      if (target === "pot") ledger.ok({ type: "pot.archive", id: P.provision });
+      if (target === "same account")
+        ledger.edit("line", L.provision, { defaultAccountId: A.livretA });
+      on("2026-12-28");
+      expect(automaticRows(L.provision)).toHaveLength(0);
+      expect(automaticRows(L.telephone, DEC)).toHaveLength(1);
+    },
+  );
+
   it("an automatic savings line logs a transfer into its pot", () => {
     ledger.edit("line", L.provision, { automatic: true });
     on("2026-12-28");

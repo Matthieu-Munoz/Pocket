@@ -174,10 +174,20 @@ function scopedAmount(
   state: LocalState,
   stored: Line,
   draft: Line,
-  scope: { month: MonthKey; only: boolean },
+  scope: {
+    month: MonthKey;
+    only: boolean;
+    restoreOverride?: number;
+    keepEarlier?: { month: MonthKey; amount: number }[];
+  },
   now: string,
 ): RecordWrite[] | Refusal {
-  const { month, only } = scope;
+  const { month, only, restoreOverride } = scope;
+  if (
+    (restoreOverride !== undefined || scope.keepEarlier !== undefined) &&
+    (only || !stored.catchesUnplanned || !draft.catchesUnplanned)
+  )
+    return invalid();
   const rules = rulesOf(state);
   const first = rules[0]?.fromMonth;
   if (
@@ -213,15 +223,36 @@ function scopedAmount(
     set(month, planOverrideAmount(input, draft));
     return writes;
   }
-  set(month, null);
-  if (stored.amount === draft.amount) return writes;
+  set(month, restoreOverride ?? null);
+  if (stored.amount === draft.amount && stored.endMonth === draft.endMonth)
+    return writes;
   for (
     // biome-ignore lint/complexity/useMathMinMax: ISO month keys compare as strings.
     let m = first > stored.startMonth ? first : stored.startMonth;
     m < month;
     m = addMonths(m, 1)
   ) {
-    if (liveClose(input.closes, m) || !plannedIn(stored, m, input)) continue;
+    if (liveClose(input.closes, m)) continue;
+    if (scope.keepEarlier) {
+      // Remove only the amounts this write had to preserve. Keep an
+      // explicit earlier override or a subsequent different edit.
+      const created = draft.endMonth && m > draft.endMonth ? 0 : draft.amount;
+      if (overrideOf(state, stored.id, m)?.amount === created)
+        set(m, scope.keepEarlier.find((o) => o.month === m)?.amount ?? null);
+      continue;
+    }
+    if (!plannedIn(stored, m, input)) {
+      // Restarting an expired surprises line must not budget the gap
+      // between its previous end and the requested start.
+      if (
+        stored.catchesUnplanned &&
+        stored.endMonth &&
+        stored.endMonth < m &&
+        plannedIn(draft, m, input)
+      )
+        set(m, 0);
+      continue;
+    }
     const before = plannedAmount(stored, m, input);
     const after = plannedAmount(draft, m, { ...input, overrides: [] });
     if (draft.frequency === "weekly")

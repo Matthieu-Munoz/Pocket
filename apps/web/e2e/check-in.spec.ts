@@ -384,6 +384,37 @@ test("Non, corriger opens the sheet: Ta banque affiche, Dans Pocket, Corriger le
   ).toBeVisible();
   await expectAccessible(page, "Point, the correction sheet");
   await shoot(page, "point-fix");
+  const value = sheet.locator("input");
+  const save = sheet.getByRole("button", { name: "Corriger le solde" });
+  await expect(value).toHaveValue("");
+  await expect(save).toBeDisabled();
+  await page.setViewportSize({ width: 375, height: 760 });
+  await sheet.getByRole("button", { name: "0", exact: true }).click();
+  await expect(value).toHaveValue("0");
+  await expect(save).toBeEnabled();
+  await value.fill("49,50");
+  await sheet.getByRole("button", { name: "Changer de signe" }).click();
+  await expect(value).toHaveValue("−49,50");
+  await expect(sheet).toContainText(/1.444,66.*de moins/);
+  await value.fill("-12,345");
+  await expect(save).toBeDisabled();
+  await value.fill("-100000,01");
+  await expect(save).toBeEnabled();
+  for (const width of [320, 1100]) {
+    await page.setViewportSize({ width, height: 760 });
+    await value.fill("-999999,99");
+    await value.press("End");
+    await expect(save).toBeEnabled();
+    await expect
+      .poll(() =>
+        value.evaluate((input) => input.scrollWidth - input.clientWidth),
+      )
+      .toBeLessThanOrEqual(1);
+    await expect(value).toHaveValue("−999999,99");
+  }
+  await value.fill("-99999999,99");
+  await expect(save).toBeDisabled();
+
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 });

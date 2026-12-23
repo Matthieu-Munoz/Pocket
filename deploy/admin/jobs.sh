@@ -10,8 +10,17 @@ db -q -c 'select admin.snapshot()' >/dev/null
 free=$(df -B1 --output=avail "$web_dir" | tail -1 | tr -d ' ')
 [[ "$free" =~ ^[0-9]+$ ]]
 mark disk true "$free"
-backup=$(find "${POCKET_BACKUP_DIR:-/opt/pocket-backups}" -name 'pocket-*.sql.gz' -size +0 -printf '%T@\n' | sort -rn | head -1)
-if [[ -n "$backup" ]]; then
+# Only report an observed, completed dump. A missing or unreadable
+# directory removes the current indication, never the history. Still run
+# scheduled maintenance before surfacing a failed scan to cron.
+scan_status=0
+if ! backup=$(find "${POCKET_BACKUP_DIR:-/opt/pocket-backups}" -type f -name 'pocket-*.sql.gz' -size +0 -printf '%T@\n' | sort -rn | sed -n '1p'); then
+ backup=
+ scan_status=1
+fi
+if [[ -z "$backup" ]]; then
+ db -q -c "delete from admin.jobs where name='backup'"
+else
  db -q -c "insert into admin.jobs(name,completed_at,ok) values('backup',to_timestamp($backup),true)
  on conflict(name) do update set completed_at=excluded.completed_at,ok=true"
 fi
@@ -27,3 +36,4 @@ if [[ "${1:-}" = --purge ]]; then
     exit 1
  fi
 fi
+exit "$scan_status"

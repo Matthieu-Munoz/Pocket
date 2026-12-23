@@ -3,6 +3,7 @@ import {
   REPORTS_COPY as C,
   type CommandInput,
   formatMoney,
+  type Id,
   type LocalState,
   type MonthKey,
   monthInputFor,
@@ -27,9 +28,32 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { type HabitRow, monthWord, type ReportsData } from "./reports-view";
 
 /**
- * _Marge prévue_ of `month` as Plan says it: what _Prévoir_ draws on. (The
- * shared bundle's `nextMonth.margin` is the close preview's, which plans
- * no income or bill before their entries exist.)
+ * Where _Prévoir_ puts a new line (the lock doesn't say): the group that
+ * holds the most live spending lines, the first in plan order on a tie.
+ */
+export function prevoirGroup(state: LocalState): Id | null {
+  const count = new Map<Id, number>();
+  for (const l of state.all("line"))
+    if (l.archivedAt === null && l.kind === "spending")
+      count.set(l.groupId, (count.get(l.groupId) ?? 0) + 1);
+  const groups = state
+    .all("group")
+    .filter((g) => g.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  let best: Id | null = groups[0]?.id ?? null;
+  let most = 0;
+  for (const g of groups) {
+    const n = count.get(g.id) ?? 0;
+    if (n > most) {
+      best = g.id;
+      most = n;
+    }
+  }
+  return best;
+}
+
+/**
+ * _Marge prévue_ of `month` as Plan says it: what _Prévoir_ draws on.
  */
 export function plannedMargin(state: LocalState, month: MonthKey): number {
   return planPocket(monthInputFor(state, month)).margin;
@@ -50,28 +74,40 @@ export default function Prevoir({
   close: () => void;
 }) {
   const next = data.bundle.nextMonth.month;
-  const margin = useMonthsBundle((s) => plannedMargin(s, next), [next]);
-  if (margin === null) return null;
-  return (
-    <PrevoirSheet habit={habit} data={data} margin={margin} close={close} />
+  const plan = useMonthsBundle(
+    (state) => ({
+      margin: plannedMargin(state, next),
+      groupId: prevoirGroup(state),
+    }),
+    [next],
   );
+  if (!plan) return null;
+  return <PrevoirSheet habit={habit} data={data} {...plan} close={close} />;
 }
 
 function PrevoirSheet({
   habit,
   data,
   margin,
+  groupId,
   close,
 }: {
   habit: HabitRow;
   data: ReportsData;
   margin: number;
+  groupId: Id | null;
   close: () => void;
 }) {
   const run = useRun();
   const snackbar = useSnackbar();
-  const [draft, setDraft] = useState(() =>
-    prevoirDraft(habit.habit, habit.habit.suggested, margin),
+  const existing =
+    habit.habit.kind === "oneOff" ? data.bundle.surprisesLine : null;
+  const [amount, setAmount] = useState(habit.habit.suggested);
+  const draft = prevoirDraft(
+    habit.habit,
+    amount,
+    margin,
+    existing?.ended ? 0 : (existing?.override ?? existing?.amount),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -82,7 +118,6 @@ function PrevoirSheet({
   const send = (command: CommandInput) =>
     run<CommandInput["type"]>(command as never);
   async function add() {
-    const { groupId } = data;
     if (!groupId || busy) return;
     setBusy(true);
     setError("");
@@ -122,7 +157,9 @@ function PrevoirSheet({
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
       <div className="grid gap-3">
-        <div className="flex items-center gap-2">
+        {/* Both hints sit before the stepper. The header clips them above
+            and the projected margin is immediately below. */}
+        <div className="flex items-center gap-2 [&_.pocket-tooltip]:top-auto [&_.pocket-tooltip]:bottom-0 [&_.pocket-tooltip]:start-auto [&_.pocket-tooltip]:end-full [&_.pocket-tooltip]:origin-right">
           <span className="me-auto">
             <small className="block text-object-detail text-pencil">
               {C.perMonthFrom(next)}
@@ -137,16 +174,18 @@ function PrevoirSheet({
           <IconButton
             variant="tonal"
             icon="remove"
+            className="[&_.pocket-tooltip]:me-1"
             label={C.less}
             disabled={!draft.canLess}
-            onClick={() => setDraft(prevoirStep(draft, "less"))}
+            onClick={() => setAmount(prevoirStep(draft, "less").amount)}
           />
           <IconButton
             variant="tonal"
             icon="add"
+            className="[&_.pocket-tooltip]:me-[calc(var(--spacing-button)+var(--spacing)*3)]"
             label={C.more}
             disabled={!draft.canMore}
-            onClick={() => setDraft(prevoirStep(draft, "more"))}
+            onClick={() => setAmount(prevoirStep(draft, "more").amount)}
           />
         </div>
         <MarginMoves
@@ -156,6 +195,9 @@ function PrevoirSheet({
         {error ? <SheetError message={error} onRetry={add} /> : null}
         <Button loading={busy} onClick={add}>
           {C.addToPlan}
+        </Button>
+        <Button variant="text" disabled={busy} onClick={close}>
+          {C.later}
         </Button>
       </div>
     </ObjectSheet>

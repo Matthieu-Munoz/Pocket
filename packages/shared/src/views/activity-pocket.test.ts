@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
 import { ownMonthWorld } from "../fixtures/own-month";
 import { activityBundle } from "./activity";
@@ -184,3 +184,50 @@ it("gives each part its line's icon, as everywhere else (FY-07)", () => {
     segments.find((s) => s.key === "unplanned")?.icon ?? "more_horiz",
   ).toBe("more_horiz");
 });
+
+it.each(["€1 234,56", "courses € 1 234,56", "€1 234.56"])(
+  "keeps a prefixed amount together in %s",
+  (query) => {
+    expect(activityAmountMatches(123456, query)).toBe(true);
+    expect(activityAmountMatches(23456, query)).toBe(false);
+    expect(activityAmountMatches(100, query)).toBe(false);
+  },
+);
+
+it("keeps an interior currency symbol from joining amounts", () => {
+  expect(activityAmountMatches(123456, "1 € 234,56")).toBe(false);
+  expect(activityAmountMatches(240000, "2 € 400")).toBe(false);
+  expect(activityAmountMatches(123456, "1€234,56")).toBe(false);
+});
+
+it.each(["2 400 € 2026", "2 400,00€ 2026", "2026 €2 400", "2026 € 2 400"])(
+  "retains a currency group next to another search word in %s",
+  (query) => {
+    expect(searchAllTransactions(state, { q: query })).toMatchObject([
+      { amount: 240000 },
+    ]);
+    expect(activityAmountMatches(240000, query)).toBe(true);
+    expect(activityAmountMatches(40000, query)).toBe(false);
+  },
+);
+
+it.each(["2026 €", "€2026", "2026€", "€ 2026"])(
+  "keeps explicit currency distinct from a calendar year in %s",
+  (q) => {
+    const year = searchAllTransactions(state, { q: "2026" });
+    expect(Array.isArray(year) && year.length > 1).toBe(true);
+    expect(searchAllTransactions(state, { q })).toEqual([]);
+    const sample = new TestStore(exampleWorld, today);
+    const income = sample.state
+      .all("transaction")
+      .find((row) => row.amount === 240000);
+    if (!income) throw new Error("Missing income");
+    sample.put("transaction", { ...income, amount: 202650 as Cents });
+    expect(searchAllTransactions(sample.state, { q })).toMatchObject([
+      { id: income.id, amount: 202650 },
+    ]);
+    expect(activityAmountMatches(202650, q)).toBe(true);
+    expect(activityAmountMatches(202600, q)).toBe(true);
+    expect(activityAmountMatches(202700, q)).toBe(false);
+  },
+);

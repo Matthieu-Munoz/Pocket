@@ -19,6 +19,7 @@ import { subscriptionRuns } from "../engine/month";
 import { dueDate, lastMonthOf, plannedIn } from "../engine/schedule";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { dayOrdinal, plural } from "../format/words";
+import type { RenewalPayment, trial } from "../views/renewals";
 import {
   joinSegments,
   monthWords,
@@ -398,4 +399,20 @@ export function subscriptionTotalsView(
     count: countText,
     spoken: `${SUBSCRIPTIONS_COPY.title}${NBSP}: ${spokenMoney(totals.monthly, { planned: true })} par mois, ${spokenMoney(totals.yearly)} par an, ${countText}.`,
   };
+}
+
+export type SubscriptionStop = ReturnType<typeof trial>["stop"];
+
+// A live preview may update on sync. Keep the payments the user chose so
+// future.save can reject a moved debit, even if it is only one of several.
+export function toggleSubscriptionTrial(
+  stop: SubscriptionStop | null,
+  { line, stopNext, readOnly, final }: RenewalPayment,
+): SubscriptionStop | null {
+  if (readOnly || final) return stop;
+  const prior = stop?.items ?? [];
+  const items = prior.some((item) => item.id === line.id)
+    ? prior.filter((item) => item.id !== line.id)
+    : [...prior, { id: line.id, next: stopNext }];
+  return items.length ? { kind: "stop", after: false, items } : null;
 }

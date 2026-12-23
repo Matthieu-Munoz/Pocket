@@ -976,9 +976,16 @@ test.describe("four things wait", () => {
     );
     await page.goto("/");
     await homePocket(page)
-      .getByRole("button", { name: "et 3 autres" })
+      .getByRole("button", { name: "et 9 autres" })
       .click({ position: { x: 40, y: 12 } });
     const todo = page.getByRole("dialog", { name: "À faire" });
+    // The fixture reopens a November without its transactions. Six
+    // earlier manual items return alongside December's bill.
+    await expect(todo.locator("li")).toHaveCount(11);
+    await expect(todo.getByRole("button", { name: /^Valider/ })).toHaveCount(7);
+    await expect(todo.getByRole("button", { name: /^C’est fait/ })).toHaveCount(
+      3,
+    );
     await todo.getByRole("button", { name: /^Clôturer/ }).click();
     await expect(page).toHaveURL("/close/2026-11");
     await page
@@ -1171,6 +1178,20 @@ test.describe("Tester un achat", () => {
     await page.keyboard.type(price);
     return sheet;
   };
+
+  test("a live grouped sheet permits the fifth digit and backspace", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(homePocket(page)).toBeVisible();
+    const sheet = await tryPrice(page, "12345");
+    const amount = sheet.getByRole("textbox");
+    await expect(amount).toHaveValue("12 345");
+    await amount.press("Backspace");
+    await expect(amount).toHaveValue("1 234");
+    await amount.press("Backspace");
+    await expect(amount).toHaveValue("123");
+  });
 
   test("Ajouter au plan: a line once, for the month tested, its name left to give", async ({
     page,
@@ -1565,4 +1586,205 @@ test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
   await expect
     .poll(() => ticket.evaluate((el) => getComputedStyle(el).outlineOffset))
     .toBe("-2px");
+});
+
+test("a bill never saves the previous amount after an invalid replacement", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/");
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+  const amount = sheet.getByRole("textbox", { name: "Montant" });
+  const button = sheet.getByRole("button", { name: "Valider" });
+  await expect(amount).toHaveValue("68");
+  for (const bad of ["1.234,56,89", "100000", "12 5"]) {
+    await amount.fill(bad);
+    await expect(button).toBeDisabled();
+    await amount.press("Enter");
+    await expect(sheet).toBeVisible();
+    await amount.fill("70,03");
+    await expect(button).toBeEnabled();
+  }
+  await amount.evaluate((field) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "1\n234");
+    field.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(button).toBeDisabled();
+  await amount.fill("72,05");
+  await button.click();
+  await expect
+    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+    .toEqual([7205]);
+});
+
+test("a rejected key in a bill cannot turn later digits into a new amount", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+  const amount = sheet.getByRole("textbox", { name: "Montant" });
+  const button = sheet.getByRole("button", { name: "Valider" });
+  await amount.fill("1\u202f2");
+  await amount.press("3");
+  await expect(button).toBeDisabled();
+  await expect(amount).toHaveValue("1\u202f23");
+  await amount.selectText();
+  await amount.pressSequentially("1.234,56");
+  await expect(amount).toHaveValue("1\u202f234,56");
+  await expect(button).toBeEnabled();
+  for (const bad of ["100000,01", "12,3456", "12x34", "1.234.56"]) {
+    await amount.selectText();
+    await amount.pressSequentially(bad);
+    await expect(button).toBeDisabled();
+    await amount.press("Enter");
+    await expect(sheet).toBeVisible();
+    await amount.fill("70,03");
+    await expect(button).toBeEnabled();
+  }
+});
+
+test.describe("an archived default payer", () => {
+  test.use({
+    seed: {
+      ...exampleWorld,
+      accounts: exampleWorld.accounts.map((a) =>
+        a.id === exampleIds.accounts.compteCourant
+          ? { ...a, archivedAt: "2026-12-10T07:00:00.000Z" }
+          : a,
+      ),
+    },
+  });
+  test("asks for an active account and sends exactly one due payment there", async ({
+    page,
+    account,
+  }) => {
+    await page.goto("/");
+    await slipButton(page).click();
+    const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+    const payer = sheet.getByRole("combobox", { name: "Compte", exact: true });
+    await expect(payer).toHaveValue("");
+    await expect(
+      payer.getByRole("option", { name: "Compte courant" }),
+    ).toHaveCount(0);
+    const validate = sheet.getByRole("button", { name: "Valider" });
+    await validate.click();
+    await expect(payer).toHaveAttribute("aria-invalid", "true");
+    await expect(sheet).toBeVisible();
+    expect(
+      await dueAmounts(account.pocketId, "Électricité", "2026-12"),
+    ).toEqual([]);
+    await shoot(page, "archived-payer");
+    await payer.selectOption({ label: "Livret A" });
+    await validate.click();
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+      .toEqual([6800]);
+    const stored = await relayState(account.pocketId);
+    expect(
+      stored
+        .all("transaction")
+        .filter(
+          (t) =>
+            t.source === "due" &&
+            t.occurrenceMonth === "2026-12" &&
+            t.lineId === exampleIds.lines.electricite,
+        )
+        .map((t) => t.accountId),
+    ).toEqual([exampleIds.accounts.livretA]);
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expect
+      .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+      .toEqual([]);
+  });
+});
+
+test("Add reopens offline after a purchase and a switch to settings", async ({
+  page,
+  context,
+  account,
+}) => {
+  await page.setViewportSize({ width: 360, height: 750 });
+  await page.goto("/plan");
+  await page.getByRole("link", { name: "Accueil", exact: true }).click();
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  try {
+    const save = async (value: string) => {
+      await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+      const entry = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(
+        entry.getByRole("textbox", { name: /^Montant/ }),
+      ).toBeFocused();
+      await page.keyboard.type(value);
+      await page.keyboard.press("Enter");
+      await entry.getByRole("option", { name: /^Carburant/ }).click();
+      await expect(entry).toBeHidden();
+    };
+    await save("47,11");
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: "Réglages", exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Compte par défaut" })
+      .selectOption({ label: "Espèces" });
+    await save("0,09");
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(
+      page.getByRole("combobox", { name: "Compte par défaut" }),
+    ).toHaveValue(exampleIds.accounts.especes);
+    await page.getByRole("link", { name: "Accueil", exact: true }).click();
+    await expect(homeForecast(page)).toBeVisible();
+    await expect(page.locator("header.month-header:visible")).toContainText(
+      "hors ligne",
+    );
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect
+    .poll(
+      async () =>
+        (await relayState(account.pocketId))
+          .all("transaction")
+          .filter((t) => t.amount === 4711 || t.amount === 9)
+          .map((t) => [t.amount, t.accountId])
+          .sort((a, b) => Number(a[0]) - Number(b[0])),
+      { timeout: 15000 },
+    )
+    .toEqual([
+      [9, exampleIds.accounts.especes],
+      [4711, exampleIds.accounts.compteCourant],
+    ]);
+});
+
+test("returning Home from a loaded settings page offline preserves the local budget", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 750 });
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("combobox", { name: "Compte par défaut" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  try {
+    await expect(page.getByText(/Pas de connexion\./)).toBeVisible();
+    await page.getByRole("link", { name: "Accueil", exact: true }).click();
+    await expect(homeForecast(page)).toContainText("507,85 €");
+    await expect(page.locator("header.month-header:visible")).toContainText(
+      "hors ligne",
+    );
+  } finally {
+    await context.setOffline(false);
+  }
 });

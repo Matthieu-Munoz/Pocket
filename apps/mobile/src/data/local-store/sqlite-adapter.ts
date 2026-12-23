@@ -77,6 +77,10 @@ export type AsideInfo = {
   outbox: number;
 };
 
+/** Committed with removal so a restart cannot open the emptied copy under
+ * the previous settings. Only a Pocket id and epoch, never key material. */
+export const SWITCH_PREF = "pendingStoreSwitch";
+
 export type SqliteAdapter = PersistenceAdapter & {
   /** Whether anything was ever written (rows, outbox, quarantine or meta). */
   hasData(): Promise<boolean>;
@@ -124,7 +128,10 @@ export type SqliteAdapter = PersistenceAdapter & {
    * move (`switchKey`): the store's own changes are on the relay, a stopped
    * aside's never are and wait for the export.
    */
-  removeStore(): Promise<void>;
+  removeStore(change?: {
+    target: string;
+    outboxes: ReadonlyMap<string, readonly SealedRow[]>;
+  }): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -259,6 +266,10 @@ export function createSqliteAdapter(
         "PRAGMA user_version",
       );
       if (row?.user_version === STORE_SCHEMA_VERSION) return;
+      // A downgrade cannot interpret a future schema. In particular,
+      // never stamp it as current or open it as a new, empty store.
+      if (row && row.user_version > STORE_SCHEMA_VERSION)
+        throw new Error("sqlite: unsupported store version");
       // One transaction: a kill leaves the old version, whole.
       await db.withTransactionAsync(async () => {
         await db.execAsync(SCHEMA);
@@ -322,6 +333,22 @@ export function createSqliteAdapter(
     );
     if (!found) throw new Error("store: no such aside");
     return found;
+  }
+
+  async function replaceOutbox(name: string, rows: readonly SealedRow[]) {
+    await asideRow(name);
+    await db.runAsync(`DELETE FROM ${name}_outbox`);
+    let position = 0;
+    for (const r of rows) {
+      await db.runAsync(
+        `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES ${marks(1, 5)}`,
+        r.slot,
+        ++position,
+        r.epoch,
+        r.hlc,
+        r.blob,
+      );
+    }
   }
 
   async function liveHasData(): Promise<boolean> {
@@ -614,21 +641,7 @@ export function createSqliteAdapter(
     },
 
     replaceAsideOutbox(name, rows) {
-      return inTransaction(async () => {
-        await asideRow(name);
-        await db.runAsync(`DELETE FROM ${name}_outbox`);
-        let position = 0;
-        for (const r of rows) {
-          await db.runAsync(
-            `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES ${marks(1, 5)}`,
-            r.slot,
-            ++position,
-            r.epoch,
-            r.hlc,
-            r.blob,
-          );
-        }
-      });
+      return inTransaction(() => replaceOutbox(name, rows));
     },
 
     restoreAside(name) {
@@ -675,9 +688,18 @@ export function createSqliteAdapter(
       });
     },
 
-    removeStore() {
+    removeStore(change) {
       return inTransaction(async () => {
         await db.runAsync("DELETE FROM prefs");
+        if (change) {
+          await db.runAsync(
+            "INSERT INTO prefs (key, value) VALUES (?, ?)",
+            SWITCH_PREF,
+            change.target,
+          );
+          for (const [name, rows] of change.outboxes)
+            await replaceOutbox(name, rows);
+        }
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
       });
     },

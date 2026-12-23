@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./device-version": "./src/device-version.ts",
     "./schema": "./src/schema.ts",
     "./seed": "./src/seed.ts",
     "./testing": "./src/testing.ts"

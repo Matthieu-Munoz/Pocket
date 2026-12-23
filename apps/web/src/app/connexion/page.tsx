@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: C.title };
  */
 export default function SignInPage() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-brand px-4 py-12">
-      <div className="flex w-full max-w-100 flex-col items-center rounded-extra-large bg-object px-8 max-narrow:px-2 pt-12 pb-6 text-center">
+    <main className="grid min-h-dvh grid-cols-1 place-items-center bg-brand px-4 max-narrow:px-1 py-12">
+      <div className="flex w-full max-w-100 flex-col items-center rounded-extra-large bg-object px-8 max-narrow:px-1 pt-12 pb-6 text-center">
         <h1 className="flex items-center gap-2.5">
           <PocketGlyph tone="primary" className="h-9 w-auto max-narrow:h-7" />
           <Wordmark tone="primary" className="h-10 max-narrow:h-7" />

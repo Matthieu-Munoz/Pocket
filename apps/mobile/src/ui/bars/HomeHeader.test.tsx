@@ -209,3 +209,8 @@ it.each([
     }
   },
 );
+
+it("can paint the compact Plan header before the first scroll event", () => {
+  render(<HomeHeader model={model("2026-12")} initiallyScrolled />);
+  expect(marks.showRange).toBe(false);
+});
