@@ -61,6 +61,7 @@ import {
   type Group,
   groupCreateSchema,
   groupPatchSchema,
+  groupSchema,
 } from "../domain/groups";
 import type { CheckIn, UnplannedKept } from "../domain/habits";
 import {
@@ -73,7 +74,12 @@ import {
   linePatchSchema,
   lineSchema,
 } from "../domain/lines";
-import { type Pot, potCreateSchema, potPatchSchema } from "../domain/pots";
+import {
+  type Pot,
+  potCreateSchema,
+  potPatchSchema,
+  potSchema,
+} from "../domain/pots";
 import {
   type Id,
   type IsoDate,
@@ -84,7 +90,10 @@ import {
 } from "../domain/primitives";
 import { settingsPatchSchema } from "../domain/settings";
 import {
+  type Tag,
   type Transaction,
+  tagNameSchema,
+  tagSchema,
   transactionSchema,
   transactionUpsertSchema,
 } from "../domain/transactions";
@@ -93,7 +102,7 @@ import {
   pendingTransferPatchSchema,
   pendingTransferSchema,
 } from "../domain/transfers";
-import type { DataOf } from "../local/records";
+import { type DataOf, transactionRecordSchema } from "../local/records";
 import type { IsoDateTime, LocalState, RecordKind } from "../local/types";
 
 const command = <T extends string, S extends z.ZodRawShape>(
@@ -170,6 +179,30 @@ const futureUndoSchema = z.object({
 });
 export type FutureUndo = z.output<typeof futureUndoSchema>;
 
+/** What `tag.rename` and `tag.delete` return to be taken back (tags.ts). */
+const tagUndoFields = {
+  /** The tag as it was. */
+  tag: tagSchema,
+  /** The tag its operations took instead; null when it was deleted. */
+  into: idSchema.nullable(),
+  /** `into` was made by the rename: undone, it goes once nothing uses it. */
+  made: z.boolean(),
+  /** Each operation that had the tag, and whether it had `into` already. */
+  rows: z.array(
+    z.object({ ...id, at: z.int().nonnegative(), kept: z.boolean() }),
+  ),
+};
+export type TagUndo = z.output<z.ZodObject<typeof tagUndoFields>>;
+
+/** A record before and after a plan save (null: not there). */
+const change = <K extends string, S extends z.ZodType>(kind: K, schema: S) =>
+  z.object({
+    ...id,
+    kind: z.literal(kind),
+    before: schema.nullable(),
+    after: schema.nullable(),
+  });
+
 /** Every command, parsed by the store before it runs (a failure is `invalid`). */
 export const commandSchema = z.discriminatedUnion("type", [
   // settings, setup (settings.ts, start-day.ts, setup.ts; before-pocket.ts)
@@ -195,7 +228,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("group.create", { body: groupCreateSchema }),
   command("group.patch", { ...id, body: groupPatchSchema }),
   command("group.archive", id),
-  command("group.unarchive", id),
+  /** `only`: that one line comes back with its group, and no other (plan B2). */
+  command("group.unarchive", { ...id, only: idSchema.optional() }),
   command("group.delete", id),
 
   // lines and month overrides (lines.ts, overrides.ts, instalment.ts, set-aside.ts)
@@ -366,6 +400,34 @@ export const commandSchema = z.discriminatedUnion("type", [
   /** _Laisser hors plan_, remembered, and its undo. */
   command("checkIn.keepUnplanned", { body: unplannedKeepRequestSchema }),
   command("checkIn.unkeepUnplanned", { body: unplannedKeepRequestSchema }),
+
+  // the actions round, local-first only: they write existing record shapes,
+  // so an app that doesn't know them reads what they leave
+  // (tags.ts, removals.ts, plan-restore.ts)
+  /** A name another tag has merges into that one. */
+  command("tag.rename", { ...id, body: z.object({ name: tagNameSchema }) }),
+  command("tag.delete", id),
+  command("tag.undo", tagUndoFields),
+  /** Refused once anything uses the account, or while the pot isn't empty (removals.ts). */
+  command("account.delete", id),
+  command("account.restore", id),
+  command("pot.delete", id),
+  command("pot.restore", id),
+  /** _Annuler_ after a plan save: built by `planRestoreOf`. */
+  command("plan.restore", {
+    closed: z.array(monthKeySchema),
+    rows: z
+      .array(
+        z.discriminatedUnion("kind", [
+          change("line", lineSchema),
+          change("lineOverride", lineOverrideSchema),
+          change("group", groupSchema),
+          change("pot", potSchema),
+          change("transaction", transactionRecordSchema),
+        ]),
+      )
+      .min(1),
+  }),
 ]);
 
 /** A command as the store runs it (defaults applied). */
@@ -427,6 +489,20 @@ export type CommandResults = {
   "checkIn.done": CheckIn;
   "checkIn.keepUnplanned": UnplannedKept;
   "checkIn.unkeepUnplanned": Ok;
+  "tag.rename": {
+    /** The tag its operations have now: the renamed one, or the one merged into. */
+    tag: Tag;
+    merged: boolean;
+    /** Null when nothing changed. */
+    undo: TagUndo | null;
+  };
+  "tag.delete": { undo: TagUndo };
+  "tag.undo": Tag;
+  "account.delete": Ok;
+  "account.restore": Account;
+  "pot.delete": Ok;
+  "pot.restore": Pot;
+  "plan.restore": Ok;
   "account.monthStart": Account;
   "account.star": Account;
   "month.begin": MonthBeginResponse;

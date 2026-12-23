@@ -146,13 +146,13 @@ export function sortTagNames(names: readonly string[]): string[] {
   );
 }
 
-/** Every tag record's name by id (a tag is never deleted, but read tolerantly). */
+/**
+ * The live tags' names by id. A deleted or renamed tag's tombstone keeps its
+ * name for 30 days, and an operation merged later can still hold its id: it
+ * reads without it, as the screens read it (`storedTransactionsOf`).
+ */
 export function tagNamesById(state: LocalState): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const r of state.records("tag")) {
-    if (r.data) names.set(r.id, r.data.name);
-  }
-  return names;
+  return new Map(state.all("tag").map((t) => [t.id, t.name]));
 }
 
 type TransactionRow = DataOf<"transaction">;

@@ -473,6 +473,15 @@ export function prevoirStep(
 }
 
 /**
+ * The amount typed, to the cent. Past the margin it is kept: `marginAfter`
+ * goes below zero and says so. What isn't an amount leaves the draft as it is.
+ */
+export function prevoirSet(draft: PrevoirDraft, amount: Cents): PrevoirDraft {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return draft;
+  return prevoirDraft(draft, amount, draft.marginBefore, draft.replacing);
+}
+
+/**
  * _Ajouter au plan_ and its undo. From the next month, a monthly spending
  * line at `amount` in `groupId`: the surprises line (`catchesUnplanned`) for
  * _Achats ponctuels_, an ordinary one for a habit. When the surprises line

@@ -90,7 +90,7 @@ const EXAMPLES: CommandInput[] = [
   },
   { type: "group.patch", id, body: { color: "lilas" } },
   { type: "group.archive", id },
-  { type: "group.unarchive", id },
+  { type: "group.unarchive", id, only: X.lines.courses },
   { type: "group.delete", id },
   {
     type: "line.create",
@@ -231,6 +231,24 @@ const EXAMPLES: CommandInput[] = [
   },
   { type: "checkIn.keepUnplanned", body: { transactionId: id } },
   { type: "checkIn.unkeepUnplanned", body: { transactionId: id } },
+  { type: "tag.rename", id, body: { name: "Vacances" } },
+  { type: "tag.delete", id },
+  {
+    type: "tag.undo",
+    tag: W.tags[0],
+    into: null,
+    made: false,
+    rows: [{ id, at: 0, kept: false }],
+  },
+  { type: "account.delete", id },
+  { type: "account.restore", id },
+  { type: "pot.delete", id },
+  { type: "pot.restore", id },
+  {
+    type: "plan.restore",
+    closed: ["2026-11"],
+    rows: [{ kind: "line", id, before: W.lines[0], after: null }],
+  },
 ] as CommandInput[];
 
 describe("Command", () => {
@@ -248,6 +266,14 @@ describe("Command", () => {
       "legacy.import",
       "checkIn.keepUnplanned",
       "checkIn.unkeepUnplanned",
+      "tag.rename",
+      "tag.delete",
+      "tag.undo",
+      "account.delete",
+      "account.restore",
+      "pot.delete",
+      "pot.restore",
+      "plan.restore",
     ]);
     for (const type of COMMAND_TYPES) {
       expect(type).toMatch(/^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/);
