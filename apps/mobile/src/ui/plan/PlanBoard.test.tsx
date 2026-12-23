@@ -12,9 +12,18 @@ import {
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { motion } from "@pocket/tokens";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { drawn, moves, phone, played, reset } from "@/test/motion-host";
+import {
+  drawn,
+  leavingTexts,
+  moves,
+  phone,
+  played,
+  reset,
+  shownTexts,
+} from "@/test/motion-host";
 
 const bars = vi.hoisted(() => new Map<string, () => void>());
 vi.mock("react-native", () =>
@@ -38,7 +47,12 @@ vi.mock("../theme", async () => {
 const nothing = () => null;
 vi.mock("../ahead/open-month", () => ({ aheadOrigin: { set() {} } }));
 vi.mock("../objects/Pocket", () => ({
-  Pocket: (p: { pages: { content: unknown }[] }) => p.pages[0]?.content,
+  Pocket: (p: { slips: ReactNode; pages: { content: ReactNode }[] }) => (
+    <>
+      {p.slips}
+      {p.pages[0]?.content}
+    </>
+  ),
 }));
 vi.mock("../objects/SpendingBar", () => ({ SourceBar: nothing }));
 vi.mock("../objects/PocketFigure", async () => {
@@ -70,6 +84,7 @@ vi.mock("./PlanBar", async () => {
 });
 
 const { Board } = await import("./PlanBoard");
+const { PLAN_COPY } = await import("./copy");
 
 const DEC = "2026-12" as MonthKey;
 const whole = planBoard(
@@ -158,6 +173,30 @@ it("a tap opens a group on the height spring, and closes it the same way", async
   drawn.length = 0;
   await live(() => vi.advanceTimersByTime(1000));
   await root.unmount();
+});
+
+it("_Trop juste_ comes up and goes down on the person's own save, fades on a sync's", async () => {
+  const tight = { ...asIs, short: { month: DEC, margin: -5000 } } as PlanBoard;
+  const plenty = { ...asIs, short: null } as PlanBoard;
+  const { slipFall, slipLift } = motion.budget;
+  const timed = () =>
+    moves.filter((m) => m.how === "timing").map((m) => m.config.duration);
+  for (const own of [true, false]) {
+    reset();
+    const root = await mount(shown(plenty));
+    await layOutAll(48);
+    moves.length = 0;
+    await root.rerender(shown(tight, own));
+    await layOutAll(60);
+    expect(shownTexts()).toContain(PLAN_COPY.tooTightNow);
+    expect(timed().includes(slipLift)).toBe(own);
+    moves.length = 0;
+    await root.rerender(shown(plenty, own));
+    expect(timed().includes(slipFall)).toBe(own);
+    expect(leavingTexts()).toContain(PLAN_COPY.tooTightNow);
+    await live(() => vi.advanceTimersByTime(1000));
+    await root.unmount();
+  }
 });
 
 it("no part of the board carries a layout animation of its own", async () => {

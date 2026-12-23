@@ -78,6 +78,8 @@ export type RowMotionProps = {
   cell?: (row: ReactElement) => StyleProp<ViewStyle>;
   /** In a strip, one row beside the other: their widths open and close. */
   across?: boolean;
+  /** Another way in and out than a list's (`MouthSlip`). */
+  how?: FoldHow;
   /** The rows: elements with stable keys. */
   children: ReactNode;
 };
@@ -92,6 +94,7 @@ export function useRowMotion({
   own,
   cell,
   across,
+  how = ROW,
   children,
 }: RowMotionProps): ReactElement[] {
   const { focused, chosen } = useScreenShown();
@@ -112,7 +115,7 @@ export function useRowMotion({
         quiet={!row.own || cell !== undefined}
         cell={shown && cell?.(shown)}
         across={across}
-        how={ROW}
+        how={how}
         gap={gap}
         tracked
         plays={focused ? "now" : chosen && row.own ? "later" : "never"}

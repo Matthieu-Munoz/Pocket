@@ -46,6 +46,8 @@ const QUIET_MS = motion.web.effectsDefault.duration;
 export type FoldHow = {
   /** The opacity's way in, once the height starts to open. */
   fadeIn: () => number;
+  /** The height's way in, and how long it takes; by default the spring. */
+  open?: { to: (height: number) => number; ms: number };
   /** The way out: the opacity, the height, and how long until it is gone. */
   fadeOut: () => number;
   close: () => number;
@@ -54,6 +56,14 @@ export type FoldHow = {
   fadesWhenReduced: boolean;
   /** Content that changes height while open: on the spring, or at once. */
   relayoutSprings: boolean;
+  /** Taken away by a sync, it keeps its room while it fades: what moves up
+   *  would cover it (the pocket over its slip). */
+  holdsRoom?: boolean;
+};
+
+const OPEN = {
+  to: (height: number) => withSpring(height, HEIGHT),
+  ms: HEIGHT_MS,
 };
 
 const FADE_IN = fadeFor(motion.standard.effectsDefault);
@@ -74,12 +84,17 @@ type Place =
   | { at: "fold"; height: number; opened?: boolean }
   | ({ at: "over" } & Box);
 
-type Change = { open: boolean; quiet: boolean; reduced: boolean };
+type Change = {
+  open: boolean;
+  quiet: boolean;
+  reduced: boolean;
+  holdsRoom?: boolean;
+};
 
 /** Where the content goes when it opens again or starts to leave. */
 function placeAfter(place: Place, c: Change, height: number, box: Box): Place {
   if (c.open) return place.at === "over" ? { at: "flow" } : place;
-  if (c.quiet) return { at: "over", ...box };
+  if (c.quiet) return c.holdsRoom ? place : { at: "over", ...box };
   if (c.reduced || place.at === "over") return place;
   return { at: "fold", height };
 }
@@ -123,6 +138,7 @@ export function FoldView({
   children,
 }: FoldViewProps) {
   const reduced = useReducedMotion();
+  const { holdsRoom, open: opens = OPEN } = how;
   const content = useLastShown(children, open);
   const [place, setPlace] = useState<Place>(() =>
     entrance === "opens" && !reduced
@@ -135,7 +151,12 @@ export function FoldView({
   if (was !== open) {
     setWas(open);
     setPlace(
-      placeAfter(place, { open, quiet, reduced }, tall.current, box.current),
+      placeAfter(
+        place,
+        { open, quiet, reduced, holdsRoom },
+        tall.current,
+        box.current,
+      ),
     );
   }
 
@@ -168,9 +189,7 @@ export function FoldView({
       openedAt.current = performance.now();
       full.value = tall.current;
       height.value =
-        atOnce || reduced || quiet
-          ? tall.current
-          : withSpring(tall.current, HEIGHT);
+        atOnce || reduced || quiet ? tall.current : opens.to(tall.current);
     }
     opacity.value = atOnce
       ? 1
@@ -226,10 +245,10 @@ export function FoldView({
     if (!open || !folding || plays === "later") return;
     const timer = setTimeout(
       () => setPlace((p) => (p.at === "fold" ? { ...p, opened: true } : p)),
-      HEIGHT_MS,
+      opens.ms,
     );
     return () => clearTimeout(timer);
-  }, [open, folding, plays]);
+  }, [open, folding, plays, opens.ms]);
 
   const laidOut = (e: LayoutChangeEvent) => {
     const { layout } = e.nativeEvent;
@@ -244,11 +263,11 @@ export function FoldView({
     if (place.at !== "fold") return;
     full.value = next;
     // Still opening, it goes to the new height; open, its place just follows.
-    const opening = performance.now() - openedAt.current < HEIGHT_MS;
+    const opening = performance.now() - openedAt.current < opens.ms;
     // Under another screen it is simply that tall when it shows again.
     height.value =
       plays !== "later" && !reduced && (how.relayoutSprings || opening)
-        ? withSpring(next, HEIGHT)
+        ? opens.to(next)
         : next;
   };
 
