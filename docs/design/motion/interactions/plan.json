@@ -497,9 +497,9 @@
     "haptic": "none",
     "implementation": {
       "web": "partial",
-      "android": "missing"
+      "android": "unverified"
     },
-    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone. Android shows it and takes it away at once."
+    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
   },
   {
     "id": "plan.changes.show-all",

@@ -367,8 +367,7 @@
     "haptic": "none",
     "implementation": {
       "web": "unverified",
-      "android": "partial"
-    },
-    "gap": "Android fades the slip and closes its room instead of lowering it behind the pocket."
+      "android": "unverified"
+    }
   }
 ]

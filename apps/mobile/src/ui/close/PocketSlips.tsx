@@ -31,17 +31,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
-import { timingFor } from "../motion";
+import { SLIP_FALL, SLIP_LIFT, timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 
-/** close.step: the front slip falls, as anything leaving accelerates. */
-const DROP = timingFor({
-  duration: motion.budget.slipFall,
-  easing: motion.web.exit.easing,
-});
-/** close.step: the pocket moves up into its place. */
-const LIFT = timingFor(motion.budget.slipLift);
 /** close.step: the next slip rises from 28 dp under its place. */
 const RISE = timingFor(motion.budget.pending);
 const RISE_FROM = space[6] + space[1];
@@ -125,7 +118,7 @@ function Front({
       return;
     }
     const finish = () => done.current();
-    y.value = withTiming(tall.current, DROP, (finished) => {
+    y.value = withTiming(tall.current, SLIP_FALL, (finished) => {
       if (finished) scheduleOnRN(finish);
     });
   }, [dropping, reduced, y]);
@@ -222,7 +215,7 @@ export function useLift(reduced: boolean) {
     const h = e.nativeEvent.layout.height;
     if (armed.current && !reduced && h < last.current) {
       y.value = last.current - h;
-      y.value = withTiming(0, LIFT);
+      y.value = withTiming(0, SLIP_LIFT);
     }
     armed.current = false;
     last.current = h;

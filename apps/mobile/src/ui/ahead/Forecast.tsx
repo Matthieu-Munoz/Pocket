@@ -22,6 +22,7 @@ import { textFamily, textStyle } from "../fonts";
 import { timingFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
 import { LegendLine } from "../objects/LegendLine";
+import { MouthSlip } from "../objects/MouthSlip";
 import { Pocket } from "../objects/Pocket";
 import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
@@ -39,7 +40,6 @@ import { FadeTo } from "../system/FadeTo";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
-import { RowMotion } from "../system/RowMotion";
 import { SelectedLayer } from "../system/SelectedLayer";
 import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar } from "../system/snackbar";
@@ -333,13 +333,7 @@ export function ForecastPocket({
   const moves = trial || ownChangeNow();
   return (
     <Pocket
-      // Answered, the slip fades and its room closes; a new one is at its
-      // place, under the pocket's edge.
-      slips={
-        <RowMotion scope="slip" own={slips ? false : undefined}>
-          {slips}
-        </RowMotion>
-      }
+      slips={<MouthSlip scope="slip">{slips}</MouthSlip>}
       pages={[
         {
           name: label,

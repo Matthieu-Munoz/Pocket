@@ -97,6 +97,13 @@ export function timingFor(token: TimingToken | number): TimingConfig {
 /** Anything leaving: 150 ms, accelerating (06 § Budgets). */
 export const EXIT: TimingConfig = timingFor(motion.web.exit);
 
+/** A slip goes down behind the pocket, and the pocket moves up over it (M7). */
+export const SLIP_FALL: TimingConfig = timingFor({
+  duration: motion.budget.slipFall,
+  easing: motion.web.exit.easing,
+});
+export const SLIP_LIFT: TimingConfig = timingFor(motion.budget.slipLift);
+
 /** One turn of an icon that shows work under way: even, for as long as it lasts. */
 export const TURN = {
   duration: motion.loader.spin,
