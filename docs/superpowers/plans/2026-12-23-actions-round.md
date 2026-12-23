@@ -29,7 +29,7 @@ Named round `actions`: integration branch `actions-round`, cut from `main` at `d
 | Account and pot menus | _Ajouter une dépense_, _Ajouter un revenu_, _Mettre de l’argent_, _Reprendre de l’argent_, _Copier le solde_, _Ajouter la mensualité_, _Monter_, _Descendre_                        |
 | Pickers               | _Nouveau groupe_, _Nouvelle ligne…_, _Créer la ligne « [nom] »_, _Nouvelle poche_, _Nouveau compte_                                                                                 |
 | Plan menus            | _Voir les opérations_, _Dupliquer_, _Renommer_, _Pas ce mois-ci_, _Prendre sur une autre ligne_, _Groupes archivés_                                                                 |
-| Tags                  | _Renommer l’étiquette_, _Supprimer l’étiquette_; snackbars _Étiquette renommée_, _Étiquette supprimée_; error _Donne un nom à cette étiquette_ |
+| Tags                  | _Renommer l’étiquette_, _Supprimer l’étiquette_; snackbars _Étiquette renommée_, _Étiquette supprimée_; error _Donne un nom à cette étiquette_                                      |
 | Snackbars             | _Compte modifié_, _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte supprimé_, _Poche supprimée_, _Compte désarchivé_, _Ligne désarchivée_, _Groupe archivé_, _Plan modifié_ |
 | Clôture, Rapports     | _Montant pour la poche_, _Voir dans les rapports_, _Voir le mois en cours_                                                                                                          |
 

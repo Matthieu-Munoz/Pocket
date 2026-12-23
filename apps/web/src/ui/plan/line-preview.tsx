@@ -25,6 +25,7 @@ import { Spoken } from "@/ui/objects/spoken";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { Reveal } from "@/ui/system/reveal";
 import { GROUP_COLOR_CLASSES } from "./group-style";
 import { type LineForm, lineBody } from "./line-form";
 
@@ -203,15 +204,17 @@ export function LinePreview(props: Props) {
         className="pt-1 pb-0 [&_.num-pencil]:font-normal [&_.num-pencil]:not-italic [&_.num-pencil]:[font-variation-settings:normal] [&_p]:text-body-large [&_p]:text-on-surface-variant"
         sentence={meaning(props)}
       />
-      {loan ? (
-        <p className="mt-1 text-on-surface-variant">
-          Encore {formatMoney(Math.abs(loan.balance))} à rembourser
-          {form.endMonth
-            ? `, jusqu’en ${monthWords(form.endMonth, current)}`
-            : ""}
-        </p>
-      ) : null}
-      {columns.length > 1 ? (
+      <Reveal show={Boolean(loan)}>
+        {loan ? (
+          <p className="mt-1 text-on-surface-variant">
+            Encore {formatMoney(Math.abs(loan.balance))} à rembourser
+            {form.endMonth
+              ? `, jusqu’en ${monthWords(form.endMonth, current)}`
+              : ""}
+          </p>
+        ) : null}
+      </Reveal>
+      <Reveal show={columns.length > 1}>
         <div
           // Read as one picture, or, when its months open, month by month.
           {...(operationsHref
@@ -270,22 +273,28 @@ export function LinePreview(props: Props) {
             );
           })}
         </div>
-      ) : null}
-      {history || goal ? (
+      </Reveal>
+      <Reveal show={Boolean(history || goal)}>
         <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-1 text-object-label-loose text-on-surface-variant">
           <p>{history?.sentence ?? goal?.sentence}</p>
-          {suggestion != null ? (
-            <Button
-              variant="text"
-              disabled={disabled}
-              className="-me-2"
-              onClick={() => apply(suggestion)}
-            >
-              {goal?.label ?? `Prévoir ${formatMoney(suggestion)}`}
-            </Button>
-          ) : null}
+          <Reveal
+            as="span"
+            fade
+            show={suggestion != null}
+            className="-me-2 flex"
+          >
+            {suggestion != null ? (
+              <Button
+                variant="text"
+                disabled={disabled}
+                onClick={() => apply(suggestion)}
+              >
+                {goal?.label ?? `Prévoir ${formatMoney(suggestion)}`}
+              </Button>
+            ) : null}
+          </Reveal>
         </div>
-      ) : null}
+      </Reveal>
     </>
   );
 }

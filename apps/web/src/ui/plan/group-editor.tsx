@@ -21,6 +21,7 @@ import {
 } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
+import { Reveal } from "@/ui/system/reveal";
 import { TextField } from "@/ui/system/text-field";
 import { GroupAvatar } from "./group-avatar";
 import {
@@ -201,9 +202,9 @@ function GroupEditorForm({
             );
           })}
         </div>
-        {note ? (
+        <Reveal show={Boolean(note)} swap={note ?? undefined}>
           <p className="mt-2 text-body-small text-on-surface-variant">{note}</p>
-        ) : null}
+        </Reveal>
       </fieldset>
       <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Button variant="text" onClick={close}>

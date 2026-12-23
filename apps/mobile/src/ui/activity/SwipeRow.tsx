@@ -183,6 +183,11 @@ export function SwipeAction({
     transform: [{ translateX: offset.value }],
   }));
 
+  // Nothing under a row at rest: it would show through one that fades in.
+  const under = useAnimatedStyle(() => ({
+    opacity: offset.value === 0 ? 0 : 1,
+  }));
+
   const exit = useAnimatedStyle(() =>
     removing
       ? { opacity: opacity.value, height: height.value, overflow: "hidden" }
@@ -193,13 +198,13 @@ export function SwipeAction({
     <Animated.View style={exit} onLayout={onLayout}>
       <GestureDetector gesture={pan}>
         <View style={styles.swiped}>
-          <View pointerEvents="none" style={styles.under}>
+          <Animated.View pointerEvents="none" style={[styles.under, under]}>
             <DeletePanel
               translation={offset}
               width={width}
               reducedMotion={reducedMotion}
             />
-          </View>
+          </Animated.View>
           <Animated.View style={moving}>{children(remove)}</Animated.View>
         </View>
       </GestureDetector>

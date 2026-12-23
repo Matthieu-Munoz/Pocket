@@ -493,13 +493,16 @@
     "web": "custom",
     "android": "custom",
     "origin": "own",
+    "owners": { "web": "apps/web/src/ui/plan/plan-pocket.tsx" },
     "context": "It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.",
+    "components": ["MouthSlip"],
+    "reduced": "The slip only fades, in its place.",
     "haptic": "none",
     "implementation": {
       "web": "partial",
       "android": "unverified"
     },
-    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+    "gap": "Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts), full and reduced; no capture of its motion yet. Android: built (ui/objects/MouthSlip.tsx), not seen on a device yet."
   },
   {
     "id": "plan.changes.show-all",
@@ -517,7 +520,7 @@
     "implementation": {
       "web": "partial"
     },
-    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+    "gap": "Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Nothing here has been seen on a phone."
   },
   {
     "id": "plan.lines.show-not-started",
@@ -528,11 +531,12 @@
     "android": "n/a",
     "origin": "own",
     "components": ["Lists"],
+    "owners": { "web": "apps/web/src/app/(app)/plan/plan-screen.tsx" },
     "context": "Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.",
     "implementation": {
       "web": "partial"
     },
-    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+    "gap": "Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Nothing here has been seen on a phone."
   },
   {
     "id": "plan.place.continue-to-the-pot",
@@ -550,6 +554,6 @@
     "implementation": {
       "web": "partial"
     },
-    "gap": "Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone."
+    "gap": "Web: built, its step not tested nor captured. Nothing here has been seen on a phone."
   }
 ]

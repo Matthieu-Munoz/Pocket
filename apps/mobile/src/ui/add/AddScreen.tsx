@@ -463,6 +463,8 @@ export function AddScreen({ params }: { params: AddParams }) {
   /** Emojis picked from the sheet, by row: they show and save with the row. */
   const [emojis, setEmojis] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
+  /** The draft a row of screen 2 was tapped on: its rows stay so as it saves. */
+  const [tapped, setTapped] = useState<Draft | null>(null);
   // The same, known at once: while a save runs, nothing changes its draft.
   const savingNow = useRef(false);
   const [discard, setDiscard] = useState<null | (() => void)>(null);
@@ -797,7 +799,10 @@ export function AddScreen({ params }: { params: AddParams }) {
     const before = latestDraft();
     const next = applyWhat(before, pick, ctx);
     setDraft(next);
-    if (!selecting) save(next, "what");
+    if (!selecting) {
+      setTapped(before);
+      save(next, "what");
+    }
     // The emoji's own choice ticked already (EmojiSheet).
     else if (next.lineId !== before.lineId || next.name !== before.name)
       haptic("segmentTick");
@@ -870,6 +875,8 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   // Screen 2's rows: computed per mode and search once the data is there,
   // then frozen, so nothing moves under the thumb while Add is open.
+  // The tap that saves moves the draft to its line's account: the rows name
+  // theirs against the draft it was tapped on.
   const mode = likelyMode(draft.type, draft.refund);
   const frozen = useRef(new Map<string, WhatSuggestion[]>());
   let suggestions: WhatSuggestion[] = [];
@@ -892,6 +899,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         data?.lines ?? [],
       )
     : undefined;
+  const asked = saving && tapped ? tapped : draft;
   const rows = screenRows({
     suggestions,
     query: beforePocket ? "" : query,
@@ -900,11 +908,11 @@ export function AddScreen({ params }: { params: AddParams }) {
     opts: {
       lines: data?.lines ?? [],
       accounts: data?.accounts ?? [],
-      accountId: draft.accountId,
+      accountId: asked.accountId,
       // The same call a tap makes (`answer`), so the subtitle names the
       // account the save lands on.
-      savesOn: (pick) => applyWhat(draft, pick, ctx).accountId,
-      refund: draft.type === "expense" && draft.refund,
+      savesOn: (pick) => applyWhat(asked, pick, ctx).accountId,
+      refund: asked.type === "expense" && asked.refund,
       editing: selecting,
     },
     pinned,

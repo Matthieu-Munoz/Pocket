@@ -30,6 +30,7 @@ import { IconButton } from "../system/IconButton";
 import { Reveal } from "../system/Reveal";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { unseenText } from "../theme-map";
 import { MovingSuffix, useTypedEdit } from "./MovingSuffix";
 import { figureFont } from "./object-type";
 
@@ -84,7 +85,9 @@ export function AmountEntry({
   negative = false,
   onSign,
 }: AmountEntryProps) {
-  const { colors, pocket } = useTheme();
+  const theme = useTheme();
+  const { colors, pocket } = theme;
+  const unseen = unseenText(theme);
   const { width: window, fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(window - 2 * space[4]);
   const reduced = useReducedMotion();
@@ -114,15 +117,15 @@ export function AmountEntry({
     const split = over || (edit && !leaving) ? first : digits.length;
     return (
       <>
-        <Text style={[figure, { color: over ? "transparent" : shown }]}>
+        <Text style={[figure, { color: over ? unseen : shown }]}>
           {split > 0 ? widenSeparators(digits.slice(0, split), figure) : null}
           {split < digits.length ? (
-            <Text style={{ color: over ? shown : "transparent" }}>
+            <Text style={{ color: over ? shown : unseen }}>
               {widenSeparators(digits.slice(split), figure)}
             </Text>
           ) : null}
         </Text>
-        <Text style={[figure, { color: over ? "transparent" : color }]}>€</Text>
+        <Text style={[figure, { color: over ? unseen : color }]}>€</Text>
       </>
     );
   };

@@ -1,5 +1,6 @@
 // The one slip a pocket has something to say with (_Trop juste_ in Plan and À
-// venir, a price in Abonnements): `plan.slip.fall-short`, `ahead.slip.leave`.
+// venir, a price in Abonnements, a month to close in Rapports):
+// `plan.slip.fall-short`, `ahead.slip.leave`, `reports.slip.leave`.
 // It comes from the figures, so nothing is put away here; what waits to be
 // done, one behind the other, is `SlipStack`'s.
 //

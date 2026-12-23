@@ -454,10 +454,10 @@ function AccountForm({
         );
       return true;
     } catch (error) {
+      // Saved, the form leaves as it is: only a failure gives its fields back.
+      setSaving(false);
       setFormError(writeErrorMessage(error));
       return false;
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -776,10 +776,10 @@ function PotForm({
         });
       return true;
     } catch (error) {
+      // Saved, the form leaves as it is: only a failure gives its fields back.
+      setSaving(false);
       setFormError(writeErrorMessage(error));
       return false;
-    } finally {
-      setSaving(false);
     }
   };
 

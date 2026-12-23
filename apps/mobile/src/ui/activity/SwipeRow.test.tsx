@@ -157,6 +157,7 @@ describe("SwipeAction's panel and TalkBack (MP-P3)", () => {
 });
 
 const WIDTH = 400;
+const shade = (style: object) => (style as { opacity?: number }).opacity;
 
 const touches = (...at: [number, number][]): Touches => ({
   handlerTag: 1,
@@ -280,6 +281,20 @@ describe("SwipeAction's gesture", () => {
     await exited();
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(offset()).toBe(-WIDTH);
+    await root.unmount();
+  });
+
+  it("draws the panel only once a swipe has begun: a list fading in shows none", async () => {
+    const root = await swiped(vi.fn());
+    const hidden = () =>
+      styles.all.some((style) => "opacity" in style() && shade(style()) === 0);
+    expect(hidden()).toBe(true);
+    move(-20);
+    expect(hidden()).toBe(false);
+    move(-120);
+    await live(release);
+    expect(offset()).toBe(0);
+    expect(hidden()).toBe(true);
     await root.unmount();
   });
 

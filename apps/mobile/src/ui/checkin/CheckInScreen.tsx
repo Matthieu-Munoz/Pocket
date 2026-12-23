@@ -47,7 +47,6 @@ import { router, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HostInstance } from "react-native";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openTransaction } from "../activity/routes";
@@ -450,7 +449,7 @@ export function PointPage({
         <ScreenScrollView contentContainerStyle={styles.content}>
           <Arrival>
             <Arrive index={0}>
-              <SlipsPlace onLayout={lift.onLayout}>
+              <SlipsPlace lift={lift}>
                 {shown.length > 0 ? (
                   <TallSlips
                     slips={shown.map((s) => ({
@@ -469,7 +468,7 @@ export function PointPage({
                 ) : null}
               </SlipsPlace>
             </Arrive>
-            <Animated.View style={[styles.below, lift.style]}>
+            <View style={styles.below}>
               <Arrive index={0}>
                 <Pocket
                   month="current"
@@ -550,7 +549,7 @@ export function PointPage({
                   />
                 </Section>
               </Arrive>
-            </Animated.View>
+            </View>
           </Arrival>
         </ScreenScrollView>
       </Screen>

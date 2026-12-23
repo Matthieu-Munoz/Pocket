@@ -242,6 +242,12 @@ export default class ProbeReporter implements Reporter {
         `- ${r.screen}: ${r.name} (${r.mode.size} ${r.mode.motion}): ${r.failed}`,
       );
     for (const b of this.broken) lines.push(`- the test failed: ${b}`);
+    const idle = done.filter((r) => r.idle);
+    if (idle.length > 0) lines.push("", "## Nothing changed (PROBE_CHECK)", "");
+    for (const r of idle)
+      lines.push(
+        `- ${r.screen}: ${r.name} (${r.mode.size} ${r.mode.motion}): ${r.events.length} events, ${r.animations.length} animations`,
+      );
     lines.push("", "## Clean", "");
     const flagged = new Set([...byName.keys()]);
     for (const n of [

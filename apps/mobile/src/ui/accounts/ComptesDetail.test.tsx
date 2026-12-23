@@ -496,6 +496,24 @@ it("keeps a trial across sync, uses the latest amount for undo and never patches
   });
 });
 
+// Seen on the emulator, 23 December: the page emptied for nine frames, its
+// arrow alone, before it went back.
+it("an archived pot's page leaves as it was, and takes no more taps", async () => {
+  view = await mount(potPage());
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Archiver"));
+  await live(() => control("confirm").onConfirm());
+  expect(ui.back).toHaveBeenCalledOnce();
+  ui.controls.clear();
+  ui.pot = null;
+  await view.rerender(potPage());
+  expect(ui.pot).toMatchObject({ name: "Voyage" });
+  expect(control("Payer avec cette poche").disabled).toBe(true);
+  expect(control("Plus d’actions").disabled).toBe(true);
+  expect(ui.controls.has("confirm")).toBe(false);
+  expect(ui.back).toHaveBeenCalledOnce();
+});
+
 it("only exits a deleted pot while its page has focus, once", async () => {
   view = await mount(potPage());
   await live(() => press("pot-increase"));

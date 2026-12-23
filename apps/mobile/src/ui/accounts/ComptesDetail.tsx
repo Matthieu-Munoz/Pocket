@@ -28,6 +28,7 @@ import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
+import { useLastShown } from "../system/last-shown";
 import { OverflowMenu } from "../system/OverflowMenu";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
@@ -69,7 +70,11 @@ function Page(props: Props) {
     (state: LocalState) => comptesPage(state, today, { kind, id }),
     [today, kind, id],
   );
-  const page = useBundle(read);
+  const now = useBundle(read);
+  const current = now?.view.detail;
+  const gone = current?.kind === "gone" ? current.message : null;
+  // Archived or removed, the page leaves with its last content (M5).
+  const page = useLastShown(now, gone === null);
   const detail = page?.view.detail;
   const [menu, setMenu] = useState(false);
   const [correction, setCorrection] = useState<AccountCorrectResponse | null>(
@@ -93,13 +98,13 @@ function Page(props: Props) {
     submit: (_, action) => void save.submit(action),
   });
   const busy = save.busy !== null;
-  const missing = detail?.kind === "gone" ? detail : null;
-  const gone = missing?.message ?? null;
-  const instead = missing?.instead;
+  const instead = current?.kind === "gone" ? current.instead : undefined;
   // An address opened on a loan or an archive never showed a detail: it
   // leads to where that one lives. A detail that goes while it is open says so.
   const shown = useRef(false);
-  if (detail && detail.kind !== "gone") shown.current = true;
+  if (current && current.kind !== "gone") shown.current = true;
+  /** Nothing to press any more: a save runs, or the page is on its way out. */
+  const off = busy || gone !== null;
   useEffect(() => {
     // Local archiving can notify subscribers before the write resolves.
     // A background refresh must never pop a different page off the stack.
@@ -179,11 +184,11 @@ function Page(props: Props) {
             <IconButton
               icon="more_vert"
               label={copy.actions}
-              disabled={busy}
+              disabled={off}
               onPress={() => setMenu(true)}
             />
             <OverflowMenu
-              open={menu}
+              open={menu && gone === null}
               onClose={() => setMenu(false)}
               groups={menu ? subjectMenu.items({ kind, id }) : []}
               anchor={styles.menuAnchor}
@@ -193,7 +198,10 @@ function Page(props: Props) {
       >
         <ScreenScrollView>
           <Arrival>
-            <View style={styles.body}>
+            <View
+              style={styles.body}
+              pointerEvents={gone === null ? "auto" : "none"}
+            >
               <FormError
                 message={elsewhere?.message ?? null}
                 gap={size.sectionGap}
@@ -223,14 +231,14 @@ function Page(props: Props) {
                       ? () => setRequest({ kind: "transfer", draft: transfer })
                       : undefined
                   }
-                  busy={busy}
+                  busy={off}
                 />
               ) : null}
               {pot && props.kind === "pot" ? (
                 <PotEditor
                   pot={pot}
                   renderPot={props.renderPot}
-                  busy={busy}
+                  busy={off}
                   onStep={(direction) => {
                     if (save.isBusy()) return;
                     save.clearError();
@@ -283,8 +291,8 @@ function Page(props: Props) {
           </Arrival>
         </ScreenScrollView>
       </Screen>
-      {subjectMenu.dialog}
-      {request ? (
+      {gone === null ? subjectMenu.dialog : null}
+      {request && gone === null ? (
         <BalanceSheet
           request={request}
           onCorrected={setCorrection}

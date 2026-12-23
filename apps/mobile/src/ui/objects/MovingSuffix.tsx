@@ -79,6 +79,12 @@ export function MovingSuffix({
   );
 }
 
+function sameStart(a: string, b: string): string {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(0, i);
+}
+
 /**
  * The key that made `text` what it is, until its digits have moved; none for
  * the text a field opens with. `filled`: the text is still the amount filled
@@ -99,7 +105,9 @@ export function useTypedEdit(
     const goesOn = seen.filled
       ? text === ""
       : text.startsWith(from) || from.startsWith(text);
-    const edit = { from: goesOn ? from : "", to: text };
+    // Keys faster than the drawing (68 to 66 at once): what stays, stays.
+    const kept = seen.filled ? "" : sameStart(from, text);
+    const edit = { from: goesOn ? from : kept, to: text };
     setSeen({ text, edit, filled });
   } else if (seen.filled !== filled) setSeen({ ...seen, filled });
   const settled = useCallback(

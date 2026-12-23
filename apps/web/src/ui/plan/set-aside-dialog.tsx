@@ -10,7 +10,7 @@ import {
   newId,
   type SetAsideResponse,
 } from "@pocket/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoadedState, useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -24,6 +24,7 @@ import {
 } from "@/ui/system/form-feedback";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
 import {
@@ -76,6 +77,8 @@ export type SetAsideDialogProps = EditorPreviewProps & {
   ctx: SetAsideContext;
   /** What the pickers can make, over the draft; absent: only choose. */
   create?: Creations;
+  /** The host's _Abandonner les modifications ?_, which outlives the pane. */
+  ask?: (leave: () => void) => void;
   onClose: () => void;
   /** The bill, the savings line and the pot made (and the bill's own line archived). */
   onSaved: (made: SetAsideResponse) => Promise<void> | void;
@@ -86,6 +89,7 @@ export function SetAsideDialog({
   initial,
   ctx,
   create,
+  ask,
   onClose,
   onSaved,
   input,
@@ -153,9 +157,17 @@ export function SetAsideDialog({
   const invalid = useInvalidSubmit();
 
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
-  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
+  // Clean as it goes: what its host asked about is no more.
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange, dirty]);
   useLeaveGuard(dirty && !saving);
-  const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  const close = () => {
+    if (!dirty) onClose();
+    else if (ask) ask(onClose);
+    else setConfirmLeave(true);
+  };
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
   const update = (next: SetAsideForm, cleared: SetAsideField[]) => {
@@ -168,6 +180,16 @@ export function SetAsideDialog({
       });
     }
   };
+
+  /** What a picker made, in the form as it is by then (the line editor's). */
+  const now = useRef({ form, update });
+  useLayoutEffect(() => {
+    now.current = { form, update };
+  });
+  const updateNow = (
+    change: (form: SetAsideForm) => SetAsideForm,
+    cleared: SetAsideField[],
+  ) => now.current.update(change(now.current.form), cleared);
 
   const view = setAsideFormView(form, ctx);
   const liveGroups = ctx.groups.filter((g) => g.archivedAt === null);
@@ -238,7 +260,7 @@ export function SetAsideDialog({
         readOnly={readOnly}
         onChange={(event) =>
           pickOrCreate(event.target.value, create?.account, (accountId) =>
-            update({ ...form, accountId: accountId || null }, []),
+            updateNow((f) => ({ ...f, accountId: accountId || null }), []),
           )
         }
       />
@@ -256,36 +278,38 @@ export function SetAsideDialog({
           update({ ...form, monthly, monthlyTyped: true }, ["monthly"])
         }
       />
-      {view.catchUp && view.proposed ? (
-        <RadioGroup
-          legend="Montants proposés"
-          className="my-3"
-          value={pick}
-          options={[
-            { value: "cycle", label: view.proposed, disabled: readOnly },
-            {
-              value: "catchUp",
-              label: view.catchUp.text,
-              disabled: readOnly,
-            },
-          ]}
-          onChange={(value) =>
-            readOnly ||
-            update(
+      <Reveal show={Boolean(view.catchUp && view.proposed)}>
+        {view.catchUp && view.proposed ? (
+          <RadioGroup
+            legend="Montants proposés"
+            className="my-3"
+            value={pick}
+            options={[
+              { value: "cycle", label: view.proposed, disabled: readOnly },
               {
-                ...form,
-                monthly:
-                  value === "catchUp"
-                    ? (view.catchUp?.monthly ?? form.monthly)
-                    : setSetAsideBill({ ...form, monthlyTyped: false }, {})
-                        .monthly,
-                monthlyTyped: true,
+                value: "catchUp",
+                label: view.catchUp.text,
+                disabled: readOnly,
               },
-              ["monthly"],
-            )
-          }
-        />
-      ) : null}
+            ]}
+            onChange={(value) =>
+              readOnly ||
+              update(
+                {
+                  ...form,
+                  monthly:
+                    value === "catchUp"
+                      ? (view.catchUp?.monthly ?? form.monthly)
+                      : setSetAsideBill({ ...form, monthlyTyped: false }, {})
+                          .monthly,
+                  monthlyTyped: true,
+                },
+                ["monthly"],
+              )
+            }
+          />
+        ) : null}
+      </Reveal>
       <Select
         label="depuis"
         options={fromMonths}
@@ -300,14 +324,14 @@ export function SetAsideDialog({
           )
         }
       />
-      {view.summary.lines.length > 0 ? (
+      <Reveal show={view.summary.lines.length > 0}>
         <div className="text-body-medium text-on-surface">
           <p>{view.summary.title}</p>
           {view.summary.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
-      ) : null}
+      </Reveal>
     </>
   );
 
@@ -424,7 +448,7 @@ export function SetAsideDialog({
               errorText={errors.billGroupId}
               onChange={(e) =>
                 pickOrCreate(e.target.value, create?.group, (billGroupId) =>
-                  update({ ...form, billGroupId }, ["billGroupId"]),
+                  updateNow((f) => ({ ...f, billGroupId }), ["billGroupId"]),
                 )
               }
             />
@@ -446,7 +470,7 @@ export function SetAsideDialog({
               errorText={errors.pot}
               onChange={(e) =>
                 pickOrCreate(e.target.value, newSavings, (value) =>
-                  update(setSetAsidePot(form, value), ["pot"]),
+                  updateNow((f) => setSetAsidePot(f, value), ["pot"]),
                 )
               }
             />
@@ -469,7 +493,7 @@ export function SetAsideDialog({
                     e.target.value,
                     create?.group,
                     (savingsGroupId) =>
-                      update({ ...form, savingsGroupId }, ["pot"]),
+                      updateNow((f) => ({ ...f, savingsGroupId }), ["pot"]),
                   )
                 }
               />

@@ -24,12 +24,15 @@ import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { Chevron, DisclosurePanel } from "@/ui/system/disclosure";
 import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
-import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuSection } from "@/ui/system/menu";
 import { MoneyField, type MoneyFieldProps } from "@/ui/system/money-field";
 import { usePressKey } from "@/ui/system/press-key";
+import { Reveal } from "@/ui/system/reveal";
+import { SegmentedButtons } from "@/ui/system/segmented-buttons";
+import { reducedMotion, settled } from "@/ui/system/web-motion";
 import styles from "./editor.module.css";
 
 export type EditorPreviewProps = {
@@ -142,6 +145,11 @@ export function EditorAmount({
   );
 }
 
+/**
+ * _Plus d’options_ (plan.expand.reveal-plus-doptions-or-montants-differents).
+ * Opened on a field to correct, it brings that field into view once the
+ * panel has its height.
+ */
 export function EditorMore({
   open,
   setOpen,
@@ -152,6 +160,25 @@ export function EditorMore({
   children: ReactNode;
 }) {
   const id = useId();
+  const was = useRef(open);
+  useEffect(() => {
+    const opened = open && !was.current;
+    was.current = open;
+    const panel = document.getElementById(id);
+    if (!opened || !panel) return;
+    let live = true;
+    void settled(panel).then(() => {
+      const field = document.activeElement;
+      if (live && field && panel.contains(field))
+        field.scrollIntoView({
+          block: "nearest",
+          behavior: reducedMotion() ? "instant" : "smooth",
+        });
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, id]);
   return (
     <>
       <button
@@ -162,17 +189,11 @@ export function EditorMore({
         onClick={() => setOpen(!open)}
       >
         Plus d’options
-        <Icon
-          name="expand_more"
-          className={cx(
-            "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
-            open && "rotate-180",
-          )}
-        />
+        <Chevron open={open} size={24} />
       </button>
-      <div id={id} inert={!open} className={styles.options} data-open={open}>
-        <div>{children}</div>
-      </div>
+      <DisclosurePanel id={id} open={open}>
+        {children}
+      </DisclosurePanel>
     </>
   );
 }
@@ -233,25 +254,6 @@ export function EditorTray({
   return (
     <Tray
       className="max-large:mt-auto"
-      choice={
-        // Zero skips the month (plan.md § Fields): no scope to choose, and
-        // a segment is never disabled (pocket-controls § Segmented buttons).
-        setOnly && !zero
-          ? {
-              label: "À partir de quand",
-              value: only ? "only" : "from",
-              options: [
-                { value: "from", label: `Dès ${name}` },
-                { value: "only", label: `${capitalize(name)} seulement` },
-              ],
-              // patterns § Saving states: read-only while saving.
-              onChange: (v) => {
-                if (saving) return;
-                setOnly(v === "only");
-              },
-            }
-          : undefined
-      }
       primary={
         <Button
           type="submit"
@@ -281,17 +283,37 @@ export function EditorTray({
         )
       }
     >
-      {pocket && margin ? (
-        <ResultStrip
-          kind="planned"
-          className={cx(
-            "pt-0 pb-3",
-            (!displayPocket || displayPocket === pocket) && "large:sr-only",
-          )}
-          amount={displayPocket?.margin ?? pocket.margin}
-          label={`Marge ${withDe(monthWords(month, current))}`}
+      {/* Zero skips the month (plan.md § Fields): no scope to choose, and
+          a segment is never disabled (pocket-controls § Segmented buttons). */}
+      <Reveal show={Boolean(setOnly) && !zero}>
+        <SegmentedButtons
+          plain
+          className="mb-3"
+          label="À partir de quand"
+          value={only ? "only" : "from"}
+          options={[
+            { value: "from", label: `Dès ${name}` },
+            { value: "only", label: `${capitalize(name)} seulement` },
+          ]}
+          // patterns § Saving states: read-only while saving.
+          onChange={(v) => {
+            if (!saving) setOnly?.(v === "only");
+          }}
         />
-      ) : null}
+      </Reveal>
+      <Reveal show={Boolean(pocket && margin)}>
+        {pocket ? (
+          <ResultStrip
+            kind="planned"
+            className={cx(
+              "pt-0 pb-3",
+              (!displayPocket || displayPocket === pocket) && "large:sr-only",
+            )}
+            amount={displayPocket?.margin ?? pocket.margin}
+            label={`Marge ${withDe(monthWords(month, current))}`}
+          />
+        ) : null}
+      </Reveal>
     </Tray>
   );
 }

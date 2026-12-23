@@ -617,9 +617,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Type and the later loan payment are ordinary fields; saving shows the shared snackbar.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "accounts",
-    "digest": "b2bf002b2031c7b1cbf1f9d48aac353ae957906c79d46da5ed4808223f61b580"
+    "digest": "33f8997f9b4b7f2e1dc0a031f5abfce7c998bd3858ad4c884b9a809fb15508e0"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "unchanged",
@@ -681,9 +681,9 @@
       "accounts.sheet.review-a-pending-transfer"
     ],
     "reason": "Swapping De and Vers changes the two fields at once; the purchase's name is a link. The sheet's motion is unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "accounts",
-    "digest": "943b46bd48ca40fcc51739297ea432ae6703ef450aba3340c1f98a6f1bf95a4a"
+    "digest": "004188cb04362c2e7e2de73a64936e0d480436cd32c29ad33aa9571adc6b8493"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "reuse",
@@ -706,9 +706,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "The page uses the shared menu and the existing sheets; its arrival is unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "accounts",
-    "digest": "484473157598abca99e2da0428b021716d01d6bb4788aeffd4aef8264b84c140"
+    "digest": "7074b87dfb165d3ab25e462cc014aa170647f925341e9275a47fd7da35e74d19"
   },
   "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
     "decision": "unchanged",
@@ -852,9 +852,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "A hold opens the object's native menu; the press and the resting look are unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "accounts",
-    "digest": "6bf94a4dd01b934300ddf875a099c19d9fb82d6c7e6a8d9c124df1eb94c6d4e2"
+    "digest": "4023290cbe4f497670559176edae7f8b1bc5d5e08fd01e298a1304ec77ee9312"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
     "decision": "reuse",
@@ -1034,10 +1034,10 @@
       "activity.transaction.split",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No movement touched: the menu's place is exported for Comptes.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "The swipe itself is unchanged. The panel under it is drawn only while the row is off its place, so its icon no longer shows through a list that fades in; the menu's place is exported for Comptes.",
+    "evidence": "SwipeRow.test.tsx: hidden at rest, drawn from the first move, hidden again once back. Fault seen by the motion round on the emulator; the fix not seen there yet.",
     "area": "controls",
-    "digest": "7e156d5ca230bce5cfdc0cde8bcd750c41912d05ac42de80c2f52d3fec870965"
+    "digest": "b85512b3b76aa8a32e0444b615f55744113a6b9c6b2037c2aec4a08a5d6abb86"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
@@ -1110,9 +1110,9 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "No movement touched: Add can open on a past day.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "add",
-    "digest": "2560a8c9606f00332b08937e2c3debb723a53f913762e56e36fe93c834340fbf"
+    "digest": "642e5a2b7819a58c5fbe1f70cc792c1335a3fd828109d0d0f41f33fd524e6bbc"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -1358,9 +1358,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "No movement touched: a week left while its last answer saves is still written done.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet. Recorded again on the merge with motion-round 281d1dc4.",
     "area": "check-in",
-    "digest": "cf3b477115806e52dd56d7dbf532cfe4ab659f06cbf6802aacfb4f591ff537e5"
+    "digest": "adf12cfa554bfdbbd954894a617e0eee51b9e52f5f6482b4e1bb5859cc4fc298"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",

@@ -576,7 +576,7 @@ describe("rows of one surface (WA6)", () => {
   });
   it("Add's line picker fades the lines each letter brings and takes", async () => {
     const p = await at("picker");
-    const field = p.getByRole("searchbox").or(p.getByRole("textbox")).first();
+    const field = p.getByRole("combobox");
     await field.waitFor();
     const plays = `[...document.querySelectorAll("dialog [data-row-part]")].filter((el) => el.getAnimations().some((a) => a.id === "row-in")).length`;
     const type = (word: string) =>

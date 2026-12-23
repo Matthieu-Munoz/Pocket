@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 import { lineActivityHref } from "@/ui/activity/links";
 import { Button } from "@/ui/system/button";
 import { Menu, type MenuItem, type MenuSection } from "@/ui/system/menu";
+import { RowFades } from "@/ui/system/row-fades";
 import type { Creations } from "./creations";
 import { EditorHeader } from "./editor-parts";
 import { GroupAvatar } from "./group-avatar";
@@ -37,7 +38,9 @@ import {
   lineFormFromLine,
 } from "./line-form";
 import { OverridesSection } from "./overrides-section";
+import { OwnReveal } from "./own-reveal";
 import type { PlanView } from "./plan-view";
+import { RowMoves } from "./row-moves";
 import { SetAsideDialog } from "./set-aside-dialog";
 import {
   emptySetAsideForm,
@@ -64,8 +67,16 @@ export type PlanDetailInput = {
   panel?: string;
   newKind?: LineKind;
   selection: PlanSelection;
+  /** Asks before the open draft is given up, over what stays mounted. */
+  ask: (leave: () => void) => void;
   /** The pane's key: a new one starts its form again. */
   detailKey: string;
+  /** Counts the drafts given up in place: another one starts the form again. */
+  dropped: number;
+  /** Runs `work`, once the open draft is given up if there is one. */
+  leaving: (work: () => void) => void;
+  /** The same, if `work` writes the amount the open form holds as it runs. */
+  onAmount: (line: Id, month: MonthKey, work: () => void) => void;
   view: PlanView;
   board: PlanBoard;
   input: MonthInput;
@@ -100,11 +111,14 @@ export type PlanDetailInput = {
 export function planDetail(p: PlanDetailInput): ReactNode {
   const { panel, selection, month, current, detailKey, view, board, groups } =
     p;
+  /** A new line's or a provision's: nothing stored to start again from. */
+  const newKey = [detailKey, p.dropped].join();
   const previewProps = {
     input: p.input,
     today: p.today,
     onPreview: p.onPreview,
     onDirtyChange: p.onDirtyChange,
+    ask: p.ask,
   };
   const editorCommon = {
     ...previewProps,
@@ -128,39 +142,47 @@ export function planDetail(p: PlanDetailInput): ReactNode {
         >
           Nouveau groupe
         </Button>
-        <ul className="divide-y divide-divider">
-          {groups.map((group) => (
-            <li key={group.id} className="flex min-h-14 items-center gap-3">
-              {/* The row opens the editor, as its menu's first item does. */}
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                className="state-layer flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-small text-start"
-                onClick={() => p.editGroup(group)}
-              >
-                <GroupAvatar
-                  color={group.color}
-                  icon={group.icon}
-                  size="dense"
-                />
-                <span className="min-w-0 flex-1 wrap-anywhere">
-                  {group.name}
-                </span>
-              </button>
-              <Menu
-                label={`Plus d’actions pour ${group.name}`}
-                items={p.groupMenu(group)}
-              />
-            </li>
-          ))}
-        </ul>
+        <RowFades own scope="groups" rows="li">
+          <RowMoves rows="li">
+            <ul data-moves="" className="divide-y divide-divider">
+              {groups.map((group) => (
+                <li
+                  key={group.id}
+                  data-row=""
+                  className="flex min-h-14 items-center gap-3"
+                >
+                  {/* The row opens the editor, as its menu's first item does. */}
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className="state-layer flex min-h-12 min-w-0 flex-1 items-center gap-3 self-stretch rounded-small text-start"
+                    onClick={() => p.editGroup(group)}
+                  >
+                    <GroupAvatar
+                      color={group.color}
+                      icon={group.icon}
+                      size="dense"
+                    />
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {group.name}
+                    </span>
+                  </button>
+                  <Menu
+                    label={`Plus d’actions pour ${group.name}`}
+                    items={p.groupMenu(group)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </RowMoves>
+        </RowFades>
       </>
     );
   }
   if (panel === "split") {
     return (
       <InstalmentDialog
-        key={month}
+        key={newKey}
         {...previewProps}
         current={current}
         groups={groups}
@@ -174,7 +196,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
   if (panel === "provision") {
     return (
       <SetAsideDialog
-        key={detailKey}
+        key={newKey}
         {...previewProps}
         initial={
           selection?.kind === "line"
@@ -201,7 +223,9 @@ export function planDetail(p: PlanDetailInput): ReactNode {
       .find((r) => r.line.id === line.id && r.occurs && !r.notDue);
     return (
       <LineEditor
-        key={`${detailKey}-${line.updatedAt}-${shownRow?.override}`}
+        key={detailKey}
+        version={[line.updatedAt, shownRow?.override, p.dropped].join()}
+        dropped={p.dropped}
         prefillAmount={
           panel === "cover" &&
           shownRow &&
@@ -224,20 +248,22 @@ export function planDetail(p: PlanDetailInput): ReactNode {
         // From large, Escape goes back to the row and keeps the selection.
         onEscape={() => p.onEscape(line.id)}
       >
-        {p.closedMonths.includes(month) ? (
-          // plan.md § States: editing still changes the months to come.
+        <OwnReveal show={p.closedMonths.includes(month)}>
+          {/* plan.md § States: editing still changes the months to come. */}
           <p className="mt-4 text-body-medium text-on-surface-variant">
             {monthClosedMessage(month)}
           </p>
-        ) : null}
-        {progress && lineGroup ? (
-          <InstalmentProgress
-            view={progress.full}
-            color={lineGroup.color}
-            className="mt-6"
-          />
-        ) : null}
-        {canSetAside ? (
+        </OwnReveal>
+        <OwnReveal show={Boolean(progress && lineGroup)}>
+          {progress && lineGroup ? (
+            <InstalmentProgress
+              view={progress.full}
+              color={lineGroup.color}
+              className="mt-6"
+            />
+          ) : null}
+        </OwnReveal>
+        <OwnReveal show={canSetAside}>
           <Button
             variant="text"
             icon="savings"
@@ -246,10 +272,14 @@ export function planDetail(p: PlanDetailInput): ReactNode {
           >
             Mettre de côté chaque mois
           </Button>
-        ) : null}
-        {(line.frequency !== "monthly" && line.frequency !== "weekly") ||
-        line.instalmentCount ||
-        p.overrides.some((o) => o.lineId === line.id) ? (
+        </OwnReveal>
+        <OwnReveal
+          show={Boolean(
+            (line.frequency !== "monthly" && line.frequency !== "weekly") ||
+              line.instalmentCount ||
+              p.overrides.some((o) => o.lineId === line.id),
+          )}
+        >
           <OverridesSection
             line={line}
             overrides={p.overrides}
@@ -258,8 +288,10 @@ export function planDetail(p: PlanDetailInput): ReactNode {
             closedMonths={p.closedMonths}
             today={p.today}
             rules={p.rules}
+            leaving={p.leaving}
+            onAmount={p.onAmount}
           />
-        ) : null}
+        </OwnReveal>
       </LineEditor>
     );
   }
@@ -270,7 +302,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
     const kind = selection.from?.kind ?? p.newKind ?? startingKind(group).kind;
     return (
       <LineEditor
-        key={detailKey}
+        key={newKey}
         {...editorCommon}
         initial={
           selection.from
