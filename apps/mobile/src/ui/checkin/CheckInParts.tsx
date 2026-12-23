@@ -14,9 +14,11 @@
 import {
   type Cents,
   formatMoney,
+  type Id,
   POINT_COPY as P,
   spokenMoney,
   type TicketsView,
+  type TicketView,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useRef } from "react";
@@ -35,6 +37,7 @@ import { CrossFade } from "../system/CrossFade";
 import { FadeTo } from "../system/FadeTo";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import type { DayColumnsView, PointChipView } from "./point-page";
@@ -274,13 +277,18 @@ function DayReader({
 
 // ---- a purchase's answers ----
 
-/** The everyday lines as tiles in their group's colour: a tap files the purchase there. */
+/**
+ * The everyday lines as tiles in their group's colour: a tap files the
+ * purchase there. The last one makes a line, when none fits.
+ */
 export function LineTiles({
   chips,
   onPick,
+  onNew,
 }: {
   chips: readonly PointChipView[];
   onPick: (chip: PointChipView) => void;
+  onNew: () => void;
 }) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -289,6 +297,10 @@ export function LineTiles({
   const one = Math.round(fontScale * 100) >= lock.ratio.twoARowAt * 100;
   const name = textStyle("titleSmall");
   const small = objectTextStyle("caption");
+  const plain = {
+    container: theme.colors.surfaceContainerHigh,
+    onContainer: theme.colors.onSurface,
+  };
   return (
     <View style={styles.tilesBox}>
       <Text style={[small, { color: theme.pocket.pencil }]}>{P.fileIn}</Text>
@@ -329,6 +341,19 @@ export function LineTiles({
             </View>
           );
         })}
+        <View style={[styles.tileCell, one && styles.tileCellWide]}>
+          <ToneTile
+            tone={plain}
+            label={P.newLine}
+            onPress={onNew}
+            testID="point-new-line"
+          >
+            <Icon name="add" size={size.iconDense} color={plain.onContainer} />
+            <Text style={[name, styles.grow, { color: plain.onContainer }]}>
+              {P.newLine}
+            </Text>
+          </ToneTile>
+        </View>
       </View>
     </View>
   );
@@ -388,16 +413,48 @@ export function Section({
   );
 }
 
+/** _Novembre est terminé._ with _Clôturer novembre_, when a month ended in the week. */
+export function MonthEnded({
+  text,
+  action,
+  onPress,
+}: {
+  text: string;
+  action: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[styles.ended, { backgroundColor: colors.surfaceContainerLow }]}
+    >
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.endedText,
+          { color: colors.onSurface },
+        ]}
+      >
+        {text}
+      </Text>
+      <Button variant="text" label={action} onPress={onPress} />
+    </View>
+  );
+}
+
 /** The day read: its purchases with their line, _à ranger_ or _hors plan_. */
 export function DayPurchases({
   rows,
+  onOpen,
 }: {
   rows: readonly {
-    id: string;
+    id: Id;
     name: string;
     tag: string | null;
     amount: Cents;
   }[];
+  /** Its operation. */
+  onOpen: (id: Id) => void;
 }) {
   const { colors, pocket } = useTheme();
   const money = amountTextStyle("body", "real");
@@ -410,9 +467,11 @@ export function DayPurchases({
   return (
     <View>
       {rows.map((r) => (
-        <View
+        <RingPressable
           key={r.id}
-          accessible
+          ring={{ radius: corner.small, inside: true }}
+          accessibilityRole="button"
+          onPress={() => onOpen(r.id)}
           accessibilityLabel={`${r.name}${r.tag ? `, ${r.tag}` : ""}, ${spokenMoney(r.amount)}`}
           style={[styles.row, { borderBottomColor: pocket.divider }]}
         >
@@ -433,7 +492,7 @@ export function DayPurchases({
           <MoneyInText style={[money, { color: colors.onSurface }]}>
             {formatMoney(r.amount)}
           </MoneyInText>
-        </View>
+        </RingPressable>
       ))}
     </View>
   );
@@ -449,7 +508,7 @@ export function NextWeek({
   view: TicketsView;
   /** _Il restera 1 286,67 € sur ton compte courant._; null without an account. */
   remain: { text: string; spoken: string } | null;
-  onTicket: (lineId: string) => void;
+  onTicket: (ticket: TicketView) => void;
   onAll: () => void;
 }) {
   const { pocket } = useTheme();
@@ -462,8 +521,8 @@ export function NextWeek({
     <View style={styles.next}>
       <Tickets
         view={view}
-        onTicket={(t) => onTicket(t.lineId)}
-        onChoice={(t) => onTicket(t.lineId)}
+        onTicket={onTicket}
+        onChoice={onTicket}
         onAll={onAll}
       />
       {remain ? (
@@ -513,6 +572,17 @@ const styles = StyleSheet.create({
   center: { alignItems: "center" },
   section: { gap: space[2] },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
+  ended: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space[4],
+    borderRadius: corner.large,
+    paddingVertical: space[2],
+    paddingLeft: space[4],
+    paddingRight: space[2],
+  },
+  endedText: { flexGrow: 1, flexShrink: 1 },
   row: {
     minHeight: size.touchTarget,
     flexDirection: "row",

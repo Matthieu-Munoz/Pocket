@@ -12,10 +12,15 @@
 // - The pocket: _Dépensé cette semaine_, one column per day (yellow: no line
 //   yet), _Reste à dépenser_ and the amount per day.
 import type { WeekReview } from "../api/checkin";
+import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { countedMonthOf } from "../engine/account-months";
-import { weekOf } from "../engine/calendar";
+import {
+  type CalendarContext,
+  countedMonthOf,
+  lineMonthOf,
+} from "../engine/account-months";
+import { type DateRange, weekOf } from "../engine/calendar";
 import { assignDelta, type WeekDay, weekDays } from "../engine/checkin";
 import { lineProgress } from "../engine/month";
 import type { MonthInput } from "../engine/types";
@@ -130,4 +135,14 @@ export function pointChips(
       left: p.planned - p.spent,
       delta: assignDelta(input, today, transactionId, p.lineId),
     }));
+}
+
+/** The month _Opérations_ opens on, from a line of _Budget de la semaine_: its own, on the week's last day so far. */
+export function weekLineMonth(
+  line: Pick<Line, "defaultAccountId">,
+  week: DateRange,
+  today: IsoDate,
+  calendar: CalendarContext,
+): MonthKey {
+  return lineMonthOf(line, today < week.end ? today : week.end, calendar);
 }

@@ -841,9 +841,11 @@ describe("actions a person tries (actions round)", () => {
     await home.press("Autre montant");
     expect(await home.sheet()).toBe("Autre montant");
     expect(at.amount).toMatchObject({ start: 18000, button: "Enregistrer" });
-    await live(() => (at.amount?.onDone as (c: number) => unknown)(15000));
+    await live(() =>
+      (at.amount as { onDone: (c: number) => unknown }).onDone(15000),
+    );
     await live(() => store().settled());
-    await live(at.amount?.onClose as () => void);
+    await live((at.amount as { onClose: () => void }).onClose);
     expect(pending(id)).toMatchObject({ amount: 15000, doneAt: null });
     // One field, corrected: silent (patterns § Undo).
     expect(at.said).toEqual([]);

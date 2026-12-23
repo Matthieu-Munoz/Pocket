@@ -12,7 +12,7 @@ import {
   clockOn,
 } from "./checkin";
 import { homeBundle } from "./home";
-import { pointBundle } from "./point";
+import { pointBundle, weekLineMonth } from "./point";
 import { logAutomaticForTest, TestStore, txRow } from "./testing";
 
 const A = X.accounts;
@@ -316,6 +316,23 @@ describe("Point de la semaine's model (D14)", () => {
     if (!pharmacie) throw new Error("no Pharmacie");
     s.put("transaction", { ...pharmacie, lineId: L.courses });
     expect(pointBundle(s.state, { today: sunday })?.forecast).toBe(50045 + 740);
+  });
+
+  it("a line's operations open on the month the week is in, not today's", () => {
+    const line = W.lines.find((l) => l.id === L.courses);
+    if (!line) throw new Error("no Courses");
+    const at = (start: string, end: string, today: string) =>
+      weekLineMonth(
+        line,
+        { start: start as IsoDate, end: end as IsoDate },
+        today as IsoDate,
+        W,
+      );
+    expect(at("2026-12-07", "2026-12-13", "2026-12-13")).toBe("2026-12");
+    // January starts on the 5th: a Monday that still reviews last week.
+    expect(at("2026-12-28", "2027-01-03", "2027-01-05")).toBe("2026-12");
+    // Reviewed before the week's end, in the month under way.
+    expect(at("2027-01-04", "2027-01-10", "2027-01-04")).toBe("2026-12");
   });
 
   it("kept out of the plan: no slip; done: no slips at all", () => {

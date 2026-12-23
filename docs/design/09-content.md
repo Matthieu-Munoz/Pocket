@@ -280,7 +280,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/home.md](screen
 | Tip 2               | _La couleur, c’est ce qu’il reste_ | _Touche une ligne pour voir combien._                                                   | _Compris_        |                                                                                                   |
 | Tip 3               | _Envie d’un achat ?_               | _Garde + appuyé pour le tester avant._ (mouse: _Survole Ajouter pour le tester avant._) | _Compris_        |                                                                                                   |
 
-A slip's button names its object aloud: _Valider Électricité_, _C’est fait, 180 euros repris de la poche Voyage_, _Clôturer novembre_.
+A slip's button names its object aloud: _Valider Électricité_, _C’est fait, 180 euros repris de la poche Voyage_, _Clôturer novembre_. A transfer's detail also has _Autre montant_: the sheet _Autre montant_, _Montant en euros_, _Enregistrer_. _Plus tard_ is followed by the snackbar _Plus tard_ with _Annuler_.
 
 **Snackbars:** _Électricité validée : 71,20 €_; _180 € sur ton compte courant_; _20 € pris sur Cadeaux pour Sorties_ (a short month: _52,15 € pris sur Cadeaux_); _Ajouté au plan_, _Ajouté au plan de janvier_; each with _Annuler_.
 
@@ -687,7 +687,7 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 - Header _Point de la semaine_, _Du [jour] au [jour] [mois]_; done: _Fait [jour] à [heure]_.
 - Balance slip: name _Compte courant_; _Ta banque affiche ce solde ?_, _Compte courant, dans Pocket_, _Oui_, _Non, corriger_, _Plus tard_. Sheet: _Ta banque affiche_, _Dans Pocket : [montant]_, _[montant] de moins_ / _de plus que dans Pocket_, _Le même que dans Pocket_, _Corriger le solde_.
-- A purchase's slip: _[Jour] [date], pas dans ton plan_ (_, en espèces_ when paid so); chips _Ranger dans_, each _reste [montant]_ or _dépassé_; _Laisser hors plan_.
+- A purchase's slip: _[Jour] [date], pas dans ton plan_ (_, en espèces_ when paid so); chips _Ranger dans_, each _reste [montant]_ or _dépassé_, then _Nouvelle ligne_; _Laisser hors plan_.
 - Pocket: _Dépensé cette semaine_ / _Dépensé [jour] [date]_, _[montant] à ranger_, _reste à dépenser_, _par jour_; slider _Jour_, value _toute la semaine, [montant]_ / _[jour], [montant]_; × _Revenir à la semaine_.
 - Under it: _[Jour] [date] [mois]_, _Rien dépensé._, tags _à ranger_ / _hors plan_, _Tes achats_, _Budget de la semaine_ with _[montant] sur [montant]_ and _reste [montant]_ / _[montant] de plus_; _La semaine prochaine_, _automatique_, _Il restera [montant] sur ton compte courant._, _Rien de prévu._
 - Snackbars: _[achat] dans [ligne]_, _[achat] reste hors plan_, _Solde vérifié_, _Solde corrigé de [montant]_, with _Annuler_.

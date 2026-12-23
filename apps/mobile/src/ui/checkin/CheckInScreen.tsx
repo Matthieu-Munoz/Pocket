@@ -4,11 +4,13 @@
 // per purchase outside the plan (the everyday lines as tiles, _Laisser hors
 // plan_ remembered), then the bank balance (_Oui_, _Non, corriger_, _Plus
 // tard_). An answer is written, then its slip falls into the pocket; the
-// last one (or _Plus tard_) marks the week done: no _Terminer_. The pocket
+// last one (or _Plus tard_) finishes the week: no _Terminer_
+// (`useWeekDone`: written once _Annuler_ is out of reach). The pocket
 // is _Dépensé cette semaine_ with a column a day, then _Reste à dépenser_
 // and the amount per day, which count to the engine's new figures as a
 // purchase gets its line. Under it: the day read's purchases, _Budget de la
-// semaine_ and _La semaine prochaine_. × while open; once done, a back arrow
+// semaine_ and _La semaine prochaine_; a purchase opens its operation, a line
+// its operations, a ticket its line. × while open; once done, a back arrow
 // and _Fait dimanche à 19:05_. Everything reads the local store
 // (`pointBundle`), offline as online. The week is fixed when the page opens.
 //
@@ -27,6 +29,7 @@ import {
   type IsoDate,
   isoWeekday,
   type LocalState,
+  type MonthKey,
   monthName,
   POINT_COPY as P,
   type PointBundle,
@@ -36,15 +39,17 @@ import {
   spokenMoney,
   ticketsView,
   weekDayName,
+  weekLineMonth,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
-import { router } from "expo-router";
+import { corner, space } from "@pocket/tokens";
+import { router, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HostInstance } from "react-native";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { openTransaction } from "../activity/routes";
 import { openProjection } from "../ahead/open-month";
 import { AmountSheet } from "../close/AmountSheet";
 import { SlipAmount, SlipAnswers } from "../close/CloseParts";
@@ -56,16 +61,19 @@ import {
   TallSlips,
   useLift,
 } from "../close/PocketSlips";
+import { openLineIn, openNewLine, openOperations } from "../home/line-routes";
 import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
 import { focusOn } from "../objects/focus";
 import { Pocket } from "../objects/Pocket";
 import { SpendingBar } from "../objects/SpendingBar";
+import { noteSaved, takeSaved } from "../plan/board-data";
 import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
 import { Arrival, Arrive } from "../system/Arrive";
 import { haptic } from "../system/haptics";
 import { Reveal } from "../system/Reveal";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
@@ -75,11 +83,12 @@ import {
   DayPurchases,
   KeepButton,
   LineTiles,
+  MonthEnded,
   NextWeek,
   Section,
   WeekPocketPage,
 } from "./CheckInParts";
-import { reviewDay } from "./checkin-model";
+import { clockOn, monthEndedIn, reviewDay } from "./checkin-model";
 import {
   dayColumns,
   pointChipViews,
@@ -90,6 +99,7 @@ import {
   weekBudgetBars,
   willRemain,
 } from "./point-page";
+import { useWeekDone } from "./useWeekDone";
 
 /** Back to where the check-in was opened (Home when it was the first screen). */
 function leave() {
@@ -99,6 +109,13 @@ function leave() {
 
 const slipKey = (s: PointSlip) =>
   s.kind === "purchase" ? s.transaction.id : `balance-${s.accountId}`;
+
+/** The line last saved in Plan's form, left there for Plan to outline. */
+function lastSaved(): string | null {
+  const id = takeSaved();
+  if (id !== null) noteSaved(id);
+  return id;
+}
 
 export function CheckInScreen({ week }: { week?: string }) {
   const { data } = useStoreData();
@@ -140,12 +157,51 @@ export function PointPage({
   const reduced = useReducedMotion();
   const snackbar = useSnackbar();
   const { review } = bundle;
-  const header = pointHeader(review.week, review.doneAt);
   const failed = (e: unknown) =>
     snackbar.show({ message: writeErrorMessage(e) });
 
+  // ---- what is left to answer ----
+  // The balance answered here: the store doesn't say it, a purchase it does.
+  const [checked, setChecked] = useState<string | null>(null);
+  const live = bundle.slips.filter((s) => slipKey(s) !== checked);
+  // Something was answered, or opened to be: never done on arrival.
+  const [touched, setTouched] = useState(false);
+  const pending = touched && live.length === 0 && !bundle.done;
+  const undoing = useRef(0);
+  const settleWeek = useWeekDone(pending, undoing, () =>
+    settle(writes.markCheckInDone(day), { failed }),
+  );
+  const [finishedAt, setFinishedAt] = useState<string | null>(null);
+  useEffect(() => {
+    setFinishedAt(
+      pending ? clockOn(deviceToday(), new Date()).toISOString() : null,
+    );
+  }, [pending]);
+  const header = pointHeader(review.week, review.doneAt ?? finishedAt);
+  const goBack = () => {
+    settleWeek();
+    leave();
+  };
+  /** An answer's snackbar; its question is back once `undo` is saved. */
+  const answered = (message: string, undo: () => Promise<unknown>) =>
+    snackbar.show({
+      message,
+      action: {
+        label: CHECKIN_COPY.undo,
+        onPress: () => {
+          undoing.current += 1;
+          settle(undo(), {
+            done: () => setStroke(false),
+            failed,
+            always: () => {
+              undoing.current -= 1;
+            },
+          });
+        },
+      },
+    });
+
   // ---- the slips and their drop ----
-  const live = bundle.slips;
   const [held, setHeld] = useState<PointSlip[] | null>(null);
   const [dropping, setDropping] = useState(false);
   const [landing, setLanding] = useState(false);
@@ -165,21 +221,19 @@ export function PointPage({
   }, [arriving]);
 
   /**
-   * Writes the answer, and with the last slip (or _Plus tard_) marks the
-   * week done; saved, the slip goes in. Rejected: it stays.
+   * Writes the answer; saved, the slip goes in, and the last one finishes
+   * the week. Rejected: it stays.
    */
-  const answer = (
-    write: () => Promise<void>,
-    finishes = shown.length === 1,
-  ) => {
+  const answer = (write: () => Promise<void>) => {
     if (busy.current || !front) return;
     busy.current = true;
     setHeld(shown);
     setArriving(null);
     write()
-      .then(async () => {
-        if (finishes) {
-          await writes.markCheckInDone(day);
+      .then(() => {
+        setTouched(true);
+        if (front.kind === "balance") setChecked(slipKey(front));
+        if (shown.length === 1) {
           haptic("confirm");
           setStroke(!reduced);
         }
@@ -205,25 +259,51 @@ export function PointPage({
   const file = (txId: Id, name: string, lineId: Id) =>
     answer(async () => {
       const { previous } = await writes.assignLine(txId, lineId);
-      snackbar.show({
-        message: P.filed(name, lineName(lineId)),
-        action: {
-          label: CHECKIN_COPY.undo,
-          onPress: () => settle(writes.undoAssign(txId, previous)),
-        },
-      });
+      answered(P.filed(name, lineName(lineId)), () =>
+        writes.undoAssign(txId, previous),
+      );
     });
   const keep = (txId: Id, name: string) =>
     answer(async () => {
       await writes.keepUnplanned(txId);
-      snackbar.show({
-        message: P.kept(name),
-        action: {
-          label: CHECKIN_COPY.undo,
-          onPress: () => settle(writes.unkeepUnplanned(txId)),
-        },
-      });
+      answered(P.kept(name), () => writes.unkeepUnplanned(txId));
     });
+  /** Its operation, where its line, its name or its amount is put right. */
+  const openPurchase = (txId: Id) => {
+    if (live.length > 0) setTouched(true);
+    openTransaction(txId);
+  };
+
+  // _Nouvelle ligne_: the purchase goes in the line made, once its form has
+  // left. Closed without saving, or made for another kind or month (not one
+  // of the purchase's lines), the question simply stays.
+  const focused = useIsFocused();
+  const making = useRef<{
+    txId: Id;
+    before: string | null;
+    covered: boolean;
+  } | null>(null);
+  const newLine = (txId: Id, month: MonthKey) => {
+    making.current = { txId, before: lastSaved(), covered: false };
+    openNewLine(month, "spending");
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on leaving and coming back only
+  useEffect(() => {
+    const made = making.current;
+    if (!made) return;
+    if (!focused) {
+      made.covered = true;
+      return;
+    }
+    if (!made.covered) return;
+    making.current = null;
+    const id = lastSaved();
+    if (id === made.before || front?.kind !== "purchase") return;
+    const { transaction, chips } = front;
+    const chip = chips.find((c) => c.lineId === id);
+    if (transaction.id === made.txId && chip)
+      file(transaction.id, purchaseName(transaction), chip.lineId);
+  }, [focused]);
 
   // ---- the balance ----
   const [fixing, setFixing] = useState<{
@@ -234,18 +314,14 @@ export function PointPage({
     answer(async () => {
       const { transactionId } = await writes.correctBalance(accountId, typed);
       const gap = typed - balance;
-      snackbar.show(
-        transactionId !== null && gap !== 0
-          ? {
-              message: P.corrected(formatMoney(Math.abs(gap))),
-              action: {
-                label: CHECKIN_COPY.undo,
-                onPress: () => settle(writes.deleteTransaction(transactionId)),
-              },
-            }
-          : { message: P.checked },
-      );
-    }, true);
+      if (transactionId !== null && gap !== 0)
+        answered(P.corrected(formatMoney(Math.abs(gap))), async () => {
+          await writes.deleteTransaction(transactionId);
+          setChecked(null);
+        });
+      // Nothing to take back in the store: it is only asked again.
+      else answered(P.checked, async () => setChecked(null));
+    });
 
   // ---- the pocket ----
   const [read, setRead] = useState<number | null>(null);
@@ -275,8 +351,14 @@ export function PointPage({
     : [];
 
   // ---- under it ----
+  const ended = monthEndedIn(review.week, data, deviceToday());
   const bars = weekBudgetBars(review.weeklyLines, data.lines, data.groups);
   const [openBar, setOpenBar] = useState<string | null>(null);
+  const openBarOperations = (id: Id) => {
+    const line = data.lines.find((l) => l.id === id);
+    if (line)
+      openOperations(id, weekLineMonth(line, review.week, deviceToday(), data));
+  };
   const tickets = ticketsView({
     due: review.dueNextWeek,
     today: review.week.end,
@@ -301,15 +383,23 @@ export function PointPage({
       const view = purchaseView(tx, cash);
       return (
         <>
-          <SlipQuestion
-            title={view.title}
-            sub={view.sub}
-            titleRef={question}
-            aside={<SlipAmount cents={tx.amount} planned={false} />}
-          />
+          <RingPressable
+            ref={question}
+            ring={{ radius: corner.small }}
+            accessibilityRole="button"
+            accessibilityLabel={`${view.title}, ${view.spoken}, ${view.sub}`}
+            onPress={() => openPurchase(tx.id)}
+          >
+            <SlipQuestion
+              title={view.title}
+              sub={view.sub}
+              aside={<SlipAmount cents={tx.amount} planned={false} />}
+            />
+          </RingPressable>
           <LineTiles
             chips={pointChipViews(front.chips, data.lines, data.groups)}
             onPick={(c) => file(tx.id, view.title, c.lineId)}
+            onNew={() => newLine(tx.id, front.month)}
           />
           <KeepButton onPress={() => keep(tx.id, view.title)} />
         </>
@@ -335,18 +425,18 @@ export function PointPage({
           }}
           third={{
             label: P.later,
-            onPress: () => answer(async () => {}, true),
+            onPress: () => answer(async () => {}),
           }}
         />
       </>
     );
   })();
 
-  const done = bundle.done && held === null;
+  const done = (bundle.done || pending) && held === null;
   return (
     <View style={styles.root}>
       <Screen
-        onBack={leave}
+        onBack={goBack}
         navIcon={done ? "back" : "close"}
         titleContent={<BarTitle {...header} testID="point-title" />}
       >
@@ -392,6 +482,20 @@ export function PointPage({
                   ]}
                 />
               </Arrive>
+              <Reveal open={ended !== null} gap={space[5]}>
+                {ended ? (
+                  <MonthEnded
+                    text={ended.text}
+                    action={ended.action}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/close/[month]",
+                        params: { month: ended.month },
+                      })
+                    }
+                  />
+                ) : null}
+              </Reveal>
               <Reveal
                 open={readDay !== null && readDay !== undefined}
                 gap={space[5]}
@@ -404,7 +508,7 @@ export function PointPage({
                       monthName(parseIsoDate(readDay.date)[1], "long"),
                     )}
                   >
-                    <DayPurchases rows={dayRows} />
+                    <DayPurchases rows={dayRows} onOpen={openPurchase} />
                   </Section>
                 ) : null}
               </Reveal>
@@ -421,7 +525,7 @@ export function PointPage({
                             onToggle={() =>
                               setOpenBar((o) => (o === bar.id ? null : bar.id))
                             }
-                            onAction={() => {}}
+                            onAction={() => openBarOperations(bar.id)}
                           />
                         ))}
                       </RowMotion>
@@ -434,12 +538,7 @@ export function PointPage({
                   <NextWeek
                     view={tickets}
                     remain={remain}
-                    onTicket={(lineId) =>
-                      router.push({
-                        pathname: "/plan/line/[id]",
-                        params: { id: lineId },
-                      })
-                    }
+                    onTicket={(t) => openLineIn(t.month, t.lineId)}
                     onAll={() => openProjection()}
                   />
                 </Section>

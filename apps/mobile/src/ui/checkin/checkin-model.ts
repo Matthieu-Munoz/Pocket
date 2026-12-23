@@ -285,7 +285,7 @@ function weeklyLineRow(
 }
 
 /** A month to close whose last day falls in the week. */
-function monthEndedIn(
+export function monthEndedIn(
   week: WeekReview["week"],
   data: Pick<LocalData, "closes" | "rules" | "accounts">,
   today: IsoDate,
