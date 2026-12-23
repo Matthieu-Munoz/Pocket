@@ -498,7 +498,11 @@ test("choosing Supprimer keeps Garder unavailable until the local wipe finishes"
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
   await dialog.getByRole("button", { name: "Supprimer" }).click();
-  const keep = dialog.getByRole("button", { name: "Garder" });
+  // The next question: the first dialog, inert, may still be leaving.
+  const local = page.getByRole("alertdialog", {
+    name: "Supprimer aussi les données de ce navigateur",
+  });
+  const keep = local.getByRole("button", { name: "Garder" });
   await expect(keep).toBeFocused();
   // Keep the database open as a suspended second tab would.
   await page.evaluate(
@@ -516,7 +520,7 @@ test("choosing Supprimer keeps Garder unavailable until the local wipe finishes"
     account.pocketId,
   );
   try {
-    await dialog.getByRole("button", { name: "Supprimer" }).click();
+    await local.getByRole("button", { name: "Supprimer" }).click();
     await expect(keep).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog:modal")).toBeVisible();
