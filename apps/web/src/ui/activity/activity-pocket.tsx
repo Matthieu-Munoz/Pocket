@@ -24,6 +24,7 @@ import { TotalFigure } from "@/ui/objects/total-figure";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
 import { relativeDay } from "./days";
@@ -205,46 +206,49 @@ export function SegmentBar({
           outlined,
           cut,
         }) => (
-          <button
-            type="button"
+          // The length moves here, the dimming on the button in it.
+          <span
             key={key}
-            ref={query.focus === key ? selected : undefined}
             data-cut={`${cut.start} ${cut.end}`}
-            style={{
-              ...vars(group),
-              width: percent(share),
-              clipPath: clipOf(cut),
-            }}
-            aria-pressed={query.focus === key}
-            aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
-            onClick={() => filter(key)}
+            style={{ width: percent(share), clipPath: clipOf(cut) }}
             className={cx(
-              "@container grid h-11 place-items-center overflow-hidden focus-visible:-outline-offset-2",
+              "flex h-11",
               cut.start === "slant"
                 ? "-ms-px"
                 : cut.start === "straight" && "ms-0.75",
-              cut.start === "end" && "rounded-s-small",
-              cut.end === "end" && "rounded-e-small",
               // Hors plan always holds its "…" with 6px each side.
               outlined ? "min-w-8" : "min-w-3",
-              outlined
-                ? // The lock's outlined tile: its 1.5px line follows its own shape.
-                  "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
-                : group
-                  ? "bg-(--fill) text-(--on-fill)"
-                  : "bg-current/24",
-              query.focus && query.focus !== key && "opacity-30",
-              animate &&
-                "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
+              animate && "m-bar-plan",
             )}
           >
-            {/* One rule: its icon when it holds it with 6px each side. */}
-            <Icon
-              name={glyph({ icon })}
-              className="@max-segment-icon:hidden!"
-              size={20}
-            />
-          </button>
+            <button
+              type="button"
+              ref={query.focus === key ? selected : undefined}
+              style={vars(group)}
+              aria-pressed={query.focus === key}
+              aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
+              onClick={() => filter(key)}
+              className={cx(
+                "@container grid h-11 min-w-0 flex-1 place-items-center overflow-hidden transition-opacity duration-(--duration-effects-default) ease-effects-default focus-visible:-outline-offset-2",
+                cut.start === "end" && "rounded-s-small",
+                cut.end === "end" && "rounded-e-small",
+                outlined
+                  ? // The lock's outlined tile: its 1.5px line follows its own shape.
+                    "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
+                  : group
+                    ? "bg-(--fill) text-(--on-fill)"
+                    : "bg-current/24",
+                query.focus && query.focus !== key && "opacity-30",
+              )}
+            >
+              {/* One rule: its icon when it holds it with 6px each side. */}
+              <Icon
+                name={glyph({ icon })}
+                className="@max-segment-icon:hidden!"
+                size={20}
+              />
+            </button>
+          </span>
         ),
       )}
     </div>
@@ -265,13 +269,16 @@ export function SpendingPocket({
     () => duplicates[0],
   );
   const scope = JSON.stringify({ ...query, tx: null });
-  const last = useRef(scope);
+  const last = useRef({ scope, month: data.month });
   const animating = useRef(false);
   const oldData = useRef(data);
+  // A filter counts and resizes; another month is still, and slides in whole.
   const animate =
-    last.current !== scope || (oldData.current === data && animating.current);
+    last.current.month === data.month &&
+    (last.current.scope !== scope ||
+      (oldData.current === data && animating.current));
   useEffect(() => {
-    last.current = scope;
+    last.current = { scope, month: data.month };
     oldData.current = data;
     animating.current = animate;
   }, [scope, data, animate]);
@@ -316,7 +323,9 @@ export function SpendingPocket({
           </span>
         ) : null}
       </p>
-      {close ? <PocketClose label="Tout afficher" onClick={showAll} /> : null}
+      <Reveal fade show={close}>
+        <PocketClose label="Tout afficher" onClick={showAll} />
+      </Reveal>
       {ahead ? (
         // A month to come is in pencil, as its title (FV-04).
         <div className="obj-note">
@@ -325,17 +334,19 @@ export function SpendingPocket({
       ) : (
         <TotalFigure amount={total} animate={animate} tone="ink" />
       )}
-      {flow ? (
-        <p className="obj-note">{hint}</p>
-      ) : (
-        <SegmentBar
-          selected={selected}
-          data={data}
-          query={query}
-          filter={filter}
-          animate={animate}
-        />
-      )}
+      <Reveal fade show swap={flow ? "flow" : "bar"}>
+        {flow ? (
+          <p className="obj-note">{hint}</p>
+        ) : (
+          <SegmentBar
+            selected={selected}
+            data={data}
+            query={query}
+            filter={filter}
+            animate={animate}
+          />
+        )}
+      </Reveal>
     </div>
   );
   const pages = [{ id: "spending", name: label, content }];
@@ -390,21 +401,24 @@ export function SpendingPocket({
         // (nothing drawn at its bottom; FV-04): its pencil says it.
         look={!data.searching && data.month < data.current ? "past" : "current"}
         slips={
-          pair ? (
-            <Comparison
-              key={pair.key}
-              pair={pair}
-              data={data}
-              remove={remove}
-              dismiss={() => {
-                keepPair(pair.key, true);
-                snackbar.show("Les deux sont gardés", {
-                  label: "Annuler",
-                  onAction: () => keepPair(pair.key, false),
-                });
-              }}
-            />
-          ) : null
+          // Put away, it fades and its room closes; another month has its own.
+          <Reveal key={data.month} show={pair !== undefined} swap={pair?.key}>
+            {pair ? (
+              <Comparison
+                key={pair.key}
+                pair={pair}
+                data={data}
+                remove={remove}
+                dismiss={() => {
+                  keepPair(pair.key, true);
+                  snackbar.show("Les deux sont gardés", {
+                    label: "Annuler",
+                    onAction: () => keepPair(pair.key, false),
+                  });
+                }}
+              />
+            ) : null}
+          </Reveal>
         }
       />
     </>
