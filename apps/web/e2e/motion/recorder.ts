@@ -194,6 +194,21 @@ export function installRecorder() {
         if (e) tokens.easings.push([`${name}${suffix}`, normal(e)]);
       }
     }
+    // Named by what they are for (M7, M12), not by a duration of their own.
+    for (const name of [
+      "budget-plan",
+      "budget-slip-fall",
+      "budget-slip-lift",
+    ]) {
+      const d = root.getPropertyValue(`--${name}`).trim();
+      if (d)
+        tokens.durations.push([
+          name,
+          Number.parseFloat(d) * (/[^m]s$/.test(d) ? 1000 : 1),
+        ]);
+    }
+    const plan = root.getPropertyValue("--easing-budget-plan").trim();
+    if (plan) tokens.easings.push(["budget-plan", normal(plan)]);
   };
 
   const isGeometry = (p: string) => GEOMETRY.test(p);
@@ -561,7 +576,14 @@ export function installRecorder() {
         text: textOf(el),
       });
     }
+    // A removed row whose copy fades where it stood (RowFades) is leaving.
+    const copies = new Set(
+      [...next]
+        .filter(([el]) => el.hasAttribute("data-row-out"))
+        .map(([el, s]) => key(s.raw, el)),
+    );
     for (const el of roots(vanished.filter((e) => !matched.has(e)))) {
+      if (copies.has(key((prev.get(el) as State).raw, el))) continue;
       const p = prev.get(el) as State;
       raws.push({
         kind: "vanish",
