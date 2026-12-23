@@ -90,5 +90,14 @@ describe("the kept draft", () => {
     await broken.keep({ pocketId: POCKET, today, draft });
     await broken.clear();
     expect(await broken.read(POCKET)).toBeNull();
+    // The sign-out's wipe must know: it says everything is off the phone.
+    await expect(broken.forget()).rejects.toThrow("keystore");
+  });
+  it("the sign-out's forget: after a keep still being written, and not held by one that failed", async () => {
+    const { kept, items } = phone();
+    const first = kept.keep({ pocketId: POCKET, today, draft });
+    await kept.forget();
+    await first;
+    expect(items.size).toBe(0);
   });
 });

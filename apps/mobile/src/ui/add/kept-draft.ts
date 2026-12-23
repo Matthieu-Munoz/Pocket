@@ -57,6 +57,11 @@ export function createKeptDraft(
         ),
       ),
     clear: () => after(remove),
+    /** The sign-out's: after any keep still being written; a refusal is told. */
+    forget: async () => {
+      await last;
+      await remove();
+    },
     /** The one kept for this Pocket; any other is dropped. */
     read: (pocketId: Id): Promise<KeptDraft | null> =>
       after(async () => {

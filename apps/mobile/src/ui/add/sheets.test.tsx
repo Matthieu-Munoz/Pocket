@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
 import { SHEET_BOTTOM, SHEET_HANDLE, SHEET_TOP } from "../system/keyboard";
+import type { PickerSection } from "./lines";
 
 /** The views that measure themselves and the scroll areas, as last drawn. */
 const drawn = vi.hoisted(() => ({
@@ -19,6 +20,16 @@ const drawn = vi.hoisted(() => ({
   choices: [] as (() => void)[],
   haptics: [] as string[],
   dialog: vi.fn((_props: DatePickerDialogProps) => null),
+  /** The line list: where it was sent, the chosen row's and its own events. */
+  scrolls: [] as { y: number; animated: boolean }[],
+  rowY: 0,
+  row: null as (() => void) | null,
+  list: null as {
+    onLayout?: () => void;
+    onScrollBeginDrag?: () => void;
+  } | null,
+  half: null as boolean | null,
+  search: null as ((query: string) => void) | null,
 }));
 vi.mock("react-native", async () => {
   const { flatten, reactNative, View } = await import("@/test/native-host");
@@ -34,11 +45,28 @@ vi.mock("react-native", async () => {
     },
     TextInput: { State: { currentlyFocusedInput: () => null } },
     View: (props: Record<string, unknown>) => {
-      if (props.onLayout) drawn.measured.push(props.onLayout as () => void);
+      if (props.ref) {
+        // The chosen row: measured within the list's content.
+        (props.ref as { current: unknown }).current = {
+          measureLayout: (
+            within: string,
+            done: (x: number, y: number) => void,
+          ) => within === "content" && done(0, drawn.rowY),
+        };
+        drawn.row = props.onLayout as () => void;
+      } else if (props.onLayout)
+        drawn.measured.push(props.onLayout as () => void);
       return <View {...props} />;
     },
     ScrollView: (props: Record<string, unknown>) => {
       drawn.caps.push(Number(flatten(props.style).maxHeight));
+      if (props.ref)
+        (props.ref as { current: unknown }).current = {
+          getInnerViewRef: () => "content",
+          scrollTo: (to: { y: number; animated: boolean }) =>
+            drawn.scrolls.push(to),
+        };
+      drawn.list = props;
       return <View {...props} />;
     },
   };
@@ -69,7 +97,13 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     AlertDialog: Pass,
     DatePickerDialog: drawn.dialog,
     Text: Pass,
-    ModalBottomSheet: Pass,
+    ModalBottomSheet: (p: {
+      children?: ReactNode;
+      skipPartiallyExpanded?: boolean;
+    }) => {
+      drawn.half = !p.skipPartiallyExpanded;
+      return <Pass>{p.children}</Pass>;
+    },
     TextButton: Pass,
     RNHostView: ({
       matchContents,
@@ -126,7 +160,12 @@ vi.mock("../system/Button", async () => {
 vi.mock("../system/Chip", () => ({ Chip: nothing }));
 vi.mock("../system/FieldFrame", () => ({ FieldFrame: nothing }));
 vi.mock("../system/Icon", () => ({ Icon: nothing }));
-vi.mock("../system/SearchField", () => ({ SearchField: nothing }));
+vi.mock("../system/SearchField", () => ({
+  SearchField: (p: { onChange: (query: string) => void }) => {
+    drawn.search = p.onChange;
+    return null;
+  },
+}));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/Switch", () => ({ Switch: nothing }));
 // The fields record what they're given: their label, multi-line or not.
@@ -554,5 +593,87 @@ describe("Plus d’options' description", () => {
     const tree = renderOptions();
     const field = tree.nodes.find((n) => n.props.testID === "field:Note");
     expect(field?.props.multiline).toBe(true);
+  });
+});
+
+// patterns § Pickers: a picker shows the current value selected when it
+// opens, scrolled into view (LG-19). The list opened at Hors plan, the
+// checked line under its fold.
+describe("Toutes les lignes, on the line chosen now", () => {
+  const sections = Array.from({ length: 4 }, (_, g) => ({
+    group: { id: `g-${g}` as Id, name: `Groupe ${g}` },
+    rows: Array.from({ length: 6 }, (_, l) => ({
+      line: { id: `l-${g}-${l}` as Id, name: `Ligne ${g} ${l}` },
+      planned: 1000 as Cents,
+      due: false,
+    })),
+  })) as unknown as PickerSection[];
+  const open = async (selectedId: string | null) => {
+    device.height = 840;
+    device.fontScale = 1;
+    drawn.scrolls = [];
+    drawn.row = null;
+    drawn.list = null;
+    drawn.rowY = 1400;
+    const sheet = (query: string) => (
+      <LinePickerSheet
+        sections={sections}
+        query={query}
+        onQuery={() => {}}
+        selectedId={selectedId as Id | null}
+        onPick={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const root = await mount(sheet(""));
+    return { root, type: (query: string) => root.rerender(sheet(query)) };
+  };
+  const at = { y: 1400 - 72, animated: false };
+
+  it("brings the checked line in view as it is laid out", async () => {
+    const { root } = await open("l-3-5");
+    await live(() => drawn.row?.());
+    expect(drawn.scrolls).toEqual([at]);
+    // The title is measured after: the list gets shorter, its end moves.
+    await live(() => drawn.list?.onLayout?.());
+    expect(drawn.scrolls).toEqual([at, at]);
+    await root.unmount();
+  });
+
+  it("then leaves the list where the finger, or the search, put it", async () => {
+    const { root } = await open("l-3-5");
+    await live(() => drawn.row?.());
+    await live(() => drawn.list?.onScrollBeginDrag?.());
+    await live(() => drawn.list?.onLayout?.());
+    expect(drawn.scrolls).toEqual([at]);
+    await root.unmount();
+    const typed = await open("l-3-5");
+    await live(() => drawn.row?.());
+    await live(() => drawn.search?.("Ligne 3"));
+    await typed.type("Ligne 3");
+    await live(() => drawn.row?.());
+    await live(() => drawn.list?.onLayout?.());
+    expect(drawn.scrolls).toEqual([at]);
+    await typed.root.unmount();
+  });
+
+  it("opens whole only for a line its top half can't show", async () => {
+    for (const [chosen, half] of [
+      [null, true],
+      ["l-0-0", true],
+      ["l-3-5", false],
+    ] as const) {
+      const { root } = await open(chosen);
+      expect([chosen, drawn.half]).toEqual([chosen, half]);
+      await root.unmount();
+    }
+  });
+
+  it("Hors plan is at the top already: nothing moves", async () => {
+    const { root } = await open(null);
+    expect(drawn.row).toBeNull();
+    await live(() => drawn.list?.onLayout?.());
+    expect(drawn.scrolls).toEqual([]);
+    await root.unmount();
   });
 });

@@ -20,11 +20,19 @@ import {
   tagSuggestions,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  type HostInstance,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -63,6 +71,7 @@ import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { opensWhole, rowsAround, useChosenInView } from "./chosen-line";
 import { ADD_COPY } from "./copy";
 import { type PickerSection, withTypedTag } from "./lines";
 import { PotAvatar } from "./PotAvatar";
@@ -274,18 +283,21 @@ function PickRow({
   onPress,
   leading,
   trailing,
+  box,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** Its place in the list (`useChosenInView`). */
+  box?: { ref: RefObject<HostInstance | null>; onLayout: () => void };
 }) {
   const theme = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
     // Under the row, so its ripple still shows on the chosen one.
-    <View>
+    <View {...box}>
       <SelectedLayer
         on={selected}
         style={{ backgroundColor: theme.colors.secondaryContainer }}
@@ -563,6 +575,7 @@ export function DateSheet({
 /**
  * _Toutes les lignes_: search, _Hors plan_ first, lines by group in plan
  * order, then the line that isn't there (`create`, patterns § Pickers).
+ * Opens on the line chosen now, checked and in view.
  */
 export function LinePickerSheet({
   sections,
@@ -587,6 +600,17 @@ export function LinePickerSheet({
 }) {
   const theme = useTheme();
   const making = useRef<(() => void) | null>(null);
+  const { height: window, fontScale } = useWindowDimensions();
+  // As it opens: typing filters the rows, the sheet stays as it is.
+  const [whole] = useState(() =>
+    opensWhole({ around: rowsAround(sections, selectedId), window, fontScale }),
+  );
+  const list = useRef<ScrollViewInstance>(null);
+  const chosen = useChosenInView(list);
+  const type = (next: string) => {
+    chosen.leave();
+    onQuery(next);
+  };
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
     <AddSheet
@@ -595,7 +619,7 @@ export function LinePickerSheet({
         onClose();
         making.current?.();
       }}
-      long
+      long={!whole}
       reveal={false}
       header={
         <>
@@ -603,8 +627,8 @@ export function LinePickerSheet({
             <SearchField
               label={ADD_COPY.searchLine}
               value={query}
-              onChange={onQuery}
-              onClear={() => onQuery("")}
+              onChange={type}
+              onClear={() => type("")}
             />
           </View>
           <Text accessibilityLiveRegion="polite" style={styles.hidden}>
@@ -616,6 +640,8 @@ export function LinePickerSheet({
       {(close, { maxHeight }) => (
         <ScrollPress>
           <ScrollView
+            ref={list}
+            {...chosen.list}
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
             style={{ maxHeight }}
@@ -671,6 +697,9 @@ export function LinePickerSheet({
                         key={row.line.id}
                         label={row.line.name}
                         selected={row.line.id === selectedId}
+                        box={
+                          row.line.id === selectedId ? chosen.row : undefined
+                        }
                         trailing={
                           <MoneyText
                             cents={row.planned}

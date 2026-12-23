@@ -686,7 +686,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 Never: archived lines, lines not active this month, lines of another mode.
 
-**The sheet (_Toutes les lignes_).** Opened from _Toutes les lignes_ and _Ligne…_ on Add's screen 2, and from move money. M3 modal bottom sheet titled _Toutes les lignes_, opened at half height, draggable to full:
+**The sheet (_Toutes les lignes_).** Opened from _Toutes les lignes_ and _Ligne…_ on Add's screen 2, and from move money. M3 modal bottom sheet titled _Toutes les lignes_, opened at half height, draggable to full; it opens full when the line chosen now is too near the end of the list to show in that half:
 
 ```
 Toutes les lignes
