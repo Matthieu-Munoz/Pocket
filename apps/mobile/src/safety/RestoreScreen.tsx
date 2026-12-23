@@ -23,8 +23,10 @@ import {
 } from "@/keys/WordFields";
 import { textStyle } from "@/ui/fonts";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
+import { Arrival, Arrive } from "@/ui/system/Arrive";
 import { BottomBar } from "@/ui/system/BottomBar";
 import { Button } from "@/ui/system/Button";
+import { CrossFade } from "@/ui/system/CrossFade";
 import { FormError } from "@/ui/system/FormError";
 import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
@@ -160,55 +162,63 @@ export function RestoreContent(p: RestoreContentProps): ReactNode {
       onBack={restoring ? undefined : p.onClose}
     >
       <ScreenScrollView contentContainerStyle={styles.content}>
-        <View accessibilityRole="list" style={styles.steps}>
-          <View style={styles.step}>
-            <SettingsBlock>
-              <SettingsRow
-                testID="restore-file"
-                icon={picked ? "check_circle" : "upload_file"}
-                label={`1. ${C.stepFile}`}
-                value={p.fileName}
-                spoken={
-                  picked
-                    ? `1. ${C.stepFile}, fait, ${p.fileName}`
-                    : `1. ${C.stepFile}`
-                }
-                disabled={restoring}
-                onPress={p.onPick}
-              />
-            </SettingsBlock>
-            <FormError message={p.fileNote} />
+        <Arrival>
+          <View accessibilityRole="list" style={styles.steps}>
+            <Arrive index={0} style={styles.step}>
+              <SettingsBlock>
+                <SettingsRow
+                  testID="restore-file"
+                  icon={picked ? "check_circle" : "upload_file"}
+                  label={`1. ${C.stepFile}`}
+                  value={p.fileName}
+                  spoken={
+                    picked
+                      ? `1. ${C.stepFile}, fait, ${p.fileName}`
+                      : `1. ${C.stepFile}`
+                  }
+                  disabled={restoring}
+                  onPress={p.onPick}
+                />
+              </SettingsBlock>
+              <FormError gap={styles.step.gap} message={p.fileNote} />
+            </Arrive>
+            <Arrive index={1} style={styles.step}>
+              <Text accessibilityRole="header" style={heading}>
+                {`2. ${C.stepWords}`}
+              </Text>
+              <Text
+                style={[
+                  textStyle("bodySmall"),
+                  { color: colors.onSurfaceVariant },
+                ]}
+              >
+                {C.wordsHint}
+              </Text>
+              <WordFields entry={p.words} disabled={restoring} />
+              <FormError gap={styles.step.gap} message={p.wordsNote} />
+            </Arrive>
           </View>
-          <View style={styles.step}>
-            <Text accessibilityRole="header" style={heading}>
-              {`2. ${C.stepWords}`}
-            </Text>
-            <Text
-              style={[
-                textStyle("bodySmall"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {C.wordsHint}
-            </Text>
-            <WordFields entry={p.words} disabled={restoring} />
-            <FormError message={p.wordsNote} />
-          </View>
-        </View>
-        <FormError message={p.pageNote} icon="cloud_off" />
+          <FormError
+            gap={styles.content.gap}
+            message={p.pageNote}
+            icon="cloud_off"
+          />
+        </Arrival>
       </ScreenScrollView>
       <BottomBar>
-        {restoring ? (
-          <RestoreProgress fraction={p.progress ?? 0} />
-        ) : (
-          <Button
-            variant="primary"
-            label={C.restore}
-            onPress={p.onRestore}
-            fullWidth
-            testID="restore-submit"
-          />
-        )}
+        <CrossFade value={restoring ? "progress" : "button"} quiet>
+          {restoring ? (
+            <RestoreProgress fraction={p.progress ?? 0} />
+          ) : (
+            <Button
+              variant="primary"
+              label={C.restore}
+              onPress={p.onRestore}
+              fullWidth
+              testID="restore-submit"
+            />
+          )}
+        </CrossFade>
       </BottomBar>
     </Screen>
   );

@@ -7,13 +7,23 @@
 import { KEYS_COPY as C, CryptoError, type OpenPairing } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { SAFETY_COPY } from "@/safety/copy";
 import { SignOutButton } from "@/ui/account/SignOutButton";
 import { useOnline } from "@/ui/plan/useOnline";
 import { Button } from "@/ui/system/Button";
+import { CrossFade } from "@/ui/system/CrossFade";
+import { Reveal } from "@/ui/system/Reveal";
 import { firstSyncShows } from "../first-sync";
-import { FirstSyncProgress, Page, Para, QrImage } from "../parts";
+import {
+  Appear,
+  FirstSyncProgress,
+  PAGE_GAP,
+  Page,
+  Para,
+  QrImage,
+} from "../parts";
 import {
   openPhonePairing,
   pollPhonePairing,
@@ -34,6 +44,25 @@ type CodeState =
   | { kind: "failed" }
   | { kind: "confirming" }
   | { kind: "syncing" };
+
+/** What the page says in place of the code, and the button under it. */
+function saidOf(kind: CodeState["kind"]): {
+  text: string;
+  action: string | null;
+} | null {
+  switch (kind) {
+    case "confirming":
+      return { text: C.firstSync, action: null };
+    case "expired":
+      return { text: C.expired, action: C.newCode };
+    case "failed":
+      return { text: C.pairingFailed, action: C.newCode };
+    case "offline":
+      return { text: C.online, action: C.retry };
+    default:
+      return null;
+  }
+}
 
 export function PairScreen() {
   const { etat } = useLocalSearchParams<{ etat?: string }>();
@@ -100,14 +129,19 @@ export function PairScreen() {
   if (syncing) {
     return (
       <Page>
-        <FirstSyncProgress progress={sync.progress ?? null} />
+        <Appear>
+          <FirstSyncProgress progress={sync.progress ?? null} />
+        </Appear>
       </Page>
     );
   }
 
+  const said = saidOf(state.kind);
+
   return (
     <Page
       heading={keyMissing ? C.keyMissingTitle : C.addTitle}
+      focusHeading
       footer={
         <>
           <Button
@@ -133,28 +167,27 @@ export function PairScreen() {
       {STEPS.map((line) => (
         <Para key={line}>{line}</Para>
       ))}
+      {/* The code holds the pairing's secret: it fades in, and is gone at once
+          when it expires or is used. Outside the cross-fade, whose outgoing
+          copy would keep it. */}
       {state.kind === "valid" ? (
-        <>
+        <Appear style={styles.state}>
           <QrImage text={state.pairing.qr} />
           <Para small>{C.validFor}</Para>
-        </>
+        </Appear>
       ) : null}
-      {state.kind === "confirming" ? <Para live>{C.firstSync}</Para> : null}
-
-      {state.kind === "expired" || state.kind === "failed" ? (
-        <>
-          <Para live>
-            {state.kind === "expired" ? C.expired : C.pairingFailed}
-          </Para>
-          <Button variant="tonal" label={C.newCode} onPress={fresh} />
-        </>
-      ) : null}
-      {state.kind === "offline" ? (
-        <>
-          <Para live>{C.online}</Para>
-          <Button variant="tonal" label={C.retry} onPress={fresh} />
-        </>
-      ) : null}
+      <Reveal open={said !== null} gap={PAGE_GAP}>
+        <CrossFade value={state.kind} quiet>
+          <View style={styles.state}>
+            <Para live>{said?.text}</Para>
+            {said?.action ? (
+              <Button variant="tonal" label={said.action} onPress={fresh} />
+            ) : null}
+          </View>
+        </CrossFade>
+      </Reveal>
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ state: { gap: PAGE_GAP } });

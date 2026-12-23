@@ -27,7 +27,6 @@ const TOOLS = [
 const HOSTED = ["ui/activity/SearchView.tsx"];
 /** Still without one: the actions round was editing them (23 Dec). */
 const WAITING = [
-  "safety/RestoreScreen.tsx",
   "ui/plan/ArchivedLinesScreen.tsx",
   "ui/settings/SettingsScreen.tsx",
 ];

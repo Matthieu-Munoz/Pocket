@@ -44,6 +44,7 @@ import { AmountField } from "../../system/AmountField";
 import { Checkbox } from "../../system/Checkbox";
 import { CrossFade } from "../../system/CrossFade";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { haptic } from "../../system/haptics";
 import { IconButton } from "../../system/IconButton";
 import { RowMotion } from "../../system/RowMotion";
 import { useSnackbar } from "../../system/snackbar";
@@ -447,6 +448,7 @@ function AmountSheet({
   const [error, setError] = useState<string | null>(null);
   const save = (close: () => void) => {
     if (cents === null) {
+      haptic("reject");
       setError(typing ?? SCHEMA_MESSAGES.amountMissing);
       return;
     }

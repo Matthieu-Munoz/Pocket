@@ -70,6 +70,7 @@ vi.mock("../../system/IconButton", () => ({
     return null;
   },
 }));
+vi.mock("../../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../../system/AmountField", () => ({
   AmountField: (p: Props) => {
     seen.field = p;

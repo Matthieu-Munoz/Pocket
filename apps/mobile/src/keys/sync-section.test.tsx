@@ -17,7 +17,10 @@ const world = vi.hoisted(() => ({
   rows: [] as Row[],
   focus: new Set<() => void>(),
 }));
-vi.mock("react-native", () => ({ StyleSheet: { absoluteFill: {} } }));
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("@/ui/theme", () => ({ useTheme: () => ({ colors: {} }) }));
 vi.mock("expo-camera", () => ({ CameraView: () => null }));
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
