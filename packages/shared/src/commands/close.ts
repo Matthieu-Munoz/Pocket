@@ -59,6 +59,7 @@ import {
   type Refusal,
   settingsOf,
 } from "../views/support";
+import { settleInstalmentOverrides } from "./account-month";
 import {
   ledgerCarries,
   ledgerPendingTransfers,
@@ -325,8 +326,17 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
     const skippedLineIds = [
       ...new Set(preview.unresolved.map((d) => d.lineId)),
     ].sort();
+    // Like due.skip, a close may reuse a key occupied by a payment
+    // displaced by a concurrent calendar change. Settle the affected
+    // schedule before remembering what a reopen should restore.
+    for (const id of skippedLineIds) {
+      for (const w of settleInstalmentOverrides(state, ctx, id, month)) {
+        if (w.data) draft.put(w.kind, w.data);
+        else draft.remove(w.kind, w.id);
+      }
+    }
     const replacedOverrides = skippedLineIds.flatMap((lineId) => {
-      const o = overrideOf(state, lineId, month);
+      const o = overrideOf(draft, lineId, month);
       return o && o.amount !== 0 ? [{ lineId, amount: o.amount }] : [];
     });
     for (const lineId of skippedLineIds) {
