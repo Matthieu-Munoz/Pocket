@@ -99,7 +99,7 @@ A purchase that was planned doesn't move _Reste à dépenser_: its money had alr
 
 ### D’où vient ton reste
 
-Opened by the figure. It starts from the margin and lists only what moved it, each row opening on its details:
+Opened by the figure. It starts from the margin and lists only what moved it, each row opening on its details. A detail opens in turn: a line's month in Activité, or the operation when it has no line:
 
 | Row                                                              | What                                                                                                                                                                    | Example      |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -130,9 +130,10 @@ Every item below is one [slip](../components/pocket-objects.md#slip), in this or
 | 10    | _Reprendre 180 €_, _Mettre 126,40 €_ | One per pending transfer                                                              | _de la poche Voyage_, _dans la poche Voyage_ | _C’est fait_, in place, with _Annuler_                                                                  | Why, since when, _Ignorer_         |
 
 - Offline is never a slip: the header's range line says it. With sync off, slips 1 to 3 don't exist. They are Android's, as today: the web signs in again on its own page and keeps no 12 words.
-- _Plus tard_ hides a slip on this device until the next launch; the thing itself stays where it lives. Nothing hides slips 1, 2, 3 and 5. The restart is put off for good on this device, not until the next launch. On Android a snackbar offers _Annuler_.
-- _À faire_ lists them all in this order, each with its button. On Android a press on a slip's words opens its detail, and _C’est fait_ on a transfer closes the list, so _Annuler_ is in reach.
-- On Android a transfer's detail has _Autre montant_, when another sum was moved: it corrects the amount to make, then _C’est fait_ records it.
+- _Plus tard_ hides a slip on this device until the next launch; the thing itself stays where it lives. Nothing hides slips 1, 2, 3 and 5. The restart is put off for good on this device, not until the next launch. A snackbar offers _Annuler_.
+- _À faire_ lists them all in this order, each with its button. A press on a slip's words opens its detail. _C’est fait_ on a transfer closes the list, so _Annuler_ is in reach; on the web so does a bill validated or a month caught up from it.
+- A transfer's detail has _Autre montant_, when another sum was moved: it corrects the amount to make, then _C’est fait_ records it.
+- On the web, an amount typed in a sheet (_Montant de la facture_, _Autre montant_) is asked about before it is dropped: _Abandonner les modifications ?_ _Tester un achat_ never asks: nothing in it is kept.
 - The dock's badge on Comptes still counts pending transfers.
 
 ### First use
@@ -207,13 +208,16 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 | The pocket                            | Swipe, drag, dots, arrow keys | The other page. Blank blue: nothing else                                                                                    |
 | An account row, the path, a card      | Tap                           | The account's sheet                                                                                                         |
 | A slip's button, its text, one behind | Tap                           | Does it, its detail, brings it forward                                                                                      |
-| _Modifié après clôture_ (Android)     | Tap                           | What changed since the close                                                                                                |
+| _Modifié après clôture_               | Tap                           | What changed since the close                                                                                                |
 | Back, on another month (Android)      | System back                   | This month first, then out of the app                                                                                       |
 | A bar                                 | Tap                           | Opens or closes it. One open at a time                                                                                      |
 | A bar near the dock                   | Tap                           | Opens it, and the page scrolls just enough for its actions to clear the dock (D14.4)                                        |
 | In an open bar                        | _Rattraper_                   | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                    |
 |                                       | _Ajouter_, _Opérations_       | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                       |
 | A ticket                              | Tap                           | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                        |
+|                                       | _Changer pour ce mois seulement_ | An automatic payment's amount, for its month alone, with _Annuler_ (web)                                                    |
+| An expense in _Hors plan_             | Tap                           | Its operation, where it can be given a line; _Opérations_ lists the month's                                                 |
+| A payment in an account's sheet       | Tap                           | That payment's own sheet, or its slip's                                                                                     |
 | _Voir les mois à venir_               | Tap                           | [À venir](ahead.md)                                                                                                         |
 | A pot                                 | Tap                           | The pot                                                                                                                     |
 | Add                                   | Tap                           | [Add](add.md) for a new expense                                                                                             |

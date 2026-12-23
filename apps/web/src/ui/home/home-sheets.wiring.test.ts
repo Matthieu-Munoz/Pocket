@@ -63,7 +63,7 @@ beforeAll(async () => {
             data, slips, writes, read, ask,
             act: async (slip) => { say("act", slip.key); return true; },
             asks: () => false,
-            onReadClosed: read.close, onAskClosed: ask.close, onSaved: ask.close,
+            onReadClosed: read.close, onListSaved: read.close, onAskClosed: ask.close, onSaved: ask.close,
             onAccount() {},
             onTicket: (ticket, choice) => { read.close(); say("ticket", ticket.name, choice.kind); },
             onSlip: (slip, choice) => { read.close(); say("slip", slip.key, choice.kind); },

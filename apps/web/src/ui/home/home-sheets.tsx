@@ -103,6 +103,7 @@ export function HomeSheets({
   act,
   asks,
   onReadClosed,
+  onListSaved,
   onAskClosed,
   onAccount,
   onTicket,
@@ -117,6 +118,8 @@ export function HomeSheets({
   act: SlipAct<HomeSlip>;
   asks: (slip: HomeSlip) => boolean;
   onReadClosed: () => void;
+  /** What can be undone was saved from _À faire_: it closes. */
+  onListSaved: () => void;
   /** It has left, saved or not. */
   onAskClosed: () => void;
   onAccount: (id: Id) => void;
@@ -164,11 +167,10 @@ export function HomeSheets({
     const slip = opens && slips.find((s) => s.id === opens.id);
     return slip ? () => read.show({ kind: "slip", slip }) : undefined;
   };
-  /** From the list: what can be undone closes it, for its _Annuler_ to be in reach. */
   const actInList: SlipAct<HomeSlip> = (slip) => {
     const { round } = read;
     return act(slip)?.then((saved) => {
-      if (saved && undone(slip) && read.isOpen(round)) onReadClosed();
+      if (saved && undone(slip) && read.isOpen(round)) onListSaved();
       return saved;
     });
   };

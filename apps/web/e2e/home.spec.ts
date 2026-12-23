@@ -979,8 +979,10 @@ test("what Home names opens it, and Back finds Home without the sheet", async ({
   await page.goto("/");
   await homeForecast(page).click();
   const rest = page.locator("dialog[open]");
-  await rest.locator("summary").first().click();
-  await rest.locator("details a[href]").first().click();
+  const row = rest.locator("details", { has: page.locator("a[href]") }).first();
+  await row.locator("summary").click();
+  await shoot(page, "sheet-rest-open");
+  await row.locator("a[href]").first().click();
   await expect(page).toHaveURL(/\/activity\?month=2026-12&/);
   await page.goBack();
   await expect(homeForecast(page)).toBeVisible();
@@ -1024,7 +1026,7 @@ test.describe("four things wait", () => {
     const save = todo.getByRole("button", { name: /^C’est fait/ }).first();
     await save.click();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
-    // The button that opened the list counts one less: it may be gone.
+    // The button that opened the list leaves with what was saved.
     await expect(homeForecast(page)).toBeFocused();
     await snackbar(page).getByRole("button", { name: "Annuler" }).click();
     const all = homePocket(page).getByRole("button", { name: "et 2 autres" });

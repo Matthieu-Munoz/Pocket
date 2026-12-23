@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -242,15 +243,18 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     return undefined;
   };
 
-  // The last one saved from _À faire_: the list closes, and the focus goes to
-  // the figure, as it does from the stack.
+  // Saved from _À faire_, or the last one gone from it: the list closes, for
+  // _Annuler_ to be in reach, and the focus goes to the figure: what opened
+  // the list may leave with what was saved.
   const emptied = readOpen && reading?.kind === "todo" && slips.length === 0;
   const toFigure = useRef(false);
-  useEffect(() => {
-    if (!emptied) return;
+  const closeList = useCallback(() => {
     toFigure.current = true;
     closeRead();
-  }, [emptied, closeRead]);
+  }, [closeRead]);
+  useEffect(() => {
+    if (emptied) closeList();
+  }, [emptied, closeList]);
   // A closing sheet gives the focus back to what opened it (its own effect
   // runs before this one); gone with what was saved, the figure takes it.
   // Once per closing: Home shown again runs this too, and stays as it was.
@@ -515,6 +519,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         act={act}
         asks={asks}
         onReadClosed={read.close}
+        onListSaved={closeList}
         onAskClosed={() => answered(false)}
         onSaved={() => answered(true)}
         onAccount={(id) => leave(accountHref(id))}

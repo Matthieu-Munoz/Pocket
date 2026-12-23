@@ -498,7 +498,7 @@ function PurchaseSlip({
         <button
           type="button"
           aria-haspopup="dialog"
-          className="cl-tile state-layer relative flex min-h-12 items-center gap-2.5 px-3 py-1.5 text-start [--fill:var(--color-surface-container-high)]"
+          className="cl-tile state-layer relative flex min-h-12 items-center gap-2.5 px-3 py-1.5 text-start [--fill:var(--color-outline-variant)]"
           onClick={onNew}
         >
           <Icon name="add" className="shrink-0" />

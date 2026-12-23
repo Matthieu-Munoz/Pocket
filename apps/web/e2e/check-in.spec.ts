@@ -415,7 +415,9 @@ test("Non, corriger opens the sheet: Ta banque affiche, Dans Pocket, Corriger le
   await value.fill("-99999999,99");
   await expect(save).toBeDisabled();
 
+  // What is typed is asked about before it goes.
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Abandonner", exact: true }).click();
   await expect(sheet).toBeHidden();
 });
 
