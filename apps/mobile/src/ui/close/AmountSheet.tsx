@@ -7,6 +7,7 @@
 // figure and TalkBack show the sign). The sheet is Compose's
 // (`FormSheet`, `controls.sheet.*`); it ends with its one primary button.
 import type { Cents } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
@@ -98,7 +99,7 @@ export function AmountSheet({
         />
       )}
     >
-      <FormError message={error} />
+      <FormError gap={space[3]} message={error} />
       {note ? (
         <MoneyInText
           accessibilityLabel={note.spoken}

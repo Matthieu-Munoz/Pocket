@@ -102,10 +102,7 @@ function useMonthHeader(m: MonthHeaderModel) {
           today={m.today}
           rules={m.rules}
           closed={m.closed}
-          onChoose={(month) => {
-            haptic("segmentTick");
-            m.onChange(month);
-          }}
+          onChoose={m.onChange}
           onClose={() => setListOpen(false)}
         />
       ) : null}

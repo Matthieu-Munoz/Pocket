@@ -224,12 +224,3 @@ export async function showWhenReady<R>(i: {
   }
   return null;
 }
-
-/** The four control points of a token's `cubic-bezier(…)` easing (the exit curve). */
-export function bezierPoints(easing: string): [number, number, number, number] {
-  const m = /cubic-bezier\(([^)]+)\)/.exec(easing);
-  const n = (m?.[1] ?? "").split(",").map((s) => Number(s.trim()));
-  if (n.length !== 4 || n.some((x) => Number.isNaN(x)))
-    throw new Error(`not a cubic-bezier: ${easing}`);
-  return [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, n[3] ?? 0];
-}

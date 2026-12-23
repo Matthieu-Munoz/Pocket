@@ -13,15 +13,13 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
 import { textFamily, textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { timingFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
 import { LegendLine } from "../objects/LegendLine";
 import { Pocket } from "../objects/Pocket";
@@ -29,13 +27,21 @@ import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Unfold } from "../objects/Unfold";
+import { ownChangeNow } from "../own-change";
 import { boardRing, boardStyle } from "../plan/board-style";
 import { PLAN_COPY } from "../plan/copy";
 import { runOn } from "../plan/local-api";
 import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount, spokenSentence } from "../pocket/spoken";
+import { Counted, useJustChanged } from "../system/Counted";
+import { CrossFade } from "../system/CrossFade";
+import { FadeTo } from "../system/FadeTo";
+import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
+import { SelectedLayer } from "../system/SelectedLayer";
+import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -82,7 +88,6 @@ export function useFutureSave() {
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { pocket } = useTheme();
   async function save(action: FutureAction, done?: () => void) {
     if (locked.current) return;
     locked.current = true;
@@ -95,6 +100,8 @@ export function useFutureSave() {
         type: "future.save",
         action,
       });
+      // A reminder's choice ticked in its menu already.
+      if (action.kind !== "remind") haptic("confirm");
       done?.();
       if (undo)
         snackbar.show({
@@ -110,24 +117,14 @@ export function useFutureSave() {
           },
         });
     } catch (e) {
+      haptic("reject");
       setError(e instanceof Error ? e.message : OUTLOOK_COPY.saveFailed);
     } finally {
       locked.current = false;
       setBusy(false);
     }
   }
-  return {
-    save,
-    busy,
-    error: error ? (
-      <Text
-        accessibilityRole="alert"
-        style={[textStyle("bodyMedium"), { color: pocket.ink }]}
-      >
-        {error}
-      </Text>
-    ) : null,
-  };
+  return { save, busy, error };
 }
 
 export function Reader({
@@ -219,42 +216,40 @@ export function Reader({
     </View>
   );
 }
-const timing = {
-  duration: motion.budget.plan,
-  easing: Easing.bezier(0.2, 0, 0, 1),
-};
+/** The columns' new lengths, with the figure's count (motion round, M12). */
+const timing = timingFor(motion.budget.plan);
+/** A month other than the one read. */
+const faded = 0.4;
+/** What takes another's place in the pocket fades there. */
+const inPlace = () => 0 as const;
 function Column({
   value,
   yellow,
   dim,
+  moves,
 }: {
   value: number;
   yellow: number;
   dim: boolean;
+  /** The change drawn now is the person's: a sync's takes its place at once. */
+  moves: boolean;
 }) {
   const { pocket } = useTheme();
   const reduced = useReducedMotion();
   const h = useSharedValue(value),
-    y = useSharedValue(yellow),
-    opacity = useSharedValue(1);
+    y = useSharedValue(yellow);
+  const own = useRef(moves);
+  own.current = moves && !reduced;
   useEffect(() => {
-    h.value = reduced ? value : withTiming(value, timing);
-    y.value = reduced ? yellow : withTiming(yellow, timing);
-    opacity.value = reduced
-      ? dim
-        ? 0.4
-        : 1
-      : withSpring(dim ? 0.4 : 1, springFor(motion.standard.effectsDefault));
-  }, [h, y, value, yellow, reduced, opacity, dim]);
+    h.value = own.current ? withTiming(value, timing) : value;
+    y.value = own.current ? withTiming(yellow, timing) : yellow;
+  }, [h, y, value, yellow]);
   const white = useAnimatedStyle(() => ({ height: h.value }));
   const kept = useAnimatedStyle(() => ({ height: y.value }));
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <Animated.View
-      style={[
-        fade,
-        { flex: 1, justifyContent: "flex-end", gap: size.hairline },
-      ]}
+    <FadeTo
+      opacity={dim ? faded : 1}
+      style={{ flex: 1, justifyContent: "flex-end", gap: size.hairline }}
     >
       <Animated.View
         style={[
@@ -275,41 +270,33 @@ function Column({
           },
         ]}
       />
-    </Animated.View>
+    </FadeTo>
   );
 }
-function Figure({ amount, animate }: { amount: number; animate: boolean }) {
+function Figure({
+  amount,
+  counts,
+  scope,
+}: {
+  amount: number;
+  counts: boolean;
+  /** The month read: its figure follows the finger at once. */
+  scope: string;
+}) {
   const { pocket } = useTheme();
-  const reduced = useReducedMotion();
-  const [shown, show] = useState(amount);
-  const paint = useRef(amount);
-  useEffect(() => {
-    if (reduced || !animate || paint.current === amount) {
-      paint.current = amount;
-      show(amount);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now(),
-      from = paint.current;
-    const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
-      paint.current = Math.round(amount + (from - amount) * (1 - t) ** 3);
-      show(paint.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [amount, reduced, animate]);
   return (
-    <PocketFigure
-      cents={(animate && !reduced ? shown : amount) as Cents}
-      kind="planned"
-      color={pocket.onBrand}
-      accessibilityLabel={spokenAmount(amount as Cents, "planned", {
-        centsMode: "always",
-      })}
-    />
+    <Counted cents={amount as Cents} counts={counts} scope={scope}>
+      {(shown) => (
+        <PocketFigure
+          cents={shown}
+          kind="planned"
+          color={pocket.onBrand}
+          accessibilityLabel={spokenAmount(amount as Cents, "planned", {
+            centsMode: "always",
+          })}
+        />
+      )}
+    </Counted>
   );
 }
 type Chart = {
@@ -325,13 +312,14 @@ export function ForecastPocket({
   index,
   read,
   slips,
-  animate = false,
+  tried = "",
 }: {
   chart: Chart;
   index: number | null;
   read: (i: number | null) => void;
   slips?: ReactNode;
-  animate?: boolean;
+  /** What is being tried here: a new trial counts and moves the columns. */
+  tried?: string;
 }) {
   const { pocket } = useTheme();
   const { columns, label, amount, note, caption } = chart;
@@ -341,9 +329,17 @@ export function ForecastPocket({
     ...columns.map((c) => Math.max(0, c.value) + c.yellow),
   );
   const color = pocket.onBrand;
+  const trial = useJustChanged(tried);
+  const moves = trial || ownChangeNow();
   return (
     <Pocket
-      slips={slips}
+      // Answered, the slip fades and its room closes; a new one is at its
+      // place, under the pocket's edge.
+      slips={
+        <RowMotion scope="slip" own={slips ? false : undefined}>
+          {slips}
+        </RowMotion>
+      }
       pages={[
         {
           name: label,
@@ -354,15 +350,25 @@ export function ForecastPocket({
                 <Text style={[textStyle("titleMedium"), { flex: 1, color }]}>
                   {label}
                 </Text>
-                {index !== null ? (
-                  <PocketClose
-                    color={color}
-                    label={OUTLOOK_COPY.backToAll}
-                    onPress={() => read(null)}
-                  />
-                ) : null}
+                <SharedAxis
+                  at={index === null ? "all" : "one"}
+                  direction={inPlace}
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {index !== null ? (
+                    <PocketClose
+                      color={color}
+                      label={OUTLOOK_COPY.backToAll}
+                      onPress={() => read(null)}
+                    />
+                  ) : null}
+                </SharedAxis>
               </View>
-              <Figure amount={amount} animate={animate && index === null} />
+              <Figure
+                amount={amount}
+                counts={trial && index === null}
+                scope={String(index)}
+              />
               <LegendLine
                 swatch={
                   (ahead && columns.some((c) => c.value) && index !== 0) ||
@@ -400,46 +406,53 @@ export function ForecastPocket({
                       value={(columnHeight * Math.max(0, c.value)) / max}
                       yellow={(columnHeight * c.yellow) / max}
                       dim={index !== null && index !== i}
+                      moves={moves}
                     />
                   ))}
                 </View>
               </Reader>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  marginTop: space[1],
-                }}
+              <SharedAxis
+                at={ahead && caption ? "one" : "all"}
+                direction={inPlace}
+                style={{ marginTop: space[1] }}
               >
-                {ahead ? (
-                  caption ? (
-                    <Text style={[boardStyle.caption, { color }]}>
-                      {caption}
-                    </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  {ahead ? (
+                    caption ? (
+                      <Text style={[boardStyle.caption, { color }]}>
+                        {caption}
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={[boardStyle.caption, { color }]}>
+                          {columns[0] && monthWord(columns[0].month)}
+                        </Text>
+                        <Text style={[boardStyle.caption, { color }]}>
+                          {columns[12] &&
+                            formatMonth(columns[12].month, "long")}
+                        </Text>
+                      </>
+                    )
                   ) : (
-                    <>
-                      <Text style={[boardStyle.caption, { color }]}>
-                        {columns[0] && monthWord(columns[0].month)}
+                    columns.map((c) => (
+                      <Text
+                        key={c.month}
+                        style={[
+                          boardStyle.caption,
+                          { color, flex: 1, textAlign: "center" },
+                        ]}
+                      >
+                        {monthWord(c.month)[0]?.toUpperCase()}
                       </Text>
-                      <Text style={[boardStyle.caption, { color }]}>
-                        {columns[12] && formatMonth(columns[12].month, "long")}
-                      </Text>
-                    </>
-                  )
-                ) : (
-                  columns.map((c) => (
-                    <Text
-                      key={c.month}
-                      style={[
-                        boardStyle.caption,
-                        { color, flex: 1, textAlign: "center" },
-                      ]}
-                    >
-                      {monthWord(c.month)[0]?.toUpperCase()}
-                    </Text>
-                  ))
-                )}
-              </View>
+                    ))
+                  )}
+                </View>
+              </SharedAxis>
             </View>
           ),
         },
@@ -480,14 +493,16 @@ export function ForecastBar({
   const { pocket, group, colors } = useTheme();
   const fill = icon ? group("lilas").fill : withOpacity(colors.primary, 0.18);
   const track = icon ? group("lilas").track : withOpacity(colors.primary, 0.08);
+  const round = { borderRadius: corner.small };
+  // The border is a layer of its own, which fades; its room stays the row's.
+  const line = open || outline ? size.strokeObject : 0;
   return (
-    <View
-      style={{
-        marginBottom: space[2],
-        backgroundColor: open ? pocket.slip : undefined,
-        borderRadius: corner.small,
-      }}
-    >
+    <View style={{ marginBottom: space[2], ...round }}>
+      <FadeTo
+        layer
+        opacity={open ? 1 : 0}
+        style={[round, { backgroundColor: pocket.slip }]}
+      />
       <RingPressable
         ring={ring}
         testID="forecast-row"
@@ -506,22 +521,39 @@ export function ForecastBar({
         onPress={onPress}
         style={[
           style.row,
+          round,
           {
-            backgroundColor: outline ? undefined : track,
             overflow: "hidden",
-            borderRadius: corner.small,
-            borderWidth: open || outline ? size.strokeObject : 0,
-            borderColor: open ? colors.primary : pocket.pencil,
-            paddingHorizontal: space[3],
-            paddingVertical: space["1half"],
+            paddingHorizontal: space[3] + line,
+            paddingVertical: space["1half"] + line,
           },
         ]}
       >
-        {short ? (
+        <SelectedLayer on={short} style={{ backgroundColor: track }}>
           <FadedHatch ground={track} whole strong />
-        ) : outline ? null : (
+        </SelectedLayer>
+        <SelectedLayer
+          on={!short && !outline}
+          style={{ backgroundColor: track }}
+        >
           <SlantedLevel level={ratio} color={fill} />
-        )}
+        </SelectedLayer>
+        <FadeTo
+          layer
+          opacity={outline ? 1 : 0}
+          style={[
+            round,
+            { borderWidth: size.strokeObject, borderColor: pocket.pencil },
+          ]}
+        />
+        <FadeTo
+          layer
+          opacity={open ? 1 : 0}
+          style={[
+            round,
+            { borderWidth: size.strokeObject, borderColor: colors.primary },
+          ]}
+        />
         {icon ? (
           <Icon
             name={icon as SymbolName}
@@ -545,24 +577,25 @@ export function ForecastBar({
             </Text>
           ) : null}
         </View>
-        <Text
-          style={[
-            style.money,
-            {
-              color: pocket.ink,
-              maxWidth: "50%",
-              textDecorationLine: outline ? "line-through" : "none",
-            },
-          ]}
-        >
-          {widenSeparators(formatMoney(cents), style.money)}
-          {/* The lock's `.end small`: 14, regular, in pencil (FL-09). */}
-          {suffix ? (
-            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-              {suffix}
-            </Text>
-          ) : null}
-        </Text>
+        <CrossFade value={cents} align="end" style={{ maxWidth: "50%" }}>
+          <Text
+            style={[
+              style.money,
+              {
+                color: pocket.ink,
+                textDecorationLine: outline ? "line-through" : "none",
+              },
+            ]}
+          >
+            {widenSeparators(formatMoney(cents), style.money)}
+            {/* The lock's `.end small`: 14, regular, in pencil (FL-09). */}
+            {suffix ? (
+              <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+                {suffix}
+              </Text>
+            ) : null}
+          </Text>
+        </CrossFade>
       </RingPressable>
       <Unfold open={open}>
         <View style={{ padding: space[3], gap: space[2] }}>{children}</View>

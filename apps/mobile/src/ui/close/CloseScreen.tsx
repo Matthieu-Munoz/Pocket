@@ -11,7 +11,9 @@
 // Motion: `close.step.continue-or-return-through-the-review` (the slip goes
 // in, the pocket moves up, the next one rises), `close.radio.choose-what-
 // happens-to-the-leftover` (the pots' levels), `close.close.cloturer-the-
-// budget-month` (the stroke). Reduced: everything at once.
+// budget-month` (the stroke). Reduced: everything at once. What comes with the
+// close under the pocket (the pot, its transfer) opens, and leaves, as rows
+// do. An answer saved confirms; a refused one says so and stays.
 import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import {
   ApiError,
@@ -65,11 +67,16 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { PocketHost } from "../system/PocketHost";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
@@ -159,16 +166,29 @@ export function CloseScreen({ month }: { month: string }) {
   );
 }
 
-/** The screen for a state (split out so tests can render each one). */
-export function CloseStateView({
-  state,
-  data,
-  param,
-}: {
+type StateProps = {
   state: CloseScreenState;
   data: LocalData | null;
   param: string;
-}) {
+};
+
+/**
+ * The screen for a state (split out so tests can render each one). The one
+ * that waits fades out over the page as it arrives, as a skeleton does.
+ */
+export function CloseStateView(props: StateProps) {
+  const waits = props.state.kind === "loading";
+  return (
+    <View style={styles.root}>
+      {waits ? null : <StateScreen {...props} />}
+      <Fade shown={waits} style={StyleSheet.absoluteFill}>
+        {waits ? <StateScreen {...props} /> : null}
+      </Fade>
+    </View>
+  );
+}
+
+function StateScreen({ state, data, param }: StateProps) {
   const title = /^\d{4}-\d{2}$/.test(param)
     ? C.title(monthWord(param as MonthKey))
     : A.close;
@@ -238,13 +258,20 @@ function Loading() {
       <PocketHost style={styles.indicator}>
         <LoadingIndicator color={colors.primary} />
       </PocketHost>
-      {slow ? (
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {CLOSE_COPY.loading}
-        </Text>
-      ) : null}
+      {/* In the middle of the page: it fades in, a height has no edge there. */}
+      <RowMotion scope="slow" own={false}>
+        {slow ? (
+          <Text
+            key="slow"
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {CLOSE_COPY.loading}
+          </Text>
+        ) : null}
+      </RowMotion>
     </View>
   );
 }
@@ -302,6 +329,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     return write().then(
       () => setDropping(true),
       (e) => {
+        haptic("reject");
         busy.current = false;
         setHeld(null);
         throw e;
@@ -350,6 +378,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         accountId,
         date,
       });
+      haptic("confirm");
       snackbar.show({
         message: C.paidSnack(nameOf(lineId), formatMoney(amount)),
         action: {
@@ -361,6 +390,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const notPaid = (lineId: Id, m: MonthKey) =>
     void answer(async () => {
       const body = { lineId, month: m };
+      // No haptic: no money moved.
       const receipt = await writes.skipDue(body);
       snackbar.show({
         message: C.notPaidSnack(nameOf(lineId), word),
@@ -429,6 +459,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             .map((d) => nameOf(d.lineId));
         throw new HalfUndone(C.rollbackFailed(names(true), names(false)), e);
       }
+      if (plan.validate.length > 0) haptic("confirm");
       snackbar.show({
         message: C.validateBills(plan.validate.length, items.items.length),
         action: {
@@ -512,6 +543,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const runClose = () => {
     if (closing || busy.current) return;
     if (shareView.needsChoice) {
+      haptic("reject");
       setShareError(C.noChoice);
       AccessibilityInfo.announceForAccessibility(C.noChoice);
       focusOn(() => firstChoice.current);
@@ -587,14 +619,22 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     show: snackbar.show,
     setMenu,
     setAsking,
-    send: (m) => caughtUpFirst(() => writes.reopenMonth(m)),
+    send: (m) =>
+      caughtUpFirst(() => writes.reopenMonth(m)).then(
+        () => haptic("confirm"),
+        (e) => {
+          haptic("reject");
+          throw e;
+        },
+      ),
     busy: reopening,
     retryUnsent: () => void syncLocalNow(),
   });
   const markDone = () => {
     if (!transfer) return;
     settle(writes.markTransferDone(transfer.id, today), {
-      done: ({ transactionId }) =>
+      done: ({ transactionId }) => {
+        haptic("confirm");
         snackbar.show({
           message: C.movedSnack(
             formatMoney(transfer.amount),
@@ -606,8 +646,12 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             label: C.cancel,
             onPress: () => settle(writes.undoTransferDone(transactionId)),
           },
-        }),
-      failed,
+        });
+      },
+      failed: (e) => {
+        haptic("reject");
+        failed(e);
+      },
     });
   };
 
@@ -762,6 +806,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             nextNote={nextNote}
             error={shareError}
             firstRef={firstChoice}
+            choice={JSON.stringify(share)}
             onChoose={(to) => {
               setShareError(null);
               setShare(closeShareChoose(shareInput, to as Id | "nextMonth"));
@@ -769,7 +814,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             onStep={(d) => setShare((s) => closeShareStep(shareInput, s, d))}
           />
         )}
-        {online ? null : (
+        <Reveal open={!online} gap={space[3]}>
           <Text
             style={[
               textStyle("bodyMedium"),
@@ -779,7 +824,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           >
             {A.offline}
           </Text>
-        )}
+        </Reveal>
         <Button
           object
           variant="primary"
@@ -813,50 +858,61 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         }
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
-          <SlipsPlace onLayout={lift.onLayout}>
-            {shown.length > 0 ? (
-              <TallSlips
-                slips={shown}
-                front={frontBody}
-                dropping={dropping}
-                onDropped={dropped}
-                arriving={arriving}
-                reduced={reduced}
-                testID="close-slips"
-              />
-            ) : answered ? (
-              <ClosingStroke animate={stroke} />
-            ) : null}
-          </SlipsPlace>
-          <Animated.View style={[styles.below, lift.style]}>
-            <Pocket
-              month="current"
-              pages={[
-                {
-                  key: "close",
-                  name: header.title,
-                  content: (
-                    <ClosePocketPage view={pocketView} reduced={reduced} />
-                  ),
-                },
-              ]}
-            />
-            {!open && closedPot && split && split.pot !== 0 ? (
-              <ClosedPot
-                pot={closedPot}
-                transfer={
-                  transfer
-                    ? {
-                        amount: transfer.amount,
-                        cover: transfer.kind === "coverFromPot",
-                      }
-                    : null
-                }
-                onDone={markDone}
-              />
-            ) : null}
-            <CloseDetail view={detail} late={late} />
-          </Animated.View>
+          <Arrival>
+            <Arrive index={0}>
+              <SlipsPlace onLayout={lift.onLayout}>
+                {shown.length > 0 ? (
+                  <TallSlips
+                    slips={shown}
+                    front={frontBody}
+                    dropping={dropping}
+                    onDropped={dropped}
+                    arriving={arriving}
+                    reduced={reduced}
+                    testID="close-slips"
+                  />
+                ) : answered ? (
+                  <ClosingStroke animate={stroke} />
+                ) : null}
+              </SlipsPlace>
+            </Arrive>
+            <Animated.View style={[styles.below, lift.style]}>
+              <Arrive index={0}>
+                <Pocket
+                  month="current"
+                  pages={[
+                    {
+                      key: "close",
+                      name: header.title,
+                      content: (
+                        <ClosePocketPage view={pocketView} reduced={reduced} />
+                      ),
+                    },
+                  ]}
+                />
+              </Arrive>
+              <RowMotion scope={month} gap={space[5]}>
+                {!open && closedPot && split && split.pot !== 0 ? (
+                  <ClosedPot
+                    key="pot"
+                    pot={closedPot}
+                    transfer={
+                      transfer
+                        ? {
+                            amount: transfer.amount,
+                            cover: transfer.kind === "coverFromPot",
+                          }
+                        : null
+                    }
+                    onDone={markDone}
+                  />
+                ) : null}
+              </RowMotion>
+              <Arrive index={1}>
+                <CloseDetail view={detail} late={late} />
+              </Arrive>
+            </Animated.View>
+          </Arrival>
         </ScreenScrollView>
       </Screen>
       {paying ? (
@@ -962,13 +1018,15 @@ function ClosedPot({
           <FilledPocketArt variant="detail" view={view} />
         </View>
         <View style={styles.grow}>
-          <MoneyInText
-            style={[big, { color: colors.onSurface }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatMoney(pot.balance)}
-          </MoneyInText>
+          <CrossFade value={pot.balance}>
+            <MoneyInText
+              style={[big, { color: colors.onSurface }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {formatMoney(pot.balance)}
+            </MoneyInText>
+          </CrossFade>
           <MoneyInText
             style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
           >
@@ -978,29 +1036,31 @@ function ClosedPot({
           </MoneyInText>
         </View>
       </View>
-      {transfer ? (
-        <View style={styles.loose}>
-          <MoneyInText
-            accessibilityLabel={C.toMove(
-              spokenMoney(transfer.amount),
-              transfer.cover,
-            )}
-            style={[
-              textStyle("bodyMedium"),
-              styles.grow,
-              { color: colors.onSurface },
-            ]}
-          >
-            {C.toMove(formatMoney(transfer.amount), transfer.cover)}
-          </MoneyInText>
-          <Button
-            variant="tonal"
-            label={C.done}
-            onPress={onDone}
-            testID="close-done"
-          />
-        </View>
-      ) : null}
+      <RowMotion scope={pot.id} gap={space[3]}>
+        {transfer ? (
+          <View key="transfer" style={styles.loose}>
+            <MoneyInText
+              accessibilityLabel={C.toMove(
+                spokenMoney(transfer.amount),
+                transfer.cover,
+              )}
+              style={[
+                textStyle("bodyMedium"),
+                styles.grow,
+                { color: colors.onSurface },
+              ]}
+            >
+              {C.toMove(formatMoney(transfer.amount), transfer.cover)}
+            </MoneyInText>
+            <Button
+              variant="tonal"
+              label={C.done}
+              onPress={onDone}
+              testID="close-done"
+            />
+          </View>
+        ) : null}
+      </RowMotion>
     </View>
   );
 }

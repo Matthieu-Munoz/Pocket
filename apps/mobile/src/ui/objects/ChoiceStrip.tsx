@@ -1,36 +1,35 @@
 // One choice among three in an object's sheet (home.md § Testing a purchase):
 // a plain strip in one outline, the chosen one filled, no check and nothing
-// between them. From 130 % text they go one under the other.
+// between them. From 130 % text they go one under the other. The fill slides
+// to the next choice (M11), its label's colour and weight cross-fading.
 import { lock, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
+  type LayoutChangeEvent,
   StyleSheet,
   useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
 import Animated, {
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
+import { fadeFor } from "../motion";
 import { haptic } from "../system/haptics";
 import { RingPressable } from "../system/RingPressable";
+import { SlidingTint, useChosenBox } from "../system/SlidingTint";
+import { StateLayer } from "../system/StateLayer";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 import { objectSize } from "./object-type";
 
 const HEIGHT = lock.size.objectRow;
 /** To a 48dp target, over and under what is drawn. */
 const ROOM = (size.touchTarget - HEIGHT) / 2;
-const FILL = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+const FILL = fadeFor(motion.expressive.effectsFast);
 
 export type Choice<V extends string> = { value: V; label: string };
 
@@ -45,6 +44,7 @@ export function ChoiceStrip<V extends string>({
 }) {
   const { colors } = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
+  const { rect, onBox } = useChosenBox(value);
   return (
     <View accessibilityRole="radiogroup" style={styles.group}>
       {/* Under the choices: the chosen one covers its part of it. */}
@@ -56,12 +56,21 @@ export function ChoiceStrip<V extends string>({
           { borderColor: colors.outlineVariant },
         ]}
       />
+      <SlidingTint
+        rect={rect}
+        at={value}
+        color={colors.primaryContainer}
+        inset={stacked ? 0 : ROOM}
+        style={styles.round}
+      />
       <View style={stacked ? null : styles.strip}>
         {options.map((option, i) => (
           <Segment
             key={option.value}
             label={option.label}
             selected={option.value === value}
+            fills={rect === null}
+            onLayout={onBox(option.value)}
             stacked={stacked}
             corners={corners(i === 0, i === options.length - 1, stacked)}
             onPress={() => {
@@ -89,12 +98,17 @@ function Segment({
   selected,
   stacked,
   corners,
+  fills,
+  onLayout,
   onPress,
 }: {
   label: string;
   selected: boolean;
   stacked: boolean;
   corners: ViewStyle;
+  /** It draws its own fill: nothing slides under it. */
+  fills: boolean;
+  onLayout: (e: LayoutChangeEvent) => void;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -104,45 +118,65 @@ function Segment({
     fill.value = withSpring(selected ? 1 : 0, FILL);
   }, [selected, fill]);
   const chosen = useAnimatedStyle(() => ({ opacity: fill.value }));
-  const color = selected ? colors.onPrimaryContainer : colors.onSurface;
+  const rest = useAnimatedStyle(() => ({ opacity: 1 - fill.value }));
+  const looks = {
+    chosen: (
+      <Animated.Text
+        key="chosen"
+        style={[
+          textStyle("titleSmall"),
+          styles.label,
+          { color: colors.onPrimaryContainer },
+          chosen,
+        ]}
+      >
+        {label}
+      </Animated.Text>
+    ),
+    rest: (
+      <Animated.Text
+        key="rest"
+        style={[
+          textStyle("labelLarge"),
+          styles.label,
+          { color: colors.onSurface },
+          rest,
+        ]}
+      >
+        {label}
+      </Animated.Text>
+    ),
+  };
   return (
     <RingPressable
       ring={{ radius: HEIGHT / 2, inside: true }}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
+      layer={false}
+      onLayout={onLayout}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       style={stacked ? styles.row : styles.segment}
     >
       <View pointerEvents="none" style={[styles.face, corners]}>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: colors.primaryContainer },
-            chosen,
-          ]}
-        />
-        {pressed ? (
-          <View
+        {fills ? (
+          <Animated.View
             style={[
               StyleSheet.absoluteFill,
-              {
-                backgroundColor: withOpacity(color, motion.stateLayer.pressed),
-              },
+              { backgroundColor: colors.primaryContainer },
+              chosen,
             ]}
           />
         ) : null}
-        <Animated.Text
-          style={[
-            textStyle(selected ? "titleSmall" : "labelLarge"),
-            styles.label,
-            { color },
-          ]}
-        >
-          {label}
-        </Animated.Text>
+        <StateLayer
+          color={selected ? colors.onPrimaryContainer : colors.onSurface}
+          pressed={pressed}
+        />
+        {/* The label as it is now sets the line; the other fades over it. */}
+        {selected ? looks.chosen : looks.rest}
+        <View style={styles.other}>{selected ? looks.rest : looks.chosen}</View>
       </View>
     </RingPressable>
   );
@@ -170,4 +204,11 @@ const styles = StyleSheet.create({
     borderRadius: HEIGHT / 2,
   },
   stackedCorners: { top: 0, bottom: 0 },
+  round: { borderRadius: HEIGHT / 2 },
+  other: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space[1],
+  },
 });

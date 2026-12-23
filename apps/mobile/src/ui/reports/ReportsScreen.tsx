@@ -8,8 +8,9 @@
 // Motion (docs/design/motion/references/reports-close-redesign.md):
 // `reports.chart.open-the-report` (at rest), `reports.chart.select-a-month`
 // (ReportsPocket), `reports.month.change-the-breakdown-month` and
-// `reports.detail.choose-a-group-bar-or-hors-plan` (ReportsBars). Reduced
-// motion: every change at once.
+// `reports.detail.choose-a-group-bar-or-hors-plan` (ReportsBars). What wasn't
+// planned over the months and in the one read take each other's place with a
+// fade. Reduced motion: fades alone.
 import {
   REPORTS_COPY as C,
   euroAverage,
@@ -30,9 +31,11 @@ import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SharedAxis } from "../system/SharedAxis";
 import { StoreGate } from "../system/StoreGate";
 import { useTheme } from "../theme";
 import { PanelRows, ReportsBar, useOneOpen } from "./ReportsBars";
@@ -62,6 +65,9 @@ import {
 export function backToPlan(): void {
   router.setParams({ view: "lines" });
 }
+
+/** The habits and one month's purchases swap where they are. */
+const inPlace = () => 0 as const;
 
 /** The store's read, wrapped so "no rules yet" isn't "still opening". */
 const read = (state: LocalState, today: IsoDate) => ({
@@ -111,17 +117,21 @@ export function Reports({
 
   if (view.firstMonth)
     return (
-      <EmptyState
-        variant="lock"
-        title={firstReportText(current)}
-        action={
-          <Button
-            variant="tonal"
-            label={C.seeCurrent}
-            onPress={() => router.navigate("/")}
+      <Arrival>
+        <Arrive index={0} style={styles.page}>
+          <EmptyState
+            variant="lock"
+            title={firstReportText(current)}
+            action={
+              <Button
+                variant="tonal"
+                label={C.seeCurrent}
+                onPress={() => router.navigate("/")}
+              />
+            }
           />
-        }
-      />
+        </Arrive>
+      </Arrival>
     );
 
   const pocketWords = pocketText(view, current);
@@ -157,61 +167,79 @@ export function Reports({
         nestedScrollEnabled
         contentContainerStyle={styles.content}
       >
-        <ReportsPocket
-          view={view}
-          text={pocketWords}
-          index={index}
-          read={(i) => setIndex(readAt(i, months.length))}
-          slip={closeSlip(view)}
-          onClose={(m) =>
-            router.push({ pathname: "/close/[month]", params: { month: m } })
-          }
-        />
-        <View style={styles.section}>
-          <SectionTitle
-            title={C.where(formatMoney(income))}
-            perMonth={reading === null}
-          />
-          {barsText(view).map((b) => (
-            <ReportsBar
-              key={b.bar}
-              name={b.name}
-              hint={b.usual}
-              icon={b.icon}
-              color={b.color}
-              level={b.level}
-              amount={b.amount}
-              spoken={b.spoken}
-              open={bars.open === b.bar}
-              onToggle={() => bars.toggle(b.bar)}
-            >
-              <PanelRows
-                rows={panelRows(read, b.bar, reading)}
-                reading={index}
+        <Arrival>
+          <Arrive index={0}>
+            <ReportsPocket
+              view={view}
+              text={pocketWords}
+              index={index}
+              read={(i) => setIndex(readAt(i, months.length))}
+              slip={closeSlip(view)}
+              onClose={(m) =>
+                router.push({
+                  pathname: "/close/[month]",
+                  params: { month: m },
+                })
+              }
+            />
+          </Arrive>
+          <View style={styles.section}>
+            <Arrive index={1}>
+              <SectionTitle
+                title={C.where(formatMoney(income))}
+                perMonth={reading === null}
               />
-              <View style={styles.actions}>
-                <Button
-                  object
-                  variant="tonal"
-                  label={
-                    reading ? C.seeMonth(monthWord(reading)) : C.seeOperations
-                  }
-                  onPress={() => seeOperations(b.bar)}
+            </Arrive>
+            {barsText(view).map((b, i) => (
+              <Arrive key={b.bar} index={2 + i}>
+                <ReportsBar
+                  name={b.name}
+                  hint={b.usual}
+                  icon={b.icon}
+                  color={b.color}
+                  level={b.level}
+                  amount={b.amount}
+                  spoken={b.spoken}
+                  open={bars.open === b.bar}
+                  onToggle={() => bars.toggle(b.bar)}
+                >
+                  <PanelRows
+                    rows={panelRows(read, b.bar, reading)}
+                    reading={index}
+                  />
+                  <View style={styles.actions}>
+                    <Button
+                      object
+                      variant="tonal"
+                      label={
+                        reading
+                          ? C.seeMonth(monthWord(reading))
+                          : C.seeOperations
+                      }
+                      onPress={() => seeOperations(b.bar)}
+                    />
+                  </View>
+                </ReportsBar>
+              </Arrive>
+            ))}
+            <Arrive index={6}>
+              <MoneyInText style={[textStyle("bodyMedium"), styles.foot, ink]}>
+                {footText(view)}
+              </MoneyInText>
+            </Arrive>
+          </View>
+          <Arrive index={7}>
+            <SharedAxis at={reading ? "one" : "all"} direction={inPlace}>
+              {unplanned ? (
+                <UnplannedSection
+                  text={unplanned}
+                  onPlan={(h) => setSheet(h.habit)}
                 />
-              </View>
-            </ReportsBar>
-          ))}
-          <MoneyInText style={[textStyle("bodyMedium"), styles.foot, ink]}>
-            {footText(view)}
-          </MoneyInText>
-        </View>
-        {unplanned ? (
-          <UnplannedSection
-            text={unplanned}
-            onPlan={(h) => setSheet(h.habit)}
-          />
-        ) : null}
-        {month ? <MonthUnplannedSection text={month} /> : null}
+              ) : null}
+              {month ? <MonthUnplannedSection text={month} /> : null}
+            </SharedAxis>
+          </Arrive>
+        </Arrival>
         {sheet ? (
           <PrevoirSheet
             habit={sheet}
@@ -230,6 +258,7 @@ export function Reports({
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   content: {
     paddingHorizontal: space[4],
     paddingTop: space["1half"],

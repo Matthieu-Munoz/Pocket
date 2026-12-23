@@ -2,7 +2,8 @@
 // _Prévoir_'s tray (§ Prévoir): the amount rounded up, − and + by its step,
 // the margin it leaves said before saving, then _Ajouter au plan_ with the
 // snackbar's _Annuler_. The tray is the object sheet's own motion
-// (`FormSheet` `cross`); a habit opens in place as the bars do.
+// (`FormSheet` `cross`); a habit opens in place as the bars do, and an amount
+// dips where it is as its keys change it.
 import {
   REPORTS_COPY as C,
   type CommandType,
@@ -19,15 +20,20 @@ import {
 import { space } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
+import { SheetActions } from "../ahead/SheetActions";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
 import { boardStyle } from "../plan/board-style";
 import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
+import { useValueFade } from "../system/CrossFade";
 import { FormSheet } from "../system/FormSheet";
+import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
+import { RowMotion } from "../system/RowMotion";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ReportsBar, useOneOpen } from "./ReportsBars";
@@ -59,51 +65,56 @@ export function UnplannedSection({
           {text.share.rest}
         </Text>
       ) : null}
-      {text.habits.map((h) => (
-        <ReportsBar
-          key={h.key}
-          name={h.name}
-          hint={h.meta}
-          icon={null}
-          color={null}
-          level={h.level}
-          amount={h.amount}
-          spoken={h.spoken}
-          open={open === h.key}
-          onToggle={() => toggle(h.key)}
-        >
-          {h.rows.map((r) => (
-            <View key={r.id} style={styles.row}>
-              <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
-                {r.name}
-                {r.when ? (
-                  <Text
-                    style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
-                  >
-                    {`  ${r.when}`}
-                  </Text>
-                ) : null}
-              </Text>
-              <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
-            </View>
-          ))}
-          {h.inPlan ? (
-            <MoneyInText style={[textStyle("bodyMedium"), ink]}>
-              {h.inPlan}
-            </MoneyInText>
-          ) : h.button ? (
-            <View style={styles.actions}>
-              <Button
-                object
-                variant="tonal"
-                label={h.button}
-                accessibilityLabel={`${C.planButton(spokenMoney(h.habit.suggested))}, ${h.name}`}
-                onPress={() => onPlan(h)}
-              />
-            </View>
-          ) : null}
-        </ReportsBar>
-      ))}
+      <RowMotion scope="habits">
+        {text.habits.map((h) => (
+          <ReportsBar
+            key={h.key}
+            name={h.name}
+            hint={h.meta}
+            icon={null}
+            color={null}
+            level={h.level}
+            amount={h.amount}
+            spoken={h.spoken}
+            open={open === h.key}
+            onToggle={() => toggle(h.key)}
+          >
+            {h.rows.map((r) => (
+              <View key={r.id} style={styles.row}>
+                <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
+                  {r.name}
+                  {r.when ? (
+                    <Text
+                      style={[
+                        textStyle("bodyMedium"),
+                        { color: pocket.pencil },
+                      ]}
+                    >
+                      {`  ${r.when}`}
+                    </Text>
+                  ) : null}
+                </Text>
+                <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
+              </View>
+            ))}
+            {h.inPlan ? (
+              <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                {h.inPlan}
+              </MoneyInText>
+            ) : h.button ? (
+              <View style={styles.actions}>
+                <Button
+                  object
+                  variant="tonal"
+                  label={h.button}
+                  accessibilityLabel={`${C.planButton(spokenMoney(h.habit.suggested))}, ${h.name}`}
+                  onPress={() => onPlan(h)}
+                />
+              </View>
+            ) : null}
+          </ReportsBar>
+        ))}
+      </RowMotion>
     </View>
   );
 }
@@ -118,14 +129,16 @@ export function MonthUnplannedSection({
   return (
     <View style={styles.section}>
       <SectionTitle title={text.title} perMonth={false} />
-      {text.rows.map((r) => (
-        <View key={r.id} style={styles.row}>
-          <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
-            {r.name}
-          </Text>
-          <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
-        </View>
-      ))}
+      <RowMotion scope={text.title}>
+        {text.rows.map((r) => (
+          <View key={r.id} style={styles.row}>
+            <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
+              {r.name}
+            </Text>
+            <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
+          </View>
+        ))}
+      </RowMotion>
       {text.late ? (
         <MoneyInText
           style={[
@@ -193,6 +206,7 @@ export function PrevoirSheet({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const dips = useValueFade(draft.amount);
   // A sync can plan this habit elsewhere. Dismiss its stale draft, but
   // let our own successful save finish the native sheet dismissal.
   useEffect(() => {
@@ -220,6 +234,7 @@ export function PrevoirSheet({
         id: newId(),
       });
       await runOn<CommandType>(store, write);
+      haptic("confirm");
       done();
       snackbar.show({
         message: C.plannedSnack(name, formatMoney(draft.amount), month),
@@ -235,6 +250,7 @@ export function PrevoirSheet({
         },
       });
     } catch (e) {
+      haptic("reject");
       setError(e instanceof Error ? e.message : String(e));
       locked.current = false;
       setBusy(false);
@@ -247,15 +263,7 @@ export function PrevoirSheet({
       title={oneOff ? C.planOneOffsTitle : C.planTitle(name)}
       onClose={onClose}
       action={(done) => (
-        <>
-          {error ? (
-            <Text
-              accessibilityRole="alert"
-              style={[textStyle("bodyMedium"), ink]}
-            >
-              {error}
-            </Text>
-          ) : null}
+        <SheetActions error={error}>
           <View style={styles.primary}>
             <Button
               variant="primary"
@@ -267,7 +275,7 @@ export function PrevoirSheet({
             />
           </View>
           <Button variant="text" label={C.later} onPress={done} />
-        </>
+        </SheetActions>
       )}
     >
       <View style={styles.sheet}>
@@ -278,13 +286,15 @@ export function PrevoirSheet({
             >
               {C.perMonthFrom(month)}
             </Text>
-            <MoneyInText
-              accessibilityLiveRegion="polite"
-              accessibilityLabel={spokenMoney(draft.amount)}
-              style={[figure, ink]}
-            >
-              {formatMoney(draft.amount)}
-            </MoneyInText>
+            <Animated.View style={dips}>
+              <MoneyInText
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={spokenMoney(draft.amount)}
+                style={[figure, ink]}
+              >
+                {formatMoney(draft.amount)}
+              </MoneyInText>
+            </Animated.View>
           </View>
           <IconButton
             icon="remove"
@@ -299,15 +309,17 @@ export function PrevoirSheet({
             onPress={() => setAmount(prevoirStep(draft, "more").amount)}
           />
         </View>
-        <MoneyInText
-          accessibilityLiveRegion="polite"
-          style={[textStyle("bodyLarge"), ink]}
-        >
-          {C.marginMoves(
-            formatMoney(draft.marginBefore, { centsMode: "always" }),
-            formatMoney(draft.marginAfter, { centsMode: "always" }),
-          )}
-        </MoneyInText>
+        <Animated.View style={dips}>
+          <MoneyInText
+            accessibilityLiveRegion="polite"
+            style={[textStyle("bodyLarge"), ink]}
+          >
+            {C.marginMoves(
+              formatMoney(draft.marginBefore, { centsMode: "always" }),
+              formatMoney(draft.marginAfter, { centsMode: "always" }),
+            )}
+          </MoneyInText>
+        </Animated.View>
       </View>
     </FormSheet>
   );

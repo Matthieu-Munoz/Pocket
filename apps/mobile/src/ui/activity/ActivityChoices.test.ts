@@ -8,7 +8,7 @@ vi.mock("react-native", () =>
 );
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/RingPressable", () => ({ RingPressable: () => null }));
-vi.mock("./SelectedLayer", () => ({ SelectedLayer: () => null }));
+vi.mock("../system/SelectedLayer", () => ({ SelectedLayer: () => null }));
 vi.mock("../theme", () => ({ useTheme: () => ({}) }));
 
 const { lineItems } = await import("./ActivityChoices");

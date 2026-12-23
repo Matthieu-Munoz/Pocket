@@ -293,18 +293,17 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
     >
       {(leave) => (
         <View style={styles.body}>
-          <Reveal open={Boolean(save.error ?? pending.error)} gap={space[3]}>
-            <FormError
-              message={(save.error ?? pending.error)?.message ?? null}
-              onRetry={
-                pending.error
-                  ? pending.retry
-                  : () => {
-                      if (save.error) submit(leave, save.error.action.potId);
-                    }
-              }
-            />
-          </Reveal>
+          <FormError
+            gap={space[3]}
+            message={(save.error ?? pending.error)?.message ?? null}
+            onRetry={
+              pending.error
+                ? pending.retry
+                : () => {
+                    if (save.error) submit(leave, save.error.action.potId);
+                  }
+            }
+          />
           {view.kind === "pending" ? (
             <PendingDetails view={view} />
           ) : (

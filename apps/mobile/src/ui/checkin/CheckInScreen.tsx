@@ -13,9 +13,10 @@
 // (`pointBundle`), offline as online. The week is fixed when the page opens.
 //
 // Motion: `check-in.chip.assign-a-line-to-an-unplanned-transaction` (the
-// figures count, `useCount`), `close.step.continue-or-return-through-the-review`
+// figures count, `Counted`), `close.step.continue-or-return-through-the-review`
 // (`TallSlips`, `useLift`), `check-in.finish.terminer-the-weekly-review`
-// (`ClosingStroke` and CONFIRM on the last answer). Reduced: at once.
+// (`ClosingStroke` and CONFIRM on the last answer). A day's purchases open
+// under the pocket. Reduced: the slips at once, the rest fades.
 
 import {
   type Cents,
@@ -62,7 +63,10 @@ import { Pocket } from "../objects/Pocket";
 import { SpendingBar } from "../objects/SpendingBar";
 import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
+import { Arrival, Arrive } from "../system/Arrive";
 import { haptic } from "../system/haptics";
+import { Reveal } from "../system/Reveal";
+import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
@@ -182,6 +186,7 @@ export function PointPage({
         setDropping(true);
       })
       .catch((e) => {
+        haptic("reject");
         busy.current = false;
         setHeld(null);
         failed(e);
@@ -346,85 +351,101 @@ export function PointPage({
         titleContent={<BarTitle {...header} testID="point-title" />}
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
-          <SlipsPlace onLayout={lift.onLayout}>
-            {shown.length > 0 ? (
-              <TallSlips
-                slips={shown.map((s) => ({
-                  key: slipKey(s),
-                  name: pointSlipName(s),
-                }))}
-                front={frontBody}
-                dropping={dropping}
-                onDropped={dropped}
-                arriving={arriving}
-                reduced={reduced}
-                testID="point-slips"
-              />
-            ) : done ? (
-              <ClosingStroke animate={stroke} />
-            ) : null}
-          </SlipsPlace>
-          <Animated.View style={[styles.below, lift.style]}>
-            <Pocket
-              month="current"
-              pages={[
-                {
-                  key: "week",
-                  name: P.title,
-                  content: (
-                    <WeekPocketPage
-                      view={columns}
-                      forecast={bundle.forecast}
-                      perDay={bundle.perDay}
-                      read={setRead}
-                      reduced={reduced}
-                    />
-                  ),
-                },
-              ]}
-            />
-            {readDay ? (
-              <Section
-                title={P.dayTitle(
-                  capitalize(weekDayName(isoWeekday(readDay.date))),
-                  parseIsoDate(readDay.date)[2],
-                  monthName(parseIsoDate(readDay.date)[1], "long"),
-                )}
+          <Arrival>
+            <Arrive index={0}>
+              <SlipsPlace onLayout={lift.onLayout}>
+                {shown.length > 0 ? (
+                  <TallSlips
+                    slips={shown.map((s) => ({
+                      key: slipKey(s),
+                      name: pointSlipName(s),
+                    }))}
+                    front={frontBody}
+                    dropping={dropping}
+                    onDropped={dropped}
+                    arriving={arriving}
+                    reduced={reduced}
+                    testID="point-slips"
+                  />
+                ) : done ? (
+                  <ClosingStroke animate={stroke} />
+                ) : null}
+              </SlipsPlace>
+            </Arrive>
+            <Animated.View style={[styles.below, lift.style]}>
+              <Arrive index={0}>
+                <Pocket
+                  month="current"
+                  pages={[
+                    {
+                      key: "week",
+                      name: P.title,
+                      content: (
+                        <WeekPocketPage
+                          view={columns}
+                          forecast={bundle.forecast}
+                          perDay={bundle.perDay}
+                          read={setRead}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </Arrive>
+              <Reveal
+                open={readDay !== null && readDay !== undefined}
+                gap={space[5]}
               >
-                <DayPurchases rows={dayRows} />
-              </Section>
-            ) : null}
-            {bars.length > 0 ? (
-              <Section title={P.weekBudget}>
-                <View>
-                  {bars.map((bar) => (
-                    <SpendingBar
-                      key={bar.id}
-                      view={bar}
-                      open={openBar === bar.id}
-                      onToggle={() =>
-                        setOpenBar((o) => (o === bar.id ? null : bar.id))
-                      }
-                      onAction={() => {}}
-                    />
-                  ))}
-                </View>
-              </Section>
-            ) : null}
-            <Section title={P.nextWeek}>
-              <NextWeek
-                view={tickets}
-                remain={remain}
-                onTicket={(lineId) =>
-                  router.push({
-                    pathname: "/plan/line/[id]",
-                    params: { id: lineId },
-                  })
-                }
-                onAll={() => openProjection()}
-              />
-            </Section>
-          </Animated.View>
+                {readDay ? (
+                  <Section
+                    title={P.dayTitle(
+                      capitalize(weekDayName(isoWeekday(readDay.date))),
+                      parseIsoDate(readDay.date)[2],
+                      monthName(parseIsoDate(readDay.date)[1], "long"),
+                    )}
+                  >
+                    <DayPurchases rows={dayRows} />
+                  </Section>
+                ) : null}
+              </Reveal>
+              {bars.length > 0 ? (
+                <Arrive index={1}>
+                  <Section title={P.weekBudget}>
+                    <View>
+                      <RowMotion scope="week">
+                        {bars.map((bar) => (
+                          <SpendingBar
+                            key={bar.id}
+                            view={bar}
+                            open={openBar === bar.id}
+                            onToggle={() =>
+                              setOpenBar((o) => (o === bar.id ? null : bar.id))
+                            }
+                            onAction={() => {}}
+                          />
+                        ))}
+                      </RowMotion>
+                    </View>
+                  </Section>
+                </Arrive>
+              ) : null}
+              <Arrive index={bars.length > 0 ? 2 : 1}>
+                <Section title={P.nextWeek}>
+                  <NextWeek
+                    view={tickets}
+                    remain={remain}
+                    onTicket={(lineId) =>
+                      router.push({
+                        pathname: "/plan/line/[id]",
+                        params: { id: lineId },
+                      })
+                    }
+                    onAll={() => openProjection()}
+                  />
+                </Section>
+              </Arrive>
+            </Animated.View>
+          </Arrival>
         </ScreenScrollView>
       </Screen>
       {fixing ? (

@@ -14,6 +14,7 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",
+    setupFiles: ["src/test/setup.ts"],
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "plugins/**/*.test.ts"],
     // As the web and db: the bench and exhaustive tests take seconds, and
     // more while other lanes' checks share the machine.

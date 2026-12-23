@@ -6,24 +6,17 @@
 // - `reports.chart.open-the-report`: arrives at rest, nothing grows.
 // - `reports.chart.select-a-month`: the columns are À venir's one reader
 //   (`Reader`, `ahead.pocket.read`): tap, drag or TalkBack's swipes read a
-//   month, the figure follows at once, the other columns dim, × comes back.
-//   Reduced motion: the dim is set at once.
+//   month, the figure follows at once, the other columns and their captions
+//   dim together, × fades in and out. Opacity only, reduced motion or not.
 import {
   REPORTS_COPY as C,
   type Cents,
   type RapportsView,
 } from "@pocket/shared";
-import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { useEffect } from "react";
+import { corner, lock, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 import { Reader } from "../ahead/Forecast";
 import { textStyle } from "../fonts";
-import { springFor } from "../motion";
 import { LegendLine } from "../objects/LegendLine";
 import { textCut } from "../objects/object-type";
 import { Pocket } from "../objects/Pocket";
@@ -34,7 +27,9 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount } from "../pocket/spoken";
 import { Button } from "../system/Button";
-import { useReducedMotion } from "../system/useReducedMotion";
+import { FadeTo } from "../system/FadeTo";
+import { RowMotion } from "../system/RowMotion";
+import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { closeSlip, PocketText } from "./reports-model";
@@ -45,7 +40,8 @@ const CHART = space[20] + space[8] - space.half;
 const COLUMN = CHART - space[1];
 /** A dimmed column while another month is read (À venir's). */
 const faded = 0.4;
-const FADE = springFor(motion.standard.effectsDefault);
+/** The × takes no other place than its own: it fades there. */
+const inPlace = () => 0 as const;
 
 export function ReportsPocket({
   view,
@@ -69,26 +65,32 @@ export function ReportsPocket({
   const h = (cents: Cents) => (COLUMN * Math.max(0, cents)) / max;
   return (
     <Pocket
+      // Its month closed, the slip fades and its room closes.
       slips={
-        slip ? (
-          <View style={[boardStyle.slip, { backgroundColor: pocket.slip }]}>
-            <View style={styles.slipText}>
-              <Text style={[boardStyle.label, { color: pocket.ink }]}>
-                {slip.title}
-              </Text>
-              <Text style={[textStyle("bodyMedium"), { color: pocket.ink }]}>
-                {slip.detail}
-              </Text>
+        <RowMotion scope="slip" own={slip ? false : undefined}>
+          {slip ? (
+            <View
+              key="slip"
+              style={[boardStyle.slip, { backgroundColor: pocket.slip }]}
+            >
+              <View style={styles.slipText}>
+                <Text style={[boardStyle.label, { color: pocket.ink }]}>
+                  {slip.title}
+                </Text>
+                <Text style={[textStyle("bodyMedium"), { color: pocket.ink }]}>
+                  {slip.detail}
+                </Text>
+              </View>
+              <Button
+                object
+                variant="tonal"
+                label={slip.button}
+                accessibilityLabel={`${slip.button}, ${slip.title}`}
+                onPress={() => onClose(slip.month)}
+              />
             </View>
-            <Button
-              object
-              variant="tonal"
-              label={slip.button}
-              accessibilityLabel={`${slip.button}, ${slip.title}`}
-              onPress={() => onClose(slip.month)}
-            />
-          </View>
-        ) : null
+          ) : null}
+        </RowMotion>
       }
       pages={[
         {
@@ -103,13 +105,19 @@ export function ReportsPocket({
                 >
                   {text.label}
                 </Text>
-                {index !== null ? (
-                  <PocketClose
-                    color={color}
-                    label={C.backToAll}
-                    onPress={() => read(null)}
-                  />
-                ) : null}
+                <SharedAxis
+                  at={index === null ? "all" : "one"}
+                  direction={inPlace}
+                  style={styles.close}
+                >
+                  {index !== null ? (
+                    <PocketClose
+                      color={color}
+                      label={C.backToAll}
+                      onPress={() => read(null)}
+                    />
+                  ) : null}
+                </SharedAxis>
               </View>
               {/* `select-a-month`: the figure follows at once. */}
               <PocketFigure
@@ -148,22 +156,24 @@ export function ReportsPocket({
               </Reader>
               <View style={styles.captions} importantForAccessibility="no">
                 {columns.map((c, i) => (
-                  <Text
+                  <FadeTo
                     key={c.month}
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={lock.ratio.captionCap}
-                    style={[
-                      boardStyle.caption,
-                      styles.caption,
-                      {
-                        color,
-                        opacity: index !== null && index !== i ? faded : 1,
-                      },
-                      index === i && styles.on,
-                    ]}
+                    opacity={index !== null && index !== i ? faded : 1}
+                    style={styles.captionPlace}
                   >
-                    {columnCaption(c.month, columns.length)}
-                  </Text>
+                    <Text
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={lock.ratio.captionCap}
+                      style={[
+                        boardStyle.caption,
+                        styles.caption,
+                        { color },
+                        index === i && styles.on,
+                      ]}
+                    >
+                      {columnCaption(c.month, columns.length)}
+                    </Text>
+                  </FadeTo>
                 ))}
               </View>
               {text.key ? (
@@ -196,15 +206,8 @@ function Column({
   dim: boolean;
 }) {
   const { pocket } = useTheme();
-  const reduced = useReducedMotion();
-  const opacity = useSharedValue(dim ? faded : 1);
-  useEffect(() => {
-    const to = dim ? faded : 1;
-    opacity.value = reduced ? to : withSpring(to, FADE);
-  }, [opacity, dim, reduced]);
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <Animated.View style={[styles.column, fade]}>
+    <FadeTo opacity={dim ? faded : 1} style={styles.column}>
       {ghost > 0 ? (
         <View
           style={[
@@ -233,7 +236,7 @@ function Column({
           },
         ]}
       />
-    </Animated.View>
+    </FadeTo>
   );
 }
 
@@ -241,6 +244,7 @@ const styles = StyleSheet.create({
   slipText: { flex: 1 },
   head: { flexDirection: "row", alignItems: "center" },
   label: { flex: 1 },
+  close: { alignSelf: "flex-start" },
   note: { minHeight: space[6], marginVertical: space[2] },
   columns: { flex: 1, flexDirection: "row", gap: space.half + size.hairline },
   column: { flex: 1, justifyContent: "flex-end", gap: size.hairline },
@@ -250,7 +254,8 @@ const styles = StyleSheet.create({
   },
   white: { borderRadius: corner.extraSmall },
   captions: { flexDirection: "row", marginTop: space[1] },
-  caption: { flex: 1, textAlign: "center" },
+  captionPlace: { flex: 1 },
+  caption: { textAlign: "center" },
   on: { fontFamily: textCut(600) },
   key: { marginTop: space[2] },
   noKey: { height: space[2] },

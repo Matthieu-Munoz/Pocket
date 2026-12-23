@@ -134,6 +134,10 @@ vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 const nothing = () => null;
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("./GroupAvatar", () => ({ GroupAvatar: nothing }));
+const felt = vi.hoisted(() => [] as string[]);
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => felt.push(kind),
+}));
 vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../system/DateField", () => ({ DateField: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
@@ -441,9 +445,11 @@ describe("something is missing: one tap takes it", () => {
     const root = await mount(
       <Sheet data={before} amount={5000} onMove={onMove} />,
     );
+    felt.length = 0;
     await live(() => tap("Coiffeur"));
     expect(onMove.mock.calls[0]?.[0].amount).toBe(2500);
     expect(seen.closed).toBe(0);
+    expect(felt).toEqual(["reject"]);
     await live(() => tap("Cadeaux"));
     expect(onMove).toHaveBeenCalledTimes(2);
     await root.unmount();

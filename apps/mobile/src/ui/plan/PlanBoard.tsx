@@ -17,7 +17,6 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -56,6 +55,7 @@ import {
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { screenTransitions } from "../system/snackbar/transition";
+import { useCount } from "../system/useCount";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -101,30 +101,7 @@ function Margin({
   saved: Saved;
   saves: number;
 }) {
-  const [shown, setShown] = useState(amount);
-  const frame = useRef(amount);
-  const last = useRef(saved);
-  // Before the paint: a figure that fades in is the new one from the start.
-  useLayoutEffect(() => {
-    const animate = !!saved && saved !== last.current;
-    last.current = saved;
-    if (!animate || amount === frame.current) {
-      frame.current = amount;
-      setShown(amount);
-      return;
-    }
-    const start = performance.now(),
-      from = frame.current;
-    let id: number;
-    const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
-      frame.current = Math.round(from + (amount - from) * (1 - (1 - t) ** 3));
-      setShown(frame.current);
-      if (t < 1) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [amount, saved]);
+  const shown = useCount(amount, saved, saved !== null);
   return (
     <View
       accessible

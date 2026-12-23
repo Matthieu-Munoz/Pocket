@@ -12,7 +12,8 @@
 // pill back; the pill is three pieces moved by transform (`pillParts`); the
 // icons and labels sit in a layer of their own, moved by `translateX`, every
 // label mounted and revealed by opacity; the touch targets, which nobody
-// sees, take their new frames at once.
+// sees, take their new frames at once. Under reduced motion nothing slides:
+// the pill cross-fades to the new tab, as the icons and labels do.
 //
 // Comptes carries a count badge for the _virements à faire_ (system-
 // components § Badges; Phase 4): `primary` / `onPrimary` (never red), on the
@@ -21,17 +22,25 @@
 // `BadgedBox`: the dock is an RN view, its icons RN glyphs.
 import { allPendingTransfersOf, comptesBadge } from "@pocket/shared";
 import { corner, elevation, motion, size, space, type } from "@pocket/tokens";
-import { useEffect, useLayoutEffect, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { useBundle } from "@/data/local-store";
 import { textFamily } from "../fonts";
-import { springFor } from "../motion";
+import { EXIT_FADE, fadeFor, springFor } from "../motion";
+import { CrossFade } from "../system/CrossFade";
 import { RingPressable } from "../system/RingPressable";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -53,7 +62,7 @@ import {
 import { Glyph, type GlyphName } from "./Glyph";
 
 const MOVE = springFor(motion.expressive.spatialFast);
-const LABEL_IN = springFor(motion.expressive.effectsDefault);
+const LABEL_IN = fadeFor(motion.expressive.effectsDefault);
 
 /** `labelMedium` in the semibold instance (weight 600). */
 const LABEL = {
@@ -115,10 +124,19 @@ export function Dock({
 
   const pillX = useSharedValue(frame.x);
   const pillW = useSharedValue(frame.width);
+  // Until the labels are measured the dock isn't at its place: it goes there
+  // at once, and only a switch moves it.
+  const measured = labels[shown] !== undefined;
+  const placed = useRef(false);
   useLayoutEffect(() => {
-    pillX.value = reduced ? frame.x : withSpring(frame.x, MOVE);
-    pillW.value = reduced ? frame.width : withSpring(frame.width, MOVE);
+    const still = reduced || !placed.current;
+    pillX.value = still ? frame.x : withSpring(frame.x, MOVE);
+    pillW.value = still ? frame.width : withSpring(frame.width, MOVE);
   }, [frame.x, frame.width, reduced, pillX, pillW]);
+  // After the faces' own effects, which read it too.
+  useLayoutEffect(() => {
+    if (measured) placed.current = true;
+  }, [measured]);
   const startStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: pillParts(pillX.value, pillW.value).start }],
   }));
@@ -157,18 +175,34 @@ export function Dock({
         pointerEvents="none"
         style={[styles.hairline, { borderColor: look.hairline }]}
       />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.pillEnd, pill, startStyle]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.pillMiddle, pill, middleStyle]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.pillEnd, pill, endStyle]}
-      />
+      {reduced ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <CrossFade quiet value={index}>
+            <View
+              style={[
+                styles.pillEnd,
+                pill,
+                { left: frame.x, width: frame.width },
+              ]}
+            />
+          </CrossFade>
+        </View>
+      ) : (
+        <>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.pillEnd, pill, startStyle]}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.pillMiddle, pill, middleStyle]}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.pillEnd, pill, endStyle]}
+          />
+        </>
+      )}
       {DOCK_TABS.map((tab, i) => {
         const f = frames[i] ?? { x: 0, width: g.other };
         return (
@@ -183,6 +217,7 @@ export function Dock({
             gap={g.padding.gap}
             labelMax={g.labelMax}
             reduced={reduced}
+            placed={placed}
             look={look}
           />
         );
@@ -238,16 +273,16 @@ export function Dock({
   );
 }
 
-/** A spring to `to`, or a jump under reduced motion. */
+/** A spring to `to`, or a jump: reduced motion, or a dock not yet placed. */
 function useSpringTo(
   value: SharedValue<number>,
   to: number,
   reduced: boolean,
-  spring: ReturnType<typeof springFor>,
+  placed: RefObject<boolean>,
 ) {
   useLayoutEffect(() => {
-    value.value = reduced ? to : withSpring(to, spring);
-  }, [value, to, reduced, spring]);
+    value.value = reduced || !placed.current ? to : withSpring(to, MOVE);
+  }, [value, to, reduced, placed]);
 }
 
 /**
@@ -265,6 +300,7 @@ function TabFace({
   gap,
   labelMax,
   reduced,
+  placed,
   look,
 }: {
   label: string;
@@ -278,16 +314,19 @@ function TabFace({
   gap: number;
   labelMax: number;
   reduced: boolean;
+  /** The dock has its widths: from then on it moves. */
+  placed: RefObject<boolean>;
   look: ReturnType<typeof dockLook>;
 }) {
   const at = useSharedValue(x);
-  useSpringTo(at, x, reduced, MOVE);
+  useSpringTo(at, x, reduced, placed);
   const shown = useSharedValue(selected ? 1 : 0);
+  const was = useRef(selected);
   useLayoutEffect(() => {
-    // The label goes at once (as it always did) and fades in on arrival.
-    shown.value =
-      selected && !reduced ? withSpring(1, LABEL_IN) : selected ? 1 : 0;
-  }, [selected, reduced, shown]);
+    if (was.current === selected) return;
+    was.current = selected;
+    shown.value = selected ? withSpring(1, LABEL_IN) : withTiming(0, EXIT_FADE);
+  }, [selected, shown]);
   const move = useAnimatedStyle(() => ({
     transform: [{ translateX: at.value }],
   }));
@@ -303,11 +342,10 @@ function TabFace({
         <Glyph
           name={icon}
           filled={selected}
-          color={selected ? look.onPill : look.icon}
+          color={look.icon}
+          filledColor={look.onPill}
         />
-        {badge !== null ? (
-          <CountBadge label={badge} pops={pops} reduced={reduced} />
-        ) : null}
+        <CountBadge label={badge} pops={pops} reduced={reduced} />
       </View>
       <Animated.Text
         numberOfLines={1}

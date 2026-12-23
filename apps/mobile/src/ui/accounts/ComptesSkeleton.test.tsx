@@ -1,6 +1,6 @@
 import { size } from "@pocket/tokens";
 import { expect, it, vi } from "vitest";
-import { device, render } from "@/test/native-host";
+import { device, flatten, render } from "@/test/native-host";
 import { COPY } from "../copy";
 import { drawn, motionOff } from "../objects/testing";
 import { ComptesSkeleton } from "./ComptesSkeleton";
@@ -53,6 +53,8 @@ it.each([
     expect(
       nodes.filter((n) => n.style.height === size.spendingBar),
     ).toHaveLength(2);
-    expect(drawn.some((n) => n.type === "Animated.View")).toBe(false);
+    // Still: only what hands it over to the content is there, at rest.
+    const moving = drawn.filter((n) => n.type === "Animated.View");
+    expect(moving.map((n) => flatten(n.props.style))).toEqual([{ opacity: 1 }]);
   },
 );

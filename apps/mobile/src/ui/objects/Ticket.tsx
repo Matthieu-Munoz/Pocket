@@ -22,9 +22,11 @@ import {
 import Svg, { Line } from "react-native-svg";
 import { amountTextStyle, heroFamily, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectTextStyle } from "./object-type";
@@ -103,14 +105,16 @@ export function Tickets({
           style={{ marginHorizontal: -bleed }}
           contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
         >
-          {view.days.map((day) => (
-            <Day
-              key={day.day}
-              day={day}
-              onTicket={onTicket}
-              onChoice={onChoice}
-            />
-          ))}
+          <RowMotion scope="" across gap={size.objectGap}>
+            {view.days.map((day) => (
+              <Day
+                key={day.day}
+                day={day}
+                onTicket={onTicket}
+                onChoice={onChoice}
+              />
+            ))}
+          </RowMotion>
           <RingPressable
             ring={{ radius: corner.medium, inside: true }}
             accessibilityRole="button"
@@ -151,21 +155,23 @@ function Day({
 }: { day: TicketDay } & Pick<TicketsProps, "onTicket" | "onChoice">) {
   return (
     <View style={styles.day}>
-      {day.tickets.map((ticket, i) => (
-        <Ticket
-          key={ticket.id}
-          view={ticket}
-          date={
-            i === 0
-              ? { number: day.number, small: day.month ?? day.weekday }
-              : null
-          }
-          first={i === 0}
-          last={i === day.tickets.length - 1}
-          onPress={() => onTicket(ticket)}
-          onChoice={(choice) => onChoice(ticket, choice)}
-        />
-      ))}
+      <RowMotion scope="" across>
+        {day.tickets.map((ticket, i) => (
+          <Ticket
+            key={ticket.id}
+            view={ticket}
+            date={
+              i === 0
+                ? { number: day.number, small: day.month ?? day.weekday }
+                : null
+            }
+            first={i === 0}
+            last={i === day.tickets.length - 1}
+            onPress={() => onTicket(ticket)}
+            onChoice={(choice) => onChoice(ticket, choice)}
+          />
+        ))}
+      </RowMotion>
     </View>
   );
 }
@@ -277,9 +283,11 @@ export function Ticket({
         <Text style={[styles.name, { color: colors.onSurface }]}>
           {view.name}
         </Text>
-        <Text style={[amount, { color: pocket.pencil }]}>
-          {widenSeparators(view.amount, amount)}
-        </Text>
+        <CrossFade value={view.amount}>
+          <Text style={[amount, { color: pocket.pencil }]}>
+            {widenSeparators(view.amount, amount)}
+          </Text>
+        </CrossFade>
         {reason ? (
           <Text style={[styles.statusText, { color: pocket.pencil }]}>
             {reason}

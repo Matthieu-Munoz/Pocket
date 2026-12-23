@@ -4,22 +4,28 @@
 // don't. The 48dp target is the pressable's own layout, not hitSlop, so a
 // wrapper that hugs the button can't shrink it (`target-layout.ts`).
 // Loading: the progress indicator takes the icon's place and the label stays;
-// without an icon it takes the label's place at the same width (as on web).
+// without an icon it takes the label's place at the same width (as on web);
+// each cross-fades with what it replaces on `effectsFast`.
 // Under Remove animations it is a static arc (06-motion § Button progress).
 // A button that opens a menu (`menu`, Comptes' _+ Ajouter ▾_, AM17) ends on
-// `expand_more`; TalkBack says _menu_ and whether it is open.
+// `expand_more`, which turns while it is open; TalkBack says _menu_ and whether it is open.
 import { motion, size, space } from "@pocket/tokens";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   type StyleProp,
   StyleSheet,
-  Text,
   View,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { objectTextStyle, textStyle } from "../fonts";
+import { EXIT, fadeFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import {
@@ -29,12 +35,34 @@ import {
   type ButtonVariant,
   buttonLook,
 } from "./button-look";
+import { Chevron } from "./Chevron";
 import { Icon, type SymbolName } from "./Icon";
 import { PressBase } from "./PressBase";
 import { BUTTON_TARGET } from "./target-layout";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type { ButtonTone, ButtonVariant };
+
+const SWAP = fadeFor(motion.expressive.effectsFast);
+
+/** The progress and what it stands for, one fading as the other comes in. */
+function usePending(pending: boolean) {
+  const [drawn, setDrawn] = useState(pending);
+  if (pending && !drawn) setDrawn(true);
+  const shown = useSharedValue(pending ? 1 : 0);
+  const was = useRef(pending);
+  useEffect(() => {
+    if (was.current === pending) return;
+    was.current = pending;
+    shown.value = withSpring(pending ? 1 : 0, SWAP);
+    if (pending) return;
+    const timer = setTimeout(() => setDrawn(false), EXIT.duration);
+    return () => clearTimeout(timer);
+  }, [pending, shown]);
+  const over = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const under = useAnimatedStyle(() => ({ opacity: 1 - shown.value }));
+  return { drawn, over, under };
+}
 
 export type ButtonProps = {
   variant: ButtonVariant;
@@ -108,6 +136,7 @@ export function Button({
     return () => clearTimeout(timer);
   }, [loading]);
   const pending = loading && delayed;
+  const swap = usePending(pending);
   const progress = reduced ? (
     <StaticArc color={look.content} />
   ) : (
@@ -152,38 +181,44 @@ export function Button({
       <View style={[styles.row, bar && styles.barRow]}>
         {icon ? (
           <View style={styles.icon}>
-            {pending ? (
-              progress
-            ) : (
+            <Animated.View style={swap.under}>
               <Icon
                 name={icon}
                 size={BUTTON_METRICS.icon}
                 color={look.content}
               />
-            )}
+            </Animated.View>
+            {swap.drawn ? (
+              <Animated.View style={[styles.progress, swap.over]}>
+                {progress}
+              </Animated.View>
+            ) : null}
           </View>
         ) : null}
-        <Text
+        <Animated.Text
           style={[
             labelStyle,
             styles.label,
             { color: look.content },
             pending && !icon ? styles.hidden : null,
+            icon ? null : swap.under,
           ]}
         >
           {/* An amount in a label (_Viser 3 000 €_) widens as amounts do (RC8). */}
           {widenSeparators(label, labelStyle)}
-        </Text>
+        </Animated.Text>
         {menu ? (
-          <Icon
-            name="expand_more"
+          <Chevron
+            open={menu.expanded}
             size={BUTTON_METRICS.icon}
             color={look.content}
           />
         ) : null}
       </View>
-      {pending && !icon ? (
-        <View style={styles.progress}>{progress}</View>
+      {swap.drawn && !icon ? (
+        <Animated.View style={[styles.progress, swap.over]}>
+          {progress}
+        </Animated.View>
       ) : null}
     </PressBase>
   );

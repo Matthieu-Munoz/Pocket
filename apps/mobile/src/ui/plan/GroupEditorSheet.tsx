@@ -110,13 +110,12 @@ export function GroupEditorSheet({
         />
       )}
     >
-      <FormError message={disabledNote} icon="cloud_off" />
-      <Reveal open={formError !== null} gap={FIELDS_GAP}>
-        <FormError
-          message={formError}
-          onRetry={() => void save(lastClose.current)}
-        />
-      </Reveal>
+      <FormError message={disabledNote} icon="cloud_off" gap={FIELDS_GAP} />
+      <FormError
+        message={formError}
+        gap={FIELDS_GAP}
+        onRetry={() => void save(lastClose.current)}
+      />
       <View style={styles.preview}>
         <CrossFade value={`${look.icon} ${look.color}`} quiet>
           <GroupAvatar group={look} size="row" />

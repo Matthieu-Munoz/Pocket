@@ -2,13 +2,13 @@
 
 The owner's words (23 December 2026): "Let's do a huge Motion/Animation/Transition pass. Find all the misuse, any component that could have them but doesn't, etc. Fill in all the gaps, work until the whole app feels nice, clean, and polished. Consistent and coherent."
 
-Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
+Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `keel-landing` 905479d4 merged in on 23 December (the owner: "Yes, Keel first"). It can only ship after Keel. Ship order, relayed by the coordinating session as the owner's answer of 23 December: Keel, then motion, then actions. That is an order, not an approval to push, merge into main or deploy. The audits read d81cee0d, so check each finding against the merged code. Findings: `AUDIT/motion/audit/*.md` (AF, AS, WF, WA, WB, WR). Law: `docs/design/motion/principles.md`.
 
 ## Decisions
 
 - **M1. Fix it once, in the shared part.** A screen gets motion by using a shared helper. A screen never writes its own duration, curve, keyframes or height measurement.
 - **M2. The resting look is locked.** No layout, copy, size, colour or resting opacity changes. Nothing loops, no new gesture, no decoration.
-- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. Rows still rise. The principles get corrected.
+- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. The hero's yellow stroke is still too: the locked Home prototype never draws it on opening, and neither app ever did. Rows still rise. The principles are corrected.
 - **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
 - **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
 - **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.
@@ -37,3 +37,10 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `k
 5. **Integration.** Receipts, catalogue, principles, the web frame probe before and after, the emulator pass, independent review, then the full `pnpm verify`.
 
 Nothing is merged into main, pushed or deployed without the owner's word.
+
+## Found while building
+
+- **Réglages, web (`ui/settings`, after actions-round merges):** the Budget rows come with the first sync and push _Compte Google_ down, so a tap can miss its button (keel-landing, 4c8e2f1e). Reserve their height with a skeleton, then cross-fade; nothing below may move.
+- **For the owner, Clôture:** if a sync changes the leftover while _Clôturer_ is being pressed, the close still sends the choice as it was pressed. Lower than the share: refused with an error. Higher: the rest goes to next month. It was so before this round, and motion doesn't change it. The alternative is to stop and show the new amount first.
+- **Point, _Plus tard_:** keeps its `confirm`; the principles list finishing the weekly check-in as a CONFIRM moment.
+- **Later, `packages/shared`:** Clôture's pot levels (solid, lighter, no goal) are computed twice, in `sharePots` (Android) and `potTileView` (web). One helper beside `pocketLevel` would do.

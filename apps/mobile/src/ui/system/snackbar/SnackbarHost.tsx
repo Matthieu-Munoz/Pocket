@@ -13,8 +13,9 @@
 // every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
 // native host (a new key), and Pocket's own timer (8 s with an action, 4 s
 // without, the system's _Time to take action_ honoured) fades it out, then
-// remounts an empty host. A new snackbar replaces the current one the same
-// way; a replaced undo's action stands (it is simply never called). The
+// remounts an empty host. A new snackbar waits for the current one to fade out
+// the same way, 150 ms; a replaced undo's action stands (it is simply never
+// called). The
 // remounted host binds `showSnackbar` only after its first composition, so
 // the show is retried a frame apart until it lands (`showWhenReady`).
 // While TalkBack is on a snackbar with an action has no timer: it stays until
@@ -32,7 +33,7 @@ import {
   Snackbar,
   type SnackbarHostRef,
 } from "@expo/ui/jetpack-compose";
-import { motion, space } from "@pocket/tokens";
+import { space } from "@pocket/tokens";
 import { usePathname, useSegments } from "expo-router";
 import {
   createContext,
@@ -49,8 +50,6 @@ import {
 import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
-  Easing,
-  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -59,13 +58,13 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { bottomChromeOf, focusedTab, tabChrome } from "../../bars/chrome-store";
 import { chromeHeight } from "../../bars/dock-geometry";
+import { EXIT_FADE } from "../../motion";
 import { useSessionStore } from "../../session-store";
 import { settle } from "../../settle";
 import { useTheme } from "../../theme";
 import { PocketHost } from "../PocketHost";
 import { useScreenReader } from "../useScreenReader";
 import {
-  bezierPoints,
   dismissOnScreenChange,
   INITIAL_SNACKBAR,
   SHORT_MS,
@@ -107,13 +106,6 @@ const MARGIN = space[2];
 export const TOUCH_LAG_MS = 100;
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
-/** Exit: 150 ms (system-components § Snackbars, States). */
-const EXIT = {
-  duration: motion.web.exit.duration,
-  easing: Easing.bezier(...bezierPoints(motion.web.exit.easing)),
-  reduceMotion: ReduceMotion.Never,
-};
-
 function recommended(ms: number): Promise<number> {
   if (Platform.OS !== "android") return Promise.resolve(ms);
   return AccessibilityInfo.getRecommendedTimeoutMillis(ms).catch(() => ms);
@@ -144,12 +136,16 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const opacity = useSharedValue(1);
   const { current } = state;
 
+  /** Asked for while another one is up: shown once that one has left. */
+  const next = useRef<SnackbarRequest | null>(null);
   const finish = useCallback((id: number) => {
-    dispatch({ type: "dismiss", id });
+    const request = next.current;
+    next.current = null;
+    dispatch(request ? { type: "show", request } : { type: "dismiss", id });
   }, []);
   const fadeOut = useCallback(
     (id: number) => {
-      opacity.value = withTiming(0, EXIT, (done) => {
+      opacity.value = withTiming(0, EXIT_FADE, (done) => {
         if (done) runOnJS(finish)(id);
       });
     },
@@ -243,15 +239,23 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       finish(current.id);
   }, [pathname, current, screenReader, finish]);
 
-  const show = useCallback(
-    (request: SnackbarRequest) => dispatch({ type: "show", request }),
-    [],
-  );
   const shown = useRef(current);
   useEffect(() => {
     shown.current = current;
   }, [current]);
+  const show = useCallback(
+    (request: SnackbarRequest) => {
+      if (!shown.current) {
+        dispatch({ type: "show", request });
+        return;
+      }
+      next.current = request;
+      fadeOut(shown.current.id);
+    },
+    [fadeOut],
+  );
   const dismiss = useCallback(() => {
+    next.current = null;
     if (shown.current) fadeOut(shown.current.id);
   }, [fadeOut]);
   const height = snackbarHeight({

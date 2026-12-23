@@ -38,6 +38,10 @@ vi.mock("react-native-reanimated", async () => {
     useSharedValue: (value: number) => ({ value }),
     useAnimatedStyle: (fn: () => unknown) => fn(),
     withSpring: (n: number) => n,
+    withTiming: (n: number) => n,
+    withDelay: (_: number, n: number) => n,
+    Easing: { bezier: () => () => 0 },
+    ReduceMotion: { Never: "never" },
   };
 });
 vi.mock("../system/useReducedMotion", () => ({
@@ -45,8 +49,12 @@ vi.mock("../system/useReducedMotion", () => ({
 }));
 vi.mock("./view-switch", () => ({
   takeViewSwitch: () => 0,
-  viewEntering: () => undefined,
 }));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
   router: { push: vi.fn(), setParams: vi.fn(), navigate: vi.fn() },
@@ -297,8 +305,12 @@ describe("Plan, À venir", () => {
   it("draws Ce qui change with Home's tickets: day large, month small, why (RA-04)", () => {
     local.data = bootstrapFixture() as LocalData;
     local.tickets = [];
-    render(<AheadScreen />);
+    const tree = render(<AheadScreen />);
     expect(local.tickets.length).toBeGreaterThan(0);
+    // Right in the strip, which stretches each to the tallest.
+    const first = tree.nodes.find((n) => n.props.testID === "ticket");
+    if (!first) throw new Error("no ticket");
+    expect(tree.parentOf(first).props.horizontal).toBe(true);
     const reasons = Object.values(OUTLOOK_COPY.reasons) as string[];
     for (const t of local.tickets) {
       const date = t.date as { number: string; small: string };

@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { deviceToday } from "@/data/today";
 import { useStoreData } from "../home/store-data";
 import { monthBounds } from "../plan/plan-data";
+import { Arrival } from "../system/Arrive";
 import {
   type ActivityFilters,
   afterCloseFiltersFor,
@@ -41,13 +42,15 @@ export function AfterCloseScreen({ month }: { month: MonthKey | null }) {
   return (
     <GestureHandlerRootView style={styles.root}>
       {data && first ? (
-        <SearchView
-          data={data}
-          today={today}
-          filters={filters}
-          onFilters={setPicked}
-          onClose={leave}
-        />
+        <Arrival>
+          <SearchView
+            data={data}
+            today={today}
+            filters={filters}
+            onFilters={setPicked}
+            onClose={leave}
+          />
+        </Arrival>
       ) : null}
     </GestureHandlerRootView>
   );

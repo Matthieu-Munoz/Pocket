@@ -3,12 +3,16 @@
 // is no level but the hatch, and the amount has its minus.
 import type { Id, LevelCardView } from "@pocket/shared";
 import { corner, lock, motion, objectType, size, space } from "@pocket/tokens";
+import type { ReactElement } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
+import { Fade } from "../system/Fade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
@@ -20,36 +24,42 @@ export type LevelCardsProps = {
   onCard: (id: Id) => void;
 };
 
+/** The card's place in its row; the card fills it. */
+const cell = (card: ReactElement) =>
+  (card.props as LevelCardProps).wide ? styles.wide : styles.half;
+
 /** Two to a row; one from 130 % text. */
 export function LevelCards({ cards, onCard }: LevelCardsProps) {
   const one = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={styles.cards}>
-      {cards.map((card) => {
-        const wide = one || card.wide;
-        return (
-          <LevelCard
-            // Mounted again at its other width: Android kept the old basis
-            // when the text size changed with Home open.
-            key={`${card.id}-${wide}`}
-            view={card}
-            wide={wide}
-            onPress={() => onCard(card.id)}
-          />
-        );
-      })}
+      <RowMotion scope="" cell={cell}>
+        {cards.map((card) => {
+          const wide = one || card.wide;
+          return (
+            <LevelCard
+              // Mounted again at its other width: Android kept the old basis
+              // when the text size changed with Home open.
+              key={`${card.id}-${wide}`}
+              view={card}
+              wide={wide}
+              onPress={() => onCard(card.id)}
+            />
+          );
+        })}
+      </RowMotion>
     </View>
   );
 }
 
 export type LevelCardProps = {
   view: LevelCardView;
-  /** Alone on its row; the view's own answer by default. */
+  /** Alone on its row: `LevelCards` gives it the place. */
   wide?: boolean;
   onPress: () => void;
 };
 
-export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
+export function LevelCard({ view, onPress }: LevelCardProps) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const { colors, pocket, dark, highContrast } = theme;
@@ -67,7 +77,7 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
       onPress={onPress}
       style={[
         styles.card,
-        wide ? styles.wide : styles.half,
+        styles.fills,
         { backgroundColor: group.container },
         highContrast && {
           borderWidth: size.fieldBorder,
@@ -100,9 +110,11 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
           {view.name}
         </Text>
       </View>
-      <Text style={[planned, styles.amount, { color: pocket.pencil }]}>
-        {widenSeparators(view.planned, planned)}
-      </Text>
+      <CrossFade value={view.planned} style={styles.amount}>
+        <Text style={[planned, { color: pocket.pencil }]}>
+          {widenSeparators(view.planned, planned)}
+        </Text>
+      </CrossFade>
       {view.until ? (
         <Text
           style={[objectTextStyle("captionLoose"), { color: pocket.pencil }]}
@@ -120,16 +132,17 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
           },
         ]}
       >
-        {view.below ? (
-          <FadedHatch ground={group.container} whole />
-        ) : view.level !== null ? (
+        {view.below || view.level !== null ? (
           <SlantedLevel
-            level={view.level}
+            level={view.below ? 0 : (view.level ?? 0)}
             color={group.fill}
             slant={3}
             radius={space[1]}
           />
         ) : null}
+        <Fade slow shown={view.below} style={StyleSheet.absoluteFill}>
+          <FadedHatch ground={group.container} whole />
+        </Fade>
       </View>
     </RingPressable>
   );
@@ -147,6 +160,7 @@ const styles = StyleSheet.create({
   },
   half: { flexBasis: "40%", flexGrow: 1 },
   wide: { flexBasis: "100%" },
+  fills: { flexGrow: 1 },
   name: { flexDirection: "row", alignItems: "flex-start", gap: lock.space.gap },
   icon: { justifyContent: "center" },
   // The label's size at the name's weight, as the lock sets it.

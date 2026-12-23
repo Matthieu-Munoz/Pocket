@@ -4,6 +4,7 @@
 import { size } from "@pocket/tokens";
 import { COPY } from "../copy";
 import { useTheme } from "../theme";
+import { Fade } from "./Fade";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { TextField } from "./TextField";
@@ -47,9 +48,9 @@ export function SearchField({
         <Icon name="search" size={size.icon} color={colors.onSurfaceVariant} />
       }
       trailing={
-        value ? (
+        <Fade shown={value !== ""}>
           <IconButton icon="close" label={COPY.field.clear} onPress={onClear} />
-        ) : null
+        </Fade>
       }
       inputProps={{ autoCorrect: false, autoCapitalize: "none" }}
     />

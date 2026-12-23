@@ -8,7 +8,7 @@
 // Reduced motion: everything in place at once. No _Terminer_.
 import type { DueSkipRequest, Id } from "@pocket/shared";
 import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
-import { space } from "@pocket/tokens";
+import { motion, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month } from "@/data/test-fixtures";
@@ -28,6 +28,8 @@ const local = vi.hoisted(() => ({
   moves: [] as { to: unknown; duration?: number; delay?: number }[],
   /** The moves' end callbacks, run by `land()`. */
   ends: [] as ((finished: boolean) => void)[],
+  felt: [] as string[],
+  trials: [] as ({ ms: number; own: boolean } | undefined)[],
   sheet: null as Props | null,
 }));
 
@@ -112,7 +114,13 @@ vi.mock("@/data/today", async (actual) => ({
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: (s: Snack) => local.shows.push(s) }),
 }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => local.felt.push(kind),
+}));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => local.reduced,
 }));
@@ -212,7 +220,12 @@ vi.mock("../objects/Pocket", async () => {
     ),
   };
 });
-vi.mock("../objects/FilledPocket", () => ({ FilledPocketArt: () => null }));
+vi.mock("../objects/FilledPocket", () => ({
+  FilledPocketArt: (p: { trial?: { ms: number; own: boolean } }) => {
+    local.trials.push(p.trial);
+    return null;
+  },
+}));
 vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
 vi.mock("./AmountSheet", () => ({
   AmountSheet: (p: Props) => {
@@ -231,9 +244,13 @@ vi.mock("../theme", async () => {
 
 const { CloseStateView } = await import("./CloseScreen");
 const { writes } = await import("../home/writes");
-const { DROP_MS, LIFT_MS, RISE_MS, STROKE_DELAY_MS, STROKE_MS } = await import(
-  "./PocketSlips"
-);
+const { noteOwnChange, ownChangeNow } = await import("../own-change");
+const DROP_MS = motion.budget.slipFall;
+const LIFT_MS = motion.budget.slipLift;
+const RISE_MS = motion.budget.pending;
+const STROKE_MS = motion.budget.pending;
+const STROKE_DELAY_MS = motion.duration.potProjection;
+const LEVEL_MS = motion.budget.plan;
 
 globalThis.requestAnimationFrame ??= ((cb: () => void) =>
   setTimeout(cb, 0)) as unknown as typeof requestAnimationFrame;
@@ -406,6 +423,7 @@ beforeEach(() => {
   local.shows.length = 0;
   local.moves.length = 0;
   local.ends.length = 0;
+  local.felt.length = 0;
   local.sheet = null;
   focused.length = 0;
   spokenOut.length = 0;
@@ -425,6 +443,7 @@ describe("one bill", () => {
       expect.objectContaining({ lineId: bill.id, month: NOV, amount: 6800 }),
     );
     expect(snack()?.action?.label).toBe("Annuler");
+    expect(local.felt).toEqual(["confirm"]);
     await live(() => snack()?.action?.onPress());
     expect(writes.undoValidate).toHaveBeenCalledWith("tx-paid");
     // The slip falls by its height.
@@ -451,6 +470,8 @@ describe("one bill", () => {
       previous: null,
       override: { lineId: bill.id, month: NOV, amount: 0 },
     });
+    // No money moved: nothing to confirm in the hand.
+    expect(local.felt).toEqual([]);
     await p.unmount();
   });
 
@@ -480,6 +501,7 @@ describe("one bill", () => {
     const p = await page(one());
     await p.press("slip-primary");
     expect(snack()?.message).toBe("Error: refusé");
+    expect(local.felt).toEqual(["reject"]);
     expect(timed(DROP_MS)).toHaveLength(0);
     expect(await p.front()).toContain("Valider 68 €");
     await p.unmount();
@@ -492,7 +514,9 @@ describe("one bill", () => {
     await p.press("slip-primary");
     await p.becomes(open());
     await layout(p, 360);
-    expect(local.moves.filter((m) => m.duration !== undefined)).toEqual([]);
+    expect(
+      [DROP_MS, LIFT_MS, STROKE_MS, motion.budget.plan].flatMap(timed),
+    ).toEqual([]);
     expect(await p.front()).toContain("Où vont les 126,40 € ?");
     await p.unmount();
   });
@@ -661,18 +685,25 @@ describe("a closed month's pot, archived since", () => {
 });
 
 describe("where the leftover goes, and _Clôturer_", () => {
-  it("a paid bill moves the pocket's parts over the level's own timing (LEVEL_MS), at once reduced", async () => {
-    const { LEVEL_MS } = await import("./CloseParts");
+  it("a paid bill moves the pocket's parts over 450 ms, at once from a sync or reduced", async () => {
     const bill = BILLS[0];
     if (!bill) throw new Error("no bill");
     const p = await page(open([due(bill.id, 6800)]));
     local.moves.length = 0;
+    noteOwnChange();
     await p.becomes(open());
     expect(timed(LEVEL_MS).length).toBeGreaterThan(0);
     await p.unmount();
+    await new Promise((r) => setTimeout(r, 150));
+    const other = await page(open([due(bill.id, 6800)]));
+    local.moves.length = 0;
+    await other.becomes(open());
+    expect(timed(LEVEL_MS)).toHaveLength(0);
+    await other.unmount();
     local.reduced = true;
     const q = await page(open([due(bill.id, 6800)]));
     local.moves.length = 0;
+    noteOwnChange();
     await q.becomes(open());
     expect(timed(LEVEL_MS)).toHaveLength(0);
     await q.unmount();
@@ -683,6 +714,7 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.press("close-submit");
     await live(() => new Promise((r) => setTimeout(r, 0)));
     expect(writes.closeMonth).not.toHaveBeenCalled();
+    expect(local.felt).toEqual(["reject"]);
     expect(spokenOut).toContain("Choisis d’abord une poche ou décembre");
     expect(
       (await p.text()).includes("Choisis d’abord une poche ou décembre"),
@@ -697,6 +729,26 @@ describe("where the leftover goes, and _Clôturer_", () => {
     const amount = await p.byId("close-pot-amount");
     expect(amount?.numberOfLines).toBe(1);
     expect(amount?.adjustsFontSizeToFit).toBe(true);
+    await p.unmount();
+  });
+
+  it("a pot moves and counts for the person's choice, over 450 ms; a sync only fades it", async () => {
+    // The last test's own change is over.
+    await vi.waitFor(() => expect(ownChangeNow()).toBe(false));
+    const p = await page(open());
+    local.trials.length = 0;
+    await p.press("close-pot", 0);
+    expect(local.trials).toContainEqual({
+      ms: motion.budget.plan,
+      own: true,
+    });
+    const next = open();
+    const [pot] = next.pots;
+    if (!pot) throw new Error("no pot");
+    local.trials.length = 0;
+    await p.becomes({ ...next, pots: [{ ...pot, balance: 200000 }] });
+    expect(local.trials.length).toBeGreaterThan(0);
+    expect(local.trials.every((t) => t?.own === false)).toBe(true);
     await p.unmount();
   });
 
@@ -728,6 +780,8 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.press("close-next-month");
     await p.press("close-submit");
     expect(writes.closeMonth).toHaveBeenCalledWith(NOV, { kind: "carry" });
+    // The choice ticks, the close confirms.
+    expect(local.felt).toEqual(["segmentTick", "confirm"]);
     await p.becomes(closed());
     await land();
     // Nothing left to answer: the stroke in the slips' place.
