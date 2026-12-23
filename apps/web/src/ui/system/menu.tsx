@@ -9,6 +9,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -20,6 +21,7 @@ import { iconButtonClasses } from "./icon-button";
 import type { IconName } from "./icon-names";
 import { focusOnOpen, nextMenuIndex, typeAheadIndex } from "./menu-logic";
 import { PlainTooltip } from "./tooltip";
+import { webSpring } from "./web-motion";
 
 export type MenuItem = {
   /** A persistent choice, announced with its current state. */
@@ -157,6 +159,33 @@ export function menuKeyAction(
   return index === null ? null : { kind: "move", index };
 }
 
+/**
+ * Its owner goes with the item it chose (a deleted operation's detail), and
+ * the menu with it: its exit plays on a picture of it, inert and unread. One
+ * that has closed, or never opened, leaves none.
+ */
+function leaveMenu(menu: HTMLElement) {
+  const { opacity } = getComputedStyle(menu);
+  const { left, top } = menu.getBoundingClientRect();
+  if (!menu.offsetWidth || opacity === "0") return;
+  const copy = menu.cloneNode(true) as HTMLElement;
+  for (const el of [copy, ...copy.querySelectorAll("[id]")])
+    el.removeAttribute("id");
+  copy.removeAttribute("popover");
+  copy.inert = true;
+  copy.ariaHidden = "true";
+  copy.style.cssText = `position:fixed;position-area:none;inset:auto;left:${left}px;top:${top}px;width:${menu.offsetWidth}px;margin:0;scale:none;transition:none;z-index:var(--z-dialog)`;
+  document.body.append(copy);
+  const exit = webSpring("exit");
+  const done = () => copy.remove();
+  copy
+    .animate([{ opacity }, { opacity: 0 }], {
+      ...exit,
+      duration: exit.duration * Number(opacity),
+    })
+    .finished.then(done, done);
+}
+
 const EDGE = 8;
 
 /**
@@ -219,6 +248,13 @@ export function Menu({
         '[role="menuitem"],[role="menuitemcheckbox"]',
       ) ?? [],
     );
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    return () => {
+      if (menu) leaveMenu(menu);
+    };
+  }, []);
 
   useEffect(() => {
     const menu = menuRef.current;

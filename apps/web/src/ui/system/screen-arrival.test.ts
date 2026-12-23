@@ -65,6 +65,32 @@ describe("cameBack", () => {
   });
 });
 
+describe("cameBack once the entry's address is replaced", () => {
+  const nav = Object.assign(new EventTarget(), {
+    currentEntry: { key: "a", url: "https://pocket.test/plan" },
+  });
+  const navigate = (type: string, key: string, url: string) => {
+    nav.dispatchEvent(
+      Object.assign(new Event("navigate"), {
+        navigationType: type,
+        destination: { key, url },
+      }),
+    );
+    nav.currentEntry = { key: key || nav.currentEntry.key, url };
+  };
+  it("is no longer: arrow keys in a list open another row", () => {
+    const back = watchTraversals(nav);
+    navigate("traverse", "b", "https://pocket.test/plan?line=1");
+    // The router writes its state on the entry it has just reached.
+    navigate("replace", "", "https://pocket.test/plan?line=1");
+    expect(back()).toBe(true);
+    navigate("replace", "", "https://pocket.test/plan?line=2");
+    expect(back()).toBe(false);
+    navigate("traverse", "a", "https://pocket.test/plan");
+    expect(back()).toBe(true);
+  });
+});
+
 describe("cameBack without the Navigation API (WF-1)", () => {
   it("a popstate to the current URL is a back; the next URL change isn't", () => {
     const win = Object.assign(new EventTarget(), {

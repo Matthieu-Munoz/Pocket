@@ -108,5 +108,21 @@
     "access": "Each bar's name says its amount, and d'habitude when it shows. Nothing is announced for the slide.",
     "interrupt": "A drag across months retargets each bar from its painted length.",
     "gap": "Web built to the lock by x-web-reports (D14 X1): apps/web/src/ui/reports (reports-pocket.tsx, reports-bars.tsx, reports-unplanned.tsx), tested in apps/web/e2e/reports.spec.ts (full and reduced motion) and reports.test.tsx, captures in /private/tmp/pocket-shots/x-web-reports; awaiting review. Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Android test, visual, reduced and device evidence still owed. | Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed."
+  },
+  {
+    "id": "reports.slip.leave",
+    "preview": "remove",
+    "action": "Close the month the report asked to close",
+    "outcome": "The slip fades and its room closes",
+    "web": "none",
+    "android": "custom",
+    "origin": "own",
+    "components": ["SlipStack"],
+    "context": "The month closes on another page. Web comes back to the report at rest, without the slip.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]
