@@ -217,7 +217,9 @@ function StepTwo({ home }: { home: string }) {
         onChange={setBackup}
         supportingText={backup ? backupHelp(label) : undefined}
       />
-      {backup ? null : <Para>{C.step2Unchecked}</Para>}
+      <Reveal open={!backup} gap={space[4]}>
+        <Para>{C.step2Unchecked}</Para>
+      </Reveal>
       <Reveal open={note !== null} gap={space[4]}>
         <Para live>{note}</Para>
       </Reveal>
