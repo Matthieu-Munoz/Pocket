@@ -524,6 +524,7 @@ export function SubscriptionForm({
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         <AmountEntry
           text={keys.text}
+          filled={keys.filled}
           label={S.amount}
           supportingText={tried && !amount ? C.missingAmount : keys.helper}
         />

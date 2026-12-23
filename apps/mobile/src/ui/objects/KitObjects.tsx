@@ -767,6 +767,7 @@ function SheetsEntry() {
           <PurchaseBody
             view={PURCHASE}
             text={price.text}
+            filled={price.filled}
             helper={price.helper}
             onWhen={noop}
           />

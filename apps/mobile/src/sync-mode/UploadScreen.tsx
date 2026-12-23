@@ -21,6 +21,7 @@ import { Page, Para } from "@/keys/parts";
 import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { ProgressFill } from "@/ui/system/ProgressFill";
+import { Reveal } from "@/ui/system/Reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { appNav } from "./app-nav";
@@ -116,7 +117,9 @@ export function UploadScreen() {
           <ProgressFill percent={width} color={colors.primary} />
         </View>
       </View>
-      {failed ? <Para live>{C.failed}</Para> : null}
+      <Reveal open={failed} gap={space[4]}>
+        <Para live>{C.failed}</Para>
+      </Reveal>
     </Page>
   );
 }

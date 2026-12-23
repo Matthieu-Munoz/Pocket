@@ -12,6 +12,7 @@ import {
 import {
   type Ref,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,6 +22,7 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -184,7 +186,28 @@ export function SegmentBar({
   animate,
   selected,
 }: Props & { animate: boolean; selected?: Ref<HTMLButtonElement> }) {
-  const parts = barParts(data.pocket.segments);
+  const { segments } = data.pocket;
+  const parts = barParts(segments);
+  // While its lengths move, a new part opens from nothing, and one that is
+  // gone closes where it was: the others never jump by its length.
+  const row = useRef<HTMLDivElement>(null);
+  const [was, setWas] = useState(parts);
+  const shown = [...parts];
+  if (animate)
+    was.forEach((old, i) => {
+      if (!parts.some(({ part }) => part.key === old.part.key))
+        shown.splice(
+          shown.findIndex(({ part }) => part.key === was[i - 1]?.part.key) + 1,
+          0,
+          old,
+        );
+    });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shown` follows from these two.
+  useLayoutEffect(() => {
+    // Drawn at nothing first, or it has no length to open from.
+    void row.current?.offsetWidth;
+    setWas(shown);
+  }, [segments, animate]);
   // Nothing spent yet: the bar's slot holds its empty track (FV-04).
   if (!parts.length)
     return (
@@ -197,26 +220,35 @@ export function SegmentBar({
   return (
     // biome-ignore lint/a11y/useSemanticElements: group of filtering buttons
     <div
+      ref={row}
       role="group"
       aria-label="Par ligne"
       className="mt-2.75 flex overflow-x-auto [scrollbar-width:none]"
     >
-      {parts.map(
-        ({
-          part: { name, key, share, amount, group, icon },
-          outlined,
-          cut,
-        }) => (
+      {shown.map(({ part, outlined, cut }) => {
+        const { name, key, share, amount, group, icon } = part;
+        const gone = !parts.some((p) => p.part.key === key);
+        const shut =
+          gone || (animate && !was.some((old) => old.part.key === key));
+        return (
           // The length moves here, the dimming on the button in it.
           <span
             key={key}
+            inert={gone}
+            aria-hidden={gone || undefined}
             data-cut={`${cut.start} ${cut.end}`}
-            style={{ width: percent(share), clipPath: clipOf(cut) }}
+            style={{
+              width: shut ? 0 : percent(share),
+              minWidth: shut ? 0 : undefined,
+              clipPath: clipOf(cut),
+            }}
             className={cx(
               "flex h-11",
-              cut.start === "slant"
-                ? "-ms-px"
-                : cut.start === "straight" && "ms-0.75",
+              shut
+                ? undefined
+                : cut.start === "slant"
+                  ? "-ms-px"
+                  : cut.start === "straight" && "ms-0.75",
               // Hors plan always holds its "…" with 6px each side.
               outlined ? "min-w-8" : "min-w-3",
               animate && "m-bar-plan",
@@ -250,8 +282,8 @@ export function SegmentBar({
               />
             </button>
           </span>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }
@@ -273,16 +305,28 @@ export function SpendingPocket({
   const last = useRef({ scope, month: data.month });
   const animating = useRef(false);
   const oldData = useRef(data);
+  // What the bar draws: a sync that changes none of it cuts nothing.
+  const bar = JSON.stringify(data.pocket.segments);
+  const oldBar = useRef(bar);
+  const moving = useRef(false);
   // A filter counts and resizes; another month is still, and slides in whole.
   const animate =
     last.current.month === data.month &&
     (last.current.scope !== scope ||
       (oldData.current === data && animating.current));
+  // The bar also follows the person's own write (M4); a sync's lengths, and
+  // another month's, are there at once.
+  const moves =
+    animate ||
+    (last.current.month === data.month &&
+      (oldBar.current === bar ? moving.current : ownChangeNow()));
   useEffect(() => {
     last.current = { scope, month: data.month };
     oldData.current = data;
     animating.current = animate;
-  }, [scope, data, animate]);
+    oldBar.current = bar;
+    moving.current = moves;
+  }, [scope, data, animate, bar, moves]);
   const selected = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLParagraphElement>(null);
   function showAll() {
@@ -344,7 +388,7 @@ export function SpendingPocket({
             data={data}
             query={query}
             filter={filter}
-            animate={animate}
+            animate={moves}
           />
         )}
       </Reveal>
