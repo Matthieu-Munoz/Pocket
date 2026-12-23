@@ -230,13 +230,22 @@ describe("the row a link opens", () => {
     const item = { id: ids.lines.netflix, name: "Netflix", detail: "" };
     const { front } = slipsView({
       kind: "current",
-      monthToClose: null,
+      month: "2026-12" as MonthKey,
+      monthOver: false,
+      today,
+      forecast: 50785,
+      restart: false,
       due: [],
       lines: [],
+      monthToClose: null,
+      checkIn: null,
+      transfers: [],
+      sync: null,
       tipsSeen: [],
-      today,
+      mouse: false,
+      later: [],
       renewals: [item],
-    } as unknown as Parameters<typeof slipsView>[0]);
+    });
     expect(front?.action).toEqual({ kind: "renewal", lineId: item.id });
   });
   it("is the subscription's own, stopped ones too, none for another line", () => {
