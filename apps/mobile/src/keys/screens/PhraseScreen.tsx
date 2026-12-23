@@ -8,20 +8,45 @@
 import { KEYS_COPY as C, type Id } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { saveBackupNow } from "@/safety/BackupParts";
 import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
-import { Reveal } from "@/ui/system/Reveal";
+import { FadeTo } from "@/ui/system/FadeTo";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { PAGE_GAP, Page, Para, WordGrid } from "../parts";
+import { Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
 import { currentKey, phraseVault, printRecoveryKit } from "../services";
 
 function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace("/");
+}
+
+/** The grid's room while the words are read: 12 lines with nothing in them. */
+const BLANK = Array.from({ length: 12 }, () => "\u00a0");
+
+/**
+ * Its room is kept from the first frame, so nothing under it moves; what it
+ * holds fades in once `shown`, out of reach and out of TalkBack until then.
+ * It has no way out: taken away, it is gone at once.
+ */
+function InItsRoom({
+  shown,
+  children,
+}: {
+  shown: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      pointerEvents={shown ? "auto" : "none"}
+      importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
+    >
+      <FadeTo opacity={shown ? 1 : 0}>{children}</FadeTo>
+    </View>
+  );
 }
 
 export function PhraseScreen() {
@@ -34,6 +59,8 @@ export function PhraseScreen() {
   const [kept, setKept] = useState<{ pocketId: Id; words: string[] } | null>(
     null,
   );
+  /** Read, and this phone keeps none: no room for them either. */
+  const [none, setNone] = useState(false);
   const [printing, setPrinting] = useState(false);
   const noting = useRef(false);
 
@@ -42,11 +69,14 @@ export function PhraseScreen() {
     currentKey()
       .then(async (key) => {
         const phrase = key ? await phraseVault.read(key.pocketId) : null;
-        if (live && key && phrase) {
+        if (!live) return;
+        if (key && phrase) {
           setKept({ pocketId: key.pocketId, words: phrase.words });
-        }
+        } else setNone(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setNone(true);
+      });
     return () => {
       live = false;
     };
@@ -120,23 +150,25 @@ export function PhraseScreen() {
       }
     >
       <Para>{C.phraseIntro}</Para>
-      {/* Read once and never cleared here: they go with the screen, no copy
-          of them ever leaves by itself. */}
-      <Reveal open={kept !== null} gap={PAGE_GAP}>
-        {kept ? <WordGrid words={kept.words} /> : null}
-      </Reveal>
+      {none ? null : (
+        <InItsRoom shown={kept !== null}>
+          <WordGrid words={kept?.words ?? BLANK} />
+        </InItsRoom>
+      )}
       <Para>{C.phraseWarning}</Para>
       <Para small>{C.phraseHint}</Para>
-      <Reveal open={kept !== null} gap={PAGE_GAP}>
-        <Button
-          variant="secondary"
-          label={C.printKit}
-          icon="print"
-          onPress={print}
-          loading={printing}
-          fullWidth
-        />
-      </Reveal>
+      {none ? null : (
+        <InItsRoom shown={kept !== null}>
+          <Button
+            variant="secondary"
+            label={C.printKit}
+            icon="print"
+            onPress={print}
+            loading={printing}
+            fullWidth
+          />
+        </InItsRoom>
+      )}
     </Page>
   );
 }

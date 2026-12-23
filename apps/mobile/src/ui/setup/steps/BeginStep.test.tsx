@@ -31,6 +31,7 @@ const seen = vi.hoisted(() => ({
   restart: false,
   texts: [] as string[],
   snackbars: [] as Props[],
+  haptics: [] as string[],
 }));
 
 vi.mock("@/data/local-store/device", () => ({
@@ -70,7 +71,9 @@ vi.mock("../../system/IconButton", () => ({
     return null;
   },
 }));
-vi.mock("../../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../../system/haptics", () => ({
+  haptic: (kind: string) => void seen.haptics.push(kind),
+}));
 vi.mock("../../system/AmountField", () => ({
   AmountField: (p: Props) => {
     seen.field = p;
@@ -182,6 +185,7 @@ describe("the last step (§1.3)", () => {
     seen.left = 0;
     seen.restart = false;
     seen.snackbars = [];
+    seen.haptics = [];
     seen.sheet = null;
     device.fontScale = 1;
   });
@@ -289,7 +293,12 @@ describe("the last step (§1.3)", () => {
     await live(() => call(seen.field, "onChange", null, null));
     await live(() => call(seen.save, "onPress"));
     expect(seen.field?.errorText).toBe("Indique un montant");
+    expect(seen.haptics).toEqual(["reject"]);
     expect(seen.strip?.amount).toBe(108400 - COURSES);
+    // Corrected, it goes into the figure: nothing more is felt.
+    await live(() => call(seen.field, "onChange", 2000, null));
+    await live(() => call(seen.save, "onPress"));
+    expect(seen.haptics).toEqual(["reject"]);
   });
 
   it("the 5th, the first day: today's lines unticked, with their sentence", async () => {

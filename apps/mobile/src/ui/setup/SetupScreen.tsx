@@ -14,7 +14,7 @@ import {
 } from "@pocket/shared";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
-import { AccessibilityInfo, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import { deviceToday } from "@/data/today";
 import { buildPlanContext } from "../plan/plan-data";
 import {
@@ -29,11 +29,9 @@ import { SETUP_COPY as C, STEP_HELP } from "./copy";
 import { leaveSetup, type SetupContextValue, Steps } from "./frame";
 import { closeTarget, rulesForSetup, setupStateOf, stepGuard } from "./route";
 import {
-  nextStep,
   previousStep,
   SETUP_PHASE_STEPS,
   type SetupPhaseStep,
-  skippedAnnouncement,
   skippedSteps,
 } from "./steps";
 import { AccountsStep } from "./steps/AccountsStep";
@@ -93,15 +91,7 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     return () => sub.remove();
   });
 
-  // Skipped steps are announced on the last step (setup.md § Accessibility).
   const skippedNow = step && data && !restart ? skippedSteps(step, data) : [];
-  const announce =
-    step && nextStep(step, steps) === null && skippedNow.length > 0
-      ? skippedAnnouncement(skippedNow)
-      : null;
-  useEffect(() => {
-    if (announce) AccessibilityInfo.announceForAccessibility(announce);
-  }, [announce]);
 
   const closeButton = (
     <IconButton icon="close" label={C.close} onPress={close} />
