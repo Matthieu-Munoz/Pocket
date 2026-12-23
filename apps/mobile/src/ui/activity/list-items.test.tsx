@@ -16,6 +16,9 @@ const rows = vi.hoisted(() => ({
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("../system/Arrive", () => ({
+  Arrive: (p: { children: unknown }) => p.children,
+}));
 vi.mock("./SwipeRow", () => ({
   SwipeRow: (p: {
     text: { primary: string };

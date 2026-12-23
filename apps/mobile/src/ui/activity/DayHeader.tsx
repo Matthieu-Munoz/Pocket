@@ -11,6 +11,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { CrossFade } from "../system/CrossFade";
 import { useTheme } from "../theme";
 import type { DayHeaderText } from "./days";
 
@@ -48,10 +49,14 @@ export function DayHeader({
       </Text>
       <View style={stacked ? styles.figuresStacked : styles.figures}>
         {header.total ? (
-          <Text style={amount}>{widenSeparators(header.total, amount)}</Text>
+          <CrossFade value={header.total} align={stacked ? "start" : "end"}>
+            <Text style={amount}>{widenSeparators(header.total, amount)}</Text>
+          </CrossFade>
         ) : null}
         {header.income ? (
-          <Text style={amount}>{widenSeparators(header.income, amount)}</Text>
+          <CrossFade value={header.income} align={stacked ? "start" : "end"}>
+            <Text style={amount}>{widenSeparators(header.income, amount)}</Text>
+          </CrossFade>
         ) : null}
       </View>
     </View>

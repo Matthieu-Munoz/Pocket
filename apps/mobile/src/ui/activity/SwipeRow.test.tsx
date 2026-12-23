@@ -1,5 +1,13 @@
 // Activity's swipe deletes a transaction. The row owns the TalkBack action.
-import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render, Text } from "@/test/native-host";
 import { themeFor } from "../theme-map";
@@ -26,6 +34,7 @@ vi.mock("react-native-reanimated", async () => {
       },
     },
     Easing: { bezier: () => () => 0 },
+    ReduceMotion: { Never: "never" },
     useAnimatedReaction: () => {},
     useAnimatedStyle: (style: () => object) => {
       styles.all.push(style);
@@ -190,7 +199,18 @@ async function swiped(onAction: (restore: () => void) => void, enabled = true) {
   return root;
 }
 
+/** The row's exit, then the action's timer. */
+const EXIT_MS = 150;
+const exited = () => live(() => vi.advanceTimersByTime(EXIT_MS));
+
 describe("SwipeAction's gesture", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("restores the same row and re-enables actions if the local write fails", async () => {
     let refused: (() => void) | undefined;
     const row = await swiped((restore) => {
@@ -200,6 +220,7 @@ describe("SwipeAction's gesture", () => {
       move(-220);
       await live(release);
       expect(gesture.pan.enabled).toBe(false);
+      await exited();
       await live(() => refused?.());
       expect(gesture.pan.enabled).toBe(true);
       expect(offset()).toBe(0);
@@ -207,7 +228,7 @@ describe("SwipeAction's gesture", () => {
       await row.unmount();
     }
   });
-  it("runs the row’s TalkBack action immediately under reduced motion", async () => {
+  it("fades the row for 150 ms under reduced motion, then runs its TalkBack action", async () => {
     const onAction = vi.fn();
     let remove: () => void = () => {
       throw new Error("Missing row action");
@@ -222,6 +243,12 @@ describe("SwipeAction's gesture", () => {
     );
     try {
       await live(remove);
+      // Its opacity goes; it keeps its height until it is gone.
+      const exits = styles.all.map((style) => style() as { opacity?: number });
+      expect(exits.findLast((s) => s.opacity !== undefined)?.opacity).toBe(0);
+      vi.advanceTimersByTime(149);
+      expect(onAction).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
       expect(onAction).toHaveBeenCalledOnce();
       expect(onAction).toHaveBeenCalledWith(expect.any(Function));
     } finally {
@@ -249,6 +276,7 @@ describe("SwipeAction's gesture", () => {
     move(-170);
     expect(offset()).toBe(-170);
     await live(release);
+    await exited();
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(offset()).toBe(-WIDTH);
     await root.unmount();
@@ -261,6 +289,7 @@ describe("SwipeAction's gesture", () => {
     move(-200);
     move(-120);
     await live(release);
+    await exited();
     expect(onAction).not.toHaveBeenCalled();
     expect(offset()).toBe(0);
     await root.unmount();
@@ -277,6 +306,7 @@ describe("SwipeAction's gesture", () => {
       } as { canceled: boolean });
       gesture.pan.onFinalize({ canceled: false });
     });
+    await exited();
     expect(onAction).not.toHaveBeenCalled();
     expect(offset()).toBe(0);
     await root.unmount();
@@ -288,6 +318,7 @@ describe("SwipeAction's gesture", () => {
     move(-10, -10);
     expect(gesture.state).toBe("failed");
     expect(offset()).toBe(0);
+    await exited();
     expect(onAction).not.toHaveBeenCalled();
     await root.unmount();
   });
@@ -319,6 +350,7 @@ describe("SwipeAction's gesture", () => {
     );
     expect(gesture.state).toBe("failed");
     expect(offset()).toBe(0);
+    await exited();
     expect(onAction).not.toHaveBeenCalled();
     await root.unmount();
   });
@@ -332,6 +364,7 @@ describe("SwipeAction's gesture", () => {
       gesture.pan.onFinalize({ canceled: true });
     });
     expect(offset()).toBe(0);
+    await exited();
     expect(onAction).not.toHaveBeenCalled();
     await root.unmount();
   });

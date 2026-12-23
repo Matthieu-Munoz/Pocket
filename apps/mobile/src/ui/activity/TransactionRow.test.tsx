@@ -10,6 +10,9 @@ vi.mock("./ReturnTint", () => ({ ReturnTint: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("../system/CrossFade", () => ({
+  CrossFade: (p: { children: unknown }) => p.children,
+}));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");

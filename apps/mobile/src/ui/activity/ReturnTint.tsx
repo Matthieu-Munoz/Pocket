@@ -1,4 +1,4 @@
-import { motion } from "@pocket/tokens";
+import { corner, motion } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
@@ -7,13 +7,16 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
+import { fadeFor } from "../motion";
 import { useSessionStore } from "../session-store";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
 import { activityReturn } from "./session";
+
+const FADE = fadeFor(motion.expressive.effectsSlow);
 
 // The route can take time to close. Consume the event on the destination
 // only, so the fade has its full duration once the list is visible.
@@ -44,10 +47,7 @@ export function ReturnTint({ event }: { event: object }) {
     opacity.value = 1;
     opacity.value = withDelay(
       motion.budget.plan,
-      withTiming(0, {
-        duration: motion.budget.plan,
-        reduceMotion: ReduceMotion.Never,
-      }),
+      withSpring(0, FADE),
       ReduceMotion.Never,
     );
   }, [event, opacity]);
@@ -57,7 +57,10 @@ export function ReturnTint({ event }: { event: object }) {
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
-        { borderRadius: 10, backgroundColor: withOpacity(pocket.action, 0.12) },
+        {
+          borderRadius: corner.small,
+          backgroundColor: withOpacity(pocket.action, 0.12),
+        },
         fade,
       ]}
     />
