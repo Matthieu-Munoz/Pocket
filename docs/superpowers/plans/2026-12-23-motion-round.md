@@ -8,7 +8,7 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `k
 
 - **M1. Fix it once, in the shared part.** A screen gets motion by using a shared helper. A screen never writes its own duration, curve, keyframes or height measurement.
 - **M2. The resting look is locked.** No layout, copy, size, colour or resting opacity changes. Nothing loops, no new gesture, no decoration.
-- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. Rows still rise. The principles get corrected.
+- **M3. Bars, levels and charts are at rest on arrival, on both platforms.** The later redesigns (Home's levels "Still on arrival", Rapports "at rest on arrival", both approved in D14) replace the older line in the principles that says bars grow from zero. The hero's yellow stroke is still too: the locked Home prototype never draws it on opening, and neither app ever did. Rows still rise. The principles are corrected.
 - **M4. Own changes move, foreign ones fade.** A row you add opens its height and fades in; one you remove fades and closes within 150 ms; undo opens it again. A sync only cross-fades.
 - **M5. Every surface that enters also leaves.** Content stays mounted, unchanged and inert until its exit ends.
 - **M6. A pushed detail moves one way everywhere.** Android: the native push on every route, a fade when reduced. Web compact: Plan's 30 px slide and fade. Web wide: only the pane cross-fades. Browser back replays no entrance.
