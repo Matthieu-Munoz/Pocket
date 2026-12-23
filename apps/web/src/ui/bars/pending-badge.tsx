@@ -9,6 +9,7 @@ import {
 } from "@pocket/shared";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cx } from "@/ui/system/cx";
+import { useKept } from "@/ui/system/use-kept";
 import { useValueFade } from "../system/use-value-motion";
 
 /**
@@ -100,27 +101,31 @@ export function BadgeSuffix({
  * The count on a navigation icon (system-components § Badges, Large):
  * 16px tall, at least 16 wide, `primary` / `onPrimary`, `labelSmall`, its top
  * 4px above the icon's and its start 12px into the 24px icon, growing
- * outward. Decorative: the item's name says the count.
+ * outward. Decorative: the item's name says the count. With nothing left to
+ * count it fades out.
  */
 export function NavBadge({
   label,
   className,
 }: {
-  label: string;
+  label: string | null | undefined;
   className?: string;
 }) {
   const count = useValueFade<HTMLSpanElement>(label);
+  const { shown, leaving } = useKept(count, Boolean(label), label);
+  if (!label && !leaving) return null;
   return (
     <span
       ref={count}
       aria-hidden
       data-badge=""
+      data-out={leaving || undefined}
       className={cx(
-        "pointer-events-none flex h-badge min-w-badge items-center justify-center rounded-full bg-brand px-1 text-label-small text-on-brand",
+        "m-fade pointer-events-none flex h-badge min-w-badge items-center justify-center rounded-full bg-brand px-1 text-label-small text-on-brand",
         className,
       )}
     >
-      {label}
+      {shown}
     </span>
   );
 }

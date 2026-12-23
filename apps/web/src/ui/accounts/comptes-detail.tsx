@@ -21,13 +21,16 @@ import { useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { pressClasses } from "@/ui/system/press";
 import { usePressKey } from "@/ui/system/press-key";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import { AccountAmount } from "./account-balance";
 import type { AccountSheetRequest } from "./account-sheet";
 import { potHref } from "./accounts-view";
@@ -186,7 +189,9 @@ function AccountBody({
           />
         </span>
       </p>
-      {checked ? <p className={styles.note}>{checked}</p> : null}
+      <Reveal show={Boolean(checked)}>
+        <p className={styles.note}>{checked}</p>
+      </Reveal>
       <div className={styles.actions}>
         <Button
           variant="tonal"
@@ -211,7 +216,9 @@ function AccountBody({
                   className={cx(styles.link, "state-layer")}
                 >
                   <span>{p.name}</span>
-                  <b className="num-ink">{p.exactBalance}</b>
+                  <b className="num-ink">
+                    <CrossFade text={p.exactBalance} />
+                  </b>
                 </Link>
               </li>
             ))}
@@ -227,7 +234,11 @@ function AccountBody({
                   >
                     <span>{copy.loose}</span>
                     <b className="num-ink">
-                      {formatMoney(savings.loose, { centsMode: "always" })}
+                      <CrossFade
+                        text={formatMoney(savings.loose, {
+                          centsMode: "always",
+                        })}
+                      />
                     </b>
                   </button>
                 ) : (
@@ -242,7 +253,9 @@ function AccountBody({
         <>
           <h3 className={styles.section}>
             <span>{upcoming.heading}</span>
-            <b className="num-pencil">{upcoming.endLabel}</b>
+            <b className="num-pencil">
+              <CrossFade text={upcoming.endLabel} />
+            </b>
           </h3>
           <DatedRows rows={upcoming.rows} />
         </>
@@ -313,6 +326,7 @@ function PotBody({
       : null) ?? saved;
   const { editor, result, pay, create } = pot;
   const change = editor?.change;
+  const monthly = useValueFade<HTMLSpanElement>(editor?.amountText);
   const edit = (amount?: number) => {
     if (!locked.current) {
       setDraft(amount);
@@ -357,7 +371,9 @@ function PotBody({
       <div className={styles.pot}>
         <div aria-hidden>{drawPot(pot)}</div>
         <div>
-          <b className="num-ink">{wideSeparators(pot.balance)}</b>
+          <b className="num-ink">
+            <CrossFade text={pot.balance} align="start" draw={wideSeparators} />
+          </b>
           {[pot.goal, pot.owed, pot.bill].map((t) =>
             t ? (
               <p key={t} className={styles.note}>
@@ -374,7 +390,9 @@ function PotBody({
             <Step step={editor.decrease} disabled={saving} onChange={edit} />
             <b className="num-pencil">
               <span className="sr-only">{editor.spoken}</span>
-              <span aria-hidden>{editor.amountText}</span>
+              <span ref={monthly} aria-hidden>
+                {editor.amountText}
+              </span>
             </b>
             <Step
               step={editor.increase}
@@ -393,50 +411,54 @@ function PotBody({
             strong={result.amount ?? undefined}
             spoken={result.spoken}
           />
-          {editor?.aim ? (
-            <Button
-              variant="text"
-              flush="end"
-              onClick={() => {
-                edit(editor.aim?.amount);
-                focusStep();
-              }}
-            >
-              <span className="sr-only">{editor.aim.spoken}</span>
-              <span aria-hidden>
-                <MoneyInText text={editor.aim.label} />
-              </span>
-            </Button>
-          ) : null}
+          <Reveal as="span" fade show={Boolean(editor?.aim)}>
+            {editor?.aim ? (
+              <Button
+                variant="text"
+                flush="end"
+                onClick={() => {
+                  edit(editor.aim?.amount);
+                  focusStep();
+                }}
+              >
+                <span className="sr-only">{editor.aim.spoken}</span>
+                <span aria-hidden>
+                  <MoneyInText text={editor.aim.label} />
+                </span>
+              </Button>
+            ) : null}
+          </Reveal>
         </div>
       ) : null}
-      {change ? (
-        <>
-          <p className={styles.note}>
-            <MoneyInText text={change.effect} />
-          </p>
-          {error ? (
-            <p role="alert" className="text-error">
-              {error}
+      <Reveal show={Boolean(change)}>
+        {change ? (
+          <>
+            <p className={styles.note}>
+              <MoneyInText text={change.effect} />
             </p>
-          ) : null}
-          <div className={styles.actions}>
-            <Button loading={saving} onClick={() => void keep()}>
-              <MoneyInText text={error ? copy.retry : change.keep} />
-            </Button>
-            <Button
-              variant="text"
-              disabled={saving}
-              onClick={() => {
-                edit();
-                focusStep();
-              }}
-            >
-              {change.cancel}
-            </Button>
-          </div>
-        </>
-      ) : null}
+            <Reveal show={Boolean(error)} swap={error}>
+              <p role="alert" className="text-error">
+                {error}
+              </p>
+            </Reveal>
+            <div className={styles.actions}>
+              <Button loading={saving} onClick={() => void keep()}>
+                <MoneyInText text={error ? copy.retry : change.keep} />
+              </Button>
+              <Button
+                variant="text"
+                disabled={saving}
+                onClick={() => {
+                  edit();
+                  focusStep();
+                }}
+              >
+                {change.cancel}
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </Reveal>
       {create ? (
         <Button variant="text" onClick={() => onCreateLine(pot.id)}>
           {create.label}
@@ -455,18 +477,20 @@ function PotBody({
           </b>
         </Link>
       ))}
-      {pay ? (
-        <div className={styles.actions}>
-          <Button
-            variant="tonal"
-            disabled={pay.disabled}
-            href={pay.disabled ? undefined : `/add?pot=${pay.potId}`}
-          >
-            {pay.label}
-          </Button>
-          {pay.hint ? <span className={styles.note}>{pay.hint}</span> : null}
-        </div>
-      ) : null}
+      <Reveal show={Boolean(pay)}>
+        {pay ? (
+          <div className={styles.actions}>
+            <Button
+              variant="tonal"
+              disabled={pay.disabled}
+              href={pay.disabled ? undefined : `/add?pot=${pay.potId}`}
+            >
+              {pay.label}
+            </Button>
+            {pay.hint ? <span className={styles.note}>{pay.hint}</span> : null}
+          </div>
+        ) : null}
+      </Reveal>
     </>
   );
 }

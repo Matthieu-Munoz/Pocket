@@ -89,32 +89,7 @@ export function PurchaseSheet({
       </div>
       <ul className="@container/months text-object-label-loose/6">
         {view.months.map((month) => (
-          <li
-            key={month.label}
-            className="grid min-h-9 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-object-md/months:grid-cols-[4.75rem_minmax(0,1fr)_5.75rem]"
-          >
-            <span className="sr-only">{month.spoken}</span>
-            <span aria-hidden>{month.label}</span>
-            <span
-              aria-hidden
-              data-short={month.short || undefined}
-              className="obj-month @max-object-md/months:order-last @max-object-md/months:col-span-2"
-              style={{ inlineSize: percent(month.width) }}
-            >
-              {month.level > 0 ? (
-                <span
-                  className="obj-month-level"
-                  style={{ "--level": month.level } as CSSProperties}
-                />
-              ) : null}
-            </span>
-            <span
-              aria-hidden
-              className="text-end font-medium num-pencil text-pencil"
-            >
-              {month.left}
-            </span>
-          </li>
+          <Month key={month.label} month={month} />
         ))}
       </ul>
       <SheetActions>
@@ -138,5 +113,38 @@ export function PurchaseSheet({
       </SheetActions>
       <SheetKeypad onKey={onKey} />
     </div>
+  );
+}
+
+/** What a month would have left: its bar follows the price, its amount fades. */
+function Month({
+  month,
+}: {
+  month: ReturnType<typeof purchaseView>["months"][number];
+}) {
+  const left = useValueFade<HTMLSpanElement>(month.left);
+  return (
+    <li className="grid min-h-9 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-object-md/months:grid-cols-[4.75rem_minmax(0,1fr)_5.75rem]">
+      <span className="sr-only">{month.spoken}</span>
+      <span aria-hidden>{month.label}</span>
+      <span
+        aria-hidden
+        data-short={month.short || undefined}
+        className="obj-month m-bar @max-object-md/months:order-last @max-object-md/months:col-span-2"
+        style={{ inlineSize: percent(month.width) }}
+      >
+        <span
+          className="obj-month-level m-bar"
+          style={{ "--level": month.level } as CSSProperties}
+        />
+      </span>
+      <span
+        ref={left}
+        aria-hidden
+        className="text-end font-medium num-pencil text-pencil"
+      >
+        {month.left}
+      </span>
+    </li>
   );
 }

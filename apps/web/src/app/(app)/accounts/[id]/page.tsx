@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: "Comptes" };
 export const instant = false;
 
 /** An account's detail (accounts.md § Account detail): the pane from large, a page below. */
-export default function Page({ params }: PageProps<"/accounts/[id]">) {
-  return <AccountsRoute kind="account" params={params} />;
+export default function Page() {
+  return <AccountsRoute kind="account" />;
 }

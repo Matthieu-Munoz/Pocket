@@ -78,9 +78,8 @@ export function useMonthWords(nav: MonthNav) {
 const VARIANT = {
   /** Accueil's heading: headlineSmall, 21/26 once scrolled, headlineLarge from medium. */
   home: {
-    name: "text-headline-small max-medium:group-data-compact/mh:text-headline-small-compact medium:text-headline-large [--name-axes:var(--text-headline-small--font-variation-settings)]",
-    range:
-      "text-body-small max-medium:group-data-compact/mh:hidden medium:text-body-medium",
+    name: "month-name text-headline-small max-medium:group-data-compact/mh:text-headline-small-compact medium:text-headline-large [--name-axes:var(--text-headline-small--font-variation-settings)]",
+    range: "month-range text-body-small medium:text-body-medium",
   },
   /** The month strip: titleMedium, titleLarge from medium. */
   strip: {

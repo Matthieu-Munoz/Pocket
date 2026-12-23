@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: "Comptes" };
 export const instant = false;
 
 /** A saved loan URL opens the bar in place at every width. */
-export default function Page({ params }: PageProps<"/accounts/loans/[id]">) {
-  return <AccountsRoute kind="loan" params={params} />;
+export default function Page() {
+  return <AccountsRoute kind="loan" />;
 }

@@ -2,7 +2,7 @@
 import { type ComponentProps, useLayoutEffect, useRef } from "react";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { cx } from "./cx";
-import { webSpring } from "./web-motion";
+import { swapFade, webSpring } from "./web-motion";
 
 /**
  * A bar's fill, level or stripes, always mounted, at zero too, so the first
@@ -34,19 +34,11 @@ export function BarFill({
     el.style.transition = "none";
     void el.offsetWidth;
     el.style.removeProperty("transition");
-    const time = webSpring("effects-default");
-    plays.current = [el.animate([{ opacity: 0 }, {}], time)];
     // A length out of the flow leaves in its own place.
-    if (getComputedStyle(el).position !== "absolute") return;
-    const old = before.copy as HTMLElement;
-    old.setAttribute("data-row-out", "");
-    el.before(old);
-    const out = old.animate([{}, { opacity: 0 }], {
-      ...time,
-      fill: "forwards",
-    });
-    out.onfinish = () => old.remove();
-    plays.current.push(out);
+    plays.current =
+      getComputedStyle(el).position === "absolute"
+        ? swapFade(el, before.copy as HTMLElement)
+        : [el.animate([{ opacity: 0 }, {}], webSpring("effects-default"))];
   }, [at, scope]);
   useLayoutEffect(
     () => () => {

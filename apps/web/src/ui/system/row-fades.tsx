@@ -5,6 +5,8 @@ import { ownChangeNow } from "@/ui/pocket/own-change";
 import { clockValue } from "./motion-clock";
 import { reducedMotion, webSpring } from "./web-motion";
 
+/** Where a row that comes back had got to. */
+type From = { height: number; width: number; opacity: string };
 type Was = { rect: DOMRect; parents: Element[] };
 /** The rows before a change; those out of the window have no place to fade from. */
 type Rows = Map<Element, Was | null>;
@@ -26,14 +28,49 @@ function fade(row: Element, id: "row-in" | "row-out"): Animation {
 }
 
 /** A row with no room at all; its list's gap is closed by `closeGap`. */
-const SHUT: Keyframe = {
-  height: "0px",
-  minHeight: "0px",
-  paddingBlock: "0px",
-  borderBlockWidth: "0px",
-  marginBlock: "0px",
-  overflow: "clip",
+const SHUT = {
+  height: {
+    height: "0px",
+    minHeight: "0px",
+    paddingBlock: "0px",
+    borderBlockWidth: "0px",
+    marginBlock: "0px",
+    overflow: "clip",
+  },
+  // Side by side: a row wider than its list must not squeeze this one.
+  width: {
+    width: "0px",
+    minWidth: "0px",
+    flexShrink: 0,
+    paddingInline: "0px",
+    borderInlineWidth: "0px",
+    marginInline: "0px",
+    overflow: "clip",
+  },
 };
+type Side = keyof typeof SHUT;
+const full = (side: Side, size: number): Keyframe =>
+  side === "height"
+    ? { height: `${size}px`, minHeight: "0px", overflow: "clip" }
+    : { width: `${size}px`, minWidth: "0px", flexShrink: 0, overflow: "clip" };
+
+/** The list around `row`, and the side its rows open: its width in a strip. */
+function listOf(row: Element) {
+  let list = row.parentElement;
+  while (list && getComputedStyle(list).display === "contents")
+    list = list.parentElement;
+  const style = list && getComputedStyle(list);
+  const flex = style?.display === "flex" || style?.display === "inline-flex";
+  const side: Side =
+    flex && style.flexDirection.startsWith("row") ? "width" : "height";
+  const gap =
+    style && (flex || style.display.endsWith("grid"))
+      ? side === "width"
+        ? style.columnGap
+        : style.rowGap
+      : "";
+  return { side, gap };
+}
 
 /**
  * Closes the gap beside a row with it, or opens it: on the row next to it,
@@ -47,14 +84,12 @@ function closeGap(
   /** How much of it is closed: 1, or less for a row that turns back. */
   part = 1,
 ): Animation | undefined {
-  let list = row.parentElement;
-  while (list && getComputedStyle(list).display === "contents")
-    list = list.parentElement;
-  const style = list && getComputedStyle(list);
-  const gap = style && /flex|grid/.test(style.display) ? style.rowGap : "";
+  const { side: axis, gap } = listOf(row);
   const side = row.nextElementSibling ?? row.previousElementSibling;
   if (!side || !Number.parseFloat(gap)) return;
-  const edge = row.nextElementSibling ? "marginBlockStart" : "marginBlockEnd";
+  const edge = `margin${axis === "width" ? "Inline" : "Block"}${
+    row.nextElementSibling ? "Start" : "End"
+  }`;
   const frames = [{ [edge]: `calc(${-part} * ${gap})` }, { [edge]: "0px" }];
   return side.animate(opening ? frames : frames.reverse(), {
     id: "row-gap",
@@ -113,9 +148,14 @@ export class RowFades extends Component<{
   }
 
   private drawn(): Element[] {
-    return Array.from(
-      this.root.current?.querySelectorAll(this.props.rows) ?? [],
-    ).filter((row) => !row.closest("dialog, [data-row-out]"));
+    const root = this.root.current;
+    // The rows of the same surface: a list in a dialog (Add, _À faire_) has
+    // its own, a dialog opened over a list isn't one of its rows.
+    const around = root?.closest("dialog") ?? null;
+    return Array.from(root?.querySelectorAll(this.props.rows) ?? []).filter(
+      (row) =>
+        row.closest("dialog") === around && !row.closest("[data-row-out]"),
+    );
   }
 
   override getSnapshotBeforeUpdate(prev: { scope: string }): Before | null {
@@ -156,11 +196,12 @@ export class RowFades extends Component<{
     const whole = new Set<Element>();
     for (const row of this.drawn()) {
       if (rows.has(row)) continue;
-      let from: { height: string; opacity: string } | null = null;
+      let from: From | null = null;
       for (const [copy, play] of this.departing) {
         if (copy.dataset.departing !== (row.id || row.textContent)) continue;
-        const { height, opacity } = getComputedStyle(copy);
-        from = { height, opacity };
+        const { opacity } = getComputedStyle(copy);
+        const { height, width } = copy.getBoundingClientRect();
+        from = { height, width, opacity };
         play.cancel();
         this.gaps.get(copy)?.cancel();
         copy.remove();
@@ -188,28 +229,20 @@ export class RowFades extends Component<{
     return top;
   }
 
-  private open(
-    row: Element,
-    whole: Set<Element>,
-    from: { height: string; opacity: string } | null,
-  ) {
+  private open(row: Element, whole: Set<Element>, from: From | null) {
     if (whole.has(row)) return;
     whole.add(row);
-    const { height } = row.getBoundingClientRect();
+    const { side } = listOf(row);
+    const size = row.getBoundingClientRect()[side];
     const time = webSpring("standard-spatial-default");
     row.animate(
       [
-        { ...SHUT, ...(from && { height: from.height }) },
-        { height: `${height}px`, minHeight: "0px", overflow: "clip" },
+        { ...SHUT[side], ...(from && { [side]: `${from[side]}px` }) },
+        full(side, size),
       ],
       { id: "row-open", ...time },
     );
-    closeGap(
-      row,
-      time,
-      true,
-      from ? 1 - Number.parseFloat(from.height) / height : 1,
-    );
+    closeGap(row, time, true, from ? 1 - from[side] / size : 1);
     row.animate([{ opacity: from?.opacity ?? 0 }, {}], {
       id: "row-in",
       ...webSpring("effects-default"),
@@ -237,18 +270,17 @@ export class RowFades extends Component<{
     const copy = this.copy(top, row);
     parent.insertBefore(copy, next ?? null);
     // A row still opening closes from the height it had reached.
-    const { height } = top === row ? rect : copy.getBoundingClientRect();
+    const { side } = listOf(copy);
+    const size = (top === row ? rect : copy.getBoundingClientRect())[side];
     const time = webSpring("exit");
     const gap = closeGap(copy, time, false);
     this.depart(
       copy,
-      copy.animate(
-        [
-          { height: `${height}px`, minHeight: "0px", overflow: "clip" },
-          { ...SHUT, opacity: 0 },
-        ],
-        { id: "row-close", ...time, fill: "forwards" },
-      ),
+      copy.animate([full(side, size), { ...SHUT[side], opacity: 0 }], {
+        id: "row-close",
+        ...time,
+        fill: "forwards",
+      }),
       gap,
     );
   }

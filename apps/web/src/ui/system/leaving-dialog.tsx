@@ -25,7 +25,7 @@ function leaveCopy(dialog: HTMLElement) {
   const layer = document.createElement("div");
   layer.inert = true;
   layer.ariaHidden = "true";
-  layer.className = cx("fixed inset-0 z-(--z-dialog)");
+  layer.className = "fixed inset-0 z-(--z-dialog)";
   const scrim = document.createElement("div");
   scrim.style.cssText = `position:absolute;inset:0;background:${
     getComputedStyle(dialog, "::backdrop").backgroundColor

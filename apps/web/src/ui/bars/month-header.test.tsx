@@ -89,7 +89,8 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("shows the range under the name, hidden once scrolled", () => {
     const html = home();
     expect(html).toMatch(
-      /max-medium:group-data-compact\/mh:hidden[^>]*>5 déc\. → 4 janv\./,
+      // `.month-range` closes its height under data-compact (globals.css).
+      /month-range[^>]*>5 déc\. → 4 janv\./,
     );
   });
 

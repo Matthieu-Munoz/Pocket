@@ -22,6 +22,7 @@ import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
 import {
@@ -207,8 +208,8 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
             onEditLoan={(id) => edit({ kind: "account", id })}
             onDeleteLoan={(id) => ask("loan", id)}
             drawPot={(p) => drawPot(p, false)}
-            renderBar={({ row, open, onToggle, children }) => (
-              <SpendingBar bar={row.bar} open={open} onToggle={onToggle}>
+            renderBar={({ row, children, ...bar }) => (
+              <SpendingBar bar={row.bar} {...bar}>
                 {children}
               </SpendingBar>
             )}
@@ -307,11 +308,11 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
         <div ref={confirmBody}>
           {archive?.detail ? <p>{archive.detail}</p> : null}
         </div>
-        {error ? (
+        <Reveal show={Boolean(error)} swap={error}>
           <p role="alert" className="text-error">
             {error}
           </p>
-        ) : null}
+        </Reveal>
       </Dialog>
     </div>
   );

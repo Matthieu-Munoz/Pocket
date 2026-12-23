@@ -1215,7 +1215,8 @@ dialog::backdrop {
     transition-duration: var(--duration-standard-spatial-default);
     transition-timing-function: var(--easing-standard-spatial-default);
   }
-  .m-bar-plan {
+  .m-bar-plan,
+  .cl-pots .m-bar {
     transition-duration: var(--budget-plan);
     transition-timing-function: var(--easing-budget-plan);
   }
@@ -1604,6 +1605,23 @@ dialog::backdrop {
   margin-bottom: calc(var(--hint-gap) + var(--dock-lift) + 0.75rem);
 }
 
+/* Under a full-screen page or form the dock, Add and their fade leave, and
+   come back after it. Inert from the first frame of the way out. */
+.pocket-dock-away {
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+}
+body:has([data-plan-detail], [data-activity-full]) .pocket-dock-away {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* biome-ignore lint/correctness/noUnknownProperty: Chrome's CSS inert */
+  interactivity: inert;
+  transition:
+    opacity var(--duration-exit) var(--easing-exit),
+    visibility 0s var(--duration-exit);
+}
+
 /* The dock (bars spec § Dock): pocket.object (dark surfaceContainerHigh),
    level 1 with a 1px inside hairline: outline 22 % light, onSurfaceVariant
    10 % dark. */
@@ -1690,11 +1708,34 @@ dialog::backdrop {
    to 58px once content is under it (ScrollFlags sets data-compact), at once
    under reduced motion. */
 @variant max-medium {
+  .month-range {
+    height: var(--text-body-small--line-height);
+    transition: opacity var(--duration-effects-default)
+      var(--easing-effects-default);
+  }
   @media (prefers-reduced-motion: no-preference) {
     .month-header {
       transition: min-height var(--duration-standard-spatial-default)
         var(--easing-standard-spatial-default);
+
+      .month-name {
+        transition:
+          font-size var(--duration-standard-spatial-default)
+          var(--easing-standard-spatial-default),
+          line-height var(--duration-standard-spatial-default)
+          var(--easing-standard-spatial-default);
+      }
+      .month-range {
+        transition:
+          height var(--duration-standard-spatial-default)
+          var(--easing-standard-spatial-default),
+          opacity var(--duration-effects-default) var(--easing-effects-default);
+      }
     }
+  }
+  .month-header[data-compact] .month-range {
+    height: 0;
+    opacity: 0;
   }
 }
 

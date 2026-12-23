@@ -89,7 +89,7 @@ it("puts the focus ring inside only for the ticket strip's objects, between medi
 
 it("only Home's pots draw their level line, in the group's edge (FX-12)", () => {
   expect(css).toMatch(
-    /\.obj-pot\[data-pot-size="home"\] > \.obj-pot-level:not\(\[data-full\]\) \{\s*border-block-start: 2px solid var\(--edge\);/,
+    /\.obj-pot\[data-pot-size="home"\] > \.obj-pot-level\[data-some\]:not\(\[data-full\]\) \{\s*border-block-start: 2px solid var\(--edge\);/,
   );
   expect(css).not.toMatch(/\n {2}\.obj-pot-level \{[^}]*border/);
 });

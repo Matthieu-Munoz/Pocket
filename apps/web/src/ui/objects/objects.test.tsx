@@ -148,7 +148,8 @@ describe("SlipStack", () => {
     expect(stack(data.manySlips)).toMatch(/et \d autres/);
   });
   it("nothing waiting, nothing drawn", () => {
-    expect(stack([])).toBe("");
+    // Its room stays, empty, so the pocket glides up to it (WR7).
+    expect(stack([])).toMatch(/^<div class="[^"]*"><\/div>$/);
   });
 });
 
@@ -260,7 +261,7 @@ it("FilledPockets: links, filled to their level; later and lid are options", () 
   const more = html(
     <FilledPocket pot={{ ...pot, laterLevel: 0.8 }} lid href="/" />,
   );
-  expect(more).toMatch(/obj-pot-later" style="block-size:80%/);
+  expect(more).toMatch(/obj-pot-later" data-some="true" style="block-size:80%/);
   expect(more).toContain("obj-pot-lid");
 });
 
@@ -311,16 +312,20 @@ it("shares pot artwork without putting another control inside the tile", () => {
   const [pot] = pots.pots;
   if (!pot) throw Error("no pot");
   const trial = { ...pot, level: 0.5, laterLevel: 0.8 };
-  const tile = html(<PocketDrawing pot={trial} size="tile" />);
+  const tile = html(<PocketDrawing pot={pot} size="tile" />);
   expect(tile).toContain('data-pot-size="tile"');
   expect(tile).not.toMatch(/<button|<a |obj-pot-(later|lid)/);
   const page = html(<PocketDrawing pot={trial} size="detail" />);
   expect(page).toContain('data-pot-size="detail"');
-  expect(page).toMatch(/obj-pot-later" style="block-size:80%/);
-  expect(page).toMatch(/obj-pot-level" style="block-size:50%/);
+  expect(page).toMatch(/obj-pot-later" data-some="true" style="block-size:80%/);
+  expect(page).toMatch(/obj-pot-level" data-some="true" style="block-size:50%/);
   expect(
     html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
   ).not.toContain("block-size:40%");
+  // Nothing chosen yet (Clôture): there, but no higher than today's level.
+  expect(
+    html(<PocketDrawing pot={{ ...trial, laterLevel: 0.5 }} size="tile" />),
+  ).toMatch(/obj-pot-later" style="block-size:50%/);
   expect(
     html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" />),
   ).not.toContain("obj-pot-lid");

@@ -3,6 +3,7 @@
 import type { FilledPocketView } from "@pocket/shared";
 import Link from "next/link";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -20,12 +21,10 @@ export function PocketDrawing({
   lid?: boolean;
   size?: "home" | "tile" | "detail";
 }) {
-  const later =
-    size !== "tile" &&
-    pot.laterLevel !== undefined &&
-    pot.laterLevel > pot.level
-      ? pot.laterLevel
-      : null;
+  // Kept behind today's level, unseen, while they are the same: a later one
+  // grows out of it, and goes back to it.
+  const { level, laterLevel } = pot;
+  const later = Math.max(level, laterLevel ?? 0);
   return (
     <span
       aria-hidden
@@ -40,19 +39,21 @@ export function PocketDrawing({
       data-pot-size={size}
       data-lid={lid || undefined}
     >
-      {later !== null || size === "detail" ? (
+      {laterLevel !== undefined || size === "detail" ? (
         <span
           className="obj-pot-later"
-          style={{ blockSize: percent(later ?? pot.level) }}
+          data-some={later > level || undefined}
+          style={{ blockSize: percent(later) }}
         />
       ) : null}
-      {pot.level > 0 ? (
-        <span
-          className="obj-pot-level"
-          data-full={pot.level >= 1 || undefined}
-          style={{ blockSize: percent(pot.level) }}
-        />
-      ) : null}
+      {/* A choice (Clôture) moves it as the person's own write does. */}
+      <BarFill
+        scope={String(laterLevel)}
+        className="obj-pot-level"
+        data-some={level > 0 || undefined}
+        data-full={level >= 1 || undefined}
+        style={{ blockSize: percent(level) }}
+      />
       {lid ? <span className="obj-pot-lid" /> : null}
       <Icon
         name={iconOf(pot.icon)}

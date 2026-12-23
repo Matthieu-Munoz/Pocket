@@ -33,8 +33,9 @@ export type DockAdd = {
  * is the 40px yellow pill with its label; the others are icon-only links
  * named by their label, with a plain tooltip. Tapping the current tab
  * scrolls to the top; at the top, Accueil away from now returns to it.
- * Add hides on its own page (`/add` loaded directly) and over a full-screen
- * form (`data-full-screen-form`); under Add's dialog the dock stays as it is.
+ * Add hides on its own page (`/add` loaded directly); under Add's dialog the
+ * dock stays as it is. A full-screen page or form (`data-full-screen-form`)
+ * fades it all out (`.pocket-dock-away`).
  */
 export function Dock({
   active,
@@ -62,11 +63,11 @@ export function Dock({
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-sticky) [body:has([data-plan-detail],[data-activity-full])_&]:hidden h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 pocket-dock-away z-(--z-sticky) h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
       />
       {/* Under 284px (200 % text on a phone) the dock and Add can't share a
           row: Add wraps above the dock's end, and the dock takes the width. */}
-      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-(--z-dock) [body:has([data-plan-detail],[data-activity-full])_&]:hidden flex flex-wrap-reverse items-center justify-end gap-x-2 gap-y-3 pocket-dock-controls medium:hidden">
+      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] pocket-dock-away z-(--z-dock) flex flex-wrap-reverse items-center justify-end gap-x-2 gap-y-3 pocket-dock-controls medium:hidden">
         <nav
           aria-label={DOCK_LABEL}
           className="pocket-dock @container h-dock min-w-0 flex-1 basis-47 rounded-full px-1"
@@ -116,7 +117,7 @@ export function Dock({
             // The pocket's face (56px) centred on the dock's 64px: 4px from
             // its bottom edge, less the 3px the face stands on its base. The
             // bar above it overflows, as drawn.
-            <div className="flex h-dock items-end [body:has([data-full-screen-form])_&]:hidden pb-[calc(--spacing(1)-var(--spacing-press-depth))]">
+            <div className="flex h-dock items-end pb-[calc(--spacing(1)-var(--spacing-press-depth))]">
               <AddButton
                 placement="fab"
                 tooltip="aboveEnd"
@@ -143,15 +144,12 @@ function DockLink({
 }) {
   // The count is part of the name: _Comptes, 2 virements à faire_.
   const name = badge?.spoken ?? item.label;
-  const icon = (filled: boolean) =>
-    badge?.label ? (
-      <span className="relative flex">
-        <Icon name={item.icon} weight="navigation" filled={filled} />
-        <NavBadge label={badge.label} className={ON_ICON} />
-      </span>
-    ) : (
+  const icon = (filled: boolean) => (
+    <span className="relative flex">
       <Icon name={item.icon} weight="navigation" filled={filled} />
-    );
+      <NavBadge label={badge?.label} className={ON_ICON} />
+    </span>
+  );
   // Reselect (bars spec § Dock): Link calls this for client navigations
   // only, so a modifier-click still opens a new tab.
   const router = useRouter();

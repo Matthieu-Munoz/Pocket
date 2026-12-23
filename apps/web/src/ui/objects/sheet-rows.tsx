@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
+import { Chevron, Disclosure } from "@/ui/system/disclosure";
 import { percent } from "./look";
 
 export type SheetRow = {
@@ -113,21 +113,25 @@ function RestDetails({ row }: { row: RestRow }) {
   const amount = (planned: boolean) =>
     cx("ms-auto", planned ? "num-pencil text-pencil" : "num-ink");
   return (
-    <details className="group border-b border-outline-variant">
-      <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none flex-wrap items-center gap-x-1.5 rounded-small [&::-webkit-details-marker]:hidden">
-        <Icon
-          name="expand_more"
-          size={20}
-          className="text-pencil group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)"
-        />
-        <span className="sr-only">{row.spoken}</span>
-        <span aria-hidden className="min-w-0 wrap-anywhere">
-          {row.label}
-        </span>
-        <span aria-hidden className={cx("font-semibold", amount(row.planned))}>
-          {row.text}
-        </span>
-      </summary>
+    <Disclosure
+      className="border-b border-outline-variant"
+      summaryClassName="flex-wrap gap-y-0"
+      summary={
+        <>
+          <Chevron className="text-pencil" />
+          <span className="sr-only">{row.spoken}</span>
+          <span aria-hidden className="min-w-0 wrap-anywhere">
+            {row.label}
+          </span>
+          <span
+            aria-hidden
+            className={cx("font-semibold", amount(row.planned))}
+          >
+            {row.text}
+          </span>
+        </>
+      }
+    >
       <ul className="pb-1.5 ps-6.5 text-object-label-loose/6 text-pencil">
         {row.details.map((d) => (
           <li
@@ -144,7 +148,7 @@ function RestDetails({ row }: { row: RestRow }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 

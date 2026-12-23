@@ -347,9 +347,7 @@ function SidebarLink({
       {item.label}
       <BadgeSuffix badge={badge} label={item.label} />
       {/* Web sidebar: trailing in the row, not on the 20px icon. */}
-      {badge?.label ? (
-        <NavBadge label={badge.label} className="ms-auto me-3" />
-      ) : null}
+      <NavBadge label={badge?.label} className="ms-auto me-3" />
     </NavLink>
   );
 }
@@ -451,14 +449,10 @@ function IndicatorLink({
             : "text-on-surface-variant",
         )}
       >
-        {badge?.label ? (
-          <span className="relative flex">
-            <Icon name={item.icon} weight="navigation" filled={selected} />
-            <NavBadge label={badge.label} className={ON_ICON} />
-          </span>
-        ) : (
+        <span className="relative flex">
           <Icon name={item.icon} weight="navigation" filled={selected} />
-        )}
+          <NavBadge label={badge?.label} className={ON_ICON} />
+        </span>
       </span>
       <span
         className={cx(

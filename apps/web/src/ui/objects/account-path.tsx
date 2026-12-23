@@ -1,9 +1,11 @@
 "use client";
 
 import { type AccountPathView, formatMoney, pathScale } from "@pocket/shared";
+import { useLayoutEffect, useRef } from "react";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { swapFade } from "@/ui/system/web-motion";
 import { iconOf, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 
@@ -51,6 +53,18 @@ export function AccountPath({
 }) {
   const { points, zero } = pathScale(view.points, SIZE);
   const steps = stepsOf(points);
+  // Its steps have no way from one to the other: a new path fades in over the
+  // one it replaces, as its amount does.
+  const line = useRef<SVGSVGElement>(null);
+  const was = useRef<{ drawn: string; copy: Element } | null>(null);
+  const drawn = `${steps} ${zero}`;
+  useLayoutEffect(() => {
+    const el = line.current;
+    const before = was.current;
+    if (!el || before?.drawn === drawn) return;
+    was.current = { drawn, copy: el.cloneNode(true) as Element };
+    if (before) swapFade(el, before.copy);
+  }, [drawn]);
   const card = (
     <>
       <span className="flex flex-wrap items-start justify-between gap-x-3 px-3.5 pt-3.25">
@@ -76,6 +90,7 @@ export function AccountPath({
       {/* Its own height under the words, which push it down as they grow. */}
       <span className="block h-path-line shrink-0" />
       <svg
+        ref={line}
         viewBox={`0 0 ${SIZE.width} ${SIZE.height}`}
         preserveAspectRatio="none"
         aria-hidden="true"
