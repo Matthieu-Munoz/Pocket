@@ -5262,7 +5262,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "The same system dialog, without a body for an archived line that has no operations",
-    "evidence": "plan-rollover.spec.ts 11/11 in the browser (axe on the dialog included); resting captures of the dialog at 390 and 1280, light and dark. No moving capture.",
+    "evidence": "plan-rollover.spec.ts 12/12 in the browser (axe on the dialog included); resting captures of the dialog at 390 and 1280, light and dark. No moving capture.",
     "area": "plan",
     "digest": "ebcd0e099aa35bafc6c657e31c53d689a2eabb119f3e144dc2db9d48d0fe6597"
   },
