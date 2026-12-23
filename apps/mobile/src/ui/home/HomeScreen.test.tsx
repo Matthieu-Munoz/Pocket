@@ -899,6 +899,11 @@ describe("actions a person tries (actions round)", () => {
     ]);
     const said = (await home.texts()).filter((t) => /^Modifié après/.test(t));
     expect(said).toEqual(["Modifié après clôture : −12 €"]);
+    // Read once: on its own button, not at the figure's end too.
+    const read = (await home.labels()).filter((l) =>
+      /Modifié après clôture/.test(l),
+    );
+    expect(read).toHaveLength(1);
     await home.unmount();
   });
 

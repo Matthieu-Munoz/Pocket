@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-378 approved interactions across 18 areas. 72 registered components.
+381 approved interactions across 18 areas. 72 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 278 unverified.
-- android — 0 verified, 52 partial, 6 missing, 293 unverified.
+- android — 0 verified, 55 partial, 6 missing, 293 unverified.
 
 ## Outside the backlog
 
@@ -83,7 +83,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Comptes · Poches · Prêts
 
-[accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.loan.open-in-place](#interaction-accounts.loan.open-in-place) · [accounts.line.read-a-day](#interaction-accounts.line.read-a-day) · [accounts.pot.change-the-monthly-amount](#interaction-accounts.pot.change-the-monthly-amount) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer)
+[accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.loan.open-in-place](#interaction-accounts.loan.open-in-place) · [accounts.line.read-a-day](#interaction-accounts.line.read-a-day) · [accounts.pot.change-the-monthly-amount](#interaction-accounts.pot.change-the-monthly-amount) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer) · [accounts.refresh.pull-to-refresh](#interaction-accounts.refresh.pull-to-refresh) · [accounts.swipe.delete-a-past-row](#interaction-accounts.swipe.delete-a-past-row) · [accounts.pot.hold-to-step](#interaction-accounts.pot.hold-to-step)
 
 ### Point de la semaine
 
@@ -5210,6 +5210,25 @@ Only the pale projected level rises or falls over 250 ms, behind the actual fill
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 - Gap — Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.
 
+<a id="interaction-accounts.pot.hold-to-step"></a>
+
+### accounts.pot.hold-to-step
+
+[Hold − or + on a pot's monthly amount](../motion-library.html#interaction-accounts.pot.hold-to-step) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · FilledPocket
+
+The amount steps every 150 ms until release or the limit, and the projected level follows
+
+Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height.
+
+- web — not applicable
+- android — custom · partial · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- Reduced — Set the projected level immediately.
+- Access — A press steps once, and pressing the amount types it exactly: nothing needs the hold.
+- Android feedback — none
+- Interruption — Release, cancel or the limit stops the repeat at the amount shown.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Check the rate and the segment ticks on a phone.
+
 <a id="interaction-close.radio.choose-what-happens-to-the-leftover"></a>
 
 ### close.radio.choose-what-happens-to-the-leftover
@@ -6245,6 +6264,25 @@ Preserve native presentation and cancellation. The same list refreshes in place
 - Android feedback — native
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-accounts.refresh.pull-to-refresh"></a>
+
+### accounts.refresh.pull-to-refresh
+
+[Pull Comptes down and release](../motion-library.html#interaction-accounts.refresh.pull-to-refresh) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · PullToRefresh
+
+The current data refreshes
+
+The same native gesture and host as home.refresh.pull-to-refresh-and-release, asked by patterns.md.
+
+- web — not applicable
+- android — native · partial · [Refreshable.tsx](<../../../apps/mobile/src/ui/system/Refreshable.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- Reduced — Follow the system preference. No additional travel or overlay.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — native
+- Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Not seen on a device yet.
 
 <a id="sample-quiet"></a>
 
@@ -7458,6 +7496,25 @@ Reuse direct tracking and cancellation on touch. Keep menu access. Web is silent
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-accounts.swipe.delete-a-past-row"></a>
+
+### accounts.swipe.delete-a-past-row
+
+[Swipe a past operation past the threshold and release](../motion-library.html#interaction-accounts.swipe.delete-a-past-row) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · TransactionRow, Snackbars
+
+The operation disappears and Annuler appears
+
+Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row.
+
+- web — not applicable
+- android — custom · partial · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- Reduced — Track the finger, snap or fade at release, fade back on Undo.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — TOGGLE_ON / TOGGLE_OFF
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="sample-paymentFlow"></a>
 

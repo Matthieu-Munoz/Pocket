@@ -16,7 +16,7 @@
 // The deletion is an ordinary tombstone, which every shipped app merges; it
 // keeps the row for 30 days, which is what the undo writes back.
 import type { Account } from "../domain/accounts";
-import type { Id } from "../domain/primitives";
+import type { Cents, Id } from "../domain/primitives";
 import type { IsoDateTime, LocalState } from "../local/types";
 import { balanceInputs, balanceOfPot } from "../views/rows";
 import { conflict, done, notFound, settingsOf } from "../views/support";
@@ -78,11 +78,16 @@ export function accountDeletion(
 }
 
 /** For a menu to offer _Supprimer_ or say why not; null for an unknown pot. */
-export function potDeletion(state: LocalState, id: Id): PotDeletion | null {
+export function potDeletion(
+  state: LocalState,
+  id: Id,
+  /** What it may still hold: its starting money, about to be taken back. */
+  held: Cents = 0,
+): PotDeletion | null {
   const pot = state.get("pot", id);
   if (!pot) return null;
   const { balance, owedBack } = balanceOfPot(pot, balanceInputs(state));
-  if (balance !== 0)
+  if (balance !== held)
     return { allowed: false, reason: "balance", message: POT_NOT_EMPTY };
   if (
     owedBack !== 0 ||

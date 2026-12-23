@@ -621,6 +621,24 @@ describe("the week is done once its last answer can't be taken back", () => {
     expect(writes.unkeepUnplanned).not.toHaveBeenCalled();
   });
 
+  it("left while the last answer is still being saved: the week is written once it is", async () => {
+    let saved = () => {};
+    vi.mocked(writes.keepUnplanned).mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          saved = () => r(undefined as never);
+        }),
+    );
+    const p = await page(bundle([PURCHASE]));
+    await p.press("point-keep");
+    await p.unmount();
+    expect(writes.markCheckInDone).not.toHaveBeenCalled();
+    await live(() => saved());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
+    expect(local.up).toBeNull();
+  });
+
   it("the app put away within its 8 seconds: no _Annuler_ on coming back", async () => {
     const p = await page(bundle([PURCHASE]));
     await p.press("point-keep");

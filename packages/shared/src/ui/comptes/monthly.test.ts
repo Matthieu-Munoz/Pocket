@@ -31,7 +31,8 @@ it("saves neither a cleared field nor an amount the pot can't take", () => {
   for (const amount of [null, 0, 500])
     expect(monthlySheet(input, W.today, voyage, amount)).toMatchObject({
       amount,
-      hint: null,
+      // A cleared field says nothing yet.
+      hint: amount === null ? null : `Indique au moins 10${NBSP}€`,
       valid: false,
     });
 });

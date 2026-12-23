@@ -169,7 +169,7 @@ export function PointPage({
   const [touched, setTouched] = useState(false);
   const pending = touched && live.length === 0 && !bundle.done;
   const undoing = useRef(0);
-  const { settleWeek, written } = useWeekDone(
+  const { settleWeek, written, lastAnswered } = useWeekDone(
     pending,
     undoing,
     () => writes.markCheckInDone(day),
@@ -240,6 +240,7 @@ export function PointPage({
         setTouched(true);
         if (front.kind === "balance") setChecked(slipKey(front));
         if (shown.length === 1) {
+          lastAnswered();
           haptic("confirm");
           setStroke(!reduced);
         }

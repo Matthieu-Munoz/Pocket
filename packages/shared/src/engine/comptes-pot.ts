@@ -10,7 +10,8 @@ import { potAvailable, potTargetPace } from "./pots";
 import { lastMonthOf, lineRuns, plannedIn } from "./schedule";
 import type { MonthInput, PotPace, PotWithBalance } from "./types";
 
-const STEP = 1000;
+/** − and + move by it, and it is the least a pot gets. */
+export const POT_MONTHLY_STEP = 1000;
 
 type MonthlyEditor = {
   lineId: Id;
@@ -85,7 +86,7 @@ function aimAtGoal(
   const payments = more - projectedAtTarget;
   const fixed = projectedAtTarget - payments * line.amount;
   const amount = Math.max(
-    STEP,
+    POT_MONTHLY_STEP,
     Math.ceil((targetAmount - fixed) / (100 * payments)) * 100,
   );
   if (amount > MAX_CENTS) return null;
@@ -154,19 +155,23 @@ export function potPlan(
       const amount =
         draft !== undefined &&
         Number.isInteger(draft) &&
-        draft >= STEP &&
+        draft >= POT_MONTHLY_STEP &&
         draft <= MAX_CENTS
           ? draft
           : line.amount;
       const delta = amount - line.amount;
-      const increase = (Math.floor(amount / STEP) + 1) * STEP;
+      const increase =
+        (Math.floor(amount / POT_MONTHLY_STEP) + 1) * POT_MONTHLY_STEP;
       editor = {
         lineId: line.id,
         firstMonth,
         original: line.amount,
         amount,
         delta,
-        decrease: amount > STEP ? (Math.ceil(amount / STEP) - 1) * STEP : null,
+        decrease:
+          amount > POT_MONTHLY_STEP
+            ? (Math.ceil(amount / POT_MONTHLY_STEP) - 1) * POT_MONTHLY_STEP
+            : null,
         increase: increase <= MAX_CENTS ? increase : null,
         aim:
           delta === 0 && !reached

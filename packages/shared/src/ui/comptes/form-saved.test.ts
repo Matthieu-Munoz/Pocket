@@ -136,3 +136,31 @@ it("takes back a pot created with money in it", () => {
   undo(store, saved);
   expect(store.get("pot", id)).toBeFalsy();
 });
+
+it("leaves a pot whole when a sync gave it a line or a transfer", () => {
+  const store = new TestStore(W, W.today);
+  const id = store.ctx.newId();
+  store.ok({
+    type: "pot.create",
+    body: {
+      id,
+      name: "Neuve",
+      icon: "🎁",
+      accountId: bank,
+      startingBalance: 3000,
+    },
+  });
+  const saved = formSaved(store.state, {
+    kind: "pot",
+    id,
+    before: null,
+    previousDefault: main,
+  });
+  expect(saved.problem(store.state)).toBeNull();
+  store.ok({
+    type: "line.patch",
+    id: X.lines.voyage,
+    body: { potId: id },
+  });
+  expect(saved.problem(store.state)).toContain("lignes");
+});

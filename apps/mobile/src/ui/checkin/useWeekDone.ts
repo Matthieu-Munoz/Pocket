@@ -22,16 +22,20 @@ export function useWeekDone(
   undoing: { readonly current: number },
   write: () => Promise<unknown>,
   failed: (error: unknown) => void,
-): { settleWeek: () => void; written: { readonly current: boolean } } {
+): {
+  settleWeek: () => void;
+  written: { readonly current: boolean };
+  lastAnswered: () => void;
+} {
   const snackbar = useSnackbar();
   const written = useRef(false);
+  const gone = useRef(false);
   const latest = useRef({ pending, write, failed, snackbar });
   useLayoutEffect(() => {
     latest.current = { pending, write, failed, snackbar };
   });
-  const settleWeek = useCallback(() => {
-    const { pending, write, failed, snackbar } = latest.current;
-    if (!pending || written.current || undoing.current > 0) return;
+  const save = useCallback(() => {
+    const { write, failed, snackbar } = latest.current;
     written.current = true;
     snackbar.dismiss();
     settle(write(), {
@@ -40,15 +44,26 @@ export function useWeekDone(
         failed(e);
       },
     });
-  }, [undoing]);
+  }, []);
+  const settleWeek = useCallback(() => {
+    if (!latest.current.pending || written.current || undoing.current > 0)
+      return;
+    save();
+  }, [undoing, save]);
+  /** The last answer is saved: the page left meanwhile can't say so itself. */
+  const lastAnswered = useCallback(() => {
+    if (gone.current && !written.current) save();
+  }, [save]);
   useEffect(() => {
+    gone.current = false;
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "background") settleWeek();
     });
     return () => {
       sub.remove();
       settleWeek();
+      gone.current = true;
     };
   }, [settleWeek]);
-  return { settleWeek, written };
+  return { settleWeek, written, lastAnswered };
 }

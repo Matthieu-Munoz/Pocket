@@ -180,14 +180,16 @@ function SlipDetail({
 }) {
   const { colors, pocket } = useTheme();
   const text = slip.more?.text;
+  const transfer = slip.action.kind === "transfer";
   const choices = slipChoices(slip);
   return (
     <View style={styles.detail}>
-      {/* A transfer's says where the money goes, then why. */}
+      {/* A transfer's says where the money goes, then why; another's own text
+          already says it all. */}
       <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-        {capitalize(slip.detail)}
+        {transfer || !text ? capitalize(slip.detail) : text}
       </Text>
-      {text ? (
+      {transfer && text ? (
         <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
           {text}
         </Text>

@@ -365,5 +365,49 @@
     "gap": "Retired with both Comptes screens on 16 December 2026. Ignore is an explicit action on the reviewed transfer.",
     "status": "retired",
     "replacement": "accounts.remove.ignorer-and-undo-a-transfer"
+  },
+  {
+    "id": "accounts.refresh.pull-to-refresh",
+    "preview": "refresh",
+    "action": "Pull Comptes down and release",
+    "outcome": "The current data refreshes",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "partial"
+    },
+    "context": "The same native gesture and host as home.refresh.pull-to-refresh-and-release, asked by patterns.md.",
+    "gap": "Not seen on a device yet."
+  },
+  {
+    "id": "accounts.swipe.delete-a-past-row",
+    "preview": "activityFlow",
+    "action": "Swipe a past operation past the threshold and release",
+    "outcome": "The operation disappears and Annuler appears",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "partial"
+    },
+    "context": "Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row.",
+    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
+  },
+  {
+    "id": "accounts.pot.hold-to-step",
+    "preview": "laterLevel",
+    "action": "Hold − or + on a pot's monthly amount",
+    "outcome": "The amount steps every 150 ms until release or the limit, and the projected level follows",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "partial"
+    },
+    "context": "Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height.",
+    "interrupt": "Release, cancel or the limit stops the repeat at the amount shown.",
+    "access": "A press steps once, and pressing the amount types it exactly: nothing needs the hold.",
+    "gap": "Check the rate and the segment ticks on a phone."
   }
 ]

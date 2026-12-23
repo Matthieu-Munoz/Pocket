@@ -431,6 +431,10 @@ function HomeShown({
         : { kind: "slip", id: slip.id },
     );
 
+  /** A line shows in its account's own month. */
+  const monthOf = (lineId: Id) =>
+    home.summary.lines.find((l) => l.lineId === lineId)?.month ?? month;
+
   const actions: HomeActions = {
     onSlip,
     onSlipChoice,
@@ -444,9 +448,7 @@ function HomeShown({
     onPace: () => setSheet({ kind: "pace" }),
     onAccount: (id) => setSheet({ kind: "account", id }),
     onBar: (bar, action) => {
-      // A line shows in its account's own month.
-      const lineMonth =
-        home.summary.lines.find((l) => l.lineId === bar.id)?.month ?? month;
+      const lineMonth = monthOf(bar.id);
       if (action.kind === "cover")
         void askMove({ lineId: bar.id, amount: action.amount }, lineMonth);
       else if (action.kind === "add")
@@ -487,7 +489,7 @@ function HomeShown({
         onRestDetail={(detail) => {
           const opens = restOpens(detail);
           if (opens?.kind === "transaction") openTransaction(opens.id);
-          else if (opens) openOperations(opens.id, month);
+          else if (opens) openOperations(opens.id, monthOf(opens.id));
         }}
         onOperations={openAccount}
         onTicketChoice={onTicketChoice}

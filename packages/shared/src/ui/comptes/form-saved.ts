@@ -1,7 +1,7 @@
 // What an account, pot or loan form says once it has saved, and how
 // _Annuler_ takes it back (actions round, AC-74 and AC-76). Read just after
 // the save, from the state it left.
-import { accountDeletion } from "../../commands/removals";
+import { accountDeletion, potDeletion } from "../../commands/removals";
 import type { CommandInput } from "../../commands/types";
 import type { Account } from "../../domain/accounts";
 import type { Pot } from "../../domain/pots";
@@ -53,12 +53,20 @@ export function formSaved(state: LocalState, save: FormSave) {
     if (made && latest.record("line", made.line)?.hlc !== line)
       return copy.changedRecord;
     if (before) return null;
-    if (pot)
-      return latest
-        .all("transaction")
-        .some((t) => t.potId === id || t.toPotId === id)
-        ? copy.changedRecord
-        : null;
+    if (pot) {
+      if (
+        latest
+          .all("transaction")
+          .some((t) => t.potId === id || t.toPotId === id)
+      )
+        return copy.changedRecord;
+      // Its starting money is set aside first; anything else that holds the
+      // pot is said before that, or it would stay behind, emptied.
+      const own = latest.get("pot", id);
+      if (!own) return null;
+      const deletion = potDeletion(latest, id, own.startingBalance);
+      return deletion?.allowed === false ? deletion.message : null;
+    }
     // The default and its own line go first: only its operations hold it.
     const deletion = accountDeletion(latest, id);
     return deletion?.allowed === false &&

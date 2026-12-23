@@ -666,10 +666,10 @@
       "accounts.insert.restore-from-comptes-archives",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Rows open their operations and a restore offers Annuler; the list's row motion is unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "No movement touched: restoring has Annuler in its snackbar and, as the motion round decided, no vibration.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
     "area": "accounts",
-    "digest": "cf9bbe63c46e43bbd006470423759a188f343006e1db29466be48e815399a4ec"
+    "digest": "64ce56ab13f3e9dd01f8af79d8f48363eb764beb5ed582b50192d4609746cdeb"
   },
   "apps/mobile/src/ui/accounts/BalanceSheet.tsx": {
     "decision": "reuse",
@@ -719,10 +719,11 @@
     "decision": "reuse",
     "ids": [
       "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
-      "controls.menu.open-more-actions"
+      "controls.menu.open-more-actions",
+      "accounts.refresh.pull-to-refresh"
     ],
-    "reason": "The menus are native. NOT APPROVED YET: pull to refresh through the shared Refreshable, asked by patterns.md. home.refresh and activity.refresh don't list Comptes; the motion session or the owner must add an entry before merge.",
-    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "The menus are native; pull to refresh is the shared native Refreshable, the same gesture as on Home and Activité.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No visual, device, reduced-motion or TalkBack review yet.",
     "area": "accounts",
     "digest": "d6d00f0dd588c59b82071dd9014744b8f8e1b3ac21a460e2595e3e6d6e61bf4e"
   },
@@ -785,10 +786,11 @@
     "decision": "reuse",
     "ids": [
       "accounts.detail.open-a-payment-or-history-row",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "accounts.swipe.delete-a-past-row"
     ],
-    "reason": "Planned rows open their line on the month they fall in, no motion touched. NOT APPROVED YET: the swipe to delete on past rows (Activite's own SwipeAction). No catalogue entry covers it on Comptes; the motion session or the owner must add one before merge.",
-    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "Past rows use Activité's own SwipeRow, its approved threshold, exit and haptics.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No visual, device, reduced-motion or TalkBack review yet.",
     "area": "accounts",
     "digest": "16733371ec384d0e0c2a7f847f327d7798a6fe7ad17f40c0a2f8cbc1d27c567f"
   },
@@ -801,10 +803,11 @@
       "controls.button.press",
       "controls.button.cancel",
       "controls.result.update",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "accounts.pot.hold-to-step"
     ],
-    "reason": "A held step retargets the level as a press does; the repeat is a rate of input with its own constant, no longer the exit token. NOT APPROVED YET: holding - or + has no catalogue entry; the motion session or the owner must add one before merge.",
-    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's.",
+    "reason": "A held step retargets the approved level exactly as a press does.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No visual, device, reduced-motion or TalkBack review yet.",
     "area": "accounts",
     "digest": "69e1082816e419146186db0791ebfa1846bed0d8d5ca7369d6c16ebeec4a0de6"
   },
@@ -1298,10 +1301,10 @@
       "check-in.detail.open-a-weekly-line-or-upcoming-bill",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Same slip drop, stroke and reveals; the week written done dismisses the answer's snackbar by the host's own fade, no motion of its own",
-    "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/checkin src/ui/home (20 files, 233 passed); no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "No movement touched: a week left while its last answer saves is still written done.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
     "area": "check-in",
-    "digest": "df872ca81415c1cdbbef1aa33ade2377fc5c4d20300a80d131e491ddd90c9a3c"
+    "digest": "cf3b477115806e52dd56d7dbf532cfe4ab659f06cbf6802aacfb4f591ff537e5"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
@@ -1383,10 +1386,10 @@
       "home.lines.reveal-above-the-dock",
       "controls.result.update"
     ],
-    "reason": "The late-change sentence is pressed apart from the figure and looks the same: RingPressable's state layer and focus ring, the quiet CrossFade for its value",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "No movement touched: the figure's label no longer repeats the late change that has its own button.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
     "area": "home",
-    "digest": "34fa43c7147565579ac6adabb8cd05b4a3d0b40a53dd78652d9b90ef3a4eb063"
+    "digest": "553eac1208be894a0367eec589545d217c71860f88a1991c178009524027f023"
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
@@ -1413,10 +1416,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "home.slips.put-away"
     ],
-    "reason": "Plus tard gets the snackbar's undo, Autre montant opens the existing AmountSheet, Back uses the accessory's own return; no new motion",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "No movement touched: a detail opens its line on the line's own month.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
     "area": "accounts",
-    "digest": "5c81f3d01b79c1a9a27ed907fded96b0d6843bc78b02603738ca26b1d1e051ba"
+    "digest": "9963034b8ad0dcb7ff33f5e0af20dbec7df94cb37e558691b3dfe6bddbd5b717"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -1428,10 +1431,10 @@
       "home.sheet.prendre-sur-une-autre-ligne",
       "home.slips.put-away"
     ],
-    "reason": "A transfer made in the list closes the sheet by its own exit so the snackbar is in reach; a row's words press with the shared state layer",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "No movement touched: a slip's detail says its own text once.",
+    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
     "area": "home",
-    "digest": "13568c9ccd6edbda9d997ee6e397a22051f31bb2f7cce2210909f32a5cef0d2a"
+    "digest": "546512665e59331087a01b9c83b0359d6c4f444dbb9727630e504ce8f6db4ef2"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "decision": "reuse",

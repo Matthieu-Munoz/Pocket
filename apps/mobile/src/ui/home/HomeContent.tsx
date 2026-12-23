@@ -101,7 +101,11 @@ export function HomeContent({
   const plain = useMemo(
     () =>
       late
-        ? { ...figure, under: figure.under.filter((u) => u !== late.text) }
+        ? {
+            ...figure,
+            under: figure.under.filter((u) => u !== late.text),
+            spoken: figure.spoken.replace(` ${late.spoken}.`, ""),
+          }
         : figure,
     [figure, late],
   );
