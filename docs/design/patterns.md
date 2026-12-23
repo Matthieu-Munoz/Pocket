@@ -239,7 +239,7 @@ Saving never needs a connection, on either app. The expense goes into the device
 | Home (Add button)                      | Online Quick Add from step two shows its existing notice and _Annuler_. Only a changed visible forecast [settles](06-motion-haptics.md#the-signature-moment-the-number-settles). Android direct saves keep the origin-specific branch. |
 | Activity, Plan, Comptes, a line detail | Add collapses into the Add button; snackbar _Dépense enregistrée_ with _Annuler_ (8 s). In Activity the new row appears in its day, under its day header.                                                                              |
 | Launcher shortcut or notification      | Add opens on top of Home, so saving lands on Home and only a changed forecast settles. Back without saving also lands on Home.                                                                                                         |
-| Web, any page                          | Creation online shows _Annuler_ including Home. Offline creation shows the browser notice, with _Annuler_ too. Editing closes without a creation notice.                                                                                                   |
+| Web, any page                          | Creation online shows _Annuler_ including Home. Offline creation shows the browser notice, with _Annuler_ too. Editing closes without a creation notice.                                                                               |
 
 For other types the snackbar names the type: _Revenu enregistré_, _Virement enregistré_, _Remboursement enregistré_.
 
