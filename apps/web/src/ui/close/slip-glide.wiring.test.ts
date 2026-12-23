@@ -107,7 +107,8 @@ const entry = `
     const [bills, setBills] = useState(["Loyer", "Eau"].map((name) => ({ name, note: "à confirmer", plan: null, amount: "10 €" })));
     window.write = () => ownChange(async () => flushSync(() => setBills((all) => all.map((b) => ({ ...b, note: null })))));
     const groups = [{ key: "bill", label: "À date fixe", amount: "20 €", pencil: false, rows: bills }];
-    return h("div", null, h(CloseDetail, { late: null, open: ["bill"], view: { title: "Novembre en détail", groups, total: { label: "Reste", amount: "1 €", pencil: false } } }), h("p", { id: "pocket" }, "Dessous"));
+    window.back = () => setBills((all) => all.map((b) => ({ ...b, note: "à confirmer" })));
+    return h("div", null, h(CloseDetail, { late: null, open: location.search.includes("closed") ? [] : ["bill"], view: { title: "Novembre en détail", groups, total: { label: "Reste", amount: "1 €", pencil: false } } }), h("p", { id: "pocket" }, "Dessous"));
   }
   const mode = new URLSearchParams(location.search).get("mode");
   createRoot(document.getElementById("root")).render(h({ one: One, pages: Pages, back: Back, hold: Hold, part: Part, count: Count, tall: Tall, detail: Detail }[mode]));
@@ -355,5 +356,21 @@ describe("the detail's rows once their bills are paid (M4)", () => {
     expect(Math.abs(Number(now) - was)).toBeLessThan(1);
     await p.getByText("à confirmer").first().waitFor({ state: "detached" });
     expect(was - ((await top()) ?? 0)).toBeGreaterThan(20);
+  });
+  it("in a closed group there is nothing to see, nor to wait for", async () => {
+    const p = await at("detail&closed");
+    /** What still runs there after `act`, and whether its end is told. */
+    const left = (act: string) =>
+      p.evaluate(`(async () => {
+        ${act};
+        await new Promise((done) => setTimeout(done, 500));
+        const told = Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))).then(() => true);
+        return {
+          told: await Promise.race([told, new Promise((done) => setTimeout(done, 500, false))]),
+          notes: document.querySelectorAll("details small").length,
+        };
+      })()`);
+    expect(await left("write()")).toEqual({ told: true, notes: 0 });
+    expect(await left("back()")).toEqual({ told: true, notes: 2 });
   });
 });
