@@ -949,3 +949,25 @@ it("keeps an exact amount for a pot's month, with its undo (AC-57)", async () =>
   expect(line()).toBe(20000);
   await view.unmount();
 });
+
+it("lets a savings account with every euro in its pots receive, not send", async () => {
+  ledger.ok({
+    type: "transaction.upsert",
+    id: newId(),
+    body: {
+      type: "transfer",
+      accountId: bank,
+      toAccountId: bank,
+      potId: null,
+      toPotId: X.pots.voyage,
+      amount: 20332,
+      date: W.today,
+    },
+  });
+  ui.state = ledger.state;
+  const view = await mount(sheet({ kind: "transfer", draft }));
+  const labels = (side: string) => control(side).options.map((o) => o.label);
+  expect(labels("Vers")).toContain("Livret A, sans poche");
+  expect(labels("De")).not.toContain("Livret A, sans poche");
+  await view.unmount();
+});

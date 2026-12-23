@@ -348,7 +348,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 | A loan, closed         | _mars 2028_, _remboursé_                                                                                                                                |
 | A loan, open           | _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_; _Fini en mars 2028_; _Fini vers déc. 2027, 3 mois plus tôt_; _Calcul sans les intérêts_ |
 | Its plan disagrees     | _Dans ton plan, il s’arrête en mai 2028._                                                                                                               |
-| Its actions            | _Corriger le reste_, _Paiements_, _Modifier la mensualité_, _Modifier_, _Supprimer_                                                                     |
+| Its actions            | _Corriger le reste_, _Paiements_, _Modifier la mensualité_, _Modifier_, _Supprimer_; _Ajouter la mensualité_, _Garder 266 €_, then _266 € par mois_ (actions round) |
 | A split purchase, open | _Il reste 600 € à payer_, _2 paiements sur 4_, _Voir la ligne_                                                                                          |
 | The end of the page    | _Comptes archivés_                                                                                                                                      |
 
@@ -357,7 +357,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 | Where                    | Copy                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | An account               | _vérifié aujourd’hui_, _vérifié hier_, _vérifié le 29 nov._; _Corriger le solde_, _Virement_; _Dans ce compte_, _Sans poche_    |
-| Its menu                 | _Visible à l’accueil_, _Modifier_, _Archiver_                                                                                   |
+| Its menu                 | _Visible à l’accueil_, _Modifier_, _Archiver_; _Mettre de l’argent_, _Reprendre de l’argent_, _Ajouter une dépense_, _Ajouter un revenu_, _Copier le solde_, _Monter_, _Descendre_, _Supprimer_ (actions round) |
 | Its rows                 | _D’ici au 4 janvier_, _Dépenses du plan_; _Passé_, _Tes opérations s’afficheront ici._, _Voir tout_                             |
 | A pot                    | _sur 3 000 €_, _dont 180 € à reprendre_, _pour Assurance auto, 350 € en juillet_; _Payer avec cette poche_, _La poche est vide_ |
 | Its monthly amount       | _Chaque mois_; _2 820 € en juin_, _3 000 € en juin, objectif atteint_, _Objectif atteint_; _Viser 3 000 €_; _Mettre de côté_    |
@@ -572,6 +572,9 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 | Where                  | French                                                                                                                                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account form saved     | _Compte ajouté_, _Poche ajoutée_, _Prêt ajouté_, _Compte modifié_; a pot or a loan edited: _Modification enregistrée_ (actions round) |
+| Account deleted        | _Supprimer « [nom] » ?_; _Compte supprimé_ (actions round) |
+| Account restored       | _Compte désarchivé_; a pot alone: _Modification enregistrée_ (actions round) |
 | Account archived       | _Compte archivé_                                                                                                                                                                           |
 | Line restored          | _Ligne désarchivée_ (actions round)                                                                                                                                                        |
 | Group archived         | _Groupe archivé_; the list of them, from a group's menu: _Groupes archivés_ (actions round)                                                                                                |

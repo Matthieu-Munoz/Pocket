@@ -23,7 +23,7 @@ export type DetailAction =
   /** _Monter_ or _Descendre_, by its word: the places are read again. */
   | { kind: "move"; label: string }
   /** The payment tried on a loan's panel. */
-  | { kind: "payment"; lineId: Id; amount: Cents };
+  | { kind: "keepPayment"; lineId: Id; amount: Cents };
 
 /** The page a subject's menu and saves are read from. */
 export function subjectPage(store: LocalStore, { kind, id }: ComptesSubject) {
@@ -59,7 +59,7 @@ export async function saveDetail(
         })) ?? moved;
     return moved;
   }
-  if (action.kind === "payment") {
+  if (action.kind === "keepPayment") {
     const row = page.view.debts?.rows.find(
       (r) => r.kind === "loan" && r.id === id && r.lineId === action.lineId,
     );

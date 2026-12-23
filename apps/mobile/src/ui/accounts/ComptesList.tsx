@@ -234,10 +234,10 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                       onKeepPayment={(id, lineId, amount) =>
                         void save.submit({
                           subject: { kind: "loan", id },
-                          action: { kind: "payment", lineId, amount },
+                          action: { kind: "keepPayment", lineId, amount },
                         })
                       }
-                      keeping={save.busy?.action.kind === "payment"}
+                      keeping={save.busy?.action.kind === "keepPayment"}
                       renderPot={renderPot}
                       renderBar={(props) => (
                         <RepaymentBar

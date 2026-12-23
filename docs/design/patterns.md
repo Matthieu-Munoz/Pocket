@@ -310,7 +310,7 @@ No confirmation dialog. The row fades, then collapses ([Delete with undo](06-mot
 - One snackbar at a time. A second deletion replaces the first snackbar; the first deletion stands.
 - _Annuler_ restores the transaction exactly (same id, same values), the row expands back in place, and nothing else is shown.
 - Undo is a soft delete: the delete is a write like any other, kept in the device's store and sent with the next sync so the other devices see it, and _Annuler_ restores the same record. A deleted record stays as a tombstone whose contents are wiped after 30 days; its id stays, so a device that was offline that long can't bring it back ([design § 5.2](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#52-records)).
-- Edits have no undo. The person made the edit on purpose and can edit again.
+- Edits have no undo: the person made the edit on purpose and can edit again. An account’s, a pot’s or a loan’s form is the exception, as it can change several things at once: _Compte modifié_ with _Annuler_ (actions round); not _Début du mois_.
 
 **Undo and the outbox.** The outbox keeps each record's latest state only, so a delete undone before the next send sends the record as it was, and a delete already sent is followed by the restore. The Phase 6 queue's own undo rules (removing queued operations) went with the queue.
 

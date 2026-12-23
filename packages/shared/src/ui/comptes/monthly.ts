@@ -5,7 +5,7 @@ import type { MonthInput } from "../../engine/types";
 import { formatMoney } from "../../format/money";
 import { potView } from "./pot";
 
-/** `draft` undefined follows the line; null is a cleared field. Null without
+/** An undefined draft follows the line; null is a cleared field. Null without
  * exactly one monthly line to change. */
 export function monthlySheet(
   input: MonthInput,
