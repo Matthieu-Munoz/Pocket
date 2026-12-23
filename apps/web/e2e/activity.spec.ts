@@ -829,11 +829,19 @@ test("a short swipe cancels, a full swipe deletes and Annuler restores", async (
   await expect(row).toBeVisible();
 });
 
-/** Every element.animate from now on: its id, its length, and the text it plays on. */
+/**
+ * Every element.animate from now on: its id, its length, the text it plays
+ * on, and whether that is the month's name or dates in the header.
+ */
 async function watchPlays(page: Page) {
   await page.evaluate(() => {
-    const plays: { id: string; ms: number; text: string; moves: boolean }[] =
-      [];
+    const plays: {
+      id: string;
+      ms: number;
+      text: string;
+      moves: boolean;
+      header: boolean;
+    }[] = [];
     Object.assign(window, { plays });
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
@@ -844,6 +852,7 @@ async function watchPlays(page: Page) {
         ms: Number(duration),
         text: this.textContent ?? "",
         moves: /height|translate/.test(JSON.stringify(frames)),
+        header: this.closest("header") !== null,
       });
       return animate.call(this, frames, options);
     };
@@ -853,7 +862,13 @@ async function watchPlays(page: Page) {
       () =>
         (
           window as unknown as {
-            plays: { id: string; ms: number; text: string; moves: boolean }[];
+            plays: {
+              id: string;
+              ms: number;
+              text: string;
+              moves: boolean;
+              header: boolean;
+            }[];
           }
         ).plays,
     );
@@ -917,7 +932,13 @@ test.describe("another month and a detail", () => {
     await page.getByRole("link", { name: "Mois précédent" }).first().click();
     await expect(page).toHaveURL(/month=2026-11/);
     await expect(total).not.toContainText("294,70");
-    expect((await plays()).filter((p) => p.moves)).toHaveLength(1);
+    // The page once, and in the header the month's name and its dates.
+    const moved = (await plays()).filter((p) => p.moves);
+    expect(moved.filter((p) => !p.header)).toHaveLength(1);
+    expect(moved.filter((p) => p.header).map((p) => p.text)).toEqual([
+      expect.stringContaining("Novembre"),
+      "5 nov. → 4 déc.",
+    ]);
     // December's total, then November's: nothing between them.
     expect(
       await page.evaluate(
