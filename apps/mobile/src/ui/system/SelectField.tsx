@@ -7,6 +7,7 @@ import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Chevron } from "./Chevron";
+import { FadeOnChange } from "./CrossFade";
 import { FieldFrame } from "./FieldFrame";
 import { useKeyboardFocus } from "./FocusRing";
 import { useFieldFocus } from "./field-focus";
@@ -96,7 +97,11 @@ export function SelectField<V extends string>({
           }
         >
           {(c) => (
-            <Text style={[body, { color: c.text }]}>{chosen?.label ?? ""}</Text>
+            <FadeOnChange value={chosen?.label ?? ""}>
+              <Text style={[body, { color: c.text }]}>
+                {chosen?.label ?? ""}
+              </Text>
+            </FadeOnChange>
           )}
         </FieldFrame>
         {!monthAnchor && (

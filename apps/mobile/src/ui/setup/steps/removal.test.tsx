@@ -17,6 +17,9 @@ const seen = vi.hoisted(() => ({
   ask: null as Props | null,
   sheet: false,
   calls: [] as string[],
+  haptics: [] as string[],
+  /** The call that is refused. */
+  refused: "",
   said: [] as { message: string; action?: { onPress: () => void } }[],
 }));
 const nothing = () => null;
@@ -30,6 +33,7 @@ vi.mock("../../plan/pocket-store", () => ({
     {
       get: (_, name: string) => async () => {
         seen.calls.push(name);
+        if (name === seen.refused) throw new Error("no");
       },
     },
   ),
@@ -64,7 +68,9 @@ vi.mock("../../system/ConfirmDialog", () => ({
 vi.mock("../../system/snackbar", () => ({
   useSnackbar: () => ({ show: (p: never) => seen.said.push(p) }),
 }));
-vi.mock("../../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../../system/haptics", () => ({
+  haptic: (kind: string) => void seen.haptics.push(kind),
+}));
 vi.mock("../../accounts/parts", () => ({
   AccountRowItem: nothing,
   UnassignedRowItem: nothing,
@@ -125,6 +131,8 @@ beforeEach(() => {
   seen.ask = null;
   seen.sheet = false;
   seen.calls = [];
+  seen.haptics = [];
+  seen.refused = "";
   seen.said = [];
 });
 
@@ -138,7 +146,25 @@ describe("a pot", () => {
     expect(seen.said[0]?.message).toBe("Poche archivée");
     await live(() => seen.said[0]?.action?.onPress());
     expect(seen.calls).toEqual(["potsArchive", "potsUnarchive"]);
+    // Its snackbar is the answer: nothing is felt.
+    expect(seen.haptics).toEqual([]);
     await tree.unmount();
+  });
+
+  it("refused, or its Annuler refused: felt once, as a reject", async () => {
+    for (const refused of ["potsArchive", "potsUnarchive"]) {
+      world();
+      seen.said = [];
+      seen.haptics = [];
+      seen.refused = refused;
+      const tree = await mount(<PotsStep />);
+      await press(seen.rows, "Voyage");
+      await press(seen.buttons, "Supprimer");
+      await live(() => seen.said[0]?.action?.onPress());
+      expect(seen.haptics).toEqual(["reject"]);
+      expect(seen.said.at(-1)?.message).toBe("Erreur");
+      await tree.unmount();
+    }
   });
 
   it("a new one has nothing to remove", async () => {
@@ -184,6 +210,7 @@ describe("a line", () => {
     expect(seen.calls).toEqual(["linesDelete"]);
     // Asked, so no Annuler as well (patterns § Dialog rules).
     expect(seen.said).toEqual([{ message: "Ligne supprimée" }]);
+    expect(seen.haptics).toEqual(["confirm"]);
     await tree.unmount();
   });
 });

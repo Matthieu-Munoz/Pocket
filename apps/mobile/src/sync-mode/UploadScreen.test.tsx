@@ -5,6 +5,7 @@
 // nothing while it runs; the hold lifts before the screen leaves on its
 // own (a held screen can't be replaced), and when it fails (_Activer_ is
 // there to try again, back leaves).
+import { space } from "@pocket/tokens";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -18,6 +19,14 @@ const s = vi.hoisted(() => ({
   finish: null as null | ((r: { newWords: unknown }) => void),
   fail: null as null | ((e: Error) => void),
   said: [] as string[],
+  notes: [] as { open: boolean; gap?: number }[],
+}));
+
+vi.mock("@/ui/system/Reveal", () => ({
+  Reveal: (p: { open: boolean; gap?: number; children: React.ReactNode }) => {
+    s.notes.push({ open: p.open, gap: p.gap });
+    return p.open ? p.children : null;
+  },
 }));
 
 vi.mock("@/ui/system/ProgressFill", () => ({ ProgressFill: () => null }));
@@ -116,6 +125,14 @@ describe("The upload screen", () => {
     await live(() => s.fail?.(new Error("offline")));
     expect(s.held.at(-1)).toBe(false);
     expect(s.back.length).toBe(0);
+    await root.unmount();
+  });
+
+  it("its failure opens and leaves in place, with the page's gap", async () => {
+    const root = await mount(createElement(UploadScreen));
+    expect(s.notes.at(-1)).toEqual({ open: false, gap: space[4] });
+    await live(() => s.fail?.(new Error("offline")));
+    expect(s.notes.at(-1)).toEqual({ open: true, gap: space[4] });
     await root.unmount();
   });
 });

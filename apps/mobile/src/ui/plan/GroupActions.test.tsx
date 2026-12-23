@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
   groupsDelete: vi.fn(async () => {}),
 }));
 const show = vi.hoisted(() => vi.fn());
+const haptic = vi.hoisted(() => vi.fn());
+const dialog = vi.hoisted(() => ({ confirm: null as null | (() => void) }));
+vi.mock("../system/haptics", () => ({ haptic }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -17,7 +20,12 @@ vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("./pocket-store", () => ({ localApi: api }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show }) }));
-vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("../system/ConfirmDialog", () => ({
+  ConfirmDialog: (p: { onConfirm: () => void }) => {
+    dialog.confirm = p.onConfirm;
+    return null;
+  },
+}));
 
 const { useGroupActions } = await import("./GroupActions");
 const group = { id: "g", name: "Sorties" } as unknown as Group;
@@ -25,8 +33,9 @@ const line = { id: "l", groupId: "g", archivedAt: null } as unknown as Line;
 
 let menu: ReturnType<ReturnType<typeof useGroupActions>["groupMenu"]> = [];
 function Host({ lines }: { lines: Line[] }) {
-  menu = useGroupActions(lines).groupMenu(group);
-  return null;
+  const actions = useGroupActions(lines);
+  menu = actions.groupMenu(group);
+  return actions.dialog;
 }
 
 function press(lines: Line[], label: string) {
@@ -66,5 +75,44 @@ describe("useGroupActions", () => {
     expect(api.groupsDelete).not.toHaveBeenCalled();
     press([], "Supprimer");
     expect(api.groupsDelete).toHaveBeenCalledOnce();
+  });
+
+  // A dialog's confirming action is felt when it is done, a refusal once.
+  it("only an archive its dialog confirmed is felt", async () => {
+    press([], "Archiver le groupe");
+    await vi.waitFor(() => expect(show).toHaveBeenCalled());
+    expect(haptic).not.toHaveBeenCalled();
+
+    const { mount, live } = await import("@/test/live-render");
+    const root = await mount(<Host lines={[line]} />);
+    await live(() =>
+      menu
+        .flat()
+        .find((i) => i.label === "Archiver le groupe")
+        ?.onPress(),
+    );
+    expect(haptic).not.toHaveBeenCalled();
+    await live(() => dialog.confirm?.());
+    expect(haptic.mock.calls).toEqual([["confirm"]]);
+    await root.unmount();
+  });
+
+  it("what is refused rejects, once: the write, its undo, a group with lines", async () => {
+    api.groupsArchive.mockRejectedValueOnce(new Error("no"));
+    press([], "Archiver le groupe");
+    await vi.waitFor(() => expect(show).toHaveBeenCalled());
+    expect(haptic.mock.calls).toEqual([["reject"]]);
+
+    vi.clearAllMocks();
+    press([], "Archiver le groupe");
+    await vi.waitFor(() => expect(show).toHaveBeenCalled());
+    api.groupsUnarchive.mockRejectedValueOnce(new Error("no"));
+    show.mock.calls[0]?.[0].action.onPress();
+    await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(2));
+    expect(haptic.mock.calls).toEqual([["reject"]]);
+
+    vi.clearAllMocks();
+    press([line], "Supprimer");
+    expect(haptic.mock.calls).toEqual([["reject"]]);
   });
 });

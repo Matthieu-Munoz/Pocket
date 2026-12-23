@@ -156,6 +156,9 @@ export function SlipStack({
   const [gone, setGone] = useState<SlipView | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
   const [arrival, setArrival] = useState<Arrival>(null);
+  // The one the slips behind have already moved for: it stays as long as its
+  // slip is in front, and a later sync isn't it (M4).
+  const [settled, setSettled] = useState<Arrival>(null);
 
   const waiting = slips.all.filter((s) => s !== gone);
   const chosen = waiting.find((s) => s.id === first);
@@ -313,10 +316,14 @@ export function SlipStack({
     });
   };
 
-  if (!front) return null;
   // Undo brings a slip back still: only what was pressed here moves.
   const shifts =
-    !!arrival?.from && (arrival.id === null || arrival.id === front.id);
+    !!arrival?.from && arrival.id === front?.id && arrival !== settled;
+  useEffect(() => {
+    if (shifts) setSettled(arrival);
+  }, [shifts, arrival]);
+
+  if (!front) return null;
   const last = held?.step === "closing";
   const failed = failure?.id === front.id && !held ? failure : undefined;
   const retry = failed?.retry;

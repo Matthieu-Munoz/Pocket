@@ -99,6 +99,10 @@ export function DueSlip({
   );
 }
 
+/** Pencil and ink fade into each other as fast as the checkbox. */
+const INK =
+  "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
+
 export type BillChoice = { ticked: boolean; amount: Cents };
 
 /**
@@ -142,7 +146,10 @@ export function BillsSlip({
               <Checkbox
                 label={
                   <span
-                    className={cx(!choice.ticked && "line-through text-pencil")}
+                    className={cx(
+                      INK,
+                      !choice.ticked && "line-through text-pencil",
+                    )}
                   >
                     {name}
                   </span>
@@ -156,6 +163,7 @@ export function BillsSlip({
                     aria-label={C.changeAmount(name, amount)}
                     className={cx(
                       "me-2 shrink-0",
+                      INK,
                       choice.amount === item.planned
                         ? "num-pencil text-pencil!"
                         : "num-ink text-on-surface!",

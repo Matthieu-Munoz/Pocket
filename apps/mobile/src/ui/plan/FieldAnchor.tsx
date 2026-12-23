@@ -7,6 +7,7 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import {
   AccessibilityInfo,
@@ -17,10 +18,39 @@ import {
 import { FieldFocus } from "../system/field-focus";
 import { focusOf, revealOffset } from "./field-anchors";
 
-type Registry = {
-  register: (name: string, view: HostInstance | null) => void;
-  registerControl: (name: string, control: HostInstance | null) => void;
-};
+/** Notes `view` under `name`, or, gone (null), forgets `was`. */
+type Register = (
+  name: string,
+  view: HostInstance | null,
+  was: HostInstance | null,
+) => void;
+type Registry = { register: Register; registerControl: Register };
+
+/** One field's ref for `register`: the same from render to render. */
+function useNoted(register: Register | undefined, name: string) {
+  const noted = useRef<HostInstance | null>(null);
+  return useCallback(
+    (view: HostInstance | null) => {
+      register?.(name, view, noted.current);
+      noted.current = view;
+    },
+    [register, name],
+  );
+}
+
+/**
+ * A field that leaves is still mounted as the one that replaces it comes in,
+ * under the same name. The last one in is the field; each one going takes
+ * only itself, so the first is found again if the other leaves instead.
+ */
+function anchorsOf() {
+  const all = new Map<string, HostInstance[]>();
+  const register: Register = (name, view, was) => {
+    const rest = (all.get(name) ?? []).filter((v) => v !== was);
+    all.set(name, view ? [...rest, view] : rest);
+  };
+  return { register, find: (name: string) => all.get(name)?.at(-1) };
+}
 
 const Anchors = createContext<Registry | null>(null);
 
@@ -44,12 +74,10 @@ export function FieldAnchor({
   children: ReactNode;
 }) {
   const registry = useContext(Anchors);
-  const control = useCallback(
-    (el: HostInstance | null) => registry?.registerControl(name, el),
-    [registry, name],
-  );
+  const view = useNoted(registry?.register, name);
+  const control = useNoted(registry?.registerControl, name);
   return (
-    <View ref={(view) => registry?.register(name, view)} collapsable={false}>
+    <View ref={view} collapsable={false}>
       <FieldFocus.Provider value={control}>{children}</FieldFocus.Provider>
     </View>
   );
@@ -62,28 +90,22 @@ export function FieldAnchor({
  * `<FieldAnchors registry={registry}>`.
  */
 export function useFieldAnchors(scroll: RefObject<ScrollViewInstance | null>) {
-  const views = useRef(new Map<string, HostInstance>());
-  const controls = useRef(new Map<string, HostInstance>());
+  const [views] = useState(anchorsOf);
+  const [controls] = useState(anchorsOf);
   const scrolled = useRef(0);
   const registry = useMemo<Registry>(
     () => ({
-      register: (name, view) => {
-        if (view) views.current.set(name, view);
-        else views.current.delete(name);
-      },
-      registerControl: (name, control) => {
-        if (control) controls.current.set(name, control);
-        else controls.current.delete(name);
-      },
+      register: views.register,
+      registerControl: controls.register,
     }),
-    [],
+    [views, controls],
   );
   const onScrollY = useCallback((y: number) => {
     scrolled.current = y;
   }, []);
   const reveal = useCallback(
     (name: string) => {
-      const field = views.current.get(name);
+      const field = views.find(name);
       const view = scroll.current;
       if (!field || !view) return;
       view.measureInWindow((_x, viewTop) => {
@@ -98,13 +120,13 @@ export function useFieldAnchors(scroll: RefObject<ScrollViewInstance | null>) {
             animated: true,
           });
           AccessibilityInfo.sendAccessibilityEvent(
-            focusOf({ control: controls.current.get(name), wrapper: field }),
+            focusOf({ control: controls.find(name), wrapper: field }),
             "focus",
           );
         });
       });
     },
-    [scroll],
+    [scroll, views, controls],
   );
   return { registry, reveal, onScrollY };
 }

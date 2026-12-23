@@ -5,22 +5,32 @@
 //
 //   vi.mock("react-native", () => import("@/test/motion-host").then((m) => m.reactNative));
 //   vi.mock("react-native-reanimated", () => import("@/test/motion-host").then((m) => m.reanimated));
-import { type ReactNode, useRef } from "react";
+import { createContext, type ReactNode, useContext, useRef } from "react";
 import { live } from "./live-render";
 import { flatten, reactNative as host, type Style, View } from "./native-host";
 
 type Props = Record<string, unknown> & { children?: ReactNode };
 
-/** Every element drawn since `reset`, as given. */
-export const drawn: { type: string; props: Props }[] = [];
+/** Inside a view on its way out: no touch, not in TalkBack. */
+const Leaving = createContext(false);
+
+/** Every element drawn since `reset`, as given, and whether it is leaving. */
+export const drawn: { type: string; props: Props; leaving: boolean }[] = [];
 const recorded = (type: string) => (props: Props) => {
-  drawn.push({ type, props });
-  return View(props);
+  const leaving =
+    useContext(Leaving) ||
+    (props.pointerEvents === "none" &&
+      props.importantForAccessibility === "no-hide-descendants");
+  drawn.push({ type, props, leaving });
+  return <Leaving value={leaving}>{View(props)}</Leaving>;
 };
 
-const texts: string[] = [];
+const texts: { words: string; leaving: boolean }[] = [];
 /** The words drawn since `reset`. */
-export const shownTexts = () => [...texts];
+export const shownTexts = () => texts.map((t) => t.words);
+/** The words drawn since `reset` in what is on its way out. */
+export const leavingTexts = () =>
+  texts.filter((t) => t.leaving).map((t) => t.words);
 
 type Animation = {
   how: "spring" | "timing";
@@ -97,8 +107,8 @@ export const reanimated = {
 export const reactNative = {
   ...host,
   View: recorded("View"),
-  Text: (props: Props) => {
-    texts.push(String(props.children));
+  Text: function RecordedText(props: Props) {
+    texts.push({ words: String(props.children), leaving: useContext(Leaving) });
     return (host.Text as (p: Props) => ReactNode)(props);
   },
   AccessibilityInfo: {

@@ -439,6 +439,44 @@ test.describe("Add", () => {
     expect(transfer?.toPotId).toBe(voyage?.slice("pot:".length));
   });
 
+  for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`Add fades out whole before the page takes its URL back (WR9, ${reducedMotion})`, async ({
+      app: page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      const dialog = await openAdd(page);
+      await page.keyboard.type("8");
+      await page.evaluate(() => {
+        const add = document.querySelector("dialog[open]") as HTMLElement;
+        const seen: { path: string; opacity: number; there: boolean }[] = [];
+        const look = () => {
+          seen.push({
+            path: location.pathname,
+            opacity: Number(getComputedStyle(add).opacity),
+            there: add.isConnected,
+          });
+          if (add.isConnected) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+        Object.assign(window, { seen });
+      });
+      await dialog.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("button", { name: "Abandonner" }).click();
+      await expect(page).toHaveURL(/\/plan/);
+      await expect(dialog).toBeHidden();
+      const seen = await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              seen: { path: string; opacity: number; there: boolean }[];
+            }
+          ).seen,
+      );
+      // The last frame it was drawn on, it had all but gone, still on /add.
+      const last = seen.filter((f) => f.there && f.path === "/add").at(-1);
+      expect(last?.opacity).toBeLessThan(0.2);
+    });
+
   test("a future date can't be chosen", async ({ app: page, account }) => {
     const dialog = await openAdd(page);
     await page.keyboard.type("8");
@@ -511,7 +549,9 @@ test.describe("Add", () => {
       .getByRole("button", { name: "Enregistrer les modifications" })
       .click();
     await expect(page).not.toHaveURL(/\/add/);
-    await expect(page.getByText(/Courses\s:/)).toHaveCount(0);
+    // Its own page says what Courses has left: only the notice stays away.
+    await expect(page.getByRole("article")).toContainText(/Courses\s:/);
+    await expect(page.locator(".pocket-snackbar")).toHaveCount(0);
     await expect
       .poll(
         async () =>
@@ -885,8 +925,10 @@ async function expectPlanUsable(page: Page) {
     /^Décembre, .*en cours\. Choisir un mois\.$/,
   );
   expect(
-    await page.evaluate(() =>
-      [...document.querySelectorAll("dialog")].some((d) => d.open),
+    await page.evaluate(
+      () =>
+        // Add's exit plays on an inert picture of it, which is no modal.
+        document.querySelector("dialog:modal") !== null,
     ),
   ).toBe(false);
   const button = page.getByRole("button", {

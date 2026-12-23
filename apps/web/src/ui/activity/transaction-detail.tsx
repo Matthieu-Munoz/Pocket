@@ -59,7 +59,7 @@ export function TransactionDetail({
       // Enter on a row moves focus here (patterns § List-detail, Keyboard).
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className={cx("pocket-arrive flex flex-col", className)}
+      className={cx("flex flex-col", className)}
     >
       {bar}
       <div className="mt-2 flex items-center gap-4">

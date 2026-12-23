@@ -2,10 +2,11 @@
 // start over fields; over prose (a typed confirmation's paragraphs at
 // `space.4`), on the text's own edge, not 8dp in from it (ledger MF-1).
 import { space } from "@pocket/tokens";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useContext, useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
+import { type SheetScroll, SheetScrollContext } from "./screen-scroll";
 
 let header: { onClose: () => void } | null = null;
 vi.mock("./SheetHeader", () => ({
@@ -61,7 +62,11 @@ vi.mock("./PocketHost", async () => {
   };
 });
 vi.mock("./Screen", () => ({
-  useSheetKeyboard: () => ({ keyboard: 0, ref: { current: null } }),
+  useSheetKeyboard: () => ({
+    keyboard: 0,
+    ref: { current: null },
+    onScroll: () => {},
+  }),
 }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -208,4 +213,28 @@ it("stays under the question; kept, only Android's back mounts it anew", async (
   expect(mounts).toBe(2);
   expect(onClose).not.toHaveBeenCalled();
   await root.unmount();
+});
+
+const scrolls: (SheetScroll | null)[] = [];
+function Field() {
+  scrolls.push(useContext(SheetScrollContext));
+  return null;
+}
+it("gives its fields its own scroll: where it is, and how tall it may get", () => {
+  const tree = render(
+    <FormSheet
+      title="Ligne"
+      dirty={false}
+      onClose={() => {}}
+      action={() => null}
+    >
+      <Field />
+    </FormSheet>,
+  );
+  const area = tree.nodes.find((n) => n.style.maxHeight !== undefined);
+  const [scroll] = scrolls;
+  expect(scroll?.most).toBe(area?.style.maxHeight);
+  const onScroll = area?.props.onScroll as ((e: unknown) => void) | undefined;
+  onScroll?.({ nativeEvent: { contentOffset: { y: 48 } } });
+  expect(scroll?.offset.current).toBe(48);
 });

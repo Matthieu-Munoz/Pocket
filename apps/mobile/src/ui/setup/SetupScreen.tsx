@@ -2,7 +2,8 @@
 // `/setup/[step]`, read from the local store and written by commands, offline
 // too (local-first plan, Task RMP1). The top
 // app bar has `arrow_back` to the previous step from step 2 and `close` to
-// leave setup; the system back does the same (step 1: leaves). An
+// leave setup; the system back does the same (step 1: leaves). A step takes
+// the place of another in this one screen (`Steps`). An
 // unknown step goes to the resume step; a finished setup goes Home. Until the store is open the screen is blank; a store that
 // couldn't open says so, with _Réessayer_.
 import {
@@ -13,7 +14,7 @@ import {
 } from "@pocket/shared";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
-import { AccessibilityInfo, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import { deviceToday } from "@/data/today";
 import { buildPlanContext } from "../plan/plan-data";
 import {
@@ -25,14 +26,12 @@ import { IconButton } from "../system/IconButton";
 import { Screen } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { SETUP_COPY as C, STEP_HELP } from "./copy";
-import { leaveSetup, type SetupContextValue, SetupProvider } from "./frame";
+import { leaveSetup, type SetupContextValue, Steps } from "./frame";
 import { closeTarget, rulesForSetup, setupStateOf, stepGuard } from "./route";
 import {
-  nextStep,
   previousStep,
   SETUP_PHASE_STEPS,
   type SetupPhaseStep,
-  skippedAnnouncement,
   skippedSteps,
 } from "./steps";
 import { AccountsStep } from "./steps/AccountsStep";
@@ -79,7 +78,7 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     leaveSetup(target?.to ?? "/plan");
   };
   const back = () => {
-    if (previous) router.replace(`/setup/${previous}`);
+    if (previous) router.setParams({ step: previous });
     else if (restart && router.canGoBack()) router.back();
     else close();
   };
@@ -92,15 +91,7 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     return () => sub.remove();
   });
 
-  // Skipped steps are announced on the last step (setup.md § Accessibility).
   const skippedNow = step && data && !restart ? skippedSteps(step, data) : [];
-  const announce =
-    step && nextStep(step, steps) === null && skippedNow.length > 0
-      ? skippedAnnouncement(skippedNow)
-      : null;
-  useEffect(() => {
-    if (announce) AccessibilityInfo.announceForAccessibility(announce);
-  }, [announce]);
 
   const closeButton = (
     <IconButton icon="close" label={C.close} onPress={close} />
@@ -140,14 +131,14 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     skipped: skippedNow.map((s) => steps.indexOf(s) + 1),
   };
   return (
-    <SetupProvider value={value}>
-      <Screen
-        onBack={previous || restart ? back : undefined}
-        actions={restart ? undefined : closeButton}
-      >
-        <StepContent key={step} step={step} />
-      </Screen>
-    </SetupProvider>
+    <Screen
+      onBack={previous || restart ? back : undefined}
+      actions={restart ? undefined : closeButton}
+    >
+      <Steps value={value}>
+        <StepContent step={step} />
+      </Steps>
+    </Screen>
   );
 }
 

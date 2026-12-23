@@ -16,6 +16,8 @@ vi.mock("../parts", () => ({
   Page: () => null,
   Para: () => null,
   FirstSyncProgress: () => null,
+  Appear: () => null,
+  Note: () => null,
 }));
 vi.mock("../services", () => ({ unlockWithWords: async () => {} }));
 

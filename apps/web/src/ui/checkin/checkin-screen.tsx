@@ -50,12 +50,15 @@ import { SpendingBar } from "@/ui/objects/spending-bar";
 import { Tickets } from "@/ui/objects/ticket";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { readMoneyInput } from "@/ui/system/money-field-logic";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useBarHold } from "@/ui/system/use-bar-hold";
 import { CheckInLoading } from "./checkin-loading";
 import { assignUpsert, type CheckInData, checkInDataOf } from "./checkin-view";
 import {
@@ -117,12 +120,15 @@ export function CheckInScreen({ data }: { data: Data }) {
   const finishing = useRef(false);
 
   const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
-  const unanswer = (id: string) =>
+  // Its slip is back: the pocket moves down for it.
+  const unanswer = (id: string) => {
+    drop.back();
     setAnswered((s) => {
       const next = new Set(s);
       next.delete(id);
       return next;
     });
+  };
   const failed = (problem: unknown) => snackbar.show(apiErrorMessage(problem));
   // An _Annuler_ in flight: its snackbar has left but its slip isn't back
   // yet, so the last answer isn't settled and the week isn't written done.
@@ -339,6 +345,7 @@ export function CheckInScreen({ data }: { data: Data }) {
           <WeekPocket
             data={data}
             answered={answered}
+            round={drop.round}
             read={read}
             onRead={setRead}
           />
@@ -356,7 +363,16 @@ export function CheckInScreen({ data }: { data: Data }) {
               </Button>
             </div>
           ) : null}
-          <Underneath data={data} read={read} answered={answered} />
+          {/* A day read takes the week's place, and gives it back, with a
+              quiet fade; from day to day the finger is followed at once. */}
+          <Reveal
+            show
+            fade
+            swap={read === null ? "week" : "day"}
+            className="flex min-w-0 flex-col gap-6"
+          >
+            <Underneath data={data} read={read} answered={answered} />
+          </Reveal>
         </>
       }
     >
@@ -575,34 +591,40 @@ function FixForm({
  * day with its yellow part still to file, then _Reste à dépenser_ and the
  * amount per day, counting to the engine's new value.
  */
+/** Four fifths of the days' 7rem at most, never a speck. */
+const tall = (part: number) => `max(${part * 5.6}rem, 4px)`;
+
 function WeekPocket({
   data,
   answered,
+  round,
   read,
   onRead,
 }: {
   data: Data;
   answered: ReadonlySet<string>;
+  /** Counts the answers that landed (SlipDrop). */
+  round: number;
   read: number | null;
   onRead: (day: number | null) => void;
 }) {
   const view = pointPocketView(data.point, answered, read);
-  const forecast = useCountTo(data.point.forecast);
-  const perDay = useCountTo(data.point.perDay);
+  // A slip that landed (its write settled before it had fallen), or its undo.
+  const scope = `${round} ${answered.size}`;
+  const forecast = useCountTo(data.point.forecast, scope);
+  const perDay = useCountTo(data.point.perDay, scope);
   const reader = useDayReader(read, onRead);
   return (
     <div className="px-pocket-inset pt-3.25">
       <div className="flex min-h-12 items-center justify-between gap-2">
         <p className="text-object-name">{view.label}</p>
-        {read !== null ? (
-          <span className="-me-2">
-            <IconButton
-              icon="close"
-              label={P.backToWeek}
-              onClick={() => onRead(null)}
-            />
-          </span>
-        ) : null}
+        <Reveal show={read !== null} fade as="span" className="-me-2">
+          <IconButton
+            icon="close"
+            label={P.backToWeek}
+            onClick={() => onRead(null)}
+          />
+        </Reveal>
       </div>
       <div aria-hidden>
         <TotalFigure amount={view.amount} tone="ink" />
@@ -626,21 +648,27 @@ function WeekPocket({
             className="cl-day"
             data-on={i === read || undefined}
           >
-            {c.toSort > 0 ? (
-              <i
+            <span className="cl-bars">
+              <BarFill
+                big
+                scope={scope}
                 className="cl-bar"
                 data-to-sort=""
-                style={{ blockSize: `max(${c.sortHeight * 80}%, 4px)` }}
+                data-zero={c.toSort <= 0 || undefined}
+                style={{ blockSize: c.toSort > 0 ? tall(c.sortHeight) : 0 }}
               />
-            ) : null}
-            {c.height > 0 ? (
-              <i
+              <BarFill
+                big
+                scope={scope}
                 className="cl-bar"
-                style={{ blockSize: `max(${c.height * 80}%, 4px)` }}
+                data-none={(c.height <= 0 && c.toSort <= 0) || undefined}
+                data-zero={(c.height <= 0 && c.toSort > 0) || undefined}
+                style={{
+                  blockSize:
+                    c.height > 0 ? tall(c.height) : c.toSort > 0 ? 0 : 2,
+                }}
               />
-            ) : c.toSort > 0 ? null : (
-              <i className="cl-bar" data-none="" />
-            )}
+            </span>
             <small className="pt-1 text-center text-body-small">
               <span className="max-narrow:hidden">{c.label}</span>
               <span className="narrow:hidden">{c.label[0]}</span>
@@ -750,6 +778,7 @@ function Underneath({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
+  const { list: barList, still, press } = useBarHold<HTMLUListElement>(open);
   const bars = weekBars(data);
   const rows = dayRows(data.point, data, read, answered);
   const left = nextWeekLeft(data);
@@ -784,16 +813,18 @@ function Underneath({
     <>
       {bars.length ? (
         <Section title={P.weekBudget}>
-          <ul className="flex flex-col gap-2">
+          <ul ref={barList} className="flex flex-col gap-2">
             {bars.map((bar) => (
-              <li key={bar.id}>
+              <li key={bar.id} data-bar={bar.id}>
                 <SpendingBar
                   bar={bar}
                   open={open === bar.id}
+                  still={still === bar.id}
                   note={bar.sentence}
-                  onToggle={() =>
-                    setOpen((o) => (o === bar.id ? null : bar.id))
-                  }
+                  onToggle={() => {
+                    press(bar.id);
+                    setOpen(open === bar.id ? null : bar.id);
+                  }}
                 >
                   <p className="text-body-medium">{bar.sentence}</p>
                 </SpendingBar>

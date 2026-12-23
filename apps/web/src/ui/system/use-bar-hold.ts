@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
+import { reducedMotion } from "./web-motion";
 
 /**
  * A list of bars where one is open at a time: pressed under an open one, a
@@ -26,6 +27,8 @@ export function useBarHold<E extends HTMLElement>(open: string | null) {
     const height =
       above.querySelector<HTMLElement>(".obj-panel")?.offsetHeight ?? 0;
     // Only where the page can scroll back by that much; else it glides.
+    // Reduced motion: it closes as the other opens, no second jump after a fade.
+    if (reducedMotion()) setStill(open);
     if (
       above.getBoundingClientRect().top < top &&
       document.documentElement.scrollTop >= height

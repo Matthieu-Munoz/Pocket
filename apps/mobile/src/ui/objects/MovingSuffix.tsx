@@ -81,20 +81,27 @@ export function MovingSuffix({
 
 /**
  * The key that made `text` what it is, until its digits have moved; none for
- * the text a field opens with. A key over an amount filled in starts anew.
+ * the text a field opens with. `filled`: the text is still the amount filled
+ * in (`useKeypadAmount`), which goes with the first key: _Effacer_ takes it
+ * whole, any other starts anew, a 6 over 68 too.
  */
 export function useTypedEdit(
   text: string,
+  filled = false,
 ): [AmountEdit | null, (edit: AmountEdit) => void] {
-  const [seen, setSeen] = useState<{ text: string; edit: AmountEdit | null }>({
-    text,
-    edit: null,
-  });
+  const [seen, setSeen] = useState<{
+    text: string;
+    edit: AmountEdit | null;
+    filled: boolean;
+  }>({ text, edit: null, filled });
   if (seen.text !== text) {
-    const { text: from } = seen;
-    const goesOn = text.startsWith(from) || from.startsWith(text);
-    setSeen({ text, edit: { from: goesOn ? from : "", to: text } });
-  }
+    const from = seen.text;
+    const goesOn = seen.filled
+      ? text === ""
+      : text.startsWith(from) || from.startsWith(text);
+    const edit = { from: goesOn ? from : "", to: text };
+    setSeen({ text, edit, filled });
+  } else if (seen.filled !== filled) setSeen({ ...seen, filled });
   const settled = useCallback(
     (edit: AmountEdit) =>
       setSeen((s) => (s.edit === edit ? { ...s, edit: null } : s)),

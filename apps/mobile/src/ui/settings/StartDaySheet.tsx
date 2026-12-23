@@ -7,10 +7,12 @@
 // mois ?_ with the transition in its body, _Changer_ and _Annuler_ (Compose's
 // AlertDialog, its own text buttons). The sheet hides while it asks, and
 // _Annuler_ brings it back as it was.
+import { space } from "@pocket/tokens";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { FormSheet, SheetButton } from "../system/FormSheet";
 import { RadioGroup } from "../system/RadioGroup";
+import { Reveal } from "../system/Reveal";
 import { SelectField } from "../system/SelectField";
 import { SETTINGS_COPY as C } from "./copy";
 import type { StartDayChoice } from "./settings-model";
@@ -48,14 +50,15 @@ export function StartDayFields({
           { value: "other", label: C.otherDay },
         ]}
       />
-      {form.choice === "other" ? (
+      {/* The sheet's gap between its fields opens with it. */}
+      <Reveal open={form.choice === "other"} gap={space[4]}>
         <SelectField
           label={C.otherDay}
           value={String(form.other)}
           options={DAY_OPTIONS}
           onChange={(v) => onChange({ ...form, other: Number(v) })}
         />
-      ) : null}
+      </Reveal>
     </>
   );
 }

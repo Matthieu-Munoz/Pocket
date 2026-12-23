@@ -9,6 +9,11 @@ export function useValueFade<T extends HTMLElement>(
   const ref = useRef<T>(null);
   const previous = useRef(value);
   const running = useRef<Animation | null>(null);
+  // Back on screen (a page Next kept): the value as it is now, at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    previous.current = value;
+  }, []);
   useLayoutEffect(() => {
     const changed = previous.current !== value;
     previous.current = value;

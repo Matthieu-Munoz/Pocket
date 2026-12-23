@@ -27,7 +27,6 @@ export function accountMotion(
   confirmed: string | null,
   reduced: boolean,
 ) {
-  if (reduced) return null;
   const box = { month, start: 0, width: 0 };
   return heroMotion(
     { ...box, text: from },
@@ -100,6 +99,12 @@ export function AccountAmount({
     media.addEventListener("change", stop);
     return () => media.removeEventListener("change", stop);
   }, []);
+  // On screen, or back on it (Next keeps a page it leaves): at rest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it shows
+  useLayoutEffect(() => {
+    if (!editing) previous.current = { text, month, editing };
+    setEffect(null);
+  }, []);
   useLayoutEffect(() => {
     const before = previous.current;
     if (editing) {
@@ -127,7 +132,11 @@ export function AccountAmount({
   const current = editing ? held : text;
   return (
     <span
-      className={cx("num-ink relative", styles.balance)}
+      className={cx(
+        "num-ink relative",
+        effect && "whitespace-nowrap",
+        styles.balance,
+      )}
       data-long={current.lastIndexOf(",") > 7 || undefined}
       data-motion={effect?.kind}
       onAnimationEnd={(e) => {

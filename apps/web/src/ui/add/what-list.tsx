@@ -5,6 +5,8 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type Ref,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
@@ -12,6 +14,7 @@ import { OverTag } from "@/ui/pocket/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { SearchField } from "@/ui/system/search-field";
+import { webSpring } from "@/ui/system/web-motion";
 import { AvatarEmojiPicker, EmojiPicker } from "./emoji-picker";
 import { nextActive, type WhatRow } from "./what-rows";
 
@@ -95,6 +98,23 @@ export function WhatList({
     if (row && !disabled) onPick(row);
   };
 
+  // Each letter fades the new rows in. One that leaves is gone at once, and
+  // those that stay take their place at once: a press here saves, so nothing
+  // moves under it and nothing old is drawn over it.
+  const grid = useRef<HTMLDivElement>(null);
+  const seen = useRef<ReadonlySet<Element> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows drawn
+  useLayoutEffect(() => {
+    const drawn = new Set<Element>(
+      grid.current?.querySelectorAll('[role="option"], [data-row-side]'),
+    );
+    if (seen.current)
+      for (const row of drawn)
+        if (!seen.current.has(row))
+          row.animate([{ opacity: 0 }, {}], webSpring("effects-default"));
+    seen.current = drawn;
+  }, [rows]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
@@ -133,6 +153,7 @@ export function WhatList({
         />
       </div>
       <div
+        ref={grid}
         className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-stretch"
         style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
       >
@@ -158,7 +179,7 @@ export function WhatList({
                 data-active={(focused && i === at) || undefined}
                 onClick={() => pick(row)}
                 className={cx(
-                  "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
+                  "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start transition-colors duration-(--duration-effects-default) ease-effects-default",
                   ["col-span-3", "col-span-2", "col-span-1"][buttons(row)],
                   // A phone at 200 % zoom: the figure goes under the name.
                   "max-narrow:flex-wrap max-narrow:gap-x-2 max-narrow:gap-y-0",
@@ -224,6 +245,7 @@ export function WhatList({
           buttons(row) ? (
             <div
               key={row.key}
+              data-row-side=""
               style={{ gridRow: i + 1 }}
               className={cx(
                 "flex items-center gap-1 ps-1 max-compact-small:flex-col",

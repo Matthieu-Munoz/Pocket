@@ -72,7 +72,7 @@ function HomeOnStore({ month }: { month: string | string[] | undefined }) {
   return (
     <SettlingAmounts scope={data.info.month}>
       {/* A hidden list (the figure's detail, closed) has no row to fade. */}
-      <RowFades scope={data.info.month} rows="li">
+      <RowFades scope={data.info.month} rows="li, [data-row]" own>
         <HomeScreen data={data} />
       </RowFades>
     </SettlingAmounts>

@@ -23,6 +23,7 @@ import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
 import { RingPressable } from "../system/RingPressable";
@@ -341,13 +342,15 @@ export function PotRowItem({
           >
             {view.name}
           </Text>
-          <Money
-            text={view.balance}
-            style={[
-              amountTextStyle("body", "real"),
-              { color: theme.pocket.ink },
-            ]}
-          />
+          <CrossFade value={view.balance} align="end">
+            <Money
+              text={view.balance}
+              style={[
+                amountTextStyle("body", "real"),
+                { color: theme.pocket.ink },
+              ]}
+            />
+          </CrossFade>
         </View>
         {view.bar ? (
           <View style={styles.nestedBar}>
@@ -431,10 +434,15 @@ export function UnassignedRowItem({
         >
           {row.label}
         </Text>
-        <Money
-          text={row.balance}
-          style={[amountTextStyle("body", "real"), { color: theme.pocket.ink }]}
-        />
+        <CrossFade value={row.balance} align="end">
+          <Money
+            text={row.balance}
+            style={[
+              amountTextStyle("body", "real"),
+              { color: theme.pocket.ink },
+            ]}
+          />
+        </CrossFade>
       </View>
     </View>
   );

@@ -7,8 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { cx } from "@/ui/system/cx";
 import { clockValue } from "@/ui/system/motion-clock";
+import { reducedMotion } from "@/ui/system/web-motion";
+import { fall, rise, type SlipCarry, SlipGlide } from "./slip-glide";
 import "./lock.css";
 
 /**
@@ -24,8 +27,10 @@ import "./lock.css";
  */
 export type SlipDrop = {
   root: RefObject<HTMLDivElement | null>;
-  /** The pocket's top before an answer: the pocket moves up from there. */
-  moved: RefObject<number | null>;
+  /** What an answer hands to the pocket's move up (`SlipGlide`). */
+  carry: RefObject<SlipCarry>;
+  /** An answer taken back here: the pocket moves down for its slip. */
+  back: () => void;
   /** The front slip's fall, ended once the next slip is in. */
   falling: RefObject<Animation | null>;
   /**
@@ -44,30 +49,13 @@ export type SlipDrop = {
 };
 
 /** Reduced motion (or no window): the slips go straight to their final state. */
-export const still = () =>
-  typeof matchMedia === "undefined" ||
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const still = () => typeof matchMedia === "undefined" || reducedMotion();
 
-/** A duration token with an easing token, for the Web Animations API. */
-function timing(duration: string, easing: string) {
-  const value =
-    typeof document === "undefined"
-      ? ""
-      : getComputedStyle(document.documentElement)
-          .getPropertyValue(easing)
-          .trim();
-  return {
-    duration: clockValue(duration),
-    easing:
-      value && CSS.supports("animation-timing-function", value)
-        ? value
-        : "ease-out",
-  };
-}
-
-export function useSlipDrop(): SlipDrop {
+/** `carried`: shared by the two pages of a route that take each other's place. */
+export function useSlipDrop(carried?: RefObject<SlipCarry>): SlipDrop {
   const root = useRef<HTMLDivElement>(null);
-  const moved = useRef<number | null>(null);
+  const mine = useRef<SlipCarry>({ own: false, tops: null });
+  const carry = carried ?? mine;
   const falling = useRef<Animation | null>(null);
   const busy = useRef(false);
   const [{ holding, round }, setState] = useState({
@@ -78,28 +66,20 @@ export function useSlipDrop(): SlipDrop {
     if (busy.current) return false;
     busy.current = true;
     const front = root.current?.querySelector<HTMLElement>("[data-slip-front]");
-    const pocket = root.current?.querySelector<HTMLElement>("[data-pocket]");
-    let fall: Animation | null = null;
+    let down: Animation | null = null;
     setState((s) => ({ ...s, holding: true }));
     if (front && !still()) {
-      fall = front.animate(
-        [{ translate: "0 0" }, { translate: `0 ${front.offsetHeight}px` }],
-        {
-          ...timing("--duration-standard-spatial-slow", "--easing-exit"),
-          fill: "forwards",
-        },
-      );
+      down = fall(front);
       front.inert = true;
     }
     try {
-      await Promise.all([write(), fall?.finished.catch(() => {})]);
-      // Still drawn as before the answer: where the pocket was.
-      moved.current = pocket?.getBoundingClientRect().top ?? null;
-      falling.current = fall;
+      await Promise.all([write(), down?.finished.catch(() => {})]);
+      carry.current.own = true;
+      falling.current = down;
       setState((s) => ({ holding: false, round: s.round + 1 }));
       return true;
     } catch (failure) {
-      fall?.cancel();
+      down?.cancel();
       if (front) front.inert = false;
       setState((s) => ({ ...s, holding: false }));
       throw failure;
@@ -107,7 +87,10 @@ export function useSlipDrop(): SlipDrop {
       busy.current = false;
     }
   };
-  return { root, moved, falling, holding, round, drop };
+  const back = () => {
+    carry.current.own = true;
+  };
+  return { root, carry, back, falling, holding, round, drop };
 }
 
 export function SlipPocket({
@@ -139,94 +122,77 @@ export function SlipPocket({
   const shown = control.holding ? kept.current : live;
   const [first] = shown.slips;
   const behind = shown.slips.slice(1, 4).reverse();
-  // After an answer: the pocket moves up from where it was, the next slip rises.
+  // After an answer: the next slip rises (the pocket's move is SlipGlide's).
+  const answered = useRef(control.round);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per answer
   useLayoutEffect(() => {
-    const was = control.moved.current;
-    if (was === null) return;
-    control.moved.current = null;
+    if (answered.current === control.round) return;
+    answered.current = control.round;
     // The same slip still in front (nothing new to answer yet): back up.
     control.falling.current?.cancel();
     control.falling.current = null;
-    const held =
+    const next =
       control.root.current?.querySelector<HTMLElement>("[data-slip-front]");
-    if (held) held.inert = false;
+    if (next) next.inert = false;
     if (still()) return;
-    const node = control.root.current;
-    const pocket = node?.querySelector<HTMLElement>("[data-pocket]");
-    const now = pocket?.getBoundingClientRect().top;
-    if (pocket && now !== undefined && Math.abs(was - now) > 2) {
-      const move = timing(
-        "--duration-spatial-default",
-        "--easing-standard-spatial-slow",
-      );
-      for (const el of [
-        pocket,
-        ...document.querySelectorAll<HTMLElement>("[data-follows-pocket]"),
-      ])
-        el.animate(
-          [{ translate: `0 ${was - now}px` }, { translate: "0 0" }],
-          move,
-        );
-    }
-    const next = node?.querySelector<HTMLElement>("[data-slip-front]");
-    next?.animate(
-      [{ translate: "0 1.75rem" }, { translate: "0 0" }],
-      timing(
-        "--duration-standard-spatial-slow",
-        "--easing-standard-spatial-slow",
-      ),
-    );
+    if (next) rise(next);
   }, [control.round]);
 
+  const is = `${control.round} ${shown.slips.map((slip) => slip.id).join()}`;
   return (
-    <div
-      ref={control.root}
-      className={cx("cl-pk", className)}
-      data-shut={shown.shut || undefined}
-    >
-      {first ? (
-        <div className="cl-slips">
-          {behind.map((slip) => (
+    <SlipGlide root={control.root} is={is} carry={control.carry}>
+      <div
+        ref={control.root}
+        className={cx("cl-pk", className)}
+        data-shut={shown.shut || undefined}
+      >
+        {first ? (
+          <div className="cl-slips">
+            {behind.map((slip) => (
+              <div
+                key={slip.id}
+                className="obj-slip-behind text-object-detail/5 font-medium"
+              >
+                {slip.name}
+              </div>
+            ))}
+            {/* biome-ignore lint/a11y/useSemanticElements: not a group of fields */}
             <div
-              key={slip.id}
-              className="obj-slip-behind text-object-detail/5 font-medium"
+              key={first.id}
+              role="group"
+              aria-labelledby={frontLabel}
+              data-slip-front=""
+              className="cl-slip"
             >
-              {slip.name}
+              {shown.front}
             </div>
-          ))}
-          {/* biome-ignore lint/a11y/useSemanticElements: not a group of fields */}
-          <div
-            key={first.id}
-            role="group"
-            aria-labelledby={frontLabel}
-            data-slip-front=""
-            className="cl-slip"
-          >
-            {shown.front}
           </div>
+        ) : null}
+        <div data-pocket="" className="obj-front">
+          {shown.children}
         </div>
-      ) : null}
-      <div data-pocket="" className="obj-front">
-        {shown.children}
       </div>
-    </div>
+    </SlipGlide>
   );
 }
 
 /**
  * A figure that counts from its painted value to a new one over 450 ms
  * (`check-in.chip.assign-a-line-to-an-unplanned-transaction`), up or down;
- * nothing counts when it doesn't change, nor on arrival. Reduced motion:
- * the new value at once.
+ * nothing counts when it doesn't change, nor on arrival. It counts for the
+ * person's own write, or for what they chose (another `scope`); a change from
+ * elsewhere (M4), and reduced motion, take the new value at once.
  */
-export function useCountTo(value: number): number {
+export function useCountTo(value: number, scope = ""): number {
   const [shown, setShown] = useState(value);
   const painted = useRef(value);
+  const chosen = useRef(scope);
   useLayoutEffect(() => {
+    const own = chosen.current !== scope || ownChangeNow();
+    chosen.current = scope;
     const from = painted.current;
     if (from === value) return;
-    if (still()) {
+    if (!own || still()) {
       painted.current = value;
       setShown(value);
       return;
@@ -244,6 +210,6 @@ export function useCountTo(value: number): number {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [value]);
+  }, [value, scope]);
   return shown;
 }

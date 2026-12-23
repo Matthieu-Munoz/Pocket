@@ -15,23 +15,34 @@ import {
   toggleSubscriptionTrial,
   trial,
 } from "@pocket/shared";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useToday } from "@/local/react";
 import {
+  BarDetails,
+  barCard,
+  barRing,
   ForecastHeader,
   ForecastPocket,
-  Reveal,
+  SaveError,
   useFutureSave,
 } from "@/ui/ahead/forecast";
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { useBarHold } from "@/ui/system/use-bar-hold";
+import { useSheet } from "@/ui/system/use-sheet";
 import { SCREEN_COPY } from "./copy";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
+import { useLoaded } from "./use-loaded";
 
 /** A list's title, as À venir's and Rapports' (FY-06). */
 const HEADING = "text-object-section-title text-on-surface";
@@ -40,12 +51,8 @@ const HEADING = "text-object-section-title text-on-surface";
 // route's first-load budget, e2e/first-load.spec.ts); fetched right after
 // mount, so a sheet still opens if the device then goes offline.
 const loadForm = () => import("./subscription-form");
-const SubscriptionForm = lazy(() =>
-  loadForm().then((m) => ({ default: m.SubscriptionForm })),
-);
 // The tray too: it opens on _Tester sans_, never with the first paint.
 const loadTray = () => import("@/ui/objects/tray");
-const Tray = lazy(() => loadTray().then((m) => ({ default: m.Tray })));
 
 export function SubscriptionList() {
   const today = useToday();
@@ -59,18 +66,25 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
   const [open, expand] = useState<string | null>(null);
-  const [sheet, edit] = useState<"new" | Id | null>(null);
-  const { save, busy, error } = useFutureSave();
+  const { list, still, press } = useBarHold<HTMLDivElement>(open);
+  const sheet = useSheet<"new" | Id>();
+  const snackbar = useSnackbar();
+  // It didn't come: say so, and leave the button ready for another press.
+  const form = useLoaded(loadForm, sheet.round, (error) => {
+    if (sheet.close()) snackbar.show(apiErrorMessage(error));
+  });
+  const Tray = useLoaded(loadTray, stop, (error) => {
+    if (!stop) return;
+    reset();
+    snackbar.show(apiErrorMessage(error));
+  })?.Tray;
+  const { save, busy, message } = useFutureSave();
   const chart = trial(v, ids, after, selected);
   const { tried, soon, later, due } = chart;
   const first = tried[0];
   const one = tried.length === 1;
   const max = Math.max(1, ...[...soon, ...later].map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
-  useEffect(() => {
-    void loadForm();
-    void loadTray();
-  }, []);
   const reset = () => {
     setStop(null);
     select(null);
@@ -78,23 +92,26 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   useEffect(() => {
     if (!first) return;
     function cancel(e: KeyboardEvent) {
-      if (e.key === "Escape" && selected === null && !sheet) {
+      if (e.key === "Escape" && selected === null && !sheet.open) {
         setStop(null);
       }
     }
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
-  }, [first, selected, sheet]);
+  }, [first, selected, sheet.open]);
   // The lock's tray (RC10, WP-07): at the foot of the page on a phone, the
-  // dock out of its way; from 1200 under the pocket, in the flow.
-  const tray =
-    first && stop ? (
-      <div data-plan-detail="" data-full-screen-form="" className="contents">
-        <Suspense fallback={null}>
+  // dock out of its way; from 1200 under the pocket, in the flow. It opens
+  // its height and leaves (Reveal): what sticks to the foot, and what bleeds
+  // to the page's edges, is what opens, so on a phone it comes up from there.
+  const tray = (
+    <Reveal
+      show={Boolean(first && stop && Tray)}
+      className="max-large:-mx-4 max-large:order-4 max-large:mt-4.5 max-large:[--reveal-gap:--spacing(11.5)] large:[--reveal-gap:--spacing(4)] max-large:[@media(min-height:28.0625rem)]:sticky max-large:bottom-0 max-large:z-(--z-sticky)"
+    >
+      {first && stop && Tray ? (
+        <div data-plan-detail="" data-full-screen-form="">
           <Tray
-            // The order on the tray itself: a `contents` box's order is
-            // not its children's, which put the tray over the pocket.
-            className="max-large:order-4 [&_[data-tray-primary]]:max-w-full"
+            className="max-large:static max-large:mx-0 max-large:mt-0 [&_[data-tray-primary]]:max-w-full"
             staticWide
             choice={
               tried.every((r) => r.next)
@@ -137,11 +154,12 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
               </Button>
             }
           >
-            {error}
+            <SaveError message={message} />
           </Tray>
-        </Suspense>
-      </div>
-    ) : null;
+        </div>
+      ) : null}
+    </Reveal>
+  );
   function section(title: string, rows: RenewalPayment[], total?: number) {
     return rows.length ? (
       <section className="mb-7">
@@ -161,25 +179,30 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           return (
             <div
               key={r.key}
-              className={cx("mb-2 rounded-small", active && "bg-slip")}
+              data-row=""
+              data-bar={r.key}
+              className={barCard(active)}
             >
               <button
                 type="button"
                 className={cx(
                   "obj-bar flex min-h-12 w-full flex-wrap items-center gap-x-2 px-3 py-1 text-start",
-                  testing && "outline-1 outline-pencil",
+                  barRing(testing && "outline-1 outline-pencil"),
                 )}
                 style={groupVars("lilas")}
                 data-track={!testing || undefined}
                 aria-expanded={active}
-                onClick={() => expand(active ? null : r.key)}
+                onClick={() => {
+                  press(r.key);
+                  expand(active ? null : r.key);
+                }}
               >
-                {!testing ? (
-                  <span
-                    className="obj-level opacity-80"
-                    {...levelFill(r.barCost / max)}
-                  />
-                ) : null}
+                {/* Set aside, its level empties. */}
+                <BarFill
+                  scope={ids.join()}
+                  className="obj-level opacity-80"
+                  {...levelFill(testing ? 0 : r.barCost / max)}
+                />
                 <Icon name={iconOf(r.icon)} size={20} />
                 <span className="flex min-w-0 flex-1 basis-22 flex-wrap items-baseline gap-x-2">
                   <span className="text-object-name font-[550] wrap-anywhere">
@@ -204,7 +227,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   ) : null}
                 </span>
               </button>
-              <Reveal open={active}>
+              <BarDetails open={active} still={still === r.key}>
                 <p>
                   <strong className="text-amount-title">
                     {formatMoney(
@@ -279,7 +302,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       <Button
                         variant="text"
                         size="object"
-                        onClick={() => edit(l.id)}
+                        onClick={() => sheet.show(l.id)}
                       >
                         {SCREEN_COPY.otherPrice}
                       </Button>
@@ -295,7 +318,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                     </Button>
                   ) : null}
                 </div>
-              </Reveal>
+              </BarDetails>
             </div>
           );
         })}
@@ -303,10 +326,11 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     ) : null;
   }
   const stopped = v.stopped.length ? (
-    <section className="max-large:order-3">
+    <section data-follows-pocket="" className="max-large:order-3">
       <h2 className={HEADING}>{C.stopped}</h2>
       {v.stopped.map((r) => (
         <div
+          data-row=""
           className="mt-3 flex items-center justify-between gap-2"
           key={r.line.id}
         >
@@ -332,77 +356,94 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
       <ForecastHeader
         title={C.title}
         action={C.newShort}
-        onClick={none ? undefined : () => edit("new")}
+        onClick={none ? undefined : () => sheet.show("new")}
       />
-      {!first && error}
+      <SaveError message={first ? "" : message} />
       {/* Plan's list-detail grid (RC25, WP-14). On a phone one column: the
           pocket, the list, what was stopped, then the tray. */}
-      <div className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}>
-        <div className="contents large:flex large:min-w-0 large:flex-col large:gap-4">
-          <div className="max-large:order-1">
-            {soon.length || later.length ? (
-              <ForecastPocket
-                chart={chart}
-                index={selected}
-                onRead={select}
-                animate={!!first}
-                slips={
-                  changed?.corrected ? (
-                    <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
-                      <div>
-                        <strong>
-                          {changed.corrected.amount > changed.line.amount
-                            ? C.rose(changed.line.name)
-                            : SCREEN_COPY.fell(changed.line.name)}
-                        </strong>
-                        <p>
-                          {formatMoney(changed.corrected.amount)} le{" "}
-                          {longDay(changed.corrected.date)}
-                        </p>
-                      </div>
-                      <Button
-                        size="object"
-                        variant="tonal"
-                        onClick={() =>
-                          changed.corrected &&
-                          save({
-                            kind: "price",
-                            id: changed.line.id,
-                            from: changed.line.amount,
-                            amount: changed.corrected.amount,
-                          })
+      <RowFades scope="" rows="[data-row]" own>
+        <div className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}>
+          <div className="contents large:flex large:min-w-0 large:flex-col large:gap-4">
+            <div className="max-large:order-1">
+              {soon.length || later.length ? (
+                <ForecastPocket
+                  chart={chart}
+                  index={selected}
+                  onRead={select}
+                  animate={!!first}
+                  scope={`${ids.join()} ${after}`}
+                  slip={
+                    changed?.corrected
+                      ? {
+                          id: changed.line.id,
+                          node: (
+                            <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
+                              <div>
+                                <strong>
+                                  {changed.corrected.amount >
+                                  changed.line.amount
+                                    ? C.rose(changed.line.name)
+                                    : SCREEN_COPY.fell(changed.line.name)}
+                                </strong>
+                                <p>
+                                  {formatMoney(changed.corrected.amount)} le{" "}
+                                  {longDay(changed.corrected.date)}
+                                </p>
+                              </div>
+                              <Button
+                                size="object"
+                                variant="tonal"
+                                onClick={() =>
+                                  changed.corrected &&
+                                  save({
+                                    kind: "price",
+                                    id: changed.line.id,
+                                    from: changed.line.amount,
+                                    amount: changed.corrected.amount,
+                                  })
+                                }
+                              >
+                                {C.update}
+                              </Button>
+                            </div>
+                          ),
                         }
-                      >
-                        {C.update}
-                      </Button>
-                    </div>
-                  ) : null
-                }
-              />
-            ) : (
-              <EmptyState
-                variant="lock"
-                title={C.empty}
-                action={
-                  none ? (
-                    <Button onClick={() => edit("new")}>{C.add}</Button>
-                  ) : undefined
-                }
-              />
-            )}
+                      : null
+                  }
+                />
+              ) : (
+                <EmptyState
+                  variant="lock"
+                  title={C.empty}
+                  action={
+                    none ? (
+                      <Button onClick={() => sheet.show("new")}>{C.add}</Button>
+                    ) : undefined
+                  }
+                />
+              )}
+            </div>
+            {tray}
+            {stopped}
           </div>
-          {tray}
-          {stopped}
+          <div
+            ref={list}
+            data-follows-pocket=""
+            className="min-w-0 max-large:order-2"
+          >
+            {section(C.until(longDay(v.end)), soon, due)}
+            {section(C.later, later)}
+          </div>
         </div>
-        <div className="min-w-0 max-large:order-2">
-          {section(C.until(longDay(v.end)), soon, due)}
-          {section(C.later, later)}
-        </div>
-      </div>
-      {sheet ? (
-        <Suspense fallback={null}>
-          <SubscriptionForm view={v} target={sheet} close={() => edit(null)} />
-        </Suspense>
+      </RowFades>
+      {form && sheet.shown ? (
+        <form.SubscriptionForm
+          key={sheet.round}
+          open={sheet.open}
+          view={v}
+          target={sheet.shown}
+          close={sheet.close}
+        />
       ) : null}
     </div>
   );

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { type RelaySyncStatus, useRelaySync } from "@/data/local-store";
 import { Button } from "@/ui/system/Button";
 import { firstSyncShows } from "../first-sync";
-import { FirstSyncProgress, Page, Para } from "../parts";
+import { Appear, FirstSyncProgress, Note, Page, Para } from "../parts";
 import { unlockWithWords } from "../services";
 import { useDiscardWords, useWordEntry, WordFields } from "../WordFields";
 
@@ -50,10 +50,13 @@ export function WordsEntryScreen() {
     );
   };
 
+  // The words typed go at once, with their fields: no copy fades out.
   if (opened) {
     return (
       <Page>
-        <FirstSyncProgress progress={sync.progress ?? null} />
+        <Appear>
+          <FirstSyncProgress progress={sync.progress ?? null} />
+        </Appear>
       </Page>
     );
   }
@@ -74,7 +77,7 @@ export function WordsEntryScreen() {
     >
       <Para small>{C.entryHint}</Para>
       <WordFields entry={entry} />
-      {note ? <Para live>{note}</Para> : null}
+      <Note text={note} />
       {discard}
     </Page>
   );

@@ -11,6 +11,10 @@
 //     {rows.map((row, i) => <Arrive key={row.id} index={i + 1}>…</Arrive>)}
 //   </Arrival>
 //
+// Another tab chosen, the rows go back to their start once out of sight, so
+// that coming back has nothing to undo on screen; coming back with no arrival
+// puts them at their place at once.
+//
 // A row that mounts after its screen arrived (a scroll, a sync, a fold) is at
 // its place. Touches land from the first frame. Bars and charts inside stay
 // at their value (motion round, M3). Reduced motion: no stagger, no rise,
@@ -48,11 +52,70 @@ const TOGETHER = timedFadeFor(motion.web.exit.duration);
 /** From the eighth row on, all arrive at once, on one motion. */
 const TAIL = motion.stagger.cap - 1;
 
-type Tail = {
+/**
+ * The tabs' own fade, 150 ms, has ended: twice that, as it starts late when
+ * the new tab is long to draw.
+ */
+const HIDDEN_MS = 2 * motion.web.exit.duration;
+
+/** What a row, or the tail's rows together, does. */
+type Rise = {
   opacity: SharedValue<number>;
   y: SharedValue<number>;
+  /** Arrives, from its start. */
+  play: () => void;
+  /** Out of sight: waits at its start. */
+  hold: () => void;
+  /** Nothing arrives: at its place at once. */
+  rest: () => void;
+};
+
+/** `waits`: at its start as it mounts, not at its place. */
+function useRise(index: number, waits: boolean): Rise {
+  const reduced = useReducedMotion();
+  const still = useRef(reduced);
+  still.current = reduced;
+  const opacity = useSharedValue(waits ? 0 : 1);
+  const y = useSharedValue(waits && !reduced ? motion.offset.arrive : 0);
+  const at = useRef({ start: waits, low: waits && !reduced });
+  return useMemo(() => {
+    const put = (start: boolean) => {
+      const low = start && !still.current;
+      opacity.value = start ? 0 : 1;
+      if (at.current.low !== low) y.value = low ? motion.offset.arrive : 0;
+      at.current = { start, low };
+    };
+    return {
+      opacity,
+      y,
+      play: () => {
+        // Already on screen, or reduced since: back to the start first.
+        if (!at.current.start || (still.current && at.current.low)) put(true);
+        at.current = { start: false, low: false };
+        if (still.current) {
+          opacity.value = withTiming(1, TOGETHER);
+          return;
+        }
+        const after = arrivalDelay(index);
+        opacity.value = withDelay(after, withSpring(1, FADE));
+        y.value = withDelay(after, withSpring(0, RISE));
+      },
+      hold: () => {
+        if (!at.current.start) put(true);
+      },
+      rest: () => {
+        if (at.current.start) put(false);
+      },
+    };
+  }, [index, opacity, y]);
+}
+
+type Tail = Rise & {
   /** A row of the tail has mounted for this arrival: it plays, once. */
-  play: (run: number) => void;
+  arrive: (run: number) => void;
+  /** The arrival after which it was last held: that one's late rows, at
+   *  their place until then, follow it too. */
+  heldAfter: SharedValue<number>;
 };
 
 type Run = {
@@ -60,43 +123,43 @@ type Run = {
   run: number;
   /** The last one whose rows have all mounted. */
   mounted: RefObject<number>;
-  /** What the rows from the eighth on share; none outside an `Arrival`. */
-  tail: Tail | null;
+  /** The arrival after which the rows wait out of sight; null when not. */
+  held: RefObject<number | null>;
+  /** The rows with a motion of their own. */
+  rows: Set<Rise>;
+  /** What the rows from the eighth on share. */
+  tail: Tail;
 };
-const RunContext = createContext<Run>({
-  run: 0,
-  mounted: { current: 0 },
-  tail: null,
-});
+const RunContext = createContext<Run | null>(null);
 
 function useTail(): Tail {
-  const reduced = useReducedMotion();
-  const still = useRef(reduced);
-  still.current = reduced;
-  const opacity = useSharedValue(0);
-  const y = useSharedValue(reduced ? 0 : motion.offset.arrive);
+  const rise = useRise(TAIL, true);
+  const heldAfter = useSharedValue(-1);
   const played = useRef(0);
   return useMemo(
     () => ({
-      opacity,
-      y,
-      play: (run) => {
+      ...rise,
+      heldAfter,
+      arrive: (run) => {
         if (played.current === run) return;
-        if (played.current !== 0) opacity.value = 0;
-        if (still.current) y.value = 0;
-        else if (played.current !== 0) y.value = motion.offset.arrive;
         played.current = run;
-        if (still.current) {
-          opacity.value = withTiming(1, TOGETHER);
-          return;
-        }
-        const after = arrivalDelay(TAIL);
-        opacity.value = withDelay(after, withSpring(1, FADE));
-        y.value = withDelay(after, withSpring(0, RISE));
+        rise.play();
       },
     }),
-    [opacity, y],
+    [rise, heldAfter],
   );
+}
+
+/** Whether another tab has taken the screen's place, its fade ended. */
+function useHidden(chosen: boolean): boolean {
+  const [hidden, setHidden] = useState(false);
+  if (chosen && hidden) setHidden(false);
+  useEffect(() => {
+    if (chosen) return;
+    const timer = setTimeout(() => setHidden(true), HIDDEN_MS);
+    return () => clearTimeout(timer);
+  }, [chosen]);
+  return hidden && !chosen;
 }
 
 export function Arrival({
@@ -109,17 +172,44 @@ export function Arrival({
 }) {
   const { focused, chosen } = useScreenShown();
   const back = useBackNow(focused);
+  const hidden = useHidden(chosen);
   const [state, setState] = useState(NOT_SHOWN);
-  const next = arrivalAfter(state, { ready, focused, chosen, back: back() });
+  const next = arrivalAfter(state, {
+    ready,
+    focused,
+    chosen,
+    back: back(),
+    hidden,
+  });
   if (next !== state) setState(next);
-  const { run } = state;
+  const { run, held: holds } = state;
   const mounted = useRef(0);
   // After the rows' own effects: from now on a new row is a later one.
   useEffect(() => {
     mounted.current = run;
   }, [run]);
+  const held = useRef<number | null>(null);
+  const [rows] = useState(() => new Set<Rise>());
   const tail = useTail();
-  const value = useMemo(() => ({ run, mounted, tail }), [run, tail]);
+  // After the rows' own too: one that arrives has left its start already. The
+  // rows aren't drawn again for it, a month can hold hundreds.
+  useLayoutEffect(() => {
+    const after = held.current;
+    if ((after !== null) === holds) return;
+    held.current = holds ? run : null;
+    if (holds) {
+      for (const rise of rows) rise.hold();
+      tail.hold();
+      tail.heldAfter.value = run;
+      return;
+    }
+    for (const rise of rows) rise.rest();
+    if (after === run) tail.rest();
+  }, [holds, rows, tail, run]);
+  const value = useMemo(
+    () => ({ run, mounted, held, rows, tail }),
+    [run, rows, tail],
+  );
   return <RunContext value={value}>{children}</RunContext>;
 }
 
@@ -136,56 +226,52 @@ type ArriveProps = {
  * it mounted, or a row added above would mount it again.
  */
 export function Arrive(props: ArriveProps) {
-  const { tail } = use(RunContext);
-  const [shares] = useState(tail !== null && props.index >= TAIL);
-  return shares && tail ? (
-    <TailRow {...props} tail={tail} />
-  ) : (
-    <OwnRow {...props} />
-  );
+  const arrival = use(RunContext);
+  const [shares] = useState(props.index >= TAIL);
+  // Outside an `Arrival`, a plain row.
+  if (!arrival)
+    return <Animated.View style={props.style}>{props.children}</Animated.View>;
+  const Row = shares ? TailRow : OwnRow;
+  return <Row {...props} arrival={arrival} />;
 }
 
-function TailRow({ tail, style, children }: ArriveProps & { tail: Tail }) {
-  const { run, mounted } = use(RunContext);
+type RowProps = ArriveProps & { arrival: Run };
+
+function TailRow({ arrival, style, children }: RowProps) {
+  const { run, mounted, tail } = arrival;
   // A later row is at its place, even while the others still rise.
   const [late] = useState(() => (run === mounted.current ? run : null));
-  const follows = run !== late;
-  const { opacity, y, play } = tail;
+  const comes = run !== late;
+  const { opacity, y, heldAfter, arrive } = tail;
   useLayoutEffect(() => {
-    if (follows) play(run);
-  }, [follows, play, run]);
-  const arriving = useAnimatedStyle(() => ({
-    opacity: follows ? opacity.value : 1,
-    transform: [{ translateY: follows ? y.value : 0 }],
-  }));
+    if (comes) arrive(run);
+  }, [comes, arrive, run]);
+  const arriving = useAnimatedStyle(() => {
+    const follows = comes || heldAfter.value === late;
+    return {
+      opacity: follows ? opacity.value : 1,
+      transform: [{ translateY: follows ? y.value : 0 }],
+    };
+  });
   return <Animated.View style={[style, arriving]}>{children}</Animated.View>;
 }
 
-function OwnRow({ index, style, children }: ArriveProps) {
-  const { run, mounted } = use(RunContext);
-  const reduced = useReducedMotion();
+function OwnRow({ arrival, index, style, children }: RowProps) {
+  const { run, mounted, held, rows } = arrival;
   const [comesWithScreen] = useState(() => run !== mounted.current);
-  const opacity = useSharedValue(comesWithScreen ? 0 : 1);
-  const y = useSharedValue(
-    comesWithScreen && !reduced ? motion.offset.arrive : 0,
-  );
+  const [waits] = useState(() => comesWithScreen || held.current !== null);
+  const rise = useRise(index, waits);
+  const { opacity, y } = rise;
   const played = useRef(comesWithScreen ? null : run);
+  useLayoutEffect(() => {
+    rows.add(rise);
+    return () => void rows.delete(rise);
+  }, [rows, rise]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per arrival
   useLayoutEffect(() => {
     if (played.current === run) return;
-    // Already on screen: back to the start first.
-    if (played.current !== null) {
-      opacity.value = 0;
-      if (!reduced) y.value = motion.offset.arrive;
-    }
     played.current = run;
-    if (reduced) {
-      opacity.value = withTiming(1, TOGETHER);
-      return;
-    }
-    const after = arrivalDelay(index);
-    opacity.value = withDelay(after, withSpring(1, FADE));
-    y.value = withDelay(after, withSpring(0, RISE));
+    rise.play();
   }, [run]);
   const arriving = useAnimatedStyle(() => ({
     opacity: opacity.value,

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cx } from "@/ui/system/cx";
+import { Reveal } from "@/ui/system/reveal";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { useRangeSync } from "./use-range-sync";
 
@@ -33,7 +34,10 @@ export function TitleHeader({
           {title}
         </h1>
         <p className="truncate max-compact-small:whitespace-normal text-body-small text-on-surface-variant medium:text-body-medium">
-          {status ? `${subtitle} · ${status}` : subtitle}
+          {subtitle}
+          <Reveal as="span" fade show={status !== null} swap={status ?? ""}>
+            {` · ${status}`}
+          </Reveal>
         </p>
       </div>
       {actions ? (
