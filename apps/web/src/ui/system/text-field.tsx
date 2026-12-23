@@ -18,6 +18,8 @@ export type TextFieldProps = Omit<
   supportingText?: ReactNode;
   /** Error message from 09-content; puts the field in its error state. */
   errorText?: string | null;
+  /** The error leaves at once, not over its exit: it quotes a secret. */
+  errorAtOnce?: boolean;
   /** Text after the value, e.g. `€` on amounts (pencil colour, upright). */
   suffix?: string;
   /** The hint shows in the empty field without focus too (a line's plan, _sur 155_ €). */
@@ -46,6 +48,7 @@ export function TextField({
   label,
   supportingText,
   errorText,
+  errorAtOnce,
   suffix,
   hintAtRest = false,
   trailing,
@@ -73,6 +76,7 @@ export function TextField({
       error={hasError}
       disabled={disabled}
       below={below}
+      belowAtOnce={errorAtOnce}
       short={short}
       dense={dense}
       className={className}

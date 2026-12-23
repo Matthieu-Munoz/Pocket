@@ -28,6 +28,8 @@ const entry = `
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
   import { AccountAmount } from "@/ui/accounts/account-balance";
+  import { SetupProgress } from "@/ui/plan/setup-progress";
+  import { TextField } from "@/ui/system/text-field";
   import { LinePickerDialog } from "@/ui/add/line-picker";
   import digits from "@/ui/add/amount-motion.module.css";
   import { AccountPath } from "@/ui/objects/account-path";
@@ -109,6 +111,21 @@ const entry = `
   function Details() {
     return h("div", null, h(Disclosure, { id: "details", summary: "Date et compte" }, h("div", { id: "inside", style: { height: 100 } }, "Champ")));
   }
+  function Steps() {
+    const [step, setStep] = useState(1);
+    set("step", setStep);
+    return h("div", { style: { width: 300 } }, h(SetupProgress, { current: step, total: 3 }));
+  }
+  function Word() {
+    const [wrong, setWrong] = useState(true);
+    set("wrong", setWrong);
+    return h("div", null, h(TextField, { label: "Mot 1", errorAtOnce: true, errorText: wrong ? "« abeile » n’est pas dans la liste" : null }));
+  }
+  function Many() {
+    const [{ keys, n }, setRows] = useState({ keys: "a", n: 2 });
+    set("rows", setRows);
+    return h(RowFades, { scope: "", rows: "li", keys }, h("ul", null, Array.from({ length: n }, (_, i) => h("li", { key: i }, "Ligne " + i))));
+  }
   function Picker() {
     return h(RowFades, { scope: "", rows: "li", own: true }, h(LinePickerDialog, { open: true, data: ADD, mode: "expense", planned: new Map(), onClose() {}, onPick() {} }));
   }
@@ -177,7 +194,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -613,6 +630,40 @@ it("a chosen pot's later level goes back as it came (WR10)", async () => {
   expect(
     await p.evaluate(`document.querySelector(".obj-pot").ariaHidden`),
   ).toBe("true");
+});
+
+it("the setup's mark travels to the next step", async () => {
+  const p = await at("steps");
+  const left = (i: number) =>
+    `document.querySelector("#root [aria-hidden]").children[1].children[${i}].getBoundingClientRect().left`;
+  const first = await p.evaluate<number>(left(0));
+  const second = await p.evaluate<number>(left(1));
+  const seen = await film<number>(p, "window.step(2)", left(1));
+  expect(seen[0]).toBeCloseTo(first, 0);
+  expect(strictly(seen, first, second)).toBe(true);
+  expect(seen.at(-1)).toBeCloseTo(second, 0);
+});
+
+it("an error that quotes a recovery word leaves at once", async () => {
+  const p = await at("word");
+  expect(await p.locator("#root").textContent()).toContain("abeile");
+  await p.evaluate("window.wrong(false)");
+  expect(await p.locator("#root").textContent()).not.toContain("abeile");
+});
+
+it("the same rows aren't measured again", async () => {
+  const p = await at("many");
+  const reads = (rows: object) =>
+    p.evaluate<number>(`(() => {
+      const own = Element.prototype.getBoundingClientRect;
+      let n = 0;
+      Element.prototype.getBoundingClientRect = function () { n += this.tagName === "LI"; return own.call(this); };
+      window.rows(${JSON.stringify(rows)});
+      Element.prototype.getBoundingClientRect = own;
+      return n;
+    })()`);
+  expect(await reads({ keys: "a", n: 2 })).toBe(0);
+  expect(await reads({ keys: "b", n: 3 })).toBeGreaterThan(0);
 });
 
 it("under reduced motion a panel's words still fade as it closes (WR37)", async () => {

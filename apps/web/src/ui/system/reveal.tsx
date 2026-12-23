@@ -22,6 +22,7 @@ export function Reveal({
   fade = false,
   across,
   swap,
+  atOnce,
   as: Tag = "div",
   className,
   inside,
@@ -31,6 +32,8 @@ export function Reveal({
   fade?: boolean;
   across?: boolean;
   swap?: string;
+  /** It leaves at once: what quotes a secret isn't held for its exit. */
+  atOnce?: boolean;
   /** `li` only with `fade`: the row itself is what fades. */
   as?: "div" | "span" | "li";
   className?: string;
@@ -77,7 +80,7 @@ export function Reveal({
     if (before !== undefined && show && before !== swap)
       ref.current?.animate([{ opacity: 0 }, {}], webSpring("effects-default"));
   }, [show, swap]);
-  if (!show && !leaving) return null;
+  if (!show && (atOnce || !leaving)) return null;
   return (
     <Tag
       ref={ref as Ref<never>}

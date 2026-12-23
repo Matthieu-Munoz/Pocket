@@ -35,8 +35,8 @@ if (typeof window !== "undefined") void load();
  * opened: no page waits for it, and a change that comes sooner is simply made.
  *
  * A class: only `getSnapshotBeforeUpdate` sees the rows where they stood
- * just before the change. It updates with the data only, so what a screen
- * shows or hides by itself isn't a sync's either.
+ * just before the change. It reads them at each of its owner's renders, a
+ * typed letter's too, unless `keys` says that they are the same.
  */
 export class RowFades extends Component<{
   scope: string;
@@ -44,6 +44,8 @@ export class RowFades extends Component<{
   rows: string;
   /** The person's own rows open and close (a list with no motion of its own). */
   own?: boolean;
+  /** Which rows there are: the same as before, nothing came or went. */
+  keys?: string;
   children: ReactNode;
 }> {
   private root = createRef<HTMLDivElement>();
@@ -53,11 +55,15 @@ export class RowFades extends Component<{
     this.run?.clear();
   }
 
-  override getSnapshotBeforeUpdate(prev: { scope: string }): Before | null {
-    const { scope, rows, own } = this.props;
+  override getSnapshotBeforeUpdate(prev: {
+    scope: string;
+    keys?: string;
+  }): Before | "same" | null {
+    const { scope, rows, own, keys } = this.props;
     const root = this.root.current;
     const mine = ownChangeNow();
     if (!root || prev.scope !== scope || (mine && !own)) return null;
+    if (keys !== undefined && keys === prev.keys) return "same";
     if (!Run) {
       void load();
       return null;
@@ -66,7 +72,12 @@ export class RowFades extends Component<{
     return this.run.before(mine);
   }
 
-  override componentDidUpdate(_: unknown, __: unknown, before: Before | null) {
+  override componentDidUpdate(
+    _: unknown,
+    __: unknown,
+    before: Before | "same" | null,
+  ) {
+    if (before === "same") return;
     // A replacement snapshot (including Undo or another filter) owns all
     // visible rows. Its predecessor must never paint over a restored row.
     if (before) this.run?.after(before);
