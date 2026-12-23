@@ -1,152 +1,24 @@
 // Plan's motion on the real screen, in Chromium: what moves, what fades and
 // what stays still, for the person's own change, a sync's, Back and reduced
 // motion (the shared helpers' own tests are in ui/system).
-import { readdirSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import { describe, expect, it } from "vitest";
 import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  type BrowserHarness,
-  browserHarness,
-} from "../system/browser-harness.testing";
+  click,
+  LATER,
+  line,
+  list,
+  on,
+  own,
+  page,
+  pane,
+  plan,
+  planTests,
+  plays,
+  rest,
+  slides,
+} from "./plan-page.testing";
 
-const entry = `
-  import { Activity, createElement as h, useEffect, useState } from "react";
-  import { createRoot } from "react-dom/client";
-  import { flushSync } from "react-dom";
-  const root = createRoot(document.getElementById("root"));
-  root.render(h("p", null, "…"));
-  window.start = async () => {
-    const [{ PlanRoute }, { SnackbarProvider }, { LeaveGuardProvider }, world] =
-      await Promise.all([
-        import("@/app/(app)/plan/plan-route"),
-        import("@/ui/system/snackbar"),
-        import("@/ui/pocket/leave-guard"),
-        import("@/ui/plan/plan-world.testing"),
-      ]);
-    const params = () => Object.fromEntries(new URLSearchParams(location.search));
-    window.sync = (command) => flushSync(() => world.sync(command));
-    window.world = world;
-    // The router's own links (the harness has plain ones).
-    addEventListener("click", (event) => {
-      const link = event.target.closest?.("a[href]");
-      if (!link || event.defaultPrevented) return;
-      event.preventDefault();
-      world.useRouter().push(link.getAttribute("href"));
-    });
-    function App() {
-      const [at, setAt] = useState(params);
-      const [hidden, hide] = useState(false);
-      useEffect(() => world.onNavigation(() => setAt(params())), []);
-      window.hide = (value) => flushSync(() => hide(value));
-      return h(SnackbarProvider, null, h(LeaveGuardProvider, null,
-        h("main", { id: "contenu" },
-          h(Activity, { mode: hidden ? "hidden" : "visible" },
-            h(PlanRoute, { params: at })))));
-    }
-    root.render(h(App));
-  };
-`;
-
-const web = new URL("../../../", import.meta.url);
-const sources = ["src/ui", "src/app/(app)/plan"].flatMap((dir) =>
-  readdirSync(new URL(`${dir}/`, web), { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file) && !/\.test/.test(file))
-    .map((file) => `${dir}/${file}`),
-);
-
-vi.setConfig({ testTimeout: 60_000 });
-
-let harness: BrowserHarness;
-let page: Page;
-beforeAll(async () => {
-  harness = await browserHarness({ name: "plan-motion", entry, sources });
-}, 120_000);
-afterAll(() => harness?.close());
-afterEach(() => page?.close());
-
-const stub = 'export * from "/src/ui/plan/plan-world.testing.tsx"';
-
-/** Plan at `query`, at rest, with motion unless `reduced`. */
-async function plan(query: string, width: number, reduced = false) {
-  page = await harness.open("boot", width);
-  const css = await page.evaluate(
-    () => [...document.head.querySelectorAll("style")].at(-1)?.textContent,
-  );
-  for (const module of [/next\/navigation/, /ui\/plan\/local-data\.tsx/])
-    await page.route(module, (route) =>
-      route.fulfill({ contentType: "text/javascript", body: stub }),
-    );
-  await page.goto(new URL(`/harness?${query}`, page.url()).href);
-  await page.addStyleTag({
-    content: `@layer theme, base, components, utilities;\n${css}`,
-  });
-  await page.emulateMedia({
-    reducedMotion: reduced ? "reduce" : "no-preference",
-  });
-  await page.evaluate(() => (window as never as { start(): void }).start());
-  await page
-    .locator("[data-plan-list], [data-plan-archives]")
-    .first()
-    .waitFor();
-  await page.waitForTimeout(700);
-}
-
-type Play = { on: string; id: string; ms: number; props: string; from: string };
-
-/** Runs `act` in the page, then says what plays once it has rendered. */
-function plays(act: string, wait = 40): Promise<Play[]> {
-  return page.evaluate(
-    async ({ act, wait }) => {
-      new Function(`return (${act})`)();
-      await new Promise((done) => setTimeout(done, wait));
-      return document.getAnimations().map((play) => {
-        const effect = play.effect as KeyframeEffect;
-        const el = effect.target as HTMLElement;
-        const frames = effect.getKeyframes();
-        const name =
-          el.getAttribute("aria-label") ??
-          el.closest("[aria-label]")?.getAttribute("aria-label") ??
-          "";
-        return {
-          on: `${el.tagName}.${el.className} «${name}»`,
-          id:
-            play.id ||
-            (play as CSSTransition).transitionProperty ||
-            (play as CSSAnimation).animationName ||
-            "",
-          ms: Number(effect.getComputedTiming().duration),
-          props: Object.keys(frames[0] ?? {})
-            .filter((k) => !/offset|easing|composite/i.test(k))
-            .join(),
-          from: JSON.stringify(frames[0]),
-        };
-      });
-    },
-    { act, wait },
-  );
-}
-const click = (selector: string, text = "") =>
-  `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.textContent.includes(${JSON.stringify(text)}) && el.checkVisibility()).click()`;
-
-const own = (command: string) => `world.useRun()(${command})`;
-const line = (type: string, name: string, body = "undefined") =>
-  `{ type: "line.${type}", id: world.idOf("${name}"), body: ${body} }`;
-const LATER = '[aria-label="Mois suivant"]';
-const slides = (all: Play[]) =>
-  all.filter((p) => p.props.includes("translate")).map((p) => p.from);
-const on = (all: Play[], what: string) =>
-  all.filter((p) => p.on.includes(what));
-const list = "pb-8";
-const pane = "large:sticky";
-const rest = (ms = 700) => page.waitForTimeout(ms);
+planTests("plan-motion");
 
 describe("the screen's own moves", () => {
   it("goes to a later month from the end, and Back plays nothing", async () => {
@@ -341,6 +213,30 @@ describe("the archives", () => {
         document.activeElement?.getAttribute("aria-label"),
       ),
     ).toMatch(/^Désarchiver/);
+  });
+});
+
+describe("Ce qui change", () => {
+  it("opens the rest under the first ones, and closes it", async () => {
+    await plan("month=2026-12", 1280);
+    await page.evaluate('world.copies("Cadeaux", 6)');
+    for (let i = 1; i <= 6; i++)
+      await page.evaluate(
+        `sync(${line("patch", `Cadeaux ${i}`, `{ startMonth: "2027-0${i + 1}" }`)})`,
+      );
+    await rest();
+    const button = page.getByRole("button", { name: /^Tout voir/ }).last();
+    const rows = page.locator("[aria-label=Détail] .plan-change:visible");
+    expect(await rows.count()).toBe(8);
+    const opens = async (label: string) =>
+      on(await plays(click("[aria-label=Détail] button", label)), "obj-panel")
+        .filter((p) => p.id === "grid-template-rows")
+        .map((p) => p.ms);
+    expect(await opens("Tout voir")).toEqual([193]);
+    await rest();
+    expect(await rows.count()).toBeGreaterThan(8);
+    expect(await button.count()).toBe(0);
+    expect(await opens("Voir moins")).toEqual([150]);
   });
 });
 

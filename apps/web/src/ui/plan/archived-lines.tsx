@@ -47,7 +47,7 @@ export function ArchivedLines({
   current: MonthKey;
   hrefFor: (line: Line) => string;
   /** An archived line's menu. */
-  menuFor: (line: Line) => MenuItem[];
+  menuFor: (line: Line, row: () => HTMLElement | null) => MenuItem[];
   onUnarchive: (line: Line) => Promise<void>;
   onUnarchiveGroup: (group: Group) => Promise<void>;
 }) {
@@ -105,12 +105,14 @@ export function ArchivedLines({
       ) : (
         <ul className="flex flex-col">
           {lines.map((line) => (
-            <li key={line.id} data-row="" className={ROW}>
+            <li key={line.id} id={rowId(line)} data-row="" className={ROW}>
               {about(line, [formatMoney(line.amount)])}
               {restore(line.id, line.name, () => onUnarchive(line))}
               <Menu
                 label={`Plus d’actions pour ${line.name}`}
-                items={menuFor(line)}
+                items={menuFor(line, () =>
+                  document.getElementById(rowId(line)),
+                )}
               />
             </li>
           ))}
@@ -158,6 +160,7 @@ export function ArchivedLines({
   );
 }
 
+const rowId = (line: Line) => `archive-${line.id}`;
 const ROW = "flex min-h-14 items-center gap-3 py-2";
 
 function About({

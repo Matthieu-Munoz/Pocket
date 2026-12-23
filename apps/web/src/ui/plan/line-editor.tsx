@@ -29,6 +29,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -366,9 +367,14 @@ export function LineEditor({
   };
 
   const dirty = formChanged(start, form);
+  // Clean as it starts again or goes: what its host asked about is no more.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another version is another draft
   useEffect(() => {
     onDirtyChange?.(dirty);
-  }, [dirty, onDirtyChange]);
+    return () => onDirtyChange?.(false);
+  }, [dirty, version, onDirtyChange]);
+  // A save landed under the question: nothing is left to give up.
+  if (confirmLeave !== null && !dirty) setConfirmLeave(null);
 
   // Every other way out (any in-app link, Back, Forward) asks through the
   // app-wide guard (patterns § Leaving unsaved changes). Mid-save nothing
@@ -427,6 +433,16 @@ export function LineEditor({
       setErrors(result.ok ? {} : result.errors);
     }
   };
+
+  /**
+   * For what answers later, a picker's new pot or the host's question: the
+   * form as it is by then, not as it was when they were asked.
+   */
+  const now = useRef({ update, discardChanges });
+  useLayoutEffect(() => {
+    now.current = { update, discardChanges };
+  });
+  const updateNow = (patch: Partial<LineForm>) => now.current.update(patch);
 
   const dated = DATED_LINE_KINDS.includes(form.kind);
   const usablePots = pots.filter((p) => p.archivedAt === null);
@@ -547,7 +563,7 @@ export function LineEditor({
       errorText={errors.groupId}
       onChange={(event) =>
         pickOrCreate(event.target.value, create?.group, (groupId) =>
-          update({ groupId }),
+          updateNow({ groupId }),
         )
       }
     />
@@ -695,7 +711,7 @@ export function LineEditor({
     if (!dirty) leave(how);
     else if (ask)
       ask(() => {
-        discardChanges();
+        now.current.discardChanges();
         leave(how);
       });
     else setConfirmLeave(how);
@@ -750,7 +766,7 @@ export function LineEditor({
           errorText={errors.potId}
           onChange={(event) =>
             pickOrCreate(event.target.value, create?.pot, (potId) =>
-              update({ potId: potId || null }),
+              updateNow({ potId: potId || null }),
             )
           }
         />
@@ -864,7 +880,7 @@ export function LineEditor({
                   value={form.defaultAccountId ?? ""}
                   onChange={(e) =>
                     pickOrCreate(e.target.value, create?.account, (id) =>
-                      update({ defaultAccountId: id || null }),
+                      updateNow({ defaultAccountId: id || null }),
                     )
                   }
                 />
@@ -908,7 +924,7 @@ export function LineEditor({
                   )}
                   onChange={(e) =>
                     pickOrCreate(e.target.value, create?.pot, (id) =>
-                      update({ paidFromPotId: id || null }),
+                      updateNow({ paidFromPotId: id || null }),
                     )
                   }
                 />

@@ -71,6 +71,10 @@ export type PlanDetailInput = {
   ask: (leave: () => void) => void;
   /** The pane's key: a new one starts its form again. */
   detailKey: string;
+  /** Counts the drafts given up in place: another one starts the form again. */
+  dropped: number;
+  /** Runs `work`, once the open draft is given up if there is one. */
+  leaving: (work: () => void) => void;
   view: PlanView;
   board: PlanBoard;
   input: MonthInput;
@@ -105,6 +109,8 @@ export type PlanDetailInput = {
 export function planDetail(p: PlanDetailInput): ReactNode {
   const { panel, selection, month, current, detailKey, view, board, groups } =
     p;
+  /** A new line's or a provision's: nothing stored to start again from. */
+  const newKey = [detailKey, p.dropped].join();
   const previewProps = {
     input: p.input,
     today: p.today,
@@ -174,7 +180,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
   if (panel === "split") {
     return (
       <InstalmentDialog
-        key={month}
+        key={newKey}
         {...previewProps}
         current={current}
         groups={groups}
@@ -188,7 +194,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
   if (panel === "provision") {
     return (
       <SetAsideDialog
-        key={detailKey}
+        key={newKey}
         {...previewProps}
         initial={
           selection?.kind === "line"
@@ -216,7 +222,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
     return (
       <LineEditor
         key={detailKey}
-        version={`${line.updatedAt}-${shownRow?.override}`}
+        version={[line.updatedAt, shownRow?.override, p.dropped].join()}
         prefillAmount={
           panel === "cover" &&
           shownRow &&
@@ -279,6 +285,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
             closedMonths={p.closedMonths}
             today={p.today}
             rules={p.rules}
+            leaving={p.leaving}
           />
         </OwnReveal>
       </LineEditor>
@@ -291,7 +298,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
     const kind = selection.from?.kind ?? p.newKind ?? startingKind(group).kind;
     return (
       <LineEditor
-        key={detailKey}
+        key={newKey}
         {...editorCommon}
         initial={
           selection.from

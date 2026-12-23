@@ -14,6 +14,7 @@ export function OwnReveal({
   show,
   scope = "",
   own,
+  by,
   className,
   children,
 }: {
@@ -21,15 +22,18 @@ export function OwnReveal({
   scope?: string;
   /** By default, whether one of their writes is landing. */
   own?: boolean;
+  /** The choice that shows or hides it: changed with it, it is the person's. */
+  by?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const [at, setAt] = useState({ show, scope, mine: false, round: 0 });
+  const [at, setAt] = useState({ show, scope, by, mine: false, round: 0 });
   if (at.show !== show) {
-    const mine = at.scope === scope && (own ?? ownChangeNow());
+    const chosen = at.by !== by && !cameBack();
+    const mine = at.scope === scope && (own ?? (chosen || ownChangeNow()));
     const still = at.scope !== scope || (!mine && cameBack());
-    setAt({ show, scope, mine, round: at.round + (still ? 1 : 0) });
-  } else if (at.scope !== scope) setAt({ ...at, scope });
+    setAt({ show, scope, by, mine, round: at.round + (still ? 1 : 0) });
+  } else if (at.scope !== scope || at.by !== by) setAt({ ...at, scope, by });
   return (
     <Reveal
       key={at.round}

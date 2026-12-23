@@ -175,6 +175,7 @@ export function OverridesSection({
   closedMonths = [],
   today,
   rules,
+  leaving = (work) => work(),
 }: {
   line: Line;
   overrides: LineOverride[];
@@ -185,6 +186,11 @@ export function OverridesSection({
   /** Today and the month rules: the sheet's months (P16) and its result (P15). */
   today?: IsoDate;
   rules?: MonthStartRule[];
+  /**
+   * Asks about the line's open draft first: a write on the month shown
+   * starts its form again (patterns § Leaving unsaved changes).
+   */
+  leaving?: (work: () => void) => void;
 }) {
   const snackbar = useSnackbar();
   const run = useRun();
@@ -258,6 +264,10 @@ export function OverridesSection({
     });
   };
 
+  /** The form plans the month shown: only its amount is the form's too. */
+  const onMonth = (m: MonthKey, work: () => void) =>
+    m === month ? leaving(work) : work();
+
   const remove = async (o: LineOverride) => {
     const focusNext = focusAfterRow(
       list.current?.querySelector<HTMLElement>(
@@ -276,8 +286,10 @@ export function OverridesSection({
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
-          void put(o.month, o.amount, null).catch((error) => {
-            snackbar.show(apiErrorMessage(error));
+          onMonth(o.month, () => {
+            void put(o.month, o.amount, null).catch((error) => {
+              snackbar.show(apiErrorMessage(error));
+            });
           });
         },
       });
@@ -316,7 +328,7 @@ export function OverridesSection({
                   <IconButton
                     icon="delete"
                     label="Supprimer"
-                    onClick={() => void remove(o)}
+                    onClick={() => onMonth(o.month, () => void remove(o))}
                   />
                 )}
               </li>
@@ -331,7 +343,8 @@ export function OverridesSection({
             icon="edit_calendar"
             className="self-start"
             aria-haspopup="dialog"
-            onClick={() => setOpen(true)}
+            // It opens on the month shown, and can't ask over itself.
+            onClick={() => leaving(() => setOpen(true))}
           >
             Changer pour un mois
           </Button>

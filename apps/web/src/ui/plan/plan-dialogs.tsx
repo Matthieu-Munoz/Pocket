@@ -22,6 +22,7 @@ export function PlanDialogs({
   current,
   today,
   places,
+  where,
   leaving,
   onStay,
   onLeave,
@@ -33,6 +34,8 @@ export function PlanDialogs({
   today: IsoDate;
   /** What Comptes' forms read, for a pot or an account made from a picker. */
   places: FormData;
+  /** The month, the line and the pane shown. */
+  where: string;
   /** Unsaved changes asked about before leaving. */
   leaving: boolean;
   onStay: () => void;
@@ -52,12 +55,23 @@ export function PlanDialogs({
     deleteLine,
     moveAsk,
     setMoveAsk,
+    askMoveAgain,
     takeFrom,
     placeAsk,
     setPlaceAsk,
   } = actions;
-  const move = useLate(moveSheet, moveAsk);
-  const place = useLate(placeDialog, placeAsk);
+  const move = useLate(moveSheet, {
+    ask: moveAsk,
+    setAsk: setMoveAsk,
+    where,
+    again: askMoveAgain,
+  });
+  const place = useLate(placeDialog, {
+    ask: placeAsk,
+    setAsk: setPlaceAsk,
+    where,
+    again: setPlaceAsk,
+  });
   const archived = Boolean(deleteAsk?.line.archivedAt);
   return (
     <>
@@ -128,9 +142,9 @@ export function PlanDialogs({
               variant="text"
               destructive
               onClick={() => {
-                const line = deleteAsk?.line;
+                const ask = deleteAsk;
                 setDeleteAsk(null);
-                if (line) void deleteLine(line, false);
+                if (ask) void deleteLine(ask.line, false, ask.after);
               }}
             >
               Supprimer

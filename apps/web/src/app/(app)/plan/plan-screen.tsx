@@ -46,7 +46,11 @@ import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { endedLines } from "@/ui/plan/ended-lines";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
 import { warmDialogs } from "@/ui/plan/late-dialog";
-import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
+import {
+  focusAfterRow,
+  neighbourAfterRemoval,
+  nextRowId,
+} from "@/ui/plan/list-nav";
 import { OwnReveal } from "@/ui/plan/own-reveal";
 import {
   BudgetBar,
@@ -61,7 +65,11 @@ import { PlanMonths } from "@/ui/plan/plan-months";
 import { BudgetPocket } from "@/ui/plan/plan-pocket";
 import type { PlanView } from "@/ui/plan/plan-view";
 import { RowMoves } from "@/ui/plan/row-moves";
-import { isLarge, usePlanActions } from "@/ui/plan/use-plan-actions";
+import {
+  type AfterDelete,
+  isLarge,
+  usePlanActions,
+} from "@/ui/plan/use-plan-actions";
 import { usePlanMotion } from "@/ui/plan/use-plan-motion";
 import { ASKS_ITSELF } from "@/ui/pocket/leave-guard-logic";
 import { Button } from "@/ui/system/button";
@@ -161,8 +169,8 @@ export function PlanScreen(props: PlanScreenProps) {
     flushSync(() => setMenuOf(of));
     rowMenu.current?.openAt(event);
   };
-  /** _Suppr_ on a row: where the focus goes once the row has left. */
-  const afterDelete = useRef<{ gone: Id; next: string | null } | null>(null);
+  /** A deleted row's: where the focus goes once it has left. */
+  const afterDelete = useRef<AfterDelete | null>(null);
   const detailRef = useRef<HTMLElement>(null);
   /** What waits for the open draft to be given up. */
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -326,16 +334,22 @@ export function PlanScreen(props: PlanScreenProps) {
       setFocusDetail(id);
   };
 
+  /** The row that takes a deleted one's place in the list. */
+  const focusNear = (line: Line) => {
+    const next = neighbourAfterRemoval(rowIds, line.id);
+    return () => {
+      if (!next) return;
+      setActive(next as Id);
+      rowRefs.current.get(next)?.focus();
+    };
+  };
+
   // R32: the list is a listbox with roving focus; ↑/↓ preview from large.
   const onRowKeyDown = (line: Line) => (event: KeyboardEvent<HTMLElement>) => {
     const { id } = line;
     if (event.key === "Delete" && !line.archivedAt) {
       event.preventDefault();
-      afterDelete.current = {
-        gone: id,
-        next: neighbourAfterRemoval(rowIds, id),
-      };
-      void actions.askDelete(line, null);
+      void actions.askDelete(line, null, focusNear(line));
       return;
     }
     if (event.key === "Enter" || event.key === " ") {
@@ -377,20 +391,22 @@ export function PlanScreen(props: PlanScreenProps) {
     navigate,
     go,
     dirty,
+    afterDelete,
+    focusNear,
   });
   const { allGroups, newGroup, lineMenu, groupMenu } = actions;
 
-  const drawnRows = rowIds.join();
+  const { archivedLines } = props;
   useEffect(() => {
     const removed = afterDelete.current;
-    if (!removed || drawnRows.split(",").includes(removed.gone)) return;
+    if (
+      !removed ||
+      [...lines, ...archivedLines].some((l) => l.id === removed.gone)
+    )
+      return;
     afterDelete.current = null;
-    // Kept after all, its row left for another reason (another month).
-    if (lines.some((l) => l.id === removed.gone)) return;
-    if (!removed.next) return;
-    setActive(removed.next as Id);
-    rowRefs.current.get(removed.next)?.focus();
-  }, [drawnRows, lines]);
+    removed.focus();
+  }, [lines, archivedLines]);
 
   const onSaved = (line: Line) => {
     dirty.current = false;
@@ -416,6 +432,8 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
+    // Saved, started again or gone: its question has nothing left to ask.
+    if (!value) setPending(null);
   }, []);
 
   const closeDetail = (id: Id | null) => {
@@ -602,6 +620,7 @@ export function PlanScreen(props: PlanScreenProps) {
         today: props.today,
         rules: props.rules,
       }}
+      where={[detailKey, archivedView].join()}
       leaving={pending !== null}
       onStay={() => setPending(null)}
       onLeave={() => {
@@ -648,7 +667,7 @@ export function PlanScreen(props: PlanScreenProps) {
           hrefFor={(line) => `/plan?line=${line.id}`}
           onUnarchive={actions.unarchiveLine}
           onUnarchiveGroup={actions.unarchiveGroup}
-          menuFor={(line) => [
+          menuFor={(line, row) => [
             {
               label: "Voir les opérations",
               icon: "receipt_long",
@@ -659,7 +678,12 @@ export function PlanScreen(props: PlanScreenProps) {
               label: "Supprimer",
               icon: "delete",
               destructive: true,
-              onSelect: () => void actions.askDelete(line, null),
+              onSelect: () =>
+                void actions.askDelete(
+                  line,
+                  null,
+                  focusAfterRow(row()?.querySelector("[aria-haspopup=menu]")),
+                ),
             },
           ]}
         />
@@ -796,7 +820,7 @@ export function PlanScreen(props: PlanScreenProps) {
       <OwnReveal
         show={Boolean(view.notStarted) && !props.showNotStarted}
         scope={month}
-        own={!cameBack()}
+        by={String(props.showNotStarted)}
       >
         {view.notStarted ? (
           <Button variant="text" href={href({ all: "1" })} className="mt-6">
@@ -807,7 +831,11 @@ export function PlanScreen(props: PlanScreenProps) {
           </Button>
         ) : null}
       </OwnReveal>
-      <OwnReveal show={props.showNotStarted} scope={month} own={!cameBack()}>
+      <OwnReveal
+        show={props.showNotStarted}
+        scope={month}
+        by={String(props.showNotStarted)}
+      >
         <div ref={notStartedRef}>
           {lines
             .filter((line) => line.startMonth > month)
@@ -841,7 +869,9 @@ export function PlanScreen(props: PlanScreenProps) {
     panel,
     newKind: props.newKind,
     selection,
-    detailKey: `${detailKey}-${dropped}`,
+    detailKey,
+    dropped,
+    leaving,
     ask: (leave) => setPending(() => leave),
     view,
     board,

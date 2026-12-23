@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSnackbar } from "@/ui/system/snackbar";
 
 /** A module kept once fetched; a failed fetch is tried again by the next. */
@@ -40,28 +40,64 @@ export const warmDialogs = () => {
 
 /**
  * The dialog's module once `ask` wants it, null until then. It couldn't be
- * fetched: said with _Réessayer_, and the next ask tries again too.
+ * fetched: the ask is dropped and said with _Réessayer_, which asks `again`.
+ * Leaving `where` it was asked (the line, the screen) drops it too, so it
+ * never opens by itself over something else.
  */
-export function useLate<T>(dialog: Late<T>, ask: unknown): T | null {
+export function useLate<T, A extends object>(
+  dialog: Late<T>,
+  {
+    ask,
+    setAsk,
+    where,
+    again,
+  }: {
+    ask: A | null;
+    setAsk: (change: (now: A | null) => A | null) => void;
+    where: string;
+    again: (ask: A) => void;
+  },
+): T | null {
   const snackbar = useSnackbar();
   const [, draw] = useState(0);
+  const latest = useRef(again);
+  /** Where the screen is now; null once it is left. */
+  const here = useRef<string | null>(null);
+  useEffect(() => {
+    latest.current = again;
+  });
+  useEffect(() => {
+    here.current = where;
+    return () => {
+      here.current = null;
+    };
+  }, [where]);
   useEffect(() => {
     if (!ask || dialog.now) return;
+    let open = false;
     let live = true;
-    const fetch = (): void =>
-      void dialog.fetch().then(
-        () => live && draw((n) => n + 1),
-        () =>
-          live &&
-          snackbar.show("Impossible de charger cette partie.", {
-            label: "Réessayer",
-            onAction: fetch,
-          }),
-      );
-    fetch();
+    const drop = () => setAsk((now) => (now === ask ? null : now));
+    dialog.fetch().then(
+      () => {
+        if (!live) return;
+        open = true;
+        draw((n) => n + 1);
+      },
+      () => {
+        if (!live) return;
+        drop();
+        snackbar.show("Impossible de charger cette partie.", {
+          label: "Réessayer",
+          onAction: () => {
+            if (here.current === where) latest.current(ask);
+          },
+        });
+      },
+    );
     return () => {
       live = false;
+      if (!open) drop();
     };
-  }, [ask, dialog, snackbar]);
+  }, [ask, setAsk, where, dialog, snackbar]);
   return dialog.now;
 }

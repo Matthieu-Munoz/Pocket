@@ -10,7 +10,7 @@ import {
   newId,
   type SetAsideResponse,
 } from "@pocket/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoadedState, useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -157,7 +157,11 @@ export function SetAsideDialog({
   const invalid = useInvalidSubmit();
 
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
-  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
+  // Clean as it goes: what its host asked about is no more.
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange, dirty]);
   useLeaveGuard(dirty && !saving);
   const close = () => {
     if (!dirty) onClose();
@@ -176,6 +180,16 @@ export function SetAsideDialog({
       });
     }
   };
+
+  /** What a picker made, in the form as it is by then (the line editor's). */
+  const now = useRef({ form, update });
+  useLayoutEffect(() => {
+    now.current = { form, update };
+  });
+  const updateNow = (
+    change: (form: SetAsideForm) => SetAsideForm,
+    cleared: SetAsideField[],
+  ) => now.current.update(change(now.current.form), cleared);
 
   const view = setAsideFormView(form, ctx);
   const liveGroups = ctx.groups.filter((g) => g.archivedAt === null);
@@ -246,7 +260,7 @@ export function SetAsideDialog({
         readOnly={readOnly}
         onChange={(event) =>
           pickOrCreate(event.target.value, create?.account, (accountId) =>
-            update({ ...form, accountId: accountId || null }, []),
+            updateNow((f) => ({ ...f, accountId: accountId || null }), []),
           )
         }
       />
@@ -434,7 +448,7 @@ export function SetAsideDialog({
               errorText={errors.billGroupId}
               onChange={(e) =>
                 pickOrCreate(e.target.value, create?.group, (billGroupId) =>
-                  update({ ...form, billGroupId }, ["billGroupId"]),
+                  updateNow((f) => ({ ...f, billGroupId }), ["billGroupId"]),
                 )
               }
             />
@@ -456,7 +470,7 @@ export function SetAsideDialog({
               errorText={errors.pot}
               onChange={(e) =>
                 pickOrCreate(e.target.value, newSavings, (value) =>
-                  update(setSetAsidePot(form, value), ["pot"]),
+                  updateNow((f) => setSetAsidePot(f, value), ["pot"]),
                 )
               }
             />
@@ -479,7 +493,7 @@ export function SetAsideDialog({
                     e.target.value,
                     create?.group,
                     (savingsGroupId) =>
-                      update({ ...form, savingsGroupId }, ["pot"]),
+                      updateNow((f) => ({ ...f, savingsGroupId }), ["pot"]),
                   )
                 }
               />

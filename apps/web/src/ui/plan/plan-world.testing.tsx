@@ -46,13 +46,18 @@ export const sync = (command: CommandInput) => void write(command as never);
 export const idOf = (name: string) =>
   state.all("line").find((line) => line.name === name)?.id;
 
+export const lineOf = (name: string) =>
+  state.all("line").find((line) => line.name === name);
+
 export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
 const run: Run = (command) =>
   ownChange(async () => {
-    await Promise.resolve();
+    // `window.slow`: a write that takes its time.
+    const { slow } = window as { slow?: number };
+    await (slow && new Promise((done) => setTimeout(done, slow)));
     return write(command);
   });
 

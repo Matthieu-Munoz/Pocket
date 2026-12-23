@@ -127,7 +127,11 @@ export function InstalmentDialog({
   const invalid = useInvalidSubmit();
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
-  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
+  // Clean as it goes: what its host asked about is no more.
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange, dirty]);
   useLeaveGuard(dirty && !saving);
   const close = () => {
     if (!dirty) onClose();

@@ -62,6 +62,9 @@ export type GroupEditorState = {
   then?: (id: Id) => void;
 } | null;
 
+/** What takes the focus once `gone` has left the lists. */
+export type AfterDelete = { gone: Id; focus: () => void };
+
 export type PlanActions = ReturnType<typeof usePlanActions>;
 
 export function usePlanActions(ctx: {
@@ -93,6 +96,10 @@ export function usePlanActions(ctx: {
   /** Navigation after a write. */
   go: (to: string) => void;
   dirty: RefObject<boolean>;
+  /** The focus a deleted row leaves behind, taken once it has left. */
+  afterDelete?: RefObject<AfterDelete | null>;
+  /** That focus for a row of the list: its neighbour. */
+  focusNear?: (line: Line) => () => void;
 }) {
   const { view, board, groups, lines, rowIds, href, navigate, go, dirty } = ctx;
   const { input, month, current, today } = ctx;
@@ -107,6 +114,7 @@ export function usePlanActions(ctx: {
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
     count: number;
+    after?: () => void;
   } | null>(null);
 
   const [moveAsk, setMoveAsk] = useState<MoveAsk | null>(null);
@@ -329,6 +337,12 @@ export function usePlanActions(ctx: {
     );
   };
 
+  /** Asked again after its sheet couldn't load: the line as it is by now. */
+  const askMoveAgain = ({ line }: MoveAsk) => {
+    const now = lines.find((l) => l.id === line.id);
+    if (now) askMove(now);
+  };
+
   const skipLine = async (line: Line, amount: number) => {
     try {
       const undo = await skipMonth(writer, { lineId: line.id, month, amount });
@@ -395,10 +409,18 @@ export function usePlanActions(ctx: {
    * undo (patterns § Dialog rules), and undo couldn't put the operations back
    * on the line anyway, nor an archived line's date.
    */
-  const deleteLine = async (line: Line, withUndo: boolean) => {
+  const deleteLine = async (
+    line: Line,
+    withUndo: boolean,
+    /** Where the focus goes, only once this is done: kept, nothing moves it. */
+    focus?: () => void,
+  ) => {
     const saved = ctx.overrides.filter((o) => o.lineId === line.id);
     // _Lignes archivées_ keeps its place: only the row leaves.
     const listed = line.archivedAt !== null;
+    const { afterDelete } = ctx;
+    if (afterDelete)
+      afterDelete.current = focus ? { gone: line.id, focus } : null;
     try {
       await run({ type: "line.delete", id: line.id });
       if (!listed) leaveRemoved(line);
@@ -408,6 +430,7 @@ export function usePlanActions(ctx: {
         reopen(line);
       });
     } catch (error) {
+      if (afterDelete) afterDelete.current = null;
       fail(error);
     }
   };
@@ -477,17 +500,26 @@ export function usePlanActions(ctx: {
       moveUp: move(-1),
       moveDown: move(1),
       archive: () => void archiveLine(line),
-      remove: () => void askDelete(line, count),
+      remove: () =>
+        void askDelete(
+          line,
+          count,
+          count === null ? ctx.focusNear?.(line) : undefined,
+        ),
       group: alone ? groupItems(alone) : null,
     });
   };
 
   /** With operations or archived, the dialog; else deleted with undo (plan.md § Archive and delete). */
-  const askDelete = async (line: Line, known: number | null) => {
+  const askDelete = async (
+    line: Line,
+    known: number | null,
+    after?: () => void,
+  ) => {
     try {
       const count = known ?? ctx.countOperations(line.id as Id);
-      if (asksBeforeDelete(line, count)) setDeleteAsk({ line, count });
-      else await deleteLine(line, true);
+      if (asksBeforeDelete(line, count)) setDeleteAsk({ line, count, after });
+      else await deleteLine(line, true, after);
     } catch (error) {
       fail(error);
     }
@@ -526,6 +558,7 @@ export function usePlanActions(ctx: {
     creations,
     moveAsk,
     setMoveAsk,
+    askMoveAgain,
     takeFrom,
     placeAsk,
     setPlaceAsk,
