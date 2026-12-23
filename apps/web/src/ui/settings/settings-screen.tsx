@@ -12,7 +12,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
-import { useToday as useStoreToday } from "@/local/react";
+import { useLocalPocketId, useToday as useStoreToday } from "@/local/react";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -71,16 +71,17 @@ export function SettingsScreen({
   const startDay = data !== null && showsStartDay(data);
   const restart = data?.restartUntil != null;
   // What the next visit waits with.
+  const pocketId = useLocalPocketId();
   useEffect(() => {
     if (!loaded) return;
-    noteLastRows({
+    noteLastRows(pocketId, {
       budget: [
         ...(startDay ? (["startDay"] as const) : []),
         "account",
         ...(restart ? (["restart"] as const) : []),
       ],
     });
-  }, [loaded, startDay, restart]);
+  }, [pocketId, loaded, startDay, restart]);
   useEffect(() => {
     if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
     document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();

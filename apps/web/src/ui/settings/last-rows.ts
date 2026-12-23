@@ -2,9 +2,12 @@
 // The rows Réglages last showed in this browser: how many devices, and
 // which Budget rows, by name. The page draws as many while the store and the
 // server answer, so nothing under them moves. A count and those names only:
-// no device's name, no address, no amount. Kept here, never sent.
+// no device's name, no address, no amount. Kept here, never sent; for the
+// tab only in a browser that isn't remembered, as its key (keys/remember.ts).
+import type { Id } from "@pocket/shared";
 import { useMemo, useSyncExternalStore } from "react";
-import { LAST_ROWS_ITEM } from "./last-rows-item";
+import { remembersKey } from "@/keys/remember";
+import { forgetLastRows, LAST_ROWS_ITEM } from "./last-rows-item";
 
 const BUDGET_ROWS = ["startDay", "account", "restart"] as const;
 export type BudgetRow = (typeof BUDGET_ROWS)[number];
@@ -35,19 +38,30 @@ export function readLastRows(raw: string): LastRows {
 
 function stored(): string {
   try {
-    return localStorage.getItem(LAST_ROWS_ITEM) ?? "";
+    return (
+      sessionStorage.getItem(LAST_ROWS_ITEM) ??
+      localStorage.getItem(LAST_ROWS_ITEM) ??
+      ""
+    );
   } catch {
     return "";
   }
 }
 
-/** Says what the page shows now, once it does. */
-export function noteLastRows(shown: Partial<LastRows>): void {
-  const before = stored();
-  const next = JSON.stringify({ ...readLastRows(before), ...shown });
-  if (next === before) return;
+/** Says what `pocketId`'s page shows now, once it does. */
+export function noteLastRows(
+  pocketId: Id | null,
+  shown: Partial<LastRows>,
+): void {
+  // Whether to remember is the Pocket's: unknown, nothing is kept.
+  if (!pocketId) return;
   try {
-    localStorage.setItem(LAST_ROWS_ITEM, next);
+    const next = JSON.stringify({ ...readLastRows(stored()), ...shown });
+    const storage = remembersKey(pocketId) ? localStorage : sessionStorage;
+    if (storage.getItem(LAST_ROWS_ITEM) === next) return;
+    // The other one's goes: the choice may have changed since.
+    forgetLastRows();
+    storage.setItem(LAST_ROWS_ITEM, next);
   } catch {
     // Storage refused: the next visit waits as the first one.
   }

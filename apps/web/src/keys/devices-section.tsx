@@ -28,7 +28,7 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
-import { useRecordRevision, useToday } from "@/local/react";
+import { useLocalPocketId, useRecordRevision, useToday } from "@/local/react";
 import { useSyncMode } from "@/sync-mode";
 import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -154,6 +154,7 @@ export function DevicesSection() {
   };
 
   const last = useLastRows();
+  const pocketId = useLocalPocketId();
   const percent = Math.floor((rotating ?? 0) * 100);
   const rows = me
     ? tellApart(
@@ -164,8 +165,8 @@ export function DevicesSection() {
   // What the next visit waits with.
   const count = rows?.length ?? 0;
   useEffect(() => {
-    if (count > 0) noteLastRows({ devices: count });
-  }, [count]);
+    if (count > 0) noteLastRows(pocketId, { devices: count });
+  }, [pocketId, count]);
 
   return (
     <div className="flex flex-col">
