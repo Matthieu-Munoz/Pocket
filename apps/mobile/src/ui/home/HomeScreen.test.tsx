@@ -30,6 +30,9 @@ const at = vi.hoisted(() => ({
   went: [] as unknown[],
   said: [] as { message: string; action?: { onPress: () => void } }[],
   haptics: [] as string[],
+  back: [] as (() => boolean)[],
+  /** What _Autre montant_'s sheet was opened with. */
+  amount: null as null | Record<string, unknown>,
   /** Accueil is the tab chosen, with nothing over it. */
   shown: { focused: true, chosen: true },
   /** Whether Home's content could arrive, at each draw. */
@@ -41,21 +44,35 @@ const at = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("react-native", () =>
-  import("../objects/testing").then((m) => m.reactNative),
-);
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    ...reactNative,
+    BackHandler: {
+      addEventListener: (_: string, listener: () => boolean) => {
+        at.back.push(listener);
+        return {
+          remove: () => {
+            at.back = at.back.filter((l) => l !== listener);
+          },
+        };
+      },
+    },
+  };
+});
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
 vi.mock("react-native-svg", () =>
   import("../objects/testing").then((m) => m.svg),
 );
-vi.mock("expo-router", () => {
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
   const go = (to: unknown) => at.went.push(to);
   return {
     router: { push: go, navigate: go },
     useIsFocused: () => true,
-    useFocusEffect: () => {},
+    useFocusEffect: (effect: () => () => void) => useEffect(effect, [effect]),
   };
 });
 vi.mock("expo-sqlite/kv-store", () => ({
@@ -200,6 +217,15 @@ vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../system/FormError", () => ({ FormError: nothing }));
+vi.mock("../close/AmountSheet", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    AmountSheet: (p: Props) => {
+      at.amount = p;
+      return <reactNative.View testID="sheet" title={p.title} />;
+    },
+  };
+});
 vi.mock("../sync/RelaySyncSheet", () => ({ RelaySyncSheet: nothing }));
 vi.mock("../pocket/EmptyState", async () => {
   const { reactNative } = await import("../objects/testing");
@@ -220,6 +246,7 @@ const { HomeScreen } = await import("./HomeScreen");
 const { beforeSetup } = await import("./purchase");
 const { putOff } = await import("./use-slips");
 const { homeReady } = await import("./home-ready");
+const { sharedMonth } = await import("../shared-month");
 const { writes } = await import("./writes");
 const { relayRangeView } = await import("../sync/relay-status");
 
@@ -331,6 +358,9 @@ beforeEach(async () => {
   at.went.length = 0;
   at.said.length = 0;
   at.haptics.length = 0;
+  at.back.length = 0;
+  at.amount = null;
+  sharedMonth.set(null);
   for (const id of putOff.get()) putOff.remove(id);
   motionOff.current = true;
   device.fontScale = 1;
@@ -715,6 +745,189 @@ describe("what each part opens (home.md § Interactions)", () => {
       expect.objectContaining({ pathname: "/plan/line/[id]" }),
       { pathname: "/plan", params: { view: "ahead" } },
       { pathname: "/pots/[id]", params: { id: X.pots.voyage } },
+    ]);
+    await home.unmount();
+  });
+});
+
+describe("actions a person tries (actions round)", () => {
+  /** Two more things waiting: _À faire_ is reached by _et 2 autres_. */
+  const many = async () => {
+    at.words = true;
+    at.expired = true;
+    const home = await screen();
+    await home.press("et 2 autres");
+    return home;
+  };
+  const undo = async () => {
+    await live(() => at.said.at(-1)?.action?.onPress());
+    await live(() => store().settled());
+  };
+  const pending = (id: Id) =>
+    store()
+      .state.all("pendingTransfer")
+      .find((t) => t.id === id);
+  const repay = () => {
+    const t = store()
+      .state.all("pendingTransfer")
+      .find((x) => x.doneAt === null && x.deletedAt === null);
+    if (!t) throw new Error("no transfer to make");
+    return t;
+  };
+
+  it("_Modifier_ opens the line on its payment's month, whatever Plan shows", async () => {
+    sharedMonth.set("2027-01" as MonthKey);
+    const home = await screen();
+    await home.press("Électricité, 68 € aujourd’hui");
+    await home.press("Modifier");
+    expect(at.went).toEqual([
+      { pathname: "/plan/line/[id]", params: { id: X.lines.electricite } },
+    ]);
+    expect(sharedMonth.get()).toBe("2026-12");
+    sharedMonth.set("2027-01" as MonthKey);
+    const ticket = (await home.labels()).find((s) => /automatique/.test(s));
+    await home.press(ticket ?? "no ticket");
+    await home.press("Modifier");
+    expect(sharedMonth.get()).toBe("2026-12");
+    await home.unmount();
+  });
+
+  it("_C’est fait_ in _À faire_ closes the list: _Annuler_ is in reach", async () => {
+    const home = await many();
+    const id = repay().id;
+    await home.press("C’est fait, 180 euros repris de la poche Voyage");
+    await live(() => store().settled());
+    expect(await home.sheet()).toBeNull();
+    expect(at.said).toHaveLength(1);
+    expect(pending(id)?.doneAt).not.toBeNull();
+    await undo();
+    expect(pending(id)?.doneAt).toBeNull();
+    await home.unmount();
+  });
+
+  it("refused in _À faire_, it stays there with its error", async () => {
+    const home = await many();
+    vi.spyOn(writes, "markTransferDone").mockRejectedValueOnce(
+      new ApiError(409, "conflict", "Déjà fait"),
+    );
+    await home.press("C’est fait, 180 euros repris de la poche Voyage");
+    expect(await home.sheet()).toBe("À faire");
+    expect(await home.texts()).toContain("Déjà fait");
+    await home.unmount();
+  });
+
+  it("a thing's name in _À faire_ opens its detail; the button still acts", async () => {
+    const home = await many();
+    await home.press("Électricité, 68 € aujourd’hui");
+    expect(await home.sheet()).toBe("Électricité");
+    await home.press("Pas ce mois-ci");
+    await live(() => store().settled());
+    expect(at.said).toHaveLength(1);
+    await home.unmount();
+  });
+
+  it("another sum was moved: _Autre montant_, then _C’est fait_ with it", async () => {
+    const home = await screen();
+    const id = repay().id;
+    await home.press("Reprendre 180 €");
+    await home.press(/^Reprendre 180 €, /);
+    // What it is for, and where it goes.
+    expect(await home.texts()).toEqual(
+      expect.arrayContaining([
+        "De la poche Voyage",
+        expect.stringMatching(/^Pour .*payé avec la poche/),
+      ]),
+    );
+    await home.press("Autre montant");
+    expect(await home.sheet()).toBe("Autre montant");
+    expect(at.amount).toMatchObject({ start: 18000, button: "Enregistrer" });
+    await live(() => (at.amount?.onDone as (c: number) => unknown)(15000));
+    await live(() => store().settled());
+    await live(at.amount?.onClose as () => void);
+    expect(pending(id)).toMatchObject({ amount: 15000, doneAt: null });
+    // One field, corrected: silent (patterns § Undo).
+    expect(at.said).toEqual([]);
+    await home.press("C’est fait, 150 euros repris de la poche Voyage");
+    await live(() => store().settled());
+    expect(plain(at.said.at(-1)?.message)).toBe("150 € sur ton compte courant");
+    expect(pending(id)?.doneAt).not.toBeNull();
+    await home.unmount();
+  });
+
+  it("_Plus tard_ can be taken back", async () => {
+    at.today = "2026-12-13";
+    at.now = "2026-12-13T19:00:00.000Z";
+    at.world?.setToday(at.today as IsoDate);
+    const home = await screen();
+    await home.press("Point de la semaine");
+    await home.press(/^Point de la semaine, /);
+    await home.press("Plus tard");
+    expect(await home.texts()).not.toContain("Point de la semaine");
+    expect(at.said.at(-1)).toMatchObject({
+      message: "Plus tard",
+      action: { label: "Annuler" },
+    });
+    await undo();
+    expect(await home.texts()).toContain("Point de la semaine");
+    await home.unmount();
+  });
+
+  it("Back on another month returns to this one; then it leaves", async () => {
+    const back = () => [...at.back].reverse().some((listener) => listener());
+    const home = await screen();
+    expect(back()).toBe(false);
+    await showMonth("2027-01");
+    expect(await home.headings()).toContain("Reste prévu");
+    let taken = false;
+    await live(() => {
+      taken = back();
+    });
+    expect(taken).toBe(true);
+    expect(await home.headings()).toContain("Reste à dépenser");
+    expect(back()).toBe(false);
+    await home.unmount();
+  });
+
+  it("_Modifié après clôture_ opens what changed; the figure still its summary", async () => {
+    const home = await screen();
+    await showMonth("2026-11");
+    await home.press(/^Modifié après clôture/);
+    expect(at.went).toEqual([
+      { pathname: "/after-close/[month]", params: { month: "2026-11" } },
+    ]);
+    const said = (await home.texts()).filter((t) => /^Modifié après/.test(t));
+    expect(said).toEqual(["Modifié après clôture : −12 €"]);
+    await home.unmount();
+  });
+
+  it("a line in _D’où vient ton reste_ opens its month", async () => {
+    const home = await screen();
+    await home.press(/Voir le calcul/);
+    await home.press("Dépassements, moins 20 euros.");
+    await home.press("Sorties, moins 20 euros.");
+    expect(at.went).toEqual([
+      {
+        pathname: "/line/[id]",
+        params: { id: X.lines.sorties, month: "2026-12" },
+      },
+    ]);
+    await home.unmount();
+  });
+
+  it("a past month not closed yet: _Opérations_ on its bars", async () => {
+    at.today = "2027-01-12";
+    at.now = "2027-01-12T10:00:00.000Z";
+    at.world?.setToday(at.today as IsoDate);
+    const home = await screen();
+    await showMonth("2026-12");
+    await home.press(/^Courses, /);
+    expect(await home.labels()).not.toContain("Ajouter, Courses");
+    await home.press("Opérations, Courses");
+    expect(at.went).toEqual([
+      {
+        pathname: "/line/[id]",
+        params: { id: X.lines.courses, month: "2026-12" },
+      },
     ]);
     await home.unmount();
   });
