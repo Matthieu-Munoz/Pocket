@@ -9,17 +9,6 @@ import { render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View, Text } = await import("@/test/native-host");
-  return {
-    default: { View, Text },
-    interpolateColor: () => "transparent",
-    ReduceMotion: { Never: "never" },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-  };
-});
 vi.mock("./FocusRing", () => ({
   FocusRing: () => null,
   useKeyboardFocus: () => ({ focused: false, focusProps: {} }),

@@ -1,7 +1,7 @@
 // Pocket's radio group (pocket-controls § Radio button): 20dp rings with a
 // 2dp border; the chosen one Encre with a 10dp dot that scales in on
-// spring.spatial.fast (06-motion § Touch reactions). Reduced motion: the dot
-// cross-fades at full size. TalkBack hears a radio group named by `legend`;
+// spring.spatial.fast (06-motion § Touch reactions) while the ring takes its
+// colour. Reduced motion: the dot cross-fades at full size. TalkBack hears a radio group named by `legend`;
 // a group without one (the line editor's amount scope, right under the field
 // it qualifies) shows no heading. A group that replaces the control TalkBack
 // was on (the line editor's _Changer_) sets `focusOnMount`: focus lands on the
@@ -18,20 +18,19 @@ import {
 } from "react-native";
 import Animated, {
   interpolateColor,
-  LinearTransition,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
-import { springFor, springLayout } from "../motion";
+import { fadeFor, springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
+import { Reveal } from "./Reveal";
 import { RingPressable } from "./RingPressable";
 import { checkLook, choiceCardLook } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
@@ -39,11 +38,8 @@ import { useReducedMotion } from "./useReducedMotion";
 const DOT_SPRING = springFor(motion.expressive.spatialFast);
 /** Leaving, the dot shrinks without the bounce, which would flip it through 0. */
 const DOT_OUT = springFor(motion.standard.spatialFast);
-/** The reduced form's fade, run here even under Remove animations. */
-const DOT_FADE = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
+/** The ring's colour, and the dot's fade under Remove animations. */
+const DOT_FADE = fadeFor(motion.expressive.effectsFast);
 const RING = size.radio;
 const DOT = size.radioDot;
 
@@ -154,7 +150,10 @@ export function RadioGroup<V extends string>({
           }}
         />
       ))}
-      {errorText ? (
+      <Reveal
+        open={Boolean(errorText)}
+        gap={variant === "card" ? space[3] : space[1]}
+      >
         <View accessibilityLiveRegion="polite" style={styles.error}>
           <Icon
             name="error"
@@ -165,7 +164,7 @@ export function RadioGroup<V extends string>({
             {errorText}
           </Text>
         </View>
-      ) : null}
+      </Reveal>
     </View>
   );
 }
@@ -269,6 +268,15 @@ function RadioRing({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const look = checkLook(selected, disabled, theme);
+  const rest = checkLook(false, disabled, theme);
+  const chosen = checkLook(true, disabled, theme);
+  const tint = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    tint.value = withSpring(selected ? 1 : 0, DOT_FADE);
+  }, [selected, tint]);
+  const ring = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(tint.value, [0, 1], [rest.mark, chosen.mark]),
+  }));
   const scale = useSharedValue(selected ? 1 : 0);
   const fade = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
@@ -287,26 +295,27 @@ function RadioRing({
   }));
   return (
     <View style={styles.target}>
-      <View
+      <Animated.View
         style={[
           styles.ring,
           { borderColor: look.mark, backgroundColor: theme.pocket.field },
+          ring,
         ]}
       >
         <Animated.View
-          style={[styles.dot, { backgroundColor: look.mark }, dot]}
+          style={[styles.dot, { backgroundColor: chosen.mark }, dot]}
         />
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
 /**
  * One option as an outlined card (pocket-components § Leftover choice): the
- * whole card is the target; selected, its fill turns `secondaryContainer`
- * (`spring.effects.fast`; at once under reduced motion) and the option's
- * `content` expands inside it, under the consequence line
- * (`spring.standard.spatial.default`; at once under reduced motion).
+ * whole card is the target; selected, its fill and its words take
+ * `secondaryContainer`'s colours (`spring.effects.fast`, reduced motion
+ * included) and the option's `content` opens inside it, under the consequence
+ * line, and leaves when another is chosen (`Reveal`).
  */
 function RadioCard<V extends string>({
   option,
@@ -315,16 +324,24 @@ function RadioCard<V extends string>({
   focusRef,
 }: OptionProps<V>) {
   const theme = useTheme();
-  const reducedMotion = useReducedMotion();
   const disabled = option.disabled === true;
   const look = choiceCardLook(selected, disabled, theme);
   const rest = choiceCardLook(false, disabled, theme);
   const chosen = choiceCardLook(true, disabled, theme);
   const progress = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
-    const target = selected ? 1 : 0;
-    progress.value = reducedMotion ? target : withSpring(target, CARD_FILL);
-  }, [selected, reducedMotion, progress]);
+    progress.value = withSpring(selected ? 1 : 0, CARD_FILL);
+  }, [selected, progress]);
+  const content = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      progress.value,
+      [0, 1],
+      [rest.content, chosen.content],
+    ),
+  }));
+  const muted = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, [0, 1], [rest.muted, chosen.muted]),
+  }));
   const restBorder = rest.border ?? rest.fill;
   const card = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -340,13 +357,7 @@ function RadioCard<V extends string>({
     ),
   }));
   return (
-    <Animated.View
-      testID="radio-card"
-      // The content expands inside the card (the card clips it as it
-      // grows) and the cards below follow; reduced motion: at once.
-      layout={reducedMotion ? undefined : cardExpand()}
-      style={[styles.card, card]}
-    >
+    <Animated.View testID="radio-card" style={[styles.card, card]}>
       <RingPressable
         ring={{
           radius: corner.large,
@@ -368,35 +379,33 @@ function RadioCard<V extends string>({
       >
         <RadioRing selected={selected} disabled={disabled} />
         <View style={styles.text}>
-          <Text
+          <Animated.Text
             style={[
               textStyle("bodyLarge"),
               styles.cardTitle,
               { color: look.content },
+              content,
             ]}
           >
             {option.label}
-          </Text>
+          </Animated.Text>
           {option.description ? (
-            <Text style={[textStyle("bodyMedium"), { color: look.muted }]}>
+            <Animated.Text
+              style={[textStyle("bodyMedium"), { color: look.muted }, muted]}
+            >
               {option.description}
-            </Text>
+            </Animated.Text>
           ) : null}
         </View>
       </RingPressable>
-      {selected && option.content ? (
+      <Reveal open={selected && Boolean(option.content)}>
         <View style={styles.cardContent}>{option.content}</View>
-      ) : null}
+      </Reveal>
     </Animated.View>
   );
 }
 
-const CARD_FILL = springFor(motion.expressive.effectsFast);
-
-/** The chosen card's content expanding: `spring.standard.spatial.default` (Leftover choice, Behavior). */
-function cardExpand() {
-  return springLayout(LinearTransition, motion.standard.spatialDefault);
-}
+const CARD_FILL = fadeFor(motion.expressive.effectsFast);
 
 const styles = StyleSheet.create({
   group: { gap: space[1], alignSelf: "stretch" },
