@@ -7,8 +7,10 @@ import { useRun } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { RadioGroup } from "@/ui/system/radio-group";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import {
   SETTINGS_COPY as C,
   latestStartDay,
@@ -60,6 +62,7 @@ export function StartDayDialog({
   }, [cancelled]);
   const day = choice === "other" ? other : Number(choice);
   const preview = startDayPreview(rules, today, day);
+  const sentence = useValueFade<HTMLParagraphElement>(preview.sentence);
 
   // Opening again starts from the stored day.
   const [wasOpen, setWasOpen] = useState(open);
@@ -102,7 +105,7 @@ export function StartDayDialog({
               { value: "other", label: C.otherDay },
             ]}
           />
-          {choice === "other" ? (
+          <Reveal key={String(open)} show={choice === "other"}>
             <Select
               label={C.otherDay}
               className="mt-2 max-w-60"
@@ -110,10 +113,14 @@ export function StartDayDialog({
               options={START_DAY_OPTIONS}
               onChange={(event) => setOther(Number(event.target.value))}
             />
-          ) : null}
+          </Reveal>
           {/* The result strip (pocket-components § Result strip): a sentence
               in pencil, above the dialog's buttons. */}
-          <p aria-live="polite" className="mt-6 text-body-medium text-pencil">
+          <p
+            ref={sentence}
+            aria-live="polite"
+            className="mt-6 text-body-medium text-pencil"
+          >
             {preview.sentence}
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">

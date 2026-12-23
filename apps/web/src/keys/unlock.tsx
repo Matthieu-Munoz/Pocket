@@ -14,11 +14,19 @@ import {
   percentText,
   pollPairing,
 } from "@pocket/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
@@ -47,6 +55,10 @@ type UnlockProps = {
 /**
  * The page covers the app, its snackbars included (04-layout § Layers), so it
  * has its own: a sign-out that failed, the 12 words that couldn't load.
+ *
+ * It covers at once and leaves at once, and so does each panel and the code:
+ * the words and the code are never kept or copied for an exit. Only what
+ * comes in fades (06-motion § Other changes).
  */
 export function UnlockPage(props: UnlockProps) {
   return (
@@ -73,6 +85,13 @@ function UnlockContent({ route, me, onUnlocked, onKey }: UnlockProps) {
   const [remember, setRemember] = useState(true);
   const email = me?.user.email ?? null;
   const words = useWords(mode, setMode);
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(mode);
+  useLayoutEffect(() => {
+    // The button that asked went with its panel: the focus to the new one.
+    if (shown.current !== mode) main.current?.focus();
+    shown.current = mode;
+  }, [mode]);
 
   return (
     <>
@@ -87,30 +106,36 @@ function UnlockContent({ route, me, onUnlocked, onKey }: UnlockProps) {
           </span>
         ) : null}
       </header>
-      <main className="mx-auto max-w-180 px-6 pt-6 pb-12">
-        {route === "dataHome" ? (
-          <DataHomeNote />
-        ) : mode === "locked" ? (
-          <LockedPanel onCode={() => setMode("code")} onWords={words.open} />
-        ) : mode === "code" || !words.Panel ? (
-          <CodePanel
-            remember={remember}
-            onRemember={setRemember}
-            onWords={words.open}
-            onUnlocked={onUnlocked}
-            onKey={onKey}
-          />
-        ) : (
-          <words.Panel
-            typed={words.typed}
-            onTyped={words.setTyped}
-            onBack={words.leave}
-            onOpened={words.done}
-            remember={remember}
-            onUnlocked={onUnlocked}
-            onKey={onKey}
-          />
-        )}
+      <main
+        ref={main}
+        tabIndex={-1}
+        className="mx-auto max-w-180 px-6 pt-6 pb-12 outline-none"
+      >
+        <Reveal show fade swap={mode}>
+          {route === "dataHome" ? (
+            <DataHomeNote />
+          ) : mode === "locked" ? (
+            <LockedPanel onCode={() => setMode("code")} onWords={words.open} />
+          ) : mode === "code" || !words.Panel ? (
+            <CodePanel
+              remember={remember}
+              onRemember={setRemember}
+              onWords={words.open}
+              onUnlocked={onUnlocked}
+              onKey={onKey}
+            />
+          ) : (
+            <words.Panel
+              typed={words.typed}
+              onTyped={words.setTyped}
+              onBack={words.leave}
+              onOpened={words.done}
+              remember={remember}
+              onUnlocked={onUnlocked}
+              onKey={onKey}
+            />
+          )}
+        </Reveal>
       </main>
     </>
   );
@@ -256,6 +281,7 @@ function CodePanel({
   }, [device?.keyPair]);
 
   useEffect(fresh, [fresh]);
+  const expired = state.kind === "expired";
 
   // Polls the code until it's answered, gone or expired.
   useEffect(() => {
@@ -316,11 +342,11 @@ function CodePanel({
             <li key={step}>{step}</li>
           ))}
         </ol>
-        {failed ? (
+        <Reveal show={failed} className="[--reveal-gap:--spacing(4)]">
           <p role="status" className="text-body-medium text-on-surface-variant">
             {C.pairingFailed}
           </p>
-        ) : null}
+        </Reveal>
         {/* The way that needs no camera comes first by keyboard, right
             after the steps (10-accessibility; Phase 7, WA1). */}
         <div>
@@ -344,44 +370,42 @@ function CodePanel({
           <SignOutButton flush="start" />
         </div>
       </div>
-      <div
-        className="flex min-h-64 flex-col items-center gap-2"
-        aria-live="polite"
-      >
-        {state.kind === "valid" ? (
-          <>
-            <state.QrCode
-              text={state.pairing.qr}
-              testDoor={device?.testDoor ?? false}
+      <div className="min-h-64" aria-live="polite">
+        <Reveal
+          show
+          fade
+          swap={state.kind}
+          className="flex flex-col items-center gap-2"
+        >
+          {state.kind === "valid" ? (
+            <>
+              <state.QrCode
+                text={state.pairing.qr}
+                testDoor={device?.testDoor ?? false}
+              />
+              <p className="flex items-center gap-1 text-body-medium text-on-surface-variant">
+                <Icon name="schedule" size={18} />
+                {C.validFor}
+              </p>
+            </>
+          ) : state.kind === "loading" ? (
+            <div
+              aria-hidden
+              data-skeleton=""
+              className="size-60 rounded-large bg-surface-container"
             />
-            <p className="flex items-center gap-1 text-body-medium text-on-surface-variant">
-              <Icon name="schedule" size={18} />
-              {C.validFor}
-            </p>
-          </>
-        ) : state.kind === "expired" ? (
-          <div className="flex size-60 flex-col items-center justify-center gap-3 rounded-large bg-surface-container text-center">
-            <Icon name="schedule" size={40} />
-            <p className="text-body-large">{C.expired}</p>
-            <Button variant="secondary" icon="sync" onClick={fresh}>
-              {C.newCode}
-            </Button>
-          </div>
-        ) : state.kind === "offline" ? (
-          <div className="flex size-60 flex-col items-center justify-center gap-3 rounded-large bg-surface-container text-center">
-            <Icon name="cloud_off" size={40} />
-            <p className="text-body-large">{C.online}</p>
-            <Button variant="secondary" icon="sync" onClick={fresh}>
-              Réessayer
-            </Button>
-          </div>
-        ) : (
-          <div
-            aria-hidden
-            data-skeleton=""
-            className="size-60 rounded-large bg-surface-container"
-          />
-        )}
+          ) : (
+            <div className="flex size-60 flex-col items-center justify-center gap-3 rounded-large bg-surface-container text-center">
+              <Icon name={expired ? "schedule" : "cloud_off"} size={40} />
+              <p className="text-body-large">
+                {expired ? C.expired : C.online}
+              </p>
+              <Button variant="secondary" icon="sync" onClick={fresh}>
+                {expired ? C.newCode : "Réessayer"}
+              </Button>
+            </div>
+          )}
+        </Reveal>
       </div>
     </section>
   );
@@ -390,13 +414,26 @@ function CodePanel({
 /**
  * _Récupération de tes données… 42 %_ while the first pull runs: a
  * determinate bar (pairing.md § Added: first sync). `progress`: the sync's
- * (0 to 1), null until the relay has said how much there is.
+ * (0 to 1), null until the relay has said how much there is. It covers at
+ * once; `leaving`: it fades out over the budget.
  */
-export function FirstSync({ progress }: { progress: number | null }) {
+export function FirstSync({
+  progress,
+  leaving = false,
+  ref,
+}: {
+  progress: number | null;
+  leaving?: boolean;
+  ref?: Ref<HTMLDivElement>;
+}) {
   const percent = percentText(progress ?? 0);
   const value = Number.parseInt(percent, 10);
   return (
-    <div className="fixed inset-0 z-(--z-gate) grid place-items-center bg-surface text-on-surface">
+    <div
+      ref={ref}
+      data-out={leaving || undefined}
+      className="m-fade fixed inset-0 z-(--z-gate) grid place-items-center bg-surface text-on-surface"
+    >
       <div className="flex w-80 flex-col gap-3" aria-live="polite">
         <p className="flex justify-between gap-4 text-title-medium">
           <span id="first-sync">{C.firstSync}</span>
@@ -411,8 +448,8 @@ export function FirstSync({ progress }: { progress: number | null }) {
           className="h-1 overflow-hidden rounded-full bg-surface-container-highest"
         >
           <div
-            className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
-            style={{ width: `${value}%` }}
+            className="h-full rounded-full bg-primary motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
+            style={{ translate: `${value - 100}%` }}
           />
         </div>
       </div>

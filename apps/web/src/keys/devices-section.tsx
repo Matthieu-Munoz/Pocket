@@ -28,14 +28,20 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
-import { useToday } from "@/local/react";
+import { useRecordRevision, useToday } from "@/local/react";
 import { useSyncMode } from "@/sync-mode";
+import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
+import { Bone } from "@/ui/settings/bone";
+import { noteLastRows, useLastRows } from "@/ui/settings/last-rows";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { Menu } from "@/ui/system/menu";
+import { Reveal } from "@/ui/system/reveal";
+import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import { provider, useKeysDevice } from "./gate";
@@ -51,6 +57,8 @@ type Open =
   | { kind: "rename"; row: DeviceRow }
   | { kind: "revoke"; row: DeviceRow }
   | null;
+
+const ROW = "flex min-h-list-two-line items-center gap-4";
 
 export function DevicesSection() {
   const device = useKeysDevice();
@@ -72,17 +80,19 @@ export function DevicesSection() {
     () => null,
   );
   const noted = useRef(false);
+  // Asked for here, its progress opens; one resumed by itself only fades in.
+  const asked = useRef(false);
+  const revision = useRecordRevision();
+  const list = useRef<HTMLUListElement>(null);
 
-  const load = useCallback(() => {
-    api.me().then(setMe, () => {});
-  }, []);
+  const load = useCallback(() => api.me().then(setMe, () => {}), []);
   // Again when the connection comes back, and each time the page does: a
   // phone may have added or removed a device meanwhile (B1).
   useEffect(() => {
     if (!online) return;
-    load();
+    void load();
     const again = () => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") void load();
     };
     document.addEventListener("visibilitychange", again);
     return () => document.removeEventListener("visibilitychange", again);
@@ -114,7 +124,16 @@ export function DevicesSection() {
         }
       }
       await api.devicesRevoke({ params: { id: row.id } });
-      load();
+      // The list read again without it: the person's own change, so its row
+      // closes. Nothing waits for it.
+      void ownChange(load, revision).then(() =>
+        requestAnimationFrame(() => {
+          // The row took the focus with it: this browser's own is next.
+          if (document.activeElement === document.body)
+            list.current?.querySelector("button")?.focus();
+        }),
+      );
+      asked.current = lost;
       if (!lost) {
         snackbar.show(deviceRevoked(row.label, false));
         return;
@@ -134,103 +153,133 @@ export function DevicesSection() {
     }
   };
 
+  const last = useLastRows();
+  const percent = Math.floor((rotating ?? 0) * 100);
   const rows = me
     ? tellApart(
         deviceRows(me.devices, device?.deviceId ?? null, today),
         me.devices,
       )
     : null;
+  // What the next visit waits with.
+  const count = rows?.length ?? 0;
+  useEffect(() => {
+    if (count > 0) noteLastRows({ devices: count });
+  }, [count]);
 
   return (
     <div className="flex flex-col">
-      {rotating !== null ? (
+      <Reveal show={rotating !== null} fade={!asked.current}>
         <div className="flex flex-col gap-2 py-3" aria-live="polite">
           <p id="rotation" className="text-body-medium">
-            {rotationProgress(Math.floor(rotating * 100))}
+            {rotationProgress(percent)}
           </p>
           <div
             role="progressbar"
             aria-labelledby="rotation"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.floor(rotating * 100)}
-            aria-valuetext={percentText(rotating)}
+            aria-valuenow={percent}
+            aria-valuetext={percentText(rotating ?? 0)}
             className="h-1 overflow-hidden rounded-full bg-surface-container-highest"
           >
             <div
-              className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
-              style={{ width: `${Math.floor(rotating * 100)}%` }}
+              className="h-full rounded-full bg-primary motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
+              style={{ translate: `${percent - 100}%` }}
             />
           </div>
         </div>
-      ) : null}
-      {rows === null && !online ? (
-        <p className="text-body-medium text-on-surface-variant">{C.online}</p>
-      ) : rows === null ? (
-        <div
-          aria-hidden
-          data-skeleton=""
-          className="h-14 rounded-medium bg-surface-container"
-        />
-      ) : (
-        <ul aria-label={C.devicesTitle}>
-          {rows.map((row) => (
-            <li
-              key={row.id}
-              className="flex min-h-list-two-line items-center gap-4"
-            >
-              <span
-                aria-hidden
-                className={
-                  row.isThis
-                    ? "grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container"
-                    : "grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant"
-                }
-              >
-                <Icon name={row.icon} size={24} />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span aria-hidden className="text-body-large">
-                  {row.label}
-                </span>
-                <span
-                  aria-hidden
-                  className="text-body-medium text-on-surface-variant"
-                >
-                  {row.meta}
-                </span>
-                <span className="sr-only">{row.spoken}</span>
+      </Reveal>
+      <Reveal
+        show
+        fade
+        swap={rows ? "devices" : online ? "waiting" : "offline"}
+      >
+        {rows === null && !online ? (
+          <p className="text-body-medium text-on-surface-variant">{C.online}</p>
+        ) : rows === null ? (
+          // As many as last time, their usual words unseen.
+          <div aria-hidden data-skeleton="">
+            {Array.from({ length: last.devices }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows with nothing of their own
+              <div key={i} className={ROW}>
+                <div className="size-10 shrink-0 rounded-full bg-surface-container-high" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-body-large">
+                    <Bone>Pixel 8</Bone>
+                  </span>
+                  <span className="text-body-medium">
+                    <Bone>{i === 0 ? "Cet appareil" : "Vu aujourd’hui"}</Bone>
+                  </span>
+                </div>
+                <div className="size-12 shrink-0" />
               </div>
-              <Menu
-                label={moreActionsFor(row.label)}
-                items={[
-                  {
-                    label: C.rename,
-                    icon: "edit",
-                    onSelect: () => setOpen({ kind: "rename", row }),
-                  },
-                  ...(row.isThis
-                    ? []
-                    : [
-                        {
-                          label: C.revoke,
-                          icon: "delete" as const,
-                          writes: true,
-                          onSelect: () => setOpen({ kind: "revoke", row }),
-                        },
-                      ]),
-                ]}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+            ))}
+          </div>
+        ) : (
+          <RowFades scope="devices" rows="[data-row]" own>
+            <ul ref={list} aria-label={C.devicesTitle}>
+              {rows.map((row) => (
+                <li key={row.id} data-row="" className={ROW}>
+                  <span
+                    aria-hidden
+                    className={
+                      row.isThis
+                        ? "grid size-10 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container"
+                        : "grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant"
+                    }
+                  >
+                    <Icon name={row.icon} size={24} />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span aria-hidden className="text-body-large">
+                      <CrossFade
+                        text={row.label}
+                        scope="devices"
+                        align="start"
+                        quiet
+                      />
+                    </span>
+                    <span
+                      aria-hidden
+                      className="text-body-medium text-on-surface-variant"
+                    >
+                      {row.meta}
+                    </span>
+                    <span className="sr-only">{row.spoken}</span>
+                  </div>
+                  <Menu
+                    label={moreActionsFor(row.label)}
+                    items={[
+                      {
+                        label: C.rename,
+                        icon: "edit",
+                        onSelect: () => setOpen({ kind: "rename", row }),
+                      },
+                      ...(row.isThis
+                        ? []
+                        : [
+                            {
+                              label: C.revoke,
+                              icon: "delete" as const,
+                              writes: true,
+                              onSelect: () => setOpen({ kind: "revoke", row }),
+                            },
+                          ]),
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+          </RowFades>
+        )}
+      </Reveal>
       <RenameDialog
         row={open?.kind === "rename" ? open.row : null}
         onClose={() => setOpen(null)}
         onSaved={(label) => {
           setOpen(null);
-          load();
+          void load();
           return label;
         }}
       />

@@ -1,0 +1,144 @@
+// The keys' gate in Chromium, with the app's CSS and the real pairing: how
+// the first sync's cover leaves, and that a lock never waits for it. Only
+// the tab's store is a double: the test says what it holds.
+import type { Page } from "@playwright/test";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  type BrowserHarness,
+  browserHarness,
+} from "@/ui/system/browser-harness.testing";
+import { storeDouble } from "./store-double.testing";
+
+const entry = `
+  import { createElement as h } from "react";
+  import { createRoot } from "react-dom/client";
+  import { approvePairing, bytesToBase64url, encodePairingAnswer, webCryptoProvider } from "@pocket/shared";
+  import { KeyGate } from "@/keys/gate";
+  import { LocalStoreHost } from "@/local/react";
+  import { SnackbarProvider } from "@/ui/system/snackbar";
+
+  const ID = (n) => "01938a6e-7c1a-7d3e-9f00-12345678900" + n;
+  const at = "2026-12-10T10:00:00.000Z";
+  const crypto_ = webCryptoProvider(crypto);
+  const sync = { state: "syncing", lastSyncedAt: null, lastPulledAt: null, pulled: false, quarantine: 0, unsent: 0, error: null, progress: 0.42 };
+  window.pulling = sync;
+  window.pulled = { ...sync, state: "idle", pulled: true, lastPulledAt: at, progress: null };
+  const device = { id: ID(1), platform: "web", label: "Chrome", publicKey: "A".repeat(42) + "Q", appVersion: null, createdAt: at, lastSeenAt: at, revokedAt: null };
+  const user = { id: ID(9), name: "Camille", email: "camille@example.fr", pictureUrl: null };
+  window.fetch = async (url) => {
+    const path = String(url);
+    const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
+    if (path.endsWith("/api/pairings")) return json({ id: ID(7), expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    if (path.includes("/api/pairings/")) {
+      // The phone's side, from the code on the page.
+      const qr = document.querySelector("[data-pairing-code]")?.dataset.pairingCode;
+      if (!qr || !window.approve) return json({ status: "waiting", expiresAt: new Date(Date.now() + 300_000).toISOString() });
+      const answer = await approvePairing(crypto_, qr, { dataKey: new Uint8Array(32).fill(7), epoch: 2, roster: [] });
+      return json({ status: "approved", payload: bytesToBase64url(encodePairingAnswer(answer)) });
+    }
+    return json({ error: { code: "not_found", message: path } }, 404);
+  };
+  createRoot(document.getElementById("root")).render(
+    h("div", null, h(LocalStoreHost, null, h(SnackbarProvider, null,
+      h(KeyGate, { known: { pocketId: ID(8), deviceId: ID(1) }, devKey: null, pinnedToday: "2026-12-10", testDoor: true, legacyOwner: false },
+        h("p", { id: "budget" }, "Reste à dépenser"))))));
+`;
+
+let harness: BrowserHarness;
+let page: Page;
+
+beforeAll(async () => {
+  harness = await browserHarness({
+    name: "keys-gate",
+    entry,
+    sources: [
+      "src/keys/gate.tsx",
+      "src/keys/unlock.tsx",
+      "src/keys/qr-code.tsx",
+      "src/ui/system/button.tsx",
+      "src/ui/system/checkbox.tsx",
+      "src/ui/system/reveal.tsx",
+    ],
+  });
+}, 120_000);
+
+afterAll(async () => {
+  await page?.close();
+  await harness?.close();
+});
+
+const cover = "div:has(> div > [role=progressbar])";
+
+/** Paired by a phone: the first sync covers the budget. Its exit takes `exit`. */
+async function firstSync(exit: string) {
+  await page?.close();
+  page = await harness.open("", 390, storeDouble);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addStyleTag({ content: `:root { --duration-exit: ${exit} }` });
+  await page.locator("[data-pairing-code]").waitFor();
+  await page.evaluate("window.approve = true");
+  await page.locator(cover).waitFor();
+  return page;
+}
+
+const opacity = (p: Page) =>
+  p.locator(cover).evaluate((el) => Number(getComputedStyle(el).opacity));
+
+describe("the first sync's cover (WR30)", () => {
+  it("covers at once, keeps its last words as it fades over the budget, then is gone", async () => {
+    const p = await firstSync("600ms");
+    expect(await opacity(p)).toBe(1);
+    await p.evaluate("store({ phase: 'ready', sync: window.pulled })");
+    const leaving = p.locator(cover);
+    expect(await leaving.evaluate((el) => el.hasAttribute("inert"))).toBe(true);
+    expect(await leaving.textContent()).toContain("42");
+    expect(await p.locator("#budget").isVisible()).toBe(true);
+    await expect.poll(() => p.locator(cover).count()).toBe(0);
+  });
+
+  it("locked while it fades: gone at once, the page opaque, the budget hidden", async () => {
+    const p = await firstSync("20s");
+    await p.evaluate("store({ phase: 'ready', sync: window.pulled })");
+    await expect.poll(() => opacity(p)).toBeLessThan(1);
+    // The frame the lock's page comes in: nothing of the cover with it.
+    const seen = await p.evaluate(
+      (cover) =>
+        new Promise<{
+          cover: number;
+          lock: string;
+          playing: number;
+          budget: boolean;
+        }>((done) => {
+          new MutationObserver((_, self) => {
+            const lock = document.querySelector("main")?.parentElement;
+            if (!lock) return;
+            self.disconnect();
+            done({
+              cover: document.querySelectorAll(cover).length,
+              lock: getComputedStyle(lock).opacity,
+              playing: lock.getAnimations().length,
+              budget:
+                document.querySelector("#budget")?.checkVisibility() ?? true,
+            });
+          }).observe(document.body, { childList: true, subtree: true });
+          (window as unknown as { store: (s: object) => void }).store({
+            phase: "locked",
+            sync: null,
+          });
+        }),
+      cover,
+    );
+    expect(seen).toEqual({ cover: 0, lock: "1", playing: 0, budget: false });
+    // And the lock is over everything where the cover stood.
+    expect(
+      await p.evaluate(
+        () =>
+          document
+            .elementFromPoint(195, 400)
+            ?.closest(".fixed")
+            ?.querySelector("main") !== null,
+      ),
+    ).toBe(true);
+  });
+});

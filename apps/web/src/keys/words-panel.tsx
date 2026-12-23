@@ -22,6 +22,7 @@ import { type ClipboardEvent, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { TextField } from "@/ui/system/text-field";
 import { provider, useKeysDevice } from "./gate";
 import { noteRemember } from "./remember";
@@ -164,6 +165,8 @@ export function WordsPanel({
               autoCapitalize="none"
               spellCheck={false}
               errorText={errors[i]}
+              // It quotes the word: gone as soon as it is.
+              errorAtOnce
               // In error, the field is described by its error instead.
               {...(errors[i] ? null : { "aria-describedby": "words-hint" })}
               onChange={(event) => change(i, event.target.value)}
@@ -172,7 +175,7 @@ export function WordsPanel({
             />
           ))}
         </div>
-        {note ? (
+        <Reveal show={note !== null} className="[--reveal-gap:--spacing(4)]">
           <p
             role="status"
             className="flex items-center gap-2 rounded-medium border border-outline-variant p-3 text-body-medium"
@@ -180,7 +183,7 @@ export function WordsPanel({
             <Icon name="info" size={20} />
             {note}
           </p>
-        ) : null}
+        </Reveal>
         <Button variant="primary" type="submit" loading={busy} fullWidth>
           {C.openBudget}
         </Button>

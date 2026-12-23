@@ -24,6 +24,8 @@ import { Dialog } from "@/ui/system/dialog";
 import { useInvalidSubmit } from "@/ui/system/form-feedback";
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
+import { Reveal } from "@/ui/system/reveal";
+import { useValueFade } from "@/ui/system/use-value-motion";
 import {
   amountOf,
   type BeginDraft,
@@ -293,6 +295,8 @@ function Balances({
   onChange: (accountId: Id, cents: Cents | null) => void;
 }) {
   const id = useId();
+  const total = openingTotal(step, draft);
+  const totalRef = useValueFade<HTMLSpanElement>(total);
   const toggle = (accountId: Id) => {
     const next = new Set(open);
     if (!next.delete(accountId)) {
@@ -309,10 +313,9 @@ function Balances({
         <h2 id={id} className={TOTAL_LABEL}>
           {C.balances}
         </h2>
-        <MoneyText
-          cents={openingTotal(step, draft)}
-          className={cx(TOTAL_AMOUNT, "ms-auto pe-11")}
-        />
+        <span ref={totalRef} className="ms-auto flex pe-11">
+          <MoneyText cents={total} className={TOTAL_AMOUNT} />
+        </span>
       </div>
       <ul className="flex flex-col">
         {step.accounts.map((account) => {
@@ -335,7 +338,7 @@ function Balances({
                   />
                 </span>
               </div>
-              {editing ? (
+              <Reveal show={editing}>
                 <div className="pb-2">
                   <MoneyField
                     id={fieldId(account.id)}
@@ -356,7 +359,7 @@ function Balances({
                     onValueChange={(cents) => onChange(account.id, cents)}
                   />
                 </div>
-              ) : null}
+              </Reveal>
             </li>
           );
         })}
@@ -426,12 +429,12 @@ function LineBox({
         <>
           <span className="sr-only">{lineSpoken(line, amount)}</span>
           <span aria-hidden>{`${line.name}, ${lineWhen(line)}`}</span>
-          {note ? (
+          <Reveal as="span" show={note !== null}>
             <span className="block text-body-medium text-on-surface-variant">
               <span className="sr-only">. </span>
               {note}
             </span>
-          ) : null}
+          </Reveal>
         </>
       }
       trailing={

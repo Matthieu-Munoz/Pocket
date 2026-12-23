@@ -4,23 +4,29 @@ import {
   FIRST_MONTH_COPY,
   type Id,
   KEYS_COPY,
+  type MonthKey,
+  type MonthStartRule,
   settingsBundle,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
+import { useToday as useStoreToday } from "@/local/react";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
-import { Button } from "@/ui/system/button";
+import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
 import { APP_DOWNLOAD } from "@/ui/system/nav-items";
+import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+import { AccountSection } from "./account-actions";
 import { ACCOUNT_COPY } from "./account-copy";
-import { AccountSection } from "./account-section";
-import { ExportButtons } from "./export-section";
+import { Bone } from "./bone";
+import { ExportButtons, ExportSkeleton } from "./export-section";
+import { noteLastRows, useLastRows } from "./last-rows";
 import { ListRow } from "./list-row";
 import {
   SETTINGS_COPY as C,
@@ -62,6 +68,19 @@ export function SettingsScreen({
   // `/settings#appareils` (from /devices): the browser looked for it before
   // the store's rows showed, so it comes on screen once they do.
   const loaded = data !== null;
+  const startDay = data !== null && showsStartDay(data);
+  const restart = data?.restartUntil != null;
+  // What the next visit waits with.
+  useEffect(() => {
+    if (!loaded) return;
+    noteLastRows({
+      budget: [
+        ...(startDay ? (["startDay"] as const) : []),
+        "account",
+        ...(restart ? (["restart"] as const) : []),
+      ],
+    });
+  }, [loaded, startDay, restart]);
   useEffect(() => {
     if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
     document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();
@@ -69,34 +88,21 @@ export function SettingsScreen({
   if (!data) {
     return (
       <SettingsFrame
+        waiting
         budget={
           <>
-            <div
-              aria-hidden
-              data-skeleton=""
-              className="flex flex-col gap-3 py-2"
-            >
-              <div className="h-12 w-full rounded-small bg-surface-container-high" />
-              <div className="h-12 w-full rounded-small bg-surface-container-high" />
-            </div>
+            <BudgetSkeleton />
             <p className="sr-only" role="status">
               Chargement…
             </p>
           </>
         }
-        exports={
-          <div
-            aria-hidden
-            data-skeleton=""
-            className="m-4 h-12 rounded-small bg-surface-container-high"
-          />
-        }
+        exports={<ExportSkeleton />}
         footer={`Pocket ${version}`}
       />
     );
   }
   const day = latestStartDay(data.rules);
-  const startDay = showsStartDay(data);
   return (
     <SettingsFrame
       budget={
@@ -151,23 +157,32 @@ export function SettingsScreen({
  * yet, no key in this browser, a failed open): signing out and deleting the
  * account need only the connection (settings.md § Offline). The same frame
  * whatever the store does, so the account's dialogs stay open as it settles.
+ * `waiting`: `budget` and `exports` are skeletons of the rows' own height,
+ * so nothing under them moves when the rows fade in.
  */
 function SettingsFrame({
+  waiting = false,
   budget,
   exports,
   footer,
   children,
 }: {
+  waiting?: boolean;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
   children?: ReactNode;
 }) {
+  const swap = waiting ? "waiting" : "rows";
   return (
     <div className={SETTINGS_PAGE}>
       <TopAppBar title={C.title} back={{ href: "/", label: C.back }} />
       <div className="flex flex-col gap-8 pb-8">
-        <Section title={C.sections.budget}>{budget}</Section>
+        <Section title={C.sections.budget}>
+          <Reveal show fade swap={swap} className="flex flex-col">
+            {budget}
+          </Reveal>
+        </Section>
 
         <Section title={C.sections.reminders} list>
           <p className="px-4 pt-3 pb-1 text-body-medium text-on-surface-variant">
@@ -193,7 +208,14 @@ function SettingsFrame({
         </Section>
 
         <Section title={C.sections.data} list>
-          {exports}
+          <Reveal
+            show
+            fade
+            swap={swap}
+            className="flex flex-col *:first:rounded-t-large"
+          >
+            {exports}
+          </Reveal>
         </Section>
 
         <Section title={ACCOUNT_COPY.section} list>
@@ -261,8 +283,8 @@ function Row({
   description,
   children,
 }: {
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -276,6 +298,65 @@ function Row({
         ) : null}
       </div>
       <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** The start day isn't known yet: the usual one's dates are as long. */
+const USUAL: MonthStartRule[] = [
+  { fromMonth: "2026-01" as MonthKey, startDay: latestStartDay([]) },
+];
+
+/**
+ * The Budget rows before the store has opened: those this browser last
+ * showed, their own words unseen, so they wrap as the rows will.
+ */
+function BudgetSkeleton() {
+  const { budget } = useLastRows();
+  // Without the months' store: a page with no key yet draws this too.
+  const today = useStoreToday();
+  const tint = "bg-surface-container-high";
+  // The field's box, and the line it keeps under it.
+  const field = (
+    <div className="flex flex-col expanded:w-72">
+      <div className={cx("min-h-text-field rounded-medium", tint)} />
+      <div className="mt-1 min-h-4" />
+    </div>
+  );
+  return (
+    <div aria-hidden data-skeleton="" className="flex flex-col">
+      {budget.map((row) =>
+        row === "startDay" ? (
+          <Row
+            key={row}
+            title={<Bone>{C.startDay}</Bone>}
+            description={<Bone>{startDayRange(USUAL, today)}</Bone>}
+          >
+            {field}
+          </Row>
+        ) : row === "account" ? (
+          <Row key={row} title={<Bone>{C.defaultAccount}</Bone>}>
+            {field}
+          </Row>
+        ) : (
+          <Row
+            key={row}
+            title={<Bone>{FIRST_MONTH_COPY.settingsTitle}</Bone>}
+            description={<Bone>{FIRST_MONTH_COPY.settingsUntil(today)}</Bone>}
+          >
+            <span className={cx("inline-flex rounded-full", tint)}>
+              <span
+                className={buttonClasses({
+                  variant: "tonal",
+                  className: "invisible",
+                })}
+              >
+                {FIRST_MONTH_COPY.offerAccept}
+              </span>
+            </span>
+          </Row>
+        ),
+      )}
     </div>
   );
 }

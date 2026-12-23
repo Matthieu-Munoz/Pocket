@@ -4,7 +4,9 @@ import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { useStoreSelect } from "@/local";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { Bone } from "./bone";
 import { type ExportKind, exportFile, runExport, saveFile } from "./export-run";
 import { ListRow } from "./list-row";
 import { SETTINGS_COPY as C } from "./settings-copy";
@@ -82,10 +84,37 @@ export function ExportButtons({ today }: { today: IsoDate }) {
       {/* Empty, it takes no room: the card's rows alone set the height. */}
       <p
         aria-live="polite"
-        className="px-4 pb-3 text-body-small text-on-surface-variant empty:hidden"
+        className="text-body-small text-on-surface-variant empty:hidden"
       >
-        {slow ? C.preparing : null}
+        <Reveal as="span" show={slow}>
+          <span className="block px-4 pb-3">{C.preparing}</span>
+        </Reveal>
       </p>
     </>
+  );
+}
+
+/** The two rows and the note while the store opens: their own words, unseen. */
+export function ExportSkeleton() {
+  return (
+    <div aria-hidden data-skeleton="" className="flex flex-col">
+      {[C.exportCsv, C.exportJson].map((label) => (
+        <div
+          key={label}
+          className="flex min-h-14 items-center gap-4 px-4 text-body-large"
+        >
+          <span className="size-6 shrink-0 rounded-small bg-surface-container-high" />
+          <span className="min-w-0 flex-1">
+            <Bone>{label}</Bone>
+          </span>
+        </div>
+      ))}
+      <p className="flex items-center gap-2 px-4 py-3 text-body-small">
+        <span className="size-4.5 shrink-0 rounded-small bg-surface-container-high" />
+        <span>
+          <Bone>{C.plainWarning}</Bone>
+        </span>
+      </p>
+    </div>
   );
 }
