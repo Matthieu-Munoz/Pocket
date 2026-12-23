@@ -62,14 +62,19 @@ const animation =
     after: 0,
   });
 
-function sharedValue(initial: number) {
+function sharedValue(initial: number | null) {
   let current = initial;
   return {
-    get value(): number {
+    get value(): number | null {
       return current;
     },
     get: () => current,
-    set value(next: number | Animation) {
+    set value(next: number | Animation | null) {
+      // No number (a height that is the content's own): no move either.
+      if (next === null) {
+        current = null;
+        return;
+      }
       const move: Move =
         typeof next === "number"
           ? { how: "set", to: next, config: {}, after: 0 }

@@ -12,9 +12,6 @@ import { springFor } from "../motion";
 
 const CLOSE = springFor(motion.standard.spatialDefault);
 
-/** The height is the content's, not the closing's yet. */
-const OWN = -1;
-
 /**
  * The last slip gone, the page comes up by the mouth's height. The closing's
  * first frame is drawn before its height can move: until then a room as tall
@@ -28,16 +25,16 @@ export function Mouth({
   children: ReactNode;
 }) {
   const [tall, setTall] = useState(0);
-  const height = useSharedValue(OWN);
+  const height = useSharedValue<number | null>(null);
   useLayoutEffect(() => {
     if (closing) {
       height.value = tall;
       height.value = withSpring(0, CLOSE);
       // Only when a slip is back: the closed mouth goes as it is.
-    } else if (height.value !== OWN) height.value = OWN;
+    } else if (height.get() !== null) height.value = null;
   }, [closing, tall, height]);
   const style = useAnimatedStyle(() => ({
-    height: height.value === OWN ? "auto" : Math.max(0, height.value),
+    height: height.value === null ? "auto" : Math.max(0, height.value),
   }));
   return (
     <Animated.View

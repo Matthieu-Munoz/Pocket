@@ -51,6 +51,8 @@ vi.mock("@/data/today", async (real) => ({
   deviceToday: () => "2026-12-10",
 }));
 const nothing = () => null;
+// A refused save reveals the first field once the options are drawn.
+vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 0));
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );
@@ -171,6 +173,53 @@ it("names the month chosen in the form", async () => {
   expect(at.said).toEqual(["Ajouté au plan de janvier"]);
   expect(at.haptic.mock.calls).toEqual([["confirm"]]);
   await root.unmount();
+});
+
+// Seen on the emulator, 23 December: a new expense without a name opened
+// _Plus d’options_, though its name stands above them.
+it("a refused save opens the options only for a field that is inside", async () => {
+  const world = await worldStore("2026-12-10" as IsoDate);
+  at.world = world;
+  const opensFor = async (id: string, patch: Partial<LineForm>) => {
+    const root = await mount(<LineEditorScreen id={id} />);
+    await live(() =>
+      (at.fields.update as (p: Partial<LineForm>) => void)(patch),
+    );
+    await live(() => (at.save.onSave as () => void)());
+    const errors = Object.keys(at.fields.errors as object);
+    const open = at.fields.moreOpen;
+    await root.unmount();
+    return { errors, open };
+  };
+  const line = world.store.state
+    .all("line")
+    .find((l) => l.name === "Carburant");
+  if (!line) throw new Error("Missing Carburant");
+  const amount = 5000 as Cents;
+  const added = await opensFor("new", { amount, name: "", groupId: "" });
+  expect(added.errors).toEqual(expect.arrayContaining(["name", "groupId"]));
+  expect(added.open).toBe(false);
+  // A line already there has its name inside.
+  const renamed = await opensFor(line.id, { name: "" });
+  expect(renamed).toEqual({ errors: ["name"], open: true });
+  // A saving's group is inside, an expense's above.
+  const saved = await opensFor("new", {
+    amount,
+    kind: "savings",
+    name: "Vélo",
+    groupId: "",
+  });
+  expect(saved.errors).toContain("groupId");
+  expect(saved.open).toBe(true);
+  // The end is inside on every form.
+  const ended = await opensFor("new", {
+    amount,
+    name: "Vélo",
+    groupId: line.groupId,
+    endMonth: "2020-01" as MonthKey,
+  });
+  expect(ended.errors).toContain("endMonth");
+  expect(ended.open).toBe(true);
 });
 
 it("previews a monthly change, cancels and then saves the selected month exactly once", async () => {
