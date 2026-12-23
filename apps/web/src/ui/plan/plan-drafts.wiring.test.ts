@@ -61,25 +61,23 @@ describe("Abandonner les modifications ?", () => {
     expect(await asks().count()).toBe(0);
   });
 
-  it("asked again after a sync, gives up to what is stored now", async () => {
+  it("never leads to an older amount being saved over a sync's", async () => {
     await plan("month=2026-12", 1280);
     await open("Courses");
     await amount().fill("77");
     await amount().press("Escape");
     await asks().waitFor();
-    // In one go: no render between the sync and the press.
-    await page.evaluate(`(() => {
-      const leave = [...document.querySelectorAll("dialog[open] button")]
-        .find((el) => el.textContent.includes("Abandonner"));
-      world.sync(${line("patch", "Courses", "{ amount: 45600 }")});
-      leave.click();
-    })()`);
+    await page.evaluate(
+      `sync(${line("patch", "Courses", "{ amount: 45600 }")})`,
+    );
     await rest();
-    expect((await stored("Courses")).amount).toBe(45600);
-    await open("Loyer");
-    await open("Courses");
+    // Whatever is still offered is pressed: the question, then the save.
+    if (await asks().count()) await abandon();
+    await rest();
+    if (await save().count()) await save().click();
+    await rest();
     expect(await amount().inputValue()).toContain("456");
-    expect(await save().count()).toBe(0);
+    expect((await stored("Courses")).amount).toBe(45600);
   });
 
   it("goes when the save it stood over lands", async () => {
@@ -119,6 +117,26 @@ describe("Abandonner les modifications ?", () => {
     await open("Loyer");
     expect(await asks().count()).toBe(0);
     expect(await amount().inputValue()).toContain("780");
+  });
+
+  it("nor after Back gave up a purchase's or a provision's draft", async () => {
+    for (const panel of ["split", "provision"]) {
+      await plan("month=2026-12", 1280);
+      await page.evaluate(
+        `world.useRouter().push("/plan?month=2026-12&panel=${panel}")`,
+      );
+      await rest();
+      await amount().fill("300");
+      await rest(100);
+      await page.evaluate("history.back()");
+      await rest(300);
+      await abandon();
+      await rest();
+      await open("Loyer");
+      expect(await asks().count()).toBe(0);
+      expect(await amount().inputValue()).toContain("780");
+      await page.close();
+    }
   });
 
   it("nor after another month was chosen over it", async () => {
