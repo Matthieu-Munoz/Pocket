@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { ACCOUNT_IN_USE } from "../../commands/removals";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -138,4 +139,18 @@ it("keeps an account its pots or another line still use in setup", () => {
     expect(setupAccountRemoval(store.state, id)?.blocked).toContain(
       "Possible seulement",
     );
+});
+
+it("keeps a loan whose payments use its line in setup, even one just deleted", () => {
+  const store = new TestStore(W, W.today);
+  const payments = store.state
+    .all("transaction")
+    .filter((t) => t.lineId === X.lines.pretAuto);
+  expect(payments).not.toHaveLength(0);
+  const blocked = () =>
+    setupAccountRemoval(store.state, X.accounts.pretAuto)?.blocked;
+  expect(blocked()).toBe(ACCOUNT_IN_USE);
+  // _Annuler_ would bring them back to a line that is gone.
+  for (const { id } of payments) store.ok({ type: "transaction.delete", id });
+  expect(blocked()).toBe(ACCOUNT_IN_USE);
 });

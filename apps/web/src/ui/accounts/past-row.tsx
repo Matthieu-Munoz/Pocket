@@ -43,9 +43,11 @@ export function usePastRows(subject: ComptesSelection): {
   const state = useLatestState();
   const bar = useSnackbar();
   const said = useSaid();
+  const deleting = useRef(new Set<Id>());
   const remove = async (id: Id) => {
     const tx = state().get("transaction", id);
-    if (!tx) return;
+    if (!tx || deleting.current.has(id)) return;
+    deleting.current.add(id);
     // The focus of a row that goes passes to the next one, or the one above.
     const row = document.querySelector(`[data-past="${id}"]`);
     const item = row?.closest("li");
@@ -62,6 +64,8 @@ export function usePastRows(subject: ComptesSelection): {
       );
     } catch (e) {
       bar.show(apiErrorMessage(e));
+    } finally {
+      deleting.current.delete(id);
     }
   };
   const { open, menu } = useOperationMenu({
@@ -147,6 +151,8 @@ export function PastRow({
         onKeyDown={(e) => {
           if (e.key !== "Delete" && e.key !== "Backspace") return;
           e.preventDefault();
+          // Held, it would go on with the row the focus moves to.
+          if (e.repeat) return;
           void remove(id);
         }}
         onPointerDown={(e) => {

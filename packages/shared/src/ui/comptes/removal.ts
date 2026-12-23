@@ -65,9 +65,9 @@ export function loanRemoval(state: LocalState, b: AccountsBundle, id: Id) {
 
 /**
  * _Supprimer_ in setup's account sheet, before the first month (SY-32). A
- * loan's bill line goes with it. The default passes to the next everyday
- * account, or savings. The writes and their undo, each in its order; null
- * once it is gone.
+ * loan's bill line goes with it, unless a payment uses it: then the loan
+ * stays. The default passes to the next everyday account, or savings. The
+ * writes and their undo, each in its order; null once it is gone.
  */
 export function setupAccountRemoval(state: LocalState, id: Id) {
   const account = state.get("account", id);
@@ -97,10 +97,15 @@ export function setupAccountRemoval(state: LocalState, id: Id) {
         state
           .all("line")
           .some((l) => l.defaultAccountId === id && l.loanAccountId !== id));
+  // Its payments are on the account that pays: only their line names it.
+  // Deleted ones count, as everywhere: their undo needs the line.
+  const paid = state
+    .records("transaction")
+    .some(({ data: t }) => lines.some((l) => l.id === t?.lineId));
   const blocked =
     isDefault && !next
       ? ACCOUNTS_COPY.defaultAccountReason
-      : heldBy
+      : heldBy || paid
         ? ACCOUNT_IN_USE
         : null;
   const months = state

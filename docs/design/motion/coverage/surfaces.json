@@ -6276,9 +6276,9 @@
       "controls.snack.undo-a-recent-change",
       "controls.state.layer"
     ],
-    "reason": "Activité's compact web row (activity.swipe.touch) on an account's past operations: same tokens, threshold and cancel; the menu and Delete beside it; the list closes the gap through its own RowMotion",
-    "evidence": "e2e/comptes-actions.spec.ts passes: right click, Delete, and a swipe by dispatched touch, short then full, with Annuler; one frame mid-swipe at 390; no phone, no screen reader; accounts.swipe.delete-a-past-row is Android only in the catalogue, its web side asked of the motion owner",
+    "reason": "Activité's compact web row (activity.swipe.touch) on an account's past operations: same tokens, threshold and cancel; the menu and Delete beside it; the list closes the gap through its own RowMotion. This change: a held Delete stops at one row, and a row being deleted ignores a second press; nothing drawn changes",
+    "evidence": "e2e/comptes-actions.spec.ts passes: right click, Delete, Delete held and pressed twice (one row gone, one message), and a swipe by dispatched touch, short then full, with Annuler; one frame mid-swipe at 390; no phone, no Safari, no screen reader; accounts.swipe.delete-a-past-row is n/a on web in the catalogue, its web side asked of the motion owner",
     "area": "accounts",
-    "digest": "80b3de8ac43d50634a86c76fd70a85f0b3014cd27f53f473c7ad1fe39265843d"
+    "digest": "80f61c4c7917951cb7de861e171d3d60d8621528bc610264f3fc10efa4bc9ddc"
   }
 }

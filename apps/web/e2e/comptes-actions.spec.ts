@@ -209,6 +209,57 @@ test("a past row: its menu, and Suppr takes it out with Annuler", async ({
   await expect(row(first)).toBeVisible();
 });
 
+test("Suppr held, or pressed again too soon, takes out one past row", async ({
+  page,
+}) => {
+  await page.goto(`/accounts/${compteCourant}`);
+  const rows = region(page, "Compte courant").locator("[data-past]");
+  await expect(rows.first()).toBeVisible();
+  const [first, second, third] = await rows.evaluateAll((all) =>
+    all.map((r) => r.getAttribute("data-past")),
+  );
+  const row = (id: string | null | undefined) =>
+    page.locator(`[data-past="${id}"]`);
+  await row(first).focus();
+  await page.keyboard.down("Delete");
+  await expect(row(second)).toBeFocused();
+  // Not released: each of these is the key repeating.
+  for (let i = 0; i < 3; i++) await page.keyboard.down("Delete");
+  await page.waitForTimeout(500);
+  await page.keyboard.up("Delete");
+  await expect(row(first)).toHaveCount(0);
+  await expect(row(second)).toBeVisible();
+  await expect(row(third)).toBeVisible();
+  await undo(page, /supprimée/);
+  await expect(row(first)).toBeVisible();
+
+  // Two presses before the first is written: one deletion, said once.
+  await row(second).evaluate((el) => {
+    const messages = new Set<Node>();
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes)
+          if (/supprimée/.test(node.textContent ?? "")) messages.add(node);
+      document.body.dataset.said = String(messages.size);
+    }).observe(document.querySelector(".pocket-snacks") as Element, {
+      childList: true,
+    });
+    for (let i = 0; i < 2; i++)
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Delete",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  });
+  await expect(row(second)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator("body")).toHaveAttribute("data-said", "1");
+  await undo(page, /supprimée/);
+  await expect(row(second)).toBeVisible();
+});
+
 test("a past row on a phone: a short swipe comes back, a full one deletes it", async ({
   page,
 }) => {
