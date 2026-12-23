@@ -18,6 +18,12 @@ import {
 } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 
+/** A Select's list while it is open, where the browser can say so. */
+const OPEN_LIST =
+  typeof CSS !== "undefined" && CSS.supports?.("selector(:open)")
+    ? "select:open"
+    : null;
+
 const Draft = createContext<((typed: boolean) => void) | null>(null);
 
 /**
@@ -91,6 +97,8 @@ export function ObjectSheet({
       if (event.key !== "Escape" || event.isComposing || !dialog.open) return;
       const modals = document.querySelectorAll("dialog:modal");
       if (modals[modals.length - 1] !== dialog) return;
+      // A list open in it: the key closes the list, as with nothing typed.
+      if (OPEN_LIST && dialog.querySelector(OPEN_LIST)) return;
       event.preventDefault();
       ask();
     };

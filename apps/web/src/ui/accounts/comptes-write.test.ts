@@ -5,7 +5,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { expect, it } from "vitest";
-import { requireWrite } from "./comptes-write";
+import { archiveAgain, requireWrite } from "./comptes-write";
 import { saveTrial } from "./save-trial";
 
 function setup() {
@@ -55,4 +55,21 @@ it("does not claim a save superseded by a remote payment in flight", async () =>
   const { store, line, save, edit } = setup();
   await expect(save(edit)).rejects.toThrow("changé");
   expect(store.get("line", line.id)?.amount).toBe(30000);
+});
+it("Annuler after Désarchiver archives again, unless the pot has changed since", async () => {
+  const { store } = setup();
+  const id = X.pots.voyage;
+  const undo = () =>
+    archiveAgain(
+      () => store.state,
+      [{ kind: "pot", id }],
+      async (cmd) => store.ok(cmd),
+    );
+  await undo()();
+  expect(store.get("pot", id)?.archivedAt).not.toBeNull();
+  store.ok({ type: "pot.unarchive", id });
+  const late = undo();
+  store.ok({ type: "pot.patch", id, body: { name: "Lisbonne" } });
+  await expect(late()).rejects.toThrow("changé");
+  expect(store.get("pot", id)?.archivedAt).toBeNull();
 });

@@ -413,7 +413,11 @@ function PendingDetail({
           <Link
             href={transactionHref(view.expenseId)}
             className="state-layer -my-2.5 rounded-small py-2.5 text-on-surface"
-            onClick={onLeave}
+            onClick={(event) => {
+              // In a new tab, this sheet stays.
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey)
+                onLeave();
+            }}
           >
             {view.reason}
           </Link>

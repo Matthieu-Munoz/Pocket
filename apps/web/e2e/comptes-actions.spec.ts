@@ -432,6 +432,19 @@ test("an edit says what it did; its type and its name come back together", async
   expect(stored).toMatchObject({ name: "Espèces", kind: "cash" });
 });
 
+test("a type an account can't take: the refused save goes to it", async ({
+  page,
+}) => {
+  await page.goto(`/accounts/${livretA}`);
+  await more(page, "Livret A");
+  await item(page, "Modifier").click();
+  const form = page.getByRole("dialog", { name: "Modifier le compte" });
+  await form.getByLabel("Type").selectOption("Compte courant");
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByLabel("Type")).toBeFocused();
+  await expect(form).toBeVisible();
+});
+
 test("the archives: each row's operations, both back at once, and an old address", async ({
   page,
 }) => {

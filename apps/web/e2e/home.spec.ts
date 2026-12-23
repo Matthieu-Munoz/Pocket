@@ -925,7 +925,10 @@ test("a transfer: done from its slip, ignored from its detail, each with Annuler
 test("a transfer of another amount: Autre montant, typed, then what is left to move", async ({
   page,
 }) => {
-  await page.goto("/");
+  // Reached from another page, so the browser's Back has one to go to.
+  await page.goto("/activity");
+  await page.getByRole("link", { name: "Accueil", exact: true }).click();
+  await expect(page).toHaveURL("/");
   const slip = homePocket(page).getByRole("button", {
     name: "Reprendre 180 €",
     exact: true,
@@ -941,9 +944,14 @@ test("a transfer of another amount: Autre montant, typed, then what is left to m
   await expect(sheet.getByText("30 € de moins que prévu")).toBeVisible();
   await expectAccessible(page, "Home, a transfer's amount");
   await shoot(page, "sheet-transfer-amount");
-  // Back asks before it drops what is typed.
+  // Escape asks before it drops what is typed.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(sheet.locator("input")).toHaveValue("150");
+  // So does the browser's Back.
+  await page.evaluate(() => window.history.back());
+  await page.getByRole("button", { name: "Continuer l’édition" }).click();
+  await expect(page).toHaveURL("/");
   await expect(sheet.locator("input")).toHaveValue("150");
   await sheet.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

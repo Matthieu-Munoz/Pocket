@@ -199,6 +199,22 @@ describe("a typed amount is asked about before it is dropped (TD-75)", () => {
     await expect.poll(() => page.locator("dialog[open]").count()).toBe(0);
     expect(await question().count()).toBe(0);
   });
+  it("Escape on an open list closes the list alone", async () => {
+    const sheet = await bill(true);
+    await sheet.getByText("Date et compte").first().click();
+    const list = sheet.locator("select").first();
+    await list.click();
+    await expect
+      .poll(() => list.evaluate((el) => el.matches(":open")))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() => list.evaluate((el) => el.matches(":open")))
+      .toBe(false);
+    expect(await question().count()).toBe(0);
+    await page.keyboard.press("Escape");
+    await question().waitFor();
+  });
   it("saved, it asks nothing", async () => {
     const sheet = await bill(true);
     await sheet.getByRole("button", { name: "Valider" }).click();

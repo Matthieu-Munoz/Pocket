@@ -126,6 +126,7 @@ const DAY_OPTIONS = [
 ];
 
 const ACCOUNT_FIELDS = [
+  "kind",
   "name",
   "balance",
   "monthly",
@@ -355,8 +356,8 @@ export function AccountForm({
         if (check.errors.endMonth) next.endMonth = check.errors.endMonth;
       }
     }
-    setErrors(next);
-    if (kindProblem) return;
+    setErrors({ ...next });
+    if (kindProblem) next.kind = kindProblem;
     if (Object.keys(next).length > 0) {
       invalid.report(
         invalidFields(ACCOUNT_FIELDS, next).map((f) => `${uid}-${f}`),
@@ -425,6 +426,7 @@ export function AccountForm({
       {invalid.region}
       {!loan && preset === undefined && !(account && editBalance) ? (
         <Select
+          id={`${uid}-kind`}
           label={COMPTES_COPY.kind}
           value={kind}
           readOnly={typeLocked}

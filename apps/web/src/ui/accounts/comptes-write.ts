@@ -98,28 +98,40 @@ export function useFormSaid() {
   };
 }
 
-/** _Désarchiver_ done: _Annuler_ archives the same again, last first. */
+type Restored = readonly { kind: "account" | "pot"; id: Id }[];
+
+/** _Annuler_ after _Désarchiver_: archives the same again, last first, or
+ * nothing at all once one of them has changed. */
+export function archiveAgain(
+  state: () => LocalState,
+  steps: Restored,
+  run: Run,
+) {
+  const back = steps
+    .map(({ kind, id }) => ({
+      check: accountUndoCheck(state(), { type: `${kind}.unarchive`, id }),
+      archive: () => run({ type: `${kind}.archive`, id }),
+    }))
+    .reverse();
+  return async () => {
+    for (const { check } of back) {
+      const refused = check(state());
+      if (refused) throw conflict(refused);
+    }
+    for (const { archive } of back) await archive();
+  };
+}
+
+/** _Désarchiver_ done, and its _Annuler_. */
 export function useRestored() {
   const run = useRun();
   const state = useLatestState();
   const said = useSaid();
-  return (steps: readonly { kind: "account" | "pot"; id: Id }[]) => {
-    const back = steps
-      .map(({ kind, id }) => {
-        const { guard } = accountUndoCheck(state(), {
-          type: `${kind}.unarchive`,
-          id,
-        });
-        return () => run({ type: `${kind}.archive`, id, ...guard });
-      })
-      .reverse();
+  return (steps: Restored) =>
     said(
       steps.some((s) => s.kind === "account")
         ? copy.accountRestored
         : copy.potEdited,
-      async () => {
-        for (const step of back) await step();
-      },
+      archiveAgain(state, steps, run),
     );
-  };
 }

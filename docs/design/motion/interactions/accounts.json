@@ -385,29 +385,37 @@
     "preview": "activityFlow",
     "action": "Swipe a past operation past the threshold and release",
     "outcome": "The operation disappears and Annuler appears",
-    "web": "n/a",
+    "web": "custom",
     "android": "custom",
     "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/past-row.tsx"
+    },
     "implementation": {
+      "web": "unverified",
       "android": "unverified"
     },
-    "context": "Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is.",
-    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
+    "context": "Activité's own SwipeRow on an account's past rows: same threshold, exit and haptics as activity.activityflow.swipe-past-the-threshold-and-release. TalkBack has it as an action on the row. The gap closes through RowMotion, and Annuler opens it again from where it is. Web, under 1200 px: a touch or pen swipe follows Activité's compact row (activity.swipe.touch), with the same -96 px threshold and no haptic; a second finger or a vertical move cancels it; Delete and the row's menu do the same.",
+    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware. Web: not watched in play on a phone or in Safari."
   },
   {
     "id": "accounts.pot.hold-to-step",
     "preview": "laterLevel",
     "action": "Hold − or + on a pot's monthly amount",
     "outcome": "The amount steps every 150 ms until release or the limit, and the projected level follows",
-    "web": "n/a",
+    "web": "custom",
     "android": "custom",
     "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/comptes-detail.tsx"
+    },
     "implementation": {
+      "web": "unverified",
       "android": "unverified"
     },
-    "context": "Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit.",
+    "context": "Each step is the one a press makes (accounts.pot.change-the-monthly-amount): the level retargets from its painted height. While held the digits and sentences change at once; only the level springs. One segment tick per step, none and no reject at the limit. Web (hold-repeat.ts): the first step after 500 ms, then one every 150 ms, no haptic.",
     "interrupt": "Release, cancel or the limit stops the repeat at the amount shown.",
     "access": "A press steps once, and pressing the amount types it exactly: nothing needs the hold.",
-    "gap": "Check the rate and the segment ticks on a phone."
+    "gap": "Check the rate and the segment ticks on a phone. Web: not watched in play on a phone or in Safari."
   }
 ]
