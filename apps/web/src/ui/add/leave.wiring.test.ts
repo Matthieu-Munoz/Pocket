@@ -127,6 +127,48 @@ describe.each(["chromium", "webkit"] as const)("Add leaves, %s", (engine) => {
     await again.getByRole("button", { name: "Annuler" }).waitFor();
   });
 
+  // A copy plays the exit when the URL changes before Add has left (browser
+  // Back): never beside Add itself, and never after its own whole exit.
+  it.each(["alone", "Back"])("is drawn leaving once: %s", async (how) => {
+    const p = await add();
+    await p.evaluate(() => {
+      const seen = { copies: 0, both: 0 };
+      Object.assign(window, { seen });
+      new MutationObserver((changes) => {
+        for (const { addedNodes } of changes)
+          for (const node of addedNodes)
+            if (
+              node instanceof HTMLElement &&
+              node.querySelector("dialog.pocket-dialog")
+            )
+              seen.copies++;
+      }).observe(document.body, { childList: true });
+      const look = () => {
+        const drawn = [...document.querySelectorAll("dialog.pocket-dialog")]
+          .map((el) =>
+            el.checkVisibility() ? getComputedStyle(el).opacity : 0,
+          )
+          .filter((opacity) => Number(opacity) > 0);
+        if (drawn.length > 1) seen.both++;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await row(p).click();
+    await leaving(p);
+    if (how === "Back") {
+      await p.waitForTimeout(200);
+      await p.evaluate(() => history.back());
+    }
+    await expectOneStep(p);
+    const seen = await p.evaluate(
+      () =>
+        (window as unknown as { seen: { copies: number; both: number } }).seen,
+    );
+    expect(seen.both).toBe(0);
+    expect(seen.copies).toBeLessThanOrEqual(how === "Back" ? 1 : 0);
+  });
+
   it("Back near the end of the exit is still one step", async () => {
     for (const part of [0.6, 0.9]) {
       const p = await add();
