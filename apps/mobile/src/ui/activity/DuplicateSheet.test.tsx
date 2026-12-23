@@ -33,16 +33,21 @@ vi.mock("../system/Button", () => ({
     return null;
   },
 }));
+const opened = vi.hoisted(() => [] as string[]);
+vi.mock("./routes", () => ({
+  openTransaction: (id: string) => opened.push(id),
+}));
 vi.mock("../system/InfoSheet", () => ({
   InfoSheet: (p: {
     title: string;
-    children: (close: () => void) => ReactNode;
+    children: (close: (then?: () => void) => void) => ReactNode;
   }) => {
     seen.title = p.title;
     return (
       <>
-        {p.children(() => {
+        {p.children((then) => {
           seen.closed++;
+          then?.();
         })}
       </>
     );
@@ -105,6 +110,11 @@ describe("DuplicateSheet", () => {
       [SHARED.duplicate.removeSecond, "primary"],
       [SHARED.duplicate.keepBoth, "text"],
     ]);
+    // Each opens its operation (LG-56).
+    for (const n of tree.nodes)
+      if (n.props.accessibilityRole === "button")
+        (n.props.onPress as () => void)();
+    expect(opened).toEqual([first.id, second.id]);
     seen.buttons[0]?.onPress();
     expect(removed).toEqual([second]);
     seen.buttons[1]?.onPress();

@@ -37,6 +37,8 @@ export type ActivityDuplicate = {
   firstDevice: string;
   secondDevice: string;
 };
+/** A year of a search's results: its total, by the same rule as the search's own. */
+export type ActivityYear = { year: number; total: Cents };
 export type ActivityPocket = {
   rows: Transaction[];
   total: Cents;
@@ -46,6 +48,8 @@ export type ActivityPocket = {
   bills: ActivitySegment[];
   flows: ActivityFlow[];
   duplicates: ActivityDuplicate[];
+  /** A search's years, newest first, once its results span two; else none. */
+  years: ActivityYear[];
   closedAt: string | null;
 };
 
@@ -145,12 +149,47 @@ export function activityMonthTotals(state: LocalState): Map<MonthKey, Cents> {
   return totals;
 }
 
+/** Whether a filter shows a row: its line, its flow, or an expense with no line. */
+function inFilter(
+  filter: ActivityFilter,
+  {
+    key,
+    flow,
+    expense,
+  }: { key: Id | null; flow: FlowKey | null; expense: boolean },
+): boolean {
+  return (
+    filter === flow ||
+    filter === key ||
+    (filter === "unplanned" && expense && !key)
+  );
+}
+
+/** The months with an operation under `filter`: where another month keeps it. */
+export function activityFilterMonths(
+  state: LocalState,
+  filter: ActivityFilter,
+): Set<MonthKey> {
+  const rows = transactionsOf(state);
+  const { calendar, entry } = ledgerAmounts(state, rows);
+  const months = new Set<MonthKey>();
+  if (!calendar.rules.length) return months;
+  for (const tx of rows)
+    if (tx.deletedAt === null && inFilter(filter, entry(tx)))
+      months.add(countedMonthOf(tx, calendar));
+  return months;
+}
+
 export function activityPocket(
   state: LocalState,
   { today, month, rows: input, filter, search }: Options,
 ): ActivityPocket {
-  const { entry } = ledgerAmounts(state, [...input]);
+  const { calendar, entry } = ledgerAmounts(state, [...input]);
   const rows: Transaction[] = [];
+  const byYear = new Map<
+    number,
+    { spending: Cents; other: Cents; flow: Cents }
+  >();
   const daily = new Map<Id | null, Cents>();
   const fixed = new Map<Id | null, Cents>();
   const flows = new Map<FlowKey, Cents>();
@@ -160,7 +199,8 @@ export function activityPocket(
     everyday = 0;
   for (const tx of input) {
     if (tx.deletedAt !== null) continue;
-    const { key, flow, expense, counted, net } = entry(tx);
+    const kind = entry(tx);
+    const { key, flow, counted, net } = kind;
     if (net) {
       const byLine = flow === "bills" ? fixed : daily;
       byLine.set(key, (byLine.get(key) ?? 0) + net);
@@ -171,19 +211,21 @@ export function activityPocket(
         flow,
         (flows.get(flow) ?? 0) + (flow === "bills" ? net : tx.amount),
       );
-    if (
-      filter &&
-      filter !== flow &&
-      filter !== key &&
-      !(filter === "unplanned" && expense && !key)
-    )
-      continue;
+    if (filter && !inFilter(filter, kind)) continue;
     rows.push(tx);
     if (net) {
       spending += net;
       count++;
     }
-    other += tx.type === "refund" ? -tx.amount : tx.amount;
+    const plain = tx.type === "refund" ? -tx.amount : tx.amount;
+    other += plain;
+    if (!search || !calendar.rules.length) continue;
+    const year = Number(countedMonthOf(tx, calendar).slice(0, 4));
+    const sum = byYear.get(year) ?? { spending: 0, other: 0, flow: 0 };
+    sum.spending += net;
+    sum.other += plain;
+    if (flow && counted) sum.flow += flow === "bills" ? net : tx.amount;
+    byYear.set(year, sum);
   }
 
   const breakdown = (map: Map<Id | null, Cents>): ActivitySegment[] => {
@@ -211,17 +253,20 @@ export function activityPocket(
   let total = everyday;
   let label = "Dépensé au fil du mois";
   let hint: string | null = null;
+  // Which of a year's sums its total is: the search's own rule.
+  let yearly: "flow" | "spending" | "other" = "spending";
   const operations = counted(rows.length, "opération");
   if (filter === "income" || filter === "bills" || filter === "transfers") {
     const flow = filter as FlowKey;
     label = flowLabels[flow];
     total = flows.get(flow) ?? 0;
+    yearly = "flow";
     hint = operations;
   } else if (filter) {
     const line = filter === "unplanned" ? null : state.get("line", filter);
     label = line?.name ?? "Hors plan";
-    total =
-      line?.kind === "income" || line?.kind === "savings" ? other : spending;
+    if (line?.kind === "income" || line?.kind === "savings") yearly = "other";
+    total = yearly === "other" ? other : spending;
     if (search) hint = operations;
     else if (line?.kind === "spending") {
       const header = lineHeaderBundle(state, { today, month, lineId: line.id });
@@ -237,6 +282,7 @@ export function activityPocket(
   } else if (search) {
     // When the search includes everyday purchases or bills, report net
     // spending. Income-only and transfer-only queries still have a total.
+    if (!count) yearly = "other";
     total = count ? spending : other;
     label =
       count && count < rows.length
@@ -255,6 +301,12 @@ export function activityPocket(
         ? [{ key, name: flowLabels[key], amount: flows.get(key) ?? 0 }]
         : [],
     ),
+    years:
+      byYear.size < 2
+        ? []
+        : [...byYear]
+            .sort(([a], [b]) => b - a)
+            .map(([year, sums]) => ({ year, total: sums[yearly] })),
     duplicates: search || filter ? [] : duplicatesOf(state, rows),
     closedAt: search
       ? null

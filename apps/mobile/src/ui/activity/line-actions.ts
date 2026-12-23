@@ -1,5 +1,5 @@
 // What Activity filtered by a line does (activity.md § Filtered by a line),
-// apart from drawing it: the overflow's items (`lineMenu`), the override
+// apart from drawing it: the overflow's items (`lineActivityMenu`), the override
 // sheet's save and the move sheet's callbacks. The override and moving
 // money are commands on the phone's store, offline too (local-first, Task
 // RMT1). _Changer pour
@@ -8,8 +8,7 @@
 // landed (MoveSheet hid itself, then `onUncertain`) reloads the cache and
 // says what went wrong, instead of offering to send it again. Pure, with its
 // effects passed in.
-import type { Cents, Id, MonthKey } from "@pocket/shared";
-import type { LineMenuAction } from "./line-menu";
+import type { Cents, Id, LineActivityAction, MonthKey } from "@pocket/shared";
 
 /** The sheet open over the screen. */
 export type LineSheet =
@@ -18,22 +17,22 @@ export type LineSheet =
 
 export function lineActivityActions(deps: {
   lineId: Id;
-  /** How far over plan the line is (what to take), or null when it isn't. */
-  moveAmount: Cents | null;
   /** The month's override (`lineOverride.put`); rejects when refused. */
   putOverride: (lineId: Id, month: MonthKey, amount: Cents) => Promise<void>;
   refresh: () => Promise<unknown>;
   show: (snack: { message: string }) => void;
   edit: () => void;
+  /** Add on the line, in the month shown. */
+  add: (on: Extract<LineActivityAction, { kind: "add" }>) => void;
   setSheet: (sheet: LineSheet | null) => void;
 }) {
   return {
-    onMenu(action: LineMenuAction): void {
+    onMenu(action: LineActivityAction): void {
       if (action.kind === "edit") deps.edit();
+      else if (action.kind === "add") deps.add(action);
       else if (action.kind === "overrideMonth")
         deps.setSheet({ kind: "override", month: action.month, fixed: true });
-      else if (deps.moveAmount !== null)
-        deps.setSheet({ kind: "move", amount: deps.moveAmount });
+      else deps.setSheet({ kind: "move", amount: action.amount });
     },
     /** The override sheet's save: throws when refused, so the sheet says why. */
     async saveOverride(month: MonthKey, amount: Cents): Promise<void> {

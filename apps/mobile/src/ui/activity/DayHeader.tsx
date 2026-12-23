@@ -1,4 +1,3 @@
-import { activityHighlights } from "@pocket/shared";
 // A day in Activity (pocket-components § Day header): _Aujourd’hui_, _Hier_,
 // _Mardi 8 décembre_ (or _Avant Pocket_) in titleSmall, the money that left
 // that day in amount.small ink, and the day's income _2 580,00 € entrés_
@@ -6,10 +5,16 @@ import { activityHighlights } from "@pocket/shared";
 // line at the end and the header grows. Sticky in its list; a heading
 // (level 3) read as one sentence. Month headers (search) are one level up:
 // titleMedium, 48dp.
+import {
+  activityHighlights,
+  type Cents,
+  formatMoney,
+  spokenMoney,
+} from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountFamily, amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { CrossFade } from "../system/CrossFade";
 import { useTheme } from "../theme";
@@ -101,7 +106,40 @@ export function MonthHeader({
   );
 }
 
+/** A year of a search that spans two or more: its name, its total. */
+export function YearHeader({ year, total }: { year: number; total: Cents }) {
+  const { colors } = useTheme();
+  const text = [textStyle("titleLarge"), { color: colors.onSurface }];
+  const amount = [
+    text,
+    { fontFamily: amountFamily("real", true), flexShrink: 1 },
+  ];
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={`${year}, ${spokenMoney(total)}`}
+      style={styles.year}
+    >
+      <Text style={text}>{year}</Text>
+      <Text style={amount}>
+        {widenSeparators(formatMoney(total, { centsMode: "always" }), amount)}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  year: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: space[4],
+    minHeight: size.touchTarget,
+    paddingHorizontal: space[4],
+    paddingTop: space[6],
+  },
   day: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -72,6 +72,34 @@ describe("a transaction row's meta", () => {
   });
 });
 
+describe("a transaction row's menu", () => {
+  it("opens held, and by TalkBack's Plus d’actions beside Supprimer", () => {
+    const onMore = vi.fn();
+    const onDelete = vi.fn();
+    const row = render(
+      <TransactionRow
+        text={text}
+        onPress={() => {}}
+        onMore={onMore}
+        onDelete={onDelete}
+      />,
+    ).nodes.find((n) => n.props.onLongPress);
+    const props = row?.props as {
+      onLongPress: () => void;
+      accessibilityActions: { name: string; label: string }[];
+      onAccessibilityAction: (e: unknown) => void;
+    };
+    props.onLongPress();
+    expect(props.accessibilityActions.map((a) => a.label)).toEqual([
+      "Plus d’actions",
+      "Supprimer",
+    ]);
+    props.onAccessibilityAction({ nativeEvent: { actionName: "more" } });
+    expect(onMore).toHaveBeenCalledTimes(2);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+});
+
 describe("a transaction row's name and amount (G-32)", () => {
   afterEach(() => {
     device.fontScale = 1;

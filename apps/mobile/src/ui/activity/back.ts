@@ -10,15 +10,19 @@ import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { BackHandler } from "react-native";
 
-/** Back closes the search while Activity is focused. */
-export function useSearchBack(onBack: () => void): void {
+/**
+ * Back runs `onBack` while Activity is focused: it closes the search, or puts
+ * a pocket's filter away first. Off (`enabled` false), Back is the screen's.
+ */
+export function useSearchBack(onBack: () => void, enabled = true): void {
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         onBack();
         return true;
       });
       return () => sub.remove();
-    }, [onBack]),
+    }, [onBack, enabled]),
   );
 }

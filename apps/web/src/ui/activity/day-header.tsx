@@ -37,3 +37,13 @@ export function MonthHeader({
     </h2>
   );
 }
+
+/** A year of a search that spans two or more: its name, its total. */
+export function YearHeader({ year, total }: { year: number; total: string }) {
+  return (
+    <h2 className="mt-4 flex min-h-12 flex-wrap items-center justify-between gap-x-3 text-title-large">
+      <span>{year}</span>
+      <span className="num-ink ms-auto">{total}</span>
+    </h2>
+  );
+}

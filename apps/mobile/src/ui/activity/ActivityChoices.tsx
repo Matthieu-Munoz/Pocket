@@ -1,6 +1,14 @@
 import { type Group, type Id, type Line, lineIcon } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  type LayoutRectangle,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -11,23 +19,49 @@ import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C } from "./copy";
 import type { RowContext } from "./days";
 
-type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
+export type Choice = {
+  id: string;
+  name: string;
+  group?: Group;
+  icon?: SymbolName;
+};
 export function Choices({
   items,
   onPick,
   selected,
   disabled,
   single,
+  menu,
 }: {
   items: Choice[];
   onPick: (item: Choice) => void;
   selected?: string | null;
   disabled?: boolean;
   single?: boolean;
+  /**
+   * What holding an item opens (a tag's menu), with TalkBack's _Plus
+   * d’actions_ for the same. It opens under the item's end; `close` puts
+   * it away.
+   */
+  menu?: (item: Choice, anchor: ViewStyle, close: () => void) => ReactNode;
 }) {
   const theme = useTheme();
   const { pocket } = theme;
   const { fontScale } = useWindowDimensions();
+  const [held, setHeld] = useState<{ item: Choice; at: ViewStyle } | null>(
+    null,
+  );
+  const frames = useRef(new Map<string, LayoutRectangle>());
+  const hold = (item: Choice) => {
+    const f = frames.current.get(item.id);
+    const width = size.touchTarget;
+    setHeld({
+      item,
+      at: f
+        ? { top: f.y + f.height, left: f.x + f.width - width, width }
+        : { top: 0, right: 0, width },
+    });
+  };
   return (
     <View style={styles.grid}>
       {items.map((item) => {
@@ -44,6 +78,18 @@ export function Choices({
             accessibilityState={{ selected: on, disabled }}
             disabled={disabled}
             onPress={() => onPick(item)}
+            onLayout={
+              menu
+                ? (e) => frames.current.set(id, e.nativeEvent.layout)
+                : undefined
+            }
+            onLongPress={menu ? () => hold(item) : undefined}
+            accessibilityActions={
+              menu ? [{ name: "more", label: C.moreActions }] : undefined
+            }
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === "more") hold(item);
+            }}
             style={[
               styles.choice,
               {
@@ -84,21 +130,31 @@ export function Choices({
           </RingPressable>
         );
       })}
+      {/* Beside the tiles, not in one: a press in its sheet isn't the tile's. */}
+      {held ? menu?.(held.item, held.at, () => setHeld(null)) : null}
     </View>
   );
 }
+/** Lines as choices, each tile with the line's own icon (D14.6). */
+export function choicesOf(
+  lines: readonly Line[],
+  groups: Iterable<Group>,
+): Choice[] {
+  const byId = new Map([...groups].map((g) => [g.id, g]));
+  return lines.map((line) => {
+    const group = byId.get(line.groupId);
+    return {
+      id: line.id,
+      name: line.name,
+      group: group ? { ...group, icon: lineIcon(line, group) } : undefined,
+    };
+  });
+}
 export function lineItems(lines: Line[], ctx: RowContext) {
-  return lines
-    .filter((l) => !l.archivedAt && l.kind === "spending")
-    .map((line) => {
-      const group = ctx.groups.get(line.groupId);
-      return {
-        id: line.id,
-        name: line.name,
-        // The tile draws the line's own icon (D14.6).
-        group: group ? { ...group, icon: lineIcon(line, group) } : undefined,
-      };
-    });
+  return choicesOf(
+    lines.filter((l) => !l.archivedAt && l.kind === "spending"),
+    ctx.groups.values(),
+  );
 }
 export function LineChoices({
   lines,

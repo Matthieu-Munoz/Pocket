@@ -232,6 +232,30 @@ export function isLineMonth(q: ActivityQuery): boolean {
   );
 }
 
+/**
+ * The query of another month from this one's header: the pocket's filter
+ * stays where that month has rows for it (`holds`), else the whole month
+ * shows. A line's month stays one.
+ */
+export function monthQuery(
+  q: ActivityQuery,
+  data: { current: MonthKey; holds: (month: MonthKey) => boolean },
+  month: MonthKey,
+): ActivityQuery {
+  const plain = {
+    ...EMPTY_QUERY,
+    month: month === data.current ? null : month,
+  };
+  if (!q.focus || isSearching(withoutLineMonth(q)) || !data.holds(month))
+    return plain;
+  return isLineMonth(q)
+    ? { ...plain, month, focus: q.focus, period: "counted" }
+    : { ...plain, focus: q.focus };
+}
+
+const withoutLineMonth = (q: ActivityQuery): ActivityQuery =>
+  isLineMonth(q) ? { ...q, period: null } : q;
+
 /** The same view with no filter (the search and the month stay). */
 export function withoutFilters(q: ActivityQuery): ActivityQuery {
   return { ...EMPTY_QUERY, month: q.month, q: q.q };

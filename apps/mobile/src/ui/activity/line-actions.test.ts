@@ -1,4 +1,4 @@
-import type { Cents, Id, MonthKey } from "@pocket/shared";
+import type { Cents, Id, IsoDate, MonthKey } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import { type LineSheet, lineActivityActions } from "./line-actions";
 
@@ -12,11 +12,11 @@ function setup() {
   let sheet: LineSheet | null = null;
   const deps = {
     lineId: LINE,
-    moveAmount: 4250 as Cents,
     putOverride: vi.fn().mockResolvedValue(undefined),
     refresh: vi.fn().mockResolvedValue(undefined),
     show: vi.fn(),
     edit: vi.fn(),
+    add: vi.fn(),
     setSheet: (next: LineSheet | null) => {
       sheet = next;
     },
@@ -52,7 +52,7 @@ describe("offline (local-first: every write is on the phone)", () => {
     const t = setup();
     t.actions.onMenu({ kind: "overrideMonth", month: DEC });
     expect(t.sheet()).toEqual({ kind: "override", month: DEC, fixed: true });
-    t.actions.onMenu({ kind: "move" });
+    t.actions.onMenu({ kind: "move", amount: 4250 as Cents });
     expect(t.sheet()).toEqual({ kind: "move", amount: 4250 });
     expect(t.deps.show).not.toHaveBeenCalled();
   });
@@ -64,23 +64,30 @@ describe("offline (local-first: every write is on the phone)", () => {
   });
 });
 
+describe("Ajouter une dépense", () => {
+  it("opens Add with the line's type and the month's day", () => {
+    const t = setup();
+    const add = {
+      kind: "add",
+      type: "expense",
+      date: "2026-11-30" as IsoDate,
+    } as const;
+    t.actions.onMenu(add);
+    expect(t.deps.add).toHaveBeenCalledWith(add);
+    expect(t.sheet()).toBeNull();
+  });
+});
+
 describe("moving money", () => {
   it("Prendre sur une autre ligne opens the move sheet for the line's overspend", () => {
     const t = setup();
-    t.actions.onMenu({ kind: "move" });
+    t.actions.onMenu({ kind: "move", amount: 4250 as Cents });
     expect(t.sheet()).toEqual({ kind: "move", amount: 4250 });
-  });
-
-  it("not over plan: nothing to take, nothing opens", () => {
-    const t = setup();
-    const actions = lineActivityActions({ ...t.deps, moveAmount: null });
-    actions.onMenu({ kind: "move" });
-    expect(t.sheet()).toBeNull();
   });
 
   it("a move that may have landed closes the sheet, refreshes and says so", () => {
     const t = setup();
-    t.actions.onMenu({ kind: "move" });
+    t.actions.onMenu({ kind: "move", amount: 4250 as Cents });
     // MoveSheet's contract: it hides itself (onClose once hidden), then onUncertain.
     t.actions.closeSheet();
     t.actions.onUncertain("Pocket ne répond pas.");

@@ -1,12 +1,17 @@
 "use client";
 import {
   type ActivityFilter,
+  addDateIn,
+  formatMoney,
   type Id,
   monthName,
   parseMonthKey,
+  searchedTag,
+  searchWithTag,
   type Transaction,
 } from "@pocket/shared";
 import {
+  Fragment,
   type KeyboardEvent,
   lazy,
   Suspense,
@@ -19,26 +24,34 @@ import {
   useTransition,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { addHref } from "@/ui/activity/action-links";
 import type { ActivityData } from "@/ui/activity/activity-local";
 import {
   Breakdown,
   SearchIdeas,
   SpendingPocket,
 } from "@/ui/activity/activity-pocket";
-import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
+import { DayHeader, MonthHeader, YearHeader } from "@/ui/activity/day-header";
 import { groupDays, groupMonths, newestFirst } from "@/ui/activity/days";
 import { EditorSkeleton } from "@/ui/activity/editor-skeleton";
+import { LineMenu, loadLineSheets } from "@/ui/activity/line-menu";
 import {
   type ActivityQuery,
   activityHref,
   EMPTY_QUERY,
   filterCount,
   isLineMonth,
+  monthQuery,
   noResults,
   withoutFilters,
 } from "@/ui/activity/query";
 import { rowView } from "@/ui/activity/rows";
+import { loadTagActions, useTagMenu } from "@/ui/activity/tag-menu";
 import { TransactionRow } from "@/ui/activity/transaction-row";
+import {
+  loadOperationMenu,
+  useOperationMenu,
+} from "@/ui/activity/use-operation-menu";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
@@ -65,6 +78,7 @@ export type ActivityScreenProps = {
   query: ActivityQuery;
   data: ActivityData;
 };
+const yearOf = (month: string) => Number(month.slice(0, 4));
 const isLarge = () => matchMedia("(min-width: 75rem)").matches;
 const SEARCH_DELAY = 250;
 const PAGE = 50;
@@ -75,7 +89,13 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   // These are also available after connection loss. Keep their bundle out
   // of the render path while the list paints.
   useEffect(() => {
-    void loadEditor().catch(() => {});
+    for (const load of [
+      loadEditor,
+      loadOperationMenu,
+      loadLineSheets,
+      loadTagActions,
+    ])
+      void load().catch(() => {});
   }, []);
   const snackbar = useSnackbar();
   const api = useOwnApi();
@@ -376,6 +396,58 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       });
     }
   };
+  // The open form starts again from what a menu wrote on its operation.
+  const [written, setWritten] = useState<Transaction | null>(null);
+  const [edition, setEdition] = useState(0);
+  if (
+    written &&
+    written.id === selectedId &&
+    written.updatedAt === selected?.updatedAt
+  ) {
+    setWritten(null);
+    setEdition(edition + 1);
+  }
+  // The form starts clean again if what asked to leave it is then refused.
+  const leaveForm = (proceed: () => void) =>
+    confirmLeave(() => {
+      setEdition((n) => n + 1);
+      proceed();
+    });
+  const operationMenu = useOperationMenu({
+    hide: query.focus as Id | undefined,
+    // Only the open operation's own form can hold changes to it.
+    leave: (id, proceed) => {
+      if (id !== selectedId) proceed();
+      else leaveForm(proceed);
+    },
+    onDelete: remove,
+    onWritten: setWritten,
+  });
+  // The search follows the tag it named, with the open operation kept.
+  // Waits here while another screen hides this one (_Annuler_ pressed there).
+  const [renamed, setRenamed] = useState<string | null>(null);
+  useEffect(() => {
+    if (renamed === null) return;
+    setRenamed(null);
+    applied.current = renamed;
+    setTyped(renamed);
+    go({ ...latest, q: renamed }, true);
+  }, [renamed, latest, go]);
+  const tagMenu = useTagMenu({
+    leave: leaveForm,
+    onChanged: (was, name) => {
+      const q = searchWithTag(typed, was, name);
+      if (q === null) return;
+      if (q) setRenamed(q);
+      else clear();
+    },
+  });
+  const searched = data.searching ? searchedTag(data.tags, query.q) : null;
+  const focusLine = data.searching
+    ? undefined
+    : data.lines.find((l) => l.id === query.focus);
+  const openInTab = (id: Id) =>
+    window.open(activityHref({ ...latest, tx: id }), "_blank", "noopener");
   const onKey = (tx: Transaction) => (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -388,8 +460,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       openRow(tx.id, true);
       return;
     }
-    if (event.key === "Delete") {
+    // A Mac's keyboard has no Suppr: its ⌫ is Backspace.
+    if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
+      if (event.repeat) return;
       confirmLeave(() => void remove(tx));
       return;
     }
@@ -420,6 +494,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         if (e.key === "Escape") {
           e.preventDefault();
           confirmLeave(() => (selectedId ? back() : clear(true)));
+        }
+        if (e.key === "ArrowDown" && rowIds[0]) {
+          const first = rowRefs.current.get(rowIds[0]);
+          if (!first?.isConnected) return;
+          e.preventDefault();
+          first.focus();
         }
       }}
     />
@@ -461,19 +541,38 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             swaps={!selected}
             showMonthNote={!future}
             actions={
-              <span className={cx(BAR_ICON_END, "large:hidden")}>
-                <IconButton
-                  icon="search"
-                  label="Rechercher une opération"
-                  onClick={() => {
-                    if (data.searching || query.focus)
-                      go({ ...EMPTY_QUERY, month: latest.month }, true);
-                    setSearchOpen(true);
-                    window.scrollTo(0, 0);
-                    requestAnimationFrame(focusSearch);
-                  }}
-                />
-              </span>
+              <>
+                {searched ? (
+                  <span className="max-large:hidden">
+                    {tagMenu.trigger(searched)}
+                  </span>
+                ) : null}
+                <span
+                  className={cx(!focusLine && BAR_ICON_END, "large:hidden")}
+                >
+                  <IconButton
+                    icon="search"
+                    label="Rechercher une opération"
+                    onClick={() => {
+                      if (data.searching || query.focus)
+                        go({ ...EMPTY_QUERY, month: latest.month }, true);
+                      setSearchOpen(true);
+                      window.scrollTo(0, 0);
+                      requestAnimationFrame(focusSearch);
+                    }}
+                  />
+                </span>
+                {focusLine ? (
+                  <span className={BAR_ICON_END}>
+                    <LineMenu
+                      key={focusLine.id}
+                      lineId={focusLine.id}
+                      month={data.month}
+                      today={data.today}
+                    />
+                  </span>
+                ) : null}
+              </>
             }
             nav={{
               month: data.month,
@@ -486,11 +585,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
               closedMonths: data.closedMonths,
               spending: data.spending,
               lateChange: data.lateChange,
-              hrefFor: (m) =>
-                activityHref({
-                  ...EMPTY_QUERY,
-                  month: m === data.current ? null : m,
-                }),
+              hrefFor: (m) => activityHref(monthQuery(query, data, m)),
             }}
           />
         </div>
@@ -505,6 +600,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
               onClick={() => clear(true)}
             />
             {searchField(true)}
+            {searched ? tagMenu.trigger(searched) : null}
           </div>
         ) : null}
       </div>
@@ -529,6 +625,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                   setTyped(word);
                   focusSearch();
                 }}
+                onTagMenu={tagMenu.open}
               />
             </div>
           ) : null}
@@ -540,6 +637,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                 query={query}
                 filter={filter}
                 remove={(tx) => confirmLeave(() => void remove(tx))}
+                open={(tx) => openRow(tx.id, true)}
               />
             </div>
           ) : null}
@@ -576,7 +674,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                       {monthName(parseMonthKey(data.month)[1], "long")}
                     </Button>
                   ) : (
-                    <Button variant="tonal" href="/add">
+                    <Button
+                      variant="tonal"
+                      href={addHref({
+                        date: addDateIn(data.month, data.rules, data.today),
+                      })}
+                    >
                       Ajouter une dépense
                     </Button>
                   )
@@ -586,53 +689,80 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           ) : null}
           {!ideas && !empty ? (
             <div>
-              {sections.map((m) => (
-                <div key={m.month}>
-                  {m.days.map((day, index) => {
-                    const id = `jour-${m.month}-${day.key}`;
-                    return (
-                      <section key={id} aria-labelledby={id}>
-                        <div
-                          data-row-part=""
-                          className="sticky top-month-header-compact z-(--z-raised) mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]"
-                        >
-                          {index === 0 && m.title ? (
-                            <MonthHeader title={m.title} query={query.q} />
-                          ) : null}
-                          <DayHeader id={id} day={day} />
-                        </div>
-                        <div role="listbox" aria-labelledby={id}>
-                          {day.transactions.map((tx) => (
+              {sections.map((m, at) => {
+                const year = yearOf(m.month);
+                const total =
+                  year !== (sections[at - 1] && yearOf(sections[at - 1].month))
+                    ? data.pocket.years.find((y) => y.year === year)
+                    : undefined;
+                return (
+                  <Fragment key={m.month}>
+                    {total ? (
+                      <div data-row-part="">
+                        <YearHeader
+                          year={year}
+                          total={formatMoney(total.total, {
+                            centsMode: "always",
+                          })}
+                        />
+                      </div>
+                    ) : null}
+                    <div>
+                      {m.days.map((day, index) => {
+                        const id = `jour-${m.month}-${day.key}`;
+                        return (
+                          <section key={id} aria-labelledby={id}>
                             <div
-                              key={tx.id}
-                              role="none"
-                              data-row={tx.id}
-                              inert={removed.has(tx.id)}
+                              data-row-part=""
+                              className="sticky top-month-header-compact z-(--z-raised) mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]"
                             >
-                              <TransactionRow
-                                id={`operation-${tx.id}`}
-                                ref={(el) => {
-                                  if (el) rowRefs.current.set(tx.id, el);
-                                  else rowRefs.current.delete(tx.id);
-                                }}
-                                view={rowView(tx, data, data.pocket.closedAt)}
-                                query={query.q}
-                                selected={selectedId === tx.id}
-                                marked={tx.id === marked}
-                                tabIndex={activeId === tx.id ? 0 : -1}
-                                onClick={() => openRow(tx.id, false)}
-                                onFocus={() => setActive(tx.id)}
-                                onKeyDown={onKey(tx)}
-                                onDelete={() => remove(tx)}
-                              />
+                              {index === 0 && m.title ? (
+                                <MonthHeader title={m.title} query={query.q} />
+                              ) : null}
+                              <DayHeader id={id} day={day} />
                             </div>
-                          ))}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              ))}
+                            <div role="listbox" aria-labelledby={id}>
+                              {day.transactions.map((tx) => (
+                                <div
+                                  key={tx.id}
+                                  role="none"
+                                  data-row={tx.id}
+                                  inert={removed.has(tx.id)}
+                                >
+                                  <TransactionRow
+                                    id={`operation-${tx.id}`}
+                                    ref={(el) => {
+                                      if (el) rowRefs.current.set(tx.id, el);
+                                      else rowRefs.current.delete(tx.id);
+                                    }}
+                                    view={rowView(
+                                      tx,
+                                      data,
+                                      data.pocket.closedAt,
+                                    )}
+                                    query={query.q}
+                                    selected={selectedId === tx.id}
+                                    marked={tx.id === marked}
+                                    tabIndex={activeId === tx.id ? 0 : -1}
+                                    onClick={() => openRow(tx.id, false)}
+                                    onOpenTab={() => openInTab(tx.id)}
+                                    onContextMenu={(event) =>
+                                      operationMenu.open(tx.id, event)
+                                    }
+                                    onFocus={() => setActive(tx.id)}
+                                    onKeyDown={onKey(tx)}
+                                    onDelete={() => remove(tx)}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        );
+                      })}
+                    </div>
+                  </Fragment>
+                );
+              })}
               {more ? (
                 <div
                   ref={sentinel}
@@ -655,7 +785,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           {selected ? (
             <Suspense fallback={<EditorSkeleton />}>
               <Editor
-                key={selected.id}
+                key={`${selected.id}:${edition}`}
                 data={data}
                 tx={selected}
                 onReady={focusArticle}
@@ -669,6 +799,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           ) : null}
         </section>
       </div>
+      {operationMenu.menu}
+      {tagMenu.menu}
     </div>
   );
   // Rows of the same month: a filter, a search or a sync fades them, the

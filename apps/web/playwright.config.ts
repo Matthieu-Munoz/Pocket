@@ -18,6 +18,7 @@ const SEEDED = [
   "audit-clicks.spec.ts",
   "finish-shots.spec.ts",
   "activity.spec.ts",
+  "activity-actions.spec.ts",
   "activity-pages.spec.ts",
   "add.spec.ts",
   "subscriptions.spec.ts",

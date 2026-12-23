@@ -41,7 +41,7 @@ test("search by amount, delete, then Annuler puts the row back", async ({
   await page.goto("/activity");
   await expect(page).toHaveURL(/\/activity$/);
   const list = page.getByRole("region", { name: "Liste" });
-  const rows = list.locator('[role="option"][aria-keyshortcuts="Delete"]');
+  const rows = list.locator('[role="option"][aria-keyshortcuts^="Delete"]');
   await expect(rows).toHaveCount(3);
   await expectAccessible(page, "Activity, the month");
 

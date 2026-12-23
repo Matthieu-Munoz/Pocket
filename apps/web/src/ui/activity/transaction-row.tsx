@@ -2,6 +2,7 @@
 import { activityAmountMatches, activityHighlights } from "@pocket/shared";
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type Ref,
   useEffect,
   useRef,
@@ -73,6 +74,10 @@ export type TransactionRowProps = {
   onClick?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onFocus?: () => void;
+  /** A right click, a hold or the keyboard's menu key: the operation's menu. */
+  onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
+  /** Cmd or Ctrl and a click, or the middle button: its page in a new tab. */
+  onOpenTab?: () => void;
   /** Settles once the row is deleted, or kept after a refused write. */
   onDelete?: () => void | Promise<void>;
 };
@@ -88,6 +93,8 @@ export function TransactionRow({
   onClick,
   onKeyDown,
   onFocus,
+  onContextMenu,
+  onOpenTab,
   onDelete,
 }: TransactionRowProps) {
   const start = useRef<{ x: number; y: number; pointer: number } | null>(null);
@@ -143,10 +150,20 @@ export function TransactionRow({
         id={id}
         role="option"
         aria-selected={selected}
-        aria-keyshortcuts="Delete"
+        aria-keyshortcuts="Delete Backspace"
         tabIndex={tabIndex}
         onClick={(event) => {
-          if (!dragged.current || !event.detail) onClick?.();
+          if (dragged.current && event.detail) return;
+          if (onOpenTab && (event.metaKey || event.ctrlKey)) onOpenTab();
+          else onClick?.();
+        }}
+        onContextMenu={onContextMenu}
+        // The middle button would start the page's scrolling.
+        onMouseDown={(event) => {
+          if (onOpenTab && event.button === 1) event.preventDefault();
+        }}
+        onAuxClick={(event) => {
+          if (event.button === 1) onOpenTab?.();
         }}
         onFocus={onFocus}
         onKeyDown={onKeyDown}

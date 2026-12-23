@@ -137,7 +137,7 @@ function activityBundleOnce(
   const pendingTransfers = allPendingTransfersOf(state);
 
   const results = (): Transaction[] => {
-    const all = searchAllTransactions(state, query, counted);
+    const all = searchAllTransactions(state, query, counted, today);
     return isRefusal(all) ? [] : all;
   };
 
@@ -158,7 +158,7 @@ function activityBundleOnce(
     }
     if (searching) allResults = results();
   } else if (searching) {
-    const page = searchTransactions(state, query, counted);
+    const page = searchTransactions(state, query, counted, today);
     if (!isRefusal(page)) {
       transactions = page.transactions;
       nextCursor = page.nextCursor;

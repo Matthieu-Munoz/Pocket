@@ -4,7 +4,9 @@
 // state) for the month, with _Modifier la ligne_ in the ⋮; no avatar
 // header, no thin line bars, no old rows.
 import { readFileSync } from "node:fs";
-import { HOME_COPY } from "@pocket/shared";
+import { HOME_COPY, type IsoDate, type LocalState } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids } from "@/data/test-fixtures";
@@ -13,7 +15,9 @@ import { render } from "@/test/native-host";
 type BoardProps = { month: string; focus?: string | null; week?: unknown };
 const seen = vi.hoisted(() => ({
   board: null as BoardProps | null,
-  menu: [] as { label: string }[][],
+  menu: [] as { label: string; onPress: () => void }[][],
+  push: vi.fn(),
+  navigate: vi.fn(),
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -21,7 +25,9 @@ vi.mock("react-native", () =>
 vi.mock("react-native-gesture-handler", async () => ({
   GestureHandlerRootView: (await import("@/test/native-host")).View,
 }));
-vi.mock("expo-router", () => ({ router: { back() {}, push() {} } }));
+vi.mock("expo-router", () => ({
+  router: { back() {}, push: seen.push, navigate: seen.navigate },
+}));
 vi.mock("@/data/local-store", () => ({ refreshLocal() {} }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../theme", async () => {
@@ -33,7 +39,8 @@ vi.mock("../home/store-data", () => ({
     data: { ...bootstrapFixture(), delivery: {} },
     error: null,
   }),
-  useTodayBundle: () => null,
+  useTodayBundle: (build: (s: LocalState, today: IsoDate) => unknown) =>
+    build(stateFromWorld(exampleWorld), exampleWorld.today as IsoDate),
 }));
 vi.mock("../home/writes", () => ({ writes: {} }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
@@ -50,7 +57,7 @@ vi.mock("../system/Screen", async () => {
 });
 vi.mock("../system/IconButton", () => ({ IconButton: () => null }));
 vi.mock("../system/OverflowMenu", () => ({
-  OverflowMenu: (p: { groups: { label: string }[][] }) => {
+  OverflowMenu: (p: { groups: typeof seen.menu }) => {
     seen.menu = p.groups;
     return null;
   },
@@ -80,7 +87,25 @@ describe("a line's operations", () => {
       month: "2026-12",
       focus: ids.lines.courses,
     });
-    expect(seen.menu[0]?.[0]?.label).toBe(HOME_COPY.editLine);
+    expect(seen.menu[0]?.map((i) => i.label).slice(0, 2)).toEqual([
+      "Ajouter une dépense",
+      HOME_COPY.editLine,
+    ]);
+  });
+
+  it("its ⋮ adds on the line, in the month shown (LG-42)", () => {
+    render(
+      <LineActivityScreen
+        lineId={ids.lines.courses}
+        month={"2026-11" as never}
+      />,
+    );
+    // Courses' month runs to the 4th: its last day, not today.
+    seen.menu[0]?.[0]?.onPress();
+    expect(seen.navigate).toHaveBeenCalledWith({
+      pathname: "/add",
+      params: { line: ids.lines.courses, date: "2026-12-04" },
+    });
   });
 
   it("is Activité's board for _Hors plan_ too", () => {

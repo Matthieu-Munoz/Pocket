@@ -23,11 +23,17 @@ On phones the month header sits above any duplicate slip, the blue pocket, then 
 
 Pressing a coloured part shows that line’s operations. Keep the original bar, dim the other parts and show the total beside the available budget or _20 € de trop_. Use the month’s actual plan, including overrides and rollover. _Hors plan_ has no allowance. A second press or _Tout afficher_ clears the selection. Links that carry line detail keep their weekly progress and line actions accessible.
 
+The line’s ⋮ offers, in this order, _Ajouter une dépense_ (or _Ajouter un revenu_) on the line, _Modifier la ligne_, _Changer pour ce mois seulement_ and, when it is over, _Prendre sur une autre ligne_ (`lineActivityMenu`). It leaves out what the month can’t take: a future month records nothing, a closed month or one the line doesn’t plan has no amount to change. Adding from a past month opens Add on that month’s last day, as the empty month’s _Ajouter une dépense_ does.
+
+Another month keeps the filter while it has operations for it, else it opens on everything. On Android, Back clears the filter before it leaves.
+
 ## Search and filters
 
-Before typing on a phone, choose an existing tag, everyday line or account. A query searches the full device history, even offline. Every word must match somewhere on the same operation, ignoring case and accents. Match purchase name, description, line or group, tag, account, pot, counted month, year and amount. For example, _courses novembre_ searches November’s budget, including purchases in early December that count for November. _12_ matches 12,00 € through 12,99 €. _12,5_ and _12.50_ match exactly 12,50 €.
+Before typing on a phone, choose an existing tag, everyday line or account. A query searches the full device history, even offline. Every word must match somewhere on the same operation, ignoring case and accents. Match purchase name, description, line or group, tag, account, pot, counted month, year and amount. For example, _courses novembre_ searches November’s budget, including purchases in early December that count for November. A day matches its operations: _12 décembre_, _8 déc. 2025_, _12/12_, _hier_, _aujourd’hui_. _12_ matches 12,00 € through 12,99 €. _12,5_ and _12.50_ match exactly 12,50 €.
 
-Group results by budget month and day. Count and total all matches, including rows beyond the first page. When some matches are spending, sum just those and indicate the subset. Otherwise show the matching operations’ total. The split bar still represents everyday spending. Yellow marks matched text only. Clearing or returning restores the month view. There are no filter chips, multi-line selector or date-range picker.
+Group results by budget month and day. Count and total all matches, including rows beyond the first page. When some matches are spending, sum just those and indicate the subset. Otherwise show the matching operations’ total. The split bar still represents everyday spending. Yellow marks matched text only. Clearing or returning restores the month view. There are no filter chips, multi-line selector or date-range picker. Results that span two years or more head each year with its total; those headings are not sticky.
+
+A tag’s menu offers _Renommer l’étiquette_ and _Supprimer l’étiquette_ (`TAG_MENU`): hold or right click the tag among the ideas, or press the ⋮ beside a search that names it. Deleting is immediate. Both answer with _Annuler_. The search follows a rename, and its _Annuler_, with the open operation and its typing kept. A delete clears the search and closes the operation beside it, so it asks _Abandonner les modifications ?_ first when that form has changes.
 
 ## Transaction detail
 
@@ -36,7 +42,8 @@ The page is the form. Show the purchase title, amount in euros, applicable field
 - An unplanned expense offers lines once under the amount. Choosing one previews its remainder. The first change reveals _Enregistrer_ and _Annuler_. Show the forecast impact when it changes, using the same calculation as Home. In-plan spending can leave the forecast unchanged. Discarding an unsaved draft produces no write.
 - _Enregistrer_ commits locally and returns to the list. Keep the month, query and scroll anchor. Mark the changed row briefly if it still belongs. Offer _Annuler_ for eight seconds with the shared accessibility extensions. A newer change to the record or a dependent repayment prevents stale Undo.
 - _Refaire aujourd’hui_ creates a manual everyday expense today. Keep its amount, purchase, note, line, account and pot. Reset tags and month assignment as in the prototype. _Séparer une partie_ moves a positive amount strictly smaller than the purchase to another line. Both pieces commit together. Their sum and total pot coverage must stay unchanged. Do not divide an opening entry or a settled repayment. Undo reverses both pieces.
-- _Supprimer_ is available in the operation menu. Swipe left or press Delete on a focused web row for the same outcome. Deleting an automatic payment leaves its occurrence to validate. Preserve Undo and focus.
+- One menu serves an operation wherever it is listed (`operationMenu`): _Refaire aujourd’hui_, _Rembourser_, _Changer de ligne_, _Séparer une partie_, _Voir [ligne ou compte]_, _Corriger le solde_ or _Corriger le reste_ for an adjustment, then _Supprimer_. Hold the row on Android (_Plus d’actions_ in TalkBack), right click it on the web. An item the operation can’t take is left out, never disabled, and so is a place that is archived or already on the screen.
+- _Supprimer_ is available in the operation menu. Swipe left, or press Delete or ⌫ on a focused web row, for the same outcome. Deleting an automatic payment leaves its occurrence to validate. Preserve Undo and focus.
 - Keep automatic and due context, both transfer endpoints and linked repayments. Balance adjustments use the account correction workflow. _Avant Pocket_ entries have restricted editing. A closed month explains where the difference will be carried. Failed writes leave the draft available.
 
 ## Web layout
@@ -61,12 +68,12 @@ Use the shared month header, pocket pager, slips, buttons, day headers, transact
 
 - **Loading** uses static placeholders. **Empty month** has no pocket. Show _Rien ce mois-ci pour l’instant_ and one action, _Ajouter une dépense_ or _Voir le plan de janvier_ for a future month. A future month with recorded operations shows them.
 - **No matches** offers _Effacer la recherche_. **Past months** retain the historical pocket colour and access to changes after close.
-- **Noté deux fois ?** offers comparison for matching manual expenses on the same date and line for the same amount, recorded on different devices. A record’s clock identifies its last writer, so only consider unedited entries. Do not infer duplicates from matching prices alone. Compare names, devices and times before choosing to keep both or delete one. Never delete automatically. _Garder les deux_ dismisses the suggestion for this session and offers _Annuler_ to restore the warning without editing either record.
+- **Noté deux fois ?** offers comparison for matching manual expenses on the same date and line for the same amount, recorded on different devices. A record’s clock identifies its last writer, so only consider unedited entries. Do not infer duplicates from matching prices alone. Compare names, devices and times before choosing to keep both or delete one. Pressing an entry opens it. Never delete automatically. _Garder les deux_ dismisses the suggestion for this session and offers _Annuler_ to restore the warning without editing either record.
 - **Offline** reads and saves use the device store. Keep sync status, retry and pending indicators. A background change never replays local success feedback.
 
 ## Interactions
 
-A tap opens the operation. Scrolling cancels a tap. The pocket and row gestures have separate targets. Android pull-to-refresh stays native. Back and Escape return through the active layer and respect unsaved drafts. On web, use Tab to reach search, dots, bar parts and the list, arrow keys on dots and between rows, Enter to open and Delete to remove.
+A tap opens the operation. Scrolling cancels a tap. The pocket and row gestures have separate targets. Android pull-to-refresh stays native. Back and Escape return through the active layer and respect unsaved drafts. On web, use Tab to reach search, dots, bar parts and the list, arrow keys on dots and between rows, Enter to open and Delete or ⌫ to remove. From the search field, ↓ goes to the first result. ⌘ click, Ctrl click or a middle click opens an operation in a new tab.
 
 ## Motion
 

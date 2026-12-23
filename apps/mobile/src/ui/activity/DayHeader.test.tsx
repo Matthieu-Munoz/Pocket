@@ -16,7 +16,15 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { DayHeader } = await import("./DayHeader");
+const { DayHeader, YearHeader } = await import("./DayHeader");
+
+it("a search's year: its name and its total, one heading read whole", () => {
+  const tree = render(<YearHeader year={2025} total={123456} />);
+  expect(tree.text("2025")).toBeTruthy();
+  const heading = tree.nodes.find((n) => n.props.accessibilityRole);
+  expect(heading?.props.accessibilityRole).toBe("header");
+  expect(heading?.props.accessibilityLabel).toMatch(/^2025, .*euros/);
+});
 
 const header = {
   total: "64,00 €",

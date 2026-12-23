@@ -4,13 +4,13 @@
 // the headers' indices collected. Every list is the Activité board's, and
 // every row of the month is mounted, so each renders again only when its
 // own words change (`ListRow`, G-34).
-import type { Id, Transaction } from "@pocket/shared";
+import type { ActivityYear, Id, Transaction } from "@pocket/shared";
 import { memo, type ReactElement } from "react";
 import { View } from "react-native";
 import type { LocalData } from "@/data/view";
 import { sameValue } from "../same-value";
 import { Arrive } from "../system/Arrive";
-import { DayHeader, MonthHeader } from "./DayHeader";
+import { DayHeader, MonthHeader, YearHeader } from "./DayHeader";
 import {
   activityDay,
   activityRow,
@@ -35,6 +35,10 @@ export type ListOptions = {
   /** Search: the words to highlight, and the rows found by their amount. */
   query?: string;
   amountMatches?: Set<Id>;
+  /** The line whose operations these are: no menu leads there. */
+  hide?: Id;
+  /** A search's years, each headed by its total once there are two. */
+  years?: readonly ActivityYear[];
   /** Swipe end to start, or TalkBack's _Supprimer_. */
   onDelete: (tx: Transaction, restore: () => void) => void;
 };
@@ -47,6 +51,7 @@ type ListRowProps = {
   /** The search's words, "" for none. */
   query: string;
   amountMatch: boolean;
+  hide?: Id;
   onDelete: (tx: Transaction, restore: () => void) => void;
 };
 
@@ -63,6 +68,7 @@ const ListRow = memo(
     text,
     query,
     amountMatch,
+    hide,
     onDelete,
   }: ListRowProps) {
     return (
@@ -73,6 +79,8 @@ const ListRow = memo(
         onPress={() => openTransaction(tx.id)}
         highlight={query ? (words) => highlightRanges(words, query) : undefined}
         amountMatch={amountMatch}
+        operation={tx.id}
+        hide={hide}
         onDelete={(restore) => onDelete(tx, restore)}
       />
     );
@@ -82,6 +90,7 @@ const ListRow = memo(
     a.returned === b.returned &&
     a.query === b.query &&
     a.amountMatch === b.amountMatch &&
+    a.hide === b.hide &&
     a.onDelete === b.onDelete &&
     sameValue(a.text, b.text) &&
     sameValue(a.tx, b.tx),
@@ -133,6 +142,7 @@ export function pushDays(
             text={activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)}
             query={query}
             amountMatch={o.amountMatches?.has(tx.id) ?? false}
+            hide={o.hide}
             onDelete={o.onDelete}
           />
         </Arrive>,
@@ -148,7 +158,17 @@ export function pushMonths(
   months: MonthSection[],
   o: ListOptions,
 ): void {
+  let year = 0;
   for (const month of months) {
+    const of = Number(month.month.slice(0, 4));
+    const total = of === year ? undefined : o.years?.find((y) => y.year === of);
+    year = of;
+    if (total)
+      items.push(
+        <Arrive key={`y-${of}`} index={(o.above ?? 0) + items.length}>
+          <YearHeader year={of} total={total.total} />
+        </Arrive>,
+      );
     const close = o.closes?.find(
       (c) => c.month === month.month && !c.reopenedAt,
     );

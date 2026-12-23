@@ -5,17 +5,18 @@
 // in it, activity.md § Filtered by a line), the line's name and
 // month as the title, and in the ⋮ _Modifier la ligne_, _Changer pour ce
 // mois seulement_ (the month override sheet, month fixed) and, when over,
-// _Prendre sur une autre ligne_ (`lineMenu`). `unplanned` is _Hors plan_.
+// _Prendre sur une autre ligne_ (the shared `lineActivityMenu`, with Add on
+// the line and the month first). `unplanned` is _Hors plan_.
 import {
   HOME_COPY,
   type Id,
   type IsoDate,
   type LocalState,
+  lineActivityMenu,
   lineRules,
   type MonthKey,
   monthSwitcherText,
   movedMessage,
-  plannedIn,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -46,7 +47,7 @@ import { ActivitySkeleton } from "./ActivitySkeleton";
 import { type LineSheet, lineActivityActions } from "./line-actions";
 import { lineActivityInput } from "./line-activity-input";
 import { lineHeaderModel, lineHeaderMonth } from "./line-header-model";
-import { lineMenu } from "./line-menu";
+import { openAddOn } from "./routes";
 
 export function LineActivityScreen({
   lineId,
@@ -117,9 +118,15 @@ function LineActivity({
       : null;
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<LineSheet | null>(null);
-  const closed = data.closes.some(
-    (c) => c.month === month && c.reopenedAt === null,
-  );
+  const items = useTodayBundle(
+    useCallback(
+      (state: LocalState) =>
+        lineId === "unplanned"
+          ? null
+          : lineActivityMenu(state, { lineId, month, today }),
+      [lineId, month, today],
+    ),
+  )?.items;
 
   const title =
     lineId === "unplanned" ? HOME_COPY.sections.unplanned : (line?.name ?? "");
@@ -135,7 +142,6 @@ function LineActivity({
   // The override and moving money are commands, offline too (line-actions.ts).
   const actions = lineActivityActions({
     lineId: line?.id ?? (lineId as Id),
-    moveAmount: header?.move ?? null,
     putOverride: async (id, m, amount) => {
       await writes.run({
         type: "lineOverride.put",
@@ -147,6 +153,9 @@ function LineActivity({
     refresh: refreshLocal,
     show: snackbar.show,
     edit,
+    add: ({ type, date }) => {
+      if (line) openAddOn({ type, line: line.id, date });
+    },
     setSheet,
   });
 
@@ -222,12 +231,7 @@ function LineActivity({
         onClose={() => setMenu(false)}
         anchor={styles.menuAnchor}
         groups={[
-          lineMenu({
-            month,
-            closed,
-            planned: line ? plannedIn(line, month, calendar) : false,
-            canMove: Boolean(header?.move),
-          }).map(({ label, action }) => ({
+          (items ?? []).map(({ label, action }) => ({
             label,
             onPress: () => actions.onMenu(action),
           })),

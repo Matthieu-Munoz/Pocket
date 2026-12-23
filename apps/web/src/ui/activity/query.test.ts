@@ -1,10 +1,11 @@
-import type { IsoDate, MonthKey } from "@pocket/shared";
+import type { Id, IsoDate, MonthKey } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
+  type ActivityQuery,
   activityHref,
   addedAfterClose,
   countedIn,
@@ -12,6 +13,7 @@ import {
   filterCount,
   isSearching,
   listQuery,
+  monthQuery,
   noResults,
   parseActivityQuery,
   withoutFilters,
@@ -337,5 +339,44 @@ describe("Activity pocket focus", () => {
   });
   it("ignores an unknown pocket filter", () => {
     expect(parseActivityQuery({ focus: "abc" })).toEqual(EMPTY_QUERY);
+  });
+});
+
+describe("monthQuery (LG-41)", () => {
+  const current = "2026-12" as MonthKey;
+  const november = "2026-11" as MonthKey;
+  const line = "01939a00-0000-7000-8000-000000000405" as Id;
+  const at = (q: Partial<ActivityQuery>, month: MonthKey, held = true) =>
+    activityHref(
+      monthQuery(
+        { ...EMPTY_QUERY, ...q },
+        { current, holds: () => held },
+        month,
+      ),
+    );
+
+  it("keeps the pocket's filter in a month that has rows for it", () => {
+    expect(at({ focus: line }, november)).toBe(
+      `/activity?month=2026-11&focus=${line}`,
+    );
+    expect(at({ focus: "bills", month: november }, current)).toBe(
+      "/activity?focus=bills",
+    );
+  });
+
+  it("keeps a line's month one, the current month said too", () => {
+    expect(
+      at({ focus: line, month: november, period: "counted" }, current),
+    ).toBe(`/activity?month=2026-12&focus=${line}&period=counted`);
+  });
+
+  it("shows the whole month when it has none, and never keeps a search", () => {
+    expect(at({ focus: line }, november, false)).toBe(
+      "/activity?month=2026-11",
+    );
+    expect(at({ focus: line, q: "léa" }, november)).toBe(
+      "/activity?month=2026-11",
+    );
+    expect(at({ tx: line }, current)).toBe("/activity");
   });
 });

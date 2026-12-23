@@ -251,6 +251,7 @@ vi.mock("../activity/ActivityChoices", () => ({}));
 vi.mock("../activity/ActivityPocketView", () => ({
   ActivityPocketView: () => null,
 }));
+vi.mock("../activity/TagMenu", () => ({ TagMenu: () => null }));
 vi.mock("../activity/useDelete", () => ({ useDelete: () => null }));
 vi.mock("../activity/ReturnTint", () => ({ useActivityReturn: () => null }));
 vi.mock("../activity/list-items", () => ({ pushMonths: vi.fn() }));

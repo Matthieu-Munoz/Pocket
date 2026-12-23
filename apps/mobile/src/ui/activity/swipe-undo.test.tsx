@@ -38,6 +38,7 @@ vi.mock("../system/screen-shown", () => ({
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../theme", () => ({ useTheme: () => ({ colors: {}, pocket: {} }) }));
+vi.mock("./OperationMenu", () => ({ OperationMenu: () => null }));
 vi.mock("./TransactionRow", () => ({ TransactionRow: () => null }));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({

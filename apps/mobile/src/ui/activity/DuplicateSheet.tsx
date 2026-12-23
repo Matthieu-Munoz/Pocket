@@ -8,14 +8,16 @@ import {
   ACTIVITY_COPY as SHARED,
   type Transaction,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { corner, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { InfoSheet } from "../system/InfoSheet";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { activityRow, type RowContext } from "./days";
+import { openTransaction } from "./routes";
 
 export function DuplicateSheet({
   pair,
@@ -42,7 +44,18 @@ export function DuplicateSheet({
       {(close) => (
         <View style={styles.body}>
           {rows.map(([tx, device]) => (
-            <View key={tx.id} style={styles.row}>
+            <RingPressable
+              key={tx.id}
+              ring={{ radius: corner.small, inside: true }}
+              accessibilityRole="button"
+              onPress={() =>
+                close(() => {
+                  onClose();
+                  openTransaction(tx.id);
+                })
+              }
+              style={styles.row}
+            >
               <View style={styles.texts}>
                 <Text
                   style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
@@ -59,7 +72,7 @@ export function DuplicateSheet({
                 </Text>
               </View>
               <MoneyText cents={tx.amount} kind="real" />
-            </View>
+            </RingPressable>
           ))}
           <Button
             variant="primary"
