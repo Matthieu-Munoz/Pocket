@@ -283,6 +283,35 @@ describe("the rows", () => {
   });
 });
 
+describe("a folded group", () => {
+  it("opens its lines, then the page brings them above the dock", async () => {
+    await plan("month=2026-12", 390);
+    await page.evaluate('world.copies("Cadeaux", 6)');
+    await rest();
+    const cadeaux = page.locator('button[aria-expanded="false"]', {
+      hasText: "Cadeaux",
+    });
+    await cadeaux.evaluate((el) => {
+      const { bottom } = el.getBoundingClientRect();
+      scrollBy(0, bottom - innerHeight + 20);
+    });
+    await rest(100);
+    const from = await page.evaluate(() => scrollY);
+    await cadeaux.click();
+    const opened = await plays("0", 10);
+    expect(on(opened, "obj-panel").map((p) => p.id)).toContain(
+      "grid-template-rows",
+    );
+    await rest(1200);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(from);
+    // A sync's removal in a folded group draws nothing over the others.
+    await page.locator('button[aria-expanded="true"]').first().click();
+    await rest();
+    const gone = await plays(`sync(${line("delete", "Cadeaux 1")})`);
+    expect(gone.filter((p) => p.id === "row-out")).toEqual([]);
+  });
+});
+
 describe("a line's editor", () => {
   it("its fields open and close with what they depend on", async () => {
     await plan("month=2026-12", 1280);

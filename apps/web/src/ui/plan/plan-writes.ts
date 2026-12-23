@@ -98,7 +98,7 @@ export async function skipMonth(
 }
 
 /** The line's create body, for undoing a delete (same id, same place). */
-function recreateBody(line: Line) {
+export function recreateBody(line: Line) {
   const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...fields } = line;
   return fields;
 }

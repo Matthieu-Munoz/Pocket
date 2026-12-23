@@ -18,6 +18,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ownChange } from "@/ui/pocket/own-change";
+import { recreateBody } from "./plan-writes";
 
 const TODAY = "2026-12-10" as IsoDate;
 const store = new TestStore(exampleWorld, TODAY);
@@ -54,6 +55,16 @@ const run: Run = (command) =>
     await Promise.resolve();
     return write(command);
   });
+
+/** Copies of a line, so its group is long enough to fold. */
+export const copies = (name: string, count: number) => {
+  const line = state.all("line").find((l) => l.name === name);
+  if (!line) throw new Error(name);
+  for (let i = 1; i <= count; i++) {
+    const { id: _, ...body } = recreateBody(line);
+    sync({ type: "line.create", body: { ...body, name: `${name} ${i}` } });
+  }
+};
 
 /** The person swaps two lines of a group, as _Monter_ does. */
 export const move = (a: string, b: string) => {
