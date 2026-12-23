@@ -782,6 +782,9 @@ dialog::backdrop {
 .pocket-picker {
   /* A name with no space wraps inside the word (§ Bottom sheets). */
   overflow-wrap: anywhere;
+  /* Here, not on [open]: `display` stays flex for the exit, and a row would
+     squeeze the column inside it (WR18). */
+  flex-direction: column;
   inset: auto 0 0;
   margin: 0;
   padding: 0;
@@ -811,7 +814,6 @@ dialog::backdrop {
     /* The column inside takes the picker's own height at most, so its list
        scrolls: an inherited max-height in % of the window is none there. */
     display: flex;
-    flex-direction: column;
     opacity: 1;
     transition:
       opacity var(--duration-effects-default) var(--easing-effects-default),
@@ -1135,6 +1137,24 @@ dialog::backdrop {
 
     > * {
       overflow: clip;
+    }
+  }
+
+  /* In a row: its width, and its row's gap beside it. */
+  .m-reveal[data-across] {
+    transition-property: opacity, grid-template-columns, margin-inline-start;
+
+    @starting-style {
+      grid-template-rows: 1fr;
+      grid-template-columns: minmax(0, 0fr);
+      margin-block-end: 0;
+      margin-inline-start: calc(-1 * var(--reveal-gap));
+    }
+    &[data-out] {
+      grid-template-rows: 1fr;
+      grid-template-columns: minmax(0, 0fr);
+      margin-block-end: 0;
+      margin-inline-start: calc(-1 * var(--reveal-gap));
     }
   }
 }

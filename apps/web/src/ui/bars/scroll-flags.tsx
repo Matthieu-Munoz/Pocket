@@ -13,14 +13,11 @@ export function compactHeader(y: number, compact: boolean) {
     y > (compact ? Math.max(0, COMPACT_AFTER_PX - band) : COMPACT_AFTER_PX)
   );
 }
-/** Activité's and Plan's title row fades past 24px (bars spec § Header, Activité and Plan). */
-export const COLLAPSE_AFTER_PX = 24;
 
 /**
  * Sets the scroll state on its parent, for CSS to read (toggled states, not
  * scroll-linked): `data-scrolled` while content is under it (the page has
- * scrolled and the parent is stuck at the top), `data-compact` past 12px,
- * `data-collapsed` past 24px.
+ * scrolled and the parent is stuck at the top), `data-compact` past 12px.
  */
 export function ScrollFlags() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -39,7 +36,6 @@ export function ScrollFlags() {
         "data-compact",
         compactHeader(y, el.hasAttribute("data-compact")),
       );
-      el.toggleAttribute("data-collapsed", y > COLLAPSE_AFTER_PX);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);

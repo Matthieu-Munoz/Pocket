@@ -3,13 +3,13 @@
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { usePathname } from "@/lib/route";
 import { AddButton } from "@/ui/system/add-button";
 import type { AddOffer } from "@/ui/system/add-button-second";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
+import { usePagePath } from "@/ui/system/use-page-path";
 import { useSlidingMarker } from "@/ui/system/use-sliding-marker";
 import { reducedMotion } from "@/ui/system/web-motion";
 import { reselectAction, showsAdd } from "./bars-logic";
@@ -33,8 +33,8 @@ export type DockAdd = {
  * is the 40px yellow pill with its label; the others are icon-only links
  * named by their label, with a plain tooltip. Tapping the current tab
  * scrolls to the top; at the top, Accueil away from now returns to it.
- * Add hides where it is already open (`/add`) and over a full-screen form
- * (`data-full-screen-form`).
+ * Add hides on its own page (`/add` loaded directly) and over a full-screen
+ * form (`data-full-screen-form`); under Add's dialog the dock stays as it is.
  */
 export function Dock({
   active,
@@ -56,7 +56,7 @@ export function Dock({
     '[aria-current="page"]',
     true,
   );
-  const pathname = usePathname();
+  const page = usePagePath();
   const items = NAV_ITEMS.filter((i) => i.primary);
   return (
     <>
@@ -112,7 +112,7 @@ export function Dock({
           </ul>
         </nav>
         {addHref || onAdd ? (
-          showsAdd(pathname) ? (
+          showsAdd(page) ? (
             // The pocket's face (56px) centred on the dock's 64px: 4px from
             // its bottom edge, less the 3px the face stands on its base. The
             // bar above it overflows, as drawn.

@@ -15,6 +15,7 @@ import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { MonthList } from "@/ui/pocket/month-list";
 import { monthListRows } from "@/ui/pocket/month-list-logic";
 import { cx } from "@/ui/system/cx";
+import { Reveal } from "@/ui/system/reveal";
 import { monthMark, rangeSyncIcon, swipeStep } from "./bars-logic";
 import { MonthName } from "./month-name";
 import { useRangeSyncState } from "./use-range-sync";
@@ -62,7 +63,7 @@ export function monthSteps(nav: MonthNav): {
   };
 }
 
-/** The shown month's words, with the range line's sync segment (`useRangeSync`). */
+/** The shown month's words, and the range line's sync segment (`useRangeSync`). */
 export function useMonthWords(nav: MonthNav) {
   const sync = useRangeSyncState();
   const status = sync ? rangeSyncText(sync) : null;
@@ -71,9 +72,7 @@ export function useMonthWords(nav: MonthNav) {
     lateChange: nav.lateChange ?? null,
     status,
   });
-  const rangeLine =
-    [text.range, status].filter((part) => part !== null).join(" · ") || null;
-  return { text, rangeLine, syncIcon: sync ? rangeSyncIcon(sync) : null };
+  return { text, status, syncIcon: sync ? rangeSyncIcon(sync) : null };
 }
 
 const VARIANT = {
@@ -106,7 +105,7 @@ export function MonthHeading({
   className?: string;
 }) {
   const { month, current, today, rules, min, max } = nav;
-  const { text, rangeLine, syncIcon } = useMonthWords(nav);
+  const { text, status, syncIcon } = useMonthWords(nav);
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const confirmLeave = useConfirmLeave();
@@ -191,7 +190,7 @@ export function MonthHeading({
           (_du 5 décembre au 4 janvier_), so the short form is for the eye
           only and the button's visible text stays the start of its name
           (WCAG 2.5.3; axe counts aria-hidden text inside a control). */}
-      {rangeLine ? (
+      {text.range !== null || status !== null ? (
         <span
           aria-hidden
           className={cx(
@@ -199,7 +198,10 @@ export function MonthHeading({
             styles.range,
           )}
         >
-          {rangeLine}
+          {text.range}
+          <Reveal as="span" fade show={status !== null} swap={status ?? ""}>
+            {text.range === null ? status : ` · ${status}`}
+          </Reveal>
         </span>
       ) : null}
       <MonthList

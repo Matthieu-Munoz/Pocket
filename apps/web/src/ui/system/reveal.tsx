@@ -12,6 +12,7 @@ import { webSpring } from "./web-motion";
  * region announces it as it always did, and what leaves is inert.
  *
  * `fade`: no height, for something beside a control (an icon, a button).
+ * `across`: in a row, its width in place of its height.
  * `swap`: when it changes while shown, the new content fades in (an error in
  * the place of a helper line). In a column with a `gap`, give it that gap:
  * `className="[--reveal-gap:--spacing(3)]"`.
@@ -19,6 +20,7 @@ import { webSpring } from "./web-motion";
 export function Reveal({
   show,
   fade = false,
+  across,
   swap,
   as: Tag = "div",
   className,
@@ -26,8 +28,10 @@ export function Reveal({
 }: {
   show: boolean;
   fade?: boolean;
+  across?: boolean;
   swap?: string;
-  as?: "div" | "span";
+  /** `li` only with `fade`: the row itself is what fades. */
+  as?: "div" | "span" | "li";
   className?: string;
   children: ReactNode;
 }) {
@@ -49,6 +53,7 @@ export function Reveal({
       ref={ref as Ref<never>}
       data-in={(show && away.current) || undefined}
       data-out={leaving || undefined}
+      data-across={across}
       className={cx(fade ? "m-fade" : "m-reveal", className)}
     >
       {fade ? shown : <Tag>{shown}</Tag>}

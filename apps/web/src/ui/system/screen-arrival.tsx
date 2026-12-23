@@ -6,54 +6,55 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 // navigation, a tab change and the first load once the store shows the
 // budget. Never on back, nor when a sync or a write renders the same
 // screen again: the element stays, only its class is played again. The
-// screen is the layout's page (its `children` segments), not the URL: Add
-// opened over a page (`@modal/(.)add`, Activité's Modifier too) makes the
-// URL `/add` while the page stays under its dialog, and opening a dialog is
-// not a navigation.
-import { useSelectedLayoutSegments } from "@/lib/route";
+// screen is the page on screen (`usePagePath`), not the URL: Add opened over
+// it, Activité's Modifier too, is not a navigation.
 import { useOptionalStoreSelect } from "@/local";
 import { useFirstPullDone } from "@/ui/plan/local-data";
 import {
   ArrivalTracker,
-  arrivalStale,
   cameBack,
+  holdArrival,
   replayArrival,
 } from "./screen-arrival-logic";
+import { usePagePath } from "./use-page-path";
 
-/**
- * How long after a navigation a page swapping its skeleton for its content
- * still arrives: the content's rows play the arrival in the skeleton's place.
- */
-const SWAP_WINDOW_MS = 2000;
+/** Comptes and its details are one screen: opening one moves its pane only. */
+const screenOf = (page: string) =>
+  page.startsWith("/accounts/") ? "/accounts" : page;
 
 export function ScreenArrival({ children }: { children: ReactNode }) {
-  const page = `/${useSelectedLayoutSegments().join("/")}`;
+  const page = usePagePath();
   const ready = useOptionalStoreSelect((s) => s?.phase === "ready");
   const pulled = useFirstPullDone();
   const ref = useRef<HTMLDivElement>(null);
   const tracker = useRef<ArrivalTracker | null>(null);
   tracker.current ??= new ArrivalTracker();
+  // Whether the page has shown its skeleton since it opened.
+  const waited = useRef(false);
 
   // Budget screens wait for the first pull. The recovery grid comes from
   // this device and swaps its own skeleton. Waiting for a budget pull here
   // would hide and reanimate the already readable words and hint.
-  const screen = page === "/phrase" || (ready && pulled) ? page : null;
+  const screen =
+    page === "/phrase" || (ready && pulled) ? screenOf(page) : null;
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!(tracker.current?.next(screen, cameBack()) && el)) return;
-    replayArrival(el);
-    // The rows arrive one after another (stagger-list): a page that streams
-    // in after this (its Suspense skeleton, then the content) arrives once
-    // its rows are there.
-    const swaps = new MutationObserver(() => {
-      if (arrivalStale(el)) replayArrival(el);
+    if (!el) return;
+    if (screen === null) {
+      waited.current = holdArrival(el);
+      return;
+    }
+    const swapped = waited.current;
+    waited.current = false;
+    if (!tracker.current?.next(screen, cameBack())) return;
+    if (replayArrival(el, undefined, swapped)) return;
+    // A page that streams in shows its skeleton first, and that never
+    // arrives: its content does, once, whenever it takes its place.
+    const swap = new MutationObserver(() => {
+      if (replayArrival(el, undefined, true)) swap.disconnect();
     });
-    swaps.observe(el, { childList: true, subtree: true });
-    const done = setTimeout(() => swaps.disconnect(), SWAP_WINDOW_MS);
-    return () => {
-      swaps.disconnect();
-      clearTimeout(done);
-    };
+    swap.observe(el, { childList: true, subtree: true });
+    return () => swap.disconnect();
   }, [screen]);
 
   return (
