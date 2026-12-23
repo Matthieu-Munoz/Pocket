@@ -201,32 +201,32 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 
 ## Interactions
 
-| Target                                | Gesture                       | Result                                                                                                                      |
-| ------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The figure                            | Tap                           | _D’où vient ton reste_                                                                                                      |
-| The pace row                          | Tap                           | _Ton rythme_: the two figures with their days, then what would remain on 4 January at 0 €, about half the pace and the pace |
-| The pocket                            | Swipe, drag, dots, arrow keys | The other page. Blank blue: nothing else                                                                                    |
-| An account row, the path, a card      | Tap                           | The account's sheet                                                                                                         |
-| A slip's button, its text, one behind | Tap                           | Does it, its detail, brings it forward                                                                                      |
-| _Modifié après clôture_               | Tap                           | What changed since the close                                                                                                |
-| Back, on another month (Android)      | System back                   | This month first, then out of the app                                                                                       |
-| A bar                                 | Tap                           | Opens or closes it. One open at a time                                                                                      |
-| A bar near the dock                   | Tap                           | Opens it, and the page scrolls just enough for its actions to clear the dock (D14.4)                                        |
-| In an open bar                        | _Rattraper_                   | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                    |
-|                                       | _Ajouter_, _Opérations_       | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                       |
-| A ticket                              | Tap                           | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                        |
+| Target                                | Gesture                          | Result                                                                                                                      |
+| ------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The figure                            | Tap                              | _D’où vient ton reste_                                                                                                      |
+| The pace row                          | Tap                              | _Ton rythme_: the two figures with their days, then what would remain on 4 January at 0 €, about half the pace and the pace |
+| The pocket                            | Swipe, drag, dots, arrow keys    | The other page. Blank blue: nothing else                                                                                    |
+| An account row, the path, a card      | Tap                              | The account's sheet                                                                                                         |
+| A slip's button, its text, one behind | Tap                              | Does it, its detail, brings it forward                                                                                      |
+| _Modifié après clôture_               | Tap                              | What changed since the close                                                                                                |
+| Back, on another month (Android)      | System back                      | This month first, then out of the app                                                                                       |
+| A bar                                 | Tap                              | Opens or closes it. One open at a time                                                                                      |
+| A bar near the dock                   | Tap                              | Opens it, and the page scrolls just enough for its actions to clear the dock (D14.4)                                        |
+| In an open bar                        | _Rattraper_                      | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                    |
+|                                       | _Ajouter_, _Opérations_          | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                       |
+| A ticket                              | Tap                              | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                        |
 |                                       | _Changer pour ce mois seulement_ | An automatic payment's amount, for its month alone, with _Annuler_ (web)                                                    |
-| An expense in _Hors plan_             | Tap                           | Its operation, where it can be given a line; _Opérations_ lists the month's                                                 |
-| A payment in an account's sheet       | Tap                           | That payment's own sheet, or its slip's                                                                                     |
-| _Voir les mois à venir_               | Tap                           | [À venir](ahead.md)                                                                                                         |
-| A pot                                 | Tap                           | The pot                                                                                                                     |
-| Add                                   | Tap                           | [Add](add.md) for a new expense                                                                                             |
-| Add                                   | Hold, hover, arrow up         | _Tester un achat_                                                                                                           |
-| Month heading                         | Tap, or swipe at least 40     | _Choisir un mois_; the next or previous month                                                                               |
-| Month keys                            | Tap                           | Previous, next month: from the first month to 12 months ahead                                                               |
-| _Revenir à décembre_                  | Tap                           | The current month: the accessory above the dock, or a text button at the end of the month row on wide screens               |
-| _Accueil_ in the dock, selected       | Tap                           | To the top; at the top, the current month                                                                                   |
-| The page                              | Pull down (Android)           | Syncs now                                                                                                                   |
+| An expense in _Hors plan_             | Tap                              | Its operation, where it can be given a line; _Opérations_ lists the month's                                                 |
+| A payment in an account's sheet       | Tap                              | That payment's own sheet, or its slip's                                                                                     |
+| _Voir les mois à venir_               | Tap                              | [À venir](ahead.md)                                                                                                         |
+| A pot                                 | Tap                              | The pot                                                                                                                     |
+| Add                                   | Tap                              | [Add](add.md) for a new expense                                                                                             |
+| Add                                   | Hold, hover, arrow up            | _Tester un achat_                                                                                                           |
+| Month heading                         | Tap, or swipe at least 40        | _Choisir un mois_; the next or previous month                                                                               |
+| Month keys                            | Tap                              | Previous, next month: from the first month to 12 months ahead                                                               |
+| _Revenir à décembre_                  | Tap                              | The current month: the accessory above the dock, or a text button at the end of the month row on wide screens               |
+| _Accueil_ in the dock, selected       | Tap                              | To the top; at the top, the current month                                                                                   |
+| The page                              | Pull down (Android)              | Syncs now                                                                                                                   |
 
 ## Motion
 
