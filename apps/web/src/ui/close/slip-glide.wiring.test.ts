@@ -34,8 +34,9 @@ const entry = `
   }
   function Page({ slip, carry, name, only }) {
     const root = useRef(null);
-    return h("div", { ref: root },
-      h(SlipGlide, { root, is: name, carry }, h(Pocket, { slip: slip ? h("div", box(80)) : null, name })),
+    // As SlipPocket: the root inside the glide, still there when it unmounts.
+    return h("div", null,
+      h(SlipGlide, { root, is: name, carry }, h("div", { ref: root }, h(Pocket, { slip: slip ? h("div", box(80)) : null, name }))),
       only ? h("p", { id: "only", "data-follows-pocket": "new" }, "Nouveau") : null);
   }
   function Pages() {
@@ -227,8 +228,11 @@ describe("the page hidden, then shown again (Back, M6)", () => {
     const p = await at("back");
     await p.evaluate("answer()");
     await p.evaluate("leave(true)");
+    // Settled elsewhere meanwhile: the pocket isn't where it was left.
+    await p.evaluate("sync(false)");
+    await p.waitForTimeout(200);
     expect(await moves(p, "leave(false)")).toEqual({});
-    expect(await moves(p, "sync(false)")).toEqual({});
+    expect(await moves(p, "sync(true)")).toEqual({});
   });
 });
 
