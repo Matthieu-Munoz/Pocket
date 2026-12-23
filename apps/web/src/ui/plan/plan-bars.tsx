@@ -5,13 +5,18 @@ import {
   type PlanCluster,
   type PlanSection,
 } from "@pocket/shared";
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+
+/** A press the page answers itself; any other is the browser's (a new tab). */
+export const plainClick = (event: MouseEvent) =>
+  event.button === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 export function BudgetBar({
   group,
@@ -22,6 +27,8 @@ export function BudgetBar({
   amount,
   ratio,
   outline,
+  href,
+  onClick,
   ...button
 }: {
   group: Group;
@@ -33,6 +40,8 @@ export function BudgetBar({
   amount: number;
   ratio: number;
   outline?: boolean;
+  /** What it opens has an address: a link, whose plain press is `onClick`. */
+  href?: string;
 } & ComponentPropsWithRef<"button">) {
   const expanded = button["aria-expanded"];
   const content = (
@@ -71,17 +80,28 @@ export function BudgetBar({
       ) : null}
     </>
   );
+  // One look and one set of props; only the element differs.
+  const Bar = (href ? "a" : "button") as "button";
   return (
-    <button
-      type="button"
+    <Bar
+      {...(href ? { href } : { type: "button" })}
       {...button}
+      onClick={
+        href
+          ? (event) => {
+              if (!plainClick(event)) return;
+              event.preventDefault();
+              onClick?.(event);
+            }
+          : onClick
+      }
       style={groupVars(group.color)}
       className="obj-bar plan-bar flex w-full flex-wrap items-center gap-x-2.75 px-3 py-1 text-start"
       data-track={!outline || undefined}
       data-outline={outline || undefined}
     >
       {spoken ? <Spoken name={spoken}>{content}</Spoken> : content}
-    </button>
+    </Bar>
   );
 }
 
@@ -92,12 +112,15 @@ export function BudgetSection({
   expanded,
   toggle,
   renderRow,
+  onGroupMenu,
   onAdd,
 }: {
   section: PlanSection;
   expanded: Set<string>;
   toggle: (key: string) => void;
   renderRow: (bar: PlanBar, group: Group) => ReactNode;
+  /** A folded group's right click or context-menu key. */
+  onGroupMenu?: (group: Group, event: MouseEvent<HTMLElement>) => void;
   onAdd: () => void;
 }) {
   const id = `bande-${section.kind}`;
@@ -159,6 +182,9 @@ export function BudgetSection({
                     aria-expanded={open}
                     aria-controls={key}
                     onClick={() => toggle(key)}
+                    onContextMenu={
+                      onGroupMenu && ((event) => onGroupMenu(group, event))
+                    }
                   />
                   <div
                     id={key}

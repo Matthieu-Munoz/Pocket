@@ -1,0 +1,205 @@
+// The menus' writes against an open draft (patterns § Leaving unsaved
+// changes) and the asks that stand in for an _Annuler_ that couldn't put
+// everything back (patterns § Confirmations), on the example world. The hook
+// is called in a static render: its writes run on an in-memory store.
+import type { CommandInput, Id, IsoDate, Line } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { planScreenData } from "@/app/(app)/plan/plan-data";
+import type { MenuItem } from "@/ui/system/menu";
+import { commandResult } from "./local-data";
+
+const today = "2026-12-10" as IsoDate;
+type SnackbarAction = { label: string; onAction: () => void };
+const said: { message: string; action?: SnackbarAction }[] = [];
+let store: TestStore;
+
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({
+    show: (message: string, action?: SnackbarAction) =>
+      said.push({ message, action }),
+  }),
+}));
+vi.mock("./local-data", async (original) => ({
+  ...(await original<typeof import("./local-data")>()),
+  useStoreWriter: () => ({
+    run: async (command: CommandInput) => commandResult(store.run(command)),
+    state: () => store.state,
+  }),
+}));
+
+const { usePlanActions } = await import("./use-plan-actions");
+
+const line = (name: string): Line => {
+  const found = store.all("line").find((l) => l.name === name);
+  if (!found) throw new Error(`No line ${name}`);
+  return found;
+};
+const amountsOf = (name: string) =>
+  store
+    .all("lineOverride")
+    .filter((o) => o.lineId === line(name).id)
+    .map((o) => [o.month, o.amount]);
+
+type Context = Parameters<typeof usePlanActions>[0];
+type Actions = ReturnType<typeof usePlanActions>;
+
+function Screen(p: { context: Context; give: (actions: Actions) => void }) {
+  p.give(usePlanActions(p.context));
+  return null;
+}
+
+/** Plan with `open`'s editor up and typed in; `asked` holds what waits. */
+function plan(open: string | null) {
+  const data = planScreenData(store.state, {
+    today,
+    params: open ? { line: line(open).id } : {},
+  });
+  const asked: (() => void)[] = [];
+  const went: string[] = [];
+  const context: Context = {
+    ...data,
+    selected: data.selection?.kind === "line" ? data.selection.line : null,
+    rowIds: data.lines.map((l) => l.id),
+    href: (extra) => `/plan?${new URLSearchParams(extra as never)}`,
+    navigate: () => true,
+    leaving: (work) => asked.push(work),
+    go: (to) => went.push(to),
+    dirty: { current: open !== null },
+  };
+  const rendered: Actions[] = [];
+  renderToStaticMarkup(
+    <Screen context={context} give={(a) => rendered.push(a)} />,
+  );
+  const [actions] = rendered;
+  if (!actions) throw new Error("not rendered");
+  const { lineMenu } = actions;
+  const press = (name: string, label: string) => {
+    const item = lineMenu(line(name), null)
+      .flatMap((s) => s.items)
+      .find((i: MenuItem) => i.label === label);
+    if (!item?.onSelect) throw new Error(`No ${label} for ${name}`);
+    item.onSelect();
+  };
+  return { actions, asked, went, press };
+}
+
+/** Lets the writes started by a press finish. */
+const settle = () => new Promise((done) => setTimeout(done, 0));
+
+beforeEach(() => {
+  said.length = 0;
+  store = new TestStore(exampleWorld, today);
+});
+
+describe("a write that restarts the open editor asks about its draft first", () => {
+  it("Prendre sur une autre ligne, when the open line can give", () => {
+    const { asked, press } = plan("Cadeaux");
+    press("Carburant", "Prendre sur une autre ligne");
+    expect(asked).toHaveLength(1);
+  });
+
+  it("but not when the open line has no part in it", () => {
+    const { asked, press } = plan("Loyer");
+    press("Carburant", "Prendre sur une autre ligne");
+    expect(asked).toHaveLength(0);
+  });
+
+  it("Monter and Descendre, on the open line or the one it passes", async () => {
+    for (const open of ["Netflix", "Téléphone"]) {
+      const before = line("Netflix").sortOrder;
+      const { asked, press } = plan(open);
+      press("Netflix", "Monter");
+      await settle();
+      expect(asked).toHaveLength(1);
+      expect(line("Netflix").sortOrder).toBe(before);
+    }
+    const { asked, press } = plan("Loyer");
+    const before = line("Netflix").sortOrder;
+    press("Netflix", "Monter");
+    await settle();
+    expect(asked).toHaveLength(0);
+    expect(line("Netflix").sortOrder).not.toBe(before);
+  });
+
+  it("Annuler after money moved, when the open line gave it", async () => {
+    const { actions, asked } = plan("Cadeaux");
+    const before = amountsOf("Cadeaux");
+    await actions.takeFrom(line("Carburant"), {
+      id: "01939a00-0000-7000-8000-0000000000ee" as Id,
+      from: line("Cadeaux"),
+      amount: 1000,
+    });
+    const moved = amountsOf("Cadeaux");
+    expect(moved).not.toEqual(before);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(asked).toHaveLength(1);
+    expect(amountsOf("Cadeaux")).toEqual(moved);
+    asked[0]?.();
+    await settle();
+    expect(amountsOf("Cadeaux")).toEqual(before);
+  });
+
+  it("Annuler after Pas ce mois-ci, on the open line", async () => {
+    const free = plan(null);
+    const skippable = store.all("line").find((l) =>
+      free.actions
+        .lineMenu(l, null)
+        .flatMap((s) => s.items)
+        .some((i) => i.label === "Pas ce mois-ci"),
+    );
+    if (!skippable) throw new Error("nothing to skip");
+    const { asked, press } = plan(skippable.name);
+    press(skippable.name, "Pas ce mois-ci");
+    asked.shift()?.();
+    await settle();
+    const skipped = amountsOf(skippable.name);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(asked).toHaveLength(1);
+    expect(amountsOf(skippable.name)).toEqual(skipped);
+  });
+
+  it("Annuler after an archive or a delete keeps the draft open since", async () => {
+    const { actions, went } = plan("Cadeaux");
+    await actions.archiveLine(line("Netflix"));
+    said[0]?.action?.onAction();
+    await settle();
+    expect(line("Netflix").archivedAt).toBeNull();
+    expect(went).toEqual([]);
+  });
+});
+
+describe("Lignes archivées offers no Annuler that would change the archive's date", () => {
+  const archived = () => {
+    store.run({ type: "line.archive", id: line("Netflix").id });
+    return line("Netflix");
+  };
+
+  it("Désarchiver is said without Annuler", async () => {
+    const netflix = archived();
+    await plan(null).actions.unarchiveLine(netflix);
+    expect(line("Netflix").archivedAt).toBeNull();
+    expect(said).toEqual([{ message: "Ligne désarchivée", action: undefined }]);
+  });
+
+  it("Supprimer asks, with no operation on the line too", async () => {
+    const { id } = archived();
+    const { actions } = plan(null);
+    await actions.askDelete(line("Netflix"), 0);
+    expect(store.all("line").some((l) => l.id === id)).toBe(true);
+    expect(said).toEqual([]);
+  });
+
+  it("a live line with no operation still goes at once, with Annuler", async () => {
+    const { id } = line("Netflix");
+    await plan(null).actions.askDelete(line("Netflix"), 0);
+    expect(store.all("line").some((l) => l.id === id)).toBe(false);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(line("Netflix").archivedAt).toBeNull();
+  });
+});

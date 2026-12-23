@@ -7,6 +7,7 @@ import { useSnackbar } from "../system/snackbar";
 import { PLAN_COPY } from "./copy";
 import { groupArchiveAsk, groupDeletable } from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
+import { PLAN_MENU_COPY } from "./plan-menu-copy";
 import { localApi as api } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 export const openGroup = (id: string) =>
@@ -22,14 +23,33 @@ export function useGroupActions(
     group: Group;
     lines: number;
   } | null>(null);
-  const archiveGroup = async (group: Group) => {
+  /** `asked`: the dialog confirmed it, so nothing offers to undo it too. */
+  const archiveGroup = async (group: Group, asked: boolean) => {
+    const params = { id: group.id };
     try {
-      await api.groupsArchive({ params: { id: group.id } });
+      await api.groupsArchive({ params });
+      if (asked) return;
+      snackbar.show({
+        message: PLAN_MENU_COPY.groupArchived,
+        action: {
+          label: PLAN_COPY.undo,
+          onPress: () => {
+            api
+              .groupsUnarchive({ params })
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+          },
+        },
+      });
     } catch (error) {
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
   const deleteGroup = async (group: Group) => {
+    // Its lines first: said when pressed, as on the web.
+    if (!groupDeletable(group.id, lines)) {
+      snackbar.show({ message: PLAN_MENU_COPY.groupHasLines });
+      return;
+    }
     try {
       await api.groupsDelete({ params: { id: group.id } });
       snackbar.show({
@@ -59,7 +79,7 @@ export function useGroupActions(
     // With active lines, the dialog first; with none, archived directly.
     const ask = groupArchiveAsk(group, lines);
     if (ask) setArchiveAsk(ask);
-    else void archiveGroup(group);
+    else void archiveGroup(group, false);
   };
   const groupMenu = (group: Group): MenuItem[][] => {
     return [
@@ -82,15 +102,13 @@ export function useGroupActions(
           onPress: () => archiveGroupAsking(group),
         },
       ],
-      groupDeletable(group.id, lines)
-        ? [
-            {
-              label: PLAN_COPY.remove,
-              danger: true,
-              onPress: () => void deleteGroup(group),
-            },
-          ]
-        : [],
+      [
+        {
+          label: PLAN_COPY.remove,
+          danger: true,
+          onPress: () => void deleteGroup(group),
+        },
+      ],
     ];
   };
   const dialog = archiveAsk ? (
@@ -101,7 +119,7 @@ export function useGroupActions(
       onConfirm={() => {
         const ask = archiveAsk;
         setArchiveAsk(null);
-        void archiveGroup(ask.group);
+        void archiveGroup(ask.group, true);
       }}
       onClose={() => setArchiveAsk(null)}
     />

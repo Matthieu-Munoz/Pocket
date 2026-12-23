@@ -7,7 +7,7 @@
 // to one row (the kind's name and _Changer_, which opens the radio group in
 // place, TalkBack's focus on the chosen kind), _Groupe_. Then the kind's own switches, then _Plus d’options_
 // expanding in place: in the line editor _Icône_ (D14.6), then _À partir de_
-// / _Jusqu’à_, _Automatique_, _Report_, _Compte par défaut_. The state and its checks are `line-form`'s.
+// / _Jusqu’à_, _Automatique_, _Report_, _Compte_. The state and its checks are `line-form`'s.
 import {
   type AccountWithBalance,
   addMonths,
@@ -58,6 +58,7 @@ import {
   type LineForm,
   monthOptions,
 } from "./line-form";
+import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
 
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: C.receivedOn,
@@ -112,7 +113,32 @@ export type LineFieldsProps = {
   amountLabel?: string;
   /** The _Abonnement_ switch's helper, _Voir tous les abonnements_ (the line editor only). */
   onShowSubscriptions?: () => void;
+  /**
+   * Opens an editor over the draft (patterns § Pickers): `then` gets what it
+   * made, and isn't called when it is cancelled. Absent: only choose.
+   */
+  onNewGroup?: Create;
+  onNewPot?: Create;
+  onNewAccount?: Create;
 };
+
+export type Create = (then: (id: string) => void) => void;
+
+/** The option that makes another, and the account that follows the budget's: no id. */
+const NEW = "new-item";
+const DEFAULT = "default";
+
+type Option = { value: string; label: string };
+const withNew = (
+  options: Option[],
+  label: string,
+  create: Create | undefined,
+): Option[] => (create ? [...options, { value: NEW, label }] : options);
+const pickOrCreate = (
+  value: string,
+  create: Create | undefined,
+  choose: (id: string) => void,
+) => (value === NEW ? create?.(choose) : choose(value));
 
 export function LineFields({
   order,
@@ -129,6 +155,9 @@ export function LineFields({
   afterAmount,
   amountLabel,
   onShowSubscriptions,
+  onNewGroup,
+  onNewPot,
+  onNewAccount,
   editor,
 }: LineFieldsProps) {
   const dated = DATED_LINE_KINDS.includes(form.kind);
@@ -146,7 +175,8 @@ export function LineFields({
     const sorted = [
       addMonths(current, -24),
       ...values,
-      addMonths(current, 36),
+      // 10 years ahead, 30 for a loan's payment: its real end can be entered.
+      addMonths(current, form.loanAccountId ? 360 : 120),
     ].sort();
     const lo = sorted[0] ?? current;
     const hi = sorted[sorted.length - 1] ?? current;
@@ -161,6 +191,7 @@ export function LineFields({
     form.endMonth,
     form.firstMonth,
     form.onceMonth,
+    form.loanAccountId,
   ]);
   const set = (patch: Partial<LineForm>) => {
     if (!readOnly) update(patch);
@@ -233,13 +264,19 @@ export function LineFields({
       <SelectField
         label={C.group}
         value={form.groupId === "" ? null : form.groupId}
-        options={groups.map((g) => ({
-          value: g.id as string,
-          label: editor?.groupLabel(g) ?? g.name,
-        }))}
+        options={withNew(
+          groups.map((g) => ({
+            value: g.id as string,
+            label: editor?.groupLabel(g) ?? g.name,
+          })),
+          C.newGroup,
+          onNewGroup,
+        )}
         errorText={errors.groupId ?? null}
         disabled={readOnly}
-        onChange={(groupId) => set({ groupId })}
+        onChange={(value) =>
+          pickOrCreate(value, onNewGroup, (groupId) => set({ groupId }))
+        }
       />
     </FieldAnchor>
   );
@@ -350,6 +387,37 @@ export function LineFields({
       ) : null}
     </>
   );
+  const potOptions = withNew(
+    usablePots.map((p) => ({ value: p.id as string, label: p.name })),
+    M.newPot,
+    onNewPot,
+  );
+  // A line with no account of its own follows _Compte par défaut_, said as
+  // such: another account's name there would be wrong, and couldn't be undone.
+  const accountField =
+    payingAccounts.length > 0 || onNewAccount ? (
+      <SelectField
+        label={C.account}
+        value={form.defaultAccountId ?? DEFAULT}
+        options={withNew(
+          [
+            { value: DEFAULT, label: C.defaultAccount },
+            ...payingAccounts.map((a) => ({
+              value: a.id as string,
+              label: a.name,
+            })),
+          ],
+          M.newAccount,
+          onNewAccount,
+        )}
+        disabled={readOnly}
+        onChange={(value) =>
+          pickOrCreate(value, onNewAccount, (id) =>
+            set({ defaultAccountId: id === DEFAULT ? null : id }),
+          )
+        }
+      />
+    ) : null;
   const potField = (
     <>
       {form.kind === "savings" ? (
@@ -357,13 +425,12 @@ export function LineFields({
           <SelectField
             label={C.toPot}
             value={form.potId}
-            options={usablePots.map((p) => ({
-              value: p.id as string,
-              label: p.name,
-            }))}
+            options={potOptions}
             errorText={errors.potId ?? null}
-            disabled={readOnly || usablePots.length === 0}
-            onChange={(potId) => set({ potId })}
+            disabled={readOnly || potOptions.length === 0}
+            onChange={(value) =>
+              pickOrCreate(value, onNewPot, (potId) => set({ potId }))
+            }
           />
         </FieldAnchor>
       ) : null}
@@ -391,21 +458,26 @@ export function LineFields({
           <Switch
             label={C.paidFromPot}
             checked={form.paidFromPotId !== null}
-            disabled={readOnly || usablePots.length === 0}
-            onChange={(on) =>
-              set({ paidFromPotId: on ? (usablePots[0]?.id ?? null) : null })
-            }
+            disabled={readOnly || potOptions.length === 0}
+            onChange={(on) => {
+              // No pot yet: made first, then the switch is on with it.
+              if (on && usablePots.length === 0)
+                onNewPot?.((paidFromPotId) => set({ paidFromPotId }));
+              else
+                set({ paidFromPotId: on ? (usablePots[0]?.id ?? null) : null });
+            }}
           />
           {form.paidFromPotId !== null ? (
             <SelectField
               label={C.pot}
               value={form.paidFromPotId}
-              options={usablePots.map((p) => ({
-                value: p.id as string,
-                label: p.name,
-              }))}
+              options={potOptions}
               disabled={readOnly}
-              onChange={(paidFromPotId) => set({ paidFromPotId })}
+              onChange={(value) =>
+                pickOrCreate(value, onNewPot, (paidFromPotId) =>
+                  set({ paidFromPotId }),
+                )
+              }
             />
           ) : null}
         </>
@@ -483,18 +555,7 @@ export function LineFields({
                   onChange={(rollover) => set({ rollover })}
                 />
               ) : null}
-              {payingAccounts.length > 0 ? (
-                <SelectField
-                  label={C.defaultAccount}
-                  value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
-                  options={payingAccounts.map((a) => ({
-                    value: a.id as string,
-                    label: a.name,
-                  }))}
-                  disabled={readOnly}
-                  onChange={(defaultAccountId) => set({ defaultAccountId })}
-                />
-              ) : null}
+              {accountField}
               <SelectField<LineKind>
                 label={C.kind}
                 value={form.kind}
@@ -581,18 +642,7 @@ export function LineFields({
               onChange={(rollover) => set({ rollover })}
             />
           ) : null}
-          {payingAccounts.length > 0 ? (
-            <SelectField
-              label={C.defaultAccount}
-              value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
-              options={payingAccounts.map((a) => ({
-                value: a.id as string,
-                label: a.name,
-              }))}
-              disabled={readOnly}
-              onChange={(defaultAccountId) => set({ defaultAccountId })}
-            />
-          ) : null}
+          {accountField}
         </>
       ) : null}
     </View>

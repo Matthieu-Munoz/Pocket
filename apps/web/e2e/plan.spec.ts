@@ -869,8 +869,15 @@ test.describe
       const menu = page.getByRole("menu");
       await expect(menu.getByRole("group", { name: "Groupe" })).toBeVisible();
       await expect(menu.getByRole("menuitem")).toHaveText([
+        /Voir les opérations$/,
+        /Ajouter une dépense$/,
+        /Prendre sur une autre ligne$/,
+        /Pas ce mois-ci$/,
+        /Renommer$/,
+        /Dupliquer$/,
         /Archiver la ligne$/,
         /Modifier le groupe$/,
+        /Ajouter une ligne$/,
         /Monter$/,
         /Descendre$/,
         /Archiver le groupe$/,
@@ -981,7 +988,9 @@ test.describe
       // From medium the rail lists Abonnements: no row for it in the plan.
       await page.goto(`/plan?month=${MONTH}`);
       await expect(
-        page.getByRole("button", { name: "Abonnements", exact: true }),
+        page
+          .getByRole("main")
+          .getByRole("link", { name: "Abonnements", exact: true }),
       ).toBeHidden();
       await page.goto("/plan?archived=1");
       await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();

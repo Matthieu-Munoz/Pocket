@@ -408,7 +408,7 @@ test("an archived pot in Comptes archivés comes back with Désarchiver", async 
 test("Lignes archivées is still reached from Plan", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/plan");
-  await main(page).getByRole("button", { name: "Lignes archivées" }).click();
+  await main(page).getByRole("link", { name: "Lignes archivées" }).click();
   await expect(page).toHaveURL(/\/plan\?archived=1$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Lignes archivées" }),

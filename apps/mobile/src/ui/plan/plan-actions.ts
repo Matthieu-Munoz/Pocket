@@ -13,6 +13,7 @@ import {
 import type { MenuSection } from "../system/OverflowMenu";
 import { PLAN_COPY as C } from "./copy";
 import { type GroupLook, nextGroupColor } from "./group-style";
+import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
 
 /**
  * How many operations a line has, every month included (the local store
@@ -100,38 +101,76 @@ export function groupArchiveAsk(
   return active > 0 ? { group, lines: active } : null;
 }
 
+type Action = (() => void) | null;
+
 /**
- * The line's `more_vert` menu (plan.md § Line editor): _Archiver la ligne_;
- * when the line is its group's only row, the group's actions in a section
- * headed _Groupe_ (_Modifier le groupe_, _Déplacer_, _Archiver le groupe_);
- * then after a divider _Supprimer la ligne_, last, in `error`. The editor's `more_vert` and a
- * one-line group's long-press on Plan open this same menu (audit P4).
+ * The line's `more_vert` menu (plan.md § Line editor): what the line does
+ * this month, then the line itself, _Archiver la ligne_ last; when the line
+ * is its group's only row, the group's actions in a section headed _Groupe_;
+ * then after a divider _Supprimer la ligne_, last, in `error`. The editor's
+ * `more_vert` and the row's long-press on Plan open this same menu (audit
+ * P4). An action the screen doesn't give, or that can't be used now (null),
+ * is left out.
  */
 export function lineMenu({
   archiveLine,
   deleteLine,
   group,
+  ...a
 }: {
+  /** The line's operations in the month shown. */
+  operations?: Action;
+  /** Add with the line set: a spending line, in the current month. */
+  addExpense?: Action;
+  takeFrom?: Action;
+  skip?: Action;
+  /** The pot or the loan the line pays, in Comptes. */
+  places?: readonly { name: string; open: () => void }[];
+  rename?: Action;
+  duplicate?: Action;
+  /** Null at the edge of the lines drawn beside it. */
+  moveUp?: Action;
+  moveDown?: Action;
   archiveLine: () => void;
   deleteLine: () => void;
   /** The line is its group's only row in the month: the group has no header. */
   group: {
     edit: () => void;
+    addLine?: Action;
     /** Null for the only group of its band: nothing to change places with. */
     move: (() => void) | null;
     archive: () => void;
   } | null;
 }): MenuSection[] {
+  const item = (label: string, onPress: Action | undefined) =>
+    onPress ? [{ label, onPress }] : [];
+  const month = [
+    ...item(M.operations, a.operations),
+    ...item(M.addExpense, a.addExpense),
+    ...item(M.takeFrom, a.takeFrom),
+    ...item(M.skip, a.skip),
+    ...(a.places ?? []).flatMap(({ name, open }) => item(M.see(name), open)),
+  ];
   return [
-    { items: [{ label: C.archiveLine, onPress: archiveLine }] },
+    ...(month.length > 0 ? [{ items: month }] : []),
+    {
+      items: [
+        ...item(M.rename, a.rename),
+        ...item(M.duplicate, a.duplicate),
+        ...item(C.moveUp, a.moveUp),
+        ...item(C.moveDown, a.moveDown),
+        ...item(C.archiveLine, archiveLine),
+      ],
+    },
     ...(group
       ? [
           {
             title: C.group,
             items: [
-              { label: C.editGroup, onPress: group.edit },
-              ...(group.move ? [{ label: C.move, onPress: group.move }] : []),
-              { label: C.archiveGroup, onPress: group.archive },
+              ...item(C.editGroup, group.edit),
+              ...item(C.addLine, group.addLine),
+              ...item(C.move, group.move),
+              ...item(C.archiveGroup, group.archive),
             ],
           },
         ]
