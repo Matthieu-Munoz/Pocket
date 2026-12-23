@@ -8,8 +8,7 @@ import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { GroupEditorDialog } from "./group-editor";
-import { MoveSheet } from "./move-sheet";
-import { PlaceDialog } from "./place-dialog";
+import { moveSheet, placeDialog, useLate } from "./late-dialog";
 import {
   archiveGroupTitle,
   deleteLineBody,
@@ -23,6 +22,7 @@ export function PlanDialogs({
   current,
   today,
   places,
+  where,
   leaving,
   onStay,
   onLeave,
@@ -34,6 +34,8 @@ export function PlanDialogs({
   today: IsoDate;
   /** What Comptes' forms read, for a pot or an account made from a picker. */
   places: FormData;
+  /** The month, the line and the pane shown. */
+  where: string;
   /** Unsaved changes asked about before leaving. */
   leaving: boolean;
   onStay: () => void;
@@ -53,10 +55,23 @@ export function PlanDialogs({
     deleteLine,
     moveAsk,
     setMoveAsk,
+    askMoveAgain,
     takeFrom,
     placeAsk,
     setPlaceAsk,
   } = actions;
+  const move = useLate(moveSheet, {
+    ask: moveAsk,
+    setAsk: setMoveAsk,
+    where,
+    again: askMoveAgain,
+  });
+  const place = useLate(placeDialog, {
+    ask: placeAsk,
+    setAsk: setPlaceAsk,
+    where,
+    again: setPlaceAsk,
+  });
   const archived = Boolean(deleteAsk?.line.archivedAt);
   return (
     <>
@@ -127,9 +142,9 @@ export function PlanDialogs({
               variant="text"
               destructive
               onClick={() => {
-                const line = deleteAsk?.line;
+                const ask = deleteAsk;
                 setDeleteAsk(null);
-                if (line) void deleteLine(line, false);
+                if (ask) void deleteLine(ask.line, false, ask.after);
               }}
             >
               Supprimer
@@ -148,19 +163,23 @@ export function PlanDialogs({
         {deleteAsk?.count ? deleteLineBody(deleteAsk.count, archived) : null}
       </Dialog>
 
-      <MoveSheet
-        ask={moveAsk}
-        input={input}
-        current={current}
-        today={today}
-        onClose={() => setMoveAsk(null)}
-        onMove={takeFrom}
-      />
-      <PlaceDialog
-        ask={placeAsk}
-        data={places}
-        onClose={() => setPlaceAsk(null)}
-      />
+      {move ? (
+        <move.MoveSheet
+          ask={moveAsk}
+          input={input}
+          current={current}
+          today={today}
+          onClose={() => setMoveAsk(null)}
+          onMove={takeFrom}
+        />
+      ) : null}
+      {place ? (
+        <place.PlaceDialog
+          ask={placeAsk}
+          data={places}
+          onClose={() => setPlaceAsk(null)}
+        />
+      ) : null}
 
       <DiscardDialog open={leaving} onContinue={onStay} onDiscard={onLeave} />
     </>

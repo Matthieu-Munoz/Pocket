@@ -37,6 +37,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import "@/ui/plan/plan.css";
 import { accountActivity } from "@/ui/accounts/comptes-links";
 import { HomeHeader } from "@/ui/bars/month-header";
@@ -44,7 +45,13 @@ import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { endedLines } from "@/ui/plan/ended-lines";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
-import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
+import { warmDialogs } from "@/ui/plan/late-dialog";
+import {
+  focusAfterRow,
+  neighbourAfterRemoval,
+  nextRowId,
+} from "@/ui/plan/list-nav";
+import { OwnReveal } from "@/ui/plan/own-reveal";
 import {
   BudgetBar,
   BudgetSection,
@@ -57,9 +64,14 @@ import { PlanDialogs } from "@/ui/plan/plan-dialogs";
 import { PlanMonths } from "@/ui/plan/plan-months";
 import { BudgetPocket } from "@/ui/plan/plan-pocket";
 import type { PlanView } from "@/ui/plan/plan-view";
-import { isLarge, usePlanActions } from "@/ui/plan/use-plan-actions";
+import { RowMoves } from "@/ui/plan/row-moves";
+import {
+  type AfterDelete,
+  isLarge,
+  usePlanActions,
+} from "@/ui/plan/use-plan-actions";
+import { usePlanMotion } from "@/ui/plan/use-plan-motion";
 import { ASKS_ITSELF } from "@/ui/pocket/leave-guard-logic";
-import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
@@ -68,8 +80,11 @@ import {
   Menu,
   type MenuHandle,
   type MenuItem,
+  type MenuSection,
 } from "@/ui/system/menu";
 import { clockValue } from "@/ui/system/motion-clock";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { sharedAxis } from "@/ui/system/shared-axis";
 import { useCompact } from "@/ui/system/use-compact";
 
 export type { PlanSelection } from "@/ui/plan/plan-detail";
@@ -134,10 +149,28 @@ export function PlanScreen(props: PlanScreenProps) {
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
-  /** The same actions as the editor, via right-click or the context-menu key. */
-  const contextMenus = useRef(new Map<string, MenuHandle>());
-  /** _Suppr_ on a row: where the focus goes once the row has left. */
-  const afterDelete = useRef<{ gone: Id; next: string | null } | null>(null);
+  /**
+   * The same actions as the editor, via right-click or the context-menu key:
+   * one menu for every row, so it still closes when its row has left.
+   */
+  const rowMenu = useRef<MenuHandle>(null);
+  const [menuOf, setMenuOf] = useState<
+    { kind: "line" | "group"; id: Id } | undefined
+  >();
+  const lastMenu = useRef<{ label: string; sections: MenuSection[] }>({
+    label: "",
+    sections: [],
+  });
+  const openRowMenu = (
+    of: { kind: "line" | "group"; id: Id },
+    event: MouseEvent<HTMLElement>,
+  ) => {
+    warmDialogs();
+    flushSync(() => setMenuOf(of));
+    rowMenu.current?.openAt(event);
+  };
+  /** A deleted row's: where the focus goes once it has left. */
+  const afterDelete = useRef<AfterDelete | null>(null);
   const detailRef = useRef<HTMLElement>(null);
   /** What waits for the open draft to be given up. */
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -147,20 +180,15 @@ export function PlanScreen(props: PlanScreenProps) {
   const [active, setActive] = useState<Id | null>(null);
   const [focusDetail, setFocusDetail] = useState<Id | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [preview, setPreview] = useState<PlanPocket | null>(null);
-  const [resetting, reset] = useState(false);
-  const onPreview = useCallback((value: PlanPocket | null) => {
-    if (!value) reset(true);
-    setPreview(value);
-  }, []);
-  useEffect(() => {
-    if (!resetting) return;
-    const finish = setTimeout(
-      () => reset(false),
-      clockValue("--budget-plan") + 50,
-    );
-    return () => clearTimeout(finish);
-  }, [resetting]);
+  /** The open draft's figures, and the month they are of. */
+  const [draft, setDraft] = useState<{
+    month: MonthKey;
+    pocket: PlanPocket;
+  } | null>(null);
+  const onPreview = useCallback(
+    (pocket: PlanPocket | null) => setDraft(pocket && { month, pocket }),
+    [month],
+  );
   // Left (hidden, `cacheComponents`), no draft is open here any more: an
   // _Annuler_ pressed on the next page doesn't ask about it. Shown again, the
   // editor says whether it still has one.
@@ -172,6 +200,7 @@ export function PlanScreen(props: PlanScreenProps) {
   );
   const [saved, setSaved] = useState<Id | null>(null);
   const listRef = useRef<HTMLElement>(null);
+  const archivesRef = useRef<HTMLDivElement>(null);
   const scroll = useRef(0);
 
   const toggle = (key: string) =>
@@ -305,16 +334,22 @@ export function PlanScreen(props: PlanScreenProps) {
       setFocusDetail(id);
   };
 
+  /** The row that takes a deleted one's place in the list. */
+  const focusNear = (line: Line) => {
+    const next = neighbourAfterRemoval(rowIds, line.id);
+    return () => {
+      if (!next) return;
+      setActive(next as Id);
+      rowRefs.current.get(next)?.focus();
+    };
+  };
+
   // R32: the list is a listbox with roving focus; ↑/↓ preview from large.
   const onRowKeyDown = (line: Line) => (event: KeyboardEvent<HTMLElement>) => {
     const { id } = line;
     if (event.key === "Delete" && !line.archivedAt) {
       event.preventDefault();
-      afterDelete.current = {
-        gone: id,
-        next: neighbourAfterRemoval(rowIds, id),
-      };
-      void actions.askDelete(line, null);
+      void actions.askDelete(line, null, focusNear(line));
       return;
     }
     if (event.key === "Enter" || event.key === " ") {
@@ -356,20 +391,22 @@ export function PlanScreen(props: PlanScreenProps) {
     navigate,
     go,
     dirty,
+    afterDelete,
+    focusNear,
   });
   const { allGroups, newGroup, lineMenu, groupMenu } = actions;
 
-  const drawnRows = rowIds.join();
+  const { archivedLines } = props;
   useEffect(() => {
     const removed = afterDelete.current;
-    if (!removed || drawnRows.split(",").includes(removed.gone)) return;
+    if (
+      !removed ||
+      [...lines, ...archivedLines].some((l) => l.id === removed.gone)
+    )
+      return;
     afterDelete.current = null;
-    // Kept after all, its row left for another reason (another month).
-    if (lines.some((l) => l.id === removed.gone)) return;
-    if (!removed.next) return;
-    setActive(removed.next as Id);
-    rowRefs.current.get(removed.next)?.focus();
-  }, [drawnRows, lines]);
+    removed.focus();
+  }, [lines, archivedLines]);
 
   const onSaved = (line: Line) => {
     dirty.current = false;
@@ -395,6 +432,8 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
+    // Saved, started again or gone: its question has nothing left to ask.
+    if (!value) setPending(null);
   }, []);
 
   const closeDetail = (id: Id | null) => {
@@ -413,6 +452,9 @@ export function PlanScreen(props: PlanScreenProps) {
     panel === "split" ||
     panel === "provision" ||
     panel === "groups";
+  useEffect(() => {
+    if (hasDetail) warmDialogs();
+  }, [hasDetail]);
   const detailKey = [
     month,
     panel,
@@ -423,12 +465,29 @@ export function PlanScreen(props: PlanScreenProps) {
     selection?.kind === "new" ? selection.savings?.potId : "",
     selection?.kind === "new" ? selection.from?.id : "",
   ].join("-");
-  const previous = useRef({ key: detailKey, month, hasDetail, selectedId });
-  const play = useRef<Animation | null>(null);
+  const previous = useRef({
+    key: detailKey,
+    month,
+    hasDetail,
+    selectedId,
+    archivedView,
+  });
+  /** Shown again (`cacheComponents`), the screen moves as any arrives. */
+  const arriving = useRef(true);
+  const stops = useRef<(() => void)[]>([]);
   useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = { key: detailKey, month, hasDetail, selectedId };
-    if (before.key === detailKey) return;
+    previous.current = {
+      key: detailKey,
+      month,
+      hasDetail,
+      selectedId,
+      archivedView,
+    };
+    const arrived = arriving.current;
+    arriving.current = false;
+    if (before.key === detailKey && before.archivedView === archivedView)
+      return;
     const wide = isLarge(),
       switched = before.month !== month;
     if (switched) {
@@ -436,7 +495,7 @@ export function PlanScreen(props: PlanScreenProps) {
       window.scrollTo(0, 0);
     }
     if (!wide) {
-      window.scrollTo(0, hasDetail ? 0 : scroll.current);
+      window.scrollTo(0, hasDetail || archivedView ? 0 : scroll.current);
       const returning = before.selectedId ?? marked;
       if (!hasDetail && !switched && returning)
         rowRefs.current.get(returning)?.focus({ preventScroll: true });
@@ -450,41 +509,32 @@ export function PlanScreen(props: PlanScreenProps) {
           ?.focus({ preventScroll: true });
       }
     }
-    const target =
-      switched || (!wide && !hasDetail) ? listRef.current : detailRef.current;
-    if (!target) return;
-    target.scrollTop = 0;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) return;
-    const shift = switched
-      ? before.month < month
-        ? 30
-        : -30
-      : wide
-        ? 0
-        : hasDetail
-          ? 30
-          : -30;
-    play.current = target.animate(
-      [
-        { opacity: 0, translate: `${shift}px` },
-        { opacity: 1, translate: "0px" },
-      ],
-      {
-        duration: clockValue(
-          shift ? "--duration-spatial-fast" : "--duration-exit",
-        ),
-        easing: "cubic-bezier(.2,0,0,1)",
-      },
-    );
-    const stop = () => play.current?.cancel();
-    reduced.addEventListener("change", stop);
-    return () => {
-      stop();
-      reduced.removeEventListener("change", stop);
+    if (detailRef.current) detailRef.current.scrollTop = 0;
+    if (arrived) return;
+    // How deep each one lies: the list, the archives, a line's detail.
+    const depth = (at: { archivedView: boolean; hasDetail: boolean }) =>
+      at.archivedView ? 1 : at.hasDetail ? 2 : 0;
+    const deeper = Math.sign(
+      depth({ archivedView, hasDetail }) - depth(before),
+    ) as 1 | -1 | 0;
+    const later = !switched ? 0 : before.month < month ? 1 : -1;
+    const play = (el: HTMLElement | null, from: 1 | -1 | 0) => {
+      if (el) stops.current.push(sharedAxis(el, from));
     };
+    for (const stop of stops.current.splice(0)) stop();
+    if (archivedView) play(archivesRef.current, wide ? 0 : deeper);
+    else if (wide) {
+      // Two panes: the list goes by month, the other one changes in place.
+      if (switched || before.archivedView) play(listRef.current, later);
+      play(detailRef.current, 0);
+    } else
+      play(
+        hasDetail ? detailRef.current : listRef.current,
+        deeper || later || 1,
+      );
   }, [
     detailKey,
+    archivedView,
     hasDetail,
     month,
     marked,
@@ -492,6 +542,15 @@ export function PlanScreen(props: PlanScreenProps) {
     selection?.kind,
     focusDetail,
   ]);
+  // Left, nothing here goes on, and nothing plays again when it shows.
+  useLayoutEffect(
+    () => () => {
+      for (const stop of stops.current.splice(0)) stop();
+      arriving.current = true;
+      setSaved(null);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (hasDetail || isLarge()) return;
@@ -561,6 +620,7 @@ export function PlanScreen(props: PlanScreenProps) {
         today: props.today,
         rules: props.rules,
       }}
+      where={[detailKey, archivedView].join()}
       leaving={pending !== null}
       onStay={() => setPending(null)}
       onLeave={() => {
@@ -571,10 +631,31 @@ export function PlanScreen(props: PlanScreenProps) {
     />
   );
 
+  const preview =
+    draft?.month === month && hasDetail && !board.closed && isLarge()
+      ? draft.pocket
+      : null;
+  const animate = usePlanMotion({
+    scope: month,
+    figures: JSON.stringify([board.pocket, board.closed]),
+    draft: preview && JSON.stringify(preview),
+  });
+
+  /** _N lignes commencent en …_ pressed: it leaves, so the focus goes to the first. */
+  const notStartedRef = useRef<HTMLDivElement>(null);
+  const listed = useRef(props.showNotStarted);
+  useEffect(() => {
+    const opened = props.showNotStarted && !listed.current;
+    listed.current = props.showNotStarted;
+    if (opened && !cameBack())
+      notStartedRef.current?.querySelector("a")?.focus({ preventScroll: true });
+  }, [props.showNotStarted]);
+
   if (archivedView) {
     return (
       <>
         <ArchivedLines
+          ref={archivesRef}
           groups={allGroups}
           archivedGroups={props.archivedGroups}
           lines={props.archivedLines}
@@ -586,7 +667,7 @@ export function PlanScreen(props: PlanScreenProps) {
           hrefFor={(line) => `/plan?line=${line.id}`}
           onUnarchive={actions.unarchiveLine}
           onUnarchiveGroup={actions.unarchiveGroup}
-          menuFor={(line) => [
+          menuFor={(line, row) => [
             {
               label: "Voir les opérations",
               icon: "receipt_long",
@@ -597,7 +678,12 @@ export function PlanScreen(props: PlanScreenProps) {
               label: "Supprimer",
               icon: "delete",
               destructive: true,
-              onSelect: () => void actions.askDelete(line, null),
+              onSelect: () =>
+                void actions.askDelete(
+                  line,
+                  null,
+                  focusAfterRow(row()?.querySelector("[aria-haspopup=menu]")),
+                ),
             },
           ]}
         />
@@ -630,6 +716,7 @@ export function PlanScreen(props: PlanScreenProps) {
         amount={row.amount}
         ratio={row.ratio}
         outline={row.outline}
+        scope={month}
         href={rowHref(id)}
         id={rowDomId(id)}
         role="option"
@@ -650,7 +737,7 @@ export function PlanScreen(props: PlanScreenProps) {
             : contextMenuHandler(
                 { sections },
                 (event: MouseEvent<HTMLElement>) =>
-                  contextMenus.current.get(id)?.openAt(event),
+                  openRowMenu({ kind: "line", id }, event),
               )
         }
       />
@@ -670,9 +757,24 @@ export function PlanScreen(props: PlanScreenProps) {
       compact={compact}
     />
   );
-  const animate = Boolean(preview || resetting || saved || ownChangeNow());
+  const menuLine =
+    menuOf?.kind === "line" ? lines.find((l) => l.id === menuOf.id) : undefined;
+  const menuGroup =
+    menuOf?.kind === "group" ? foldable.get(menuOf.id) : undefined;
+  // Its row gone, the menu closes on what it said.
+  if (menuLine)
+    lastMenu.current = {
+      label: `Plus d’actions pour ${menuLine.name}`,
+      sections: lineMenu(menuLine, null),
+    };
+  else if (menuGroup)
+    lastMenu.current = {
+      label: `Plus d’actions pour ${menuGroup.name}`,
+      sections: [{ items: groupMenu(menuGroup) }],
+    };
   const list = (
     <div
+      data-plan-list=""
       data-future={month > current || undefined}
       data-plan-animate={animate || undefined}
     >
@@ -680,7 +782,7 @@ export function PlanScreen(props: PlanScreenProps) {
         opening={view.summary.opening}
         rules={props.rules}
         board={board}
-        preview={hasDetail && !board.closed && isLarge() ? preview : null}
+        preview={preview}
         current={current}
         month={month}
         onMonth={onMonth}
@@ -692,56 +794,50 @@ export function PlanScreen(props: PlanScreenProps) {
           Reprendre les premiers pas
         </Button>
       ) : null}
-      {board.sections.map((section) => (
-        <BudgetSection
-          key={section.kind}
-          section={section}
-          expanded={expanded}
-          toggle={toggle}
-          renderRow={renderRow}
-          onGroupMenu={(group, event) =>
-            contextMenus.current.get(group.id)?.openAt(event)
-          }
-          onAdd={() => newLine(section.kind)}
-        />
-      ))}
-      {/* Keep popovers outside the listboxes, whose only children are options. */}
-      {lines.map((line) =>
-        rowIds.includes(line.id) ? (
-          <Menu
-            key={line.id}
-            contextOnly
-            label={`Plus d’actions pour ${line.name}`}
-            ref={(handle) => {
-              if (handle) contextMenus.current.set(line.id, handle);
-              else contextMenus.current.delete(line.id);
-            }}
-            sections={lineMenu(line, null)}
+      <RowMoves rows='.plan-group, [role="option"]:not([inert] *)'>
+        {board.sections.map((section) => (
+          <BudgetSection
+            key={section.kind}
+            section={section}
+            scope={month}
+            expanded={expanded}
+            toggle={toggle}
+            renderRow={renderRow}
+            onGroupMenu={(group, event) =>
+              openRowMenu({ kind: "group", id: group.id }, event)
+            }
+            onAdd={() => newLine(section.kind)}
           />
-        ) : null,
-      )}
-      {[...foldable.values()].map((group) => (
-        <Menu
-          key={group.id}
-          contextOnly
-          label={`Plus d’actions pour ${group.name}`}
-          ref={(handle) => {
-            if (handle) contextMenus.current.set(group.id, handle);
-            else contextMenus.current.delete(group.id);
-          }}
-          items={groupMenu(group)}
-        />
-      ))}
-      {view.notStarted && !props.showNotStarted ? (
-        <Button variant="text" href={href({ all: "1" })} className="mt-6">
-          {notStartedText(
-            view.notStarted.count,
-            monthWords(view.notStarted.month, current),
-          )}
-        </Button>
-      ) : null}
-      {props.showNotStarted
-        ? lines
+        ))}
+      </RowMoves>
+      {/* Keep popovers outside the listboxes, whose only children are options. */}
+      <Menu
+        contextOnly
+        ref={rowMenu}
+        label={lastMenu.current.label}
+        sections={lastMenu.current.sections}
+      />
+      <OwnReveal
+        show={Boolean(view.notStarted) && !props.showNotStarted}
+        scope={month}
+        by={String(props.showNotStarted)}
+      >
+        {view.notStarted ? (
+          <Button variant="text" href={href({ all: "1" })} className="mt-6">
+            {notStartedText(
+              view.notStarted.count,
+              monthWords(view.notStarted.month, current),
+            )}
+          </Button>
+        ) : null}
+      </OwnReveal>
+      <OwnReveal
+        show={props.showNotStarted}
+        scope={month}
+        by={String(props.showNotStarted)}
+      >
+        <div ref={notStartedRef}>
+          {lines
             .filter((line) => line.startMonth > month)
             .map((line) => (
               <a
@@ -757,8 +853,9 @@ export function PlanScreen(props: PlanScreenProps) {
               >
                 {line.name} · {monthWords(line.startMonth, current)}
               </a>
-            ))
-        : null}
+            ))}
+        </div>
+      </OwnReveal>
       {!empty || props.archivedLines.length ? (
         <div className="large:hidden">{horizon}</div>
       ) : null}
@@ -772,7 +869,10 @@ export function PlanScreen(props: PlanScreenProps) {
     panel,
     newKind: props.newKind,
     selection,
-    detailKey: `${detailKey}-${dropped}`,
+    detailKey,
+    dropped,
+    leaving,
+    ask: (leave) => setPending(() => leave),
     view,
     board,
     input: props.input,

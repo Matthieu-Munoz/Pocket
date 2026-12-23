@@ -29,10 +29,6 @@
   font-weight: 600;
   line-height: 1.25;
 }
-.options > div {
-  min-height: 0;
-  overflow: hidden;
-}
 .amount {
   display: flex;
   align-items: center;
@@ -173,23 +169,6 @@
 .fields label + div + div > p:not(:empty),
 .amount label + div + div > p:not(:empty) {
   padding-block: 0.25rem;
-}
-.options {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
-}
-.options[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .options {
-    transition:
-      grid-template-rows var(--duration-spatial-fast) var(--easing-spatial-fast),
-      opacity var(--duration-effects-fast) var(--easing-effects-fast);
-  }
 }
 .editor :is(input, select, button) {
   scroll-margin-block: 4rem 12rem;

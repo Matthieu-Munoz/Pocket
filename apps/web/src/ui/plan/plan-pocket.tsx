@@ -22,6 +22,7 @@ import { Button } from "@/ui/system/button";
 
 import { cx } from "@/ui/system/cx";
 
+import { OwnReveal } from "./own-reveal";
 import { BudgetBar } from "./plan-bars";
 import {
   type LabelPlace,
@@ -45,6 +46,10 @@ function jump(kind: PlanSlice["kind"]) {
 
 const LABEL = "obj-note text-object-caption-loose";
 
+/** The split's parts in order; one at zero is drawn with no length. */
+const PARTS = ["bill", "spending", "savings", "margin"] as const;
+const DRAWN = ".plan-slice:not([data-empty])";
+
 /**
  * The names under the bar (FZ-01), as locked: one row. Measured whenever
  * the bar, a part or a name changes size: each part's box and its name's
@@ -60,7 +65,7 @@ function useLabelPlaces(slices: PlanSlice[]) {
     if (!root || !key) return;
     const measure = () => {
       const box = root.getBoundingClientRect();
-      const parts = [...root.querySelectorAll<HTMLElement>(".plan-slice")].map(
+      const parts = [...root.querySelectorAll<HTMLElement>(DRAWN)].map(
         (slice) => {
           const r = slice.getBoundingClientRect();
           const name = slice.querySelector<HTMLElement>("[data-label]");
@@ -81,7 +86,7 @@ function useLabelPlaces(slices: PlanSlice[]) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(root);
-    for (const el of root.querySelectorAll(".plan-slice, [data-label]"))
+    for (const el of root.querySelectorAll(`${DRAWN}, [data-label]`))
       observer.observe(el);
     void document.fonts?.ready.then(measure);
     return () => observer.disconnect();
@@ -99,7 +104,26 @@ function Split({ pocket }: { pocket: PlanPocket }) {
   return (
     <div className={cx("plan-split", marker === null ? "mt-4" : "mt-9.5")}>
       <div ref={bar} className="relative flex gap-0.75">
-        {slices.map(({ kind, ratio, spoken, label }, i) => {
+        {PARTS.map((kind) => {
+          const i = slices.findIndex((slice) => slice.kind === kind);
+          const slice = slices[i];
+          // The same element with and without a length, so it moves.
+          const Part = kind === "margin" ? "span" : "button";
+          if (!slice)
+            return (
+              <Part
+                key={kind}
+                type={kind === "margin" ? undefined : "button"}
+                inert
+                className="plan-slice"
+                data-kind={kind}
+                data-empty=""
+                style={{ inlineSize: 0 }}
+              >
+                <span className="plan-part" />
+              </Part>
+            );
+          const { ratio, spoken, label } = slice;
           const style = { inlineSize: percent(ratio) };
           const { lines, shown } = labelLines(kind, label, ratio);
           const place = places?.[i];
@@ -164,19 +188,21 @@ function Split({ pocket }: { pocket: PlanPocket }) {
             </button>
           );
         })}
-        {marker === null ? null : (
-          <span
-            className="pointer-events-none absolute -top-2 h-15 border-s-2 border-hero-swipe"
-            style={{ left: percent(marker) }}
+        {/* Off, it is at the bar's end: all of it is covered. */}
+        <span
+          className="plan-marker pointer-events-none absolute -top-2 h-15 border-s-2 border-hero-swipe"
+          data-off={marker === null || undefined}
+          style={{ insetInlineStart: percent(marker ?? 1) }}
+        >
+          <b
+            className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-object-caption-loose font-[550] whitespace-nowrap text-on-hero-swipe"
+            style={{
+              translate: marker !== null && marker < 0.4 ? "90% 0" : "0 0",
+            }}
           >
-            <b
-              className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-object-caption-loose font-[550] whitespace-nowrap text-on-hero-swipe"
-              style={{ translate: marker < 0.4 ? "90% 0" : undefined }}
-            >
-              {pocket.opening ? "ton budget" : "tes revenus"}
-            </b>
-          </span>
-        )}
+            {pocket.opening ? "ton budget" : "tes revenus"}
+          </b>
+        </span>
       </div>
     </div>
   );
@@ -220,39 +246,46 @@ export function BudgetPocket({
         look={month > current ? "future" : month < current ? "past" : "current"}
         className="plan-pocket"
         slips={
-          short ? (
-            <div className="obj-slip mx-2 flex items-center justify-between gap-2">
-              <div className="min-w-0 wrap-anywhere">
-                <p className="text-object-pane-subhead">{title}</p>
-                <p className="text-object-detail text-pencil">
-                  {here ? (
-                    canCover ? (
-                      "Prends sur une autre ligne"
+          <OwnReveal
+            show={short !== null}
+            scope={month}
+            own={animate || undefined}
+            className="plan-slip"
+          >
+            {short ? (
+              <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="text-object-pane-subhead">{title}</p>
+                  <p className="text-object-detail text-pencil">
+                    {here ? (
+                      canCover ? (
+                        "Prends sur une autre ligne"
+                      ) : (
+                        "Ajuste les montants de ton plan"
+                      )
                     ) : (
-                      "Ajuste les montants de ton plan"
-                    )
-                  ) : (
-                    <MoneyInText
-                      text={`Il manque ${formatMoney(-short.margin)}`}
-                    />
-                  )}
-                </p>
+                      <MoneyInText
+                        text={`Il manque ${formatMoney(-short.margin)}`}
+                      />
+                    )}
+                  </p>
+                </div>
+                <Button
+                  size="object"
+                  variant="tonal"
+                  onClick={() =>
+                    here
+                      ? canCover
+                        ? choose(true)
+                        : jump("income")
+                      : onMonth(short.month)
+                  }
+                >
+                  {here && canCover ? "Choisir" : "Voir"}
+                </Button>
               </div>
-              <Button
-                size="object"
-                variant="tonal"
-                onClick={() =>
-                  here
-                    ? canCover
-                      ? choose(true)
-                      : jump("income")
-                    : onMonth(short.month)
-                }
-              >
-                {here && canCover ? "Choisir" : "Voir"}
-              </Button>
-            </div>
-          ) : undefined
+            ) : null}
+          </OwnReveal>
         }
         pages={[
           {

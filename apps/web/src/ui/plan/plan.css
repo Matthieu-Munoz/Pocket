@@ -35,11 +35,17 @@
       inline-size: 100%;
       overflow-wrap: normal;
     }
-    &:first-child .plan-part {
+    /* A part at zero stays mounted, so its first euro and its last one move:
+       no length, no name, and its gap closed. */
+    &[data-empty] {
+      min-inline-size: 0;
+      margin-inline-start: -0.1875rem;
+    }
+    &:not(.plan-slice:not([data-empty]) ~ *) .plan-part {
       border-start-start-radius: var(--radius-small);
       border-end-start-radius: var(--radius-small);
     }
-    &:not(:has(+ .plan-slice)) .plan-part {
+    &:not(:has(~ .plan-slice:not([data-empty]))) .plan-part {
       clip-path: none;
       border-start-end-radius: var(--radius-small);
       border-end-end-radius: var(--radius-small);
@@ -70,6 +76,10 @@
     &:hover .plan-part {
       filter: brightness(1.12);
     }
+  }
+  .plan-marker[data-off] {
+    opacity: 0;
+    visibility: hidden;
   }
   .plan-bar {
     &::after {
@@ -146,16 +156,34 @@
       line-height: 1.125rem;
     }
   }
+  /* plan.save, plan.margin.preview: the split, its marker and the margin
+     move together, on the person's own change only (use-plan-motion). The
+     lines' levels are BarFill's, on the same time and curve. */
+  [data-plan-animate] .plan-marker {
+    transition:
+      opacity var(--duration-effects-default) var(--easing-effects-default),
+      visibility var(--duration-effects-default) allow-discrete;
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .plan-bar .obj-level {
-      transition: none;
+    [data-plan-animate] {
+      & .plan-split,
+      & .plan-slice,
+      & .plan-marker > b {
+        transition: var(--budget-plan) var(--easing-budget-plan);
+        transition-property:
+          inline-size, min-inline-size, margin-block-start, margin-inline-start,
+          translate;
+      }
+      & .plan-marker {
+        transition:
+          inset-inline-start var(--budget-plan) var(--easing-budget-plan),
+          opacity var(--duration-effects-default) var(--easing-effects-default),
+          visibility var(--duration-effects-default) allow-discrete;
+      }
     }
-    [data-plan-animate] .plan-slice,
-    [data-plan-animate] .plan-bar .obj-level {
-      transition: inline-size var(--budget-plan) cubic-bezier(0.2, 0, 0, 1);
-    }
-    .plan-bar[data-saved] {
-      animation: plan-mark calc(var(--budget-plan) * 2) ease-in;
+    /* Not on the copy of a row that leaves: it would start again. */
+    .plan-bar[data-saved]:not([data-row-out], [data-row-out] *) {
+      animation: plan-mark calc(var(--budget-plan) * 2) var(--easing-exit);
     }
   }
   @keyframes plan-mark {
@@ -171,5 +199,43 @@
     .plan-month span span {
       border: 1px solid CanvasText;
     }
+  }
+}
+
+/* Out of any layer, as `.m-reveal` in globals.css is.
+   A sync's change fades and never opens a height (M4, own-reveal). */
+.plan-still.m-reveal[data-in] {
+  transition: opacity var(--duration-effects-default)
+    var(--easing-effects-default);
+
+  > * {
+    transition: none;
+  }
+}
+.plan-still.m-reveal[data-out] {
+  grid-template-rows: 1fr;
+  margin-block-end: 0;
+  transition: opacity var(--duration-exit) var(--easing-exit);
+}
+
+/* _Trop juste_: the slip goes down behind the pocket, which rises over it,
+   and comes back up (M7). It never fades: the pocket covers it. */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-slip.m-reveal:not(.plan-still)[data-in] {
+    transition:
+      grid-template-rows var(--budget-slip-lift)
+      var(--easing-standard-spatial-slow),
+      opacity 0s;
+
+    > * {
+      transition-delay: var(--budget-slip-lift);
+    }
+    @starting-style {
+      opacity: 1;
+    }
+  }
+  .plan-slip.m-reveal:not(.plan-still)[data-out] {
+    opacity: 1;
+    transition: grid-template-rows var(--budget-slip-fall) var(--easing-exit);
   }
 }
