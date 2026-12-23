@@ -342,7 +342,20 @@ describe("WhatStep (add.md § Screen 2)", () => {
     expect(calls.row).not.toHaveBeenCalled();
   });
 
-  it("long-press on a named row opens the emoji sheet; a bare line row has none", () => {
+  // A release after a hold counts as a tap unless the row takes the hold, and
+  // a tap here saves (AN-36).
+  it("a hold on a row with no menu keeps the hold: it never saves", () => {
+    const { tree, calls } = screen();
+    for (const key of ["line:courses", "line:sorties", "none"]) {
+      const node = rowNode(tree, key);
+      expect(node.props.onLongPress, key).toBeTypeOf("function");
+      call(node, "onLongPress");
+    }
+    expect(calls.row).not.toHaveBeenCalled();
+    expect(calls.long).not.toHaveBeenCalled();
+  });
+
+  it("long-press on a named row opens the emoji sheet; a bare line row has no action", () => {
     const { tree, calls } = screen();
     const named = rowNode(tree, "name:carrefour");
     expect(named.props.accessibilityActions).toEqual([
@@ -352,9 +365,7 @@ describe("WhatStep (add.md § Screen 2)", () => {
     call(named, "onLongPress");
     expect(calls.long).toHaveBeenCalledWith(carrefour);
     const bare = rowNode(tree, "line:courses");
-    expect(bare.props.onLongPress).toBeUndefined();
     expect(bare.props.accessibilityActions).toBeUndefined();
-    expect(rowNode(tree, "none").props.onLongPress).toBeUndefined();
   });
 
   describe("over its plan: the overspend tag (round 2, item 7)", () => {

@@ -192,6 +192,9 @@ export function WhatStep(p: WhatStepProps) {
   );
 }
 
+/** A hold with nothing to show: the release is no tap. */
+const keepHold = () => {};
+
 function Row({
   row,
   disabled,
@@ -207,7 +210,9 @@ function Row({
 }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
-  const onLongPress = row.named ? onEmoji : undefined;
+  // Every row takes a hold, even with nothing to show: without a handler
+  // React Native reads the release as a tap, and a tap here saves (AN-36).
+  const onHold = row.named ? onEmoji : undefined;
   // _Sans nom_'s avatar is its emoji button (D14.7, add.md § Sans nom):
   // its own 48dp target, and TalkBack's _Choisir l’émoji_ on the row.
   const avatarButton = row.key === "none" ? onEmoji : undefined;
@@ -258,13 +263,13 @@ function Row({
       ) : null}
       <Pressable
         onPress={disabled ? undefined : onPress}
-        onLongPress={disabled ? undefined : onLongPress}
+        onLongPress={disabled ? undefined : (onHold ?? keepHold)}
         accessible
         accessibilityRole="button"
         accessibilityLabel={row.spoken}
         accessibilityState={{ selected: row.selected, busy: disabled }}
         accessibilityActions={
-          onLongPress
+          onHold
             ? [
                 { name: "activate" },
                 { name: "longpress", label: ADD_COPY.changeEmoji },
@@ -279,7 +284,7 @@ function Row({
         onAccessibilityAction={(e) => {
           if (disabled) return;
           const action = e.nativeEvent.actionName;
-          if (action === "longpress") onLongPress?.();
+          if (action === "longpress") onHold?.();
           else if (action === "emoji") avatarButton?.();
           else onPress();
         }}
