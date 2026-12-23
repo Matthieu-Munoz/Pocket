@@ -2,7 +2,6 @@
 
 import {
   type AccountWithBalance,
-  addMonths,
   capitalize,
   DATED_LINE_KINDS,
   FREQUENCIES,
@@ -20,7 +19,6 @@ import {
   type MonthInput,
   type MonthKey,
   monthName,
-  monthsBetween,
   newId,
   type PotWithBalance,
   plannedIn,
@@ -52,6 +50,7 @@ import type { IconName } from "@/ui/system/icon-names";
 import type { MenuSection } from "@/ui/system/menu";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
+import { type Creations, NEW_LABELS, pickOrCreate, withNew } from "./creations";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -68,7 +67,7 @@ import {
   type LineErrors,
   type LineField,
   type LineForm,
-  monthOptions,
+  lineMonthOptions,
   validateLineForm,
 } from "./line-form";
 import { LinePreview, previewLine } from "./line-preview";
@@ -124,6 +123,12 @@ export type LineEditorProps = Omit<EditorPreviewProps, "input" | "today"> & {
   current: MonthKey;
   /** Focus _Montant_ when the editor opens (Enter on a row, a new line). */
   autoFocus?: boolean;
+  /** _Renommer_: opens on _Nom_, under _Plus d’options_. */
+  renaming?: boolean;
+  /** What the pickers can make, over the draft; absent: only choose. */
+  create?: Creations;
+  /** A month's operations, from its column of real spending. */
+  operationsHref?: (month: MonthKey) => string;
   /** Shows _Enregistrer et ajouter_ (setup step 5). */
   saveAndAdd?: boolean;
   /**
@@ -221,6 +226,9 @@ export function LineEditor({
   pots,
   current,
   autoFocus = false,
+  renaming = false,
+  create,
+  operationsHref,
   saveAndAdd = false,
   hosted = false,
   setup = false,
@@ -287,7 +295,7 @@ export function LineEditor({
   const invalid = useInvalidSubmit();
   // patterns § Required and optional fields: start and end month, the
   // automatic flag, rollover and the default account wait behind it.
-  const [moreOptions, setMoreOptions] = useState(false);
+  const [moreOptions, setMoreOptions] = useState(renaming);
   // Null until first opened: the grid isn't drawn for nothing.
   const [iconOpen, setIconOpen] = useState<boolean | null>(null);
   /** What leaving by the editor's own buttons does once _Abandonner_ is pressed. */
@@ -362,7 +370,11 @@ export function LineEditor({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: on open only
   useEffect(() => {
-    if (autoFocus) document.getElementById(fieldId("amount"))?.focus();
+    if (renaming) {
+      const name = document.getElementById(fieldId("name"));
+      name?.focus();
+      if (name instanceof HTMLInputElement) name.select();
+    } else if (autoFocus) document.getElementById(fieldId("amount"))?.focus();
   }, []);
 
   // Escape on setup's dialog asks before dropping changes too.
@@ -385,33 +397,18 @@ export function LineEditor({
     (a) => a.kind !== "loan" && a.archivedAt === null,
   );
 
-  const months = useMemo(() => {
-    const values = [
-      form.startMonth,
-      form.endMonth,
-      form.firstMonth,
-      form.onceMonth,
-    ].filter((m): m is MonthKey => m !== null);
-    // Month keys sort as strings: the first and last of the list widen the range.
-    const sorted = [
-      addMonths(current, -24),
-      ...values,
-      addMonths(current, 36),
-    ].sort();
-    const lo = sorted[0] ?? current;
-    const hi = sorted[sorted.length - 1] ?? current;
-    return monthOptions(
-      current,
-      monthsBetween(lo, current),
-      monthsBetween(current, hi),
-    );
-  }, [
-    current,
-    form.startMonth,
-    form.endMonth,
-    form.firstMonth,
-    form.onceMonth,
-  ]);
+  const { startMonth, endMonth, firstMonth, onceMonth, loanAccountId } = form;
+  const months = useMemo(
+    () =>
+      lineMonthOptions(current, {
+        startMonth,
+        endMonth,
+        firstMonth,
+        onceMonth,
+        loanAccountId,
+      }),
+    [current, startMonth, endMonth, firstMonth, onceMonth, loanAccountId],
+  );
 
   const save = async (again: boolean) => {
     if (saving) return;
@@ -489,25 +486,33 @@ export function LineEditor({
     <Select
       id={fieldId("groupId")}
       label="Groupe"
-      options={groups.map((g) => {
-        const total = g.id === form.groupId ? preview?.groupTotal : null;
-        const show =
-          total != null &&
-          input.lines.some(
-            (l) =>
-              l.groupId === g.id &&
-              l.id !== lineId &&
-              plannedIn(l, preview?.displayMonth ?? input.month, input) &&
-              !l.paidFromPotId,
-          );
-        return {
-          value: g.id,
-          label: show ? `${g.name}, ${formatMoney(total)}` : g.name,
-        };
-      })}
+      options={withNew(
+        groups.map((g) => {
+          const total = g.id === form.groupId ? preview?.groupTotal : null;
+          const show =
+            total != null &&
+            input.lines.some(
+              (l) =>
+                l.groupId === g.id &&
+                l.id !== lineId &&
+                plannedIn(l, preview?.displayMonth ?? input.month, input) &&
+                !l.paidFromPotId,
+            );
+          return {
+            value: g.id,
+            label: show ? `${g.name}, ${formatMoney(total)}` : g.name,
+          };
+        }),
+        NEW_LABELS.group,
+        create?.group,
+      )}
       value={form.groupId}
       errorText={errors.groupId}
-      onChange={(event) => update({ groupId: event.target.value })}
+      onChange={(event) =>
+        pickOrCreate(event.target.value, create?.group, (groupId) =>
+          update({ groupId }),
+        )
+      }
     />
   );
 
@@ -686,14 +691,22 @@ export function LineEditor({
           id={fieldId("potId")}
           label="Vers la poche"
           value={form.potId ?? ""}
-          options={[
-            ...(form.potId ? [] : [{ value: "", label: "Choisir" }]),
-            ...usablePots.map((p) => ({ value: p.id, label: p.name })),
-          ]}
+          options={withNew(
+            [
+              ...(form.potId ? [] : [{ value: "", label: "Choisir" }]),
+              ...usablePots.map((p) => ({ value: p.id, label: p.name })),
+            ],
+            NEW_LABELS.pot,
+            create?.pot,
+          )}
           errorText={errors.potId}
-          onChange={(event) => update({ potId: event.target.value || null })}
+          onChange={(event) =>
+            pickOrCreate(event.target.value, create?.pot, (potId) =>
+              update({ potId: potId || null }),
+            )
+          }
         />
-        {usablePots.length === 0 ? (
+        {usablePots.length === 0 && !create?.pot ? (
           <Button variant="text" href="/accounts">
             Créer une poche dans Comptes
           </Button>
@@ -748,6 +761,7 @@ export function LineEditor({
             accounts={accounts}
             preview={preview}
             isNew={!lineId}
+            operationsHref={operationsHref}
             apply={(value) => {
               setAmount(value);
               requestAnimationFrame(() =>
@@ -783,19 +797,25 @@ export function LineEditor({
               {lineId ? nameField : null}
               {potField ? groupField : null}
               {iconField}
-              {payingAccounts.length > 0 ? (
+              {payingAccounts.length > 0 || create?.account ? (
                 <Select
                   label="Compte"
-                  options={[
-                    { value: "", label: "Compte par défaut" },
-                    ...payingAccounts.map((a) => ({
-                      value: a.id,
-                      label: a.name,
-                    })),
-                  ]}
+                  options={withNew(
+                    [
+                      { value: "", label: "Compte par défaut" },
+                      ...payingAccounts.map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      })),
+                    ],
+                    NEW_LABELS.account,
+                    create?.account,
+                  )}
                   value={form.defaultAccountId ?? ""}
                   onChange={(e) =>
-                    update({ defaultAccountId: e.target.value || null })
+                    pickOrCreate(e.target.value, create?.account, (id) =>
+                      update({ defaultAccountId: id || null }),
+                    )
                   }
                 />
               ) : null}
@@ -826,15 +846,21 @@ export function LineEditor({
                   <Select
                     label="Payé avec une poche"
                     value={form.paidFromPotId ?? ""}
-                    options={[
-                      { value: "", label: "Aucune" },
-                      ...usablePots.map((p) => ({
-                        value: p.id,
-                        label: p.name,
-                      })),
-                    ]}
+                    options={withNew(
+                      [
+                        { value: "", label: "Aucune" },
+                        ...usablePots.map((p) => ({
+                          value: p.id,
+                          label: p.name,
+                        })),
+                      ],
+                      NEW_LABELS.pot,
+                      create?.pot,
+                    )}
                     onChange={(e) =>
-                      update({ paidFromPotId: e.target.value || null })
+                      pickOrCreate(e.target.value, create?.pot, (id) =>
+                        update({ paidFromPotId: id || null }),
+                      )
                     }
                   />
                 </>

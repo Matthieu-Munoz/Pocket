@@ -73,6 +73,10 @@ describe("setup step 2's account rows (MP-A3)", () => {
     const label = at.props.accessibilityLabel as string;
     expect(label.startsWith(`${account.name}, `)).toBe(true);
     expect(label.endsWith(spokenMoney(account.balance))).toBe(true);
+    // SY-37: the row opens its sheet, as the pots' and the lines' do.
+    expect(at.type).toBe("Pressable");
+    expect(at.props.accessibilityRole).toBe("button");
+    expect(at.props.onPress).toBeTypeOf("function");
   });
 });
 

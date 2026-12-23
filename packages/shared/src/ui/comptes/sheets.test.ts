@@ -223,3 +223,106 @@ it("starts the short transfer at the selected place, falling back only to a diff
   const alone = { ...b, accounts: b.accounts.filter((a) => a.id === main) };
   expect(transferStart(alone, { kind: "account", id: main })).toBeNull();
 });
+
+const livretB = "01939a00-0000-7000-8000-00000000fffb" as Id;
+/** The example's accounts with a second savings account, `balance` in it. */
+const withSavings = (balance: number) => {
+  const account = b.accounts.find((a) => a.id === bank);
+  if (!account) throw Error("missing savings");
+  return {
+    ...b,
+    accounts: [
+      ...b.accounts,
+      { ...account, id: livretB, name: "Livret B", balance },
+    ],
+  };
+};
+const loose = { potId: null, label: "Livret B, sans poche" };
+
+it("always offers a savings account as Vers, empty or all in pots, and only money it has as De", () => {
+  for (const balance of [0, -500]) {
+    const empty = withSavings(balance);
+    expect(transferPlaces(empty, "to")).toContainEqual({
+      accountId: livretB,
+      ...loose,
+    });
+    expect(transferPlaces(empty).some((p) => p.accountId === livretB)).toBe(
+      false,
+    );
+    expect(transferPlaces(empty, "from")).toEqual(transferPlaces(empty));
+  }
+  // Livret A with every euro in its pots.
+  const { balance } = b.accounts.find((a) => a.id === bank) ?? { balance: 0 };
+  const full = {
+    ...b,
+    accounts: b.accounts.map((a) =>
+      a.id === bank ? { ...a, balance: balance - 20332 } : a,
+    ),
+  };
+  const there = (side: "from" | "to") =>
+    transferPlaces(full, side).some((p) => p.accountId === bank && !p.potId);
+  expect([there("from"), there("to")]).toEqual([false, true]);
+  // Where nothing is empty, both sides offer the same places, in one order.
+  expect(transferPlaces(b, "to")).toEqual(transferPlaces(b));
+  // An archived one is not a place.
+  const gone = {
+    ...withSavings(0),
+    accounts: withSavings(0).accounts.map((a) =>
+      a.id === livretB ? { ...a, archivedAt: ctx.now } : a,
+    ),
+  };
+  expect(transferPlaces(gone, "to")).toEqual(transferPlaces(b));
+});
+
+it("a first transfer reaches a savings account still at zero", () => {
+  const next = withSavings(0);
+  const first = {
+    ...next,
+    accounts: next.accounts.filter((a) => a.id === main || a.id === livretB),
+    pots: [],
+  };
+  expect(transferStart(first, { kind: "account", id: main })).toEqual({
+    origin: "ordinary",
+    accountId: main,
+    potId: null,
+    toAccountId: livretB,
+    toPotId: null,
+    amount: 0,
+  });
+  // From a place with money, where it starts does not move.
+  expect(transferStart(next, { kind: "account", id: main })).toEqual(
+    transferStart(b, { kind: "account", id: main }),
+  );
+  expect(transferStart(next, { kind: "pot", id: X.pots.voyage })).toEqual(
+    transferStart(b, { kind: "pot", id: X.pots.voyage }),
+  );
+});
+
+it("starts towards a place: from the default account, or from the first pot to it", () => {
+  const next = withSavings(0);
+  const towards = (choice: Parameters<typeof transferStart>[1]) =>
+    transferStart(next, choice, "to");
+  expect(towards({ kind: "account", id: livretB })).toEqual({
+    origin: "ordinary",
+    accountId: main,
+    potId: null,
+    toAccountId: livretB,
+    toPotId: null,
+    amount: 0,
+  });
+  expect(towards({ kind: "pot", id: X.pots.voyage })).toMatchObject({
+    accountId: main,
+    potId: null,
+    toAccountId: bank,
+    toPotId: X.pots.voyage,
+  });
+  expect(towards({ kind: "account", id: main })).toMatchObject({
+    accountId: bank,
+    potId: X.pots.voyage,
+    toAccountId: main,
+    toPotId: null,
+  });
+  expect(towards({ kind: "account", id: loan })).toBeNull();
+  const alone = { ...b, accounts: b.accounts.filter((a) => a.id === main) };
+  expect(transferStart(alone, { kind: "account", id: main }, "to")).toBeNull();
+});

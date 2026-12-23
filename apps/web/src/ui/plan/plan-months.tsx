@@ -19,17 +19,16 @@ export function PlanMonths({
   empty,
   onMonth,
   onOpen,
-  onSubscriptions,
-  onArchives,
+  archivesHref,
   compact,
 }: {
   month: MonthKey;
   board: PlanBoard;
   empty: boolean;
   onMonth: (m: MonthKey) => void;
-  onOpen: (id: Id) => void;
-  onSubscriptions: () => void;
-  onArchives: () => void;
+  /** A change's line, on the month it changes. */
+  onOpen: (id: Id, month: MonthKey) => void;
+  archivesHref: string;
   compact: boolean;
 }) {
   const [active, read] = useState<MonthKey | null>(null);
@@ -111,7 +110,7 @@ export function PlanMonths({
                         <button
                           type="button"
                           className="plan-change"
-                          onClick={() => onOpen(line.id)}
+                          onClick={() => onOpen(line.id, when)}
                         >
                           <time dateTime={when}>
                             <span className="sr-only">
@@ -151,20 +150,16 @@ export function PlanMonths({
         )}
       </section>
       <div className="mt-3.5 border-t border-divider pt-1.5">
-        <button
-          type="button"
-          className="plan-link medium:hidden"
-          onClick={onSubscriptions}
-        >
+        <Link href="/subscriptions" className="plan-link medium:hidden">
           <Icon name="autorenew" size={20} />
           Abonnements
           <Icon name="chevron_right" size={20} />
-        </button>
-        <button type="button" className="plan-link" onClick={onArchives}>
+        </Link>
+        <Link href={archivesHref} className="plan-link">
           <Icon name="inventory_2" size={20} />
           Lignes archivées
           <Icon name="chevron_right" size={20} />
-        </button>
+        </Link>
         {compact ? (
           <Link className="plan-link" href="/reports">
             <Icon name="bar_chart" size={20} />

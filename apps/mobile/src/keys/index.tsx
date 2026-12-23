@@ -1,22 +1,19 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
 // 12 words to note, the scanner's camera, and Réglages' _Synchronisation_
 // (_Appareils_, _Mots de récupération_, _Changer mes mots de récupération_).
-import {
-  ApiError,
-  KEYS_COPY as C,
-  quarantineLine,
-  syncStatusMeta,
-} from "@pocket/shared";
+import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { StyleSheet } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
+import { useOnline } from "@/ui/plan/useOnline";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
+import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
 import {
   changePhoneWords,
@@ -55,12 +52,15 @@ export function PairingScanner({
 /** Réglages › Appareils: the count, then the screen. */
 export function DevicesSection(): ReactNode {
   const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    keysApi.me().then(
-      (me) => setCount(me.devices.filter((d) => d.revokedAt === null).length),
-      () => {},
-    );
-  }, []);
+  // Again each time Réglages shows: a device may have come or gone (B1).
+  useFocusEffect(
+    useCallback(() => {
+      keysApi.me().then(
+        (me) => setCount(me.devices.filter((d) => d.revokedAt === null).length),
+        () => {},
+      );
+    }, []),
+  );
   return (
     <SettingsRow
       label={C.devicesTitle}
@@ -73,8 +73,7 @@ export function DevicesSection(): ReactNode {
 /** What a refused or failed change of the words says (a snackbar). */
 function changeWordsNote(error: unknown): string {
   if (error instanceof WordsChangedElsewhereError) return error.message;
-  if (error instanceof ApiError && error.status !== 0) return error.message;
-  return C.online;
+  return keysErrorNote(error);
 }
 
 /**
@@ -127,6 +126,7 @@ export function SyncSection(): ReactNode {
   const kept = useKeptPhrase();
   const status = useRelaySync();
   const words = useChangeWords();
+  const online = useOnline();
   // This phone is the data home (sync off): the switch, off, and the
   // backup file (device-safety's row); no devices, no words to show.
   if (status.state === "local") {
@@ -155,6 +155,8 @@ export function SyncSection(): ReactNode {
       <SettingsRow
         label={C.changeWords}
         busy={words.busy}
+        disabled={!online}
+        disabledNote={C.online}
         onPress={words.ask}
       />
       {words.asking ? (

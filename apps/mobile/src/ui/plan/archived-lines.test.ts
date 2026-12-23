@@ -1,8 +1,12 @@
 // _Lignes archivées_ (plan.md § Archive and delete; patterns § Archive
 // versus delete; 09-content: _Archivée_, _Aucune ligne archivée._).
-import type { Group, Line } from "@pocket/shared";
+import type { Group, Id, Line, MonthKey, Transaction } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { archivedLineItems, unarchiveLineSteps } from "./archived-lines";
+import {
+  archivedLineItems,
+  endedLineItems,
+  lastOperationMonth,
+} from "./archived-lines";
 
 const ARCHIVED = "2026-11-20T10:00:00.000Z";
 const group = (id: string, archived = false, sortOrder = 0) =>
@@ -72,13 +76,37 @@ describe("archivedLineItems", () => {
   });
 });
 
-describe("unarchiveLineSteps", () => {
-  it("brings an archived group back before its line, as the web does", () => {
-    expect(unarchiveLineSteps(group("Sorties", true))).toEqual([
-      "group",
-      "line",
-    ]);
-    expect(unarchiveLineSteps(group("Logement"))).toEqual(["line"]);
-    expect(unarchiveLineSteps(null)).toEqual(["line"]);
+describe("endedLineItems (PL-16)", () => {
+  it("says when the line ended, on its group's colour", () => {
+    const [item] = endedLineItems(
+      [{ line: line("Box", "Logement", false), last: "2026-06" as MonthKey }],
+      [group("Logement")],
+      "2026-12" as MonthKey,
+    );
+    expect(item).toMatchObject({
+      avatar: { icon: "home", color: "ardoise" },
+      meta: "Terminé en juin",
+      spoken: "Box, terminé en juin.",
+    });
+  });
+});
+
+describe("lastOperationMonth", () => {
+  const tx = (lineId: string, countsFor: string, deleted = false) =>
+    ({
+      lineId,
+      countsFor,
+      deletedAt: deleted ? ARCHIVED : null,
+    }) as unknown as Transaction;
+
+  it("is the line's latest month with a live operation", () => {
+    const rows = [
+      tx("Box", "2026-05"),
+      tx("Box", "2026-08"),
+      tx("Box", "2026-10", true),
+      tx("Loyer", "2026-12"),
+    ];
+    expect(lastOperationMonth(rows, "Box" as Id)).toBe("2026-08");
+    expect(lastOperationMonth(rows, "Sport" as Id)).toBeNull();
   });
 });

@@ -223,7 +223,7 @@ The owner locked the page knowing these changes:
 - **Sharing the leftover.** Today all of it goes to one place. A closed month has to store two amounts.
 - **No _Terminer_.** _Plus tard_ on the balance also finishes the check-in.
 - **_Laisser hors plan_ is remembered**, so the purchase isn't asked about again.
-- **No links to Activité** from the month's lines.
+- **No links to Activité** from the month's lines. Since 23 December, a _Hors plan_ purchase opens its own operation.
 
 These change the [Clôture](../screens/month-close.md) and [Point de la semaine](../screens/weekly-check-in.md) docs, which are older than the lock: the steps and their count, differences in words, and the table. The build updates both docs.
 
@@ -329,3 +329,19 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example, Clôture's unplanned purchases, five of Abonnements' eight lines and its price change). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
 The same eight pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua), [Clôture and Point de la semaine](https://claude.ai/artifact/DuCXCPuM3JQLGHbnArTDqE), [Abonnements](https://claude.ai/artifact/S1AckDJRqFRQGu5YXqsV1j). The files here are identical to them, so no agent needs those links.
+
+## Actions added after the locks
+
+The owner approved these on 23 December 2026. None changes a screen at rest, apart from the tile and the button named here.
+
+| Screen | What was added |
+| --- | --- |
+| Point de la semaine | _Nouvelle ligne_, a tile among the lines offered for a purchase |
+| Comptes | Rows under _D'ici au 4 janvier_ open their line in Plan (refused on 16 December) |
+| Comptes, a loan | The monthly payment just tried can be kept, shown only once the amount has changed |
+| Clôture | A _Hors plan_ purchase in _en détail_ opens its operation |
+| Home | _Opérations_ on the bars of a past month not closed yet |
+| Abonnements | _Juste cette fois_ when a price went up |
+| Android launcher | _Revenu_ and _Virement_ beside _Dépense_ |
+
+Not added: a `+` key on the keypad, and editing several operations at once (later).

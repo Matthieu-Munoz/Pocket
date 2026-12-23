@@ -70,6 +70,7 @@ import {
   savedRotation,
   unlockWebStore,
 } from "./rotation";
+import { noteThisBrowser } from "./this-browser";
 import { FirstSync, type OnKey, UnlockPage } from "./unlock";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
@@ -157,18 +158,27 @@ export function KeyGate({
   const [device, setDevice] = useState<KeysDevice | null>(
     known ? { ...known, keyPair: null, testDoor } : null,
   );
-  const [failed, setFailed] = useState(false);
+  /** Why this browser couldn't be registered. */
+  const [failed, setFailed] = useState<string | null>(null);
 
   const register = useCallback(() => {
-    setFailed(false);
+    setFailed(null);
     registerBrowser()
       .then((d) => setDevice({ ...d, testDoor }))
-      .catch(() => setFailed(true));
+      .catch((error: unknown) => setFailed(apiErrorMessage(error)));
   }, [testDoor]);
 
   useEffect(() => {
     if (!device) register();
   }, [device, register]);
+
+  // Whose copy this browser holds, should it be removed from the Pocket: that
+  // page has no session to say it.
+  const pocketId = device?.pocketId;
+  const deviceId = device?.deviceId;
+  useEffect(() => {
+    if (pocketId && deviceId) noteThisBrowser({ pocketId, deviceId });
+  }, [pocketId, deviceId]);
 
   // A browser the server registered (from the cookie): its kept pair, read.
   const hasPair = device?.keyPair != null;
@@ -186,7 +196,7 @@ export function KeyGate({
   if (!device) {
     return (
       <>
-        {failed ? <RetryRegister onRetry={register} /> : null}
+        {failed ? <RetryRegister message={failed} onRetry={register} /> : null}
         <div hidden data-skeleton="">
           {children}
         </div>
@@ -211,10 +221,20 @@ export function KeyGate({
   );
 }
 
-function RetryRegister({ onRetry }: { onRetry: () => void }) {
+/** The page of a browser that couldn't be registered: why, then _Réessayer_. */
+export function RetryRegister({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
-    <div className="flex justify-end px-4 py-2">
-      <Button variant="text" onClick={onRetry}>
+    <div className="flex flex-col items-start gap-2 px-6 py-4">
+      <p role="alert" className="text-body-large text-on-surface">
+        {message}
+      </p>
+      <Button variant="text" flush="start" onClick={onRetry}>
         {KEYS_COPY.retry}
       </Button>
     </div>

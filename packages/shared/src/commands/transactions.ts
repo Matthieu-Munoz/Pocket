@@ -377,7 +377,14 @@ function planPotPayment(
   if (wanted === null) return { paidFromPotId: null, writes: dropCurrent };
 
   const pot = state.get("pot", wanted);
-  if (!pot) throw refuse.notFound();
+  if (!pot) {
+    if (stored?.paidFromPotId !== wanted || stored.deletedAt !== null) {
+      throw refuse.notFound();
+    }
+    // Deleted since: the expense stays editable. It has no repayment to
+    // make, a deleted pot funds none (`ledgerPendingTransfers`).
+    return { paidFromPotId: wanted, writes: [] };
+  }
   // An archived pot can't be chosen; an expense already on it stays editable.
   if (
     stored?.paidFromPotId !== wanted &&
@@ -620,7 +627,8 @@ const sameTags = (a: readonly string[], b: readonly string[]) =>
 
 /**
  * Each pot sits in its account: `potId` in `accountId`, `toPotId` in
- * `toAccountId` (400 when not); an unknown pot is a 404.
+ * `toAccountId` (400 when not); an unknown pot is a 404. A live transfer keeps
+ * a pot deleted since, as an archived one, while that side doesn't change.
  */
 function checkPots(
   state: LocalState,
@@ -630,13 +638,22 @@ function checkPots(
   >,
   stored: TxRow | null,
 ): void {
-  for (const [potId, accountId, prior] of [
-    [body.potId, body.accountId, stored?.potId],
-    [body.toPotId, body.toAccountId, stored?.toPotId],
+  for (const [potId, accountId, prior, priorAccount] of [
+    [body.potId, body.accountId, stored?.potId, stored?.accountId],
+    [body.toPotId, body.toAccountId, stored?.toPotId, stored?.toAccountId],
   ] as const) {
     if (potId === null) continue;
     const pot = state.get("pot", potId);
-    if (!pot) throw refuse.notFound();
+    if (!pot) {
+      if (
+        prior === potId &&
+        priorAccount === accountId &&
+        stored?.deletedAt === null
+      ) {
+        continue;
+      }
+      throw refuse.notFound();
+    }
     if (pot.accountId !== accountId) throw refuse.invalid();
     if (
       pot.archivedAt !== null &&

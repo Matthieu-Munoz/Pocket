@@ -6,9 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
 import { themeFor } from "../theme-map";
 
+const openURL = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
-  return m.reactNative;
+  return { ...m.reactNative, Linking: { openURL } };
 });
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/api", () => ({ API_URL: "http://test", api: {} }));
@@ -92,6 +93,16 @@ vi.mock("../system/Icon", async () => {
     useSymbolSource: () => null,
   };
 });
+vi.mock("../system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: (p: { label: string; onPress: () => void }) => (
+      <Pressable onPress={p.onPress}>
+        <Text>{p.label}</Text>
+      </Pressable>
+    ),
+  };
+});
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -169,6 +180,17 @@ const texts = (tree: Tree) =>
 
 afterEach(() => {
   device.fontScale = 1;
+});
+
+// SY-09: signed in, the page is one press away, as on the web.
+it("the footer links to Confidentialité", () => {
+  const tree = show();
+  let link = tree.text("Confidentialité");
+  while (link.props.onPress === undefined) link = tree.parentOf(link);
+  (link.props.onPress as () => void)();
+  expect(openURL).toHaveBeenCalledExactlyOnceWith(
+    "http://test/confidentialite",
+  );
 });
 
 describe("SettingsContent", () => {

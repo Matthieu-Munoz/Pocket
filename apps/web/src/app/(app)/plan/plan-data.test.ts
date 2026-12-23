@@ -71,6 +71,22 @@ describe("planScreenData", () => {
     expect(read({ line: "not-an-id" }).selection).toBeNull();
   });
 
+  it("Dupliquer: a new line that starts from another", () => {
+    const { selection } = read({
+      line: "new",
+      group: G.cadeaux,
+      from: L.courses,
+    });
+    expect(selection).toMatchObject({
+      kind: "new",
+      groupId: G.cadeaux,
+      from: { id: L.courses },
+    });
+    expect(read({ line: "new", from: "gone" }).selection).not.toHaveProperty(
+      "from",
+    );
+  });
+
   it("keeps a closed month's pocket while editing from the current month", () => {
     const past = read({ month: "2026-11", line: L.cadeaux });
     expect(past.board.closed).toBe(true);

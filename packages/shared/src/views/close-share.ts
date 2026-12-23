@@ -159,3 +159,16 @@ export function closeShareStep(
       : Math.min(max, Math.floor(state.put / step) * step + step);
   return { ...state, put };
 }
+
+/** The share typed: to the cent, between nothing and the most the pot can take
+ * or give. Without a chosen pot, or for no amount, it stays as it is. */
+export function closeShareSet(
+  input: CloseShareInput,
+  state: CloseShareState,
+  put: Cents,
+): CloseShareState {
+  if (state.to === null || state.to === "nextMonth") return state;
+  if (!Number.isSafeInteger(put) || put < 0) return state;
+  const pot = input.pots.find((p) => p.id === state.to);
+  return { ...state, put: Math.min(put, maxOf(input, pot)) };
+}

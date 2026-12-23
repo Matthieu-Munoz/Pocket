@@ -257,3 +257,36 @@ export function initialGroupItems(
   }
   return items;
 }
+
+/**
+ * The list as it was edited and not saved yet, against the groups and lines
+ * there are now (setup.md § States): a group that got a line since is ticked
+ * and locked, one made since is added, and one gone since keeps only its
+ * unticked box.
+ */
+export function resumeGroupItems(
+  edited: readonly GroupItem[],
+  groups: readonly Group[],
+  lines: readonly { groupId: string }[],
+): GroupItem[] {
+  const now = new Map(
+    initialGroupItems(groups, lines).flatMap((item) =>
+      item.existing ? [[item.existing.id, item] as const] : [],
+    ),
+  );
+  const items = edited.flatMap((item): GroupItem[] => {
+    const stored = item.id === null ? undefined : now.get(item.id);
+    if (stored) {
+      const { existing, usedBy } = stored;
+      return [
+        { ...item, existing, usedBy, checked: item.checked || usedBy > 0 },
+      ];
+    }
+    if (!item.existing) return [item];
+    return item.checked
+      ? []
+      : [{ ...item, id: null, existing: null, usedBy: 0 }];
+  });
+  const listed = new Set(items.map((i) => i.id));
+  return [...items, ...[...now.values()].filter((i) => !listed.has(i.id))];
+}

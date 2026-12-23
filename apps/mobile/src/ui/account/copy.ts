@@ -41,6 +41,8 @@ export const ACCOUNT_COPY = {
   signOutBody:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
   dataHomeTitle: `Se déconnecter et effacer ton budget${NNBSP}?`,
+  /** Its key missing, no backup can be made from it. */
+  dataHomeLocked: "Ce téléphone en est la seule copie.",
   dataHomeBody:
     "Ce téléphone en est la seule copie. Enregistre d’abord une sauvegarde chiffrée.",
   saveBackup: "Enregistrer une sauvegarde",

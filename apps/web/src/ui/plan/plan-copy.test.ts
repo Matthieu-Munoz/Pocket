@@ -20,6 +20,10 @@ describe("Plan's dialog copy (09-content § Confirmation dialogs, R1)", () => {
     expect(deleteLineBody(1)).toBe(
       "Son opération passera hors plan. Pour garder l’historique, archive-la plutôt.",
     );
+    // Archived already: nothing left to advise.
+    expect(deleteLineBody(46, true)).toBe(
+      "Ses 46 opérations passeront hors plan.",
+    );
   });
 
   it("_Archiver « Sorties » et ses 2 lignes ?_", () => {

@@ -238,3 +238,54 @@ describe("the locked editor in setup step 5", () => {
     expect(setup).toEqual({ recurring: false, scoped: false, skip: false });
   });
 });
+
+describe("what its pickers can make (PL-31, PL-44 to PL-46)", () => {
+  const create = { group: () => {}, pot: () => {}, account: () => {} };
+  const saving = {
+    ...lineFormFromLine(byName("Loyer")),
+    kind: "savings" as const,
+  };
+  const last = (select: string) =>
+    [...select.matchAll(/<option[^>]*>([^<]*)</g)].at(-1)?.[1];
+
+  it("a new line's group and pot can be made there", () => {
+    const html = render(saving, { lineId: undefined, create, pots: [] });
+    expect(last(selectFor(html, "Groupe"))).toBe("Nouveau groupe");
+    expect(last(selectFor(html, "Vers la poche"))).toBe("Nouvelle poche");
+    // The pot is made in place: no way out to Comptes, which drops the draft.
+    expect(html).not.toContain('href="/accounts"');
+  });
+
+  it("a host that can't open the editors offers nothing to make", () => {
+    const html = render(saving, { lineId: undefined });
+    expect(html).not.toContain("Nouveau groupe");
+    expect(html).not.toContain("Nouvelle poche");
+  });
+});
+
+describe("Renommer (PL-43)", () => {
+  it("opens the editor with Nom drawn", () => {
+    const form = lineFormFromLine(courses);
+    expect(render(form)).toMatch(/<details(?![^>]*open)|aria-expanded="false"/);
+    expect(render(form, { renaming: true })).toMatch(
+      /<details[^>]* open|aria-expanded="true"/,
+    );
+  });
+});
+
+describe("the months of real spending (PL-48)", () => {
+  it("each opens its operations, said with its amount", () => {
+    const html = render(lineFormFromLine(courses), {
+      operationsHref: (month) => `/activity?month=${month}`,
+    });
+    expect(html).toMatch(
+      /<a[^>]*href="\/activity\?month=2026-11"[^>]*><span class="sr-only">[^<]+ \d[^<]*euros/,
+    );
+  });
+
+  it("stays one picture where nothing opens (setup)", () => {
+    const html = render(lineFormFromLine(courses));
+    expect(html).toContain('aria-label="Dépensé, ');
+    expect(html).not.toContain("/activity?month=");
+  });
+});

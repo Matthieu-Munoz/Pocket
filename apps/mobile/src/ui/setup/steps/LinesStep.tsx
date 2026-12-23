@@ -3,7 +3,8 @@
 // (_350 € · en juillet_, counted nowhere; audit S3), each group's quiet
 // _Ajouter une ligne_ opening the quick line form in a sheet (with
 // _Enregistrer et ajouter_ to chain lines; the new-line field order), a
-// line opening the same form to edit it; a full month's margin in a
+// line opening the same form to edit it, or to take it away (_Supprimer_, with
+// _Annuler_; asked first when it already has operations); a full month's margin in a
 // result strip pinned above the buttons, updating as lines go in, in words
 // below zero (audit S4). Optional, but without income a note says what
 // follows.
@@ -37,19 +38,27 @@ import {
   validateLineForm,
 } from "../../plan/line-form";
 import { PlanBar } from "../../plan/PlanBar";
-import { marginStrip } from "../../plan/plan-copy";
+import { countLineOperations } from "../../plan/plan-actions";
+import {
+  deleteLineBody,
+  deleteLineTitle,
+  marginStrip,
+} from "../../plan/plan-copy";
 import { planView } from "../../plan/plan-data";
 import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
 import { GroupAvatar } from "../../pocket/GroupAvatar";
 import { ResultStrip } from "../../pocket/ResultStrip";
 import { Button } from "../../system/Button";
+import { ConfirmDialog } from "../../system/ConfirmDialog";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
 import { haptic } from "../../system/haptics";
 import { useTheme } from "../../theme";
 import { SETUP_COPY as C } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
+import { RemoveButton, useRemoval } from "../removal";
+import { removeLine } from "../writes";
 
 type Editing =
   | { kind: "new"; group: Group; round: number }
@@ -60,6 +69,21 @@ export function LinesStep() {
   const { data, ctx, current } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [asked, setAsked] = useState<{ line: Line; count: number } | null>(
+    null,
+  );
+  const removal = useRemoval();
+  const remove = (line: Line, asked = false) =>
+    void removal(
+      PLAN_COPY.lineDeleted,
+      () => removeLine(api, line, data.overrides),
+      asked,
+    );
+  const askRemove = (line: Line) => {
+    const count = countLineOperations(data.transactions, line.id);
+    if (count > 0) setAsked({ line, count });
+    else remove(line);
+  };
   const view = useMemo(
     () => planView(current, ctx, { reveal: true }),
     [current, ctx],
@@ -193,6 +217,22 @@ export function LinesStep() {
               ? setEditing({ ...editing, round: editing.round + 1 })
               : setEditing(null)
           }
+          onRemove={askRemove}
+        />
+      ) : null}
+      {/* Once the sheet is gone: never a dialog over a sheet. */}
+      {asked && !editing ? (
+        <ConfirmDialog
+          title={deleteLineTitle(asked.line.name)}
+          body={deleteLineBody(asked.count)}
+          confirm={PLAN_COPY.remove}
+          destructive
+          cancel={PLAN_COPY.cancel}
+          onClose={() => setAsked(null)}
+          onConfirm={() => {
+            setAsked(null);
+            remove(asked.line, true);
+          }}
         />
       ) : null}
     </StepLayout>
@@ -204,11 +244,13 @@ function QuickLineSheet({
   editing,
   onClose,
   onAgain,
+  onRemove,
 }: {
   editing: Editing;
   onClose: () => void;
   /** After _Enregistrer et ajouter_: a fresh form in the same group. */
   onAgain: () => void;
+  onRemove: (line: Line) => void;
 }) {
   const { colors } = useTheme();
   const { data, current, rules } = useSetup();
@@ -300,7 +342,15 @@ function QuickLineSheet({
       onClose={onClose}
       action={(close) => (
         <View style={styles.actions}>
-          {line ? null : (
+          {line ? (
+            <RemoveButton
+              disabled={saving !== null}
+              onPress={() => {
+                close();
+                onRemove(line);
+              }}
+            />
+          ) : (
             <Button
               variant="tonal"
               label={C.saveAndAdd}

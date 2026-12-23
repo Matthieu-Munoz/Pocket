@@ -5,7 +5,6 @@
 // nothing to tap (no `close`, and back, the key or the gesture, held), then
 // Home with the backup's budget. `close` goes back with nothing changed.
 
-import { resolveWord, wordEntryErrors, wordLabel } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
@@ -16,6 +15,12 @@ import {
   Text,
   View,
 } from "react-native";
+import {
+  useDiscardWords,
+  useWordEntry,
+  type WordEntry,
+  WordFields,
+} from "@/keys/WordFields";
 import { textStyle } from "@/ui/fonts";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
 import { BottomBar } from "@/ui/system/BottomBar";
@@ -23,13 +28,10 @@ import { Button } from "@/ui/system/Button";
 import { FormError } from "@/ui/system/FormError";
 import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
-import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
 import { SAFETY_COPY as C } from "./copy";
 import { pickedFileNote, restoreNote, restoringText } from "./restore-model";
 import { pickBackupFile, restoreFromFile } from "./services";
-
-const EMPTY = Array.from({ length: 12 }, () => "");
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -41,15 +43,14 @@ type Picked = { name: string; bytes: Uint8Array };
 export function RestoreScreen() {
   const [file, setFile] = useState<Picked | null>(null);
   const [fileNote, setFileNote] = useState<string | null>(null);
-  const [typed, setTyped] = useState<string[]>(EMPTY);
-  const [errors, setErrors] = useState<(string | null)[]>(
-    EMPTY.map(() => null),
-  );
+  const words = useWordEntry();
   const [wordsNote, setWordsNote] = useState<string | null>(null);
   const [pageNote, setPageNote] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [restored, setRestored] = useState(false);
   const restoring = progress !== null;
+  // Restoring, back is held by RestoreContent instead.
+  const discard = useDiscardWords(words.any && !restoring && !restored);
 
   // Home once the hold on leaving is lifted (RestoreContent, a layout
   // effect: before this one).
@@ -81,16 +82,11 @@ export function RestoreScreen() {
       return;
     }
     if (fileNote) return;
-    const found = wordEntryErrors(typed);
-    setErrors(found);
-    if (found.some((e) => e !== null)) return;
+    const phrase = words.check();
+    if (!phrase) return;
     setProgress(0);
     AccessibilityInfo.announceForAccessibility(restoringText(0));
-    restoreFromFile(
-      file.bytes,
-      typed.map((t) => resolveWord(t) ?? t),
-      setProgress,
-    ).then(
+    restoreFromFile(file.bytes, phrase, setProgress).then(
       () => {
         AccessibilityInfo.announceForAccessibility(restoringText(1));
         setRestored(true);
@@ -107,30 +103,28 @@ export function RestoreScreen() {
   };
 
   return (
-    <RestoreContent
-      fileName={file?.name ?? null}
-      fileNote={fileNote}
-      typed={typed}
-      errors={errors}
-      wordsNote={wordsNote}
-      pageNote={pageNote}
-      progress={progress}
-      restored={restored}
-      onPick={pick}
-      onWord={(i, text) =>
-        setTyped((t) => t.map((v, j) => (j === i ? text : v)))
-      }
-      onRestore={restore}
-      onClose={leave}
-    />
+    <>
+      <RestoreContent
+        fileName={file?.name ?? null}
+        fileNote={fileNote}
+        words={words}
+        wordsNote={wordsNote}
+        pageNote={pageNote}
+        progress={progress}
+        restored={restored}
+        onPick={pick}
+        onRestore={restore}
+        onClose={leave}
+      />
+      {discard}
+    </>
   );
 }
 
 export type RestoreContentProps = {
   fileName: string | null;
   fileNote: string | null;
-  typed: readonly string[];
-  errors: readonly (string | null)[];
+  words: WordEntry;
   wordsNote: string | null;
   pageNote: string | null;
   /** 0–1 while restoring; null before. */
@@ -138,7 +132,6 @@ export type RestoreContentProps = {
   /** Restored: Home replaces the screen. */
   restored: boolean;
   onPick: () => void;
-  onWord: (index: number, text: string) => void;
   onRestore: () => void;
   onClose: () => void;
 };
@@ -198,19 +191,7 @@ export function RestoreContent(p: RestoreContentProps): ReactNode {
             >
               {C.wordsHint}
             </Text>
-            {p.typed.map((value, i) => (
-              <TextField
-                // biome-ignore lint/suspicious/noArrayIndexKey: the 12 fields are fixed
-                key={i}
-                label={wordLabel(i + 1)}
-                value={value}
-                onChangeText={(text) => p.onWord(i, text)}
-                errorText={p.errors[i] ?? null}
-                returnKeyType={i === 11 ? "done" : "next"}
-                disabled={restoring}
-                inputProps={{ autoCapitalize: "none", autoCorrect: false }}
-              />
-            ))}
+            <WordFields entry={p.words} disabled={restoring} />
             <FormError message={p.wordsNote} />
           </View>
         </View>

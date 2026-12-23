@@ -75,9 +75,11 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (!isDirty()) return;
-      const link = (e.target as Element | null)?.closest?.("a[href]");
+      const link = (e.target as Element | null)?.closest?.<HTMLAnchorElement>(
+        "a[href]",
+      );
       const href = link?.getAttribute("href");
-      if (!link || !href) return;
+      if (!link || !href || "asksItself" in link.dataset) return;
       const to = leavingHref(
         {
           href,

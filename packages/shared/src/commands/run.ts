@@ -36,11 +36,14 @@ import {
 import { lineCommands } from "./lines";
 import { moveCommands } from "./move";
 import { overrideCommands } from "./overrides";
+import { planRestoreCommands } from "./plan-restore";
 import { potCommands } from "./pots";
+import { removalCommands } from "./removals";
 import { setAsideCommands } from "./set-aside";
 import { settingsCommands } from "./settings";
 import { setupCommands } from "./setup";
 import { startDayCommands } from "./start-day";
+import { tagCommands } from "./tags";
 import {
   LedgerWrites,
   ledgerWithWrites,
@@ -88,6 +91,9 @@ export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
   ...automaticCommands,
   ...iconCommands,
   ...importCommands,
+  ...tagCommands,
+  ...removalCommands,
+  ...planRestoreCommands,
 };
 
 /**

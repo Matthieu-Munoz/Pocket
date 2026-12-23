@@ -26,6 +26,7 @@ const seen = vi.hoisted(() => ({
   field: null as Props | null,
   save: null as Props | null,
   saved: null as Promise<void> | null,
+  retry: null as (() => Promise<unknown>) | null,
   left: 0,
   restart: false,
   texts: [] as string[],
@@ -104,6 +105,7 @@ vi.mock("../frame", () => ({
     busy: null,
     errorBox: null,
     advance: (_kind: string, save: () => Promise<unknown>) => {
+      seen.retry = save;
       seen.saved = save().then(() => {
         seen.left += 1;
       });
@@ -129,6 +131,7 @@ vi.mock("../frame", () => ({
 }));
 
 const { BeginStep } = await import("./BeginStep");
+const { localApi } = await import("../../plan/pocket-store");
 
 const plain = (s: unknown) => String(s).replace(/[\u00a0\u202f]/g, " ");
 let unmount: (() => Promise<void>) | null = null;
@@ -238,6 +241,27 @@ describe("the last step (§1.3)", () => {
     expect(seen.strip?.amount).toBe(110000 - COURSES);
   });
 
+  it("Réessayer sends the balance corrected since, not the first press's", async () => {
+    const world = await open("2026-12-15");
+    const begin = vi
+      .spyOn(localApi, "monthBegin")
+      .mockRejectedValueOnce(new Error("disk"));
+    await type("Modifier le solde de Espèces", 1000);
+    await live(async () => {
+      call(seen.buttons, "onContinue");
+      const retry = seen.retry;
+      await seen.saved?.catch(() => {});
+      seen.retry = retry;
+    });
+    await type("Modifier le solde de Espèces", 2000);
+    await live(async () => {
+      await seen.retry?.();
+    });
+    expect(begin).toHaveBeenCalledTimes(2);
+    begin.mockRestore();
+    expect(world.left("2026-12-15" as IsoDate)).toBe(105400 - COURSES);
+  });
+
   it("the figure follows a tick, a balance and an amount, then Home has it", async () => {
     const world = await open("2026-12-15");
     await tick("Téléphone, le 20", false);
@@ -321,6 +345,37 @@ describe("the last step (§1.3)", () => {
       amount: 245000,
       beforePocket: true,
     });
+  });
+
+  // SY-40: Back to correct something, then this step again.
+  it("a step left and opened again keeps its corrections", async () => {
+    const world = await open("2026-12-15");
+    await tick("Téléphone, le 20", false);
+    await type("Modifier le solde de Espèces", 2000);
+    const left = seen.strip?.amount;
+    const again = async () => {
+      await unmount?.();
+      unmount = (await mount(<BeginStep />)).unmount;
+    };
+    await again();
+    expect(box("Téléphone, le 20").checked).toBe(false);
+    expect(seen.strip?.amount).toBe(left);
+    // Corrected at step 2 meanwhile: that balance is the newer one.
+    const especes = world.ids.especes;
+    await live(() =>
+      world.store.run({
+        type: "account.patch",
+        id: especes,
+        body: { startingBalance: 7000 },
+      }),
+    );
+    await again();
+    expect(box("Téléphone, le 20").checked).toBe(false);
+    expect(seen.strip?.amount).toBe(Number(left) + 5000);
+    // Saved: nothing left to keep.
+    await commencer();
+    await again();
+    expect(seen.boxes.get("Téléphone, le 20")?.checked).not.toBe(true);
   });
 
   it("setup's own end shows no snackbar", async () => {

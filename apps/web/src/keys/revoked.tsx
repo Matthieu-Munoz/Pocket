@@ -1,5 +1,6 @@
 "use client";
 // _Ce navigateur a été retiré de ton Pocket._ outside the app shell.
+import { SnackbarProvider } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { RevokedPanel } from "./unlock";
 
@@ -13,7 +14,9 @@ export function RevokedPage() {
         </span>
       </header>
       <main className="mx-auto max-w-180 px-6 pt-6 pb-12">
-        <RevokedPanel />
+        <SnackbarProvider>
+          <RevokedPanel />
+        </SnackbarProvider>
       </main>
     </div>
   );

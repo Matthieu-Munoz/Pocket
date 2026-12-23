@@ -15,6 +15,7 @@ import {
   notFound,
   type Refusal,
 } from "../views/support";
+import { surprisesLineRefusal } from "./lines";
 import type {
   CommandContext,
   CommandHandlers,
@@ -90,10 +91,28 @@ export const groupCommands: CommandHandlers<
     return done([groupWrite(row), ...lines], row);
   },
 
-  /** The group and the lines archived with it or after it; lines archived before stay archived. */
-  "group.unarchive": (state, { id }, ctx) => {
+  /**
+   * The group and the lines archived with it or after it; lines archived before stay archived.
+   * With `only`, that line alone: the others stay in _Lignes archivées_.
+   */
+  "group.unarchive": (state, { id, only }, ctx) => {
     const current = state.get("group", id);
     if (!current) return notFound();
+    if (only !== undefined) {
+      const line = state.get("line", only);
+      if (line?.groupId !== id) return notFound();
+      const back: Line = { ...line, archivedAt: null, updatedAt: ctx.now };
+      const refused = surprisesLineRefusal(state, back);
+      if (refused) return refused;
+      const group: Group = { ...current, archivedAt: null, updatedAt: ctx.now };
+      return done(
+        [
+          ...(line.archivedAt === null ? [] : [lineWrite(back)]),
+          ...(current.archivedAt === null ? [] : [groupWrite(group)]),
+        ],
+        current.archivedAt === null ? current : group,
+      );
+    }
     const since = current.archivedAt;
     if (since === null) return done([], current);
     const lines = state

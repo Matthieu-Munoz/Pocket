@@ -9,6 +9,7 @@ import {
   euroAverage,
   prevoirCommands,
   prevoirDraft,
+  prevoirSet,
   prevoirStep,
   rapportsBarLines,
   rapportsBundle,
@@ -224,6 +225,29 @@ describe("Prévoir", () => {
       prevoirStep(prevoirDraft({ step: 1000 }, 1000, 58235), "less").amount,
     ).toBe(1000);
     expect(prevoirDraft({ step: 1000 }, 58000, 58235).canMore).toBe(false);
+  });
+
+  it("Prévoir: a typed amount, to the cent, with the margin it leaves", () => {
+    const d = prevoirDraft({ step: 1000 }, 44000, 58235, 5000);
+    expect(prevoirSet(d, 43750)).toEqual({
+      amount: 43750,
+      step: 1000,
+      canLess: true,
+      canMore: true,
+      marginBefore: 58235,
+      marginAfter: 19485,
+      replacing: 5000,
+    });
+    expect(prevoirStep(prevoirSet(d, 43750), "more").amount).toBe(44750);
+    // Past the margin it is shown, not changed: the person typed it.
+    expect(prevoirSet(d, 70000)).toMatchObject({
+      amount: 70000,
+      canMore: false,
+      marginAfter: -6765,
+    });
+    expect(prevoirSet(d, 500).canLess).toBe(false);
+    for (const bad of [0, -100, 12.5, Number.NaN])
+      expect(prevoirSet(d, bad)).toEqual(d);
   });
 
   it("Achats ponctuels: a surprises line from the next month; undone, it goes", () => {

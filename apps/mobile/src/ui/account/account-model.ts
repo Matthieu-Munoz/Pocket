@@ -70,7 +70,7 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   if (plan.kind === "dataHome")
     return {
       title: C.dataHomeTitle,
-      body: [C.dataHomeBody],
+      body: [plan.canBackUp ? C.dataHomeBody : C.dataHomeLocked],
       confirm: C.signOut,
       confirmIsError: true,
       typed: true,
