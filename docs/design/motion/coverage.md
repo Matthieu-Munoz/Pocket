@@ -538,7 +538,7 @@ The same dialog stays open: its content comes in from the end, as add.step.conti
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
-- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
+- Gap — Web: built, its step not tested nor captured. Nothing here has been seen on a phone.
 
 <a id="interaction-devices.next.ouvrir-mon-budget"></a>
 
@@ -988,7 +988,7 @@ Android lists up to eight changes and has no such button.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
+- Gap — Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Nothing here has been seen on a phone.
 
 <a id="interaction-plan.lines.show-not-started"></a>
 
@@ -1000,14 +1000,14 @@ The button leaves and the lines open in its place
 
 Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.
 
-- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- web — custom · partial · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
 - android — not applicable
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone.
+- Gap — Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Nothing here has been seen on a phone.
 
 <a id="interaction-ahead.lines.expand"></a>
 
@@ -7204,14 +7204,14 @@ The « trop juste » slip comes up from behind the pocket, or goes back down
 
 It follows the margin the person has just saved. A sync fades it. Another month has its own, at rest.
 
-- web — custom · partial · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- web — custom · partial · [plan-pocket.tsx](<../../../apps/web/src/ui/plan/plan-pocket.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
 - android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web is built on the Plan lane's branch (9f055b0f), not merged when this entry was written. Nothing here has been seen on a phone. Android shows it and takes it away at once.
+- Gap — Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts), full and reduced; no capture of its motion yet. Nothing here has been seen on a phone. Android shows it and takes it away at once.
 
 <a id="interaction-ahead.subscription.slip"></a>
 
