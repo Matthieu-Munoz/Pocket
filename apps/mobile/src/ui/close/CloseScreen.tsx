@@ -390,8 +390,8 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const notPaid = (lineId: Id, m: MonthKey) =>
     void answer(async () => {
       const body = { lineId, month: m };
+      // No haptic: no money moved.
       const receipt = await writes.skipDue(body);
-      haptic("confirm");
       snackbar.show({
         message: C.notPaidSnack(nameOf(lineId), word),
         action: {
@@ -459,7 +459,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             .map((d) => nameOf(d.lineId));
         throw new HalfUndone(C.rollbackFailed(names(true), names(false)), e);
       }
-      haptic("confirm");
+      if (plan.validate.length > 0) haptic("confirm");
       snackbar.show({
         message: C.validateBills(plan.validate.length, items.items.length),
         action: {
@@ -806,6 +806,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             nextNote={nextNote}
             error={shareError}
             firstRef={firstChoice}
+            choice={JSON.stringify(share)}
             onChoose={(to) => {
               setShareError(null);
               setShare(closeShareChoose(shareInput, to as Id | "nextMonth"));

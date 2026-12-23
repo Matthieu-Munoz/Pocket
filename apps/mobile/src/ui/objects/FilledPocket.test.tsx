@@ -147,6 +147,41 @@ it("draws the ink edge only above the actual fill and bypasses timing in reduced
   await root.unmount();
 });
 
+it("a share moves the solid level and the light one alike, on its own length", async () => {
+  const share = (level: number, laterLevel: number, own = true) => (
+    <FilledPocketArt
+      variant="detail"
+      view={{ ...view, level }}
+      laterLevel={laterLevel}
+      trial={{ ms: motion.budget.plan, own }}
+    />
+  );
+  const solid = () =>
+    (
+      last((p) => p.testID === "pot-level").animatedProps as () => { y: number }
+    )().y;
+  const root = await mount(share(0.6, 0.6));
+  expect(solid()).toBe(projected().y);
+  expect(host.timing).not.toHaveBeenCalled();
+  // Money taken out: the solid level goes down, the light one stays.
+  await root.rerender(share(0.4, 0.6));
+  expect(host.timing.mock.calls).toEqual([
+    [
+      expect.closeTo(size.potPage * 0.6),
+      expect.objectContaining({ duration: 450 }),
+    ],
+  ]);
+  expect(projected().y).toBeCloseTo(size.potPage * 0.4);
+  // Put back, both are where they were, from one end to the other.
+  await root.rerender(share(0.6, 0.8));
+  expect(host.timing).toHaveBeenCalledTimes(3);
+  // A sync moves neither.
+  await root.rerender(share(0.5, 0.7, false));
+  expect(host.timing).toHaveBeenCalledTimes(3);
+  expect(solid()).toBeCloseTo(size.potPage * 0.5);
+  await root.unmount();
+});
+
 it("never paints a trial when a sync lowers a pot with no projection", async () => {
   const root = await mount(art(null));
   await root.rerender(
