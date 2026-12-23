@@ -97,6 +97,10 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: local.show }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/screen-shown", () => ({
+  useScreenShown: () => ({ focused: true, chosen: true }),
+  useBackNow: () => () => false,
+}));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
