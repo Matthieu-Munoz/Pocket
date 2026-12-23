@@ -12,7 +12,6 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { SinglePocket } from "@/ui/objects/pocket-frame";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
-import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Reveal } from "@/ui/system/reveal";
@@ -167,9 +166,8 @@ function Part({
 }) {
   if (height <= 0 && !atLeast) return null;
   return (
-    <BarFill
-      big
-      className={cx("block w-full flex-none", className)}
+    <span
+      className={cx("m-bar-plan block w-full flex-none", className)}
       style={{
         blockSize: atLeast ? `max(4px, ${percent(height)})` : percent(height),
       }}

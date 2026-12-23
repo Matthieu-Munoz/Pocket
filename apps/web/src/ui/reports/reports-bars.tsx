@@ -11,10 +11,8 @@ import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { MoneyInText } from "@/ui/pocket/money-text";
-import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { DisclosurePanel } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import "./reports.css";
@@ -74,7 +72,6 @@ export function ReportBar({
   icon,
   color,
   level,
-  scope,
   amount,
   label,
   open,
@@ -88,8 +85,6 @@ export function ReportBar({
   icon?: string;
   color: GroupColor | null;
   level: number;
-  /** The month read: the level moves when it changes. */
-  scope?: string;
   amount: string;
   label?: string;
   open: boolean;
@@ -118,11 +113,9 @@ export function ReportBar({
           onClick={onToggle}
         >
           <Said name={label}>
-            <BarFill
-              big
-              scope={scope}
+            <span
               data-level={barKey}
-              className="obj-level"
+              className="obj-level m-bar-plan"
               {...levelFill(level)}
             />
             {icon ? (
@@ -139,9 +132,19 @@ export function ReportBar({
             <span className="report-bar-total">{amount}</span>
           </Said>
         </button>
-        <DisclosurePanel id={id} open={open} still={still}>
-          <div className="px-3 pt-2 pb-4">{children}</div>
-        </DisclosurePanel>
+        {/* DisclosurePanel's own markup: the page's first load has no room
+            for its module. */}
+        <div
+          id={id}
+          className="obj-panel"
+          data-open={open || undefined}
+          data-still={still || undefined}
+          inert={!open}
+        >
+          <div>
+            <div className="px-3 pt-2 pb-4">{children}</div>
+          </div>
+        </div>
       </div>
     </li>
   );
@@ -242,7 +245,6 @@ export function WhereBars({
               icon={b.icon}
               color={b.color}
               level={b.level}
-              scope={view.reading ?? ""}
               amount={b.amount}
               label={b.label}
               open={open === b.bar}

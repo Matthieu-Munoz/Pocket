@@ -9,11 +9,13 @@ import {
   type ReportBar,
   rapportsView,
 } from "@pocket/shared";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { EmptyLock } from "@/ui/pocket/empty-lock";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { useMedia } from "@/ui/system/use-compact";
 import { REPORTS_WEB_COPY } from "./copy";
 import { WhereBars } from "./reports-bars";
@@ -48,6 +50,28 @@ export function ReportsContent({ month }: { month?: string }) {
   );
 }
 
+type BarsAt = {
+  data: ReportsData | null;
+  reading: MonthKey | null;
+  /** Whether the lengths ease to what is drawn now. */
+  move: boolean;
+};
+
+/**
+ * The bars ease to another month read, or to the person's own write; another
+ * device's change is drawn at once (M4). One flag for the page rather than
+ * `BarFill`, which the page's first load has no room for.
+ */
+export const barsAt = (
+  was: BarsAt,
+  data: BarsAt["data"],
+  reading: BarsAt["reading"],
+  own: boolean,
+): BarsAt =>
+  was.data === data && was.reading === reading
+    ? was
+    : { data, reading, move: own || was.reading !== reading };
+
 function Report({
   data,
   asked,
@@ -69,6 +93,9 @@ function Report({
       ? "everyday"
       : null,
   );
+  const bars = useRef<BarsAt>({ data, reading, move: true });
+  bars.current = barsAt(bars.current, data, reading, ownChangeNow());
+  const still = !bars.current.move && "[&_.m-bar-plan]:transition-none!";
   const [habit, setHabit] = useState<string | null>(null);
   const read = useCallback((month: MonthKey | null) => {
     setReading(month);
@@ -116,7 +143,7 @@ function Report({
     />
   );
   return wide ? (
-    <div className={COLUMNS}>
+    <div className={cx(COLUMNS, still)}>
       <div className="flex min-w-0 flex-col gap-7">
         {pocket}
         {unplanned}
@@ -124,7 +151,7 @@ function Report({
       <div className="min-w-0 pt-2">{where}</div>
     </div>
   ) : (
-    <div className="flex flex-col gap-7">
+    <div className={cx("flex flex-col gap-7", still)}>
       {pocket}
       {where}
       {unplanned}
