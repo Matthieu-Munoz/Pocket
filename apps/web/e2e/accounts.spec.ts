@@ -195,7 +195,7 @@ test("the seed figures, a day's forecast and the savings breakdown", async ({
   ).toHaveAttribute("href", history);
   await expect(
     account.getByRole("link", {
-      name: /aujourd’hui, Animaux, moins 12 euros 90/,
+      name: /aujourd’hui, Croquettes, moins 12 euros 90/,
     }),
   ).toHaveAttribute(
     "href",
@@ -225,8 +225,11 @@ test("voucher actions, Livret A and the Voyage monthly preview", async ({
   });
   await menu.press("Enter");
   await expect(
-    page.getByRole("menuitemcheckbox", { name: "Visible à l’accueil" }),
+    page.getByRole("menuitem", { name: "Corriger le solde" }),
   ).toBeFocused();
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: "Visible à l’accueil" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "Archiver", exact: true }),
   ).toBeVisible();
@@ -637,6 +640,10 @@ test("at 360px and 200% text the keypad stays under the finger after clearing", 
     expect(Math.abs(current.x - box.x)).toBeLessThanOrEqual(1);
   }
   await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Abandonner", exact: true })
+    .click();
   await expect(dialog).toBeHidden();
 });
 

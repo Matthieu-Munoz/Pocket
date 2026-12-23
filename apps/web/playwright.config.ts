@@ -32,6 +32,7 @@ const SEEDED = [
   "bars.spec.ts",
   "changes.spec.ts",
   "close.spec.ts",
+  "comptes-actions.spec.ts",
   "compact-width.spec.ts",
   "dialogs.spec.ts",
   "early-click.spec.ts",
