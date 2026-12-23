@@ -5,6 +5,7 @@ import { ownMonthWorld } from "../fixtures/own-month";
 import { activityBundle } from "./activity";
 import {
   type ActivityFilter,
+  activityFilterMonths,
   activityMonthTotals,
   activityPocket,
 } from "./activity-pocket";
@@ -231,3 +232,74 @@ it.each(["2026 €", "€2026", "2026€", "€ 2026"])(
     expect(activityAmountMatches(202700, q)).toBe(false);
   },
 );
+
+it("says which months hold a filter's operations, so another month keeps it only there", () => {
+  const months = (filter: ActivityFilter) => [
+    ...activityFilterMonths(state, filter),
+  ];
+  const held = (filter: ActivityFilter) =>
+    [...new Set(activityMonthTotals(state).keys())].filter((m) => {
+      const { transactions } = activityBundle(state, {
+        today,
+        month: m,
+        query: { month: m },
+      });
+      return activityPocket(state, {
+        today,
+        month: m,
+        rows: transactions,
+        filter,
+      }).rows.length;
+    });
+  for (const filter of [
+    X.lines.courses,
+    X.lines.sorties,
+    X.lines.loyer,
+    "unplanned",
+    "income",
+    "bills",
+    "transfers",
+  ] as const) {
+    expect(months(filter).sort()).toEqual(held(filter).sort());
+    expect(months(filter)).toContain(month);
+  }
+  expect(months("01939a00-0000-7000-8000-00000000dead" as Id)).toEqual([]);
+});
+
+it("totals each year of a search once it spans two, by the month each row counts for", () => {
+  const s = new TestStore(exampleWorld, today);
+  const tx = s.state.get("transaction", X.transactions.sortiesResto);
+  if (!tx) throw Error("missing meal");
+  const add = (n: number, over: object) =>
+    s.put("transaction", {
+      ...tx,
+      id: `01939a00-0000-7000-8000-0000000077${n}` as Id,
+      ...over,
+    });
+  const search = (filter?: ActivityFilter) => {
+    const rows = searchAllTransactions(s.state, { q: "sorties" });
+    if (!Array.isArray(rows)) throw Error(rows.message);
+    return activityPocket(s.state, {
+      today,
+      month,
+      rows,
+      search: true,
+      filter,
+    });
+  };
+  expect(search().years).toEqual([]);
+  add(10, { date: "2027-01-08", countsFor: "2027-01", amount: 1500 });
+  add(11, {
+    date: "2027-01-09",
+    countsFor: "2027-01",
+    type: "refund",
+    amount: 500,
+  });
+  const { years, total } = search();
+  expect(years.map((y) => y.year)).toEqual([2027, 2026]);
+  expect(years[0]).toEqual({ year: 2027, total: 1000 });
+  expect(years.reduce((sum, y) => sum + y.total, 0)).toBe(total);
+  expect(search(X.lines.sorties).years).toEqual(years);
+  // A month's own list has one total already.
+  expect(pocket().years).toEqual([]);
+});

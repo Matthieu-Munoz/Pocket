@@ -13,9 +13,12 @@ import {
 import { ledgerCalendar } from "../commands/late-changes";
 import { SCHEMA_MESSAGES } from "../domain/messages";
 import {
+  addDays,
   type Id,
+  type IsoDate,
   idSchema,
   isoDateSchema,
+  lastDayOfMonth,
   type MonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
@@ -136,14 +139,16 @@ function before(t: Transaction, c: Cursor): boolean {
  * GET transactions, over the local state (`listTransactions`). `counted`
  * keeps the rows counting for that budget month (`countedMonthOf`), as a
  * month's figures do, whatever else the query filters on; `input.month`
- * alone lists a month, and any filter searches every month.
+ * alone lists a month, and any filter searches every month. `today` is what
+ * _hier_ and _aujourd’hui_ in the query count from.
  */
 export function searchTransactions(
   state: LocalState,
   input: TransactionsListQuery,
   counted: MonthKey | null = null,
+  today?: IsoDate,
 ): TransactionsListResponse | Refusal {
-  const found = matchingRows(state, input, counted);
+  const found = matchingRows(state, input, counted, today);
   if (isRefusal(found)) return found;
   const { rows, asked } = found;
   const limit = Math.min(
@@ -168,9 +173,10 @@ export function searchAllTransactions(
   state: LocalState,
   input: TransactionsListQuery,
   counted: MonthKey | null = null,
+  today?: IsoDate,
 ): Transaction[] | Refusal {
   const { limit: _limit, cursor: _cursor, ...rest } = input;
-  const found = matchingRows(state, rest, counted);
+  const found = matchingRows(state, rest, counted, today);
   return isRefusal(found) ? found : found.rows;
 }
 
@@ -178,6 +184,7 @@ function matchingRows(
   state: LocalState,
   input: TransactionsListQuery,
   counted: MonthKey | null,
+  today: IsoDate | undefined,
 ): { rows: Transaction[]; asked: number | undefined } | Refusal {
   const query = check(
     transactionsListQuerySchema,
@@ -216,9 +223,10 @@ function matchingRows(
     state.all("account").map((a) => [a.id, fold(a.name)]),
   );
   const pots = new Map(state.all("pot").map((p) => [p.id, fold(p.name)]));
-  const terms = searchTerms(query.q ?? "").map((text) => ({
+  const terms = searchTerms(query.q ?? "").map(({ text, day }) => ({
     text,
-    amount: amountQuery(text),
+    day,
+    amount: day ? null : amountQuery(text),
   }));
   const matches = (t: Transaction): boolean => {
     if (!terms.length) return true;
@@ -253,10 +261,13 @@ function matchingRows(
     ];
     const abs = Math.abs(t.amount);
     return terms.every(
-      ({ text, amount }) =>
+      ({ text, day, amount }) =>
         text === month.slice(0, 4) ||
         (amount && abs >= amount.min && abs <= amount.max) ||
-        fields.some((field) => field?.includes(text)),
+        (day && isDay(t.date, day, today)) ||
+        fields.some((field) =>
+          day ? field && wholeWord(field, text) >= 0 : field?.includes(text),
+        ),
     );
   };
   const tagIdsOf = new Map(
@@ -312,12 +323,101 @@ function matchingRows(
   return { rows, asked: query.limit };
 }
 
+/** A day in a query: _12 décembre_, _12/12/2026_, or one counted from today. */
+type QueryDay =
+  | { day: number; month: number; year: number | null }
+  | { ago: 0 | 1 };
+type SearchTerm = { text: string; day: QueryDay | null };
+
+const WEEK_DAY =
+  "(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+)?";
+/**
+ * What may be a day, folded: a weekday then the day and its month's name, the
+ * name cut short or not (_8 déc._); or numbers (_8/12_); or a word.
+ */
+const DAY = new RegExp(
+  `(^|\\s)(?:${WEEK_DAY}(\\d{1,2})(?:er)?\\s+([a-z]{3,9})\\.?(?:\\s+((?:19|20)\\d{2}))?` +
+    "|(\\d{1,2})/(\\d{1,2})(?:/((?:19|20)?\\d{2}))?|(hier)|(aujourd['’]hui))(?=\\s|$)",
+  "gu",
+);
+const MONTHS = Array.from({ length: 12 }, (_, i) =>
+  searchKey(monthName(i + 1, "long")),
+);
+
+/** The month a name or its first letters say; 0 when none, or more than one. */
+function monthNamed(word: string): number {
+  const at = MONTHS.flatMap((m, i) => (m.startsWith(word) ? [i + 1] : []));
+  return at.length === 1 ? (at[0] as number) : 0;
+}
+
+function queryDay(m: RegExpExecArray): QueryDay | null {
+  if (m[8]) return { ago: 1 };
+  if (m[9]) return { ago: 0 };
+  const day = Number(m[2] ?? m[5]);
+  const month = m[3] ? monthNamed(m[3]) : Number(m[6]);
+  const written = m[4] ?? m[7];
+  const year = written
+    ? (Number(written) % 100) +
+      (written.length === 2 ? 2000 : Math.floor(Number(written) / 100) * 100)
+    : null;
+  // 29 February exists some years: a day with no year has it.
+  if (month < 1 || month > 12 || day < 1) return null;
+  return day <= lastDayOfMonth(year ?? 2024, month)
+    ? { day, month, year }
+    : null;
+}
+
+function isDay(date: IsoDate, day: QueryDay, today: IsoDate | undefined) {
+  if ("ago" in day)
+    return today !== undefined && date === addDays(today, -day.ago);
+  return (
+    Number(date.slice(8)) === day.day &&
+    Number(date.slice(5, 7)) === day.month &&
+    (day.year === null || Number(date.slice(0, 4)) === day.year)
+  );
+}
+
+/** Where `word` is in `text` with no letter or digit against it; -1 for nowhere. */
+function wholeWord(text: string, word: string, from = 0): number {
+  for (
+    let i = text.indexOf(word, from);
+    i >= 0;
+    i = text.indexOf(word, i + 1)
+  ) {
+    if (
+      !/[a-z0-9]/.test(text[i - 1] ?? "") &&
+      !/[a-z0-9]/.test(text[i + word.length] ?? "")
+    )
+      return i;
+  }
+  return -1;
+}
+
+/** The query's terms: its days first told from its amounts, then its words. */
+function searchTerms(query: string): SearchTerm[] {
+  const folded = foldOnce(query.trim());
+  const terms: SearchTerm[] = [];
+  let from = 0;
+  const words = (part: string) => {
+    for (const text of wordsOf(part)) terms.push({ text, day: null });
+  };
+  for (const m of folded.matchAll(DAY)) {
+    const day = queryDay(m);
+    // _42 décembre_ is an amount and a month.
+    if (!day) continue;
+    words(folded.slice(from, m.index));
+    terms.push({ text: m[0].trim(), day });
+    from = m.index + m[0].length;
+  }
+  words(folded.slice(from));
+  return terms;
+}
+
 // Keep French thousands groups together, even inside a mixed query.
 // Other words may match different fields of the same operation.
-function searchTerms(query: string) {
+function wordsOf(folded: string): string[] {
   // Capture an optional currency symbol with the complete value. Removing
   // it first could join "2 € 400" or split a group next to a year.
-  const folded = foldOnce(query.trim());
   // Keep the symbol so €2026 cannot match every date in 2026. A
   // standalone year before a spaced prefix ("2026 € 2 400") is separate.
   return (
@@ -330,8 +430,8 @@ function searchTerms(query: string) {
 /** Use the same tokens as the result set, including French thousands groups. */
 export function activityAmountMatches(cents: number, query: string): boolean {
   const value = Math.abs(cents);
-  return searchTerms(query).some((term) => {
-    const range = amountQuery(term);
+  return searchTerms(query).some(({ text, day }) => {
+    const range = day ? null : amountQuery(text);
     return range !== null && value >= range.min && value <= range.max;
   });
 }
@@ -368,12 +468,11 @@ export function activityHighlights(
   }
   offsets.push(text.length);
   const hits = new Set<number>();
-  for (const word of words) {
-    for (
-      let i = key.indexOf(word);
-      i >= 0;
-      i = key.indexOf(word, i + word.length)
-    ) {
+  for (const { text: word, day } of words) {
+    // A day is marked where it is written, not inside another word.
+    const next = (from: number) =>
+      day ? wholeWord(key, word, from) : key.indexOf(word, from);
+    for (let i = next(0); i >= 0; i = next(i + word.length)) {
       for (let j = i; j < i + word.length; j++) hits.add(offsets[j] as number);
     }
   }
