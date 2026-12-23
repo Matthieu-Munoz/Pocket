@@ -266,6 +266,9 @@ function Page(props: Props) {
                 from={2}
                 upcoming={detail.kind === "account" ? detail.upcoming : null}
                 history={detail.history}
+                onPending={(transfer) =>
+                  setRequest({ kind: "pending", id: transfer })
+                }
               />
             </View>
           </Arrival>

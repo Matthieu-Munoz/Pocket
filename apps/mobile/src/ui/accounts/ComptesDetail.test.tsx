@@ -87,6 +87,14 @@ const ui = vi.hoisted(() => {
 });
 /** How a write of the person's runs: its rows move (own-change). */
 const OWN = { beforeEmit: noteOwnChange };
+vi.mock("../activity/SwipeRow", () => ({
+  SwipeAction: ({
+    children,
+  }: {
+    children: (remove: () => void) => ReactNode;
+  }) => children(() => {}),
+}));
+vi.mock("../activity/useDelete", () => ({ useDelete: () => vi.fn() }));
 vi.mock("expo-clipboard", () => ({ setStringAsync: ui.copy }));
 vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
@@ -278,15 +286,18 @@ function potPage() {
   );
 }
 
-it("only links past rows, keeps the full history and starts both account sheets", async () => {
+it("links past and planned rows, keeps the full history and starts both account sheets", async () => {
   view = await mount(<AccountRoute />);
   expect(control("Corriger le solde").variant).toBe("tonal");
   expect(control("Virement").variant).toBe("text");
   await live(() => press("Plus d’actions"));
   expect(ui.controls.has("Visible à l’accueil")).toBe(false);
-  expect([...ui.controls.keys()].some((k) => k.includes("Électricité"))).toBe(
-    false,
-  );
+  const bill = [...ui.controls.keys()].find((k) => k.includes("Électricité"));
+  await live(() => press(required(bill)));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/plan/line/[id]",
+    params: { id: X.lines.electricite },
+  });
   const expense = [...ui.controls.keys()].find((k) => k.includes("Prêt auto"));
   expect(expense).toBeDefined();
   await live(() => press(required(expense)));

@@ -6,7 +6,7 @@ import {
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { size } from "@pocket/tokens";
 import { afterEach, expect, it, vi } from "vitest";
-import { device, render } from "@/test/native-host";
+import { device, type HostNode, render } from "@/test/native-host";
 import { DatedRows, DetailRow } from "./DatedRows";
 
 vi.mock("react-native-reanimated", () =>
@@ -33,10 +33,29 @@ vi.mock("../system/Button", async () => ({
 vi.mock("../system/RingPressable", async () => ({
   RingPressable: (await import("@/test/native-host")).Pressable,
 }));
+const ui = vi.hoisted(() => ({
+  line: vi.fn(),
+  open: vi.fn(),
+  removed: vi.fn(),
+  pending: vi.fn(),
+}));
 vi.mock("./routes", () => ({
-  openTransaction: vi.fn(),
+  openTransaction: ui.open,
+  openLineEditor: ui.line,
   openActivityHistory: vi.fn(),
 }));
+const state = stateFromWorld(W);
+vi.mock("@/data/local-store", () => ({ useLocalStore: () => ({ state }) }));
+vi.mock("../activity/SwipeRow", () => ({
+  SwipeAction: ({
+    onAction,
+    children,
+  }: {
+    onAction: (restore: () => void) => void;
+    children: (remove: () => void) => unknown;
+  }) => children(() => onAction(() => {})),
+}));
+vi.mock("../activity/useDelete", () => ({ useDelete: () => ui.removed }));
 vi.mock("../system/PocketHost", async () => ({
   PocketHost: (await import("@/test/native-host")).View,
 }));
@@ -67,19 +86,60 @@ afterEach(() => {
   device.fontScale = 1;
 });
 
+function tapped(node: HostNode | undefined, prop = "onPress", event?: object) {
+  const act = node?.props[prop];
+  if (typeof act !== "function") throw Error(`no ${prop}`);
+  act(event);
+}
+
 it("renders each day once, planned amounts in pencil and ten linked past operations", () => {
   const subject = { kind: "account" as const, id: X.accounts.compteCourant };
   const {
     view: { detail },
-  } = comptesPage(stateFromWorld(W), W.today, subject);
+  } = comptesPage(state, W.today, subject);
   if (detail?.kind !== "account" || !detail.upcoming)
     throw Error("Missing sample forecast");
   const { upcoming, history } = detail;
   const tree = render(
-    <DatedRows subject={subject} upcoming={upcoming} history={history} />,
+    <DatedRows
+      subject={subject}
+      upcoming={upcoming}
+      history={history}
+      onPending={ui.pending}
+    />,
   );
-  const historyButtons = tree.nodes.filter(
+  const buttons = tree.nodes.filter(
     (n) => n.type === "Pressable" && n.props.accessibilityRole === "button",
+  );
+  const planned = upcoming.rows.filter((r) => r.opens);
+  expect(planned.length).toBeGreaterThan(5);
+  const historyButtons = buttons.slice(planned.length);
+  expect(buttons.map((n) => n.props.accessibilityLabel)).toEqual(
+    [...planned, ...history.rows].map((r) => r.spoken),
+  );
+  // A press opens the line, or the transfer to make (AC-46); the locked row
+  // keeps its height.
+  const [bill] = buttons;
+  const first = planned[0];
+  if (first?.opens?.kind !== "line") throw Error("no planned line");
+  tapped(bill, "onPress");
+  expect(ui.line).toHaveBeenCalledWith(first.opens.id);
+  expect(bill?.style.minHeight).toBe(size.datedRow);
+  tapped(buttons[planned.findIndex((r) => r.opens?.kind === "pending")]);
+  expect(ui.pending).toHaveBeenCalledWith(
+    X.pendingTransfers.voyageBilletsDeTrain,
+  );
+  // Swiped away, or TalkBack's _Supprimer_: the operation goes (AC-48).
+  const [past] = historyButtons;
+  expect(past?.props.accessibilityActions).toEqual([
+    { name: "delete", label: "Supprimer" },
+  ]);
+  tapped(past, "onAccessibilityAction", {
+    nativeEvent: { actionName: "delete" },
+  });
+  expect(ui.removed).toHaveBeenCalledWith(
+    expect.objectContaining({ id: history.rows[0]?.id }),
+    expect.any(Function),
   );
   expect(historyButtons.map((n) => n.props.accessibilityLabel)).toEqual(
     history.rows.map((r) => r.spoken),
@@ -98,7 +158,7 @@ it("renders each day once, planned amounts in pencil and ten linked past operati
     const parent = tree.nodes.find(
       (n) => n.props.accessibilityLabel === row.spoken,
     );
-    expect(parent?.type).toBe("View");
+    expect(parent?.type).toBe(row.opens ? "Pressable" : "View");
     // In the two views it fades in (`CrossFade`).
     const amount = tree.nodes.find(
       (n) =>
