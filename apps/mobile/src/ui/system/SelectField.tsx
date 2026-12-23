@@ -1,34 +1,19 @@
 import type { MonthKey } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
-import { useEffect, useState } from "react";
-import { Keyboard, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
+import { useState } from "react";
+import { Keyboard, Text } from "react-native";
 import { FormMonthSheet } from "../bars/MonthListSheet";
 import { fieldValueStyle } from "../fonts";
-import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { Chevron } from "./Chevron";
 import { FieldFrame } from "./FieldFrame";
 import { useKeyboardFocus } from "./FocusRing";
 import { useFieldFocus } from "./field-focus";
 import { haptic } from "./haptics";
-import { Icon } from "./Icon";
 import { Pressable } from "./Pressable";
 import { SelectMenu } from "./SelectMenu";
 import { selectMenuWidth } from "./select-field";
-import { useReducedMotion } from "./useReducedMotion";
-
-const TURN_SPRING = springFor(motion.expressive.spatialFast);
-/** The reduced form: a cross-fade, which Remove animations keeps. */
-const FADE_SPRING = {
-  ...springFor(motion.expressive.effectsFast),
-  reduceMotion: ReduceMotion.Never,
-};
 
 export type SelectOption<V extends string> = { value: V; label: string };
 
@@ -145,37 +130,3 @@ export function SelectField<V extends string>({
     </>
   );
 }
-
-/** `expand_more`, turned 180° while open; cross-faded to `expand_less` under reduced motion. */
-function Chevron({ open, color }: { open: boolean; color: string }) {
-  const reducedMotion = useReducedMotion();
-  const turn = useSharedValue(open ? 1 : 0);
-  useEffect(() => {
-    turn.value = withSpring(
-      open ? 1 : 0,
-      reducedMotion ? FADE_SPRING : TURN_SPRING,
-    );
-  }, [open, reducedMotion, turn]);
-  const turning = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${reducedMotion ? 0 : turn.value * 180}deg` }],
-    opacity: reducedMotion ? 1 - turn.value : 1,
-  }));
-  const fadingIn = useAnimatedStyle(() => ({
-    opacity: reducedMotion ? turn.value : 0,
-  }));
-  return (
-    <View style={styles.chevron}>
-      <Animated.View style={turning}>
-        <Icon name="expand_more" color={color} />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, fadingIn]}>
-        <Icon name="expand_less" color={color} />
-      </Animated.View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  // Beside a wrapping value, the chevron keeps its size.
-  chevron: { flexShrink: 0 },
-});

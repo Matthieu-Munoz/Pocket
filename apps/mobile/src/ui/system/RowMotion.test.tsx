@@ -1,0 +1,163 @@
+import { motion } from "@pocket/tokens";
+import { Text } from "react-native";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import {
+  drawn,
+  layOut,
+  moves,
+  phone,
+  played,
+  reset,
+  shownTexts,
+} from "@/test/motion-host";
+import { flatten } from "@/test/native-host";
+import { noteOwnChange } from "../own-change";
+
+const screen = vi.hoisted(() => ({ focused: true, chosen: true }));
+vi.mock("react-native", () =>
+  import("@/test/motion-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", () =>
+  import("@/test/motion-host").then((m) => m.reanimated),
+);
+vi.mock("./useReducedMotion", () => ({
+  useReducedMotion: () => phone.reduced,
+}));
+vi.mock("./screen-shown", () => ({ useScreenShown: () => ({ ...screen }) }));
+
+const { RowMotion } = await import("./RowMotion");
+
+const list = (...names: string[]) => (
+  <RowMotion scope="2026-12">
+    {names.map((name) => (
+      <Text key={name}>{name}</Text>
+    ))}
+  </RowMotion>
+);
+const frames = () => drawn.filter((d) => d.type === "Animated.View");
+/** Longer than anything a row plays. */
+const later = () => live(() => vi.advanceTimersByTime(1000));
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  // The last test's own change is over.
+  vi.advanceTimersByTime(1000);
+  reset();
+  Object.assign(screen, { focused: true, chosen: true });
+});
+afterEach(() => {
+  vi.runAllTimers();
+  vi.useRealTimers();
+});
+
+describe("RowMotion", () => {
+  it("rests on arrival and on a redraw", async () => {
+    const root = await mount(list("a", "b"));
+    await root.rerender(list("a", "b"));
+    expect(moves).toEqual([]);
+    await root.unmount();
+  });
+
+  it("the person's new row opens its height, then its content fades in", async () => {
+    const root = await mount(list("a"));
+    noteOwnChange();
+    await root.rerender(list("a", "b"));
+    await layOut(56);
+    expect(played()).toEqual([
+      ["set", 56],
+      ["spring", 56],
+      ["spring", 1, motion.webStandard.spatialFast.duration],
+    ]);
+    await root.unmount();
+  });
+
+  it("the person's removed row fades, then closes, within 150 ms", async () => {
+    const root = await mount(list("a", "b"));
+    await layOut(56);
+    noteOwnChange();
+    await root.rerender(list("a"));
+    const out = moves.filter((m) => m.how === "timing");
+    expect(out.map((m) => [m.to, m.after, m.config.duration])).toEqual([
+      [0, 0, 75],
+      [0, 75, 75],
+    ]);
+    expect(shownTexts().at(-1)).toBe("b");
+    drawn.length = 0;
+    await live(() => vi.advanceTimersByTime(150));
+    expect(frames()).toHaveLength(1);
+    await root.unmount();
+  });
+
+  it("a sync's rows only fade: in at their place, out over what replaced them", async () => {
+    const root = await mount(list("a"));
+    await root.rerender(list("a", "b"));
+    expect(played()).toEqual([["spring", 1]]);
+    expect(flatten(frames().at(-1)?.props.style).height).toBeUndefined();
+    // b is laid out at its place, then the sync takes it away.
+    const frame = frames().at(-1)?.props.onLayout as (e: unknown) => void;
+    await live(() =>
+      frame({
+        nativeEvent: { layout: { x: 0, y: 56, width: 320, height: 56 } },
+      }),
+    );
+    await layOut(56);
+    await root.rerender(list("a"));
+    expect(played()).toEqual([["spring", 0]]);
+    expect(flatten(frames().at(-1)?.props.style)).toMatchObject({
+      position: "absolute",
+      top: 56,
+      left: 0,
+      width: 320,
+      height: 56,
+    });
+    await root.unmount();
+  });
+
+  it("under another screen, an own change waits for the list to show again", async () => {
+    const root = await mount(list("a"));
+    screen.focused = false;
+    noteOwnChange();
+    await root.rerender(list("a", "b"));
+    await layOut(56);
+    await later();
+    expect(moves).toEqual([]);
+    screen.focused = true;
+    await root.rerender(list("a", "b"));
+    expect(played()).toEqual([
+      ["set", 56],
+      ["spring", 56],
+      ["spring", 1, motion.webStandard.spatialFast.duration],
+    ]);
+    await root.unmount();
+  });
+
+  it("on a tab that isn't shown, everything is in place at once", async () => {
+    const root = await mount(list("a", "b"));
+    await layOut(56);
+    Object.assign(screen, { focused: false, chosen: false });
+    noteOwnChange();
+    drawn.length = 0;
+    await root.rerender(list("a"));
+    await root.rerender(list("a"));
+    expect(moves.filter((m) => m.how !== "set")).toEqual([]);
+    drawn.length = 0;
+    await root.rerender(list("a"));
+    expect(frames()).toHaveLength(1);
+    await root.unmount();
+  });
+
+  it("reduced: rows fade in and out, nothing moves", async () => {
+    phone.reduced = true;
+    const root = await mount(list("a"));
+    noteOwnChange();
+    await root.rerender(list("a", "b"));
+    await layOut(56);
+    await root.rerender(list("a"));
+    expect(moves.map((m) => [m.to, m.config.reduceMotion])).toEqual([
+      [1, "never"],
+      [0, "never"],
+    ]);
+    await root.unmount();
+  });
+});

@@ -12,7 +12,7 @@ import { type Live, live, mount } from "@/test/live-render";
 
 type Props = Record<string, unknown>;
 const pressable = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
-const layers = vi.hoisted(() => ({ drawn: [] as unknown[] }));
+const layer = vi.hoisted(() => ({ pressed: false }));
 const glow = vi.hoisted(() => vi.fn((...steps: number[]) => steps.at(-1)));
 const haptics = vi.hoisted(() => ({ played: [] as string[] }));
 
@@ -20,10 +20,6 @@ vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
   return {
     ...m.reactNative,
-    View: (props: Props) => {
-      layers.drawn.push(m.flatten(props.style).backgroundColor);
-      return m.View(props);
-    },
     Pressable: (props: Props) => {
       pressable.last = props;
       return m.Pressable(props);
@@ -40,6 +36,12 @@ vi.mock("react-native-reanimated", async () => {
     withSpring: (value: unknown) => value,
   };
 });
+vi.mock("./StateLayer", () => ({
+  StateLayer: ({ pressed }: { pressed: boolean }) => {
+    layer.pressed = pressed;
+    return null;
+  },
+}));
 vi.mock("./haptics", () => ({
   haptic: (kind: string) => haptics.played.push(kind),
 }));
@@ -51,7 +53,6 @@ vi.mock("../theme", async () => {
 
 const { PressBase } = await import("./PressBase");
 const { ScrollPress } = await import("./Pressable");
-const { withOpacity } = await import("../theme-map");
 const LAYER = "#123456";
 
 const onPress = vi.fn();
@@ -75,9 +76,8 @@ const show = async (element: ReactNode) => {
 const wait = (ms: number) => live(() => vi.advanceTimersByTime(ms));
 /** Whether the last render drew the button pressed. */
 const looksPressed = async () => {
-  layers.drawn = [];
   await root.rerender(<ScrollPress>{button()}</ScrollPress>);
-  return layers.drawn.includes(withOpacity(LAYER, 0.1));
+  return layer.pressed;
 };
 
 beforeEach(() => {
