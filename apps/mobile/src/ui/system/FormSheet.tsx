@@ -97,6 +97,10 @@ export function FormSheet({
   const { height, width } = useWindowDimensions();
   const ref = useRef<ModalBottomSheetRef>(null);
   const [asking, setAsking] = useState(false);
+  // Android's back hides the native sheet before anything is asked: kept,
+  // it is mounted anew. The cross leaves it in place under the question.
+  const hidden = useRef(false);
+  const [times, setTimes] = useState(0);
   const sheetKeyboard = useSheetKeyboard();
   const { keyboard } = sheetKeyboard;
   // The title and the action grow with the font scale: measured, they give
@@ -109,10 +113,15 @@ export function FormSheet({
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
   };
   /** Back, the scrim and the cross: what was typed is asked about first. */
-  const dismiss = (exit: () => void) => {
+  const dismiss = (exit: () => void, native = false) => {
     if (saving) return;
-    if (dirty) setAsking(true);
-    else exit();
+    if (!dirty) return exit();
+    hidden.current = native;
+    setAsking(true);
+  };
+  const keep = () => {
+    setAsking(false);
+    if (hidden.current) setTimes((n) => n + 1);
   };
   const { surface, surfaceContainerLow, scrim } = theme.colors;
   const bottom = keypad ? 0 : insets.bottom;
@@ -150,116 +159,112 @@ export function FormSheet({
   );
   return (
     <>
-      {asking ? null : (
-        <ScrollPress on={false}>
-          <PocketHost style={styles.host}>
-            <ModalBottomSheet
-              ref={ref}
-              onDismissRequest={() => dismiss(onClose)}
-              skipPartiallyExpanded
-              sheetGesturesEnabled={!dirty && !saving}
-              properties={{
-                shouldDismissOnBackPress: !saving,
-                shouldDismissOnClickOutside: !dirty && !saving,
-              }}
-              showDragHandle={!cross}
-              containerColor={cross ? surface : surfaceContainerLow}
-              scrimColor={withOpacity(
-                scrim,
-                cross ? SHEET_SCRIM : elevation.scrimOpacity,
-              )}
-              // The keys' own ground goes under the navigation bar.
-              contentWindowInsets={keypad ? { top: insets.top } : undefined}
-            >
-              <RNHostView matchContents={{ vertical: true }}>
+      <ScrollPress key={times} on={false}>
+        <PocketHost style={styles.host}>
+          <ModalBottomSheet
+            ref={ref}
+            onDismissRequest={() => dismiss(onClose, true)}
+            skipPartiallyExpanded
+            sheetGesturesEnabled={!dirty && !saving}
+            properties={{
+              shouldDismissOnBackPress: !saving,
+              shouldDismissOnClickOutside: !dirty && !saving,
+            }}
+            showDragHandle={!cross}
+            containerColor={cross ? surface : surfaceContainerLow}
+            scrimColor={withOpacity(
+              scrim,
+              cross ? SHEET_SCRIM : elevation.scrimOpacity,
+            )}
+            // The keys' own ground goes under the navigation bar.
+            contentWindowInsets={keypad ? { top: insets.top } : undefined}
+          >
+            <RNHostView matchContents={{ vertical: true }}>
+              <View
+                style={[
+                  keypad
+                    ? null
+                    : cross
+                      ? [styles.sheet, styles.crossed]
+                      : styles.sheet,
+                  { width: sheetWidth(width) },
+                ]}
+              >
                 <View
-                  style={[
-                    keypad
-                      ? null
-                      : cross
-                        ? [styles.sheet, styles.crossed]
-                        : styles.sheet,
-                    { width: sheetWidth(width) },
-                  ]}
+                  onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
                 >
-                  <View
-                    onLayout={(e) =>
-                      setTitleHeight(e.nativeEvent.layout.height)
-                    }
-                  >
-                    {cross ? (
-                      <SheetHeader
-                        title={title}
-                        subtitle={subtitle}
-                        onClose={() => dismiss(close)}
-                      />
-                    ) : (
-                      <>
+                  {cross ? (
+                    <SheetHeader
+                      title={title}
+                      subtitle={subtitle}
+                      onClose={() => dismiss(close)}
+                    />
+                  ) : (
+                    <>
+                      <Text
+                        accessibilityRole="header"
+                        style={[
+                          textStyle("headlineSmall"),
+                          styles.title,
+                          prose && styles.proseTitle,
+                          subtitle !== undefined && styles.titleOverSubtitle,
+                          { color: theme.colors.onSurface },
+                        ]}
+                      >
+                        {title}
+                      </Text>
+                      {subtitle !== undefined ? (
                         <Text
-                          accessibilityRole="header"
                           style={[
-                            textStyle("headlineSmall"),
+                            textStyle("bodyLarge"),
                             styles.title,
                             prose && styles.proseTitle,
-                            subtitle !== undefined && styles.titleOverSubtitle,
-                            { color: theme.colors.onSurface },
+                            { color: theme.colors.onSurfaceVariant },
                           ]}
                         >
-                          {title}
+                          {subtitle}
                         </Text>
-                        {subtitle !== undefined ? (
-                          <Text
-                            style={[
-                              textStyle("bodyLarge"),
-                              styles.title,
-                              prose && styles.proseTitle,
-                              { color: theme.colors.onSurfaceVariant },
-                            ]}
-                          >
-                            {subtitle}
-                          </Text>
-                        ) : null}
-                      </>
-                    )}
-                  </View>
-                  <ScrollPress>
-                    <ScrollView
-                      ref={sheetKeyboard.ref}
-                      nestedScrollEnabled
-                      keyboardShouldPersistTaps="handled"
-                      onLayout={sheetKeyboard.onLayout}
-                      onScroll={sheetKeyboard.onScroll}
-                      scrollEventThrottle={16}
-                      onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
-                      style={{
-                        maxHeight: cramped ? room + keysHeight : room,
-                      }}
-                      contentContainerStyle={cross ? null : styles.fields}
-                    >
-                      {cross ? (
-                        <View style={styles.crossedFields}>{children}</View>
-                      ) : (
-                        children
-                      )}
-                      {keypad ? ending : null}
-                      {cramped ? keys : null}
-                    </ScrollView>
-                  </ScrollPress>
-                  {keypad ? null : ending}
-                  {cramped ? null : keys}
+                      ) : null}
+                    </>
+                  )}
                 </View>
-              </RNHostView>
-            </ModalBottomSheet>
-          </PocketHost>
-        </ScrollPress>
-      )}
+                <ScrollPress>
+                  <ScrollView
+                    ref={sheetKeyboard.ref}
+                    nestedScrollEnabled
+                    keyboardShouldPersistTaps="handled"
+                    onLayout={sheetKeyboard.onLayout}
+                    onScroll={sheetKeyboard.onScroll}
+                    scrollEventThrottle={16}
+                    onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
+                    style={{
+                      maxHeight: cramped ? room + keysHeight : room,
+                    }}
+                    contentContainerStyle={cross ? null : styles.fields}
+                  >
+                    {cross ? (
+                      <View style={styles.crossedFields}>{children}</View>
+                    ) : (
+                      children
+                    )}
+                    {keypad ? ending : null}
+                    {cramped ? keys : null}
+                  </ScrollView>
+                </ScrollPress>
+                {keypad ? null : ending}
+                {cramped ? null : keys}
+              </View>
+            </RNHostView>
+          </ModalBottomSheet>
+        </PocketHost>
+      </ScrollPress>
       {asking ? (
         <DiscardDialog
           onDiscard={() => {
             setAsking(false);
             onClose();
           }}
-          onKeep={() => setAsking(false)}
+          onKeep={keep}
         />
       ) : null}
     </>

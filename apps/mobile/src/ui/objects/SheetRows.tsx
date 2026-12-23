@@ -27,7 +27,7 @@ import {
 } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
-import { Icon } from "../system/Icon";
+import { Chevron } from "../system/Chevron";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -256,13 +256,11 @@ function RestLine({
         onPress={() => setOpen(!open)}
         style={[styles.row, styles.opens]}
       >
-        <View style={open && styles.turned}>
-          <Icon
-            name="expand_more"
-            size={size.iconDense}
-            color={colors.onSurfaceVariant}
-          />
-        </View>
+        <Chevron
+          open={open}
+          size={size.iconDense}
+          color={colors.onSurfaceVariant}
+        />
         {words}
       </RingPressable>
       <Unfold open={open}>
@@ -713,7 +711,6 @@ const styles = StyleSheet.create({
   below: { marginTop: space[2] },
   leftOn: { marginTop: lock.space.sheetCaption, marginBottom: space[1] },
   opens: { minHeight: lock.size.sheetRow, columnGap: space["1half"] },
-  turned: { transform: [{ rotate: "180deg" }] },
   details: { paddingLeft: lock.space.detailIndent, paddingBottom: space[2] },
   detail: {
     flexDirection: "row",

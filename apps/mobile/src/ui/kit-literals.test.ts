@@ -147,7 +147,6 @@ const ALLOWED: Record<string, string> = {
   "add/keypad-size.ts: const ROWS = 4": "rows",
   "add/lines.ts: const MAX_CHIPS = 5": "chips",
   "settings/open-export.ts: const GRANT_READ_URI = 1": "an Android intent flag",
-  "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/Pressable.tsx: const MOVE_SLOP = 8": "a finger's distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",
   "pocket/separator.ts: const SEPARATOR_WIDEN_EM = 0.12": "em, not dp",

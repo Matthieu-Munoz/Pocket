@@ -721,10 +721,16 @@ describe("what each part opens (home.md § Interactions)", () => {
 });
 
 describe("how Home moves", () => {
-  /** The first look of what is drawn: its rows start faded out. */
+  /**
+   * The first look of what is drawn: its rows start faded out. A state layer
+   * at rest is faded out too, but takes no touch.
+   */
   const arrives = () =>
     drawn.some(
-      (d) => d.type === "Animated.View" && flatten(d.props.style).opacity === 0,
+      (d) =>
+        d.type === "Animated.View" &&
+        d.props.pointerEvents !== "none" &&
+        flatten(d.props.style).opacity === 0,
     );
   beforeEach(() => {
     at.shown = { focused: true, chosen: true };

@@ -38,6 +38,7 @@ import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { Pressable } from "./Pressable";
 import { RingPressable } from "./RingPressable";
+import { SelectedLayer } from "./SelectedLayer";
 import { useReducedMotion } from "./useReducedMotion";
 
 export type SecondAction = {
@@ -269,7 +270,7 @@ function Pill({
       style={[
         styles.pill,
         {
-          backgroundColor: filled ? colors.primary : pocket.slip,
+          backgroundColor: pocket.slip,
           boxShadow: `0 8px 24px -6px ${withOpacity(colors.shadow, theme.dark ? 0.67 : 0.3)}`,
         },
         highContrast && {
@@ -278,8 +279,14 @@ function Pill({
         },
       ]}
     >
+      <SelectedLayer
+        on={filled}
+        style={[styles.pill, { backgroundColor: colors.primary }]}
+      />
       <RingPressable
         ref={state.pill(index)}
+        // The pill draws its own pressed fill.
+        layer={false}
         ring={{ radius: corner.slip }}
         accessibilityRole="button"
         accessibilityLabel={offer.label}

@@ -12,6 +12,7 @@ import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { haptic } from "../system/haptics";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -119,15 +120,17 @@ function MonthChoices<V extends string>({
 }) {
   const { pocket } = useTheme();
   const scroll = useRef<ScrollViewInstance>(null);
-  const choose = (month: V, close: CloseSheet) =>
+  const choose = (month: V, close: CloseSheet) => {
+    const same =
+      (noEnd?.selected && noEnd.month === month) ||
+      rows.some((r) => r.month === month && r.selected);
+    // With the finger, not once the sheet has gone.
+    if (!same) haptic("segmentTick");
     close(() => {
       onClose();
-      if (
-        !(noEnd?.selected && noEnd.month === month) &&
-        !rows.some((r) => r.month === month && r.selected)
-      )
-        onChoose(month);
+      if (!same) onChoose(month);
     });
+  };
   return (
     <InfoSheet
       title={title}
