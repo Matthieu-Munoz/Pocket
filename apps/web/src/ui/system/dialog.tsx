@@ -277,7 +277,10 @@ const ROOM_MIN = 64;
 export const BUTTON_ROWS =
   "form > div:has(> button[type=submit]), .sticky, .obj-tray";
 
-/** The height `el`'s siblings take in the column around it, up to `dialog`. */
+/**
+ * The height `el`'s siblings take in the column around it, up to `dialog`;
+ * not what is leaving it (`data-out`), whose room is about to be free.
+ */
 function frameHeight(el: HTMLElement, dialog: HTMLElement): number {
   const px = (length: string) => Number.parseFloat(length) || 0;
   let height = 0;
@@ -288,6 +291,7 @@ function frameHeight(el: HTMLElement, dialog: HTMLElement): number {
     height += px(paddingTop) + px(paddingBottom);
     for (const child of parent.children) {
       if (child === inner || !(child instanceof HTMLElement)) continue;
+      if (child.hasAttribute("data-out")) continue;
       const { position, marginTop, marginBottom } = getComputedStyle(child);
       // Out of the column: a dialog over this one, words for a screen reader.
       if (position === "absolute" || position === "fixed") continue;
@@ -320,7 +324,8 @@ export function useShortDialog(
     if (!dialog?.open) return;
     const own = (selector: string) =>
       [...dialog.querySelectorAll<HTMLElement>(selector)].filter(
-        (el) => el.closest("dialog") === dialog,
+        // Not a step on its way out: Add's two are both there while they swap.
+        (el) => el.closest("dialog") === dialog && !el.closest("[data-out]"),
       );
     const scroller = own("[data-scroller]")[0];
     if (!scroller) return;

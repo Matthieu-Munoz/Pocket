@@ -13,7 +13,8 @@ const entry = `
   import { ObjectSheet } from "@/ui/objects/sheet";
   import { BarFill } from "@/ui/system/bar-fill";
   import { Chip } from "@/ui/system/chip";
-  import { Dialog } from "@/ui/system/dialog";
+  import { Dialog, useShortDialog } from "@/ui/system/dialog";
+  import { BackToNowAccessory, BackToNowButton } from "@/ui/bars/back-to-now";
   import { Chevron, Disclosure, DisclosurePanel } from "@/ui/system/disclosure";
   import { Reveal } from "@/ui/system/reveal";
   import { RowFades } from "@/ui/system/row-fades";
@@ -104,8 +105,34 @@ const entry = `
         h(DisclosurePanel, { open: open === id, still: still === id }, h("div", { style: { height: 300 } }, id))))),
       h("div", { style: { height: 1500 } }));
   }
+  // Add's two steps on a phone: the one that leaves lies over the other.
+  function Steps() {
+    const [[step, leaving], go] = useState(["amount", null]);
+    const ref = useRef(null);
+    const short = useShortDialog(ref, true);
+    set("go", (to) => go([to, step]));
+    set("gone", () => go([step, null]));
+    useLayoutEffect(() => ref.current.showModal(), []);
+    const pane = (name) => (step === name || leaving === name) && h("div", { key: name, id: name,
+      "data-out": leaving === name || undefined,
+      style: { display: "flex", flexDirection: "column", flex: "1 1 0", minHeight: 0, ...(leaving === name && { position: "absolute", inset: 0 }) } },
+      h("div", { "data-scroller": "", style: { flex: "1 1 0", minHeight: 0, overflow: "auto" } }, h("p", { style: { height: name === "amount" ? 60 : 900, margin: 0 } }, name)),
+      h("footer", { style: { height: name === "amount" ? 312 : 72 } }, name));
+    return h("dialog", { ref, id: "add", "data-short": short || undefined, style: { width: 390, height: "100dvh", maxHeight: "none", padding: 0, border: 0 } },
+      h("div", { style: { display: "flex", flexDirection: "column", height: "100%" } },
+        h("div", { style: { position: "relative", display: "flex", flexDirection: "column", flex: "1 1 0", minHeight: 0 } }, pane("amount"), pane("what"))));
+  }
+  // Accueil's month, in the address: Back is the browser's.
+  function Months() {
+    const at = () => new URLSearchParams(location.search).get("month") ?? "2026-12";
+    const [month, setMonth] = useState(at);
+    useLayoutEffect(() => { const back = () => flushSync(() => setMonth(at())); addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
+    window.month = (m) => { history.pushState(null, "", "?mode=months&month=" + m); flushSync(() => setMonth(m)); };
+    const nav = { month, current: "2026-12", today: "2026-12-10", rules: [{ fromMonth: "2026-07", startDay: 5 }], min: "2026-07", max: "2027-12", onChange() {} };
+    return h("div", null, h("div", { style: { display: "flex" } }, h("p", null, month), h(BackToNowButton, { nav })), h(BackToNowAccessory, { nav }), h("div", { className: "pocket-snacks", id: "snacks" }, "Enregistré"));
+  }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { sheets: Sheets, reveals: Reveals, opens: Opens, bars: Bars, rows: Rows, axis: Axis, segments: Segments, chips: Chips, hold: Hold }[mode];
+  const view = { sheets: Sheets, reveals: Reveals, opens: Opens, bars: Bars, rows: Rows, axis: Axis, segments: Segments, chips: Chips, hold: Hold, steps: Steps, months: Months }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -118,6 +145,7 @@ beforeAll(async () => {
     entry,
     sources: [
       "src/ui/objects/sheet.tsx",
+      "src/ui/bars/back-to-now.tsx",
       ...[
         ...["bar-fill", "button", "chip", "dialog", "disclosure"],
         ...["field-frame", "icon", "icon-button", "reveal", "row-fades"],
@@ -751,4 +779,63 @@ it("a bar pressed under an open one stays under the pointer (WB6)", async () => 
   );
   for (const f of frames.slice(1))
     expect(Math.abs(num(f.top) - was)).toBeLessThan(2);
+});
+
+describe("a dialog whose step is leaving (Add's _Suivant_)", () => {
+  const state = (p: Page) =>
+    p.evaluate(() => ({
+      short: document.querySelector("#add")?.hasAttribute("data-short"),
+      keypad: document.querySelector("#amount footer")?.getBoundingClientRect()
+        .top,
+    }));
+
+  it("isn't too short while both are there, either way", async () => {
+    const p = await at("steps");
+    const { keypad } = await state(p);
+    await p.evaluate('go("what")');
+    expect(await state(p)).toEqual({ short: false, keypad });
+    await p.evaluate("gone()");
+    expect(await state(p)).toEqual({ short: false, keypad: undefined });
+    await p.evaluate('go("amount")');
+    expect(await state(p)).toEqual({ short: false, keypad });
+  });
+
+  it("still is in a window with no room (the phone's keyboard)", async () => {
+    const p = await at("steps");
+    await p.evaluate('go("what"); gone()');
+    await p.setViewportSize({ width: 390, height: 120 });
+    await expect.poll(async () => (await state(p)).short).toBe(true);
+    await p.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(async () => (await state(p)).short).toBe(false);
+  });
+});
+
+describe("Back to another month (M6)", () => {
+  const moving = (p: Page) =>
+    p.evaluate(() =>
+      document
+        .getAnimations()
+        .map((a) => (a as CSSTransition).transitionProperty),
+    );
+  for (const width of [390, 1280])
+    it(`plays at ${width} when chosen, nothing on Back or Forward`, async () => {
+      const p = await at("months", { width });
+      await p.evaluate('month("2026-11")');
+      expect((await moving(p)).length).toBeGreaterThan(0);
+      await p.waitForTimeout(500);
+      for (const [step, shown] of [
+        ["back", "2026-12"],
+        ["forward", "2026-11"],
+      ]) {
+        await p.evaluate(`window.seen = new Promise((done) =>
+          addEventListener("popstate", () => queueMicrotask(() => done(document.getAnimations().map((a) => a.transitionProperty))), { once: true }));
+          history.${step}()`);
+        expect(await p.evaluate("window.seen")).toEqual([]);
+        await p.getByText(shown as string, { exact: true }).waitFor();
+        expect(await moving(p)).toEqual([]);
+      }
+      // Chosen again, it moves again.
+      await p.evaluate('month("2026-12")');
+      expect((await moving(p)).length).toBeGreaterThan(0);
+    });
 });

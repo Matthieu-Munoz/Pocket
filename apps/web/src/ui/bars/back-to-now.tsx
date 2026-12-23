@@ -2,10 +2,12 @@
 
 import { backToNowLabel } from "@pocket/shared";
 import Link from "next/link";
+import { type Ref, useLayoutEffect, useRef } from "react";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
 import type { MonthNav } from "./month-heading";
 
 /** Where the current month is: a link, or the kit's button. */
@@ -26,10 +28,25 @@ function toNow(
  * and goes back the same way: it stays mounted on the current month, hidden
  * and inert, so it can leave. `data-back-to-now` (only while it shows) makes
  * room for it: the page's bottom padding and the snackbar's place
- * (navigation-shell, snackbar).
+ * (navigation-shell, snackbar). Where the browser's Back leads, all of it is
+ * in its place at once (M6).
  */
 export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   const shown = nav.month !== nav.current;
+  const ref = useRef<HTMLElement>(null);
+  const was = useRef(shown);
+  useLayoutEffect(() => {
+    if (was.current === shown) return;
+    was.current = shown;
+    if (!cameBack()) return;
+    const moved = [ref.current, document.querySelector(".pocket-snacks")];
+    for (const el of moved)
+      if (el instanceof HTMLElement) {
+        el.style.transition = "none";
+        void el.offsetWidth;
+        el.style.removeProperty("transition");
+      }
+  }, [shown]);
   const state = shown
     ? { "data-back-to-now": "" }
     : { "aria-hidden": true, inert: true, tabIndex: -1 };
@@ -44,11 +61,22 @@ export function BackToNowAccessory({ nav }: { nav: MonthNav }) {
   );
   const to = toNow(nav);
   return to.href !== undefined ? (
-    <Link {...state} href={to.href} className={classes}>
+    <Link
+      {...state}
+      ref={ref as Ref<HTMLAnchorElement>}
+      href={to.href}
+      className={classes}
+    >
       {content}
     </Link>
   ) : (
-    <button type="button" {...state} onClick={to.onClick} className={classes}>
+    <button
+      type="button"
+      {...state}
+      ref={ref as Ref<HTMLButtonElement>}
+      onClick={to.onClick}
+      className={classes}
+    >
       {content}
     </button>
   );
@@ -70,6 +98,7 @@ export function BackToNowButton({
     <Reveal
       as="span"
       across
+      atOnce={cameBack() && "both"}
       show={nav.month !== nav.current}
       className={cx(
         "whitespace-nowrap [--reveal-gap:--spacing(2)] max-medium:hidden!",
