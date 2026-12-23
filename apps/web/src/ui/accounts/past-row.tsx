@@ -194,7 +194,11 @@ export function PastRow({
           cancel();
         }}
         onPointerCancel={cancel}
-        onLostPointerCapture={cancel}
+        onLostPointerCapture={(e) => {
+          // A finger is held by what it landed on first: that one losing it
+          // to the row is the swipe starting, not ending.
+          if (e.target === e.currentTarget) cancel();
+        }}
         onTransitionEnd={(e) => {
           if (e.target === e.currentTarget && e.propertyName === "translate")
             setAway(false);

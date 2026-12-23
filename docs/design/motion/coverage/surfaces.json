@@ -3057,7 +3057,7 @@
     "digest": "ec5722f03bba81735a577eddf1786411adb715927f5b0ac5f1efdc1e3554d29e"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "accounts.line.read-a-day",
@@ -3065,10 +3065,10 @@
       "accounts.ink.cest-fait",
       "accounts.pot.change-the-monthly-amount"
     ],
-    "reason": "Use approved list and detail controls, a still loading shell and native routes.",
-    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "reason": "Passes the archives request; no movement of its own",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "5f6f532cbf221efb2be53fb7299d540d185cdd550015fe950c3627ee30130274"
+    "digest": "0dd914f5cd5f24e6e614af0a41d9744f4e03983cc89256c249e20111cfd7ed11"
   },
   "apps/web/src/app/(app)/accounts/loans/[id]/page.tsx": {
     "decision": "unchanged",
@@ -3573,12 +3573,14 @@
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.sheet.edit-an-existing-setup-row",
-      "controls.state.layer"
+      "controls.state.layer",
+      "controls.snack.undo-a-recent-change",
+      "controls.result.update"
     ],
-    "reason": "The account row opens the same sheet its pencil does, with the shared state layer",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "reason": "Supprimer in the account's sheet as for a pot; why it stays opens in Reveal; the row leaves through the list's own fade",
+    "evidence": "e2e/setup-edits.spec.ts passes; stills at 390 and 1280, light and dark, reduced motion; moving pass and screen reader not observed",
     "area": "setup",
-    "digest": "a7a76fc3684e5319d8ba8b4ea6a35ef61f7ce2ef4351e3bf6c78066fd95caee4"
+    "digest": "7a14d33369218f7ca2298ab76e5a1f857e3ad592225c95ac3decd74e167dd11b"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "reuse",
@@ -3897,12 +3899,15 @@
       "accounts.add.start-virement-from-an-account",
       "controls.select.choose-an-item-from-a-picker",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "controls.dialog.close-an-edited-form",
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
-    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
+    "reason": "The monthly amount uses the existing amount sheet; an edited one asks before it goes; a turned transfer swaps its selects' values",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "bfc7a5303fba923ec874401938802e16d061710c9b4869c540fae3eb04626637"
+    "digest": "0a795ccd41fb2845b0fb48995d549078368e48c5e5a96320b3447433e33902be"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -3917,20 +3922,36 @@
     "digest": "removed"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "accounts.pot.change-the-monthly-amount",
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-a-payment-or-history-row",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "controls.button.press",
+      "controls.state.layer"
+    ],
+    "reason": "Held, minus and plus repeat the step a press makes: the level retargets as before. The figure, the monthly amount and planned rows gain a press with the state layer only; resting look unchanged",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; web hold has no catalogue entry of its own (accounts.pot.hold-to-step is Android only): asked of the motion owner",
     "area": "accounts",
-    "digest": "5376166a336d05255a239574986eba04c9a807adeabe480e132abb883f260703"
+    "digest": "daf296cc2fc779a989f72d1039dc50a4f58a86fa531f9469837860c7b1ae8a6a"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "accounts.pot.change-the-monthly-amount",
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-a-payment-or-history-row",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "controls.button.press",
+      "controls.state.layer"
+    ],
+    "reason": "Held, minus and plus repeat the step a press makes: the level retargets as before. The figure, the monthly amount and planned rows gain a press with the state layer only; resting look unchanged",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; web hold has no catalogue entry of its own (accounts.pot.hold-to-step is Android only): asked of the motion owner",
     "area": "accounts",
-    "digest": "382f16c5c95989b0ad733f602ce6fb2f9940ba88bc394ae147acbfdeb0937a84"
+    "digest": "4492b685ce971ebbb33539118b811a5f6fa171018411c83cf943f90561c0d444"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "unchanged",
@@ -3941,7 +3962,7 @@
     "digest": "682e6b1a6319765016d5ad3cef4774a46becfc55ce9b93b586d4f23cc8b06f2c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.sheet.review-a-pending-transfer",
@@ -3952,10 +3973,10 @@
       "controls.retry.retry-a-failed-request",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "reason": "Type import only",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "392466696c3cfcf1181bba615ba04647f400ad76706f51c7d21564f88d3350fd"
+    "digest": "8bf364569492953e2cd9d4f73283d7a2969603591d523b55fe418e9486862419"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -3966,12 +3987,19 @@
     "digest": "68dc362707dee5ea4d78e545c0f6e28030b1b2552c31fd171090aae68880e11e"
   },
   "apps/web/src/ui/accounts/comptes-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "One menu per account, pot and loan: the popover's own opening, at the pointer or under its button; a gone address changes page as before",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "0dcc4a46f2c147127f470c71334cd2cabd08191c2358f12f0b55325ed0df05ae"
+    "digest": "afad4e29dbe6e247944c3b776dfb03d8cee077a9188da9db7eb637a9986a0727"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
@@ -3982,16 +4010,18 @@
     "digest": "ed8c9a04c0bd191a63c8921a873fd593b95a3d0bcc3b4abb5dfc661f1338c81e"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "accounts.loan.open-in-place",
       "controls.menu.open-more-actions",
-      "controls.state.layer"
+      "controls.state.layer",
+      "controls.result.update",
+      "controls.button.press"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Garder opens in Reveal once a payment is tried and leaves once kept",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "f31f788c102e8aa31a149c2a59298759c4ce95c842e52d05454dd300b0d987eb"
+    "digest": "d8bb98b9917cc0e84f309c4cf10ed6ea5139b55f185fc2342c593d50582b6dc3"
   },
   "apps/web/src/ui/accounts/details.tsx": {
     "decision": "reuse",
@@ -4006,12 +4036,19 @@
     "digest": "removed"
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "The pot form only gained an optional slot before its buttons; Comptes passes nothing",
-    "evidence": "setup-edits.spec.ts 6 passed on a production build; screenshots in /private/tmp/pocket-shots/act-setup at 390 and 1280 px, light and dark; vitest passed",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.dialog.close-an-edited-form",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.snack.undo-a-recent-change",
+      "controls.save.accepted"
+    ],
+    "reason": "Type, the loan's payment and the archive rows sit in the forms' own dialogs; saves stay still and say so in a snackbar",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
     "area": "accounts",
-    "digest": "4c3454433b22fe12a0b89a474cc41dd438aec30e84a435437f9e138a4b03f904"
+    "digest": "0bb52f2ce51df3628c0318576dd06f685f63faa9a8f5e9f9b4b79ffe830d8b6c"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -6188,5 +6225,60 @@
     "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
     "area": "add",
     "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
+  },
+  "apps/web/src/ui/accounts/comptes-sheets.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.add.start-virement-from-an-account",
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "controls.dialog.close-an-edited-form",
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "The monthly amount uses the existing amount sheet; an edited one asks before it goes; a turned transfer swaps its selects' values",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "area": "accounts",
+    "digest": "202ab77816631ed8ce8b1b12dd59aab4b4d74672d8f6b0a877a189d59b7f7385"
+  },
+  "apps/web/src/ui/accounts/comptes-dialogs.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.snack.undo-a-recent-change",
+      "controls.save.accepted"
+    ],
+    "reason": "Type, the loan's payment and the archive rows sit in the forms' own dialogs; saves stay still and say so in a snackbar",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "area": "accounts",
+    "digest": "60f8dae0ad0ebe96540b85dc91699d26f9ca382c98087ff67669830f5404ca7e"
+  },
+  "apps/web/src/ui/accounts/use-subject-removal.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.snack.undo-a-recent-change",
+      "controls.result.update"
+    ],
+    "reason": "The question before a removal is the shared alert dialog; its refusal opens in Reveal",
+    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "area": "accounts",
+    "digest": "c409e017a5dc23c5c1445c901ec61d49841dcfaed190069bcdbe3ceb3bf13b87"
+  },
+  "apps/web/src/ui/accounts/past-row.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-a-payment-or-history-row",
+      "controls.menu.open-more-actions",
+      "controls.snack.undo-a-recent-change",
+      "controls.state.layer"
+    ],
+    "reason": "Activité's compact web row (activity.swipe.touch) on an account's past operations: same tokens, threshold and cancel; the menu and Delete beside it; the list closes the gap through its own RowMotion",
+    "evidence": "e2e/comptes-actions.spec.ts passes: right click, Delete, and a swipe by dispatched touch, short then full, with Annuler; one frame mid-swipe at 390; no phone, no screen reader; accounts.swipe.delete-a-past-row is Android only in the catalogue, its web side asked of the motion owner",
+    "area": "accounts",
+    "digest": "80b3de8ac43d50634a86c76fd70a85f0b3014cd27f53f473c7ad1fe39265843d"
   }
 }

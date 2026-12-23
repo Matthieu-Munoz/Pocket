@@ -205,8 +205,47 @@ test("a past row: its menu, and Suppr takes it out with Annuler", async ({
   await page.keyboard.press("Delete");
   await expect(row(first)).toHaveCount(0);
   await expect(row(second)).toBeFocused();
-  await undo(page, /supprimée$|supprimée/);
+  await undo(page, /supprimée/);
   await expect(row(first)).toBeVisible();
+});
+
+test("a past row on a phone: a short swipe comes back, a full one deletes it", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/accounts/${compteCourant}`);
+  const rows = region(page, "Compte courant").locator("[data-past]");
+  await rows.first().scrollIntoViewIfNeeded();
+  const id = await rows.first().getAttribute("data-past");
+  const row = page.locator(`[data-past="${id}"]`);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (distance: number, frame?: string) => {
+    const box = await row.boundingBox();
+    if (!box) throw new Error("Missing row");
+    const y = box.y + box.height / 2;
+    const from = box.x + box.width - 60;
+    const touch = (type: string, x?: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type: type as "touchStart",
+        touchPoints: x === undefined ? [] : [{ x, y }],
+      });
+    await touch("touchStart", from);
+    for (let step = 1; step <= 6; step++)
+      await touch("touchMove", from - (distance * step) / 6);
+    if (frame && process.env.E2E_SHOTS)
+      await page.screenshot({
+        path: `${shotsDir("comptes-actions")}/${frame}-390-light.png`,
+      });
+    await touch("touchEnd");
+  };
+  await swipe(45);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveCSS("translate", "none");
+  await expect(page).toHaveURL(new RegExp(`/accounts/${compteCourant}$`));
+  await swipe(150, "past-swipe");
+  await expect(row).toHaveCount(0);
+  await undo(page, /supprimée/);
+  await expect(row).toBeVisible();
 });
 
 test("a planned row opens its line at that month (AC-46)", async ({ page }) => {
@@ -273,7 +312,8 @@ test("a typed amount asks before it goes: Escape, × and Back", async ({
   await expect(sheet).toBeHidden();
   await region(page, "Compte courant")
     .getByRole("button", { name: "Corriger le solde" })
-    .click();
+    // A second press lands on the sheet, never through it.
+    .dblclick();
   await amount(page).fill("1500");
   const asks = page.getByRole("alertdialog", {
     name: /^Abandonner les modifications/,
