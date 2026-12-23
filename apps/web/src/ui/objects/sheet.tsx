@@ -1,7 +1,12 @@
 "use client";
 
 import { type ReactNode, useId, useRef } from "react";
-import { useKeyboardInset, useModalDialog } from "@/ui/system/dialog";
+import {
+  LeavingModal,
+  useKeyboardInset,
+  useModalContent,
+  useModalDialog,
+} from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 
 /**
@@ -10,13 +15,12 @@ import { IconButton } from "@/ui/system/icon-button";
  * and centred above. Escape, the scrim and _Fermer_ close it, and the focus
  * goes back to what opened it. A screen left with it open takes it along:
  * Next keeps that screen mounted and hidden, where a modal dialog would hold
- * the next page inert.
+ * the next page inert. It keeps what it shows until it has slid away.
  */
 export function ObjectSheet({
-  open,
+  open: asked,
   onClose,
-  title,
-  children,
+  ...content
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +29,8 @@ export function ObjectSheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { shown, open, leaving } = useModalContent(ref, asked, content);
+  const { title, children } = shown;
   useKeyboardInset(ref, open);
   // Its `close` tells the owner, hidden or not; the scrim and Escape (even
   // with focus gone from it) close it (RC18, WS-16).
@@ -59,7 +65,7 @@ export function ObjectSheet({
       {/* Reserve the pinned portion of SheetKeypad when the browser
           scrolls a field or action into view during Tab navigation. */}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain max-medium:[@media(min-height:480px)]:has-[[data-sheet-keypad]]:scroll-pb-[clamp(0px,100dvh-11rem,15rem)] px-4 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] medium:px-6 medium:pb-6">
-        {children}
+        <LeavingModal value={leaving}>{children}</LeavingModal>
       </div>
     </dialog>
   );

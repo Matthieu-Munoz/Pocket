@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  createContext,
   type ReactNode,
   type RefObject,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -11,6 +13,7 @@ import {
 } from "react";
 import { LiveAmounts } from "./cross-fade";
 import { cx } from "./cx";
+import { useKept } from "./use-kept";
 
 export type DialogProps = {
   open: boolean;
@@ -249,6 +252,24 @@ export function useModalDialog(
   }, [open, ref, scrimCloses]);
 }
 
+/** Whether the modal around this one is on its way out. */
+const Leaving = createContext(false);
+export const LeavingModal = Leaving.Provider;
+
+/**
+ * What a modal shows until its exit has ended (useKept): its owner may drop
+ * the title, the form or the question in the render that closes it. A modal
+ * inside it leaves with it.
+ */
+export function useModalContent<T>(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+  now: T,
+) {
+  const around = useContext(Leaving);
+  return useKept(ref, open && !around, now, true);
+}
+
 /** The least the title and the buttons may leave the content: a 56px field and its focus halo. */
 const ROOM_MIN = 64;
 
@@ -363,18 +384,22 @@ const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
  * (`useShortDialog`).
  */
 export function Dialog({
-  open,
+  open: asked,
   onClose,
-  title,
-  children,
-  actions,
-  footer,
   dismissible,
-  alert = false,
-  form = false,
-  className,
+  ...content
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { shown, open, leaving } = useModalContent(ref, asked, content);
+  const {
+    title,
+    children,
+    actions,
+    footer,
+    alert = false,
+    form = false,
+    className,
+  } = shown;
   const titleId = useId();
   const bodyId = useId();
   const pinned = footer !== undefined && footer !== null;
@@ -445,35 +470,37 @@ export function Dialog({
         className,
       )}
     >
-      {heading}
-      {pinned ? (
-        <>
-          {scroller}
-          <div data-footer="" className="shrink-0 px-(--dialog-inline) pb-6">
-            {footer}
+      <LeavingModal value={leaving}>
+        {heading}
+        {pinned ? (
+          <>
+            {scroller}
+            <div data-footer="" className="shrink-0 px-(--dialog-inline) pb-6">
+              {footer}
+              {actions ? (
+                <div
+                  data-actions=""
+                  className="mt-2 flex flex-wrap justify-end gap-2"
+                >
+                  {actions}
+                </div>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            {scroller}
             {actions ? (
               <div
                 data-actions=""
-                className="mt-2 flex flex-wrap justify-end gap-2"
+                className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-(--dialog-inline) pb-6"
               >
                 {actions}
               </div>
             ) : null}
-          </div>
-        </>
-      ) : (
-        <>
-          {scroller}
-          {actions ? (
-            <div
-              data-actions=""
-              className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-(--dialog-inline) pb-6"
-            >
-              {actions}
-            </div>
-          ) : null}
-        </>
-      )}
+          </>
+        )}
+      </LeavingModal>
     </dialog>
   );
 }

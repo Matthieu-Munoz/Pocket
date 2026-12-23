@@ -4,6 +4,7 @@ import { type ReactNode, useId } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
+import { Reveal } from "./reveal";
 
 export type RadioOption<V extends string> = {
   value: V;
@@ -96,14 +97,14 @@ export function RadioGroup<V extends string>({
       <p
         id={errorId}
         aria-live="polite"
-        className="flex items-center gap-1 px-4 text-body-small text-error"
+        className="px-4 text-body-small text-error"
       >
-        {hasError ? (
-          <>
+        <Reveal as="span" show={hasError}>
+          <span className="flex items-center gap-1">
             <Icon name="error" size={16} />
             {errorText}
-          </>
-        ) : null}
+          </span>
+        </Reveal>
       </p>
     </fieldset>
   );

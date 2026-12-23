@@ -170,7 +170,9 @@ describe("SpendingBars", () => {
     expect(out).toMatch(/font-\[550\][^>]*>Courses</);
   });
   it("over: hatched, never red", () => {
-    expect(out.match(/obj-hatch/g)).toHaveLength(1);
+    // Every bar has its stripes, at rest at the start (M12): one shows them.
+    expect(out.match(/obj-hatch/g)).toHaveLength(7);
+    expect(out.match(/data-off="true"/g)).toHaveLength(6);
     expect(out).not.toMatch(/(bg|text)-error/);
   });
   it("six months are one image", () => {

@@ -252,12 +252,13 @@
     inset-block: 0;
     inset-inline-start: 0;
     border-radius: inherit;
+    min-inline-size: 0;
     background-color: var(--fill);
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
   }
 
   .obj-level[data-full] {
-    clip-path: none;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   }
 
   /* Any amount above zero: at least a rounded nub, twice the corner (D16.3). */
@@ -316,6 +317,12 @@
       transparent var(--hatch-object-line) var(--hatch-object-period)
     );
     mask-image: linear-gradient(90deg, transparent 42%, black 80%);
+    clip-path: inset(0);
+  }
+
+  /* Not over its plan: the stripes wait at the start (home.over). */
+  .obj-hatch[data-off] {
+    clip-path: inset(0 100% 0 0);
   }
 
   .obj-hatch[data-whole] {
@@ -341,6 +348,8 @@
 
     & > * {
       opacity: 1;
+      transition: opacity var(--duration-effects-default)
+        var(--easing-effects-default);
     }
   }
 
@@ -619,6 +628,8 @@
     background-color: var(--color-surface);
     opacity: 0;
     pointer-events: none;
+    transition: opacity var(--duration-effects-default)
+      var(--easing-effects-default);
 
     &[data-on] {
       opacity: 0.74;
@@ -746,15 +757,14 @@
     /* accounts.pot.change-the-monthly-amount. Retarget from the current fill. */
     .obj-pot[data-pot-size="detail"] > .obj-pot-later {
       transition: block-size var(--duration-pot-projection)
-        var(--easing-effects-default-fallback);
+        var(--easing-standard-spatial-default);
     }
 
-    /* home.lines.open: the height, then the words. */
+    /* home.lines.open: the height, then the words; both leave together. */
     .obj-panel {
       transition:
-        grid-template-rows var(--duration-standard-spatial-default)
-        var(--easing-standard-spatial-default),
-        visibility 0s var(--duration-standard-spatial-default);
+        grid-template-rows var(--duration-exit) var(--easing-exit),
+        visibility 0s var(--duration-exit);
 
       & > * {
         transition: opacity var(--duration-exit) var(--easing-exit);
@@ -781,25 +791,7 @@
         var(--easing-standard-spatial-default);
     }
 
-    /* A sheet slides up from the bottom; centred, it scales in. */
-    .obj-sheet[open] {
-      transition:
-        opacity var(--duration-effects-default) var(--easing-effects-default),
-        translate var(--duration-standard-spatial-default)
-        var(--easing-standard-spatial-default),
-        scale var(--duration-spatial-default) var(--easing-spatial-default),
-        display var(--duration-spatial-default) allow-discrete,
-        overlay var(--duration-spatial-default) allow-discrete;
-
-      @starting-style {
-        translate: 0 60%;
-
-        @variant medium {
-          translate: 0;
-          scale: var(--scale-dialog-enter);
-        }
-      }
-    }
+    /* `.obj-sheet`'s own movement is in globals.css, beside `.pocket-dialog`'s. */
 
     /* navigation.add.second-action */
     .obj-second {
@@ -833,11 +825,6 @@
           translate: -0.75rem 0;
         }
       }
-    }
-
-    .obj-veil {
-      transition: opacity var(--duration-effects-default)
-        var(--easing-effects-default);
     }
   }
 
