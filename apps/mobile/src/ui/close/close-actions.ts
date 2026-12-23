@@ -126,13 +126,23 @@ export function closedSummaryActions(i: {
   busy: { current: boolean };
   /** _Réessayer_ on the unsent ops' refusal. */
   retryUnsent: () => void;
+  /** To the later month in the way. */
+  seeMonth: (month: MonthKey) => void;
   report?: Report;
 }) {
   return {
-    /** _Rouvrir_ asks first; _Rouvre d’abord décembre._ only says why not. */
+    /** _Rouvrir_ asks first; _Rouvre d’abord décembre._ says why not, and leads there. */
     menuItem: () => {
       i.setMenu(false);
-      if (i.reopen.blockedBy) i.show({ message: i.reopen.label });
+      const { label, blockedBy } = i.reopen;
+      if (blockedBy)
+        i.show({
+          message: label,
+          action: {
+            label: CLOTURE_COPY.seeBlocking,
+            onPress: () => i.seeMonth(blockedBy),
+          },
+        });
       else i.setAsking(true);
     },
     /** The dialog's _Rouvrir_. */

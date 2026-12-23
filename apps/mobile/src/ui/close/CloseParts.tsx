@@ -15,8 +15,10 @@
 import {
   CLOTURE_COPY as C,
   type Cents,
+  CLOSE_COPY,
   type CloseShareView,
   formatMoney,
+  type Id,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
@@ -46,6 +48,7 @@ import { ownChangeNow } from "../own-change";
 import { SplitCaptions } from "../plan/SplitCaptions";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
+import { LeadingRow } from "../reports/LeadingRow";
 import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
 import { Chevron } from "../system/Chevron";
@@ -64,7 +67,7 @@ import type {
   ClosePocketView,
   SharePot,
 } from "./close-page";
-import { closeCaptions } from "./close-page";
+import { closeCaptions, type lateLines } from "./close-page";
 
 /** The pocket's parts, with its figure's count (motion round, M12). */
 const LEVEL = timingFor(motion.budget.plan);
@@ -386,6 +389,8 @@ export function ShareChoice({
   choice,
   onChoose,
   onStep,
+  onType,
+  onCreate,
 }: {
   view: CloseShareView;
   pots: readonly SharePot[];
@@ -400,6 +405,10 @@ export function ShareChoice({
   choice: string;
   onChoose: (to: string) => void;
   onStep: (direction: "less" | "more") => void;
+  /** The share pressed: it is typed (HZ-57). */
+  onType: () => void;
+  /** No pot at all: _Créer une poche_ (HZ-59). */
+  onCreate: (() => void) | null;
 }) {
   const { colors, pocket } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -493,6 +502,18 @@ export function ShareChoice({
           </CrossFade>
         </ChoiceCard>
       </View>
+      <Reveal open={onCreate !== null} gap={space[3]}>
+        {onCreate ? (
+          <View style={styles.create}>
+            <Button
+              variant="text"
+              label={CLOSE_COPY.createPot}
+              onPress={onCreate}
+              testID="close-create-pot"
+            />
+          </View>
+        ) : null}
+      </Reveal>
       <Reveal open={error !== null} gap={space[3]}>
         <Text
           accessibilityLiveRegion="polite"
@@ -522,15 +543,26 @@ export function ShareChoice({
                 onPress={() => onStep("less")}
                 testID="close-less"
               />
-              <MoneyInText
-                accessibilityLabel={spokenMoney(view.step.put)}
-                style={[
-                  amountTextStyle("title", "real"),
-                  { color: colors.onSurface },
-                ]}
+              <RingPressable
+                ring={{ radius: corner.small, inside: true }}
+                accessibilityRole="button"
+                accessibilityLabel={C.changeAmount(
+                  chosen.name,
+                  spokenMoney(view.step.put),
+                )}
+                onPress={onType}
+                style={styles.put}
+                testID="close-share-type"
               >
-                {formatMoney(view.step.put)}
-              </MoneyInText>
+                <MoneyInText
+                  style={[
+                    amountTextStyle("title", "real"),
+                    { color: colors.onSurface },
+                  ]}
+                >
+                  {formatMoney(view.step.put)}
+                </MoneyInText>
+              </RingPressable>
               <IconButton
                 icon="add"
                 label={C.more}
@@ -551,12 +583,16 @@ export function ShareChoice({
 export function CloseDetail({
   view,
   late,
+  onOpen,
 }: {
   view: CloseDetailView;
-  late: readonly { key: string; text: string; spoken: string }[];
+  late: ReturnType<typeof lateLines>;
+  /** A purchase's own page (HZ-65, HZ-66). */
+  onOpen: (tx: Id) => void;
 }) {
   const { colors, pocket } = useTheme();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const opens = (tx: Id | null) => (tx ? () => onOpen(tx) : null);
   const label = textStyle("bodyLarge");
   const money = amountTextStyle("body", "real");
   const pencilMoney = amountTextStyle("body", "planned");
@@ -631,11 +667,12 @@ export function CloseDetail({
               <Unfold open={expanded}>
                 <RowMotion scope={row.key}>
                   {row.lines.map((l) => (
-                    <View
+                    <LeadingRow
                       key={l.key}
-                      accessible
-                      accessibilityLabel={l.spoken}
+                      onPress={opens(l.tx)}
+                      label={l.spoken}
                       style={styles.line}
+                      testID={l.tx ? "close-purchase" : undefined}
                     >
                       <View style={styles.grow}>
                         <Text
@@ -669,7 +706,7 @@ export function CloseDetail({
                       >
                         {l.amount}
                       </MoneyInText>
-                    </View>
+                    </LeadingRow>
                   ))}
                 </RowMotion>
               </Unfold>
@@ -711,14 +748,16 @@ export function CloseDetail({
       </View>
       <RowMotion scope={view.title} gap={space[1]}>
         {late.map((l) => (
-          <Text
+          <LeadingRow
             key={l.key}
-            accessibilityLabel={l.spoken}
-            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+            onPress={opens(l.tx)}
+            label={l.spoken}
             testID="close-late"
           >
-            {widenSeparators(l.text, textStyle("bodyMedium"))}
-          </Text>
+            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+              {widenSeparators(l.text, textStyle("bodyMedium"))}
+            </Text>
+          </LeadingRow>
         ))}
       </RowMotion>
     </View>
@@ -813,6 +852,8 @@ const styles = StyleSheet.create({
     gap: space[2],
     marginLeft: "auto",
   },
+  put: { minHeight: size.touchTarget, justifyContent: "center" },
+  create: { alignItems: "center" },
   detail: { gap: space[1] },
   detailRow: { borderBottomWidth: size.hairline },
   sum: {

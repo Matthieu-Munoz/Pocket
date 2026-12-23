@@ -18,6 +18,7 @@ import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import {
   ApiError,
   addMonths,
+  budgetMonthOf,
   budgetMonthRange,
   CLOTURE_COPY as C,
   type Cents,
@@ -26,13 +27,16 @@ import {
   type CloseShareState,
   COMPTES_COPY,
   closeShareChoose,
+  closeShareSet,
   closeShareStep,
   closeShareView,
   closeSpendingRows,
+  type DueItem,
   ERROR_MESSAGES,
   formatMoney,
   type Id,
   type IsoDate,
+  inRapports,
   type LocalState,
   lateCarryDestination,
   type MonthKey,
@@ -56,6 +60,8 @@ import { monthInputFor } from "@/data/month-input";
 import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
+import { openNewPot, openPot } from "../accounts/routes";
+import { openTransaction } from "../activity/routes";
 import { amountTextStyle, textStyle } from "../fonts";
 import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
@@ -65,6 +71,8 @@ import { Pocket } from "../objects/Pocket";
 import { writeErrorMessage } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { LeadingRow } from "../reports/LeadingRow";
+import { openReports } from "../reports/route";
 import { settle } from "../settle";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
@@ -111,6 +119,7 @@ import {
   sharePots,
 } from "./close-page";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
+import { type Paid, PaidSheet } from "./PaidSheet";
 import {
   BarTitle,
   ClosingStroke,
@@ -207,7 +216,18 @@ function StateScreen({ state, data, param }: StateProps) {
     case "notOver":
       return (
         <Screen title={title} onBack={leave} navIcon="close">
-          <EmptyState icon="event_available" title={state.text} />
+          <EmptyState
+            icon="event_available"
+            title={state.text}
+            action={
+              <Button
+                variant="tonal"
+                label={C.seeCurrent}
+                onPress={() => router.navigate("/")}
+                testID="close-see-current"
+              />
+            }
+          />
         </Screen>
       );
     case "closeFirst":
@@ -367,9 +387,15 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       throw new ApiError(404, "not_found", COMPTES_COPY.goneAccount);
     return accountId;
   };
-  const validate = (lineId: Id, m: MonthKey, amount: Cents, date: IsoDate) =>
+  const validate = (
+    lineId: Id,
+    m: MonthKey,
+    amount: Cents,
+    date: IsoDate,
+    from?: Id | null,
+  ) =>
     answer(async () => {
-      const accountId = payerOf(lineId);
+      const accountId = payable(from) ?? payerOf(lineId);
       const { transactionId } = await writes.validateDue({
         lineId,
         month: m,
@@ -402,16 +428,20 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
 
   // ---- several bills ----
   const [off, setOff] = useState<ReadonlySet<Id>>(new Set());
-  const [amounts, setAmounts] = useState<Record<Id, Cents>>({});
+  // What _Autre montant_ said of a bill: its amount, its day, its account.
+  const [paid, setPaid] = useState<Record<Id, Paid>>({});
   const [paying, setPaying] = useState<{
-    lineId: Id;
-    month: MonthKey;
-    planned: Cents;
+    item: DueItem;
     single: boolean;
   } | null>(null);
   const validateBills = (items: CloseSlip & { kind: "bills" }) =>
     void answer(async () => {
-      const plan = billsAnswer(items.items, { off, amounts });
+      const plan = billsAnswer(items.items, {
+        off,
+        amounts: Object.fromEntries(
+          Object.entries(paid).map(([id, p]) => [id, p.amount]),
+        ),
+      });
       // What was written, in order, each with how to undo it.
       const done: {
         lineId: Id;
@@ -424,8 +454,11 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       // Every bill's account first: nothing is written if one has none.
       const paying = plan.validate.map((v) => ({
         ...v,
-        accountId: payerOf(v.lineId),
-        date: items.items.find((i) => i.lineId === v.lineId)?.dueDate ?? today,
+        accountId: payable(paid[v.lineId]?.accountId) ?? payerOf(v.lineId),
+        date:
+          paid[v.lineId]?.date ??
+          items.items.find((i) => i.lineId === v.lineId)?.dueDate ??
+          today,
       }));
       try {
         for (const v of paying) {
@@ -511,8 +544,17 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   };
   const [share, setShare] = useState<CloseShareState>(CLOSE_SHARE_START);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
+  // _Créer une poche_ left for its page: back with one, it is the choice.
+  const [making, setMaking] = useState(false);
+  const made = making ? shareInput.pots[0] : undefined;
+  if (made) {
+    setMaking(false);
+    setShare(closeShareChoose(shareInput, made.id));
+  }
   const [closing, setClosing] = useState(false);
   const shareView = closeShareView(shareInput, share);
+  const chosenPot = shareView.pots.find((p) => p.selected);
   const potViews = sharePots(shareView.pots, shareInput.pots);
   const over = shareView.kind === "short";
   const nextNote =
@@ -628,6 +670,8 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       ),
     busy: reopening,
     retryUnsent: () => void syncLocalNow(),
+    seeMonth: (m) =>
+      router.push({ pathname: "/close/[month]", params: { month: m } }),
   });
   const markDone = () => {
     if (!transfer) return;
@@ -725,13 +769,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             }}
             second={{
               label: C.otherAmount,
-              onPress: () =>
-                setPaying({
-                  lineId: item.lineId,
-                  month: item.month,
-                  planned: item.planned,
-                  single: true,
-                }),
+              onPress: () => setPaying({ item, single: true }),
             }}
             third={{
               label: C.notPaidIn(word),
@@ -754,8 +792,8 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             rows={front.items.map((i) => ({
               lineId: i.lineId,
               name: nameOf(i.lineId),
-              amount: amounts[i.lineId] ?? i.planned,
-              changed: amounts[i.lineId] !== undefined,
+              amount: paid[i.lineId]?.amount ?? i.planned,
+              changed: paid[i.lineId] !== undefined,
               on: !off.has(i.lineId),
             }))}
             onTick={(lineId, on) =>
@@ -768,13 +806,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             }
             onAmount={(lineId) => {
               const i = front.items.find((x) => x.lineId === lineId);
-              if (i)
-                setPaying({
-                  lineId: i.lineId,
-                  month: i.month,
-                  planned: i.planned,
-                  single: false,
-                });
+              if (i) setPaying({ item: i, single: false });
             }}
           />
           <Button
@@ -808,9 +840,19 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             choice={JSON.stringify(share)}
             onChoose={(to) => {
               setShareError(null);
+              setMaking(false);
               setShare(closeShareChoose(shareInput, to as Id | "nextMonth"));
             }}
             onStep={(d) => setShare((s) => closeShareStep(shareInput, s, d))}
+            onType={() => setTyping(true)}
+            onCreate={
+              !over && shareInput.pots.length === 0
+                ? () => {
+                    setMaking(true);
+                    openNewPot();
+                  }
+                : null
+            }
           />
         )}
         <Reveal open={!online} gap={space[3]}>
@@ -904,48 +946,50 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
                         : null
                     }
                     onDone={markDone}
+                    onOpen={
+                      data.pots.some(
+                        (p) => p.id === closedPot.id && p.archivedAt === null,
+                      )
+                        ? () => openPot(closedPot.id)
+                        : null
+                    }
                   />
                 ) : null}
               </RowMotion>
               <Arrive index={1}>
-                <CloseDetail view={detail} late={late} />
+                <CloseDetail
+                  view={detail}
+                  late={late}
+                  onOpen={openTransaction}
+                />
               </Arrive>
             </View>
           </Arrival>
         </ScreenScrollView>
       </Screen>
       {paying ? (
-        <AmountSheet
-          title={C.paidTitle(nameOf(paying.lineId))}
-          label={C.amountField}
-          start={amounts[paying.lineId] ?? paying.planned}
-          hint={(c) =>
-            c === null || c === paying.planned
-              ? null
-              : C.diffPlanned(
-                  formatMoney(Math.abs(c - paying.planned)),
-                  c > paying.planned,
-                )
+        <PaidSheet
+          name={nameOf(paying.item.lineId)}
+          month={paying.item.month}
+          planned={paying.item.planned}
+          start={paid[paying.item.lineId]?.amount ?? paying.item.planned}
+          date={paid[paying.item.lineId]?.date ?? paying.item.dueDate}
+          accountId={
+            payable(paid[paying.item.lineId]?.accountId) ??
+            payer(paying.item.lineId)
           }
-          button={C.validateButton}
-          onDone={async (c) => {
+          today={today}
+          rules={data.rules}
+          accounts={data.accounts.filter((a) => payable(a.id) !== null)}
+          onPaid={async (p) => {
+            const { lineId, month: m } = paying.item;
             if (paying.single) {
-              const item = open
-                ? state.preview.unresolved.find(
-                    (u) => u.lineId === paying.lineId,
-                  )
-                : undefined;
-              await validate(
-                paying.lineId,
-                paying.month,
-                c,
-                item?.dueDate ?? today,
-              );
+              await validate(lineId, m, p.amount, p.date, p.accountId);
             } else {
-              setAmounts((a) => ({ ...a, [paying.lineId]: c }));
+              setPaid((all) => ({ ...all, [lineId]: p }));
               setOff((s) => {
                 const n = new Set(s);
-                n.delete(paying.lineId);
+                n.delete(lineId);
                 return n;
               });
             }
@@ -953,12 +997,38 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           onClose={() => setPaying(null)}
         />
       ) : null}
+      {typing && chosenPot ? (
+        <AmountSheet
+          title={C.shareTitle}
+          label={C.amountField}
+          start={shareView.step?.put ?? null}
+          hint={() => C.goal(formatMoney(chosenPot.max))}
+          button={C.validateButton}
+          onDone={(put) => setShare((s) => closeShareSet(shareInput, s, put))}
+          onClose={() => setTyping(false)}
+        />
+      ) : null}
       {open ? null : (
         <OverflowMenu
           open={menu}
           onClose={() => setMenu(false)}
           anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-          groups={[[{ label: C.reopen(word), onPress: actions.menuItem }]]}
+          groups={[
+            [
+              ...(inRapports(month, budgetMonthOf(today, data.rules))
+                ? [
+                    {
+                      label: C.seeReports,
+                      onPress: () => {
+                        setMenu(false);
+                        openReports(month);
+                      },
+                    },
+                  ]
+                : []),
+              { label: C.reopen(word), onPress: actions.menuItem },
+            ],
+          ]}
         />
       )}
       {asking ? (
@@ -980,6 +1050,7 @@ function ClosedPot({
   pot,
   transfer,
   onDone,
+  onOpen,
 }: {
   pot: {
     id: Id;
@@ -991,6 +1062,8 @@ function ClosedPot({
   };
   transfer: { amount: Cents; cover: boolean } | null;
   onDone: () => void;
+  /** The pot's page (HZ-73); null once it is archived. */
+  onOpen: (() => void) | null;
 }) {
   const { colors, pocket } = useTheme();
   // The pot page's own size (PotEditor), as the lock draws both alike.
@@ -1008,10 +1081,11 @@ function ClosedPot({
   };
   return (
     <View style={styles.sent} testID="close-sent">
-      <View
-        accessible
-        accessibilityLabel={`${spokenMoney(pot.balance)}, ${pot.goal === null ? pot.name : C.potGoal(pot.name, spokenMoney(pot.goal))}`}
+      <LeadingRow
+        onPress={onOpen}
+        label={`${spokenMoney(pot.balance)}, ${pot.goal === null ? pot.name : C.potGoal(pot.name, spokenMoney(pot.goal))}`}
         style={styles.sentPot}
+        testID="close-pot-page"
       >
         <View style={styles.sentArt}>
           <FilledPocketArt variant="detail" view={view} />
@@ -1034,7 +1108,7 @@ function ClosedPot({
               : C.potGoal(pot.name, formatMoney(pot.goal))}
           </MoneyInText>
         </View>
-      </View>
+      </LeadingRow>
       <RowMotion scope={pot.id} gap={space[3]}>
         {transfer ? (
           <View key="transfer" style={styles.loose}>

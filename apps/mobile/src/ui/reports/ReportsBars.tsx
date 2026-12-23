@@ -13,14 +13,7 @@
 import type { GroupColor } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
-import {
-  type StyleProp,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type ViewStyle,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectSize, objectTextStyle, textCut } from "../objects/object-type";
@@ -32,6 +25,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { LeadingRow } from "./LeadingRow";
 import type { PanelRow } from "./reports-model";
 
 /** Half the room between two bars: each one's target takes it. */
@@ -157,39 +151,6 @@ export function useOneOpen(initial: string | null = null) {
     toggle: (key: string) => setOpen((was) => (was === key ? null : key)),
     close: () => setOpen(null),
   };
-}
-
-/**
- * A row that leads to what its figure counts: the same look, a press more.
- * Without somewhere to go it is read as before.
- */
-export function LeadingRow({
-  onPress,
-  label,
-  style,
-  children,
-}: {
-  onPress: (() => void) | null;
-  /** Said for the row; its own words without one. */
-  label?: string;
-  style: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  return onPress ? (
-    <RingPressable
-      ring={{ radius: corner.small, inside: true }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={style}
-    >
-      {children}
-    </RingPressable>
-  ) : (
-    <View accessible accessibilityLabel={label} style={style}>
-      {children}
-    </View>
-  );
 }
 
 /** An opened bar's rows: each line, its months as small columns, its amount. */

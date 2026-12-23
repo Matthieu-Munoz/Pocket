@@ -8,7 +8,7 @@
 // (`FormSheet`, `controls.sheet.*`); it ends with its one primary button.
 import type { Cents } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { AmountEntry } from "../objects/AmountEntry";
@@ -27,6 +27,8 @@ export function AmountSheet({
   hint,
   button,
   sign = "positive",
+  more,
+  moreChanged = false,
   onDone,
   onClose,
 }: {
@@ -48,6 +50,10 @@ export function AmountSheet({
    * zero (_Changer de signe_).
    */
   sign?: "positive" | "any";
+  /** What else the sheet asks, under the amount (a bill's date and account). */
+  more?: ReactNode;
+  /** That was changed: leaving asks first, as for the amount. */
+  moreChanged?: boolean;
   /** Resolved: the sheet goes. Rejected: it stays, with the error. */
   onDone: (cents: Cents) => Promise<void> | void;
   onClose: () => void;
@@ -84,7 +90,7 @@ export function AmountSheet({
     <FormSheet
       title={title}
       cross
-      dirty={amount !== start && !saving}
+      dirty={(amount !== start || moreChanged) && !saving}
       keypad={(bottomInset) => (
         <SheetKeypad onKey={entry.press} bottomInset={bottomInset} />
       )}
@@ -121,6 +127,7 @@ export function AmountSheet({
         negative={negative}
         onSign={any ? () => setNegative((was) => !was) : undefined}
       />
+      {more}
     </FormSheet>
   );
 }

@@ -46,7 +46,8 @@ import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
-import { LeadingRow, ReportsBar, useOneOpen } from "./ReportsBars";
+import { LeadingRow } from "./LeadingRow";
+import { ReportsBar, useOneOpen } from "./ReportsBars";
 import type {
   HabitText,
   monthUnplannedText,
