@@ -13,6 +13,7 @@ const TABS = `
   export class NoLeaderError extends Error {}
   export class LeaderLostError extends Error {}
   export class NotPulledError extends Error {}
+  export const tellSignedOut = () => {};
   export const TabStore = {
     start: () => ({
       tabId: "tab",
@@ -20,6 +21,7 @@ const TABS = `
       subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
       unlock: async () => window.store({ phase: "ready", sync: window.pulling }),
       run: async () => ({ result: null }), pushNow: async () => {},
+      signOut() {}, end() {}, quarantined: async () => [],
       syncNow() {}, retry() {}, close: async () => {},
     }),
   };`;

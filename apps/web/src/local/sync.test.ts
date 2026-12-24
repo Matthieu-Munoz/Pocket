@@ -688,3 +688,109 @@ it("repairs a restored relay even when a pending push masks the rewind, includin
     a.state.records("transaction"),
   );
 });
+
+describe("the key shown before anything that needs it (POST devices/key)", () => {
+  async function keyed({ empty = false } = {}) {
+    const world = await setup();
+    if (!empty) await world.runner(world.a).syncNow();
+    const calls: string[] = [];
+    const shown: { epoch: number; restart?: boolean }[] = [];
+    let answer: () => { confirmed: boolean; allUpdated: boolean } = () => ({
+      confirmed: true,
+      allUpdated: true,
+    });
+    const client: RelayClient = {
+      devicesKey: async ({ body }) => {
+        calls.push("key");
+        shown.push(body);
+        return answer();
+      },
+      syncPull: (args) => {
+        calls.push("pull");
+        return world.relay.syncPull(args);
+      },
+      syncPush: (args) => {
+        calls.push("push");
+        return world.relay.syncPush(args);
+      },
+    };
+    const wrong = vi.fn();
+    const runner = new SyncRunner(world.a, {
+      client,
+      keyEpoch: 1,
+      wallMs: () => world.clock.now,
+      today: () => "2026-12-13" as IsoDate,
+      timers: world.clock,
+      onWrongPocket: wrong,
+    });
+    return {
+      ...world,
+      calls,
+      shown,
+      client,
+      wrong,
+      r: runner,
+      refuse: (error: Error) => {
+        answer = () => {
+          throw error;
+        };
+      },
+    };
+  }
+
+  it("once per opened store, first; an empty one says it starts again", async () => {
+    const { a, r, calls, shown } = await keyed({ empty: true });
+    await r.syncNow();
+    await a.run(expense(nextId(), 100));
+    await r.syncNow();
+    expect(calls).toEqual(["key", "pull", "push", "pull"]);
+    expect(shown).toEqual([{ epoch: 1, proof: a.relayProof, restart: true }]);
+  });
+
+  it("the Pocket's key not confirmed yet: syncing goes on", async () => {
+    const { r, refuse, relay, a } = await keyed();
+    refuse(new ApiError(409, "key_unconfirmed", ""));
+    await a.run(expense(nextId(), 100));
+    expect(await r.syncNow()).toMatchObject({ state: "idle", unsent: 0 });
+    expect(relay.pushes).toHaveLength(1);
+  });
+
+  it("a key the relay refuses: nothing goes up, the edit stays, tried again in two minutes", async () => {
+    const { r, refuse, relay, a, clock } = await keyed();
+    refuse(new ApiError(403, "key_refused", ""));
+    await a.run(expense(nextId(), 100));
+    expect(await r.syncNow()).toMatchObject({
+      state: "failed",
+      error: "key_refused",
+      unsent: a.outboxCount,
+    });
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(relay.pushes).toHaveLength(0);
+    expect(clock.pending()).toEqual([BACKOFF_MS.at(-1)]);
+  });
+
+  it("no room left on the relay (too_large): the edit stays, no quick retries", async () => {
+    const { r, relay, a, clock } = await keyed();
+    await a.run(expense(nextId(), 100));
+    relay.failPush = Array.from(
+      { length: 30 },
+      () => new ApiError(413, "too_large", ""),
+    );
+    expect((await r.syncNow()).state).toBe("failed");
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(clock.pending()).toEqual([BACKOFF_MS.at(-1)]);
+  });
+
+  it("another Pocket's session: it stops for good, the edit still here", async () => {
+    const { r, refuse, a, clock, calls, wrong } = await keyed();
+    refuse(new ApiError(409, "wrong_pocket", ""));
+    await a.run(expense(nextId(), 100));
+    await r.syncNow();
+    expect(wrong).toHaveBeenCalledOnce();
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(clock.pending()).toEqual([]);
+    const before = calls.length;
+    await r.syncNow();
+    expect(calls).toHaveLength(before);
+  });
+});

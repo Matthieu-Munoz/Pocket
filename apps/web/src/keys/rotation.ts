@@ -3,42 +3,44 @@
 // key kept like the data key (`KeyStore`, under the rotation's own id),
 // new words in this browser's vault, kept before their envelope goes up;
 // both as this browser keeps its key (_Se souvenir de ce navigateur_).
-// Switching sends what changed since the last pass first, then keeps the
-// new key as the old one was kept and starts the store again under it, in
-// place (no reload, so a key kept for the tabs only isn't lost): it opens
-// empty and pulls the re-sealed records back. One rotation runs per browser (a Web Lock across tabs); the gate
-// resumes a saved one at the next open (before its stale check),
-// _Appareils_ shows its progress.
+// Switching sends what changed since the last pass first, then the leader's
+// store starts again under the new key, holding what the old one held
+// (`TabStore.switchKey`), in place: no reload, so a key kept for the tabs
+// only isn't lost. One rotation runs per browser (a Web Lock across tabs);
+// the gate resumes a saved one at the next open (before its stale check),
+// _Appareils_ shows its progress. A sign-out stops it where it is, in every
+// tab, and what it saved goes with the keys (`browser-session.ts`).
+//
+// Each Pocket has its own saved rotation here, so none is ever another
+// Pocket's. One past its commit may hold the only copy of the Pocket's key:
+// a new rotation finishes it first, never takes its place.
 import {
   type ApiClient,
   ApiError,
-  type CarriedRows,
   canResumeRotation,
-  compareHlc,
   ERROR_MESSAGES,
-  forgetWordsThatDontOpen,
   type HeldKey,
-  type Hlc,
-  hlcZero,
   type Id,
   keyProofOf,
   type LocalRecord,
   type LocalState,
-  type RawRecord,
   RECORD_KINDS,
   ROTATION_STEPS,
   type RotationState,
   type RotationStep,
+  type StoreSeed,
   startRotation,
   webCryptoProvider,
 } from "@pocket/shared";
 import { api } from "@/lib/api";
-import { KeyStore, type LocalStoreHandle, storeDatabaseName } from "@/local";
-import { defaultIndexedDb } from "@/local/idb";
+import { KeyStore, type LocalStoreHandle } from "@/local";
+import { storedKeyMark } from "@/local/adapter";
+import { pageSession } from "@/local/browser-session";
 import { remembersKey } from "./remember";
 import { rotationKeyId, rotationStateItem } from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
+import { checkHeldWords, heldWords } from "./words-held";
 
 const provider = webCryptoProvider(globalThis.crypto);
 const stateKey = rotationStateItem;
@@ -46,12 +48,24 @@ const keyIdOf = rotationKeyId;
 /** The snackbar the page shows after the reload (_Pixel 6 retiré, nouvelle clé en place_). */
 export const ROTATION_DONE = "pocket.rotation.done";
 
+type RotationApi = Pick<
+  ApiClient,
+  | "keysRotate"
+  | "syncPush"
+  | "syncPull"
+  | "devicesKey"
+  | "keysEnvelopePut"
+  | "keysEnvelopeGet"
+  | "me"
+>;
+
 /** `madeWords`: this rotation made new words (in the vault, not here). */
 type Saved = {
   epoch: number;
   step: RotationStep;
   uploaded: number;
   madeWords?: boolean;
+  unread?: RotationState["unread"];
 };
 
 // The rotation's key as this browser keeps its data key: remembered, or in
@@ -79,14 +93,18 @@ export async function saveRotation(
   await keys.keep(
     keyIdOf(pocketId),
     { dataKey: state.dataKey, epoch: state.epoch },
-    { remember: remembersKey(pocketId) },
+    // The Pocket's sign-out ends this key too.
+    { remember: remembersKey(pocketId), of: pocketId },
   );
   const saved: Saved = {
     epoch: state.epoch,
     step: state.step,
     uploaded: state.uploaded,
     madeWords: state.newWords !== null,
+    ...(state.unread ? { unread: state.unread } : {}),
   };
+  // Signed out while the key was being kept: the sign-out took it.
+  pageSession.check(pocketId);
   localStorage.setItem(stateKey(pocketId), JSON.stringify(saved));
 }
 
@@ -116,6 +134,7 @@ export async function savedRotation(
       step: saved.step,
       uploaded: saved.uploaded,
       newWords,
+      ...(saved.unread ? { unread: saved.unread } : {}),
     };
   } catch {
     return null;
@@ -124,29 +143,28 @@ export async function savedRotation(
 
 /**
  * The store starts again under the new key, called once every record it
- * held is on the relay under it. With this tab's store (`store`): switched
- * in place (`switchKey`: the leader deletes and reopens it, every tab
- * follows), no reload, so a key this browser doesn't remember stays in
- * the tabs' memory. Without one, resume only if the previous store is
- * already gone. An unopened copy may still hold edits. Resolves true
- * when switched in place.
+ * held is on the relay under it or in `seed`. With this tab's store
+ * (`store`): switched in place (`switchKey`), no reload, so a key this
+ * browser doesn't remember stays in the tabs' memory. Without one, resume
+ * only if the previous store is already gone: an unopened copy may still
+ * hold edits. Resolves true when switched in place.
  */
 export async function switchWebKey(
   pocketId: Id,
   key: { dataKey: Uint8Array; epoch: number },
+  seed: StoreSeed | null,
   options: { remember: boolean; doneNote?: string | null },
   store: LocalStoreHandle | null = null,
   keys: KeyStore = new KeyStore(),
 ): Promise<boolean> {
   if (store) {
-    await store.switchKey(key, options);
+    await store.switchKey(key, seed, { remember: options.remember });
     return true;
   }
-  const databases = await defaultIndexedDb().databases();
-  if (databases.some((db) => db.name === storeDatabaseName(pocketId)))
+  if (seed !== null || (await storedKeyMark(pocketId)) !== "none")
     throw new Error("rotation: open the existing store before switching");
   if (options.doneNote) sessionStorage.setItem(ROTATION_DONE, options.doneNote);
-  await keys.keep(pocketId, key, options);
+  await keys.keep(pocketId, key, { remember: options.remember });
   window.location.reload();
   return false;
 }
@@ -175,44 +193,20 @@ export async function catchUp(read: () => LocalStoreHandle): Promise<void> {
   throw new ApiError(0, "network", ERROR_MESSAGES.network);
 }
 
-/** Names this tab in the clock of a record a rotation sends again: the store's own device id is the leader's. */
-const tabDevice = crypto.randomUUID() as Id;
-
-/** This browser's side of a store that a new key takes over (`KeySwitchStore`). */
+/**
+ * This browser's side of a store that a new key takes over
+ * (`KeySwitchStore`): the records as this tab reads them, and all the
+ * leader's store holds, the rows no tab can read included.
+ */
 function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
-  const records = () => {
-    const state = read()?.state;
-    return state ? everyRecord(state) : null;
-  };
   return {
-    records,
-    /**
-     * The records every tab holds. Rows this version can't read are only in
-     * the leader's store: with some, the switch waits, the store as it is.
-     */
-    carried: async (): Promise<CarriedRows | null> => {
-      const all = records();
-      if (all === null) return null;
-      if ((read()?.sync?.quarantine ?? 0) > 0)
-        throw new Error("rotation: rows this browser can't carry over");
-      return {
-        records: all as unknown as RawRecord[],
-        aside: [],
-        unread: [],
-        // The leader's own values stand: a tab knows only the last clock.
-        meta: {
-          pocketId,
-          deviceId: tabDevice,
-          epoch: 0,
-          lastHlc: all.reduce<Hlc>(
-            (last, r) => (compareHlc(r.hlc, last) > 0 ? r.hlc : last),
-            hlcZero(pocketId),
-          ),
-          clockOffsetMs: 0,
-          lastPulledAt: null,
-          tombstonesWipedOn: null,
-        },
-      };
+    records: () => {
+      const state = read()?.state;
+      return state ? everyRecord(state) : null;
+    },
+    carried: async () => {
+      const store = read();
+      return store?.state ? store.carried() : null;
     },
     held: async (): Promise<HeldKey | null> => {
       const held = await read()?.heldKey?.();
@@ -249,14 +243,27 @@ export function subscribeRotation(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/** The Pocket's key is older on the server than the one this browser holds: nothing is rotated, sent or replaced. */
+export class OlderServerKeyError extends Error {
+  constructor() {
+    super("keys: the server names an older key");
+    this.name = "OlderServerKeyError";
+  }
+}
+
 /**
  * A new rotation, from the Pocket's epoch as it is once the lock is this
  * tab's: another tab's rotation may have moved it while this one waited
- * (begun from the epoch read before, it would be refused as stale).
+ * (begun from the epoch read before, it would be refused as stale). Never
+ * back to an epoch this browser's key has reached.
  */
-async function fromCurrentEpoch(from: RotationState): Promise<RotationState> {
+async function fromCurrentEpoch(
+  from: RotationState,
+  held: HeldKey | null,
+): Promise<RotationState> {
   if (from.step !== "begin") return from;
   const { pocket } = await api.me();
+  if (held && pocket.keyEpoch < held.epoch) throw new OlderServerKeyError();
   return pocket.keyEpoch + 1 === from.epoch
     ? from
     : startRotation(provider, {
@@ -264,6 +271,10 @@ async function fromCurrentEpoch(from: RotationState): Promise<RotationState> {
         epoch: pocket.keyEpoch,
       });
 }
+
+/** From its commit on, a saved rotation's key may be the Pocket's, and the only copy of it. */
+const pastCommit = ({ step }: RotationState) =>
+  step === "commit" || step === "switch";
 
 /** One tab at a time per Pocket (a Web Lock), so two tabs never run the same rotation. */
 function oneTabAtATime(pocketId: Id, run: () => Promise<void>): Promise<void> {
@@ -293,34 +304,17 @@ export function runWebRotation(input: {
   if (running) return running;
   const { pocketId, read } = input;
   let switched = false;
-  const run = oneTabAtATime(pocketId, async () => {
-    const from = input.resume
-      ? await savedRotation(pocketId)
-      : await fromCurrentEpoch(input.from);
-    if (!from) return;
-    // Left halfway by a tab that closed: up to the upload it needs the store.
-    if (input.resume && !canResumeRotation(from.step, read() !== null)) return;
+  const rotate = async (from: RotationState) => {
     setProgress(0);
     const { rotateKey } = await import("./rotation-operations");
+    const current = () => read() ?? input.store?.() ?? null;
     await rotateKey(
       {
         provider,
-        api: api as Pick<
-          ApiClient,
-          | "keysRotate"
-          | "syncPush"
-          | "syncPull"
-          | "devicesKey"
-          | "keysEnvelopePut"
-          | "keysEnvelopeGet"
-          | "me"
-        >,
+        api: api as RotationApi,
         pocketId,
-        ...storeForSwitch(pocketId, () => read() ?? input.store?.() ?? null),
-        records: () => {
-          const state = read()?.state;
-          return state ? everyRecord(state) : null;
-        },
+        ...storeForSwitch(pocketId, current),
+        active: () => !pageSession.ended(pocketId),
         catchUp: async () => {
           const store = read();
           if (store?.phase === "ready") await catchUp(() => read() ?? store);
@@ -333,11 +327,12 @@ export function runWebRotation(input: {
           });
           phraseChanged();
         },
-        switchKey: async (key) => {
-          const store = input.store?.() ?? null;
+        switchKey: async (key, seed) => {
+          const store = current();
           switched = await switchWebKey(
             pocketId,
             key,
+            seed,
             {
               remember: remembersKey(pocketId),
               ...(!store && input.doneNote ? { doneNote: input.doneNote } : {}),
@@ -349,6 +344,19 @@ export function runWebRotation(input: {
       },
       from,
     );
+  };
+  const run = oneTabAtATime(pocketId, async () => {
+    const saved = await savedRotation(pocketId);
+    if (input.resume) {
+      if (!saved) return;
+      // Left halfway by a tab that closed: up to the upload it needs the store.
+      if (!canResumeRotation(saved.step, read() !== null)) return;
+      return rotate(saved);
+    }
+    // One this browser left past its commit ends first (`pastCommit`).
+    if (saved && pastCommit(saved)) await rotate(saved);
+    const { held } = storeForSwitch(pocketId, read);
+    await rotate(await fromCurrentEpoch(input.from, await held()));
   })
     .then(() => switched)
     .finally(() => {
@@ -359,66 +367,72 @@ export function runWebRotation(input: {
   return run;
 }
 
-/** This browser's words and how to forget them, for the shared checks. */
-function keptWords(pocketId: Id) {
-  return {
-    words: async () => (await phraseVault().read(pocketId))?.words ?? null,
-    forgetWords: async () => {
-      await phraseVault().forget(pocketId);
-      phraseChanged();
-    },
-  };
+const wordsHere = () => ({
+  provider,
+  api,
+  vault: phraseVault(),
+  changed: phraseChanged,
+});
+
+/** The words made here, kept from now on as the browser keeps its key (_Se souvenir_). */
+async function wordsFollow(pocketId: Id, remember: boolean): Promise<void> {
+  await phraseVault().follow(pocketId, { remember });
+  phraseChanged();
 }
 
 /**
  * A locked store opened with the key that came (pairing, the 12 words):
- * unlocked, then words this browser keeps that don't open the Pocket's
- * current envelope are forgotten (another device rotated the key since
- * they were kept), so /phrase and _Réglages_ never show them. Offline, the
- * check waits for the next unlock.
+ * unlocked, then the words this browser keeps are checked against the
+ * Pocket's current envelope (another device may have rotated the key since):
+ * they go when other words, `opened`, just opened it, and are marked as to
+ * check otherwise. Offline, the check waits for the next unlock.
  */
 export async function unlockWebStore(input: {
   pocketId: Id;
   key: { dataKey: Uint8Array; epoch: number };
   remember: boolean;
+  /** The words that gave the key, when it came that way. */
+  opened?: readonly string[];
   unlock: (
     key: { dataKey: Uint8Array; epoch: number },
     options: { remember: boolean },
   ) => Promise<void>;
 }): Promise<void> {
   await input.unlock(input.key, { remember: input.remember });
-  await forgetWordsThatDontOpen({
-    provider,
-    api,
-    ...keptWords(input.pocketId),
-  }).catch(() => {});
+  await wordsFollow(input.pocketId, input.remember).catch(() => {});
+  await checkHeldWords(wordsHere(), input.pocketId, input.opened).catch(
+    () => {},
+  );
 }
 
 /**
  * This browser's key went stale and the new one came (pairing, the 12
- * words): everything its store holds goes up under the new key, words it
- * keeps that don't open the new key's envelope are forgotten (another
- * device's rotation made new ones), then the store starts again under it.
+ * words): everything its store holds goes up under the new key, the words
+ * it keeps are checked against the new key's envelope, then the store starts
+ * again under it. A key older than the one it holds is refused before
+ * anything is sent (`OlderKeyError`).
  */
 export async function moveWebStore(input: {
   pocketId: Id;
   key: { dataKey: Uint8Array; epoch: number };
   remember: boolean;
+  opened?: readonly string[];
   read: () => LocalStoreHandle | null;
 }): Promise<void> {
   // The store's records go up, then it switches in place (`read`'s store).
   const { moveToNewKey } = await import("./rotation-operations");
-  return moveToNewKey(
+  await moveToNewKey(
     {
       provider,
       api,
       pocketId: input.pocketId,
       ...storeForSwitch(input.pocketId, input.read),
-      ...keptWords(input.pocketId),
-      switchKey: async (key) => {
+      ...heldWords(wordsHere(), input.pocketId, input.opened),
+      switchKey: async (key, seed) => {
         await switchWebKey(
           input.pocketId,
           key,
+          seed,
           { remember: input.remember },
           input.read(),
         );
@@ -426,4 +440,5 @@ export async function moveWebStore(input: {
     },
     input.key,
   );
+  await wordsFollow(input.pocketId, input.remember).catch(() => {});
 }

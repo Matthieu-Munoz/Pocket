@@ -71,11 +71,57 @@ export function openDatabase(
   });
 }
 
+/** A tab that doesn't let go of a database for this long won't soon. */
+const LET_GO_MS = 5_000;
+
+/**
+ * Deletes a database. Another tab closes its connection when asked
+ * (`onversionchange`); one that sleeps holds it, and this rejects after
+ * `LET_GO_MS`: the browser still deletes it once that tab goes.
+ */
 export function deleteDatabase(idb: IDBFactory, name: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = idb.deleteDatabase(name);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    request.onblocked = () => {
+      waiting = setTimeout(
+        () => reject(new Error("IndexedDB: held by another tab")),
+        LET_GO_MS,
+      );
+    };
+    request.onsuccess = () => {
+      clearTimeout(waiting);
+      resolve();
+    };
+    request.onerror = () => {
+      clearTimeout(waiting);
+      reject(request.error);
+    };
+  });
+}
+
+/** The database if this browser has it, null otherwise (none is made). */
+export function openExisting(
+  idb: IDBFactory,
+  name: string,
+): Promise<IDBDatabase | null> {
+  return new Promise((resolve, reject) => {
+    const request = idb.open(name);
+    let missing = false;
+    request.onupgradeneeded = () => {
+      // No such database: abort its creation.
+      missing = true;
+      request.transaction?.abort();
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => {
+      if (missing) resolve(null);
+      else reject(request.error);
+    };
   });
 }
 

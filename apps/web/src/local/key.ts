@@ -9,6 +9,14 @@
 // the provider's narrow interface doesn't offer. Nothing here logs a key.
 import { base64urlToBytes, type Id, utf8Encode } from "@pocket/shared";
 import {
+  type BrowserSession,
+  forgetAtSignOut,
+  pageSession,
+  SignedOutError,
+  signOutsKey,
+  writeUnlessSignedOut,
+} from "./browser-session";
+import {
   defaultIndexedDb,
   openDatabase,
   requestResult,
@@ -27,6 +35,8 @@ type Wrapped = {
   nonce: Uint8Array;
   sealed: Uint8Array;
 };
+/** A Pocket's entry: its key, and the one its store is moving to (`keepNext`). */
+type Entry = Partial<Wrapped> & { next?: Wrapped };
 
 const aadOf = (pocketId: Id, epoch: number) =>
   utf8Encode(`pocket/web-key/v1|${pocketId}|${epoch}`);
@@ -34,54 +44,105 @@ const aadOf = (pocketId: Id, epoch: number) =>
 // TypeScript's DOM types want an ArrayBuffer-backed view.
 const buf = (b: Uint8Array) => b as Uint8Array<ArrayBuffer>;
 
-export type KeyStoreOptions = { indexedDB?: IDBFactory; crypto?: Crypto };
+export type KeyStoreOptions = {
+  indexedDB?: IDBFactory;
+  crypto?: Crypto;
+  session?: BrowserSession;
+};
 
 export class KeyStore {
   private readonly idb: IDBFactory;
   private readonly crypto: Crypto;
+  private readonly session: BrowserSession;
   private readonly memory = new Map<Id, DataKey>();
   private db: Promise<IDBDatabase> | null = null;
 
   constructor(options: KeyStoreOptions = {}) {
     this.idb = options.indexedDB ?? defaultIndexedDb();
     this.crypto = options.crypto ?? globalThis.crypto;
+    this.session = options.session ?? pageSession;
   }
 
-  /** Keeps the key for this Pocket: wrapped in IndexedDB, or in memory only (and any remembered copy removed). */
+  /** Notes the browser's session for this Pocket: a sign-out after this ends every write below. */
+  async begin(pocketId: Id): Promise<void> {
+    await this.noted(pocketId);
+  }
+
+  /**
+   * Keeps the key under `id`: wrapped in IndexedDB, or in memory only (and
+   * any remembered copy removed). `of` is the Pocket whose sign-out ends it
+   * (`id` itself for the Pocket's own key). Throws `SignedOutError`, nothing
+   * kept, once this browser signed out of it.
+   */
   async keep(
-    pocketId: Id,
+    id: Id,
     key: DataKey,
-    { remember }: { remember: boolean },
+    { remember, of = id }: KeepOptions,
   ): Promise<void> {
     if (key.dataKey.length !== 32) throw new Error("key: not a data key");
+    this.session.check(of);
     if (!remember) {
-      await this.removeStored(pocketId);
-      this.memory.set(pocketId, copy(key));
+      await this.write(of, (entries) => entries.delete(id));
+      this.session.check(of);
+      this.memory.set(id, copy(key));
       return;
     }
-    await rememberKeyIn(
-      { pocketId, epoch: key.epoch, dataKey: key.dataKey },
+    await this.remember(id, of, key, false);
+    this.memory.delete(id);
+  }
+
+  /**
+   * The key this Pocket's store is about to move to, kept beside the current
+   * one until `keep` replaces both: killed in between, the store's own mark
+   * says which one opens it (`TabStore`).
+   */
+  async keepNext(pocketId: Id, key: DataKey): Promise<void> {
+    this.session.check(pocketId);
+    await this.remember(pocketId, pocketId, key, true);
+  }
+
+  private async remember(
+    id: Id,
+    of: Id,
+    key: DataKey,
+    next: boolean,
+  ): Promise<void> {
+    const signOuts = { key: signOutsKey(of), noted: await this.noted(of) };
+    const kept = await rememberKeyIn(
+      {
+        pocketId: id,
+        epoch: key.epoch,
+        dataKey: key.dataKey,
+        next,
+        signOuts,
+      },
       this.idb,
       this.crypto,
     );
-    this.memory.delete(pocketId);
+    if (!kept) throw new SignedOutError();
   }
 
-  /** The key of this Pocket: from memory, else unwrapped from IndexedDB; null when this browser has none. */
-  async recall(pocketId: Id): Promise<DataKey | null> {
-    const held = this.memory.get(pocketId);
+  /** The key under `id`: from memory, else unwrapped from IndexedDB; null when this browser has none. */
+  async recall(id: Id): Promise<DataKey | null> {
+    const held = this.memory.get(id);
     if (held) return copy(held);
-    const db = await this.database();
-    const entry = (await requestResult(
-      db.transaction([KEYS], "readonly").objectStore(KEYS).get(pocketId),
-    )) as Wrapped | undefined;
-    if (!entry) return null;
+    const entry = await this.entry(id);
+    return entry?.sealed ? this.unwrap(id, entry as Wrapped) : null;
+  }
+
+  /** The key `keepNext` kept, or null. */
+  async recallNext(pocketId: Id): Promise<DataKey | null> {
+    const next = (await this.entry(pocketId))?.next;
+    return next ? this.unwrap(pocketId, next) : null;
+  }
+
+  private async unwrap(id: Id, entry: Wrapped): Promise<DataKey | null> {
     try {
       const plain = await this.crypto.subtle.decrypt(
         {
           name: "AES-GCM",
           iv: buf(entry.nonce),
-          additionalData: buf(aadOf(pocketId, entry.epoch)),
+          additionalData: buf(aadOf(id, entry.epoch)),
         },
         entry.wrappingKey,
         buf(entry.sealed),
@@ -93,10 +154,20 @@ export class KeyStore {
     }
   }
 
-  /** Forgets this Pocket's key, in memory and in IndexedDB (sign-out, revoked). */
-  async forget(pocketId: Id): Promise<void> {
-    this.memory.delete(pocketId);
-    await this.removeStored(pocketId);
+  /** Forgets the key under `id`, in memory and in IndexedDB. */
+  async forget(id: Id): Promise<void> {
+    this.memory.delete(id);
+    const db = await this.database();
+    await writeTransaction(db, [KEYS], (tx) => {
+      tx.objectStore(KEYS).delete(id);
+    });
+  }
+
+  /** The sign-out: the Pocket's key and `others` go, and no page already open keeps one again. */
+  async signOut(pocketId: Id, others: readonly Id[] = []): Promise<void> {
+    const ids = [pocketId, ...others];
+    for (const id of ids) this.memory.delete(id);
+    await forgetAtSignOut(await this.database(), KEYS, pocketId, ids);
   }
 
   close(): void {
@@ -105,11 +176,32 @@ export class KeyStore {
     db?.then((d) => d.close()).catch(() => undefined);
   }
 
-  private async removeStored(pocketId: Id): Promise<void> {
+  private async entry(id: Id): Promise<Entry | undefined> {
     const db = await this.database();
-    await writeTransaction(db, [KEYS], (tx) => {
-      tx.objectStore(KEYS).delete(pocketId);
+    return requestResult(
+      db.transaction([KEYS], "readonly").objectStore(KEYS).get(id),
+    );
+  }
+
+  private noted(pocketId: Id): Promise<number> {
+    return this.session.noteOf(KEYS, pocketId, async () => {
+      const db = await this.database();
+      const now = await requestResult(
+        db
+          .transaction([KEYS], "readonly")
+          .objectStore(KEYS)
+          .get(signOutsKey(pocketId)),
+      );
+      return (now as number | undefined) ?? 0;
     });
+  }
+
+  private async write(
+    of: Id,
+    write: (entries: IDBObjectStore) => void,
+  ): Promise<void> {
+    const noted = await this.noted(of);
+    await writeUnlessSignedOut(await this.database(), KEYS, of, noted, write);
   }
 
   private database(): Promise<IDBDatabase> {
@@ -120,6 +212,8 @@ export class KeyStore {
   }
 }
 
+export type KeepOptions = { remember: boolean; of?: Id };
+
 /**
  * Remembers a data key for `pocketId` in a browser's IndexedDB as `keep`
  * does with _Se souvenir de ce navigateur_ (the layout `recall` reads: the
@@ -129,16 +223,22 @@ export class KeyStore {
  * function in a page (`page.evaluate(rememberKeyIn, …)`) to put the test
  * key where a pairing leaves it, the production build refusing
  * POCKET_DEV_KEY.
+ *
+ * `next` keeps it beside the current key instead of in its place. With
+ * `signOuts`, nothing lands, and it resolves false, when the Pocket's count
+ * of sign-outs is no longer the one noted.
  */
 export async function rememberKeyIn(
   key: {
     pocketId: string;
     epoch: number;
     dataKey: Uint8Array | readonly number[];
+    next?: boolean;
+    signOuts?: { key: string; noted: number };
   },
   idb: IDBFactory = indexedDB,
   webCrypto: Crypto = crypto,
-): Promise<void> {
+): Promise<boolean> {
   const raw = new Uint8Array(key.dataKey);
   if (raw.length !== 32) throw new Error("key: not a data key");
   const wrappingKey = await webCrypto.subtle.generateKey(
@@ -167,15 +267,27 @@ export async function rememberKeyIn(
     open.onerror = () => reject(open.error);
   });
   try {
-    await new Promise<void>((resolve, reject) => {
+    return await new Promise<boolean>((resolve, reject) => {
       const tx = db.transaction(["keys"], "readwrite");
-      tx.objectStore("keys").put(
-        { epoch: key.epoch, wrappingKey, nonce, sealed },
-        key.pocketId,
-      );
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      const keys = tx.objectStore("keys");
+      const entry = { epoch: key.epoch, wrappingKey, nonce, sealed };
+      let signedOut = false;
+      const held = keys.get(key.pocketId);
+      const outs = key.signOuts ? keys.get(key.signOuts.key) : null;
+      (outs ?? held).onsuccess = () => {
+        if (outs && (outs.result ?? 0) !== key.signOuts?.noted) {
+          signedOut = true;
+          tx.abort();
+          return;
+        }
+        keys.put(
+          key.next ? { ...held.result, next: entry } : entry,
+          key.pocketId,
+        );
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => (signedOut ? resolve(false) : reject(tx.error));
+      tx.onabort = () => (signedOut ? resolve(false) : reject(tx.error));
     });
   } finally {
     db.close();

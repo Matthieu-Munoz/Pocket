@@ -6,7 +6,7 @@
 //   journal     slot hex → { seq, row }, indexed by seq: one row per slot
 //   outbox      slot hex → { n, row }: one unsent version per slot, in write order
 //   quarantine  slot hex → QuarantinedRow
-//   state       "meta", "cursor", "journalSeq", "outboxN"
+//   state       "meta", "cursor", "journalSeq", "outboxN", "key"
 //   snapshot    "snapshot" → SealedSnapshot (one row)
 //
 // Only the leader tab writes (tabs.ts), so the counters are kept in memory
@@ -20,12 +20,15 @@ import type {
   StoreCommit,
   StoredState,
   StoreMeta,
+  StoreSeed,
 } from "@pocket/shared";
+import { seedCommit } from "@pocket/shared";
 import {
   defaultIndexedDb,
   deleteDatabase,
   hexOf,
   openDatabase,
+  openExisting,
   requestResult,
   writeTransaction,
 } from "./idb";
@@ -36,6 +39,8 @@ const QUARANTINE = "quarantine";
 const STATE = "state";
 const SNAPSHOT = "snapshot";
 const BY_SEQ = "seq";
+/** The verifier of the key the store is under (`keyVerifier`: it opens and proves nothing). */
+const KEY_MARK = "key";
 const ROWS = [JOURNAL, OUTBOX, QUARANTINE, STATE];
 const ALL = [...ROWS, SNAPSHOT];
 
@@ -182,6 +187,61 @@ export class IndexedDbAdapter implements PersistenceAdapter {
     this.counters = next;
   }
 
+  /**
+   * The store starts again under another key: everything it held goes and
+   * `seed`'s rows, its outbox and its rows kept aside included, land in one
+   * transaction, with the mark of the key that opens them (`keyMark`). Killed
+   * at any point, the browser holds one store or the other, whole.
+   */
+  async replace(seed: StoreSeed, keyMark: string): Promise<void> {
+    const db = await this.database();
+    const now = this.counters ?? (await this.loadCounters(db));
+    const start = seedCommit(seed);
+    const next: Counters = {
+      journalSeq: start.put.length,
+      // Never back: a sign-out confirmed for the old rows covers none of these.
+      outboxN: now.outboxN + start.outboxPut.length,
+      cursor: start.cursor,
+      meta: { ...start.meta } as StoreMeta,
+    };
+    await writeTransaction(db, ALL, (tx) => {
+      for (const name of ALL) tx.objectStore(name).clear();
+      start.put.forEach((row, i) => {
+        const entry: JournalEntry = { seq: i + 1, row: sealed(row) };
+        tx.objectStore(JOURNAL).put(entry, hexOf(row.slot));
+      });
+      start.outboxPut.forEach((row, i) => {
+        const entry: OutboxEntry = { n: now.outboxN + i + 1, row: sealed(row) };
+        tx.objectStore(OUTBOX).put(entry, hexOf(row.slot));
+      });
+      for (const q of start.quarantinePut) {
+        tx.objectStore(QUARANTINE).put(
+          { ...sealed(q), reason: q.reason },
+          hexOf(q.slot),
+        );
+      }
+      const state = tx.objectStore(STATE);
+      state.put(next.journalSeq, "journalSeq");
+      state.put(next.outboxN, "outboxN");
+      state.put(next.cursor, "cursor");
+      state.put(next.meta, "meta");
+      state.put(keyMark, KEY_MARK);
+    });
+    this.counters = next;
+  }
+
+  /** Notes which key this store is under, when it isn't noted yet. */
+  async markKey(keyMark: string): Promise<void> {
+    const db = await this.database();
+    const now = await requestResult(
+      db.transaction([STATE], "readonly").objectStore(STATE).get(KEY_MARK),
+    );
+    if (now === keyMark) return;
+    await writeTransaction(db, [STATE], (tx) => {
+      tx.objectStore(STATE).put(keyMark, KEY_MARK);
+    });
+  }
+
   async wipe(): Promise<void> {
     const db = await this.database();
     await writeTransaction(db, ALL, (tx) => {
@@ -237,6 +297,32 @@ export class IndexedDbAdapter implements PersistenceAdapter {
       meta: (meta as StoreMeta | undefined) ?? null,
     };
     return this.counters;
+  }
+}
+
+/**
+ * What this browser holds of a Pocket's store: `none`, or the mark of the key
+ * it is under (null: from before stores were marked) and that key's epoch.
+ */
+export async function storedKeyMark(
+  pocketId: Id,
+  idb: IDBFactory = defaultIndexedDb(),
+): Promise<{ mark: string | null; epoch: number } | "none"> {
+  const db = await openExisting(idb, storeDatabaseName(pocketId));
+  if (!db) return "none";
+  try {
+    if (!db.objectStoreNames.contains(STATE)) return { mark: null, epoch: 0 };
+    const state = db.transaction([STATE], "readonly").objectStore(STATE);
+    const [mark, meta] = await Promise.all([
+      requestResult(state.get(KEY_MARK)),
+      requestResult(state.get("meta")),
+    ]);
+    return {
+      mark: (mark as string | undefined) ?? null,
+      epoch: (meta as StoreMeta | undefined)?.epoch ?? 0,
+    };
+  } finally {
+    db.close();
   }
 }
 

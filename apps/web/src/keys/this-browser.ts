@@ -24,6 +24,34 @@ export function noteThisBrowser(
   }
 }
 
+/** This browser signs out: it holds no Pocket any more, and the other tabs hear it. */
+export function forgetHere(
+  items: () => Pick<Storage, "removeItem"> = () => localStorage,
+): void {
+  try {
+    items().removeItem(ITEM);
+  } catch {
+    // Storage refused: nothing was noted.
+  }
+}
+
+/**
+ * What a change of the note in another tab says to the page showing
+ * `pocketId`: the browser signed out, or in to another Pocket.
+ */
+export function noteChanged(
+  { key, newValue }: Pick<StorageEvent, "key" | "newValue">,
+  pocketId: Id,
+): "signedOut" | "wrongPocket" | null {
+  if (key !== ITEM) return null;
+  if (newValue === null) return "signedOut";
+  try {
+    return JSON.parse(newValue).pocketId === pocketId ? null : "wrongPocket";
+  } catch {
+    return null;
+  }
+}
+
 /** Throws or rejects where `databases` doesn't exist or is refused. */
 async function listed(idb: Pick<IDBFactory, "databases">): Promise<string[]> {
   const all = await idb.databases();

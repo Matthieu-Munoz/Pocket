@@ -24,6 +24,7 @@ const fake = vi.hoisted(() => ({
   commits: 0,
   keyEpoch: 1,
   begun: [] as number[],
+  answer: null as Promise<void> | null,
 }));
 
 vi.mock("@/local/idb", async (importOriginal) => ({
@@ -49,7 +50,7 @@ vi.mock("@/lib/api", () => ({
       if (body.phase === "commit") {
         fake.commits += 1;
         // The commit takes a while: the other tab asks meanwhile.
-        await new Promise((r) => setTimeout(r, 20));
+        await (fake.answer ?? new Promise((r) => setTimeout(r, 20)));
       }
       return {};
     },
@@ -80,6 +81,7 @@ const {
 } = await import("./rotation");
 const { PhraseVault, phraseVault } = await import("./vault");
 const { noteRemember } = await import("./remember");
+const { pageSession } = await import("@/local/browser-session");
 
 function memoryStorage(): Storage {
   const items = new Map<string, string>();
@@ -164,7 +166,14 @@ describe("unlockWebStore (a locked store, the key paired or typed)", () => {
     const unlock = vi.fn(async () => {});
     await unlockWebStore({ pocketId: POCKET, key, remember: false, unlock });
     expect(unlock).toHaveBeenCalledWith(key, { remember: false });
-    expect((await vaultNow().read(POCKET))?.words).toEqual(held);
+    // Kept for the tab only, as the key, and marked as to check.
+    expect(await phraseVault().read(POCKET)).toEqual({
+      words: held,
+      noted: false,
+      doubted: true,
+    });
+    expect(await vaultNow().read(POCKET)).toBeNull();
+    await phraseVault().forget(POCKET);
   });
 
   it("keeps words that open it", async () => {
@@ -238,7 +247,7 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
 
 /** This tab's store, as the gate and Appareils hand it: only its switch is used. */
 const storeStub = () => {
-  const switchKey = vi.fn(async () => {});
+  const switchKey = vi.fn(async (..._: unknown[]) => {});
   return {
     switchKey,
     handle: { switchKey } as unknown as LocalStoreHandle,
@@ -256,11 +265,10 @@ describe("the switch in place (review nit: a browser not remembered keeps its ne
     db.close();
     reload.mockClear();
     await expect(
-      switchWebKey(
-        id,
-        { epoch: 2, dataKey: new Uint8Array(32) },
-        { remember: true, doneNote: "done" },
-      ),
+      switchWebKey(id, { epoch: 2, dataKey: new Uint8Array(32) }, null, {
+        remember: true,
+        doneNote: "done",
+      }),
     ).rejects.toThrow("open the existing store");
     expect(reload).not.toHaveBeenCalled();
     expect(
@@ -290,10 +298,9 @@ describe("the switch in place (review nit: a browser not remembered keeps its ne
       doneNote: "Pixel 6 retiré, nouvelle clé en place",
     });
     expect(switched).toBe(true);
-    expect(store.switchKey).toHaveBeenCalledWith(
-      { dataKey, epoch: 7 },
-      { remember: false },
-    );
+    expect(store.switchKey).toHaveBeenCalledWith({ dataKey, epoch: 7 }, null, {
+      remember: false,
+    });
     expect(reload).not.toHaveBeenCalled();
     // Done: nothing left to resume, no note waiting for a reload.
     expect(await savedRotation(POCKET)).toBeNull();
@@ -310,7 +317,9 @@ describe("the switch in place (review nit: a browser not remembered keeps its ne
       remember: false,
       read: () => store.handle,
     });
-    expect(store.switchKey).toHaveBeenCalledWith(key, { remember: false });
+    expect(store.switchKey).toHaveBeenCalledWith(key, null, {
+      remember: false,
+    });
     expect(reload).not.toHaveBeenCalled();
   });
 });
@@ -323,6 +332,12 @@ describe("a rotation started while another tab ran one (review nit: no stale epo
     // made epoch 2 the current one before this one got the lock.
     fake.keyEpoch = 2;
     const store = storeStub();
+    const meta = {
+      pocketId: POCKET,
+      epoch: 2,
+      lastHlc: "",
+      lastPulledAt: null,
+    };
     await runWebRotation({
       pocketId: POCKET,
       from: {
@@ -336,8 +351,10 @@ describe("a rotation started while another tab ran one (review nit: no stale epo
       // An empty store, its sync not asked for (not `ready`).
       read: () =>
         ({
+          ...store.handle,
           phase: "opening",
           state: { records: () => [] },
+          carried: async () => ({ records: [], aside: [], unread: [], meta }),
           heldKey: async () => ({ epoch: 2, proof: "proof" }),
         }) as unknown as LocalStoreHandle,
       store: () => store.handle,
@@ -394,5 +411,97 @@ describe("two tabs resuming the same rotation", () => {
     expect(store.switchKey).toHaveBeenCalledTimes(1);
     expect(reload).not.toHaveBeenCalled();
     expect(await savedRotation(POCKET)).toBeNull();
+  });
+});
+
+describe("a rotation a later one or a sign-out meets", () => {
+  const saved = (step: RotationState["step"], fill: number, epoch: number) => ({
+    pocketId: POCKET,
+    epoch,
+    dataKey: new Uint8Array(32).fill(fill),
+    step,
+    uploaded: 0,
+    newWords: null,
+  });
+
+  it("one left past its commit ends before a new one begins: its key is never replaced", async () => {
+    fake.begun = [];
+    fake.keyEpoch = 2;
+    await saveRotation(POCKET, saved("switch", 21, 2));
+    const store = storeStub();
+    let held = 1;
+    store.switchKey.mockImplementation(async (key) => {
+      held = (key as { epoch: number }).epoch;
+    });
+    const handle = {
+      ...store.handle,
+      phase: "opening",
+      state: { records: () => [] },
+      carried: async () => ({
+        records: [],
+        aside: [],
+        unread: [],
+        meta: { epoch: held, lastHlc: "", lastPulledAt: null },
+      }),
+      heldKey: async () => ({ epoch: held, proof: "proof" }),
+    } as unknown as LocalStoreHandle;
+    await runWebRotation({
+      pocketId: POCKET,
+      from: saved("begin", 22, 3),
+      read: () => handle,
+      doneNote: null,
+    });
+    const keys = store.switchKey.mock.calls.map(
+      ([key]) => key as { epoch: number; dataKey: Uint8Array },
+    );
+    expect(keys.map((k) => k.epoch)).toEqual([2, 3]);
+    expect(keys[0]?.dataKey).toEqual(new Uint8Array(32).fill(21));
+    expect(fake.begun).toEqual([3]);
+    fake.keyEpoch = 1;
+  });
+
+  it("the server at an epoch below this browser's key: nothing begins", async () => {
+    fake.begun = [];
+    fake.keyEpoch = 1;
+    const handle = {
+      ...storeStub().handle,
+      state: { records: () => [] },
+      heldKey: async () => ({ epoch: 2, proof: "proof" }),
+    } as unknown as LocalStoreHandle;
+    await expect(
+      runWebRotation({
+        pocketId: POCKET,
+        from: saved("begin", 23, 2),
+        read: () => handle,
+        doneNote: null,
+      }),
+    ).rejects.toMatchObject({ name: "OlderServerKeyError" });
+    expect(fake.begun).toEqual([]);
+  });
+
+  it("a sign-out while the commit's answer is awaited: no key is kept or switched to", async () => {
+    // Last: this page's session has ended for good.
+    const store = storeStub();
+    let answer = () => {};
+    fake.answer = new Promise((resolve) => {
+      answer = resolve;
+    });
+    fake.commits = 0;
+    const run = runWebRotation({
+      pocketId: POCKET,
+      from: saved("commit", 24, 9),
+      read: () => null,
+      store: () => store.handle,
+      doneNote: null,
+    });
+    await vi.waitFor(() => expect(fake.commits).toBe(1));
+    expect((await savedRotation(POCKET))?.step).toBe("commit");
+    pageSession.end(POCKET);
+    answer();
+    await expect(run).rejects.toThrow();
+    expect(store.switchKey).not.toHaveBeenCalled();
+    expect(localStorage.getItem(`pocket.rotation.${POCKET}`)).not.toContain(
+      "switch",
+    );
   });
 });

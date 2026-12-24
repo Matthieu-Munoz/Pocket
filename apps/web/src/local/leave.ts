@@ -54,8 +54,8 @@ export async function unsentAfterPush({
  *   A count that fails stops too (rethrown): nothing goes unchecked.
  * - A session already ended elsewhere (401) is signed out too. Any other
  *   failure keeps the copy and is rethrown (the dialog says why).
- * - A wipe that fails is not a reason to stay signed in: the next sign-in
- *   on this browser opens over what is left.
+ * - A wipe that fails is not a reason to stay signed in: `wipeFailed` has
+ *   the sign-in page say so, and the next sign-in opens over what is left.
  *
  * `holdRedirect` (`holdSignInRedirect`) is taken first, so a sync whose 401
  * comes from this very sign-out doesn't leave for /connexion mid-wipe; it is
@@ -65,12 +65,14 @@ export async function signOutAndWipe({
   unsent,
   logout,
   wipe,
+  wipeFailed = () => {},
   lossConfirmed = false,
   holdRedirect = noHold,
 }: {
   unsent: () => Promise<number>;
   logout: () => Promise<unknown>;
   wipe: () => Promise<void>;
+  wipeFailed?: () => void;
   lossConfirmed?: boolean;
   holdRedirect?: () => () => void;
 }): Promise<void> {
@@ -87,7 +89,7 @@ export async function signOutAndWipe({
     release();
     throw error;
   }
-  await wipe().catch(() => undefined);
+  await wipe().catch(wipeFailed);
 }
 
 /**

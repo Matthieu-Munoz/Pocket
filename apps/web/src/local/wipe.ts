@@ -3,9 +3,8 @@
 // browser kept of it: the 12 words made here (with them and the Google
 // account, the budget opens), an unfinished rotation's key and step, the
 // pending envelope and the turned-off mark. Whether the browser remembers
-// anything stays: one that keeps nothing still keeps nothing. Another tab
-// still holding the store closes its connection when asked
-// (`onversionchange`), so the deletion goes through once it has. Before a
+// anything stays: one that keeps nothing still keeps nothing. The other tabs
+// were told first and closed theirs (`TabStore.signOut`). Before a
 // sign-out, `unsentInBrowser` counts what this browser's outbox holds (no
 // relay has it yet).
 import type { Id } from "@pocket/shared";
@@ -14,7 +13,12 @@ import { PhraseVault, phraseVault } from "@/keys/vault";
 import { turnedOffKey } from "@/sync-mode/logic";
 import { storeDatabaseName } from "./adapter";
 import { pendingEnvelopeItem } from "./first-envelope";
-import { defaultIndexedDb, deleteDatabase, requestResult } from "./idb";
+import {
+  defaultIndexedDb,
+  deleteDatabase,
+  openExisting,
+  requestResult,
+} from "./idb";
 import { KeyStore } from "./key";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
@@ -30,7 +34,21 @@ function browserItems(): Items | null {
   }
 }
 
-/** `idb` and `items` for tests; the page's IndexedDB, vault and localStorage otherwise. */
+/** The store stayed: it holds an edit made after the confirmation, or a tab that sleeps still holds it. */
+export class StoreKeptError extends Error {
+  constructor() {
+    super("local store: kept at the sign-out");
+    this.name = "StoreKeptError";
+  }
+}
+
+/**
+ * `idb` and `items` for tests; the page's IndexedDB, vault and localStorage
+ * otherwise. The key and the words go first, each with one more sign-out
+ * counted in the same transaction (`browser-session.ts`): from there no tab
+ * already open keeps either again. Every part is tried, whatever another one
+ * does; rejects when one of them is still there.
+ */
 export async function wipeBrowserStore(
   pocketId: Id,
   idb?: IDBFactory,
@@ -38,27 +56,37 @@ export async function wipeBrowserStore(
   guard?: SignOutGuard,
 ): Promise<void> {
   const factory = idb ?? defaultIndexedDb();
+  const failures: unknown[] = [];
+  const part = async (work: () => Promise<void> | void) => {
+    try {
+      await work();
+    } catch (error) {
+      failures.push(error);
+    }
+  };
   const keys = new KeyStore({ indexedDB: factory });
-  try {
-    await keys.forget(pocketId);
-    await keys.forget(rotationKeyId(pocketId));
-  } finally {
-    keys.close();
-  }
+  await part(() => keys.signOut(pocketId, [rotationKeyId(pocketId)]));
+  keys.close();
   // The page's own vault also holds words kept for the tab only.
-  await (idb ? new PhraseVault({ indexedDB: idb }) : phraseVault()).forget(
-    pocketId,
+  await part(() =>
+    (idb ? new PhraseVault({ indexedDB: idb }) : phraseVault()).signOut(
+      pocketId,
+    ),
   );
   for (const item of [
     rotationStateItem(pocketId),
     pendingEnvelopeItem(pocketId),
     turnedOffKey(pocketId),
   ])
-    items?.removeItem(item);
+    await part(() => items?.removeItem(item));
   // A later edit may be the only copy. Even then the signed-out
   // browser must forget the key and recovery words above.
-  if (guard) return deleteIfConfirmed(factory, pocketId, guard);
-  await deleteDatabase(factory, storeDatabaseName(pocketId));
+  await part(() =>
+    guard
+      ? deleteIfConfirmed(factory, pocketId, guard)
+      : deleteDatabase(factory, storeDatabaseName(pocketId)),
+  );
+  if (failures.length > 0) throw failures[0];
 }
 
 /**
@@ -82,25 +110,8 @@ export async function unsentInBrowser(
   }
 }
 
-function existingStore(
-  idb: IDBFactory,
-  pocketId: Id,
-): Promise<IDBDatabase | null> {
-  return new Promise<IDBDatabase | null>((resolve, reject) => {
-    const request = idb.open(storeDatabaseName(pocketId));
-    let missing = false;
-    request.onupgradeneeded = () => {
-      // No such database: abort its creation, nothing is unsent.
-      missing = true;
-      request.transaction?.abort();
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      if (missing) resolve(null);
-      else reject(request.error);
-    };
-  });
-}
+const existingStore = (idb: IDBFactory, pocketId: Id) =>
+  openExisting(idb, storeDatabaseName(pocketId));
 
 /** The adapter increments outboxN even when the new edit replaces a slot. */
 export async function outboxRevision(
@@ -124,7 +135,8 @@ export async function outboxRevision(
  * A normal read followed by deleteDatabase can miss another tab's last
  * commit. An upgrade request drains those commits and closes the other
  * connections. Queue a deletion only if the final outbox is covered, then
- * always abort the upgrade. A retained store keeps its original version.
+ * always abort the upgrade. A retained store keeps its original version, and
+ * that is said (`StoreKeptError`).
  */
 async function deleteIfConfirmed(
   idb: IDBFactory,
@@ -136,17 +148,18 @@ async function deleteIfConfirmed(
   const { name, version } = db;
   db.close();
   await new Promise<void>((resolve, reject) => {
+    const retained = () => reject(new StoreKeptError());
     const request = idb.open(name, version + 1);
     let stopped = false;
     request.onblocked = () => {
       // A suspended tab may hold its connection indefinitely.
       stopped = true;
-      resolve();
+      retained();
     };
     request.onsuccess = () => {
       // Another upgrade already ran. Leave that store alone.
       request.result.close();
-      resolve();
+      retained();
     };
     request.onupgradeneeded = () => {
       const tx = request.transaction;
@@ -170,7 +183,7 @@ async function deleteIfConfirmed(
       };
     };
     request.onerror = () => {
-      if (!stopped) resolve(); // retained, including any failed inspection
+      if (!stopped) retained(); // including any failed inspection
     };
   });
 }

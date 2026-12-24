@@ -320,11 +320,12 @@ describe("an unresolved local-only request", () => {
           : null,
     });
     const close = vi.fn(async () => {});
+    const signOut = vi.fn();
     const remove = vi.spyOn(wipe, "wipeBrowserStore").mockResolvedValue();
     const count = vi.spyOn(wipe, "unsentInBrowser").mockResolvedValue(0);
     const logout = vi.fn(async () => {});
     const actions = renderHook(
-      { close },
+      { close, signOut },
       () => ({
         wipe: useLocalWipe(),
         unsent: useLocalUnsent(),
@@ -336,6 +337,7 @@ describe("an unresolved local-only request", () => {
     await expect(actions.wipe()).rejects.toThrow();
     expect(logout).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(await renderHook({}, useLocalUnsent, "two" as Id)()).toBe(0);
     kept = true;
@@ -344,6 +346,14 @@ describe("an unresolved local-only request", () => {
     expect(remove).not.toHaveBeenCalled();
     await signOutAndWipe({ ...actions, lossConfirmed: true });
     expect(logout).toHaveBeenCalledOnce();
-    expect(remove).toHaveBeenCalledWith(pocket);
+    // The other tabs close theirs before this browser's copy goes.
+    expect(signOut).toHaveBeenCalledBefore(remove);
+    expect(remove.mock.calls[0]?.[0]).toBe(pocket);
+    // A confirmed removal doesn't wait for a turn-off still being checked.
+    kept = false;
+    remove.mockClear();
+    await expect(actions.wipe()).rejects.toThrow();
+    await actions.wipe({ confirmed: true });
+    expect(remove).toHaveBeenCalledOnce();
   });
 });

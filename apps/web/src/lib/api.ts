@@ -6,6 +6,7 @@ import {
   type FetchLike,
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
+import { openIdentity, watchIdentity } from "@/local/identity";
 import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";
@@ -109,13 +110,20 @@ function errorCodeOf(text: string): string | null {
   }
 }
 
+/** The browser's fetch as every API call makes it: tracked, the sign-in on a 401, the open store closed once the session is another's. */
+export const pageFetch = (): FetchLike =>
+  watchIdentity(
+    signInOnExpiry(
+      trackedFetch((url, init) =>
+        (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+      ),
+    ),
+  );
+
 export const api = createApiClient({
   baseUrl: "",
-  fetch: signInOnExpiry(
-    trackedFetch((url, init) =>
-      (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
-    ),
-  ),
+  fetch: pageFetch(),
+  getIdentity: openIdentity,
 });
 
 /** The French message to show for a failed call, or a write the store refused. */
