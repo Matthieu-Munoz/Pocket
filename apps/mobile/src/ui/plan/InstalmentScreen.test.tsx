@@ -9,21 +9,24 @@ import {
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { emptyStore, type WorldStore } from "../home/test-store";
+import { emptyStore, type WorldStore, worldStore } from "../home/test-store";
 import { createLocalApi } from "./local-api";
+import { offersSetAside } from "./set-aside-form";
 
 const at = vi.hoisted(() => ({
   world: null as WorldStore | null,
   back: vi.fn(),
   changeName: vi.fn(),
   changeAmount: vi.fn(),
+  said: [] as { message: string; action?: { onPress: () => void } }[],
   tray: {} as { month: MonthKey; margin: number; onSave: () => void },
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("expo-router", () => ({
-  router: { back: at.back, canGoBack: () => true },
+  router: { back: at.back, canGoBack: () => true, push: () => {} },
+  useIsFocused: () => true,
   usePreventRemove: () => () => {},
 }));
 vi.mock("@/data/local-store/device", () => ({
@@ -46,6 +49,10 @@ vi.mock("../system/screen-shown", () => ({
   useScreenShown: () => ({ focused: true, chosen: true }),
   useBackNow: () => () => false,
 }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
 vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
 vi.mock("../system/Button", () => ({ Button: nothing }));
 vi.mock("../system/BottomBar", () => ({ BottomBar: pass }));
@@ -56,7 +63,11 @@ vi.mock("../system/FieldFrame", () => ({ InlineFields: pass }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../system/haptics", () => ({ haptic: nothing }));
-vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({}) }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({
+    show: (s: (typeof at.said)[number]) => at.said.push(s),
+  }),
+}));
 vi.mock("../system/TextField", () => ({
   TextField: (p: { onChangeText: typeof at.changeName }) => {
     at.changeName = p.onChangeText;
@@ -83,6 +94,7 @@ vi.mock("./PlanEditorParts", () => ({
 }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 const { InstalmentScreen } = await import("./InstalmentScreen");
+const { SetAsideScreen } = await import("./SetAsideScreen");
 
 it.each(["closed", "open", "reopened"])(
   "shows the saved January margin for a €100 payment (%s)",
@@ -143,3 +155,54 @@ it.each(["closed", "open", "reopened"])(
     }
   },
 );
+
+// _Annuler_ after either form takes back all it made (PL-72).
+const undone = async () => {
+  await live(() => vi.waitFor(() => expect(at.said).toHaveLength(1)));
+  await live(() => at.said[0]?.action?.onPress());
+};
+it("a purchase just made can be taken back", async () => {
+  const world = await worldStore("2028-02-11" as IsoDate);
+  at.world = world;
+  at.said = [];
+  const root = await mount(<InstalmentScreen />);
+  await live(() => at.changeName("Vélo"));
+  await live(() => at.changeAmount(30000, null));
+  await live(() => at.tray.onSave());
+  const made = () =>
+    world.store.state.all("line").some((l) => l.name === "Vélo");
+  await live(() => vi.waitFor(() => expect(made()).toBe(true)));
+  await undone();
+  expect(at.said[0]?.message).toMatch(/^Ajouté au plan/);
+  await live(() => vi.waitFor(() => expect(made()).toBe(false)));
+  await root.unmount();
+});
+
+it("a provision made from a bill goes whole: its lines, its pot, and the bill is back", async () => {
+  const world = await worldStore("2028-02-11" as IsoDate);
+  at.world = world;
+  at.said = [];
+  const bill = world.store.state
+    .all("line")
+    .find((l) => offersSetAside(l, "2028-02" as MonthKey));
+  if (!bill) throw new Error("Missing a bill to prepare");
+  const now = () => ({
+    lines: world.store.state
+      .all("line")
+      .map((l) => [l.id, !!l.archivedAt])
+      .sort(),
+    pots: world.store.state
+      .all("pot")
+      .map((p) => p.id)
+      .sort(),
+  });
+  const before = now();
+  const root = await mount(<SetAsideScreen billId={bill.id} />);
+  await live(() => at.tray.onSave());
+  await live(() => vi.waitFor(() => expect(at.said).toHaveLength(1)));
+  expect(at.said[0]?.message).toBe("Plan modifié");
+  expect(now()).not.toEqual(before);
+  await undone();
+  await live(() => vi.waitFor(() => expect(now()).toEqual(before)));
+  await root.unmount();
+});
