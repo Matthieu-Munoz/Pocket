@@ -4,8 +4,13 @@
 // focus (`.pick:focus-within`; `FocusLine`), several lines for _Note_. The row's label
 // names it for TalkBack.
 import { size, space } from "@pocket/tokens";
-import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import {
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from "react-native";
 import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { FocusLine } from "./FocusLine";
@@ -22,6 +27,9 @@ export type InlineTextFieldProps = {
   multiline?: boolean;
   maxLength?: number;
   disabled?: boolean;
+  /** The form's next field (`useFieldChain`): the keyboard says _Suivant_. */
+  onNext?: () => void;
+  ref?: Ref<TextInputInstance>;
   testID?: string;
 };
 
@@ -33,16 +41,23 @@ export function InlineTextField({
   multiline = false,
   maxLength,
   disabled = false,
+  onNext,
+  ref,
   testID,
 }: InlineTextFieldProps) {
   const theme = useTheme();
   const { pocket } = theme;
   const control = useFieldFocus();
+  const input = useRef<TextInputInstance>(null);
+  useImperativeHandle(ref, () => input.current as TextInputInstance, []);
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.room}>
       <TextInput
-        ref={control}
+        ref={(el) => {
+          input.current = el;
+          control?.(el);
+        }}
         accessibilityLabel={label}
         accessibilityState={{ disabled }}
         value={value}
@@ -54,6 +69,11 @@ export function InlineTextField({
         placeholderTextColor={pocket.pencil}
         maxLength={maxLength}
         multiline={multiline}
+        {...(onNext && {
+          returnKeyType: "next",
+          submitBehavior: "submit",
+          onSubmitEditing: onNext,
+        })}
         cursorColor={theme.colors.primary}
         selectionColor={selectionColor(theme)}
         selectionHandleColor={theme.colors.primary}

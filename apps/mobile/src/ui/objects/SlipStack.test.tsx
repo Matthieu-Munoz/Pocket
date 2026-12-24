@@ -121,6 +121,34 @@ describe("the slips", () => {
     expect(named(/^Reprendre/).onPress).toBeUndefined();
   });
 
+  it("swiped across, the front slip's words and one behind do nothing (AN-09)", () => {
+    const onMore = vi.fn();
+    render(
+      <SlipStack
+        slips={stackSlips([bill, pot])}
+        onAct={noop}
+        onChoice={noop}
+        onMore={onMore}
+        onAll={noop}
+      />,
+    );
+    // Its moves came too late to be seen: only where it lifts tells.
+    const across = (label: string, to: number) => {
+      const p = named(label) as unknown as Record<string, (e: unknown) => void>;
+      const at = (pageX: number) => ({
+        nativeEvent: { pageX, pageY: 0, touches: [{}] },
+      });
+      p.onTouchStart?.(at(20));
+      p.onPress?.(at(to));
+    };
+    across("Électricité, 68 € aujourd’hui", 120);
+    expect(onMore).not.toHaveBeenCalled();
+    across("Reprendre 180 €", 120);
+    expect(front()).toBe("Électricité");
+    across("Électricité, 68 € aujourd’hui", 22);
+    expect(onMore).toHaveBeenCalledOnce();
+  });
+
   it("beyond three, the last is a count that opens the list", () => {
     const four = [bill, pot, week, slip("d", "Clôturer")];
     const onAll = vi.fn();

@@ -61,6 +61,7 @@ import { focusOn } from "./focus";
 import { HiddenHeading } from "./HiddenHeading";
 import { Mouth } from "./Mouth";
 import { objectSize, objectTextStyle } from "./object-type";
+import { useStillPress } from "./still-press";
 
 const RISE = springFor(motion.standard.spatialFast);
 const SHIFT = { ...RISE, overshootClamping: true };
@@ -414,6 +415,7 @@ function Front({
   const y = useSharedValue(arrival?.from ?? 0);
   const button = useRef<HostInstance | null>(null);
   const words = useRef<HostInstance | null>(null);
+  const read = useStillPress(onMore);
   useEffect(() => {
     if (!arrival) return;
     let active = true;
@@ -481,7 +483,7 @@ function Front({
               if (ignore && e.nativeEvent.actionName === ignore.kind)
                 onIgnore(ignore);
             }}
-            onPress={onMore}
+            {...read}
             style={styles.more}
           >
             {text}
@@ -544,6 +546,7 @@ function Behind({
 }) {
   const { pocket, highContrast } = useTheme();
   const reduced = useReducedMotion();
+  const still = useStillPress(onPress);
   const place = useSharedValue(depth);
   const was = useRef(depth);
   useLayoutEffect(() => {
@@ -581,7 +584,7 @@ function Behind({
         ring={{ radius: corner.medium, inside: true }}
         accessibilityRole="button"
         accessibilityLabel={title}
-        onPress={onPress}
+        {...still}
         style={styles.behindTitle}
       >
         <Animated.View style={edge}>

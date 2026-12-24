@@ -178,6 +178,8 @@ vi.mock("../pocket/MoneyInText", async () => {
   };
 });
 
+const { potChoices } = await import("../add/pot-payment");
+const { accountsFrom } = await import("@/data/accounts-data");
 const { TransactionEditor } = await import("./TransactionEditor");
 
 const data = bootstrapFixture() as LocalData;
@@ -293,6 +295,42 @@ describe("TransactionEditor's rows", () => {
     const pot = await menuOf("Payée avec");
     expect(pot.options[0]).toEqual({ value: "", label: "Le compte" });
     expect(pot.value).toBe("");
+  });
+
+  it("says what each pot can still pay, in the menu alone (LG-68)", async () => {
+    const pots = potChoices(
+      accountsFrom(data, true).pots,
+      data.pendingTransfers,
+      planned.id,
+    ).filter((p) => !p.disabled);
+    const pot = pots[0];
+    if (!pot) throw new Error("no pot with money");
+    await open(planned);
+    await live(() => seen.more?.(true));
+    const menu = await menuOf("Payée avec");
+    expect(menu.options.slice(1).map((o) => o.label)).toEqual(
+      pots.map(
+        (p) =>
+          `${p.name}, ${formatMoney(p.available, { centsMode: "always" })}`,
+      ),
+    );
+    await live(() => menu.onChange(pot.id));
+    // Chosen, the row names the pot, as before.
+    expect(row("Payée avec").value).toBe(pot.name);
+  });
+
+  it("goes from the amount to the name with _Suivant_ (SY-85)", async () => {
+    await open(planned);
+    const name = seen.fields.get("Nom") as unknown as {
+      ref: (input: unknown) => void;
+      onNext?: () => void;
+    };
+    const focus = vi.fn();
+    name.ref({ focus });
+    const amount = seen.amount as unknown as { onSubmitEditing: () => void };
+    amount.onSubmitEditing();
+    expect(focus).toHaveBeenCalledOnce();
+    expect(name.onNext).toBeUndefined();
   });
 
   it("has no Ligne row for an unplanned expense: the lines sit under the amount", async () => {

@@ -2,6 +2,7 @@
 // `bodyLarge` ink with no box, a pencil placeholder, an action line while
 // focused, several lines for _Note_.
 import { size } from "@pocket/tokens";
+import type { Ref } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { type HostNode, render } from "@/test/native-host";
@@ -9,6 +10,7 @@ import { type HostNode, render } from "@/test/native-host";
 const latest = vi.hoisted(() => ({
   props: {} as Record<string, unknown>,
   line: null as string | null,
+  input: { focus: () => {} },
 }));
 vi.mock("./FocusLine", () => ({
   FocusLine: (p: { color: string | null; height: number }) => {
@@ -17,16 +19,18 @@ vi.mock("./FocusLine", () => ({
   },
 }));
 
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => ({
+vi.mock("react-native", async () => {
+  const m = await import("@/test/native-host");
+  const { useImperativeHandle } = await import("react");
+  return {
     ...m.reactNative,
-    TextInput: (props: Record<string, unknown>) => {
-      const { ref: _, ...rest } = props;
+    TextInput: ({ ref, ...rest }: Record<string, unknown>) => {
+      useImperativeHandle(ref as Ref<unknown>, () => latest.input);
       latest.props = rest;
       return <m.View {...rest} accessibilityRole="textinput" />;
     },
-  })),
-);
+  };
+});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -101,6 +105,32 @@ describe("InlineTextField", () => {
     expect(typed).toEqual(["Pour Léa et Tom"]);
     await live(() => (latest.props.onBlur as () => void)());
     expect(latest.line).toBeNull();
+    await root.unmount();
+  });
+
+  it("is in its form's chain: _Suivant_ goes on, and its ref is the input (SY-85)", async () => {
+    const next = vi.fn();
+    const ref = vi.fn();
+    render(<InlineTextField label="Nom" value="" onChangeText={() => {}} />);
+    expect(latest.props.returnKeyType).toBeUndefined();
+    const root = await mount(
+      <InlineTextField
+        ref={ref}
+        label="Nom"
+        value=""
+        onChangeText={() => {}}
+        onNext={next}
+      />,
+    );
+    expect(latest.props).toMatchObject({
+      returnKeyType: "next",
+      // The keyboard stays up between the two.
+      submitBehavior: "submit",
+    });
+    (latest.props.onSubmitEditing as () => void)();
+    expect(next).toHaveBeenCalledOnce();
+    // The same input for the form's chain and for a sheet's own focus.
+    expect(ref).toHaveBeenLastCalledWith(latest.input);
     await root.unmount();
   });
 

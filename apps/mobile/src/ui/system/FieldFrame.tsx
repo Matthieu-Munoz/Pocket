@@ -257,8 +257,9 @@ export function FieldFrame({
           importantForAccessibility={errorText ? "auto" : "no-hide-descendants"}
           style={styles.below}
         >
-          {/* An error takes the helper's place: one fades as the other comes. */}
-          <CrossFade quiet value={errorText ? 1 : 0}>
+          {/* An error takes the helper's place, or another error's: one fades
+              as the other comes. */}
+          <CrossFade quiet value={below ?? ""}>
             <View style={styles.belowLine}>
               {errorText ? (
                 <Icon
