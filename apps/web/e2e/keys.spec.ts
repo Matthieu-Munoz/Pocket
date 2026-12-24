@@ -6,22 +6,16 @@
 // _Retirer cet appareil_ with _Il a été perdu ou volé_ changes the key, and
 // a third browser then pairs again. Screenshots with E2E_SHOTS in
 // lf-keys-ux: compact and expanded, light and dark.
-import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { schema, sql } from "@pocket/db";
+import type { BrowserContext, Page } from "@playwright/test";
 import {
   answerPairing,
   base64urlToBytes,
-  bytesToBase64url,
-  createApiClient,
   dataKeyFromWords,
-  type FetchLike,
   KEYS_COPY,
   parsePairingQr,
   rosterFrom,
-  webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
-import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -29,7 +23,20 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { createE2eAccount, SIGNED_OUT, sessionState } from "./session";
+import {
+  ADD_TITLE,
+  browsers,
+  devicesOf,
+  epochsOf,
+  firstDevice,
+  phone,
+  plain,
+  pocketOf,
+  provider,
+  seedUnderWords,
+  typeWords,
+} from "./keys-kit";
+import { SIGNED_OUT } from "./session";
 import { unlockStore } from "./store";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
@@ -37,9 +44,6 @@ import { seedEncrypted } from "./world";
 // Each test its own account: a new Pocket, its key made in the browser (not
 // the on-plan world's Pocket and its test key).
 test.use({ pocket: "test" });
-
-const provider = webCryptoProvider(globalThis.crypto);
-const ADD_TITLE = "Ajoute cet appareil à ton Pocket";
 
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("lf-keys-ux");
@@ -82,102 +86,6 @@ async function showTestWords(page: Page) {
     },
     [...CRYPTO_VECTORS.recovery.words],
   );
-}
-
-/**
- * One account with `n` web sessions, each in its own browser, and a spare
- * one (the phone's). No session is a device yet: each browser registers
- * itself as it opens, so the first to open makes the new Pocket's key.
- */
-async function browsers(browser: Browser, baseURL: string, n: number) {
-  const account = await createE2eAccount({ sessions: n + 1, device: false });
-  const contexts: BrowserContext[] = [];
-  const pages: Page[] = [];
-  for (let i = 0; i < n; i++) {
-    const context = await browser.newContext({
-      storageState: sessionState(baseURL, account.tokens[i] as string),
-      locale: "fr-FR",
-      timezoneId: "Europe/Paris",
-    });
-    contexts.push(context);
-    pages.push(await context.newPage());
-  }
-  return { account, contexts, pages, spare: account.tokens[n] as string };
-}
-
-/** The first browser of a new Pocket: the gate makes its key and words. */
-async function firstDevice(page: Page): Promise<string[]> {
-  await page.goto("/phrase");
-  const cells = page
-    .getByRole("list", { name: "Tes 12 mots" })
-    .getByRole("listitem");
-  await expect(cells).toHaveCount(12);
-  const labels = await cells.evaluateAll((els) =>
-    els.map((e) => e.getAttribute("aria-label") ?? ""),
-  );
-  return labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
-}
-
-/** Without accents, in capitals: the screens take them as typed. */
-const plain = (w: string) =>
-  w.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-
-async function typeWords(page: Page, words: string[]) {
-  for (const [i, word] of words.entries()) {
-    await page.getByLabel(`Mot n° ${i + 1}`, { exact: true }).fill(plain(word));
-  }
-  await page.getByRole("button", { name: "Ouvrir mon budget" }).click();
-}
-
-/** The account's Pocket id, from the file's database. */
-async function pocketOf(userId: string): Promise<string> {
-  const db = await fileDb();
-  const m = schema.pocketMembers;
-  const [row] = await db
-    .select({ pocketId: m.pocketId })
-    .from(m)
-    .where(sql`${m.userId} = ${userId}`);
-  if (!row) throw new Error("no Pocket");
-  return row.pocketId;
-}
-
-async function epochsOf(pocketId: string): Promise<number[]> {
-  const db = await fileDb();
-  const r = schema.syncRecords;
-  const rows = await db
-    .selectDistinct({ epoch: r.epoch })
-    .from(r)
-    .where(sql`${r.pocketId} = ${pocketId}`);
-  return rows.map((row) => row.epoch).sort();
-}
-
-/** A phone of the account, played in Node: its own session, registered as a device. */
-async function phone(baseURL: string, token: string) {
-  const api = createApiClient({
-    baseUrl: baseURL,
-    fetch: ((url, init) => fetch(url, init)) as FetchLike,
-    getToken: () => token,
-  });
-  const pair = await provider.x25519.generate();
-  await api.devicesRegister({
-    body: {
-      platform: "android",
-      label: "Pixel 8",
-      publicKey: bytesToBase64url(pair.publicKey),
-    },
-  });
-  return api;
-}
-
-/** The Pocket's devices, from the file's database. */
-async function devicesOf(pocketId: string): Promise<string[]> {
-  const db = await fileDb();
-  const d = schema.devices;
-  const rows = await db
-    .select({ label: d.label })
-    .from(d)
-    .where(sql`${d.pocketId} = ${pocketId}`);
-  return rows.map((row) => row.label);
 }
 
 test.describe("a browser's first sign-in", () => {
@@ -670,32 +578,6 @@ test.describe("the code's public page", () => {
     );
   });
 });
-
-/**
- * The example world in the relay under the Pocket's own key, pulled by its
- * first browser (`page`, on /phrase), so the next page is past the first run.
- */
-async function seedUnderWords(
-  page: Page,
-  baseURL: string,
-  token: string,
-  pocketId: string,
-  words: string[],
-) {
-  const api = await phone(baseURL, token);
-  const { envelope } = await api.keysEnvelopeGet();
-  if (!envelope) throw new Error("no envelope");
-  const dataKey = await dataKeyFromWords(
-    provider,
-    words,
-    base64urlToBytes(envelope.blob),
-    envelope.epoch,
-  );
-  expect(await seedEncrypted(pocketId, dataKey)).toBeGreaterThan(0);
-  const since = Date.now();
-  await page.reload();
-  await synced(page, since);
-}
 
 test.describe("Réglages", () => {
   test("from Accueil, by clicks only: the sync switch, Mots de récupération, Appareils, at 390 and 1280px; /devices lands on Appareils", async ({

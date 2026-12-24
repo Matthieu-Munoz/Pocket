@@ -105,6 +105,11 @@ export const changedElsewhere = (error: unknown): boolean =>
   error.status === 409 &&
   error.code === "conflict";
 
+/** The Pocket's key is another one, for sure. */
+const otherKey = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.code === "key_refused" || error.code === "epoch_stale");
+
 /** The relay won't take the envelope as it is: its key or its Pocket has to change first. */
 const refusedKey = (error: unknown): boolean =>
   error instanceof ApiError &&
@@ -196,6 +201,10 @@ export async function uploadPendingEnvelope(
       } else {
         d.storage.removeItem(pendingEnvelope(pocketId));
       }
+    } else if (pending === NEW && otherKey(error)) {
+      // The Pocket has a key already, and no envelope to say so.
+      d.storage.setItem(pendingEnvelope(pocketId), REFUSED);
+      throw refusedError();
     } else if (pending !== NEW && refusedKey(error)) {
       // New words the relay doesn't have yet: not shown as good meanwhile.
       await d.vault.doubt(pocketId, true);

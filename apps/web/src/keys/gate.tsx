@@ -419,6 +419,10 @@ function Lock({
         // The code at once on the pairing page (not the locked panel).
         sessionStorage.setItem(STALE_KEY, "1");
         setView({ kind: "stale", me });
+      } else if (live && !me) {
+        // The key came in another tab: the store moved under it in all.
+        sessionStorage.removeItem(STALE_KEY);
+        setView((v) => (v.kind === "stale" ? { kind: "none" } : v));
       }
     })().catch(() => {});
     return () => {

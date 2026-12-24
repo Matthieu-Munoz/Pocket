@@ -262,6 +262,28 @@ describe("a new Pocket's first envelope and the push", () => {
     expect(w.order.filter((o) => o === "put")).toHaveLength(1);
   });
 
+  it.each(["key_refused", "epoch_stale"] as const)(
+    "a Pocket that has a key and no envelope (%s): held and told the same, so this browser asks for that key",
+    async (code) => {
+      const w = world();
+      w.d.api = {
+        ...w.d.api,
+        keysEnvelopePut: async () => {
+          throw new ApiError(code === "key_refused" ? 403 : 409, code, "x");
+        },
+      };
+      await startNewPocket(w.d, POCKET, 1);
+      const refused = { status: 409, code: "conflict" };
+      await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toMatchObject(
+        refused,
+      );
+      expect(pushHeld(w.d.storage, POCKET)).toBe(true);
+      await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toMatchObject(
+        refused,
+      );
+    },
+  );
+
   it("new words waiting to go up don't hold the push: the key is the Pocket's", async () => {
     const w = world();
     await startNewPocket(w.d, POCKET, 1);
