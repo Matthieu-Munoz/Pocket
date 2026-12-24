@@ -191,6 +191,8 @@ type Shot = {
   top: number | null;
   height: number | null;
   opacity: string | null;
+  /** Where what is under it stands. */
+  under: number | null;
 };
 
 /** Runs `code`, then reads `selector` in the same task, before any frame. */
@@ -224,6 +226,8 @@ function act(p: Page, code: string, selector: string): Promise<Shot> {
         top: box?.top ?? null,
         height: box?.height ?? null,
         opacity: el ? getComputedStyle(el).opacity : null,
+        under:
+          document.querySelector("#under")?.getBoundingClientRect().top ?? null,
       };
     },
     { code, selector },
@@ -310,7 +314,8 @@ describe("rows in setup's lists (WB16, WR32)", () => {
     const was = await top(p, "#under");
     const added = await act(p, "save(2)", "#app");
     expect(added.plays).toContain("height");
-    expect(await top(p, "#under")).toBeLessThan(was + 10);
+    // Read with the first frame: a busy machine asks again once it is open.
+    expect(added.under).toBeLessThan(was + 10);
     await rest(p);
     expect(await top(p, "#under")).toBeGreaterThan(was + 60);
   });

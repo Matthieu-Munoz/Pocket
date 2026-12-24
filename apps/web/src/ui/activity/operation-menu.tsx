@@ -22,6 +22,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useBundle } from "@/local/react";
 import { rawCents } from "@/ui/add/amount";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
+import { SheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import type { IconName } from "@/ui/system/icon-names";
@@ -225,6 +226,7 @@ export function useOperationActions(
         onClose={() => setSheet(null)}
         title="Séparer une partie"
       >
+        <SheetDraft typed={sheet === "split" && raw !== "" && !busy} />
         <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready && cents !== null
