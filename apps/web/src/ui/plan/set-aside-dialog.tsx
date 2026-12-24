@@ -30,6 +30,7 @@ import { TextField } from "@/ui/system/text-field";
 import {
   type Create,
   type Creations,
+  groupOptions,
   NEW_LABELS,
   pickOrCreate,
   withNew,
@@ -42,6 +43,7 @@ import {
   EditorMore,
   type EditorPreviewProps,
   EditorTray,
+  editorKeys,
   previewCreation,
 } from "./editor-parts";
 import {
@@ -349,11 +351,7 @@ export function SetAsideDialog({
     valid.ok ? { type: "setAside.create", body: valid.body } : null,
     first,
   );
-  const groupOptions = withNew(
-    liveGroups.map((g) => ({ value: g.id, label: g.name })),
-    NEW_LABELS.group,
-    create?.group,
-  );
+  const groupChoices = groupOptions(liveGroups, create?.group);
   // A pot lives in a savings account: with none, _Nouveau compte_ makes it
   // and the pot goes in. With one, _Nouvelle poche dans …_ is already there.
   const createSavings = view.potOptions.some((o) => o.accountId)
@@ -362,6 +360,7 @@ export function SetAsideDialog({
   const newSavings: Create | undefined =
     createSavings &&
     ((then) => createSavings((id) => then(`${NEW_POT}:${id}`)));
+  const noAmount = form.billAmount === null;
   return (
     <div className={styles.editor}>
       <EditorHeader title="Nouvelle provision" close={close} />
@@ -369,12 +368,7 @@ export function SetAsideDialog({
         ref={formRef}
         id={formId}
         noValidate
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !e.defaultPrevented) {
-            e.preventDefault();
-            close();
-          }
-        }}
+        onKeyDown={editorKeys(close, noAmount)}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -444,7 +438,7 @@ export function SetAsideDialog({
               id={fieldId("billGroupId")}
               label="Groupe"
               value={form.billGroupId}
-              options={groupOptions}
+              options={groupChoices}
               errorText={errors.billGroupId}
               onChange={(e) =>
                 pickOrCreate(e.target.value, create?.group, (billGroupId) =>
@@ -487,7 +481,7 @@ export function SetAsideDialog({
               <Select
                 label="Groupe d’épargne"
                 value={form.savingsGroupId}
-                options={groupOptions}
+                options={groupChoices}
                 onChange={(e) =>
                   pickOrCreate(
                     e.target.value,
@@ -511,7 +505,7 @@ export function SetAsideDialog({
         onPreview={onPreview}
         saving={saving}
         add
-        disabled={form.billAmount === null}
+        disabled={noAmount}
         cancel={close}
       />
       <DiscardDialog

@@ -381,6 +381,27 @@ const FORM_BUTTONS_PINNED = [
 /** The line editor pins its own row (setup's step 5): not in a short dialog. */
 const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
 
+const CONTROLS =
+  "input, select, textarea, a[href], button:not([tabindex='-1'])";
+
+/**
+ * A dialog too tall for its window gives the focus to what scrolls in it: it
+ * goes to the first control there instead (a form's first field). One with
+ * nothing to press keeps it, so its keys scroll.
+ */
+function focusInside(dialog: HTMLDialogElement) {
+  const scroller = dialog.querySelector("[data-scroller]");
+  if (!scroller || document.activeElement !== scroller) return;
+  [...scroller.querySelectorAll<HTMLElement>(CONTROLS)]
+    .find(
+      (el) =>
+        el.checkVisibility() &&
+        !el.closest("[inert], :disabled") &&
+        el.closest("dialog") === dialog,
+    )
+    ?.focus({ preventScroll: true });
+}
+
 /**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
  * top layer, backdrop, focus return (system-components § Dialogs).
@@ -413,7 +434,7 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useModalDialog(ref, open, { onClose, dismissible });
+  useModalDialog(ref, open, { onClose, dismissible, onOpen: focusInside });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls

@@ -34,6 +34,19 @@ export function withNew(
   return create ? [...options, { value: NEW_OPTION, label }] : [...options];
 }
 
+/** _Groupe_'s options. With none to choose yet, _Choisir_: a first press can then make one. */
+export const groupOptions = (
+  groups: readonly { id: string; name: string }[],
+  create: Create | undefined,
+): SelectOption[] =>
+  withNew(
+    groups.length > 0
+      ? groups.map((g) => ({ value: g.id, label: g.name }))
+      : [{ value: "", label: "Choisir" }],
+    NEW_LABELS.group,
+    create,
+  );
+
 /** A picker's change: the choice, or once made, the new one. */
 export function pickOrCreate(
   value: string,

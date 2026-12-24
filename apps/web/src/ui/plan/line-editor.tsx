@@ -62,6 +62,7 @@ import {
   EditorMore,
   type EditorPreviewProps,
   EditorTray,
+  editorKeys,
 } from "./editor-parts";
 import { IconPicker } from "./icon-picker";
 import {
@@ -830,12 +831,7 @@ export function LineEditor({
           event.preventDefault();
           void save(false);
         }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !event.defaultPrevented) {
-            event.preventDefault();
-            leaveOrAsk("escape");
-          }
-        }}
+        onKeyDown={editorKeys(() => leaveOrAsk("escape"), form.amount === null)}
       >
         <FormError message={formError} onRetry={() => void save(false)} />
         {invalid.region}

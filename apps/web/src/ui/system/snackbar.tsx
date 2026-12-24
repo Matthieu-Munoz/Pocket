@@ -54,6 +54,8 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   // The dock and the live region are siblings. Reserve the actual height
   // of the message, including wrapped text and its exit, for dock hints.
   const slot = useRef<HTMLDivElement>(null);
+  /** Where the focus was before it came to an action. */
+  const from = useRef<Element | null>(null);
   useLayoutEffect(() => {
     const host = slot.current;
     if (!host) return;
@@ -75,7 +77,12 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   }, []);
   const api = useMemo<SnackbarApi>(
     () => ({
-      show: (message, action) => queue.push({ message, action }),
+      show: (message, action) => {
+        const held = document.activeElement;
+        // Shown from an action itself: what came before it still stands.
+        if (!slot.current?.contains(held)) from.current = held;
+        queue.push({ message, action });
+      },
       dismiss: () => {
         if (queue.current) queue.dismiss(queue.current.id);
       },
@@ -94,6 +101,10 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
         ref={slot}
         role="status"
         aria-live="polite"
+        onFocus={({ relatedTarget }) => {
+          if (relatedTarget && !slot.current?.contains(relatedTarget))
+            from.current = relatedTarget;
+        }}
         className="pocket-snacks pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2)+var(--dock-lift))] z-(--z-snackbar) grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
       >
         {leaving ? (
@@ -108,12 +119,25 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           <Snackbar
             key={current.id}
             item={current}
+            onLeave={() => focusBack(from.current)}
             onDone={() => queue.dismiss(current.id)}
           />
         ) : null}
       </div>
     </SnackbarContext>
   );
+}
+
+/**
+ * The focus leaves a pressed action, which goes: back where it was, else to
+ * the page's content, so the next Tab doesn't start from the top.
+ */
+function focusBack(to: Element | null) {
+  const back =
+    to instanceof HTMLElement && to !== document.body && to.isConnected
+      ? to
+      : document.getElementById("contenu");
+  back?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
 }
 
 /** The action's 40px pill; its target grows to 48px on touch (10-accessibility § Touch and pointer). */
@@ -123,10 +147,13 @@ export const snackbarActionClasses =
 function Snackbar({
   item,
   leaving = false,
+  onLeave,
   onDone,
 }: {
   item: SnackbarItem;
   leaving?: boolean;
+  /** Its action is pressed: the button goes, and the focus before it. */
+  onLeave?: () => void;
   onDone: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -169,6 +196,7 @@ function Snackbar({
           type="button"
           className={snackbarActionClasses}
           onClick={() => {
+            onLeave?.();
             item.action?.onAction();
             onDone();
           }}

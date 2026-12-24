@@ -23,7 +23,7 @@ import {
 import type { ReactNode } from "react";
 import { lineActivityHref } from "@/ui/activity/links";
 import { Button } from "@/ui/system/button";
-import { Menu, type MenuItem, type MenuSection } from "@/ui/system/menu";
+import { Menu, type MenuSection } from "@/ui/system/menu";
 import { RowFades } from "@/ui/system/row-fades";
 import type { Creations } from "./creations";
 import { EditorHeader } from "./editor-parts";
@@ -103,7 +103,7 @@ export type PlanDetailInput = {
   editGroup: (group: Group) => void;
   /** What the forms' pickers can make. */
   creations: Creations;
-  groupMenu: (group: Group) => MenuItem[];
+  groupMenu: (group: Group) => MenuSection[];
   lineMenu: (line: Line, count: number | null) => MenuSection[];
 };
 
@@ -169,7 +169,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
                   </button>
                   <Menu
                     label={`Plus d’actions pour ${group.name}`}
-                    items={p.groupMenu(group)}
+                    sections={p.groupMenu(group)}
                   />
                 </li>
               ))}
@@ -188,6 +188,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
         groups={groups}
         accounts={p.accounts}
         defaultAccountId={p.defaultAccountId}
+        create={p.creations}
         onClose={() => p.closeDetail(null)}
         onSaved={p.onSaved}
       />

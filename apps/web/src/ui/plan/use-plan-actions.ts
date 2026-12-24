@@ -39,13 +39,12 @@ import type { Move, MoveAsk } from "./move-sheet";
 import type { PlaceAsk } from "./place-dialog";
 import type { PlanView } from "./plan-view";
 import {
-  asksBeforeDelete,
-  bringBackLine,
   putBackOverrides,
   saveGroup as saveGroupLook,
   skipMonth,
   type Undo,
-  unarchiveLine as unarchiveLineWrites,
+  unarchiveCommand,
+  undoably,
 } from "./plan-writes";
 
 /** The two panes share the page from large, below that the editor replaces the list. */
@@ -211,7 +210,10 @@ export function usePlanActions(ctx: {
   /** An archived group back, with the lines archived with it. */
   const unarchiveGroup = async (group: Group) => {
     try {
-      await run({ type: "group.unarchive", id: group.id });
+      done(
+        "Modification enregistrée",
+        await undoably(writer, { type: "group.unarchive", id: group.id }),
+      );
     } catch (error) {
       fail(error);
     }
@@ -279,13 +281,16 @@ export function usePlanActions(ctx: {
     ];
   };
 
-  const groupMenu = (group: Group): MenuItem[] => [
-    ...groupItems(group),
+  const groupMenu = (group: Group): MenuSection[] => [
+    { items: groupItems(group) },
     {
-      label: "Supprimer",
-      icon: "delete",
-      destructive: true,
-      onSelect: () => void deleteGroup(group),
+      items: [
+        {
+          label: "Supprimer",
+          icon: "delete",
+          onSelect: () => void deleteGroup(group),
+        },
+      ],
     },
   ];
 
@@ -411,8 +416,7 @@ export function usePlanActions(ctx: {
   /**
    * Deletes the line. Without history it offers undo; after the
    * confirmation dialog (history) it doesn't: never confirm then also offer
-   * undo (patterns § Dialog rules), and undo couldn't put the operations back
-   * on the line anyway, nor an archived line's date.
+   * undo (patterns § Dialog rules).
    */
   const deleteLine = async (
     line: Line,
@@ -420,19 +424,18 @@ export function usePlanActions(ctx: {
     /** Where the focus goes, only once this is done: kept, nothing moves it. */
     focus?: () => void,
   ) => {
-    const saved = ctx.overrides.filter((o) => o.lineId === line.id);
     // _Lignes archivées_ keeps its place: only the row leaves.
     const listed = line.archivedAt !== null;
     const { afterDelete } = ctx;
     if (afterDelete)
       afterDelete.current = focus ? { gone: line.id, focus } : null;
     try {
-      await run({ type: "line.delete", id: line.id });
+      const undo = await undoably(writer, { type: "line.delete", id: line.id });
       if (!listed) leaveRemoved(line);
       if (!withUndo) return;
       done("Ligne supprimée", async () => {
-        await bringBackLine(run, line, saved);
-        reopen(line);
+        await undo();
+        if (!listed) reopen(line);
       });
     } catch (error) {
       if (afterDelete) afterDelete.current = null;
@@ -515,7 +518,7 @@ export function usePlanActions(ctx: {
     });
   };
 
-  /** With operations or archived, the dialog; else deleted with undo (plan.md § Archive and delete). */
+  /** With operations, the dialog; else deleted with undo (plan.md § Archive and delete). */
   const askDelete = async (
     line: Line,
     known: number | null,
@@ -523,7 +526,7 @@ export function usePlanActions(ctx: {
   ) => {
     try {
       const count = known ?? ctx.countOperations(line.id as Id);
-      if (asksBeforeDelete(line, count)) setDeleteAsk({ line, count, after });
+      if (count > 0) setDeleteAsk({ line, count, after });
       else await deleteLine(line, true, after);
     } catch (error) {
       fail(error);
@@ -533,8 +536,8 @@ export function usePlanActions(ctx: {
   const unarchiveLine = async (line: Line) => {
     const group = allGroups.find((g) => g.id === line.groupId);
     try {
-      await unarchiveLineWrites(run, line, group);
-      snackbar.show("Ligne désarchivée");
+      const undo = await undoably(writer, unarchiveCommand(line, group));
+      done("Ligne désarchivée", undo, [line.id]);
     } catch (error) {
       fail(error);
     }

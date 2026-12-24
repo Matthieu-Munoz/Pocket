@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { planScreenData } from "@/app/(app)/plan/plan-data";
 import type { MenuItem } from "@/ui/system/menu";
-import { commandResult } from "./local-data";
+import { commandDone, commandResult } from "./local-data";
 
 const today = "2026-12-10" as IsoDate;
 type SnackbarAction = { label: string; onAction: () => void };
@@ -26,6 +26,7 @@ vi.mock("./local-data", async (original) => ({
   ...(await original<typeof import("./local-data")>()),
   useStoreWriter: () => ({
     run: async (command: CommandInput) => commandResult(store.run(command)),
+    send: async (command: CommandInput) => commandDone(store.run(command)),
     state: () => store.state,
   }),
 }));
@@ -181,25 +182,59 @@ describe("a write that restarts the open editor asks about its draft first", () 
   });
 });
 
-describe("Lignes archivées offers no Annuler that would change the archive's date", () => {
+describe("Lignes archivées: each change has its Annuler, or asks first", () => {
   const archived = () => {
     store.run({ type: "line.archive", id: line("Netflix").id });
     return line("Netflix");
   };
 
-  it("Désarchiver is said without Annuler", async () => {
+  it("Désarchiver, then Annuler: archived again since the same day", async () => {
     const netflix = archived();
     await plan(null).actions.unarchiveLine(netflix);
     expect(line("Netflix").archivedAt).toBeNull();
-    expect(said).toEqual([{ message: "Ligne désarchivée", action: undefined }]);
+    expect(said).toMatchObject([
+      { message: "Ligne désarchivée", action: { label: "Annuler" } },
+    ]);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(line("Netflix").archivedAt).toBe(netflix.archivedAt);
   });
 
-  it("Supprimer asks, with no operation on the line too", async () => {
-    const { id } = archived();
+  it("Désarchiver a group, then Annuler", async () => {
+    const { groupId } = line("Netflix");
+    const group = () => {
+      const found = store.all("group").find((g) => g.id === groupId);
+      if (!found) throw new Error("No group");
+      return found;
+    };
+    store.run({ type: "group.archive", id: groupId });
+    const before = group();
+    await plan(null).actions.unarchiveGroup(before);
+    expect(group().archivedAt).toBeNull();
+    said[0]?.action?.onAction();
+    await settle();
+    expect(group().archivedAt).toBe(before.archivedAt);
+    expect(line("Netflix").archivedAt).toBe(before.archivedAt);
+  });
+
+  it("Supprimer asks when operations count for it, and offers nothing after", async () => {
+    const netflix = archived();
     const { actions } = plan(null);
-    await actions.askDelete(line("Netflix"), 0);
-    expect(store.all("line").some((l) => l.id === id)).toBe(true);
+    await actions.askDelete(netflix, 2);
+    expect(line("Netflix")).toEqual(netflix);
     expect(said).toEqual([]);
+    await actions.deleteLine(netflix, false);
+    expect(store.all("line").some((l) => l.id === netflix.id)).toBe(false);
+    expect(said).toEqual([]);
+  });
+
+  it("Supprimer without any goes at once; Annuler keeps its day", async () => {
+    const netflix = archived();
+    await plan(null).actions.askDelete(netflix, 0);
+    expect(store.all("line").some((l) => l.id === netflix.id)).toBe(false);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(line("Netflix").archivedAt).toBe(netflix.archivedAt);
   });
 
   it("a live line with no operation still goes at once, with Annuler", async () => {

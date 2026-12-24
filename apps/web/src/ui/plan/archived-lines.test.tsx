@@ -29,7 +29,7 @@ const props: ComponentProps<typeof ArchivedLines> = {
   hrefFor: (l) => `/plan?line=${l.id}`,
   menuFor: (l) => [
     { label: "Voir les opérations", href: `/activity?lines=${l.id}` },
-    { label: "Supprimer", destructive: true, onSelect: () => {} },
+    { label: "Supprimer", onSelect: () => {} },
   ],
   onUnarchive: async () => {},
   onUnarchiveGroup: async () => {},

@@ -1,4 +1,5 @@
 import {
+  CONFLICT_MESSAGES,
   type CommandInput,
   type CommandType,
   type IsoDate,
@@ -10,15 +11,14 @@ import { TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
 import { LeaderLostError } from "@/local";
 import { emptyLineForm, validateLineForm } from "./line-form";
-import { commandResult, type Run } from "./local-data";
+import { commandDone, commandResult, type Run, type Send } from "./local-data";
 import {
-  asksBeforeDelete,
-  bringBackLine,
   putBackOverrides,
   saveGroup,
   saveLine,
   skipMonth,
-  unarchiveLine,
+  unarchiveCommand,
+  undoably,
 } from "./plan-writes";
 
 /**
@@ -134,7 +134,11 @@ describe("the menus' writes and their Annuler", () => {
         .all("lineOverride")
         .filter((o) => o.lineId === line(name).id)
         .map((o) => [o.month, o.amount]);
-    return { writer: { run, state: () => local.state }, run, local, line, own };
+    const send = (async <T extends CommandType>(
+      command: Extract<CommandInput, { type: T }>,
+    ) => commandDone(local.run(command))) as Send;
+    const writer = { run, send, state: () => local.state };
+    return { writer, run, local, line, own };
   };
 
   it("Pas ce mois-ci plans 0 for the month; Annuler takes the amount away", async () => {
@@ -159,43 +163,63 @@ describe("the menus' writes and their Annuler", () => {
     expect(own("Loyer")).toContainEqual([DEC, 70000]);
   });
 
-  it("a deleted line comes back with its amounts", async () => {
-    const { run, local, line, own } = example();
-    const before = line("Loyer");
-    const { id } = before;
+  it("a deleted line comes back whole, an archived one on its day", async () => {
+    const { writer, run, local, line, own } = example();
+    const { id } = line("Loyer");
     await putBackOverrides(run, [{ lineId: id, month: DEC, amount: 70000 }]);
-    const overrides = local.all("lineOverride").filter((o) => o.lineId === id);
-    await run({ type: "line.delete", id });
-    expect(local.all("line").some((l) => l.id === id)).toBe(false);
-    await bringBackLine(run, before, overrides);
-    expect(line("Loyer")).toMatchObject({
-      id,
-      sortOrder: before.sortOrder,
-      archivedAt: null,
-    });
-    expect(own("Loyer")).toContainEqual([DEC, 70000]);
+    for (const archived of [false, true]) {
+      if (archived) await run({ type: "line.archive", id });
+      local.at("2026-12-20" as IsoDate);
+      const before = line("Loyer");
+      const undo = await undoably(writer, { type: "line.delete", id });
+      expect(local.all("line").some((l) => l.id === id)).toBe(false);
+      await undo();
+      expect({ ...line("Loyer"), updatedAt: "" }).toEqual({
+        ...before,
+        updatedAt: "",
+      });
+      expect(own("Loyer")).toContainEqual([DEC, 70000]);
+    }
   });
 
-  it("deleting asks for a line with operations, and for any archived one", () => {
-    const { line } = example();
-    const live = line("Loyer");
-    const archived = { archivedAt: "2026-10-10T08:00:00.000Z" };
-    expect(asksBeforeDelete(live, 0)).toBe(false);
-    expect(asksBeforeDelete(live, 1)).toBe(true);
-    expect(asksBeforeDelete(archived, 0)).toBe(true);
-  });
-
-  it("restoring a line of an archived group brings both back; of a live one, the line", async () => {
-    const { run, local, line } = example();
+  it("restoring a line of an archived group brings both back, the others stay; Annuler undoes it", async () => {
+    const { writer, run, local, line } = example();
     const { id, groupId } = line("Loyer");
     const group = () => local.all("group").find((g) => g.id === groupId);
+    const others = () =>
+      local.all("line").filter((l) => l.groupId === groupId && l.id !== id);
     await run({ type: "group.archive", id: groupId });
-    await unarchiveLine(run, line("Loyer"), group());
+    local.at("2026-12-20" as IsoDate);
+    const day = line("Loyer").archivedAt;
+    const undo = await undoably(
+      writer,
+      unarchiveCommand(line("Loyer"), group()),
+    );
     expect(line("Loyer").archivedAt).toBeNull();
     expect(group()?.archivedAt).toBeNull();
+    expect(others().length).toBeGreaterThan(0);
+    expect(others().every((l) => l.archivedAt)).toBe(true);
+    await undo();
+    expect(line("Loyer").archivedAt).toBe(day);
+    expect(group()?.archivedAt).toBe(day);
+  });
 
+  it("restores a line of a live group alone", async () => {
+    const { writer, run, local, line } = example();
+    const { id, groupId } = line("Loyer");
+    const group = local.all("group").find((g) => g.id === groupId);
     await run({ type: "line.archive", id });
-    await unarchiveLine(run, line("Loyer"), group());
+    await undoably(writer, unarchiveCommand(line("Loyer"), group));
     expect(line("Loyer").archivedAt).toBeNull();
+  });
+
+  it("Annuler is refused once the line changed since", async () => {
+    const { writer, run, line } = example();
+    const { id } = line("Loyer");
+    await run({ type: "line.archive", id });
+    const undo = await undoably(writer, { type: "line.unarchive", id });
+    await run({ type: "line.patch", id, body: { amount: 80000 } });
+    await expect(undo()).rejects.toThrow(CONFLICT_MESSAGES.changedRecord);
+    expect(line("Loyer")).toMatchObject({ archivedAt: null, amount: 80000 });
   });
 });
