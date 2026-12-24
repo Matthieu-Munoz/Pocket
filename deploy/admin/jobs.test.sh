@@ -14,15 +14,24 @@ find(){
  case "$mode" in
   unreadable) echo 1711111111; return 1 ;;
   empty) return 0 ;;
-  valid) printf '1711111111.0\n1722222222.0\n1711111100.0\n' ;;
+  valid|unbuildable) printf '1711111111.0\n1722222222.0\n1711111100.0\n' ;;
   directory) [[ " $* " == *' -type f '* ]] || echo 1733333333 ;;
   *) exit 99 ;;
  esac
 }
 db(){ echo "$*" >>"$state/statements"; }
 web(){ echo fake; }
-docker(){ cat >/dev/null; echo purge-invoked >>"$state/statements"; }
+root="$state"
+docker(){
+ case "$1" in
+  image) [[ -e "$state/image" ]] ;;
+  build) echo image-built >>"$state/statements"; [[ "$mode" != unbuildable ]] && touch "$state/image" ;;
+  run) cat >/dev/null; [[ -e "$state/image" ]] && echo purge-invoked >>"$state/statements" ;;
+  *) exit 99 ;;
+ esac
+}
 STUBS
+touch "$tmp/image"
 for mode in valid empty directory unreadable; do
  : >"$tmp/statements"
  code=0
@@ -36,5 +45,21 @@ for mode in valid empty directory unreadable; do
  grep -q '^purge-invoked$' "$tmp/statements"
  grep -q "'purge',now(),true" "$tmp/statements"
  if [[ "$mode" = unreadable ]]; then [[ "$code" = 1 ]]; else [[ "$code" = 0 ]]; fi
+ ! grep -q '^image-built$' "$tmp/statements" || exit 1
  echo "PASS $mode"
 done
+# Its image cleaned away: built again, then the purge runs.
+rm "$tmp/image"
+: >"$tmp/statements"
+mode=valid bash "$tmp/jobs.sh" --purge
+[[ "$(grep -xE 'image-built|purge-invoked' "$tmp/statements" | paste -sd, -)" = image-built,purge-invoked ]]
+echo "PASS missing image"
+# It can't be built: the purge is marked as failed, never as done.
+rm "$tmp/image"
+: >"$tmp/statements"
+code=0
+mode=unbuildable bash "$tmp/jobs.sh" --purge || code=$?
+[[ "$code" = 1 ]]
+grep -q "'purge',now(),false" "$tmp/statements"
+! grep -q '^purge-invoked$' "$tmp/statements" || exit 1
+echo "PASS image that can't be built"
