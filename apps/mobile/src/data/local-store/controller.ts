@@ -157,6 +157,11 @@ export type LocalController = {
   /** False while `closeKeys` holds. */
   keysOpen(): boolean;
   /**
+   * Once no `closeKeys` holds: what the screens start as the budget goes
+   * (the first run, a pairing) waits for the removal to end.
+   */
+  whenKeysOpen(): Promise<void>;
+  /**
    * The Pocket and device this phone's calls are for (`getIdentity`), or
    * null while no store is open.
    */
@@ -306,6 +311,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   const listeners = new Set<() => void>();
   let generation = 0;
   let keysClosed = 0;
+  let keysWaiters: (() => void)[] = [];
   let identity: { pocketId: Id; deviceId: Id } | null = null;
   let repairs: { key: DataKeyEntry; allowed: boolean } | null = null;
   let openKey: DataKeyEntry | null = null;
@@ -536,6 +542,13 @@ export function createLocalController(deps: ControllerDeps): LocalController {
 
     keysOpen: () => keysClosed === 0,
 
+    whenKeysOpen: () =>
+      keysClosed === 0
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            keysWaiters.push(resolve);
+          }),
+
     identity: () => identity,
 
     setDevice(deviceId, at = generation) {
@@ -561,6 +574,10 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         if (open) return;
         open = true;
         keysClosed--;
+        if (keysClosed > 0) return;
+        const waiters = keysWaiters;
+        keysWaiters = [];
+        for (const resolve of waiters) resolve();
       };
     },
 

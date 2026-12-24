@@ -1092,6 +1092,23 @@ describe("key changes around a sign-out", () => {
     expect(c.getPhase().phase).toBe("ready");
   });
 
+  it("what waits for key work to be possible again goes on once the removal ends", async () => {
+    const c = controller(new DatabaseSync(":memory:"), secure());
+    const reopen = c.closeKeys();
+    const again = c.closeKeys();
+    let open = false;
+    const waited = c.whenKeysOpen().then(() => {
+      open = true;
+    });
+    reopen();
+    await Promise.resolve();
+    expect(open).toBe(false);
+    again();
+    await waited;
+    expect(c.keysOpen()).toBe(true);
+    await c.whenKeysOpen();
+  });
+
   it("a sign-out that fails leaves the budget open and key changes possible again", async () => {
     const { fail, wrap } = failing();
     const c = controller(

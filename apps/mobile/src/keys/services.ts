@@ -168,6 +168,7 @@ export const currentKey = () => createKeyStore(SecureStore).read();
  * not sent yet): `startPocket` decides, from the envelope itself.
  */
 export async function phoneFirstRunRoute() {
+  await localController().whenKeysOpen();
   if (await currentKey()) return "newPocket" as const;
   const job = newKeyJob();
   return firstRunRoute({
@@ -203,6 +204,7 @@ export function startFirstRun(choice: FirstRunChoice) {
 
 /** The phone being added (registered first): its code, with the pair it keeps, shown as a QR. */
 export async function openPhonePairing(): Promise<OpenPairing> {
+  await localController().whenKeysOpen();
   const job = newKeyJob();
   await phoneDevice(job);
   return openThisPhonePairing({
