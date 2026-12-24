@@ -228,6 +228,13 @@ describe("the 12 words on one screen", () => {
     await root.unmount();
   });
 
+  it("from turning sync off: back, whose own button saves", async () => {
+    const root = await open({ after: "back" });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["noted p", "back 1"]);
+    await root.unmount();
+  });
+
   it("from the backup, not kept as noted: back, with no save that would ask for them again", async () => {
     seen.markFails = true;
     const root = await open({ after: "backup" });

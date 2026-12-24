@@ -162,7 +162,7 @@ it("step 2: words not noted yet come first, and nothing is asked", async () => {
   expect(s.show).toHaveBeenCalledWith({ message: C.wordsFirst });
   expect(s.push).toHaveBeenCalledWith({
     pathname: "/phrase",
-    params: { after: "backup" },
+    params: { after: "back" },
   });
   expect(s.asked).toEqual([]);
   expect(s.notes.at(-1)).toEqual(closed);

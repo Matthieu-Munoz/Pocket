@@ -554,9 +554,9 @@
       "controls.message.open"
     ],
     "reason": "Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
-    "evidence": "Unit tests on 24 Dec 2026: the words wait for the secured window, saved, cancelled and words-first backups (PhraseScreen, TurnOffScreen, account-model, startup, secure-window). No motion was changed, so none was filmed again.",
+    "evidence": "Unit tests on 24 Dec 2026 (PhraseScreen, TurnOffScreen, phrase-return, account-model, startup, secure-window), and on the emulator: backup saved, cancelled and words first, the words page black in a screenshot. No motion was changed, so none was filmed again.",
     "area": "sync",
-    "digest": "4a0107250be93dc1b53a417d91a67d0ef3bbacbb68eb08adda99be955dcec6f2"
+    "digest": "0c2d6b0cc94bce90187b07957bd5916986c94e35f2dd0c497315475c9946bdde"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",

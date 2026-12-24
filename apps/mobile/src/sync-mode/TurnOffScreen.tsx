@@ -169,10 +169,10 @@ function StepTwo({ home }: { home: string }) {
         setNote(C.backupFailed);
         return;
       }
-      // The words first, as _Sauvegarder maintenant_ asks; noted, the save
-      // goes on back here.
+      // The words first, as _Sauvegarder maintenant_ asks; noted, back here,
+      // where _Continuer_ saves and then asks.
       snackbar.show({ message: C.wordsFirst });
-      if (error.kept) router.push(phraseHref("backup"));
+      if (error.kept) router.push(phraseHref("back"));
     } finally {
       setBusy(false);
     }
