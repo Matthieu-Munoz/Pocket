@@ -76,3 +76,5 @@ Nothing is merged into main, pushed or deployed without the owner's word.
   - A tab left scrolled around its 24th row and chosen again: the rows above that place fade in over 100 to 150 ms, those below are there at once (M15).
   - As a page opens, a strip of the old one, 15 dp wide, shows at the left edge for about 130 ms. It comes from `react-native-screens`' `default` transition, the system's own, which this round uses instead of `slide_from_right`. Removing it means patching the library or choosing another transition.
   - Home shows its skeleton at once after sign-in, without the 300 ms wait of the other screens; the same rule is in d81cee0d.
+  - On Accueil, _Annuler_ on the only ticket: Comptes passed its place by up to 16 px for a frame or two in 2 films of 3. One height shared by the strip and the block would remove it, as a new part.
+- **Accueil's tickets, both apps:** on a day with two tickets, when the first leaves the next takes the date at once, so it shows twice for up to 150 ms; _Annuler_ does the reverse.

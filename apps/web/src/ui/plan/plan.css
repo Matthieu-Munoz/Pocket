@@ -203,22 +203,7 @@
 }
 
 /* Out of any layer, as `.m-reveal` in globals.css is.
-   A sync's change fades and never opens a height (M4, own-reveal). */
-.plan-still.m-reveal[data-in] {
-  transition: opacity var(--duration-effects-default)
-    var(--easing-effects-default);
-
-  > * {
-    transition: none;
-  }
-}
-.plan-still.m-reveal[data-out] {
-  grid-template-rows: 1fr;
-  margin-block-end: 0;
-  transition: opacity var(--duration-exit) var(--easing-exit);
-}
-
-/* _Trop juste_: the slip goes down behind the pocket, which rises over it,
+   _Trop juste_: the slip goes down behind the pocket, which rises over it,
    and comes back up (M7). It never fades: the pocket covers it. */
 @media (prefers-reduced-motion: no-preference) {
   .plan-slip.m-reveal:not(.plan-still)[data-in] {

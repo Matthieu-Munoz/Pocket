@@ -84,6 +84,17 @@ const entry = `
     set("show", setOn);
     return h("div", null, on ? h("div", null, h(Tickets, { view: TICKETS, onOpen() {} }), h("p", { id: "after" }, "Après")) : null);
   }
+  // Home's strip: \`?days=ab,c\` is a day with two tickets, then one with one.
+  function Coming() {
+    const [{ days, away }, setAt] = useState({ days: new URLSearchParams(location.search).get("days"), away: false });
+    const to = (days) => setAt((was) => ({ ...was, days }));
+    set("sync", to); own("mine", to); set("away", (away) => setAt((was) => ({ ...was, away })));
+    const [first] = TICKETS.days;
+    const list = days.split(",").filter(Boolean).map((ids) => ({ ...first, day: ids.at(-1), tickets: [...ids].map((id) => ({ ...first.tickets[0], id, name: id })) }));
+    const view = { ...TICKETS, days: list, nothing: list.length ? null : "Plus rien à venir avant le 4 janvier" };
+    return h(Activity, { mode: away ? "hidden" : "visible" }, h(RowFades, { scope: "", rows: "li, [data-row]", own: true },
+      h(Tickets, { view, allHref: "/ahead", onOpen() {} }), h("p", { id: "end" }, "Fin")));
+  }
   function Page({ v, open }) {
     const fade = useValueFade(v);
     return h("div", { id: "page" },
@@ -221,7 +232,7 @@ const entry = `
       ready ? h("p", { id: "list" }, "Contenu") : h("p", { "data-skeleton": "" }, "…")));
   }
   const mode = new URLSearchParams(location.search).get("mode");
-  const view = { header: Header, months: Months, owner: Owner, steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
+  const view = { header: Header, months: Months, owner: Owner, steps: Steps, word: Word, many: Many, picker: Picker, search: Search, adding: Adding, strips: Strips, coming: Coming, kept: Kept, trial: Trial, details: Details, leaves: Leaves, slips: Slips, rows: Rows, strip: Strip, pot: Pot, panel: Panel, across: Across, arrives: Arrives }[mode];
   createRoot(document.getElementById("root")).render(h(view));
 `;
 
@@ -240,6 +251,7 @@ beforeAll(async () => {
       "src/ui/objects/filled-pocket.tsx",
       "src/ui/objects/slip-stack.tsx",
       "src/ui/objects/ticket.tsx",
+      "src/ui/plan/own-reveal.tsx",
       "src/ui/objects/account-path.tsx",
       ...["button", "dialog", "disclosure", "reveal"].map(
         (f) => `src/ui/system/${f}.tsx`,
@@ -396,6 +408,106 @@ describe("the tickets' two rows", () => {
       await p.getByRole("button", { name: tickets.all ?? "" }).count(),
     ).toBe(1);
     expect(new Set(seen).size).toBe(1);
+  });
+});
+
+describe("the last ticket leaves for a sentence, and comes back", () => {
+  const strip = `document.querySelector(".obj-ticket-strip").getBoundingClientRect().top`;
+  const look = `(() => {
+    const said = [...document.querySelectorAll("p")].find((p) => p.textContent.startsWith("Plus rien"));
+    const row = document.querySelector(".obj-ticket-strip [data-day]");
+    let seen = said ? 1 : 0;
+    for (let el = said; el && el.id !== "root"; el = el.parentElement) seen *= Number(getComputedStyle(el).opacity);
+    return [${strip}, seen, row ? row.getBoundingClientRect().width : 0];
+  })()`;
+  type Look = [top: number, sentence: number, ticket: number];
+  const open = async (days: string, reduced = false, width = 390) => {
+    await page?.close();
+    page = await harness.open(`mode=coming&days=${days}`, width);
+    await page.emulateMedia({
+      reducedMotion: reduced ? "reduce" : "no-preference",
+    });
+    await page.waitForTimeout(400);
+    return page;
+  };
+
+  it.each([390, 1280])(
+    "on the person's own change the strip glides, at %s",
+    async (width) => {
+      const p = await open("a", false, width);
+      const there = await p.evaluate<number>(strip);
+      const seen = await film<Look>(p, `window.mine("")`, look);
+      const under = seen.at(-1)?.[0] ?? 0;
+      // The sentence's line and the 12px under it.
+      expect(under - there).toBeCloseTo(34, 0);
+      expect(seen[0]?.[0]).toBeCloseTo(there, 0);
+      const tops = seen.map(([top]) => top);
+      expect(strictly(tops, there, under)).toBe(true);
+      expect(seen.at(-1)?.slice(1)).toEqual([1, 0]);
+      const back = await film<Look>(p, `window.mine("a")`, look);
+      expect(back[0]?.[0]).toBeCloseTo(under, 0);
+      expect(
+        strictly(
+          back.map(([top]) => top),
+          there,
+          under,
+        ),
+      ).toBe(true);
+      expect(
+        strictly(
+          back.map(([, , w]) => w),
+          0,
+          back.at(-1)?.[2] ?? 0,
+        ),
+      ).toBe(true);
+      expect(back.at(-1)?.[0]).toBeCloseTo(there, 0);
+      expect(back.at(-1)?.[1]).toBe(0);
+    },
+  );
+  it.each([
+    ["a sync's", "sync", false],
+    ["reduced, the person's", "mine", true],
+  ] as const)("%s change only fades it", async (_, act, reduced) => {
+    const p = await open("a", reduced);
+    const there = await p.evaluate<number>(strip);
+    for (const days of ["", "a"]) {
+      const seen = await film<Look>(p, `window.${act}("${days}")`, look);
+      const tops = seen.map(([top]) => top);
+      expect(strictly(tops, there, there + 34)).toBe(false);
+      expect(
+        strictly(
+          seen.map(([, said]) => said * 100),
+          0,
+          100,
+        ),
+      ).toBe(true);
+    }
+  });
+  it("is at rest when first shown, and where Back leads to a sync's change", async () => {
+    const p = await open("");
+    const rest = `[document.getAnimations().length, ${look}]`;
+    const [plays, [top, said]] = await p.evaluate<[number, Look]>(rest);
+    expect([plays, said]).toEqual([0, 1]);
+    await p.evaluate("history.pushState({}, '', '#sheet')");
+    await p.evaluate("history.back()");
+    await p.waitForTimeout(100);
+    const seen = await film<Look>(p, `window.sync("a")`, look);
+    for (const [at, said] of seen) {
+      expect(at).toBeCloseTo(top - 34, 0);
+      expect(said).toBe(0);
+    }
+  });
+  it("undone before it is over, it turns back from where it is", async () => {
+    const p = await open("a");
+    const there = await p.evaluate<number>(strip);
+    await p.evaluate(`void window.mine("")`);
+    await p.waitForTimeout(60);
+    await p.evaluate(`window.mine("a")`);
+    await p.waitForTimeout(500);
+    const [top, said] = await p.evaluate<Look>(look);
+    expect(top).toBeCloseTo(there, 0);
+    expect(said).toBe(0);
+    expect(await p.locator("[data-day]").count()).toBe(1);
   });
 });
 

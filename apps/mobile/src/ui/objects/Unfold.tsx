@@ -34,6 +34,10 @@ export function Unfold(props: {
    * above the dock, D14.4); never for content drawn open.
    */
   onOpened?: (height: number) => void;
+  /** Laid out but shut, until the one it takes over from can close with it. */
+  waits?: boolean;
+  /** It waits, and has its size. */
+  onReady?: () => void;
   children: ReactNode;
 }) {
   return <Fold how={UNFOLD} {...props} />;

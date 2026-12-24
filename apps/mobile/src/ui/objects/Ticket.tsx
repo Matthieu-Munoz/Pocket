@@ -2,7 +2,10 @@
 // the day on a stub in its group's colour, the name and the amount under the
 // perforation. Payments of one day are one strip. The row scrolls sideways
 // and ends on an outlined ticket that opens the months to come. Pressed, a
-// ticket shows its ripple and stays in place (`home.objects.press`).
+// ticket shows its ripple and stays in place (`home.objects.press`). With
+// nothing ahead a block says so in the row's place, and they give way to each
+// other: after the person's own change on one spring, once the last ticket has
+// left its strip; after a sync's, or in reduced motion, in one fade.
 import {
   OBJECTS_COPY,
   type TicketChoice,
@@ -11,7 +14,7 @@ import {
   type TicketView,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space, type } from "@pocket/tokens";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -21,15 +24,21 @@ import {
 } from "react-native";
 import Svg, { Line } from "react-native-svg";
 import { amountTextStyle, heroFamily, textStyle } from "../fonts";
+import { EXIT } from "../motion";
+import { ownChangeNow } from "../own-change";
 import { widenSeparators } from "../pocket/MoneyText";
 import { CrossFade } from "../system/CrossFade";
 import { Icon, type SymbolName } from "../system/Icon";
+import { useLastShown } from "../system/last-shown";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
+import { useScreenShown } from "../system/screen-shown";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectTextStyle } from "./object-type";
+import { Unfold } from "./Unfold";
 
 const ICON = lock.size.objectIcon;
 const STATUS_ICON = lock.size.ticketStatusIcon;
@@ -51,91 +60,147 @@ export type TicketsProps = {
   bleed?: number;
 };
 
-export function Tickets({
+export function Tickets(props: TicketsProps) {
+  const { empty, from, fades, skips, onReady } = useEmpty(
+    Boolean(props.view.nothing) && props.view.days.length === 0,
+  );
+  return (
+    <CrossFade value={fades} scope={skips} quiet>
+      <Unfold open={empty || from} waits={empty !== from} onReady={onReady}>
+        <Nothing view={props.view} onAll={props.onAll} />
+      </Unfold>
+      <Unfold open={!empty || !from} waits={empty !== from} onReady={onReady}>
+        <Strip {...props} />
+      </Unfold>
+    </CrossFade>
+  );
+}
+
+/**
+ * Whether the block shows. After the person's own change the last ticket
+ * leaves first; any other change is counted, to fade (`fades`) or, out of
+ * sight, to be there at rest (`skips`). `from`: what showed, until the
+ * other has its size and both can start at once. A frame apart, what is under
+ * them would go up, then down.
+ */
+function useEmpty(none: boolean) {
+  const { focused } = useScreenShown();
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState({
+    of: none,
+    empty: none,
+    from: none,
+    fades: 0,
+    skips: 0,
+  });
+  if (shown.of !== none) {
+    const moves = focused && !reduced && ownChangeNow();
+    setShown({
+      of: none,
+      empty: none && moves ? shown.empty : none,
+      from: moves ? shown.from : none,
+      fades: shown.fades + (moves ? 0 : 1),
+      skips: shown.skips + (focused ? 0 : 1),
+    });
+  }
+  const leaving = shown.of !== shown.empty;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(
+      () => setShown((s) => ({ ...s, empty: s.of })),
+      EXIT.duration,
+    );
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const onReady = () => setShown((s) => ({ ...s, from: s.empty }));
+  return { ...shown, onReady };
+}
+
+/**
+ * FH-12: nothing ahead is one composed block, the sentence inside the
+ * outlined tile with its link, not a bare line above a lone tile.
+ */
+function Nothing({ view, onAll }: Pick<TicketsProps, "view" | "onAll">) {
+  const { colors, pocket } = useTheme();
+  // Its words until it is gone.
+  const nothing = useLastShown(view.nothing, view.nothing !== null);
+  return (
+    <RingPressable
+      ring={{ radius: corner.medium, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={`${nothing}. ${OBJECTS_COPY.allMonths}`}
+      android_ripple={ripple(colors.primary)}
+      onPress={onAll}
+      style={[
+        styles.ticket,
+        styles.all,
+        styles.allEmpty,
+        { borderColor: colors.outlineVariant },
+      ]}
+    >
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          { color: pocket.pencil, textAlign: "center" },
+        ]}
+      >
+        {nothing}
+      </Text>
+      <Icon name="calendar_view_month" color={colors.primary} />
+      <Text style={[styles.allText, { color: colors.primary }]}>
+        {allMonthsLabel}
+      </Text>
+    </RingPressable>
+  );
+}
+
+function Strip({
   view,
   onTicket,
   onChoice,
   onAll,
   bleed = space[4],
 }: TicketsProps) {
-  const { colors, pocket } = useTheme();
+  const { colors } = useTheme();
   const width = useTicketWidth();
-  // FH-12: nothing ahead is one composed block, the sentence inside the
-  // outlined tile with its link, not a bare line above a lone tile.
-  if (view.nothing && view.days.length === 0)
-    return (
-      <RingPressable
-        ring={{ radius: corner.medium, inside: true }}
-        accessibilityRole="button"
-        accessibilityLabel={`${view.nothing}. ${OBJECTS_COPY.allMonths}`}
-        android_ripple={ripple(colors.primary)}
-        onPress={onAll}
-        style={[
-          styles.ticket,
-          styles.all,
-          styles.allEmpty,
-          { borderColor: colors.outlineVariant },
-        ]}
+  return (
+    <ScrollPress>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -bleed }}
+        contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
       >
-        <Text
+        <RowMotion scope="" across gap={size.objectGap}>
+          {view.days.map((day) => (
+            <Day
+              key={day.day}
+              day={day}
+              onTicket={onTicket}
+              onChoice={onChoice}
+            />
+          ))}
+        </RowMotion>
+        <RingPressable
+          ring={{ radius: corner.medium, inside: true }}
+          accessibilityRole="button"
+          accessibilityLabel={OBJECTS_COPY.allMonths}
+          android_ripple={ripple(colors.primary)}
+          onPress={onAll}
           style={[
-            textStyle("bodyLarge"),
-            { color: pocket.pencil, textAlign: "center" },
+            styles.ticket,
+            styles.all,
+            { width },
+            { borderColor: colors.outlineVariant },
           ]}
         >
-          {view.nothing}
-        </Text>
-        <Icon name="calendar_view_month" color={colors.primary} />
-        <Text style={[styles.allText, { color: colors.primary }]}>
-          {allMonthsLabel}
-        </Text>
-      </RingPressable>
-    );
-  return (
-    <View style={styles.tickets}>
-      {view.nothing ? (
-        <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
-          {view.nothing}
-        </Text>
-      ) : null}
-      <ScrollPress>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -bleed }}
-          contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
-        >
-          <RowMotion scope="" across gap={size.objectGap}>
-            {view.days.map((day) => (
-              <Day
-                key={day.day}
-                day={day}
-                onTicket={onTicket}
-                onChoice={onChoice}
-              />
-            ))}
-          </RowMotion>
-          <RingPressable
-            ring={{ radius: corner.medium, inside: true }}
-            accessibilityRole="button"
-            accessibilityLabel={OBJECTS_COPY.allMonths}
-            android_ripple={ripple(colors.primary)}
-            onPress={onAll}
-            style={[
-              styles.ticket,
-              styles.all,
-              { width },
-              { borderColor: colors.outlineVariant },
-            ]}
-          >
-            <Icon name="calendar_view_month" color={colors.primary} />
-            <Text style={[styles.allText, { color: colors.primary }]}>
-              {allMonthsLabel}
-            </Text>
-          </RingPressable>
-        </ScrollView>
-      </ScrollPress>
-    </View>
+          <Icon name="calendar_view_month" color={colors.primary} />
+          <Text style={[styles.allText, { color: colors.primary }]}>
+            {allMonthsLabel}
+          </Text>
+        </RingPressable>
+      </ScrollView>
+    </ScrollPress>
   );
 }
 
@@ -362,7 +427,6 @@ function Tear({ color }: { color: string }) {
 const DATE = type.amount.ticketDate;
 
 const styles = StyleSheet.create({
-  tickets: { gap: space[2] },
   row: { gap: size.objectGap, paddingVertical: space.half },
   day: { flexDirection: "row" },
   ticket: {

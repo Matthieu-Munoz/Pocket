@@ -327,6 +327,6 @@ The two browser failures:
 - `accounts.spec.ts`, the focus on _C'est fait_ after a link: once, under the full run's load. Then 25 of 25 with five workers, and the whole file passes. Cause not found.
 - `add-shortcuts.spec.ts`, a hold on Add: the test's fault, on code already in production. It took the last hold's fading shortcuts for the new ones and lifted at once, which is a tap. Fixed in `3fdddf54`: 20 of 20, and both files pass (31 of 31).
 
-After `dc4ccd23`, only tests and docs changed.
+After `dc4ccd23`, this round changed only tests and docs. The motion round's ticket fixes (`30ea7ee6`) were merged afterwards, and they change app code on both sides. On the merge: Android 4668 tests, web 3579 with the database, both typechecks, and the Accueil, Plan, Comptes and first-load browser specs (127) pass. The rest of the browser suite and the Android bundle were not run again.
 
 **Still owed:** the real gate on the final commit, on Postgres 18 with the images.
