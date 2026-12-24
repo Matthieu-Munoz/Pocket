@@ -3,6 +3,7 @@
 // the envelope opened with them, then the store with its key, then the
 // first sync's progress (_Récupération de tes données…_) until the store has
 // pulled to the end, then Home (ledger Y4, as pairing's PairScreen).
+
 import { KEYS_COPY as C, wordsEntryNote } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import { saveBackupNow } from "@/safety/BackupParts";
 import { SAFETY_COPY as S } from "@/safety/copy";
 import { Button } from "@/ui/system/Button";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { keysErrorNote } from "../error-note";
 import { firstSyncShows } from "../first-sync";
 import { Appear, FirstSyncProgress, Note, Page, Para } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
@@ -62,7 +64,7 @@ export function WordsEntryScreen() {
       (error: unknown) => {
         setBusy(false);
         // Wrong words, the envelope not up yet, offline (and anything else).
-        setNote(wordsEntryNote(error) ?? C.online);
+        setNote(wordsEntryNote(error) ?? keysErrorNote(error));
       },
     );
   };

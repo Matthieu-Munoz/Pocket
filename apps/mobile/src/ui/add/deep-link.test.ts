@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { runBudgetRemoved } from "@/data/signed-out";
 import {
   addIntentPath,
   addWithPot,
   holdAdd,
   isAddLink,
+  SHARED_TEXT_MAX,
   takeShared,
 } from "./deep-link";
 
@@ -108,6 +110,14 @@ describe("a text shared to Pocket (SY-76)", () => {
     expect(addIntentPath(link("Trois"))).toBe("");
     release();
     expect(takeShared(second)).toBe("Deux");
+  });
+
+  it("a long text is cut at what Add keeps, and none outlives the budget here", async () => {
+    const long = opened(addIntentPath(link("a".repeat(5_000))));
+    expect(takeShared(long)).toHaveLength(SHARED_TEXT_MAX);
+    const waiting = opened(addIntentPath(link("Un")));
+    await runBudgetRemoved();
+    expect(takeShared(waiting)).toBeNull();
   });
 
   it("nothing readable: the plain shortcut", () => {

@@ -20,6 +20,7 @@ import { useOnline } from "@/ui/plan/useOnline";
 import { Button } from "@/ui/system/Button";
 import { CrossFade } from "@/ui/system/CrossFade";
 import { Reveal } from "@/ui/system/Reveal";
+import { keyRefusedNote } from "../error-note";
 import { firstSyncShows } from "../first-sync";
 import {
   Appear,
@@ -46,7 +47,7 @@ type CodeState =
   | { kind: "valid"; pairing: OpenPairing }
   | { kind: "expired" }
   | { kind: "offline" }
-  | { kind: "failed" }
+  | { kind: "failed"; text?: string }
   /** The Pocket takes no more devices: one leaves first (its own list). */
   | { kind: "full"; text: string }
   | { kind: "confirming" }
@@ -63,7 +64,7 @@ function saidOf(state: CodeState): {
     case "expired":
       return { text: C.expired, action: C.newCode };
     case "failed":
-      return { text: C.pairingFailed, action: C.newCode };
+      return { text: state.text ?? C.pairingFailed, action: C.newCode };
     case "full":
       return { text: state.text, action: C.devicesTitle };
     case "offline":
@@ -135,6 +136,11 @@ export function PairScreen() {
         }
       } catch (error) {
         if (!live) return;
+        const refused = keyRefusedNote(error);
+        if (refused) {
+          setState({ kind: "failed", text: refused });
+          return;
+        }
         if (error instanceof CryptoError) {
           setState({ kind: "failed" });
           return;

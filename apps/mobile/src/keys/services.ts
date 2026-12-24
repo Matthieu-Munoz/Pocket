@@ -2,6 +2,7 @@
 // session's token, SecureStore, the local store's controller and this
 // phone's crypto. The screens call these; the logic lives in the shared
 // `keys` module and in `first-run.ts` (tested there).
+
 import {
   type ApiClient,
   answerPairing,
@@ -59,6 +60,7 @@ import {
   NotApprovableError,
 } from "./approval";
 import { createClaim } from "./claim";
+import { ServerBehindError } from "./error-note";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import {
   heldKeyOf,
@@ -500,7 +502,7 @@ async function runRotation(
   if (!saved && (await ensureClaimed()) === "other") {
     if (await phoneKeyIsStale()) throw new RotationRefusedError();
     // Behind this phone's key: a new one would take the place of the next.
-    throw new Error("keys: the server is behind this phone's key");
+    throw new ServerBehindError();
   }
   const key = await currentKey();
   let pocketId: Id;

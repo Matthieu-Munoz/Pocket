@@ -4,12 +4,10 @@
 import { type IsoDate, monthName, parseIsoDate } from "@pocket/shared";
 import { takeRelayDate } from "@/data/local-store";
 import { settle } from "@/ui/settle";
+import { SERVER_BEHIND } from "./error-note";
 
 /** _Mots de récupération_' value while they don't open the Pocket's envelope. */
 export const WORDS_TO_CHECK = "À vérifier";
-
-const SERVER_BEHIND =
-  "Le serveur propose une ancienne clé de ton budget. La synchronisation est en pause, et tout reste sur cet appareil.";
 
 /** _Le serveur est au 24 décembre 2026, pas cet appareil. …_ */
 export function serverDateLine(date: IsoDate): string {

@@ -274,6 +274,7 @@ describe("install", () => {
       "allowed true",
       `install ${file}`,
     ]);
+    expect(f.sizeAsked).toBe(release(101).size);
     expect(seen).toEqual([
       "downloading 0",
       "downloading 50",

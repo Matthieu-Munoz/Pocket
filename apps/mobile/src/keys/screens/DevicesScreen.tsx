@@ -34,6 +34,7 @@ import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
+import { keysErrorNote } from "../error-note";
 import { Note, PAGE_GAP, Page } from "../parts";
 import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
@@ -124,7 +125,7 @@ export function DevicesScreen() {
             return;
           }
           if (label) haptic("reject");
-          setNote(C.online);
+          setNote(keysErrorNote(error));
         },
       );
     },
