@@ -1,10 +1,12 @@
 import { ApiError } from "../api/errors";
 import type { SyncPullResponse } from "../api/relay";
 import { bytesToHex } from "../crypto/bytes";
+import { newPass, type PullPass } from "./replication";
 import type { LocalStore } from "./store";
 import type { SealedRow } from "./types";
 
-type PullTarget = Pick<LocalStore, "applyPulled" | "meta" | "cursor">;
+type PullTarget = Pick<LocalStore, "applyPulled" | "meta" | "cursor"> &
+  Partial<Pick<LocalStore, "pullFrom">>;
 
 /** One pull across both clients. During repair, merge each authenticated page
  * but keep the old durable cursor AND receipt until the final commit. A crash
@@ -14,12 +16,12 @@ export class PullSession {
   receipt: string;
   private seen?: Map<string, string>;
   private pages = 0;
-  /** Where a page with a row to read once more began: the saved cursor stays there. */
-  private recheckFrom?: number;
+  private readonly pass: PullPass;
   private readonly store: PullTarget;
   constructor(store: PullTarget) {
     this.store = store;
-    this.after = store.cursor;
+    this.after = store.pullFrom ?? store.cursor;
+    this.pass = newPass(this.after, this.after < store.cursor);
     this.receipt = store.meta.pullReceipt ?? "initial";
   }
 
@@ -48,14 +50,16 @@ export class PullSession {
     if (this.seen)
       for (const row of records) this.seen.set(bytesToHex(row.slot), row.hlc);
     const interim = this.seen && more;
-    const to = interim ? this.store.cursor : (this.recheckFrom ?? seq);
-    const recheck = await this.store.applyPulled(records, to, {
-      recheckFrom: interim ? this.store.cursor : (this.recheckFrom ?? from),
+    this.pass.from = from;
+    // Rows read again on the way to the cursor never move it back.
+    const { cursor } = this.store;
+    const to = this.seen ? seq : Math.max(seq, this.pass.recheck ? cursor : 0);
+    await this.store.applyPulled(records, interim ? cursor : to, {
+      pass: this.pass,
       complete: !more,
       ...(!interim && receipt ? { receipt } : {}),
       ...(this.seen && !more ? { reconcile: this.seen } : {}),
     });
-    if (recheck) this.recheckFrom ??= from;
     this.after = seq;
     if (receipt) this.receipt = receipt;
   }

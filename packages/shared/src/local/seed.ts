@@ -20,6 +20,8 @@ export type StoreSeed = {
   epoch: number;
   rows: SealedRow[];
   quarantine: QuarantinedRow[];
+  /** Of `rows`, the edits the relay hasn't taken: still to push. */
+  outbox: SealedRow[];
   meta: StoreMeta;
 };
 
@@ -39,13 +41,15 @@ export async function sealRaw(
 /**
  * Everything `carried` holds, under `keys`. Every row is opened again and
  * compared before it is handed over: one that doesn't come back as it was
- * throws, and the old store stays.
+ * throws, and the old store stays. The records of `unsent` (`kind:id`) wait
+ * in the new store's outbox.
  */
 export async function sealSeed(
   p: CryptoProvider,
   keys: PocketKeys,
   pocketId: Id,
   carried: CarriedRows,
+  unsent: ReadonlySet<string> = new Set(),
 ): Promise<StoreSeed> {
   const seal = async (record: RawRecord): Promise<SealedRow> => {
     const row = await sealRaw(p, keys, pocketId, record);
@@ -66,13 +70,17 @@ export async function sealSeed(
   const {
     pullReceipt: _receipt,
     pushed: _pushed,
-    unreadOnce: _unread,
+    unreadRows: _unread,
     ...kept
   } = meta;
   return {
     epoch: keys.epoch,
     rows,
     quarantine: [...aside, ...carried.unread],
+    outbox: rows.filter((_, i) => {
+      const r = carried.records[i];
+      return r !== undefined && unsent.has(`${r.kind}:${r.id}`);
+    }),
     meta: {
       ...kept,
       epoch: keys.epoch,
@@ -94,9 +102,12 @@ export async function sealSeed(
  */
 export function seedCommit(
   seed: StoreSeed,
-): Required<Pick<StoreCommit, "put" | "quarantinePut" | "cursor" | "meta">> {
+): Required<
+  Pick<StoreCommit, "put" | "outboxPut" | "quarantinePut" | "cursor" | "meta">
+> {
   return {
     put: seed.rows,
+    outboxPut: seed.outbox,
     quarantinePut: seed.quarantine,
     cursor: 0,
     meta: seed.meta,

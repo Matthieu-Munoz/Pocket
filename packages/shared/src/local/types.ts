@@ -196,10 +196,11 @@ export type StoreMeta = {
   clockDoubt?: HeldClock | null;
   /**
    * Relay rows this key couldn't open where a readable version is held, by
-   * slot (hex), with their clock: seen on one pull. Still unreadable on
-   * another, the held version is sent again above it.
+   * slot (hex): the row's clock, and the cursor to pull from to read it
+   * again. A row in it at the open was first seen in an earlier session
+   * (`LocalStore.pullFrom`).
    */
-  unreadOnce?: Record<string, Hlc>;
+  unreadRows?: Record<string, { hlc: Hlc; from: number }>;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
   /**
@@ -305,5 +306,9 @@ export type CarriedRows = {
    * epoch: the relay has those, and the new key's store pulls them.
    */
   unread: QuarantinedRow[];
+  /** The records still in the outbox, as `kind:id`: edits the relay never took. */
+  unsent?: string[];
+  /** The records whose own stored row didn't open just now, as `kind:id`: read from memory. Absent when that isn't known. */
+  fromMemory?: string[];
   meta: StoreMeta;
 };

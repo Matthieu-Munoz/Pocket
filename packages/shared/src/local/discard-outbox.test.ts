@@ -154,7 +154,7 @@ describe("keepOwnUnsent", () => {
     expect((await relaunched.unsentRecords()).map((r) => r.id)).toEqual([TX]);
   });
 
-  it("a version the relay superseded isn't kept: the home has the newer one", async () => {
+  it("a version the relay superseded is kept until this device has read the newer one", async () => {
     const { store } = await setup();
     await store.run(expense(TX, 1));
     const [row] = store.pending(10);
@@ -163,7 +163,7 @@ describe("keepOwnUnsent", () => {
       [{ slot: row?.slot as Uint8Array, hlc: "9".repeat(13) as never }],
       9,
     );
-    expect(await store.keepOwnUnsent({ pulledSeq: 2 })).toBe(0);
+    expect(await store.keepOwnUnsent({ pulledSeq: 2 })).toBe(1);
   });
 
   it("nothing pushed past it: nothing changes", async () => {

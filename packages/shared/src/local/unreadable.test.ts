@@ -3,11 +3,17 @@
 // it is carried over to a new key.
 import { afterEach, describe, expect, it } from "vitest";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
-import type { PocketKeys } from "../crypto/types";
+import {
+  CryptoError,
+  type CryptoProvider,
+  type PocketKeys,
+} from "../crypto/types";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld as W } from "../fixtures/example-world";
+import { PullSession } from "./pull";
 import { RECORD_VERSION } from "./records";
+import { newPass } from "./replication";
 import { sealSeed, seedCommit } from "./seed";
 import {
   LocalStore,
@@ -39,9 +45,13 @@ afterEach(() => {
 
 const keysAt = (epoch: number) => deriveKeys(p, bytes(V.dataKey), epoch);
 
-async function open(adapter: MemoryAdapter, keys: PocketKeys) {
+async function open(
+  adapter: MemoryAdapter,
+  keys: PocketKeys,
+  provider: CryptoProvider = p,
+) {
   let n = 0;
-  const store = await LocalStore.open(adapter, p, keys, {
+  const store = await LocalStore.open(adapter, provider, keys, {
     pocketId: TEST_POCKET_ID,
     deviceId: DEVICE,
     wallMs: () => T + 60_000,
@@ -84,19 +94,32 @@ const closed = (row: SealedRow, hlc: string): SealedRow => ({
   blob: new Uint8Array(96).fill(7),
 });
 
-/** The same page on two pulls: a row that fails to open is read twice before it is answered. */
-async function pullTwice(store: LocalStore, row: SealedRow, cursor: number) {
-  expect(await store.applyPulled([row], cursor)).toBe(true);
-  expect(store.pending(10).some((r) => r.hlc > row.hlc)).toBe(false);
+/**
+ * A page that holds `row`, pulled in this session of the store and in the
+ * next one, whose key the relay confirmed: the store of the second.
+ */
+async function pullAgainLater(
+  { adapter, keys, store }: Awaited<ReturnType<typeof setup>>,
+  row: SealedRow,
+  cursor: number,
+) {
   await store.applyPulled([row], cursor);
+  await store.applyPulled([row], cursor);
+  expect(store.pending(10).some((r) => r.hlc > row.hlc)).toBe(false);
+  store.close();
+  const later = await open(adapter, keys);
+  later.setKeyConfirmed(true);
+  await later.applyPulled([row], cursor);
+  return later;
 }
 
 describe("a relay row this key can't open", () => {
   it("is answered with the version held here, stamped above it", async () => {
-    const { keys, adapter, store } = await setup();
+    const s = await setup();
+    const { keys, adapter } = s;
     const row = await sealedRow(env, p, keys, account(at(0)));
-    await store.applyPulled([row], 1);
-    await pullTwice(store, closed(row, at(1000)), 2);
+    await s.store.applyPulled([row], 1);
+    const store = await pullAgainLater(s, closed(row, at(1000)), 2);
     const [mine] = store.pending(10);
     expect(mine && mine.hlc > at(1000)).toBe(true);
     expect(await read(keys, mine as SealedRow)).toEqual({
@@ -108,18 +131,6 @@ describe("a relay row this key can't open", () => {
     const again = await open(adapter, keys);
     expect(again.state.all("account")).toHaveLength(1);
     expect(again.pending(10)).toEqual([mine]);
-  });
-
-  it("is answered so many times per launch, then stays aside with the version held here", async () => {
-    const { keys, store } = await setup();
-    const row = await sealedRow(env, p, keys, account(at(0)));
-    await store.applyPulled([row], 1);
-    for (let i = 1; i <= REPAIRS_MAX; i++)
-      await pullTwice(store, closed(row, at(i * 100_000)), i + 1);
-    expect(store.quarantineCount).toBe(0);
-    await store.applyPulled([closed(row, at(290_000))], 20);
-    expect(store.quarantineCount).toBe(1);
-    expect(store.state.all("account")).toHaveLength(1);
   });
 
   it("beyond the clock the relay takes is left aside, the version held here kept", async () => {
@@ -175,15 +186,16 @@ it("a record in another record's slot is kept aside, not read", async () => {
 });
 
 it("a field this version doesn't know stays in a record sent again", async () => {
-  const { keys, store } = await setup();
+  const s = await setup();
+  const { keys } = s;
   const row = await sealedRow(
     env,
     p,
     keys,
     account(at(0), { fromANewerApp: "kept" }),
   );
-  await store.applyPulled([row], 1);
-  await pullTwice(store, closed(row, at(1000)), 2);
+  await s.store.applyPulled([row], 1);
+  const store = await pullAgainLater(s, closed(row, at(1000)), 2);
   const [mine] = store.pending(10);
   expect(await read(keys, mine as SealedRow)).toMatchObject({
     data: { fromANewerApp: "kept" },
@@ -224,20 +236,241 @@ it("a store started from the seed reads all the old one did, before any pull", a
 
   // Rows on the relay that nobody can open never take its records away.
   const [mineAgain] = seed.rows;
-  await pullTwice(fresh, closed(mineAgain as SealedRow, at(2000)), 1);
-  expect(fresh.state.all("account")).toHaveLength(1);
-  expect(fresh.outboxCount).toBe(1);
+  const later = await pullAgainLater(
+    { adapter, keys: next, store: fresh },
+    closed(mineAgain as SealedRow, at(2000)),
+    1,
+  );
+  expect(later.state.all("account")).toHaveLength(1);
+  expect(later.outboxCount).toBe(1);
 });
 
-it("an edit the relay refused for a row nobody can open goes up again above it", async () => {
-  const { keys, store } = await setup();
+describe("nothing is sent over a row that doesn't open", () => {
+  const cases = async () => {
+    const s = await setup();
+    const row = await sealedRow(env, p, s.keys, account(at(0)));
+    await s.store.applyPulled([row], 1);
+    const over = closed(row, at(1000));
+    await s.store.applyPulled([over], 2);
+    s.store.close();
+    return { ...s, row, over };
+  };
+
+  it("while the relay hasn't confirmed this key, in any session", async () => {
+    const { adapter, keys, over } = await cases();
+    for (let session = 0; session < 3; session++) {
+      const store = await open(adapter, keys);
+      expect(store.pullFrom).toBe(store.cursor);
+      await store.applyPulled([over], 2, { complete: true });
+      expect(store.pending(10)).toEqual([]);
+      expect(store.quarantineCount).toBe(1);
+      store.close();
+    }
+    // Confirmed later, the row is still known.
+    const store = await open(adapter, keys);
+    store.setKeyConfirmed(true);
+    expect(store.pullFrom).toBeLessThan(store.cursor);
+  });
+
+  it("in the session that saw it first, however many pulls it takes, the key confirmed", async () => {
+    const { adapter, keys, store } = await setup();
+    store.setKeyConfirmed(true);
+    const row = await sealedRow(env, p, keys, account(at(0)));
+    await store.applyPulled([row], 1);
+    const over = closed(row, at(1000));
+    for (let pull = 0; pull < 4; pull++)
+      await store.applyPulled([over], 2, { complete: true });
+    expect(store.pending(10)).toEqual([]);
+    // At another clock in the next session, it is a row seen for the first time.
+    store.close();
+    const later = await open(adapter, keys);
+    later.setKeyConfirmed(true);
+    for (let pull = 0; pull < 2; pull++)
+      await later.applyPulled([closed(row, at(2000))], 3, { complete: true });
+    expect(later.pending(10)).toEqual([]);
+  });
+
+  it("when this device's own stored row doesn't open either", async () => {
+    const { adapter, keys, row, over } = await cases();
+    const store = await open(adapter, keys);
+    store.setKeyConfirmed(true);
+    for (const held of adapter.journal.values())
+      held.row = closed(row, held.row.hlc);
+    await store.applyPulled([over], 2);
+    expect(store.pending(10)).toEqual([]);
+    expect(store.state.all("account")).toHaveLength(1);
+  });
+
+  it("when no other row of the pull opened", async () => {
+    const { adapter, keys, over } = await cases();
+    const store = await open(adapter, keys);
+    store.setKeyConfirmed(true);
+    const slot = await slotOf(p, keys, "account", OTHER);
+    await store.applyPulled([over, { ...over, slot }], 3);
+    expect(store.pending(10)).toEqual([]);
+  });
+
+  it("when this device can't open what it just sealed", async () => {
+    const { adapter, keys, over } = await cases();
+    let broken = false;
+    const provider = {
+      ...p,
+      aesGcmOpen: (...a: Parameters<typeof p.aesGcmOpen>) =>
+        broken
+          ? Promise.reject(new CryptoError("tampered"))
+          : p.aesGcmOpen(...a),
+    };
+    const store = await open(adapter, keys, provider);
+    store.setKeyConfirmed(true);
+    broken = true;
+    await store.applyPulled([over], 2);
+    broken = false;
+    expect(store.pending(10)).toEqual([]);
+  });
+});
+
+it("a pull reads again, once per session, from before a row an earlier one couldn't open", async () => {
+  const { adapter, keys, store } = await setup();
   const row = await sealedRow(env, p, keys, account(at(0)));
   await store.applyPulled([row], 1);
-  await store.keepOwnUnsent({ pulledSeq: 0 });
-  const over = closed(row, at(1000));
-  await store.acknowledge([row.slot], [{ slot: row.slot, hlc: over.hlc }], 2);
-  await pullTwice(store, over, 2);
-  const [mine] = store.pending(10);
-  expect(mine && mine.hlc > over.hlc).toBe(true);
-  expect(store.quarantineCount).toBe(0);
+  await store.applyPulled([closed(row, at(1000))], 200, {
+    pass: newPass(150),
+  });
+  await store.applyPulled([], 300, { complete: true });
+  store.close();
+  const later = await open(adapter, keys);
+  later.setKeyConfirmed(true);
+  const pull = new PullSession(later);
+  expect(pull.after).toBe(100);
+  // The row was replaced meanwhile: this device's cursor never goes back.
+  await pull.apply({ records: [], seq: 250, more: true });
+  expect(later.cursor).toBe(300);
+  await pull.apply({ records: [], seq: 300, more: false });
+  expect(later.cursor).toBe(300);
+  expect(new PullSession(later).after).toBe(300);
+});
+
+/** The relay's answer to a push of all that is pending: `over` won. */
+const refuse = (store: LocalStore, over: SealedRow) =>
+  store.acknowledge(
+    store.pending(10).map((r) => r.slot),
+    [{ slot: over.slot, hlc: over.hlc }],
+    2,
+  );
+
+const create = {
+  type: "account.create",
+  body: {
+    name: "Compte",
+    kind: "current",
+    startingBalance: 0,
+    startingDate: "2026-12-01",
+    sortOrder: 0,
+  },
+} as never;
+
+describe("an edit the relay refused for a row nobody can open", () => {
+  /** An edit made here, and an unreadable row above it on the relay. */
+  const edited = async () => {
+    const s = await setup();
+    await s.store.run(create);
+    const [mine] = s.store.pending(10) as [SealedRow];
+    return { ...s, mine, over: closed(mine, at(120_000)) };
+  };
+
+  it.each(["before", "after"] as const)(
+    "goes up again above it at once, its own clock kept (the row pulled %s the push)",
+    async (when) => {
+      const { keys, store, mine, over } = await edited();
+      if (when === "before") await store.applyPulled([over], 2);
+      await refuse(store, over);
+      expect(store.outboxCount).toBe(1);
+      expect(store.pending(10)).toEqual([]);
+      await store.applyPulled(when === "after" ? [over] : [], 2, {
+        complete: true,
+      });
+      const [again] = store.pending(10) as [SealedRow];
+      expect(again.hlc > over.hlc).toBe(true);
+      expect(await read(keys, again)).toMatchObject({
+        origin: mine.hlc,
+        data: { name: "Compte" },
+      });
+    },
+  );
+
+  it("never leaves the outbox, however often that happens", async () => {
+    const { store, mine } = await edited();
+    for (let i = 1; i <= REPAIRS_MAX + 2; i++) {
+      const over = closed(mine, at(100_000 + i * 1000));
+      await refuse(store, over);
+      await store.applyPulled([over], i + 1, { complete: true });
+      const [again] = store.pending(10) as [SealedRow];
+      expect(again.hlc > over.hlc).toBe(true);
+    }
+  });
+
+  it("waits in the outbox while that row's clock is further ahead than the relay takes, a new launch included", async () => {
+    const { adapter, keys, store, mine } = await edited();
+    const over = closed(mine, at(60_000 + 2 * MAX_CLOCK_AHEAD_MS));
+    await refuse(store, over);
+    await store.applyPulled([over], 2, { complete: true });
+    expect(store.pending(10)).toEqual([]);
+    expect(store.outboxCount).toBe(1);
+    expect(store.meta.lastHlc < over.hlc).toBe(true);
+    store.close();
+    expect((await open(adapter, keys)).outboxCount).toBe(1);
+  });
+
+  it("gives way to a later version that does open", async () => {
+    const { keys, store, mine } = await edited();
+    const theirs = (await read(keys, mine)) as LocalRecord;
+    const later = {
+      ...theirs,
+      hlc: at(120_000),
+      data: { ...theirs.data, name: "Plus récent" },
+    } as LocalRecord;
+    const row = await sealedRow(env, p, keys, later);
+    await refuse(store, row);
+    await store.applyPulled([row], 2, { complete: true });
+    expect(store.outboxCount).toBe(0);
+    expect(store.state.all("account").map((a) => a.name)).toEqual([
+      "Plus récent",
+    ]);
+  });
+});
+
+it("a change is stamped above the unreadable rows this device has seen", async () => {
+  const { store } = await setup();
+  const slot = new Uint8Array(16).fill(4);
+  const over = { slot, epoch: V.epoch, hlc: at(200_000), blob: slot };
+  await store.applyPulled([over], 1);
+  await store.run(create);
+  const [mine] = store.pending(10) as [SealedRow];
+  expect(mine.hlc > over.hlc).toBe(true);
+});
+
+it("the stored rows are read once for a page, however many of its rows don't open", async () => {
+  const { adapter, keys, store } = await setup();
+  const ids = [1, 2, 3].map(
+    (n) => `0193a5b2-7c00-7000-8000-0000000000f${n}` as Id,
+  );
+  const rows = await Promise.all(
+    ids.map((id) =>
+      sealedRow(env, p, keys, {
+        ...account(at(0), { id }),
+        id,
+      } as LocalRecord),
+    ),
+  );
+  const readable = await sealedRow(env, p, keys, account(at(0)));
+  await store.applyPulled([...rows, readable], 4);
+  const over = rows.map((r) => closed(r, at(1000)));
+  await store.applyPulled(over, 7);
+  store.close();
+  const later = await open(adapter, keys);
+  later.setKeyConfirmed(true);
+  adapter.journalReads = [];
+  await later.applyPulled([readable, ...over], 7);
+  expect(later.pending(10)).toHaveLength(3);
+  expect(adapter.journalReads).toHaveLength(1);
 });

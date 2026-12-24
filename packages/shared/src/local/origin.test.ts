@@ -143,8 +143,19 @@ describe.each([
         relay.push([closed(row as SealedRow, at(30_000))]);
 
         let sent = 0;
-        for (let round = 0; round < 8; round++)
+        const reopen = async () => {
+          for (const phone of phones) {
+            phone.store.close();
+            phone.store = await open(phone.adapter, keys, phone.n);
+            phone.store.setKeyConfirmed(true);
+          }
+        };
+        for (let round = 0; round < 8; round++) {
           for (const i of order) sent += await sync(relay, phones[i] as Phone);
+          // One session never answers a row it couldn't open.
+          if (round < 2) expect(sent).toBe(0);
+          if (round === 1) await reopen();
+        }
         // Quiet: nothing more goes either way.
         const seq = relay.seq;
         for (const i of order) sent += await sync(relay, phones[i] as Phone);
@@ -208,22 +219,25 @@ describe("a record sent again", () => {
 });
 
 describe("a row that fails to open once", () => {
-  it("is read again, and nothing is sent when it opens then", async () => {
+  it("is read again in a later session, and nothing is sent when it opens then", async () => {
     const keys = await keysAt(V.epoch);
-    const store = await open(new MemoryAdapter(), keys);
+    const adapter = new MemoryAdapter();
+    const store = await open(adapter, keys);
     await store.applyPulled(
       [await sealedRow(env, p, keys, account(at(0), "ancienne"))],
       1,
     );
     const good = await sealedRow(env, p, keys, account(at(1000), "nouvelle"));
-    const recheck = await store.applyPulled([closed(good, good.hlc)], 2);
-    expect(recheck).toBe(true);
-    expect(store.cursor).toBe(1);
+    await store.applyPulled([closed(good, good.hlc)], 2);
     expect(store.pending(10)).toEqual([]);
-    expect(await store.applyPulled([good], 2)).toBe(false);
-    expect(store.cursor).toBe(2);
-    expect(store.pending(10)).toEqual([]);
-    expect(store.state.get("account", example.id as Id)?.name).toBe("nouvelle");
+    store.close();
+    const later = await open(adapter, keys);
+    later.setKeyConfirmed(true);
+    expect(later.pullFrom).toBe(0);
+    await later.applyPulled([good], 2);
+    expect(later.pending(10)).toEqual([]);
+    expect(later.pullFrom).toBe(2);
+    expect(later.state.get("account", example.id as Id)?.name).toBe("nouvelle");
   });
 
   it("isn't answered from this store's own journal, at any launch", async () => {
@@ -271,17 +285,20 @@ describe("a record a newer app wrote, kept aside", () => {
     expect([...adapter.quarantine.values()]).toEqual([
       { ...row, reason: "version" },
     ]);
-    await store.applyPulled([over], 3);
-    const [mine] = store.pending(10) as [SealedRow];
+    store.close();
+    const later = await open(adapter, keys);
+    later.setKeyConfirmed(true);
+    await later.applyPulled([over], 3);
+    const [mine] = later.pending(10) as [SealedRow];
     expect(mine.hlc > over.hlc).toBe(true);
     expect(await read(keys, mine)).toEqual({
       ...newer,
       hlc: mine.hlc,
       origin: newer.hlc,
     });
-    expect((await store.carried()).aside).toHaveLength(1);
-    expect(store.state.get("account", example.id as Id)?.name).toBe("ancienne");
-    expect(await store.asideCounts()).toEqual([
+    expect((await later.carried()).aside).toHaveLength(1);
+    expect(later.state.get("account", example.id as Id)?.name).toBe("ancienne");
+    expect(await later.asideCounts()).toEqual([
       { kind: "account", reason: "version", count: 1 },
     ]);
   });

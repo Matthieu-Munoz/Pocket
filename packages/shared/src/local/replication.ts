@@ -37,3 +37,20 @@ export function pushBatch(pending: readonly SealedRow[]): SealedRow[] {
  * pulled before the purge could beat it.
  */
 export const CAUGHT_UP_MS = 30_000;
+
+/** One pull, page after page: what `answerUnreadable` needs to know of it. */
+export type PullPass = {
+  /** The cursor the current page was pulled from. */
+  from: number;
+  /** Rows of this key's epoch read so far, and those that didn't open. */
+  opened: number;
+  closed: number;
+  /** It began at `pullFrom`, before rows to read again. */
+  recheck: boolean;
+};
+export const newPass = (from: number, recheck = false): PullPass => ({
+  from,
+  recheck,
+  opened: 0,
+  closed: 0,
+});
