@@ -234,6 +234,28 @@ Back pressed right after _Continuer l'édition_ dropped the new question. Back b
 - Some rows of Rapports and Clôture on Android keep their locked height, under 48 dp.
 - _Juste cette fois_ is offered when a price went up, not down (PL-78 as decided).
 
+### Waves D4 and D5 (24 December)
+
+Over motion `800d58df` (two faults in Safari's engine). Three lanes side by side: `act-gaps` (web Plan), `act-shell` and `act-amounts` (both apps), each with one review, one round of fixes and a second review.
+
+**What a person can now do**
+
+- **Plan (web):** undo _Désarchiver_, for a line or a group, and the deletion of an archived line; restore one line of an archived group alone; open a month's own amount from its row; make an account from a purchase's picker. Enter on an amount that can't be read says why. The focus comes back after _Annuler_.
+- **Navigation (web):** Back closes the open dialog and leaves the page where it was; swipe the whole month heading; the dates open the month list, which closes when dragged down; the current item goes back to the top; the wordmark goes to Accueil; the sidebar stays as it was left; Pocket can be installed; each account, pot and setup step has its page title.
+- **Sync (both apps):** open what waits to be sent; retry the first step of turning sync off; a failed pull no longer reads _à jour_; on web, an export's message shows over the data home.
+- **Android, needs a native build, never compiled:** launcher shortcuts _Revenu_ and _Virement_; a text shared to Pocket opens Add with its words, and its amount when it names one; Android's notification settings open Réglages.
+
+**Ruled while merging:** _Supprimer_ is red and last, after a divider, in every menu (system-components.md, and what every Android menu does). The inventory said "no red" on a wrong reading; Plan keeps its red and web Activité takes it. 02-color.md now says so.
+
+**Known limits, accepted**
+
+- _Annuler_ copies the records just before the write: a change synced in that instant would be put back to the older one. The web's `run` gives no place in the store's queue to read them.
+- A shared text where a number stands before an amount with a space (_Virement 1 234,56 €_) leaves the keypad empty rather than guess.
+- When Pocket is the first page of the tab, a Back that leaves the site can't be held.
+- In WebKit's test build, a right click on a Plan row once showed no menu item. Not traced: to look at in Safari.
+
+**Checked (`e64b2b09`, before `act-amounts`):** lint and typechecks; shared 3483, Android 4506 (2 skipped) and web 3504 unit tests; 23 browser specs (478 tests). **Not checked:** a device, the emulator, a native build, TalkBack, Safari, the full gate.
+
 ## Gate
 
 Written at the end.
