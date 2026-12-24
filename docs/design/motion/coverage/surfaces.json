@@ -3294,12 +3294,13 @@
       "plan.menu.open-group-or-line-actions",
       "plan.detail.select-a-line-or-single-line-group",
       "plan.detail.view-archived-lines",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "plan.insert.restore-an-archived-line"
     ],
-    "reason": "The row asks about an open draft itself, so the list keeps its place; a later line's row is a link with the same class. Focus after Delete moves only when the line is gone",
-    "evidence": "src/ui/plan and (app)/plan tests pass. No capture or device check for this change.",
+    "reason": "Annuler puts the archived row back through the folder's own save path, so RowFades plays as for any own write; the menus lose their red, nothing moves",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "f6e2ca8d0a12bfd09bee04739489b0ff7358560232167ae41cadbf9df97ac489"
+    "digest": "5c1dd42ddebae79be28a2391fb25f8859e6981d3d984182843ab877252d863a0"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -3456,10 +3457,10 @@
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
       "navigation.now.return-to-the-current-month"
     ],
-    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
-    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
+    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "be3ed68381105d8ca1fcfcb0082cc424517d652567c9c39be4afb68caf4b34f0",
+    "digest": "7534e8cffd32361e3776c0c56946ea6bb4c1cf27ac007be7b27249ea23344951",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -3684,12 +3685,13 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.validate.submit-missing-or-invalid-values",
       "setup.step.continue-to-the-next-setup-step",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Continuer stays enabled; a press with something missing shows the shared form error. Same motion. The step's changes are now let go once the next step is stored, so Réessayer after a failure there saves the same groups",
-    "evidence": "vitest passed (95 in app/setup, the retry after a failed setup.patch included); setup-edits.spec.ts 6 passed on a production build with plan.spec.ts:397 temporarily set to toBeEnabled; earlier resting screenshots at 390 and 1280 px, light and dark; no motion recording",
+    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "setup",
-    "digest": "7a76469df175257dfc9433348938ca752652d3ab124059cb4ac8ad949530eac2"
+    "digest": "2d2b3943a9af694621f708abe88be21d857353884d3d8d8792036bdf052e57af"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -4165,12 +4167,13 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview",
       "activity.menu.open-the-transaction-overflow",
-      "activity.select.choose-a-different-line-during-editing"
+      "activity.select.choose-a-different-line-during-editing",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "No movement touched: the form follows its tag's rename, C'est fait is on the pot's note, a refund drops the draft it asked about.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "activity",
-    "digest": "2505f6916174d0401e220a5ca6ee3f618e450f3bed78d526265fd8b318f00029"
+    "digest": "9efd59ab331650f27d66dc97ff8b6894f6526443288c10d00c550beab932d202"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4414,12 +4417,13 @@
       "ahead.subscription.slip",
       "ahead.slip.leave",
       "ahead.pocket.read",
-      "ahead.amount.change-a-subscription"
+      "ahead.amount.change-a-subscription",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The price slip's second answer writes through the folder's save hook and the slip leaves as it did; no motion added. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "Unit: future-save.test.ts. e2e: subscriptions.spec.ts (Juste cette fois, Annuler). Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "ahead",
-    "digest": "2b3caeda123242f8ccc0a2b50270c5ba97dac00cce78f416e7660ef3cd0b223b"
+    "digest": "62ddd60796b42c0612d9a7fe115596716e66492ea89baf403d5bdc65631bc792"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
@@ -5028,10 +5032,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "home.objects.press"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first. The sheet asks before an edited form closes (SheetDraft); ObjectSheet's own motion is untouched, only what its close, Escape and scrim run. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged. A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Chromium: sheet-draft.wiring.test.ts (nine cases), e2e ahead and subscriptions. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again. typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "06c26d7a85eebb24c131577385cdc3926e8bd1f97b095588edccae055da87e85"
+    "digest": "adbc1f48bdbd58b9c11a4f5aecc0f9df42d913113ff1ea7c7b875ab5683d507e"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "reuse",
@@ -5121,12 +5125,17 @@
     "digest": "removed"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
-    "decision": "unchanged",
-    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.tray.reveal",
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "41637a8b246ed9196c647b6d26c18485063fbd16e4d9beff0f5688c3a155e5a9"
+    "digest": "5988ad3a43044f02b1d07c7020c100a606545bc488438b159bd99ddf8164a81a"
   },
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "unchanged",
@@ -5177,16 +5186,18 @@
     "digest": "6ac06b84b6f4bae4987701733ae4552c985ca20899aa49c0547f8b13dc6344b2"
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.result.update",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
-    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "ed9b22663aec0bac2485566906778f7167fe27bdc64b5d6743df3e2d4f0c127b"
+    "digest": "7d447b3f9b6cee0f4f7a0e7b5bcfb005cdb031db3c84e68c60b8fa556ff44a03"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
@@ -5205,12 +5216,13 @@
       "plan.tray.reveal",
       "plan.select.change-genre-group-or-default-account",
       "plan.select.assign-a-saving-or-payment-pocket",
-      "plan.expand.reveal-plus-doptions-or-montants-differents"
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "One more option in the native selects; Renommer opens Plus d'options at once",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "0b9e68d495422d8572aa18567c36ec9684b903185784e4d21e268e3e0aaa18dd"
+    "digest": "d5bc36ce683a15d0b6698e3e14e95b24dabbcb210bcefbd3b3cc8d7a724ed093"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "reuse",
@@ -5254,12 +5266,14 @@
       "plan.insert.add-a-month-specific-amount",
       "plan.remove.remove-an-override",
       "controls.snack.undo-a-recent-change",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
-    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "8ed90116947f37ecf03e7a97bc0836a4e5e7aadfe659f57730afaafb4d2b9c64"
+    "digest": "1246be4d5f5573c68de4bf9658cfbeb1f216c9ecd37aece43f4ac3728f3e0c1d"
   },
   "apps/web/src/ui/plan/place-dialog.tsx": {
     "decision": "reuse",
@@ -5299,12 +5313,13 @@
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color",
       "plan.menu.open-group-or-line-actions",
-      "plan.detail.select-a-line-or-single-line-group"
+      "plan.detail.select-a-line-or-single-line-group",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "A row of Groupes opens the approved editor dialog",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "f2c08d20e2a2ea85650b2fb858a6312e5ee7ea9e13c3f39159e315dc27a25a45"
+    "digest": "bab01bea97fa7b11e4cfbf818669db40dff3d73b2e032bef72e9787505cb5e9b"
   },
   "apps/web/src/ui/plan/plan-dialogs.tsx": {
     "decision": "reuse",
@@ -5370,12 +5385,14 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.select.change-genre-group-or-default-account",
       "plan.select.assign-a-saving-or-payment-pocket",
-      "plan.expand.reveal-plus-doptions-or-montants-differents"
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "One more option in the native selects; Renommer opens Plus d'options at once",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "ee54043447d6ab9fff4d83c17136734367becd499ba433fbceb95ec10a625497"
+    "digest": "666b61999fc9a82aaa08bcaaddac8a6e860e1f2cc6ebe28c60106052de910201"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
     "decision": "unchanged",
@@ -5722,12 +5739,13 @@
       "ahead.amount.change-a-subscription",
       "ahead.pocket.read",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A stopped row opens with the panel the others use, a row's menu is the kit's Menu, the form's match still swaps through Reveal. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "Chromium: e2e subscriptions.spec.ts; screenshots 390 and 1440, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "ahead",
-    "digest": "0b7ea250cbd119d6f92b264cbbe5dd9ee130f486fd3829c46353d361a87ad46c"
+    "digest": "08f672265355f26b3f9bdf70776434fda9e18e183a97185adcac8c7bbc2bd3e3"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -5771,12 +5789,15 @@
     "digest": "9b9e01f410790281daac58eef67df4fcf1e4f6bea64e7fe8aabf1abfda6ef379"
   },
   "apps/web/src/ui/system/button.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "f924812608cd0b37d7f6615fd591affe8c9c485ae1a480c8ea51faf62cde47bc"
+    "digest": "02ba0fccc72ffd76f5c7d61f8ea457c86b40b481a2d6ae3046207e4421e62ca8"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "decision": "unchanged",
@@ -5829,12 +5850,14 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "navigation.modal.return",
-      "settings.dialog.sign-out-here-or-everywhere"
+      "settings.dialog.sign-out-here-or-everywhere",
+      "controls.dialog.close-an-edited-form",
+      "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
-    "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "729be990dd8dcdceac9ee822ac6437d29cb5e67dcbba70725fa207ce4c9badea"
+    "digest": "e68d7cb11ac1ba2991c2ebb40263ccbad503c0cca7dbdf47de559ae6bb799f6b"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -6014,10 +6037,10 @@
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
       "navigation.now.return-to-the-current-month"
     ],
-    "reason": "dismiss() uses the snackbar's own exit",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "c71766a493fa247d0da75a5ebd2f53fba9353786889a8e47740c6484cb03cb00"
+    "digest": "f9d9c11b99a91fca939c6a0d694593a0334e19f95056616dc9b4443fbfc79370"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "unchanged",
@@ -6210,12 +6233,13 @@
       "activity.transaction.repeat",
       "activity.transaction.split",
       "controls.dialog.close-an-edited-form",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "No movement touched: one address builder for Add.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "activity",
-    "digest": "a7f2ff94f4ce090ae215c2db50eae3f02963d999f8f708578c309b86376e069c"
+    "digest": "527c4febf52771fa442605c7b3fdf314b927d4294a428401f99e0a4f199ae844"
   },
   "apps/web/src/ui/activity/use-operation-menu.tsx": {
     "decision": "reuse",
