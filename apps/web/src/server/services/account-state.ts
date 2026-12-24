@@ -248,19 +248,37 @@ export function isSource(file: AccountState, held: AccountState): boolean {
 }
 
 /**
- * Why `held` is neither exported over `file` nor purged; null when it is the
- * database that file was written from.
+ * Why `held` is neither exported over `file` nor purged, and what to do; null
+ * when it is the database that file was written from.
  */
-export function mismatch(
+export async function mismatch(
+  db: Db,
   file: AccountState,
   held: AccountState,
   purged: ReadonlySet<string>,
-): string | null {
-  const lost = losses(file, held, purged);
-  if (isSource(file, held) && Object.values(lost).every((n) => n === 0)) {
-    return null;
+): Promise<string | null> {
+  const { requests, ...lost } = losses(file, held, purged);
+  const kept = Object.values(lost).every((n) => n === 0);
+  if (isSource(file, held) && kept) {
+    if (requests === 0) return null;
+    const list = lateRequests(file, held)
+      .map((u) => `${u.id} ${u.deletionRequestedAt}`)
+      .join(", ");
+    return `it lacks ${requests} deletion request(s) dated before it: ${list}. Check each one with its account; when they are right, run account-state.sh export --replace.`;
   }
-  return `the database is not the one it was written from (${JSON.stringify(lost)})`;
+  // Moved forward by `apply`, not yet under the live name.
+  const [, oid = ""] = file.source.split("/");
+  const [waiting] =
+    file.applied && !isSource(file, held)
+      ? await db.execute<{ name: string }>(
+          sql`select datname as name from pg_database
+            where oid::text = ${oid} and datname <> current_database()`,
+        )
+      : [];
+  if (waiting) {
+    return `${waiting.name} is the restored database, ready and waiting to take this one's name: swap the names (deploy/README.md, section 5), don't drop it.`;
+  }
+  return `the database is not the one it was written from (${JSON.stringify({ requests, ...lost })}). After a restore, run account-state.sh begin-restore, then apply (deploy/README.md, section 5).`;
 }
 
 /** The next export's mark: above every one given before, whatever is lost. */
@@ -409,6 +427,18 @@ export type Losses = {
  */
 const REQUEST_MARGIN_MS = 60 * 60 * 1000;
 
+/** The users of `next` whose request `previous` should have had. */
+function lateRequests(previous: AccountState, next: AccountState): UserState[] {
+  const known = new Map(
+    previous.users.map((u) => [u.id, u.deletionRequestedAt]),
+  );
+  const newest = Date.parse(previous.exportedAt) - REQUEST_MARGIN_MS;
+  return next.users.filter(
+    ({ id, deletionRequestedAt: at }) =>
+      at !== null && at !== known.get(id) && Date.parse(at) < newest,
+  );
+}
+
 /**
  * What `next` has lost since `previous`, in counts: an epoch only grows, a
  * removed device stays removed, and a user leaves only through the purge,
@@ -423,15 +453,8 @@ export function losses(
   const users = new Set(next.users.map((u) => u.id));
   const pockets = new Map(next.pockets.map((p) => [p.id, p]));
   const devices = new Map(next.devices.map((d) => [d.id, d]));
-  const requests = new Map(
-    previous.users.map((u) => [u.id, u.deletionRequestedAt]),
-  );
-  const newest = Date.parse(previous.exportedAt) - REQUEST_MARGIN_MS;
   return {
-    requests: next.users.filter(
-      ({ id, deletionRequestedAt: at }) =>
-        at !== null && at !== requests.get(id) && Date.parse(at) < newest,
-    ).length,
+    requests: lateRequests(previous, next).length,
     users: previous.users.filter((u) => !users.has(u.id) && !purged.has(u.id))
       .length,
     epochs: previous.pockets.filter(

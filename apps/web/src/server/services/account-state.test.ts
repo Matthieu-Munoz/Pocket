@@ -1126,17 +1126,44 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
       }),
     );
     await live.db.update(users).set({ deletionRequestedAt: asked });
-    await refused(purge(live.url));
-    expect(await refused(run(live.url, "export", file))).toContain(
-      '"requests":1',
-    );
+    const [user] = await live.db.select().from(users);
+    for (const said of [
+      await refused(purge(live.url)),
+      await refused(run(live.url, "export", file)),
+    ]) {
+      expect(said).toContain("export --replace");
+      expect(said).toContain(`${user?.id} ${asked.toISOString().slice(0, 19)}`);
+      expect(said).not.toContain(user?.email);
+      expect(said).not.toContain("begin-restore");
+    }
     expect(await live.db.select().from(users)).toHaveLength(1);
+    // Checked: the file takes them, and the exports go on.
+    await ok(run(live.url, "export", file, "--replace"));
+    expect(await ok(run(live.url, "export", file))).toContain(
+      `Database: ${live.name}`,
+    );
     // Made during the last export: neither stops.
     await live.db
       .update(users)
       .set({ deletionRequestedAt: new Date(Date.now() - 60_000) });
     await ok(run(live.url, "export", file));
     await ok(purge(live.url));
+  });
+
+  it("between apply and the swap, says which database is waiting", async () => {
+    const w = await liveAndDump((db) => createTestAccount(db));
+    await w.change((db) => db.update(users).set({ name: "Autre" }));
+    await w.live.$client.end();
+    expect(await ok(run(w.dump.url, "apply", file))).toContain(
+      `Database: ${w.dump.name}`,
+    );
+    for (const said of [
+      await refused(run(w.liveUrl, "export", file)),
+      await refused(purge(w.liveUrl)),
+    ]) {
+      expect(said).toContain(`${w.dump.name} is the restored database`);
+      expect(said).toContain("don't drop it");
+    }
   });
 
   it("a second run at the same time does nothing, and says why", async () => {
