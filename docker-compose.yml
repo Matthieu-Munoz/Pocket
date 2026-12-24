@@ -4,13 +4,16 @@ name: pocket-dev
 
 services:
   db:
-    image: postgres:18-alpine
+    # The tag's digest on 24 December 2026. To update: `docker pull
+    # postgres:18-alpine`, then the digest it prints, here, in
+    # scripts/swarm/test-db.sh and in deploy/admin/smoke.sh.
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     environment:
       POSTGRES_USER: pocket
       POSTGRES_PASSWORD: pocket
       POSTGRES_DB: pocket
     ports:
-      - "54329:5432"
+      - "127.0.0.1:54329:5432"
     volumes:
       - pocket-dev-db:/var/lib/postgresql
     healthcheck:

@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "turbo run dev --filter=@pocket/web",
+    "dev:lan": "pnpm --filter @pocket/web dev:lan",
     "dev:mobile": "pnpm --filter @pocket/mobile start",
+    "dev:mobile:lan": "pnpm --filter @pocket/mobile start:lan",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -18,7 +20,7 @@
     "db:generate": "pnpm --filter @pocket/db generate",
     "db:migrate": "pnpm --filter @pocket/db migrate",
     "db:seed": "pnpm --filter @pocket/db seed",
-    "db:studio": "pnpm --filter @pocket/db studio",
+    "db:psql": "docker compose exec db psql -U pocket -d pocket",
     "verify": "./scripts/verify.sh",
     "brand": "./scripts/brand/build.sh && biome format --write packages/shared/src/brand.ts",
     "tokens": "node packages/tokens/scripts/palette.ts && node packages/tokens/scripts/build.ts && biome format --write packages/tokens/src/theme.ts",

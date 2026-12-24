@@ -22,14 +22,14 @@ Base: `security-round`, cut from `main` at `3be4579a`. Lanes: `security/<lane>`.
 
 ## Lanes
 
-| Wave | Lane         | Scope                                                                                          |
-| ---- | ------------ | ---------------------------------------------------------------------------------------------- |
-| 1    | `sec-server` | Relay, keys, data home, devices, session checks, limits, `confirm-key.ts`                      |
-| 1    | `sec-ops` | Restore and purge, journals, APK route, proxy and `next`, headers |
-| 1    | `sec-admin` | Admin console and its database functions, build and publish scripts, dev servers |
-| 1    | `sec-shared` | Rotation, local store, clock, automatic entries, record ranges                                 |
-| 1    | `sec-pages`  | Web page addresses and emoji                                                                   |
-| 2    | `sec-web`    | Tabs, sign-out, sync, rotation and data home in the browser                                    |
-| 2    | `sec-phone`  | Key work, sign-out, rotation, backup, app lock and pairing on Android                          |
+| Wave | Lane         | Scope                                                                            |
+| ---- | ------------ | -------------------------------------------------------------------------------- |
+| 1    | `sec-server` | Relay, keys, data home, devices, session checks, limits, `confirm-key.ts`        |
+| 1    | `sec-ops`    | Restore and purge, journals, APK route, proxy and `next`, headers                |
+| 1    | `sec-admin`  | Admin console and its database functions, build and publish scripts, dev servers |
+| 1    | `sec-shared` | Rotation, local store, clock, automatic entries, record ranges                   |
+| 1    | `sec-pages`  | Web page addresses and emoji                                                     |
+| 2    | `sec-web`    | Tabs, sign-out, sync, rotation and data home in the browser                      |
+| 2    | `sec-phone`  | Key work, sign-out, rotation, backup, app lock and pairing on Android            |
 
 Each lane is reviewed by an agent that didn't write it, and fixed until the review has nothing important left.

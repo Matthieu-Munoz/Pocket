@@ -3,14 +3,27 @@
 # https://pocket-app.fr/pocket.apk. No web redeploy needed: the web
 # container serves /opt/pocket/downloads/pocket.apk, mounted read-only.
 #
-#   ./deploy/publish-apk.sh                  build from this checkout, then upload
-#   ./deploy/publish-apk.sh path/to/app.apk  upload an APK you already built
+#   ./deploy/publish-apk.sh                  build HEAD, check it, upload it
+#   POCKET_APK_COMMIT=<commit> ./deploy/publish-apk.sh path/to/app.apk
+#                                            check and upload an APK you already built
+#   ./deploy/publish-apk.sh --dry-run [apk]  build and check only: production is
+#                                            not contacted, nothing is uploaded
+#                                            (a build may download packages)
 #
 # Building refuses a dirty tree, or a HEAD that isn't the commit production
 # reports in /api/health's "version": the app must match the API it talks to.
+# It runs in a worktree of its own, on the lockfile's dependencies and with a
+# short list of environment variables, so nothing of this checkout that git
+# doesn't hold (node_modules, .env) or of this shell reaches the APK. The
+# result is kept in downloads/ (gitignored).
 # POCKET_SSH is an SSH host alias from ~/.ssh/config (default: pocket-vps).
 # Needs a JDK 17 to 25 (README, Prerequisites): on macOS this script falls back
 # to Android Studio's bundled one.
+#
+# Every APK, built here or given, must be Pocket's package, not debuggable,
+# signed with the release key, talking to production, without the development
+# pages, and carry its commit's version code; the server checks the file's
+# SHA-256 before it replaces the published one.
 #
 # Signing (Phase 6): the APK is signed with Pocket's own release key, never the
 # template's public debug key, so only this key can ship an update Android
@@ -30,8 +43,8 @@
 # Release record (Phase 6): after the APK, the script writes pocket.apk.json
 # beside it ({ versionCode, versionName, commit, sha256, size, publishedAt }),
 # which the web serves as GET /api/app/release for the app's update check.
-# POCKET_APK_COMMIT names the commit of an APK given on the command line
-# (default HEAD).
+# POCKET_APK_COMMIT names the commit of an APK given on the command line: one
+# production runs or already contains.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -48,98 +61,158 @@ apksigner="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/ap
 aapt2="$(dirname "$apksigner")/aapt2"
 [[ -x "$aapt2" ]] || { echo "No aapt2 beside $apksigner" >&2; exit 1; }
 RELEASE_URL="${POCKET_RELEASE_URL:-$URL/api/app/release}"
+PACKAGE=fr.matthieumnz.pocket
 
+die() { echo "$*" >&2; exit 1; }
+
+dry_run=""
+if [[ "${1:-}" == --dry-run ]]; then dry_run=1; shift; fi
+[[ "${1:-}" != -* && $# -le 1 ]] || die "Usage: $0 [--dry-run] [path/to/app.apk]"
+[[ $# -eq 0 || -n "$1" ]] || die "The APK's path is empty; to build one, give no path."
 apk="${1:-}"
+
+work="$(mktemp -d)"
+cleanup() {
+  if [[ -d "$work/tree" ]]; then git worktree remove --force "$work/tree" >/dev/null 2>&1 || true; fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# The full hash of the commit production runs.
+deployed_commit() {
+  local version
+  version="$(curl -fsS "$URL/api/health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')" ||
+    die "Could not read the deployed version from $URL/api/health"
+  git rev-parse -q --verify "${version}^{commit}" 2>/dev/null ||
+    die "Production runs $version, which this checkout doesn't have: git fetch first."
+}
+
 if [[ -z "$apk" ]]; then
-  if [[ -n "$(git status --porcelain)" ]]; then
-    echo "Working tree is dirty; the APK would not be the deployed commit. Commit or stash first." >&2
-    exit 1
-  fi
-  deployed="$(curl -fsS "$URL/api/health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')" ||
-    { echo "Could not read the deployed version from $URL/api/health" >&2; exit 1; }
-  if [[ "$(git rev-parse -q --verify "${deployed}^{commit}" 2>/dev/null)" != "$(git rev-parse HEAD)" ]]; then
-    echo "HEAD is $(git rev-parse --short HEAD) but production runs $deployed: check out $deployed (or deploy first)." >&2
-    exit 1
+  [[ -z "$(git status --porcelain)" ]] ||
+    die "Working tree is dirty; the APK would not be the deployed commit. Commit or stash first."
+  commit="$(git rev-parse HEAD)"
+  if [[ -z "$dry_run" ]]; then
+    deployed="$(deployed_commit)"
+    [[ "$deployed" == "$commit" ]] ||
+      die "HEAD is ${commit:0:8} but production runs ${deployed:0:8}: check out ${deployed:0:8} (or deploy first)."
   fi
   export POCKET_KEYSTORE="${POCKET_KEYSTORE:-$HOME/.config/pocket/pocket-release.jks}"
-  [[ -f "$POCKET_KEYSTORE" ]] || { echo "No release keystore at $POCKET_KEYSTORE" >&2; exit 1; }
+  [[ -f "$POCKET_KEYSTORE" ]] || die "No release keystore at $POCKET_KEYSTORE"
   if [[ -z "${POCKET_KEYSTORE_PASSWORD:-}" ]]; then
     POCKET_KEYSTORE_PASSWORD="$(security find-generic-password -a pocket -s pocket-release-keystore -w 2>/dev/null)" ||
-      { echo "No POCKET_KEYSTORE_PASSWORD and no Keychain item pocket-release-keystore" >&2; exit 1; }
+      die "No POCKET_KEYSTORE_PASSWORD and no Keychain item pocket-release-keystore"
     export POCKET_KEYSTORE_PASSWORD
   fi
   POCKET_VERSION_CODE="$(git rev-list --count HEAD)"
   export POCKET_VERSION_CODE
-  echo "Building the release APK ($(git rev-parse --short HEAD), version code $POCKET_VERSION_CODE) for $URL"
+  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+  echo "Building the release APK (${commit:0:8}, version code $POCKET_VERSION_CODE) for $URL"
+  git -c core.hooksPath=/dev/null worktree add --quiet --detach "$work/tree" "$commit"
+  # Only these variables, by name (the values stay off the command line).
+  keep=(PATH HOME USER LOGNAME SHELL LANG LC_ALL TMPDIR JAVA_HOME ANDROID_HOME
+    POCKET_KEYSTORE POCKET_KEYSTORE_PASSWORD POCKET_KEY_ALIAS POCKET_KEY_PASSWORD POCKET_VERSION_CODE)
   (
+    for name in $(compgen -e); do
+      [[ " ${keep[*]} " == *" $name "* ]] || unset "$name" 2>/dev/null || true
+    done
+    export CI=1 EXPO_PUBLIC_API_URL="$URL"
+    cd "$work/tree"
+    pnpm install --frozen-lockfile
     cd apps/mobile
-    # Set in the environment, it wins over apps/mobile/.env (the emulator URL).
-    export EXPO_PUBLIC_API_URL="$URL"
-    npx expo prebuild --platform android --clean
+    pnpm exec expo prebuild --platform android --clean
     # arm64 only: every phone this goes on, and a third of the universal size.
-    cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+    # No daemon: one already running would keep its own environment.
+    cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
   )
-  apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+  apk="downloads/pocket-$POCKET_VERSION_CODE.apk"
+  mkdir -p downloads
+  cp "$work/tree/apps/mobile/android/app/build/outputs/apk/release/app-release.apk" "$apk"
+else
+  [[ -f "$apk" ]] || die "No APK at $apk"
+  [[ -n "${POCKET_APK_COMMIT:-}" ]] || die "Set POCKET_APK_COMMIT to the commit $apk was built from."
+  commit="$(git rev-parse -q --verify "${POCKET_APK_COMMIT}^{commit}" 2>/dev/null)" ||
+    die "Not a commit here: $POCKET_APK_COMMIT"
+  if [[ -z "$dry_run" ]]; then
+    deployed="$(deployed_commit)"
+    git merge-base --is-ancestor "$commit" "$deployed" ||
+      die "Production runs ${deployed:0:8}, which doesn't contain ${commit:0:8}: the app must match the API it talks to."
+  fi
 fi
-[[ -f "$apk" ]] || { echo "No APK at $apk" >&2; exit 1; }
 
-# Never publish a lower version code than the one phones already know. No
-# record yet (404) is fine; a release route that can't be read stops here.
-code="$("$aapt2" dump badging "$apk" 2>/dev/null | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
-[[ -n "$code" ]] || { echo "Could not read the version code of $apk" >&2; exit 1; }
-published_file="$(mktemp)"
-trap 'rm -f "$published_file"' EXIT
-status="$(curl -sS -o "$published_file" -w '%{http_code}' "$RELEASE_URL")" ||
-  { echo "Could not read the published release from $RELEASE_URL; nothing uploaded." >&2; exit 1; }
-case "$status" in
-  200) published="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).versionCode)' "$published_file" 2>/dev/null)" || published="" ;;
-  404) published=0 ;;
-  *) echo "$RELEASE_URL answered $status; nothing uploaded." >&2; exit 1 ;;
-esac
-if ! [[ "$published" =~ ^[0-9]+$ ]]; then
-  echo "The published record has no version code ($published); nothing uploaded." >&2
-  exit 1
-fi
-if (( code < published )); then
-  echo "$apk has version code $code, lower than the published $published; nothing uploaded." >&2
-  exit 1
-fi
-echo "Version code $code (published: $published)"
+# What the APK says of itself, read from the file. Whole outputs, then sed on
+# them: a pipe closed early would fail the tool under pipefail.
+badging="$("$aapt2" dump badging "$apk" 2>/dev/null)" || die "Could not read $apk"
+package_line="$(sed -n '/^package: /p' <<<"$badging")"
+package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$package_line")"
+version_code="$(sed -n "s/.* versionCode='\([0-9]*\)'.*/\1/p" <<<"$package_line")"
+version_name="$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$package_line")"
+[[ "$package" == "$PACKAGE" ]] || die "$apk is ${package:-no package}, not $PACKAGE; nothing uploaded."
+! grep -q '^application-debuggable' <<<"$badging" || die "$apk is debuggable; nothing uploaded."
+[[ "$version_code" =~ ^[1-9][0-9]*$ ]] || die "Could not read the version code of $apk"
+[[ "$version_name" =~ ^[0-9A-Za-z._+-]+$ ]] || die "No usable versionName in $apk"
+expected_code="$(git rev-list --count "$commit")"
+[[ "$version_code" == "$expected_code" ]] ||
+  die "$apk has version code $version_code, but ${commit:0:8} is number $expected_code: not that commit's APK; nothing uploaded."
 
-signed="$("$apksigner" verify --print-certs "$apk" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p; s/^V2 Signer: certificate SHA-256 digest: //p' | head -1)"
-if [[ "$signed" != "$CERT_SHA256" ]]; then
-  echo "$apk is not signed with Pocket's release key (got ${signed:-no certificate}); nothing uploaded." >&2
-  exit 1
-fi
+certificates="$("$apksigner" verify --print-certs "$apk" 2>/dev/null)" || certificates=""
+signed="$(sed -n 's/^.*certificate SHA-256 digest: //p' <<<"$certificates" | sort -u)"
+[[ "$signed" == "$CERT_SHA256" ]] ||
+  die "$apk is not signed with Pocket's release key (got ${signed:-no certificate}); nothing uploaded."
+
+# The JavaScript: production's address is in it only when the build was given
+# no other one, and the development pages leave a word each (scripts/verify.sh).
+unzip -p "$apk" assets/index.android.bundle >"$work/bundle" 2>/dev/null || die "No JavaScript bundle in $apk"
+grep -qaF "$URL" "$work/bundle" || die "$apk doesn't talk to $URL; nothing uploaded."
+for marker in POCKET_SEED POCKET_SELFTEST POCKET_DEVPAIR POCKET_BENCH exampleWorld stateFromWorld "unwrap another epoch" 01080f161d242b32; do
+  ! grep -qaF "$marker" "$work/bundle" || die "$apk holds development-only code ($marker); nothing uploaded."
+done
 
 # The release record (Phase 6, in-app update): pocket.apk.json beside the APK,
-# served as GET /api/app/release. The version is read from the APK itself; the
-# commit is HEAD (the deployed commit when building), or POCKET_APK_COMMIT for
-# an APK built elsewhere.
-# sed reads to the end: an early close (head) would fail aapt2 under pipefail.
-badging="$("$aapt2" dump badging "$apk" | sed -n '/^package: /p')"
-version_code="$(sed -n "s/.* versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")"
-version_name="$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$badging")"
-commit="${POCKET_APK_COMMIT:-$(git rev-parse HEAD)}"
+# served as GET /api/app/release.
 sha256="$(shasum -a 256 "$apk" | cut -d' ' -f1)"
 size="$(wc -c <"$apk" | tr -d ' ')"
-[[ "$version_code" =~ ^[1-9][0-9]*$ ]] || { echo "No versionCode in $apk" >&2; exit 1; }
-[[ "$version_name" =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "No usable versionName in $apk" >&2; exit 1; }
-[[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Not a commit: $commit" >&2; exit 1; }
 record="$(node -e 'const [code, name, commit, sha256, size] = process.argv.slice(1);
   console.log(JSON.stringify({ versionCode: Number(code), versionName: name, commit, sha256,
     size: Number(size), publishedAt: new Date().toISOString() }))' \
   "$version_code" "$version_name" "$commit" "$sha256" "$size")"
 
+if [[ -n "$dry_run" ]]; then
+  echo "Dry run: $apk passes its own checks; production was not asked, nothing uploaded."
+  echo "$record"
+  exit 0
+fi
+
+# Never publish a lower version code than the one phones already know. No
+# record yet (404) is fine; a release route that can't be read stops here.
+status="$(curl -sS -o "$work/published" -w '%{http_code}' "$RELEASE_URL")" ||
+  die "Could not read the published release from $RELEASE_URL; nothing uploaded."
+case "$status" in
+  200) published="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).versionCode)' "$work/published" 2>/dev/null)" || published="" ;;
+  404) published=0 ;;
+  *) die "$RELEASE_URL answered $status; nothing uploaded." ;;
+esac
+[[ "$published" =~ ^[0-9]+$ ]] || die "The published record has no version code ($published); nothing uploaded."
+(( version_code >= published )) ||
+  die "$apk has version code $version_code, lower than the published $published; nothing uploaded."
+echo "Version code $version_code (published: $published)"
+
 echo "Uploading $apk ($(du -h "$apk" | cut -f1), versionCode $version_code) to $HOST:$DIR/downloads"
-# One SSH connection (the VPS rate-limits them). Upload beside, then rename: a
-# download in progress keeps reading the old file. The record goes last, so a
-# reader never sees a record ahead of its file (it holds no single quote: the
-# checks above).
-ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\"; cat > \"\$d/pocket.apk.new\";
-  chmod 644 \"\$d/pocket.apk.new\"; mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\";
+# Production may have been deployed while this ran.
+[[ "$(deployed_commit)" == "$deployed" ]] ||
+  die "Production changed since this started (it ran ${deployed:0:8}); nothing uploaded. Run it again."
+# One SSH connection (the VPS rate-limits them). Upload beside, check what
+# arrived, then rename: a download in progress keeps reading the old file, and
+# a cut upload replaces nothing. Both files are whole on the disk before the
+# two renames, the record's last, so a reader never sees a record ahead of its
+# file (it holds no single quote: the checks above).
+ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\";
+  trap 'rm -f \"\$d/pocket.apk.new\" \"\$d/pocket.apk.json.new\" 2>/dev/null || true' EXIT;
+  cat > \"\$d/pocket.apk.new\";
+  got=\$(sha256sum < \"\$d/pocket.apk.new\");
+  if [ \"\${got%% *}\" != '$sha256' ]; then echo 'The upload arrived incomplete: nothing published.' >&2; exit 1; fi;
   printf '%s\n' '$record' > \"\$d/pocket.apk.json.new\";
-  chmod 644 \"\$d/pocket.apk.json.new\"; mv \"\$d/pocket.apk.json.new\" \"\$d/pocket.apk.json\"" < "$apk"
+  chmod 644 \"\$d/pocket.apk.new\" \"\$d/pocket.apk.json.new\";
+  mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\"; mv \"\$d/pocket.apk.json.new\" \"\$d/pocket.apk.json\"" < "$apk"
 
 echo "Checking $URL/pocket.apk and $URL/api/app/release"
 curl -fsSI "$URL/pocket.apk" | grep -iE '^(HTTP|content-length|content-type)'
