@@ -3,6 +3,7 @@
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -96,7 +97,9 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           the end of the page. The leaving snackbar and the new one share one
           grid cell: the new one replaces it while it fades out. Below
           600px it sits space.2 above the dock, or above the back-to-now
-          accessory while it shows (bars spec § Back-to-now accessory). */}
+          accessory while it shows (bars spec § Back-to-now accessory); at
+          every width above a bar pinned to the window's foot
+          (`usePinnedBar`). */}
       <div
         ref={slot}
         role="status"
@@ -105,7 +108,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           if (relatedTarget && !slot.current?.contains(relatedTarget))
             from.current = relatedTarget;
         }}
-        className="pocket-snacks pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2)+var(--dock-lift))] z-(--z-snackbar) grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-6 medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
+        className="pocket-snacks pointer-events-none fixed inset-x-4 bottom-[max(calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(2)+var(--dock-lift)),calc(var(--pinned-bar,0px)+--spacing(2)))] z-(--z-snackbar) grid justify-items-center medium:start-[calc(var(--spacing-navigation-rail)+1.5rem)] medium:bottom-[max(--spacing(6),calc(var(--pinned-bar,0px)+--spacing(2)))] medium:justify-items-start expanded:start-[calc(var(--spacing-web-sidebar)+1.5rem)] [&>*]:col-start-1 [&>*]:row-start-1"
       >
         {leaving ? (
           <Snackbar
@@ -138,6 +141,35 @@ function focusBack(to: Element | null) {
       ? to
       : document.getElementById("contenu");
   back?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+}
+
+/**
+ * A bar pinned to the window's foot (setup's steps 5 and 6): the snackbars
+ * show above it, so they never cover what it says, wherever the end of the
+ * page leaves it.
+ */
+export function usePinnedBar(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!on || !bar) return;
+    const { style } = document.documentElement;
+    const place = () =>
+      style.setProperty(
+        "--pinned-bar",
+        `${Math.max(0, window.innerHeight - bar.getBoundingClientRect().top)}px`,
+      );
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(bar);
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+      style.removeProperty("--pinned-bar");
+    };
+  }, [ref, on]);
 }
 
 /** The action's 40px pill; its target grows to 48px on touch (10-accessibility § Touch and pointer). */

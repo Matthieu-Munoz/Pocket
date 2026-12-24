@@ -182,6 +182,41 @@ describe("a write that restarts the open editor asks about its draft first", () 
   });
 });
 
+describe("a group's menu", () => {
+  const group = (name: string) => {
+    const found = store.all("group").find((g) => g.name === name);
+    if (!found) throw new Error(`No group ${name}`);
+    return found;
+  };
+
+  it("adds a line in it, and says why it can't be deleted (PL-37, PL-62)", () => {
+    const { actions } = plan(null);
+    const items = actions.groupMenu(group("Abonnements"));
+    expect(items.map((s) => s.items.map((i) => i.label))).toEqual([
+      expect.arrayContaining(["Modifier le groupe", "Ajouter une ligne"]),
+      ["Supprimer"],
+    ]);
+    items.at(-1)?.items[0]?.onSelect?.();
+    expect(said).toEqual([
+      { message: "Déplace ou supprime ses lignes d’abord.", action: undefined },
+    ]);
+    expect(group("Abonnements").archivedAt).toBeNull();
+  });
+
+  it("archives it with Annuler, unless a dialog asked (PL-60)", async () => {
+    const { actions } = plan(null);
+    await actions.archiveGroup(group("Abonnements"), true);
+    expect(said).toEqual([]);
+    store.run({ type: "group.unarchive", id: group("Abonnements").id });
+    await actions.archiveGroup(group("Abonnements"), false);
+    expect(line("Netflix").archivedAt).not.toBeNull();
+    said[0]?.action?.onAction();
+    await settle();
+    expect(group("Abonnements").archivedAt).toBeNull();
+    expect(line("Netflix").archivedAt).toBeNull();
+  });
+});
+
 describe("Lignes archivées: each change has its Annuler, or asks first", () => {
   const archived = () => {
     store.run({ type: "line.archive", id: line("Netflix").id });

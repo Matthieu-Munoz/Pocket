@@ -194,3 +194,33 @@ describe("Lignes archivées", () => {
     expect(await at("Coiffeur")).toBe(day);
   });
 });
+
+describe("nothing to choose from yet", () => {
+  const clear = (kind: string, command: string) =>
+    page.evaluate(`{
+      const rows = world.useStoreWriter().state().all("${kind}");
+      for (const { id } of rows) sync({ type: "${command}", id });
+    }`);
+
+  it("the first line makes its group first, then opens in it (PL-13)", async () => {
+    await plan("month=2026-12", 1280);
+    await clear("line", "line.delete");
+    await clear("group", "group.delete");
+    await rest();
+    await page
+      .getByRole("button", { name: "Ajouter une ligne au plan" })
+      .click();
+    await item("Dépense à date fixe").click();
+    const editor = page.getByRole("dialog", { name: "Nouveau groupe" });
+    await editor.getByLabel("Nom", { exact: true }).fill("Maison");
+    await editor.getByRole("button", { name: "Enregistrer" }).click();
+    await rest();
+    expect(
+      await page
+        .locator("[data-plan-detail]")
+        .getByLabel("Groupe")
+        .locator("option:checked")
+        .textContent(),
+    ).toBe("Maison");
+  });
+});

@@ -464,15 +464,8 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
   await restore.click();
   await expect(restore).toBeHidden();
   await expect(page.getByText("Ligne désarchivée")).toBeVisible();
-  // Archiving again would date it today: no Annuler for it.
-  await expect(
-    page.getByRole("button", { name: "Annuler", exact: true }),
-  ).toBeHidden();
-  await page.goto("/plan");
-  await rowOf(page, "Netflix").click({ button: "right" });
-  await pick(page, "Archiver la ligne");
-  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
-  await page.goto("/plan?archived=1");
+  // Annuler puts it back as it was, on the day it was archived.
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
   await expect(restore).toBeVisible();
   await expectAccessible(page, "Lignes archivées");
   await shoot(page, "archived");

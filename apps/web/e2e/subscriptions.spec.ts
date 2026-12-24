@@ -72,6 +72,8 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await row.click();
   await page.getByRole("button", { name: "Tester sans" }).click();
   await expect(reader).toHaveAttribute("aria-valuetext", /18,49/);
+  // The row folded over the button: the focus is on it (WB-47).
+  await expect(row).toBeFocused();
   await expectAccessible(page, "Tester sans");
   // The trial's tray sticks to the foot of the phone's screen (RC10, WP-07).
   const stop = page.getByRole("button", { name: "Arrêter Netflix" });
@@ -92,6 +94,14 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await stop.click();
   // Among _Arrêtés_ now, where it still opens on its line (PL-80).
   await expect(row).toHaveText(/par an$/);
+  await expect(row).toBeFocused();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(row).toContainText("13,49");
+  await expect(row).toBeFocused();
+  await row.click();
+  await page.getByRole("button", { name: "Tester sans" }).click();
+  await stop.click();
+  await expect(row).toHaveText(/par an$/);
   await row.click();
   await expect(row).toHaveAttribute("aria-expanded", "true");
   await expect(
@@ -99,6 +109,7 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   ).toHaveAttribute("href", /\/plan\?line=/);
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toContainText("13,49");
+  await expect(row).toBeFocused();
 });
 
 /** Netflix due on the 8th, paid `amount` this month. */

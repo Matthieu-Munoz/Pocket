@@ -67,6 +67,29 @@ const loadMenu = () => import("./row-menu");
 
 type Row = Renewals["rows"][number];
 
+/** A row folds or changes list a little after the write it answers. */
+const SETTLES_MS = 600;
+
+/**
+ * What was pressed goes with its tray, its open row or its list: the focus
+ * goes to that line's row, wherever it is by now. It stays where the person
+ * put it meanwhile.
+ */
+function focusLine(id: Id) {
+  const until = performance.now() + SETTLES_MS;
+  const move = () => {
+    const held = document.activeElement;
+    if (!held || held === document.body || held.closest("[inert]"))
+      document
+        .querySelector<HTMLElement>(
+          `[data-line="${id}"]:not([inert]) button[aria-expanded]`,
+        )
+        ?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    if (performance.now() < until) requestAnimationFrame(move);
+  };
+  requestAnimationFrame(move);
+}
+
 /** Where a row's action leads; none for what it does here. */
 const actionHref = (kind: SubscriptionActionKind, id: Id) =>
   kind === "edit"
@@ -142,12 +165,34 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   /** What a row's button or its menu does here; the others lead somewhere. */
   function act(kind: SubscriptionActionKind, r: Row | RenewalPayment) {
     if (kind === "price") sheet.show(r.line.id);
-    else if (kind === "resume") save({ kind: "resume", id: r.line.id });
-    else if (kind === "trial" && "key" in r) {
+    else if (kind === "resume") {
+      const back = () => focusLine(r.line.id);
+      save({ kind: "resume", id: r.line.id }, back, back);
+    } else if (kind === "trial" && "key" in r) {
       setStop(toggleSubscriptionTrial(stop, r));
       select(null);
       expand(null);
+      focusLine(r.line.id);
     }
+  }
+  /** The tray goes, nothing tried: back to the row it was opened from. */
+  function giveUp() {
+    const id = first?.line.id;
+    reset();
+    if (id) focusLine(id);
+  }
+  function stopTried() {
+    const id = first?.line.id;
+    if (!stop || !id) return;
+    save(
+      stop,
+      () => {
+        reset();
+        expand(null);
+        focusLine(id);
+      },
+      () => focusLine(id),
+    );
   }
   const askMenu =
     (r: Row | RenewalPayment, actions: SubscriptionAction[]) =>
@@ -246,18 +291,13 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
               <Button
                 className="h-auto! min-h-button py-2 wrap-anywhere whitespace-normal!"
                 loading={busy}
-                onClick={() =>
-                  save(stop, () => {
-                    reset();
-                    expand(null);
-                  })
-                }
+                onClick={stopTried}
               >
                 {C.stopAll(tried.length, first.line.name)}
               </Button>
             }
             secondary={
-              <Button variant="text" onClick={reset}>
+              <Button variant="text" onClick={giveUp}>
                 {one ? C.keep : C.keepAll}
               </Button>
             }
@@ -290,6 +330,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
               key={r.key}
               data-row=""
               data-bar={r.key}
+              data-line={l.id}
               className={barCard(active)}
             >
               <button
@@ -403,7 +444,13 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         const key = r.line.id;
         const active = open === key;
         return (
-          <div data-row="" data-bar={key} className="mt-3" key={key}>
+          <div
+            data-row=""
+            data-bar={key}
+            data-line={key}
+            className="mt-3"
+            key={key}
+          >
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
