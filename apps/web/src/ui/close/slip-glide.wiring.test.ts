@@ -14,7 +14,8 @@ const entry = `
   import { flushSync } from "react-dom";
   import { ownChange } from "@/ui/pocket/own-change";
   import { OneSlip, SlipGlide } from "@/ui/close/slip-glide";
-  import { useCountTo } from "@/ui/close/slip-pocket";
+  import { SlipPocket, useCountTo, useSlipDrop } from "@/ui/close/slip-pocket";
+  import { CloseDetail } from "@/ui/close/close-parts";
   import { useCloseHold } from "@/ui/close/use-close-hold";
   import { useLoaded } from "@/ui/subscriptions/use-loaded";
 
@@ -91,8 +92,26 @@ const entry = `
     window.write = (v) => ownChange(async () => flushSync(() => set(v)));
     return h("p", { id: "pocket" }, shown);
   }
+  // Clôture's bills: a slip much taller than its pocket.
+  function Tall() {
+    const control = useSlipDrop();
+    const [left, setLeft] = useState(["Factures", "Le reste"]);
+    window.answer = () => void control.drop(async () => setLeft((all) => all.slice(1)));
+    return h("div", { style: { width: 360 } },
+      h(SlipPocket, { control, slips: left.map((name) => ({ id: name, name })), frontLabel: "q", shut: false,
+        front: h("div", { ...box(600) }, h("h2", { id: "q" }, left[0]), h("button", { id: "ok" }, "Valider")) },
+        h("p", { id: "pocket", ...box(120) }, "Reste")),
+      h("p", { id: "under", ...box(500) }, "Dessous"));
+  }
+  function Detail() {
+    const [bills, setBills] = useState(["Loyer", "Eau"].map((name) => ({ name, note: "à confirmer", plan: null, amount: "10 €" })));
+    window.write = () => ownChange(async () => flushSync(() => setBills((all) => all.map((b) => ({ ...b, note: null })))));
+    const groups = [{ key: "bill", label: "À date fixe", amount: "20 €", pencil: false, rows: bills }];
+    window.back = () => setBills((all) => all.map((b) => ({ ...b, note: "à confirmer" })));
+    return h("div", null, h(CloseDetail, { late: null, open: location.search.includes("closed") ? [] : ["bill"], view: { title: "Novembre en détail", groups, total: { label: "Reste", amount: "1 €", pencil: false } } }), h("p", { id: "pocket" }, "Dessous"));
+  }
   const mode = new URLSearchParams(location.search).get("mode");
-  createRoot(document.getElementById("root")).render(h({ one: One, pages: Pages, back: Back, hold: Hold, part: Part, count: Count }[mode]));
+  createRoot(document.getElementById("root")).render(h({ one: One, pages: Pages, back: Back, hold: Hold, part: Part, count: Count, tall: Tall, detail: Detail }[mode]));
 `;
 
 let harness: BrowserHarness;
@@ -102,7 +121,12 @@ beforeAll(async () => {
   harness = await browserHarness({
     name: "slip-glide",
     entry,
-    sources: ["src/ui/close/slip-glide.tsx"],
+    sources: [
+      ...["close-parts", "slip-glide", "slip-pocket"].map(
+        (f) => `src/ui/close/${f}.tsx`,
+      ),
+      ...["disclosure", "reveal"].map((f) => `src/ui/system/${f}.tsx`),
+    ],
   });
 }, 120_000);
 
@@ -276,5 +300,101 @@ describe("a figure that counts (M4)", () => {
   it("reduced motion: always at once", async () => {
     const p = await at("count", true);
     expect(await says(p, 'write([5000, "b"])')).toEqual(["5000", "5000"]);
+  });
+});
+
+describe("a slip taller than its pocket (Clôture)", () => {
+  it("never comes out below it while it falls, and is whole at rest", async () => {
+    const p = await at("tall");
+    const seen = () =>
+      p.evaluate(() => {
+        const pocket = document.querySelector("[data-pocket]");
+        const box = pocket?.getBoundingClientRect() ?? new DOMRect();
+        const slip = document.querySelector<HTMLElement>("[data-slip-front]");
+        // Leaving it is inert, which a hit test doesn't see.
+        if (slip) slip.inert = false;
+        const top = slip?.getBoundingClientRect().top ?? 0;
+        const at = (y: number) =>
+          document.elementsFromPoint(180, y).some((el) => slip?.contains(el));
+        const rows = [];
+        for (let y = 0; y < innerHeight; y += 4) if (at(y)) rows.push(y);
+        return { first: rows[0], last: rows.at(-1), top, pocket: box.bottom };
+      });
+    await p.setViewportSize({ width: 600, height: 1600 });
+    const rest = await seen();
+    expect(rest.first).toBeLessThan(rest.top + 4);
+    const frames = await p.evaluate(`(async () => {
+      answer();
+      await new Promise((done) => queueMicrotask(() => done()));
+      const play = document.querySelector("[data-slip-front]").getAnimations()[0];
+      play.pause();
+      window.play = play;
+      return play.effect.getTiming().duration;
+    })()`);
+    expect(frames).toBe(260);
+    for (const at of [120, 200, 259]) {
+      await p.evaluate(`window.play.currentTime = ${at}`);
+      const { last = 0, pocket } = await seen();
+      expect(last).toBeLessThan(pocket);
+    }
+  });
+});
+
+describe("the detail's rows once their bills are paid (M4)", () => {
+  it("close up together: what follows doesn't jump", async () => {
+    const p = await at("detail");
+    const top = () =>
+      p.evaluate(
+        () => document.querySelector("#pocket")?.getBoundingClientRect().top,
+      );
+    const was = (await top()) ?? 0;
+    const now = await p.evaluate(`(async () => {
+      write();
+      await new Promise((done) => queueMicrotask(() => done()));
+      return document.querySelector("#pocket").getBoundingClientRect().top;
+    })()`);
+    expect(Math.abs(Number(now) - was)).toBeLessThan(1);
+    // The group is open: they are seen closing, on the exit.
+    expect(
+      await p.evaluate(() =>
+        [...document.querySelectorAll("details .m-reveal")].map((el) =>
+          el.getAnimations().map((a) => a.effect?.getTiming().duration),
+        ),
+      ),
+    ).toEqual([
+      [150, 150],
+      [150, 150],
+    ]);
+    await p.getByText("à confirmer").first().waitFor({ state: "detached" });
+    expect(was - ((await top()) ?? 0)).toBeGreaterThan(20);
+  });
+  it("in a closed group there is nothing to see, nor to wait for", async () => {
+    const p = await at("detail&closed");
+    /** What still runs there after `act`, and whether its end is told. */
+    const left = (act: string) =>
+      p.evaluate(`(async () => {
+        ${act};
+        await new Promise((done) => setTimeout(done, 500));
+        const told = Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))).then(() => true);
+        return {
+          told: await Promise.race([told, new Promise((done) => setTimeout(done, 500, false))]),
+          notes: document.querySelectorAll("details small").length,
+        };
+      })()`);
+    expect(await left("write()")).toEqual({ told: true, notes: 0 });
+    expect(await left("back()")).toEqual({ told: true, notes: 2 });
+  });
+  it("a group closed while they leave: they are out of the page all the same", async () => {
+    // Reduced: the group closes at once, over their fade.
+    const p = await at("detail", true);
+    const notes = await p.evaluate(`(async () => {
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      write();
+      await wait(50);
+      document.querySelector("details").open = false;
+      await wait(1500);
+      return document.querySelectorAll("details small").length;
+    })()`);
+    expect(notes).toBe(0);
   });
 });

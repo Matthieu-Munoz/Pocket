@@ -35,6 +35,26 @@ export const preference = () => matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether the person asked for less movement: fade, don't move. */
 export const reducedMotion = () => preference().matches;
 
-/** Once everything that runs on `el` has ended; at once when nothing does. */
-export const settled = (el: Element): Promise<unknown> =>
-  Promise.allSettled(el.getAnimations().map((a) => a.finished));
+/** How long an end may be late before `settled` goes on without it, ms. */
+const LATE_MS = 1000;
+
+/**
+ * Once everything that runs on `el` has ended; at once when nothing does, or
+ * when it is out of sight. A browser doesn't say that a transition in a
+ * closed `<details>` has ended, nor anything in a tab behind, until they are
+ * seen again: what hides midway is waited for by the clock.
+ */
+export const settled = (el: Element): Promise<unknown> => {
+  const running = el.getAnimations();
+  if (running.length === 0) return Promise.resolve();
+  if (el.checkVisibility?.() === false) for (const a of running) a.finish();
+  const left = running.map(
+    (a) =>
+      Number(a.effect?.getComputedTiming().endTime ?? 0) -
+      Number(a.currentTime ?? 0),
+  );
+  return Promise.race([
+    Promise.allSettled(running.map((a) => a.finished)),
+    new Promise((late) => setTimeout(late, Math.max(...left) + LATE_MS)),
+  ]);
+};

@@ -38,6 +38,11 @@
     display: flex;
     flex-direction: column;
     padding-inline: 0.5rem;
+    /* A falling slip can be taller than the pocket: it is cut at the foot it
+       hides under the pocket's edge, so it never comes out below. */
+    padding-block-end: 2.375rem;
+    margin-block-end: -2.375rem;
+    overflow: clip;
   }
 
   /* Farthest first, as the lock stacks them: the nearest one, just above

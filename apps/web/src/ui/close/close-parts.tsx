@@ -8,6 +8,7 @@ import { cx } from "@/ui/system/cx";
 import { Chevron, Disclosure } from "@/ui/system/disclosure";
 import { ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
+import { Reveal } from "@/ui/system/reveal";
 import type { CloseDetailView, ClosePocketView } from "./close-lock";
 import { pocketSpoken } from "./close-lock";
 import "./lock.css";
@@ -283,11 +284,11 @@ export function CloseDetail({
                   >
                     <span className="min-w-0 wrap-anywhere">
                       {row.name}
-                      {row.note ? (
+                      <Reveal as="span" show={row.note !== null}>
                         <small className="block text-body-small text-pencil">
-                          <MoneyInText text={row.note} />
+                          <MoneyInText text={row.note ?? ""} />
                         </small>
-                      ) : null}
+                      </Reveal>
                     </span>
                     <span className="ms-auto shrink-0 text-end whitespace-nowrap num-ink">
                       {row.plan ? (
