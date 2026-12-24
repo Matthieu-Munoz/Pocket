@@ -98,7 +98,9 @@ const run = (name: string, ...args: unknown[]) =>
     >;
     all[name]?.(...args);
   });
-const settled = () => live(() => new Promise((r) => setTimeout(r, 40)));
+/** Waits for what a write brings, however slow the Mac is. */
+const until = (check: () => void) =>
+  live(() => vi.waitFor(check, { timeout: 4_000 }));
 
 const type = (key: string) =>
   live(() => {
@@ -145,7 +147,7 @@ describe("_Tester un achat_", () => {
       onBought();
       onBought();
     });
-    await settled();
+    await until(() => expect(at.said).toHaveLength(1));
     expect(rows()).toHaveLength(before + 1);
     expect(rows().find((t) => t.amount === 55000)).toMatchObject({
       type: "expense",
@@ -155,7 +157,7 @@ describe("_Tester un achat_", () => {
     });
     expect(at.said.map((s) => plain(s.message))).toEqual(["550 € hors plan"]);
     at.said[0]?.action?.onPress();
-    await settled();
+    await until(() => expect(rows()).toHaveLength(before));
     expect(rows()).toHaveLength(before);
     await root.unmount();
   });
@@ -186,7 +188,7 @@ describe("_Tester un achat_", () => {
     const answer = at.body?.view;
     at.views.length = 0;
     await run("onBought");
-    await settled();
+    await until(() => expect(at.said).toHaveLength(1));
     expect(at.views.length).toBeGreaterThan(0);
     for (const view of at.views) expect(view).toEqual(answer);
     await root.unmount();
@@ -195,13 +197,13 @@ describe("_Tester un achat_", () => {
   it("a refused _Annuler_ says so", async () => {
     const root = await opened(55000);
     await run("onBought");
-    await settled();
+    await until(() => expect(at.said).toHaveLength(1));
     const refuse = vi
       .spyOn(writes, "deleteTransaction")
       .mockRejectedValueOnce(new Error("no"));
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     at.said[0]?.action?.onPress();
-    await settled();
+    await until(() => expect(at.said).toHaveLength(2));
     expect(at.said).toHaveLength(2);
     refuse.mockRestore();
     await root.unmount();
