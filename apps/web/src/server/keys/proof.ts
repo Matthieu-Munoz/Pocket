@@ -4,7 +4,7 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { schema, sql } from "@pocket/db";
-import { keyVerifier } from "@pocket/shared";
+import { type Id, keyVerifier } from "@pocket/shared";
 import type { DeviceRow, PocketRow, Tx } from "@/server/pocket/guard";
 import {
   epochStale,
@@ -74,8 +74,12 @@ export async function isNew(tx: Tx, pocket: PocketRow): Promise<boolean> {
 
 /**
  * Records the key this device last showed (in an unconfirmed Pocket,
- * claimed). One that shows the Pocket's current key has its budget: another
- * home key it kept from an earlier one goes.
+ * claimed).
+ *
+ * One that shows the Pocket's current key has its budget: another home key,
+ * or a home epoch still waiting for its key (`keepOldHomeKey`), goes. For
+ * such an epoch, any other key is the one its budget had: it becomes the
+ * device's home key.
  */
 export async function recordKey(
   tx: Tx,
@@ -85,48 +89,82 @@ export async function recordKey(
 ): Promise<void> {
   const set: Partial<DeviceRow> = {};
   if (!sameKey(device.keyVerifier, verifier)) set.keyVerifier = verifier;
-  if (
-    device.homeKeyVerifier !== null &&
-    sameKey(verifier, pocket.keyVerifier) &&
-    !sameKey(verifier, device.homeKeyVerifier)
-  ) {
-    set.homeKeyVerifier = null;
-    set.homeKeyEpoch = null;
+  if (sameKey(verifier, pocket.keyVerifier)) {
+    if (
+      device.homeKeyEpoch !== null &&
+      !sameKey(verifier, device.homeKeyVerifier)
+    ) {
+      set.homeKeyVerifier = null;
+      set.homeKeyEpoch = null;
+    }
+  } else if (device.homeKeyVerifier === null && device.homeKeyEpoch !== null) {
+    set.homeKeyVerifier = verifier;
+    set.homeKeyEpoch = await firstEpoch(
+      tx,
+      device.pocketId,
+      verifier,
+      device.homeKeyEpoch,
+    );
   }
-  if (Object.keys(set).length === 0) return;
-  await tx.update(devices).set(set).where(sql`${devices.id} = ${device.id}`);
+  if (Object.keys(set).length > 0) {
+    await tx.update(devices).set(set).where(sql`${devices.id} = ${device.id}`);
+  }
+}
+
+/** The lowest epoch any home of the Pocket has on record for the key of `verifier`, or `epoch`. */
+async function firstEpoch(
+  tx: Tx,
+  pocketId: Id,
+  verifier: Uint8Array,
+  epoch: number,
+): Promise<number> {
+  const [row] = await tx
+    .select({ first: sql<number | null>`min(${devices.homeKeyEpoch})` })
+    .from(devices)
+    .where(
+      sql`${devices.pocketId} = ${pocketId} and ${devices.homeKeyVerifier} = ${sql.param(verifier, devices.homeKeyVerifier)}`,
+    );
+  return Math.min(row?.first ?? epoch, epoch);
 }
 
 /**
  * Marks `device` as the home whose budget has the key of `verifier`, the
- * Pocket's since `epoch`. The same key again keeps its first epoch, so the
- * order of the homes never changes.
+ * Pocket's since `epoch`; answers the epoch kept. A key that was already a
+ * home's, on this device or another, keeps its first epoch, so the order of
+ * the budgets never changes.
  */
 export async function recordHomeKey(
   tx: Tx,
   device: DeviceRow,
   verifier: Uint8Array,
   epoch: number,
-): Promise<void> {
-  if (
-    sameKey(device.homeKeyVerifier, verifier) &&
-    device.homeKeyEpoch !== null
-  ) {
-    return;
-  }
+): Promise<number> {
+  const first = await firstEpoch(tx, device.pocketId, verifier, epoch);
   await tx
     .update(devices)
-    .set({ homeKeyVerifier: verifier, homeKeyEpoch: epoch })
+    .set({ homeKeyVerifier: verifier, homeKeyEpoch: first })
     .where(sql`${devices.id} = ${device.id}`);
+  return first;
 }
 
-/** `home` took its budget back: the homes that came after it can't take theirs back in turn. */
-export async function endLaterHomes(tx: Tx, home: DeviceRow): Promise<void> {
+/**
+ * `recordHomeKey` for a home whose key becomes the Pocket's: the budget is
+ * in use again, so the homes that came after it first began can't take
+ * theirs back in turn.
+ */
+export async function recordHomeInUse(
+  tx: Tx,
+  device: DeviceRow,
+  verifier: Uint8Array,
+  epoch: number,
+): Promise<void> {
+  const first = await recordHomeKey(tx, device, verifier, epoch);
   await tx
     .update(devices)
     .set({ homeKeyVerifier: null, homeKeyEpoch: null })
     .where(
-      sql`${devices.pocketId} = ${home.pocketId} and ${devices.id} <> ${home.id} and ${devices.homeKeyEpoch} > ${home.homeKeyEpoch}`,
+      sql`${devices.pocketId} = ${device.pocketId} and ${devices.homeKeyEpoch} > ${first}
+        and (${devices.homeKeyVerifier} is null or ${devices.homeKeyVerifier} <> ${sql.param(verifier, devices.homeKeyVerifier)})`,
     );
 }
 

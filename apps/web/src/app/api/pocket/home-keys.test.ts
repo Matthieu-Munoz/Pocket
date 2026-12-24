@@ -102,7 +102,7 @@ const push = (by: TestDevice, proof: string, epoch: number) =>
 const pull = (by: TestDevice, after: number) =>
   call("syncPull", { headers: by.bearer, query: { after: String(after) } });
 
-/** The home key of each phone, as `a@1`; `-` for none. */
+/** The home key of each phone, as `a@1`; `?@1` before it showed one, `-` for none. */
 async function homes(w: World) {
   const rows = await t.db
     .select()
@@ -121,7 +121,9 @@ async function homes(w: World) {
         key,
         row?.homeKeyVerifier
           ? `${names.get(b64(row.homeKeyVerifier))}@${row.homeKeyEpoch}`
-          : "-",
+          : row && row.homeKeyEpoch !== null
+            ? `?@${row.homeKeyEpoch}`
+            : "-",
       ];
     }),
   );
@@ -234,6 +236,80 @@ describe("taking a budget back", () => {
     expect(await homes(w)).toEqual({ a: "a@1", b: "b@2", c: "-" });
     expect(ok("pocketHome", await makeHome(w.a, K.a)).keyEpoch).toBe(3);
     expect(await homes(w)).toEqual({ a: "a@1", b: "-", c: "-" });
+  });
+
+  /** An older Pocket, sync off: A is the home and its app shows no key yet. B starts again and syncs. */
+  async function replacedBeforeUpdate() {
+    const w = await world();
+    await t.db
+      .update(schema.pockets)
+      .set({ syncMode: "local", homeDeviceId: w.a.deviceId, lastSeq: 9 })
+      .where(sql`${schema.pockets.id} = ${w.pocketId}`);
+    expect(ok("pocketHome", await makeHome(w.b, K.b)).keyEpoch).toBe(2);
+    expect(await homes(w)).toEqual({ a: "?@1", b: "b@2", c: "-" });
+    ok("pocketSyncMode", await on(w.b, K.b));
+    const { seq } = ok("syncPush", await push(w.b, K.b, 2));
+    ok("syncPull", await pull(w.b, seq));
+    return w;
+  }
+
+  it("a home replaced before its app showed a key takes its budget back once it does", async () => {
+    const w = await replacedBeforeUpdate();
+    // Sync goes off and on meanwhile: A's copy isn't B's to freeze.
+    ok("pocketSyncMode", await off(w.b, w.b, K.b));
+    ok("pocketSyncMode", await on(w.b, K.b));
+    // Updated, it shows its key under the epoch it knows.
+    expect(failure(await showKey(w.a, K.a, 1))).toBe("409 epoch_stale");
+    expect(await homes(w)).toEqual({ a: "a@1", b: "b@2", c: "-" });
+    expect(ok("pocketSyncMode", await off(w.a, w.a, K.a)).keyEpoch).toBe(3);
+    expect(await homes(w)).toEqual({ a: "a@1", b: "-", c: "-" });
+    ok("pocketSyncMode", await on(w.a, K.a));
+    expect(failure(await off(w.b, w.b, K.b))).toBe("403 key_refused");
+  });
+
+  it("the same when taking it back is the first thing it does, with sync on or off", async () => {
+    const w = await replacedBeforeUpdate();
+    ok("pocketSyncMode", await off(w.a, w.a, K.a));
+    expect(await homes(w)).toEqual({ a: "a@1", b: "-", c: "-" });
+    const v = await replacedBeforeUpdate();
+    ok("pocketSyncMode", await off(v.b, v.b, K.b));
+    ok("pocketHome", await makeHome(v.a, K.a));
+    expect(await homes(v)).toEqual({ a: "a@1", b: "-", c: "-" });
+  });
+
+  it("a way back that ended doesn't open again with the next key shown", async () => {
+    const w = await firstHome();
+    ok("pocketHome", await makeHome(w.b, K.b));
+    ok("pocketHome", await makeHome(w.a, K.a));
+    ok("pocketSyncMode", await on(w.a, K.a));
+    expect(failure(await showKey(w.b, K.b, 3))).toBe("403 key_refused");
+    expect(await homes(w)).toEqual({ a: "a@1", b: "-", c: "-" });
+    expect(failure(await off(w.b, w.b, K.b))).toBe("403 key_refused");
+    // `restart` with a refused key notes nothing.
+    const [before] = await t.db
+      .select()
+      .from(schema.devices)
+      .where(sql`${schema.devices.id} = ${w.c.deviceId}`);
+    const restart = await call("devicesKey", {
+      headers: w.c.bearer,
+      body: { proof: K.c, epoch: 1, restart: true },
+    });
+    expect(failure(restart)).toBe("409 epoch_stale");
+    const [after] = await t.db
+      .select()
+      .from(schema.devices)
+      .where(sql`${schema.devices.id} = ${w.c.deviceId}`);
+    expect(after?.keyVerifier).toEqual(before?.keyVerifier);
+  });
+
+  it("a budget keeps its place on another phone that has its key", async () => {
+    const w = await firstHome();
+    ok("pocketHome", await makeHome(w.b, K.b));
+    // C, paired with A before, brings A's budget back.
+    expect(ok("pocketHome", await makeHome(w.c, K.a)).keyEpoch).toBe(3);
+    expect(await homes(w)).toEqual({ a: "a@1", b: "-", c: "a@1" });
+    ok("pocketSyncMode", await on(w.c, K.a));
+    expect(failure(await off(w.b, w.b, K.b))).toBe("403 key_refused");
   });
 
   it("goes with the key it opens: a rotation ends the outgoing key's, and no other", async () => {

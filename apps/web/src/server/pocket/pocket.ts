@@ -17,9 +17,9 @@ import type { Viewer } from "@/server/auth/viewer";
 import { listDevices, relaySeqs } from "@/server/devices/devices";
 import {
   checkProof,
-  endLaterHomes,
   isNew,
   NO_ROTATION,
+  recordHomeInUse,
   recordHomeKey,
   recordKey,
   requireProof,
@@ -195,7 +195,12 @@ async function turnOn(
       if (pocket.keyVerifier !== null) set.keyEpoch = pocket.keyEpoch + 1;
     }
     await recordKey(tx, pocket, device, verifier);
-    await recordHomeKey(tx, device, verifier, set.keyEpoch ?? pocket.keyEpoch);
+    await recordHomeInUse(
+      tx,
+      device,
+      verifier,
+      set.keyEpoch ?? pocket.keyEpoch,
+    );
   }
   await tx.update(pockets).set(set).where(sql`${pockets.id} = ${pocket.id}`);
 }
@@ -213,17 +218,20 @@ async function turnOff(
     homeDeviceId: home.id,
   };
   const shown = proof === undefined ? null : verifierOf(proof);
+  // A former home names itself with the key it had, or, replaced while its
+  // app was too old to have shown one, with the first it shows.
   const takesBack =
     home.id === device.id &&
     !sameKey(shown, pocket.keyVerifier) &&
-    sameKey(shown, device.homeKeyVerifier);
+    (sameKey(shown, device.homeKeyVerifier) ||
+      (device.homeKeyVerifier === null && device.homeKeyEpoch !== null));
   let current: Uint8Array;
   if (takesBack && shown) {
     current = shown;
     set.keyVerifier = shown;
     set.keyEpoch = pocket.keyEpoch + 1;
-    await endLaterHomes(tx, home);
     await recordKey(tx, pocket, device, shown);
+    await recordHomeInUse(tx, home, shown, set.keyEpoch);
   } else if (shown && home.id === device.id && (await isNew(tx, pocket))) {
     current = shown;
     set.keyVerifier = shown;
@@ -259,7 +267,7 @@ async function turnOff(
     .set({ stoppedAt: sql`now()` })
     .where(
       sql`${devices.pocketId} = ${pocket.id} and ${devices.id} <> ${home.id} and ${devices.revokedAt} is null and ${devices.stoppedAt} is null
-        and (${devices.homeKeyVerifier} is null or ${devices.homeKeyVerifier} = ${sql.param(current, devices.homeKeyVerifier)})`,
+        and (${devices.homeKeyEpoch} is null or ${devices.homeKeyVerifier} = ${sql.param(current, devices.homeKeyVerifier)})`,
     );
   if (home.stoppedAt !== null) {
     await tx
@@ -270,8 +278,10 @@ async function turnOff(
 }
 
 /**
- * The home about to be replaced keeps its way back: one from before proofs
- * has no home key on record, so the key it claims becomes it.
+ * The home about to be replaced keeps its way back. One from before proofs
+ * has no home key on record: the key it claims becomes it, and while it
+ * claims none (its app is still the old one) its epoch waits for the first
+ * key it shows (`recordKey`). A home whose way back ended has neither.
  */
 async function keepOldHomeKey(tx: Tx, pocket: PocketRow): Promise<void> {
   if (pocket.homeDeviceId === null) return;
@@ -282,7 +292,7 @@ async function keepOldHomeKey(tx: Tx, pocket: PocketRow): Promise<void> {
       homeKeyEpoch: pocket.keyEpoch,
     })
     .where(
-      sql`${devices.id} = ${pocket.homeDeviceId} and ${devices.homeKeyVerifier} is null and ${devices.keyVerifier} is not null`,
+      sql`${devices.id} = ${pocket.homeDeviceId} and ${devices.homeKeyVerifier} is null`,
     );
 }
 
@@ -291,8 +301,8 @@ async function keepOldHomeKey(tx: Tx, pocket: PocketRow): Promise<void> {
  * off, this Android device becomes the data home, with the key it proves.
  * Another key than the Pocket's raises the epoch: the device uses the one
  * answered. The old home learns it at its next contact, and keeps its way
- * back with its own key; a former home that comes back this way ends the
- * later homes' (`endLaterHomes`).
+ * back with its own key; a former home's key that comes back this way ends
+ * the later homes' (`recordHomeInUse`).
  */
 export async function makeHome(
   db: Db,
@@ -310,12 +320,7 @@ export async function makeHome(
         ? isHome
         : sameKey(pocket.keyVerifier, verifier);
     const keyEpoch = sameAsBefore ? pocket.keyEpoch : pocket.keyEpoch + 1;
-    if (!isHome) {
-      await keepOldHomeKey(tx, pocket);
-      if (sameKey(device.homeKeyVerifier, verifier)) {
-        await endLaterHomes(tx, device);
-      }
-    }
+    if (!isHome) await keepOldHomeKey(tx, pocket);
     await tx
       .update(pockets)
       .set({
@@ -326,7 +331,7 @@ export async function makeHome(
       })
       .where(sql`${pockets.id} = ${pocket.id}`);
     await recordKey(tx, pocket, device, verifier);
-    await recordHomeKey(tx, device, verifier, keyEpoch);
+    await recordHomeInUse(tx, device, verifier, keyEpoch);
     // Its budget starts again here: whatever froze on it is gone.
     await tx
       .update(devices)

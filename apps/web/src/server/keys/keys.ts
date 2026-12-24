@@ -22,8 +22,8 @@ import {
   type DeviceViewer,
   epochStale,
   fromBase64url,
-  keyRefused,
   keyUnconfirmed,
+  LocalFirstError,
   requireSync,
   syncOff,
   toBase64url,
@@ -301,10 +301,10 @@ export async function rotateKey(
  * `POST devices/key`: the device shows the key it holds, so it may be named
  * the data home (`setSyncMode`). In an unconfirmed Pocket it is a claim the
  * operator reads. `restart` puts a stopped device back to work with a new
- * copy: its mark goes, and it pulls from the start. Without `restart`,
- * another key than the Pocket's is refused all the same, but noted as the
- * one this device holds: the operator may have to help its owner back
- * (scripts/confirm-key.ts).
+ * copy: its mark goes, and it pulls from the start. Without `restart`, a
+ * refused key (another one, or an older epoch's) is noted all the same as
+ * the one this device holds: it may be a former home's, which it opens its
+ * way back with, or one the operator needs to see (scripts/confirm-key.ts).
  */
 export async function showDeviceKey(
   db: Db,
@@ -317,17 +317,15 @@ export async function showDeviceKey(
     async (tx, { pocket, device }) => {
       if (input.restart) requireSync(pocket);
       const claim = verifierOf(input.proof);
-      if (
-        !input.restart &&
-        input.epoch === pocket.keyEpoch &&
-        pocket.keyVerifier !== null &&
-        !sameKey(claim, pocket.keyVerifier)
-      ) {
+      let verifier: Uint8Array | null;
+      try {
+        verifier = checkProof(pocket, input.epoch, input.proof);
+      } catch (error) {
+        if (input.restart || !(error instanceof LocalFirstError)) throw error;
         await recordKey(tx, pocket, device, claim);
-        return null;
+        return error;
       }
-      const verifier = checkProof(pocket, input.epoch, input.proof);
-      await recordKey(tx, pocket, device, verifier ?? claim);
+      await recordKey(tx, pocket, device, claim);
       if (input.restart && device.stoppedAt) {
         await tx
           .update(devices)
@@ -337,6 +335,6 @@ export async function showDeviceKey(
       return { confirmed: verifier !== null };
     },
   );
-  if (!shown) throw keyRefused();
+  if (shown instanceof LocalFirstError) throw shown;
   return shown;
 }
