@@ -68,6 +68,7 @@ import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import {
   isUnfinishedMoney,
+  leftUnfinished,
   pasteRefusal,
   readMoneyInput,
   settledMoneyText,
@@ -578,7 +579,8 @@ function FixSheet({
   );
 }
 
-function FixForm({
+/** What the sheet asks (exported for its browser test). */
+export function FixForm({
   balance,
   onFix,
 }: {
@@ -630,7 +632,7 @@ function FixForm({
             shown={raw.replace("-", MINUS)}
             ownLine
             refusal={pasted ?? refusal}
-            unfinished={waiting && "error" in result ? result.error : null}
+            unfinished={leftUnfinished(raw)}
             onSettled={() => setDraft(settledMoneyText)}
             onJoined={() => setPasted("Indique un montant")}
             onChange={(event) => {

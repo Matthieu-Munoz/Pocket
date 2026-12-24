@@ -3968,10 +3968,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "When a message shows and when the last total stays are corrected; how they fade is unchanged.",
+    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
     "area": "accounts",
-    "digest": "ce3fc183b4cf60f9b327711b2ec6bd6f5eb5628f3bb603e97190b1348f71d958"
+    "digest": "b4657b6b4131de65dba228e3b242fad119793fd8bc59041d491892a84ad91f86"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -4614,10 +4614,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "When a message shows and when the last total stays are corrected; how they fade is unchanged.",
+    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
     "area": "check-in",
-    "digest": "d5c2681d2b281f3de2ad9603941f28b90368feb974ae81daccf19b7affe8af52"
+    "digest": "4be5b8da2c1924e88bc8afab1c4e5edb017d30403454261a64389059c9a173d0"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "reuse",
@@ -5894,10 +5894,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
-    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
+    "reason": "Merge of motion-round's focus fix for Safari with the first empty field of a new object's form; the dialog still handles containment and dismissal, and no motion changed.",
+    "evidence": "dialog.test.tsx (17) and e2e typed-amounts (a new group, account, instalment and set-aside open on their field) passed on the merged file, in Chromium only. Safari not run here.",
     "area": "controls",
-    "digest": "6ec58a715b0fd03903a97f358ccf555016886328dfced76a5323c047b12e7c63"
+    "digest": "4b8ad7c7a3855367c56c0c4c07989b80e88485a7ced98f5b54de8bc05ba1f39b"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -6594,9 +6594,9 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "The refusal and the total keep Reveal's fade; the message now sits in the flow, so only a second line makes room for itself, at once and without a new transition.",
+    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
     "area": "controls",
-    "digest": "cb003719f479f65cde776aa8dc9dd933c53a4d2211b71bb98df0df2fb14eadec"
+    "digest": "2e92ae95f6a611b93a5a4e472ece28677acdc59f40a485f136bb087613f4e76e"
   }
 }

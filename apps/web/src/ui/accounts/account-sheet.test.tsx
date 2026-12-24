@@ -407,6 +407,13 @@ describe("a pot's monthly amount, typed (AC-57)", () => {
     });
     expect(render(sheet)).toContain("Chaque mois");
   });
+  it("a sum still being typed is no error; one that can't be read is", () => {
+    for (const raw of ["200+", "200+50+", "1.234"])
+      expect(read(raw)).toMatchObject({ raw, valid: false, error: null });
+    expect(read("200+50")).toMatchObject({ amount: 25000, valid: true });
+    expect(read("-")).toMatchObject({ error: "Indique un montant" });
+    expect(read("200x")).toMatchObject({ error: "Indique un montant" });
+  });
   it("keeps it on the line, and takes it back", async () => {
     const { writer, submitted, notices } = environment();
     await expect(

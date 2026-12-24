@@ -40,6 +40,14 @@ export function isUnfinishedMoney(text: string): boolean {
   return read.state === "unfinished" && read.cents === null;
 }
 
+/** Why what a field was left on is worth nothing yet, or null: a blank or a
+ * sign alone is an amount not begun, and says nothing. */
+export function leftUnfinished(text: string): string | null {
+  if (/^\s*[-−]?\s*$/.test(text) || !isUnfinishedMoney(text)) return null;
+  const read = readMoneyInput(text);
+  return "error" in read ? read.error : null;
+}
+
 /** Why what was just pasted or dropped can't stand there, or null: it must be
  * an amount by itself, and one refused changes nothing. */
 export function pasteRefusal(text: string, inputType: string): string | null {

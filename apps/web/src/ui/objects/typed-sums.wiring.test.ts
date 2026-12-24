@@ -19,11 +19,14 @@ beforeAll(async () => {
       "src/ui/system/text-field.tsx",
       "src/ui/system/field-frame.tsx",
       "src/ui/system/cross-fade.tsx",
+      "src/ui/checkin/checkin-screen.tsx",
+      "src/ui/system/button.tsx",
     ],
     entry: `
       import { createElement as h, useState } from "react";
       import { createRoot } from "react-dom/client";
       import { rawCents } from "@/ui/add/amount";
+      import { FixForm } from "@/ui/checkin/checkin-screen";
       import { AmountEntry } from "@/ui/objects/amount-entry";
       import { useSheetAmount } from "@/ui/objects/sheet-keypad";
       import { MoneyField } from "@/ui/system/money-field";
@@ -49,7 +52,22 @@ beforeAll(async () => {
           h("button", { type: "submit" }, "Valider"),
           h("output", null, saved === null ? "" : String(saved)));
       }
-      createRoot(document.getElementById("root")).render(h(mode.has("form") ? Form : Sheet));
+      // Rapports' Prévoir: the figure beside its stepper, a sentence under it.
+      function Beside() {
+        const { entry } = useSheetAmount("450");
+        return h("div", { className: "grid gap-3" },
+          h("div", { className: "flex items-center gap-2" },
+            h("div", { className: "me-auto min-w-0 [--entry-width:calc(min(100vw,26.875rem)-10rem)]" },
+              h("div", { className: "w-fit" },
+                h("small", { className: "block text-object-detail" }, "Par mois, dès janvier"),
+                h(AmountEntry, entry))),
+            h("button", { type: "button", className: "size-12 shrink-0" }, "−"),
+            h("button", { type: "button", className: "size-12 shrink-0" }, "+")),
+          h("p", { id: "after" }, "Ta marge prévue passe de 582,35 € à 145,35 €."));
+      }
+      const Point = () => h(FixForm, { balance: 139516, onFix() {} });
+      const shown = mode.has("form") ? Form : mode.has("beside") ? Beside : mode.has("point") ? Point : Sheet;
+      createRoot(document.getElementById("root")).render(h(shown));
     `,
   });
 });
@@ -241,4 +259,60 @@ describe("a sheet's amount", () => {
     await page.getByRole("button", { name: "5", exact: true }).click();
     expect(await field.inputValue()).toBe("685");
   });
+});
+
+describe("Point de la semaine's balance", () => {
+  it("empty or a sign alone, says nothing when left", async () => {
+    const page = await harness.open("point", 390);
+    const field = page.getByLabel("Montant");
+    const alert = page.getByRole("alert");
+    await field.focus();
+    await field.press("Tab");
+    expect(await alert.count()).toBe(0);
+    await field.focus();
+    await page.getByRole("button", { name: "Changer de signe" }).click();
+    expect(await field.inputValue()).toBe("−");
+    expect(await alert.count()).toBe(0);
+    await field.focus();
+    await field.press("Tab");
+    expect(await alert.count()).toBe(0);
+    // What more keys could still finish is said once left.
+    await field.focus();
+    await field.press("End");
+    await field.pressSequentially("1.234");
+    expect(await alert.count()).toBe(0);
+    await field.press("Tab");
+    await alert.getByText("Deux chiffres").waitFor();
+  });
+});
+
+describe("a refusal under an amount beside its stepper", () => {
+  for (const width of [390, 320])
+    it(`never runs over the sentence below, at ${width}px`, async () => {
+      const page = await harness.open("beside", width);
+      const field = page.getByLabel("Montant");
+      await page.evaluate(() => document.fonts.ready);
+      const at = await top(page);
+      // One line holds in the room already there: a total, a short refusal.
+      await field.fill("");
+      await field.pressSequentially("5+3");
+      await expect.poll(() => total(page).count()).toBe(1);
+      expect(await top(page)).toBe(at);
+      await field.fill("");
+      await field.pressSequentially("5x");
+      await page.getByText("Indique un montant").waitFor();
+      expect(await top(page)).toBe(at);
+      await field.fill("");
+      await field.pressSequentially("5,12");
+      const left = (await field.boundingBox())?.x;
+      await field.press("3");
+      const why = page.getByRole("alert").getByText("Deux chiffres");
+      await why.waitFor();
+      const box = await why.boundingBox();
+      if (!box) throw Error("no message");
+      expect(box.y + box.height).toBeLessThanOrEqual(await top(page));
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      // The figure keeps its place: its box doesn't widen with the message.
+      expect((await field.boundingBox())?.x).toBeLessThanOrEqual(left ?? 0);
+    });
 });

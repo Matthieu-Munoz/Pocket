@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   formatMoneyInput,
+  leftUnfinished,
   readMoneyInput,
   restingMoneyText,
   settledMoneyText,
 } from "./money-field-logic";
 
 describe("MoneyField logic", () => {
+  it("left on a blank or a sign, says nothing; on what is unfinished, why", () => {
+    for (const text of ["", " ", "-", "−", "12", "12+3", "12+3,", "abc"])
+      expect(leftUnfinished(text)).toBeNull();
+    expect(leftUnfinished("12+")).toBe("Indique un montant");
+    for (const text of ["1.234", "−1.234"])
+      expect(leftUnfinished(text)).toBe(
+        "Deux chiffres après la virgule au maximum",
+      );
+  });
+
   it("shows cents as editable text: comma, no grouping, no ,00", () => {
     expect(formatMoneyInput(null)).toBe("");
     expect(formatMoneyInput(3500)).toBe("35");

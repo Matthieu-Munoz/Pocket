@@ -73,14 +73,18 @@ export function readSheet(
   text?: string,
 ) {
   return inReadScope(state, () => {
+    const signed = sheet.kind === "correct";
+    const parsed =
+      text === undefined
+        ? undefined
+        : readMoneyInput(text, { allowZero: signed, allowNegative: signed });
+    const cents = parsed && ("cents" in parsed ? parsed.cents : null);
+    // More keys can still make it an amount: nothing is wrong yet.
+    const partial =
+      !text || (isUnfinishedMoney(text) && (signed || !/[−-]/.test(text)));
+    const error = parsed && "error" in parsed && !partial ? parsed.error : null;
     if (sheet.kind === "monthly") {
-      const parsed = text === undefined ? null : readMoneyInput(text);
-      const typed =
-        parsed === null
-          ? sheet.amount
-          : "cents" in parsed
-            ? parsed.cents
-            : null;
+      const typed = cents === undefined ? sheet.amount : cents;
       const { input } = comptesPage(state, today);
       const form = monthlySheet(input, today, sheet.id, typed);
       if (!form) return gone(copy.goneLine);
@@ -88,7 +92,7 @@ export function readSheet(
         ...form,
         kind: sheet.kind,
         raw: text ?? formatMoneyInput(form.amount),
-        error: text && parsed && "error" in parsed ? parsed.error : null,
+        error,
       };
     }
     const b = accountsBundle(state, { today });
@@ -98,15 +102,6 @@ export function readSheet(
         ? { kind: "pending" as const, ...review }
         : gone(copy.goneTransfer);
     }
-    const signed = sheet.kind === "correct";
-    const parsed =
-      text === undefined
-        ? undefined
-        : readMoneyInput(text, { allowZero: signed, allowNegative: signed });
-    const cents = parsed && ("cents" in parsed ? parsed.cents : null);
-    const partial =
-      !text || (isUnfinishedMoney(text) && (signed || !/[−-]/.test(text)));
-    const error = parsed && "error" in parsed && !partial ? parsed.error : null;
     if (sheet.kind === "correct") {
       const form = correctionSheet(b, sheet.id, cents);
       if (!form) return gone(copy.goneAccount);

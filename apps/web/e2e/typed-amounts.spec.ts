@@ -3,6 +3,7 @@
 // on its first empty field, an edit's doesn't (SY-85).
 // Screenshots with E2E_SHOTS set: 390 and 1280 px, light and dark.
 import type { Locator, Page } from "@playwright/test";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -119,4 +120,28 @@ test("a new group opens on its name, a new account on its balance", async ({
   await expect(balance).toBeFocused();
   await typeSum(page, balance);
   await shoot(page, "account-sum");
+});
+
+test("a pot's monthly amount keeps its last total while the sum goes on", async ({
+  page,
+}) => {
+  await page.goto(`/accounts/pots/${exampleIds.pots.voyage}`);
+  await page.getByRole("button", { name: /^Chaque mois, 200 euros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Chaque mois" });
+  const field = sheet.getByRole("textbox", { name: "Montant" });
+  const total = sheet.locator("[data-sum-total]");
+  await field.fill("");
+  await field.pressSequentially("200+");
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await field.pressSequentially("50");
+  await expect(total).toHaveText(/^250\s€$/);
+  await field.pressSequentially("+");
+  await expect(total).toHaveText(/^250\s€$/);
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  // Left there, why; back in it, the total again.
+  await field.press("Tab");
+  await expect(sheet.getByRole("alert")).toHaveText("Indique un montant");
+  await field.press("End");
+  await field.press("Backspace");
+  await expect(total).toHaveText(/^250\s€$/);
 });

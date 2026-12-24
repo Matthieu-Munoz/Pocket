@@ -561,6 +561,39 @@ test.describe("a Pocket of its own", () => {
   });
 });
 
+test("Prévoir: why a figure is refused keeps clear of the sentence under it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const unplanned = main(page).getByRole("region", {
+    name: "Ce qui n’était pas prévu",
+  });
+  await unplanned.getByRole("button", { name: /^Achats ponctuels/ }).click();
+  await unplanned
+    .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Prévoir les imprévus" });
+  await sheet.getByRole("button", { name: /^Par mois, dès janvier/ }).click();
+  const field = sheet.getByRole("textbox");
+  await field.fill("");
+  await field.pressSequentially("5,123");
+  const why = sheet.getByRole("alert").filter({ hasText: "Deux chiffres" });
+  await expect(why).toBeVisible();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const [message, sentence] = [
+      await why.boundingBox(),
+      await sheet.getByText("Ta marge prévue passe de").first().boundingBox(),
+    ];
+    if (!message || !sentence) throw Error("not drawn");
+    expect(message.y + message.height).toBeLessThanOrEqual(sentence.y);
+    expect(message.x + message.width).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shoot(page, "reports-prevoir-refused");
+});
+
 test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
   page,
 }) => {

@@ -109,6 +109,7 @@ One parser in `packages/shared` (next to the money helpers), used by every amoun
 - Leaving the field, or Enter where it goes on, turns the text into its total. Saving sends the total and leaves the text as it stands.
 - A key never joins what is around it into another amount: `15-2,5` and `1,234,56` are refused whole, not read 152,5 or 1,23.
 - A **paste** that is no amount changes nothing: the same line says why, with `REJECT` on Android, until the next key.
+- A field left blank, or on a sign alone, says nothing. Left on what is worth nothing yet (`12+`, `1.234`), it says why.
 - Android's keypads have no `+`: a sum comes from a paste or a real keyboard. Add shows a pasted sum as it stands; the sheets' big amount takes its total at once.
 
 Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-direction.md#personality)); a silent misreading by a factor of 1 000 is worse than one extra keystroke.

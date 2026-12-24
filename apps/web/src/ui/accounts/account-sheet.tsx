@@ -33,9 +33,8 @@ import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
 import {
-  isUnfinishedMoney,
+  leftUnfinished,
   pasteRefusal,
-  readMoneyInput,
   settledMoneyText,
 } from "@/ui/system/money-field-logic";
 import { SumUnder, useSumTotal } from "@/ui/system/money-field-total";
@@ -340,11 +339,10 @@ function OpenSheet({
                 if (total !== view.raw) {
                   setInk(null);
                   setText(total);
-                } else if (left && text && isUnfinishedMoney(text)) {
-                  const read = readMoneyInput(text);
-                  if ("error" in read)
-                    setFailure({ action: null, message: read.error });
+                  return;
                 }
+                const message = left && text ? leftUnfinished(text) : null;
+                if (message) setFailure({ action: null, message });
               }}
             />
             {view.kind === "transfer" ? (
@@ -530,7 +528,7 @@ function Amount({
   errorId?: string;
 }) {
   const value = raw.replace("-", MINUS);
-  const total = useSumTotal(errorId ? "" : raw);
+  const total = useSumTotal(raw);
   return (
     <>
       <div
@@ -595,7 +593,7 @@ function Amount({
         </span>
         {ink ? <AmountLayer key={value} edit={ink} finish={clearInk} /> : null}
       </div>
-      <SumUnder cents={total} />
+      <SumUnder cents={errorId ? null : total} />
     </>
   );
 }

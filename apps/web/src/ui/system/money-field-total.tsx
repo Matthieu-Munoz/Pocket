@@ -57,7 +57,9 @@ export function SumTotal({
 
 /** The same under a big figure with no line of its own: in the room between
  * its baseline and what follows, so that nothing moves. Why the amount is
- * refused (`refused`) wins over the total. */
+ * refused (`refused`) wins over the total. Wider than the figure's box, it
+ * takes the room the figure may (`--entry-width`); past that it wraps, and
+ * only its second line makes room for itself. */
 export function SumUnder({
   cents,
   refused = null,
@@ -68,12 +70,12 @@ export function SumUnder({
   align?: "start" | "center";
 }) {
   return (
-    <div className="relative">
+    <div className="flex w-0 min-w-full">
       <p
         aria-live="polite"
         className={cx(
-          "pointer-events-none absolute inset-x-0 -top-1.5 text-body-small text-pencil",
-          align === "center" && "text-center",
+          "pointer-events-none relative -mt-1.5 mb-[calc(var(--spacing)*1.5-1lh)] min-h-[1lh] w-max max-w-[max(100%,var(--entry-width,0px))] shrink-0 text-body-small text-pencil",
+          align === "center" && "mx-auto text-center",
         )}
       >
         <Reveal
