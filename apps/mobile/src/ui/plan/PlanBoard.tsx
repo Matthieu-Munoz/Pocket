@@ -7,6 +7,7 @@ import {
   lineIcon,
   type MonthKey,
   monthWords,
+  PLAN_CHANGES_SHOWN,
   type PlanBoard,
   type PlanChange,
   type PlanCluster,
@@ -37,7 +38,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { aheadOrigin } from "../ahead/open-month";
 import { textStyle } from "../fonts";
-import { openLineIn } from "../home/line-routes";
 import { timingFor } from "../motion";
 import { MouthSlip } from "../objects/MouthSlip";
 import { Pocket } from "../objects/Pocket";
@@ -84,12 +84,20 @@ type Menu = (group: Group, line?: Line) => (MenuSection | MenuItem[])[];
 /** The pots at hand, for a savings line's icon (FY-04). */
 type Pots = readonly { id: string; icon: string }[];
 
-function openLine(id: string, proposed?: number) {
+/**
+ * A line's editor, on the month Plan shows unless `month` names another:
+ * that one goes in the address, so Back finds Plan as it was left.
+ */
+function openLine(
+  id: string,
+  { proposed, month }: { proposed?: number; month?: MonthKey } = {},
+) {
   router.push({
     pathname: "/plan/line/[id]",
     params: {
       id,
       ...(proposed === undefined ? {} : { proposed: String(proposed) }),
+      ...(month && { month }),
     },
   });
 }
@@ -435,9 +443,6 @@ function Cluster({
   );
 }
 
-/** How many of _Ce qui change_ show before _Tout voir_. */
-const FIRST = 8;
-
 function Projection({
   board,
   month,
@@ -451,7 +456,7 @@ function Projection({
 }) {
   const { pocket } = useTheme();
   const [all, setAll] = useState(false);
-  const rest = board.changes.slice(FIRST);
+  const rest = board.changes.slice(PLAN_CHANGES_SHOWN);
   const changeRow = (change: PlanChange, i: number) => {
     const again = board.changes[i - 1]?.month === change.month;
     return (
@@ -467,7 +472,7 @@ function Projection({
             borderColor: pocket.divider,
           },
         ]}
-        onPress={() => openLineIn(change.month, change.line.id)}
+        onPress={() => openLine(change.line.id, { month: change.month })}
       >
         <Text
           style={[
@@ -575,13 +580,15 @@ function Projection({
             {PLAN_COPY.changes}
           </Text>
         ) : null}
-        {board.changes.slice(0, FIRST).map(changeRow)}
+        {board.changes.slice(0, PLAN_CHANGES_SHOWN).map(changeRow)}
       </RowMotion>
       {rest.length ? (
         <>
           <Unfold open={all}>
             <RowMotion scope={month} own={own}>
-              {rest.map((change, i) => changeRow(change, FIRST + i))}
+              {rest.map((change, i) =>
+                changeRow(change, PLAN_CHANGES_SHOWN + i),
+              )}
             </RowMotion>
           </Unfold>
           <Button
@@ -925,10 +932,9 @@ export function Board({
                 spoken={row.spoken}
                 onPress={() => {
                   setCover(false);
-                  openLine(
-                    row.line.id,
-                    Math.max(0, row.amount - row.carried - need),
-                  );
+                  openLine(row.line.id, {
+                    proposed: Math.max(0, row.amount - row.carried - need),
+                  });
                 }}
               />
             ) : null;

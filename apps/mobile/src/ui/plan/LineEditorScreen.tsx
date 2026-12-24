@@ -154,6 +154,7 @@ export function LineEditorScreen({
   scope,
   from,
   rename,
+  month,
 }: {
   id: string;
   groupId?: string;
@@ -166,6 +167,8 @@ export function LineEditorScreen({
   from?: string;
   /** _Renommer_: opens on _Nom_. */
   rename?: boolean;
+  /** The month to edit, when it is not the one Plan and Activité show. */
+  month?: MonthKey;
 }) {
   const { data } = usePocketData(deviceToday());
   // The last row seen: a delete refreshes the cache before the editor leaves,
@@ -193,6 +196,7 @@ export function LineEditorScreen({
       firstScope={proposed === 0 ? "month" : (scope ?? "all")}
       from={from}
       rename={rename}
+      asked={month}
     />
   );
 }
@@ -254,6 +258,7 @@ function LineEditor({
   firstScope,
   from,
   rename,
+  asked,
 }: {
   data: LocalData;
   line: Line | null;
@@ -264,6 +269,7 @@ function LineEditor({
   firstScope: AmountScope;
   from?: string;
   rename?: boolean;
+  asked?: MonthKey;
 }) {
   const theme = useTheme();
   const { colors } = theme;
@@ -274,7 +280,8 @@ function LineEditor({
   const rules = rulesOrDefault(data.rules, today);
   const bounds = monthBounds(data.rules, today);
   const current = budgetMonthOf(today, rules);
-  const [picked] = useSharedMonth();
+  const [shared] = useSharedMonth();
+  const picked = asked ?? shared;
   const month =
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked

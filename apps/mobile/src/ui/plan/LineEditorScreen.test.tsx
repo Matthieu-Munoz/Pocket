@@ -724,6 +724,36 @@ it("a month skipped from the menu asks about a changed draft first, then shows i
   sharedMonth.set(null);
 });
 
+it("a month in its address is the one it edits, whichever Plan shows", async () => {
+  const jan = "2027-01" as MonthKey;
+  sharedMonth.set(jan);
+  const e = await open("Carburant", { month: mar, scope: "month" });
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  await e.save();
+  await gone();
+  expect(
+    e.world.store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === e.line.id)
+      .map((o) => [o.month, o.amount]),
+  ).toEqual([[mar, e.line.amount + 500]]);
+  expect(sharedMonth.get()).toBe(jan);
+  await e.root.unmount();
+  sharedMonth.set(null);
+});
+
+it("a copy made from there starts in that month", async () => {
+  const e = await open("Carburant", { month: mar });
+  await e.choose("Dupliquer");
+  expect(at.went).toEqual([
+    {
+      pathname: "/plan/line/[id]",
+      params: { id: "new", from: e.line.id, group: e.line.groupId, month: mar },
+    },
+  ]);
+  await e.root.unmount();
+});
+
 it("an untouched line follows the store; a changed one keeps the draft", async () => {
   const e = await open("Carburant");
   const put = (amount: number) =>

@@ -48,7 +48,7 @@ export type RunWrite = (work: () => Promise<void>) => Promise<void>;
 const inPlace: RunWrite = (work) => work();
 const atOnce = (work: () => void) => work();
 
-const openNew = (params: { group: string; from?: string }) =>
+const openNew = (params: { group: string; from?: string; month?: MonthKey }) =>
   router.push({
     pathname: "/plan/line/[id]",
     params: { id: "new", ...params },
@@ -223,7 +223,7 @@ export function useLineActions({
             pathname: "/plan/line/[id]",
             params: { id: line.id, rename: "1" },
           })),
-      duplicate: () => openNew({ from: line.id, group: line.groupId }),
+      duplicate: () => openNew({ from: line.id, group: line.groupId, month }),
       moveUp: step(-1),
       moveDown: step(1),
       archiveLine: archived ? null : () => run(archive(line)),
@@ -231,7 +231,7 @@ export function useLineActions({
       deleteLine: () => askDelete(line),
       group: headless && {
         edit: () => openGroup(headless.id),
-        addLine: () => openNew({ group: headless.id }),
+        addLine: () => openNew({ group: headless.id, month }),
         move: movable(groupBands(data), headless.id)
           ? () => router.push("/plan/groups")
           : null,

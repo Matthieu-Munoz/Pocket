@@ -133,7 +133,7 @@ it("a spending line of the current month has every action, the delete last", asy
     { pathname: "/plan/line/[id]", params: { id, rename: "1" } },
     {
       pathname: "/plan/line/[id]",
-      params: { id: "new", from: id, group: line(id).groupId },
+      params: { id: "new", from: id, group: line(id).groupId, month: DEC },
     },
   ]);
   await root.unmount();

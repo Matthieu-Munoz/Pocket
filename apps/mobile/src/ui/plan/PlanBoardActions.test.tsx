@@ -190,13 +190,15 @@ it("_Ce qui change_ shows eight, then all of them", async () => {
   await few.unmount();
 });
 
-it("a change opens its line in the month it changes", async () => {
+it("a change opens its line in the month it changes, and Plan's month stays for Back", async () => {
+  sharedMonth.set(DEC);
   const root = await mount(shown({ changes: ten }));
   await press(changeSpoken(ten[2] as PlanChange));
-  expect(sharedMonth.get()).toBe("2027-03");
   expect(seen.pushed).toEqual([
-    { pathname: "/plan/line/[id]", params: { id: "line3" } },
+    { pathname: "/plan/line/[id]", params: { id: "line3", month: "2027-03" } },
   ]);
+  // Plan and Activité draw this month: Back finds it as it was.
+  expect(sharedMonth.get()).toBe(DEC);
   await root.unmount();
 });
 

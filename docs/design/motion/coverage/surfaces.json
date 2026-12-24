@@ -213,10 +213,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes",
-    "evidence": "LineEditorScreen.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes, and the month can come from the address",
+    "evidence": "LineEditorScreen.test.tsx, line-route.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "eda2215f8e600b32c67746c6c205f775b04e29e4fe867d9e0850b55db6f04893"
+    "digest": "9cfb139d9d45090cb875e086ba84320da4f6a39947dc4beece44072e3d58d736"
   },
   "apps/mobile/src/app/plan/set-aside/new.tsx": {
     "area": "plan",
@@ -2029,10 +2029,10 @@
       "plan.menu.open-group-or-line-actions",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes",
-    "evidence": "LineEditorScreen.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes, and the month can come from the address",
+    "evidence": "LineEditorScreen.test.tsx, line-route.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "bdd787a9eaa47293c319ec41df464b377f4d6d5f77df126ac401dcf6217eddc0"
+    "digest": "12ee7e3ba92821c4452f20c6413f54a6b3c8e70d4126883a3970d0295b772778"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "reuse",
@@ -2110,10 +2110,10 @@
       "plan.expand.open-or-collapse-a-group",
       "controls.result.update"
     ],
-    "reason": "The later changes and the lines that start later open in the existing Unfold; the button that opened the lines leaves in Reveal; no transition of its own",
-    "evidence": "PlanBoardActions.test.tsx, PlanBoard.test.tsx, later-lines.test.ts. The catalogue still says Android n/a for plan.changes.show-all and plan.lines.show-not-started. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "reason": "The later changes and the lines that start later open in the existing Unfold; the button that opened the lines leaves in Reveal; a change's row opens the same editor with its month in the address; no transition of its own",
+    "evidence": "PlanBoardActions.test.tsx, PlanBoard.test.tsx, later-lines.test.ts. The catalogue still says Android n/a for plan.changes.show-all and plan.lines.show-not-started: unverified until the motion session decides. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "7e22c99bf9115e416b4eb0e33757ccdc06b6f6423f4ea21a36175834bbc4916c"
+    "digest": "217e5a55b6ad1a0913c9d12a3197fafee62e0122ed457801d6b4940791f62919"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
@@ -6761,10 +6761,10 @@
       "plan.dialog.confirm-archive-or-delete",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion",
+    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion; a copy opens on the month shown",
     "evidence": "use-line-actions.test.tsx, PlanScreen.test.tsx, plan-actions.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "91c9e5a661090f7757f6286555977a803e87c8e85ffcdd7504caa0d09412d2b7"
+    "digest": "f06df13225fb46d64068ae2230800b83bc46d14fc6af4626b150fe5ca9c7bd2e"
   },
   "apps/mobile/src/ui/plan/use-plan-undo.ts": {
     "decision": "reuse",
