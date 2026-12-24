@@ -8,6 +8,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import { OwnReveal } from "@/ui/plan/own-reveal";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { glideHeight } from "@/ui/system/glide-height";
@@ -178,11 +179,11 @@ export function Tickets({
   const clipped = !everything && typeof fits === "number";
   return (
     <div>
-      {view.nothing ? (
+      <OwnReveal show={view.nothing !== null}>
         <p className="pb-3 text-object-label-loose text-pencil">
           {view.nothing}
         </p>
-      ) : null}
+      </OwnReveal>
       <ul ref={row} className={cx(TICKET_STRIP, "expanded:flex-wrap")}>
         {view.days.map((day, i) => (
           <li
