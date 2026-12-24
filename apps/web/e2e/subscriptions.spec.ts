@@ -138,7 +138,7 @@ test.describe("a subscription paid this month", () => {
     app: page,
   }) => {
     const id = exampleIds.lines.netflix;
-    await page.goto(`/subscriptions?open=${id}`);
+    await page.goto(`/subscriptions#open=${id}`);
     const row = page.getByRole("button", { name: /^Netflix/ });
     await expect(row).toHaveAttribute("aria-expanded", "true");
     await expect(row).toBeFocused();

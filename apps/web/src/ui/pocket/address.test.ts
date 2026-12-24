@@ -12,7 +12,7 @@ describe("placeOfLink (links kept from before)", () => {
     [`/plan?line=${ID}`, `/plan#line=${ID}`],
     [
       `/plan?month=2027-01&panel=cover&line=${ID}`,
-      `/plan?month=2027-01&panel=cover#line=${ID}`,
+      `/plan?month=2027-01#panel=cover&line=${ID}`,
     ],
     [
       `/activity?month=2026-12&focus=${ID}&period=counted`,

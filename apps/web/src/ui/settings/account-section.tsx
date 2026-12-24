@@ -7,11 +7,13 @@
 import { type ComponentProps, useEffect, useState } from "react";
 import { SIGN_IN_PATH } from "@/app/connexion/next-path";
 import { apiErrorMessage } from "@/lib/api";
+import { forgetPlaces } from "@/ui/pocket/return-place";
 import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { useSnackbar } from "@/ui/system/snackbar";
 
 /** Leaves the app for the sign-in page (a full load: nothing of the session stays in memory). */
 export function toSignIn() {
+  forgetPlaces();
   window.location.assign(SIGN_IN_PATH);
 }
 

@@ -6,11 +6,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   addressParams,
   namesRecords,
+  OWNER_STATE,
   placeKey,
   placeOnScreen,
   SEARCH_STATE,
   searchOfEntry,
 } from "./address";
+import { placesOwner } from "./return-place";
 
 export type Address = {
   /** The query, and the records the fragment names. */
@@ -19,11 +21,18 @@ export type Address = {
   anchor: string;
   /** Activité's search. */
   q: string;
+  /** Read as the page came on screen; false for a move within it. */
+  arrival: boolean;
 };
 
 const followers = new Set<() => void>();
 const tell = () => {
   for (const follow of followers) follow();
+};
+/** Told as the address is written, before React commits the page for it. */
+const hearers = new Set<() => void>();
+const say = () => {
+  for (const hear of hearers) hear();
 };
 /** A link opened another page, which hasn't been put at its top yet. */
 let arrived = false;
@@ -36,10 +45,13 @@ if (typeof window !== "undefined") {
       const from = location.pathname;
       write.apply(history, to);
       if (location.pathname !== from) arrived = true;
+      say();
       // The router writes as React commits, when no state may be set.
       queueMicrotask(tell);
     };
   }
+  // Before the router's own listener, after which React may commit.
+  window.addEventListener("popstate", say, { capture: true });
   window.addEventListener("popstate", () => {
     arrived = false;
     tell();
@@ -54,7 +66,7 @@ export function goTo(
   href: string,
   { replace = false, q = "" }: { replace?: boolean; q?: string } = {},
 ): void {
-  const state = q ? { [SEARCH_STATE]: q } : null;
+  const state = q ? { [SEARCH_STATE]: q, [OWNER_STATE]: placesOwner() } : null;
   window.history[replace ? "replaceState" : "pushState"](state, "", href);
   tell();
 }
@@ -64,32 +76,58 @@ export function goTo(
  * server, and in the render that brings the page, before the router has
  * written it. It is read before the page is painted. Under another path (Add
  * open over it, the page left and kept hidden) it stays what it was.
+ * `moved` hears of a move within the page at once, before it renders for it.
  */
-export function useAddress(path: string): Address | null {
+export function useAddress(
+  path: string,
+  moved?: (address: Address) => void,
+): Address | null {
   const [address, setAddress] = useState<Address | null>(null);
   const shown = useRef<string | null>(null);
+  const told = useRef<string | null>(null);
+  const moving = useRef(moved);
+  moving.current = moved;
   useLayoutEffect(() => {
-    const read = () => {
+    const here = (arrival: boolean): Address | null => {
       const { pathname, search, hash } = window.location;
-      if (pathname !== path) return;
-      const now = placeKey(placeOnScreen());
-      if (now === shown.current) return;
-      shown.current = now;
-      setAddress({
+      if (pathname !== path) return null;
+      return {
         params: addressParams(search, hash),
         anchor: namesRecords(hash) ? "" : hash.slice(1),
         q: searchOfEntry(),
-      });
+        arrival,
+      };
     };
-    read();
+    const said = () => {
+      const next = here(false);
+      const now = placeKey(placeOnScreen());
+      // The router writes an entry again to note its own state.
+      if (!next || now === told.current) return;
+      told.current = now;
+      moving.current?.(next);
+    };
+    const read = (arrival = false) => {
+      const next = here(arrival);
+      const now = placeKey(placeOnScreen());
+      if (!next || now === shown.current) return;
+      shown.current = now;
+      told.current = now;
+      setAddress(next);
+    };
+    read(true);
     // The router looks for the element a fragment names, and leaves the page
     // where it is when there is none. Add opens over a page, which stays.
     if (arrived && path !== "/add") {
       arrived = false;
       if (namesRecords(window.location.hash)) window.scrollTo(0, 0);
     }
-    followers.add(read);
-    return () => void followers.delete(read);
+    const follow = () => read();
+    followers.add(follow);
+    hearers.add(said);
+    return () => {
+      followers.delete(follow);
+      hearers.delete(said);
+    };
   }, [path]);
   return address;
 }

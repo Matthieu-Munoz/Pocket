@@ -7,6 +7,7 @@ import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
 import { EmojiReady } from "@/ui/emoji/emoji-ready";
 import { AppNavigation } from "@/ui/home/app-navigation";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
+import { PlaceOwner } from "@/ui/pocket/place-owner";
 import { ScreenArrival } from "@/ui/system/screen-arrival";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 
@@ -42,6 +43,7 @@ export default function AppLayout({
           {/* The browser's key (keys-ux): the store opens, or the unlock
             pages take the screen; the pages stay mounted under them. */}
           <KeyRoot>
+            <PlaceOwner />
             <FirstRunGate>
               {/* Once per navigation, never on back or a sync (06-motion). */}
               <ScreenArrival>{children}</ScreenArrival>

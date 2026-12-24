@@ -30,7 +30,8 @@ export function SignInNote({ text }: { text: string }) {
  * The sign-in card's door (sign-in.md § States): the note slot, the dev
  * sign-in when the server allows it, Google's button. Reads `?next` and
  * `?expired`; a sign-in that went through goes to `next` (a full load, so the
- * app starts on the new session), on the record that was open there.
+ * app starts on the new session), on the record that was open there
+ * when the same account signs in again.
  */
 export function SignInForm({
   googleClientId,
@@ -56,7 +57,10 @@ export function SignInForm({
     try {
       finishSignIn(await request(), window.sessionStorage);
       // Stays busy while the next page loads.
-      window.location.replace(placeAfterSignIn(next, window.location.hash));
+      const place = await placeAfterSignIn(next, window.location.hash, () =>
+        api.me().then(({ pocket }) => pocket.id),
+      );
+      window.location.replace(place);
     } catch (error) {
       setBusy(false);
       setNote(signInNote(error));

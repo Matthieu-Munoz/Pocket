@@ -16,6 +16,7 @@ import {
 import { outboxRevision } from "@/local/wipe";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
+import { forgetPlaces } from "@/ui/pocket/return-place";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -165,7 +166,10 @@ export function SignOutDialog({
       await signOutAndWipe({
         unsent: () => countUnsent({ push: online }),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
-        wipe: () => wipe({ through }).finally(forgetLastRows),
+        wipe: () => {
+          forgetPlaces();
+          return wipe({ through }).finally(forgetLastRows);
+        },
         lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });

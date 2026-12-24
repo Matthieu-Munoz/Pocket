@@ -1,13 +1,23 @@
 // What a page asks the server for (local-first design § 9.3): the page and
 // the month, whatever is open on it. The records it names and what is
 // searched stay in the browser, and the emoji all come in one image.
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import {
   type ExampleWorld,
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
-import { browserBack, expect, expectSearched, test } from "./fixtures";
+import {
+  browserBack,
+  expect,
+  expectSearched,
+  openSettings,
+  slipInFront,
+  test,
+} from "./fixtures";
+import { createE2eAccount, type E2eAccount, sessionState } from "./session";
+import { unlockStore } from "./store";
+import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 const RESTO = X.transactions.sortiesResto;
 const WORDS = "zanzibar";
@@ -57,7 +67,11 @@ async function sentBy(page: Page) {
 
 /** What `sent` holds of the budget, encoded or not. */
 function budgetIn(sent: string[]): string[] {
-  const words = [...IDS, WORDS, ...["account=", "pot=", "loan=", "line="]];
+  const words = [
+    ...IDS,
+    WORDS,
+    ...["account=", "pot=", "loan=", "line=", "open=", "pending="],
+  ];
   return sent.flatMap((request) => {
     let plain = request;
     try {
@@ -123,6 +137,26 @@ const PAGES: [name: string, href: string, there: (p: Page) => Promise<void>][] =
       `/add#line=${X.lines.courses}`,
       (p) => expect(p.getByRole("textbox", { name: /^Montant/ })).toBeVisible(),
     ],
+    [
+      "a subscription",
+      `/subscriptions#open=${X.lines.netflix}`,
+      (p) =>
+        expect(p.getByRole("button", { name: /^Netflix/ })).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        ),
+    ],
+    ["Rapports", "/reports", (p) => expect(p).toHaveTitle("Rapports – Pocket")],
+    [
+      "Clôture",
+      "/close/2026-11",
+      (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible(),
+    ],
+    [
+      "Point de la semaine",
+      "/check-in",
+      (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible(),
+    ],
   ];
 
 for (const [name, href, there] of PAGES)
@@ -186,6 +220,40 @@ test("what is searched stays in the browser: typed, reloaded, left and come back
   expect(budgetIn(await all())).toEqual([]);
 });
 
+/** Stockage en ligne, paid once a year: its reminder is today's. */
+const renewing: ExampleWorld = structuredClone(exampleWorld);
+for (const line of renewing.lines)
+  if (line.id === X.lines.stockageEnLigne)
+    Object.assign(line, {
+      anchorMonth: "2026-12",
+      dueDay: 17,
+      renewalReminder: "week",
+    });
+
+test.describe("a subscription about to renew", () => {
+  test.use({ seed: renewing });
+  test("Accueil's slip opens its row, and the request names no line", async ({
+    page,
+  }) => {
+    const { all } = await sentBy(page);
+    await page.goto("/");
+    const slip = await slipInFront(page, "Stockage en ligne");
+    await slip.getByRole("button", { name: /^Voir/ }).click();
+    await expect(page).toHaveURL(
+      `/subscriptions#open=${X.lines.stockageEnLigne}`,
+    );
+    const row = page.getByRole("button", { name: /^Stockage en ligne/ });
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport();
+    await row.click();
+    await expect(page).toHaveURL(/\/subscriptions$/);
+    await browserBack(page);
+    await expect(page).toHaveURL(/\/$/);
+    expect(budgetIn(await all())).toEqual([]);
+  });
+});
+
 /** Links from before: asked for once as they are, then never again. */
 const OLD: [from: string, to: string, there: (p: Page) => Promise<void>][] = [
   [
@@ -197,6 +265,36 @@ const OLD: [from: string, to: string, there: (p: Page) => Promise<void>][] = [
     `/accounts/pots/${X.pots.voyage}`,
     `/accounts#pot=${X.pots.voyage}`,
     (p) => expect(p).toHaveTitle("Voyage – Pocket"),
+  ],
+  [
+    `/accounts/loans/${X.accounts.pretAuto}`,
+    `/accounts#loan=${X.accounts.pretAuto}`,
+    (p) =>
+      expect(
+        p.getByRole("button", { name: /^Prêt auto, reste/ }),
+      ).toHaveAttribute("aria-expanded", "true"),
+  ],
+  [
+    `/accounts?pending=${X.pendingTransfers.voyageBilletsDeTrain}`,
+    `/accounts#pending=${X.pendingTransfers.voyageBilletsDeTrain}`,
+    (p) => expect(p.locator("#virements:visible")).toBeInViewport(),
+  ],
+  [
+    `/subscriptions?open=${X.lines.netflix}`,
+    `/subscriptions#open=${X.lines.netflix}`,
+    (p) =>
+      expect(p.getByRole("button", { name: /^Netflix/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      ),
+  ],
+  [
+    `/plan?panel=cover&line=${X.lines.courses}`,
+    `/plan#panel=cover&line=${X.lines.courses}`,
+    (p) =>
+      expect(p.getByRole("region", { name: "Détail" })).toContainText(
+        "Courses",
+      ),
   ],
   [
     `/plan?line=${X.lines.courses}&month=2026-12`,
@@ -247,29 +345,271 @@ for (const [from, to, there] of OLD)
     expect(budgetIn((await all()).slice(before))).toEqual([]);
   });
 
-test("a session that ends comes back to the operation and the search", async ({
-  page,
-}) => {
-  const { all } = await sentBy(page);
+const NOBODY = "01939a00-0000-7000-8000-0000000000ff";
+
+for (const [path, key] of [
+  ["/plan", "line"],
+  ["/activity", "tx"],
+  ["/subscriptions", "open"],
+])
+  test(`${path}: a record that isn't there leaves the address`, async ({
+    page,
+  }) => {
+    await page.goto(`${path}#${key}=${NOBODY}`);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator("[data-skeleton]:visible")).toHaveCount(0);
+  });
+
+// ---- signing in again ----
+
+const searchbox = (page: Page) =>
+  page.getByRole("searchbox").filter({ visible: true });
+const inTab = (page: Page) =>
+  page.evaluate(() => JSON.stringify({ ...sessionStorage }));
+
+/** Google's button and the server's answer, for `next`'s sign-in. */
+async function signsInAs(
+  context: BrowserContext,
+  baseURL: string,
+  account: () => E2eAccount,
+) {
+  await context.route("https://accounts.google.com/gsi/client", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `window.google = { accounts: { id: {
+        initialize(config) { window.__gsi = config; },
+        renderButton(parent) {
+          const button = document.createElement("button");
+          button.textContent = "Continuer avec Google";
+          button.onclick = () => window.__gsi.callback({ credential: "stub.id.token" });
+          parent.append(button);
+        },
+      } } };`,
+    }),
+  );
+  await context.route("**/api/auth/google/token", async (route) => {
+    const { token, userId, email } = account();
+    await context.addCookies(sessionState(baseURL, token).cookies);
+    await route.fulfill({
+      json: {
+        client: "web",
+        expiresAt: new Date(Date.now() + 864e5).toISOString(),
+        user: { id: userId, name: "Camille", email, pictureUrl: null },
+        deletionCancelled: false,
+      },
+    });
+  });
+}
+
+/** Another account, its budget open in this browser. */
+async function another(page: Page): Promise<E2eAccount> {
+  const account = await createE2eAccount({ name: "Lou" });
+  await seedEncrypted(account.pocketId, E2E_DATA_KEY, exampleWorld);
+  await unlockStore(page, account.pocketId);
+  return account;
+}
+
+/** Activité on an operation found by _resto_; returns its address. */
+async function searchAndOpen(page: Page): Promise<string> {
   await page.goto("/activity");
-  await page.getByRole("searchbox").filter({ visible: true }).fill("resto");
+  await searchbox(page).fill("resto");
   await expectSearched(page, "resto");
-  await page.getByRole("option").first().click();
+  await page.getByRole("option").filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/#tx=/);
-  const place = page.url();
+  return page.url();
+}
+
+async function sessionEnds(page: Page) {
   await page.context().clearCookies();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page).toHaveURL(/\/connexion\?/);
+}
+
+const signIn = (page: Page) =>
+  page.getByRole("button", { name: "Continuer avec Google" }).click();
+
+test("a session that ends: the same account comes back to the operation and the search", async ({
+  page,
+  context,
+  account,
+  baseURL,
+}) => {
+  await signsInAs(context, baseURL ?? "", () => account);
+  const { all } = await sentBy(page);
+  const place = await searchAndOpen(page);
+  await sessionEnds(page);
   expect(page.url()).not.toMatch(/resto|tx/);
-  const kept = await page.evaluate(() =>
-    sessionStorage.getItem("pocket.return"),
-  );
-  expect(JSON.parse(kept ?? "null")).toEqual({
-    href: new URL(place).pathname + new URL(place).hash,
-    q: "resto",
-  });
+  await signIn(page);
+  await expect(page).toHaveURL(place);
+  await expect(page.getByRole("article")).toBeVisible();
+  await expect(searchbox(page)).toHaveValue("resto");
+  expect(await inTab(page)).not.toContain("resto");
   expect(budgetIn(await all())).toEqual([]);
 });
+
+test("a session that ends: another account starts on the page alone", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const lou = await another(page);
+  await signsInAs(context, baseURL ?? "", () => lou);
+  await searchAndOpen(page);
+  await sessionEnds(page);
+  // Every address and search the tab has from the sign-in on.
+  await context.addInitScript(() => {
+    const seen = JSON.parse(sessionStorage.getItem("seen") ?? "[]");
+    seen.push(
+      `${location.pathname}${location.hash} ${history.state?.pocketSearch ?? ""}`,
+    );
+    sessionStorage.setItem("seen", JSON.stringify(seen));
+  });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(searchbox(page)).toHaveValue("");
+  await expect(
+    page.getByRole("option").filter({ visible: true }).first(),
+  ).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("seen"))).toBe(
+    JSON.stringify(["/activity "]),
+  );
+  expect(await inTab(page)).not.toContain("resto");
+});
+
+for (const same of [true, false])
+  test(`a reload once the session is over: the line opens again ${same ? "for the same account" : "for no other account"}`, async ({
+    page,
+    context,
+    account,
+    baseURL,
+  }) => {
+    const next = same ? account : await another(page);
+    await signsInAs(context, baseURL ?? "", () => next);
+    await page.goto(`/plan#line=${X.lines.courses}`);
+    const detail = page.getByRole("region", { name: "Détail" });
+    await expect(detail).toContainText("Courses");
+    await context.clearCookies();
+    await page.reload();
+    await expect(page).toHaveURL(/\/connexion\?/);
+    await signIn(page);
+    await expect(page).toHaveURL(
+      same ? `/plan#line=${X.lines.courses}` : /\/plan$/,
+    );
+    await expect(
+      page.getByRole("option").filter({ visible: true }).first(),
+    ).toBeVisible();
+    if (same) await expect(detail).toContainText("Courses");
+  });
+
+test("signing out leaves nothing to come back to, in either tab", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await searchAndOpen(other);
+  // A place kept there by a session that ended before, at another page.
+  await other.evaluate(() => {
+    const { pocketId } = JSON.parse(
+      localStorage.getItem("pocket.keys.here") ?? "{}",
+    );
+    sessionStorage.setItem(
+      "pocket.return",
+      JSON.stringify({ href: "/activity#tx=a", q: "resto", of: pocketId }),
+    );
+  });
+  await openSettings(page);
+  await page
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await expect.poll(() => inTab(other)).toBe("{}");
+  // Its next request finds the session over: nothing is kept then either.
+  if (!other.url().includes("/connexion"))
+    await other
+      .evaluate(() => window.dispatchEvent(new Event("online")))
+      .catch(() => {});
+  await other.waitForTimeout(1500);
+  expect(await inTab(other)).toBe("{}");
+  expect(await inTab(page)).toBe("{}");
+});
+
+// ---- what a screen reader hears ----
+
+/** Everything the page's live regions say of where it is, in order. */
+async function hear(page: Page) {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (options) {
+      const root = attach.call(this, options);
+      if (this.localName === "next-route-announcer")
+        new MutationObserver(() => said.push(root.textContent ?? "")).observe(
+          root,
+          { childList: true, subtree: true, characterData: true },
+        );
+      return root;
+    };
+    let last: Element | null = null;
+    new MutationObserver(() => {
+      const text = document.querySelector("[data-line-said] > *");
+      if (text && text !== last && text.textContent)
+        said.push(text.textContent);
+      last = text;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  return async (move: () => Promise<unknown>, expected: string[]) => {
+    await page.evaluate(() => {
+      (window as unknown as { said: string[] }).said.length = 0;
+    });
+    await move();
+    const said = () =>
+      page.evaluate(() => (window as unknown as { said: string[] }).said);
+    if (expected.length) await expect.poll(said).toEqual(expected);
+    // Once, and nothing after.
+    await page.waitForTimeout(600);
+    expect(await said()).toEqual(expected);
+  };
+}
+
+for (const width of [1280, 390])
+  test(`each page is said once, by its own name (${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const says = await hear(page);
+    const back = () => browserBack(page);
+    const option = (n: number) => () =>
+      page.getByRole("option").filter({ visible: true }).nth(n).click();
+    await page.goto("/");
+    await expect(visible(page, "Comptes")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await says(() => visible(page, "Comptes").click(), ["Comptes – Pocket"]);
+    await says(
+      () => visible(page, /^Compte courant,/).click(),
+      ["Compte courant – Pocket"],
+    );
+    if (width === 1280) {
+      await says(() => visible(page, /Voyage/).click(), ["Voyage – Pocket"]);
+      await says(back, ["Compte courant – Pocket"]);
+    }
+    await says(back, ["Comptes – Pocket"]);
+    await says(() => visible(page, "Plan").click(), ["Plan – Pocket"]);
+    await says(option(0), ["Plan"]);
+    if (width === 1280) await says(option(2), ["Plan"]);
+    if (width === 1280) await says(back, ["Plan"]);
+    await says(back, ["Plan – Pocket"]);
+    await says(() => visible(page, "Activité").click(), ["Activité – Pocket"]);
+    // Neither has a name of its own to say.
+    await says(option(0), []);
+    await says(back, []);
+    await says(() => visible(page, /^Ajouter une dépense/).click(), ["Pocket"]);
+    await says(back, ["Activité – Pocket"]);
+  });
 
 const plain: ExampleWorld = {
   ...exampleWorld,
@@ -283,11 +623,14 @@ for (const [name, seed] of [
 ] as const)
   test.describe(`a budget ${name}`, () => {
     test.use({ seed });
-    test("asks for the one emoji image", async ({ page }) => {
+    test("asks for the one emoji image once the page is idle", async ({
+      page,
+    }) => {
       const { all, emoji } = await sentBy(page);
       for (const href of ["/", "/accounts", "/plan", "/activity", "/ahead"]) {
         await page.goto(href);
         await expect(page.locator("[data-skeleton]:visible")).toHaveCount(0);
+        await expect(page.locator("html[data-emoji-ready]")).toBeAttached();
         await all();
       }
       expect([...emoji]).toEqual([

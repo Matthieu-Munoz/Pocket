@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { EmojiReady } from "@/ui/emoji/emoji-ready";
 import { Gallery } from "./gallery";
 
 export const metadata: Metadata = { title: "Kit" };
@@ -12,7 +13,12 @@ export const metadata: Metadata = { title: "Kit" };
 export default async function KitPage() {
   if (process.env.NODE_ENV !== "production" || process.env.POCKET_KIT === "1") {
     const { objectsData } = await import("./objects-data");
-    return <Gallery objects={objectsData()} />;
+    return (
+      <>
+        <EmojiReady />
+        <Gallery objects={objectsData()} />
+      </>
+    );
   }
   notFound();
 }

@@ -44,8 +44,9 @@ const webp = await sharp({
   },
 })
   .composite(cells)
-  // The images are lossy already: a second loss would show.
-  .webp({ nearLossless: true, quality: 60, effort: 6 })
+  // Under what shows at the 32 px an emoji is drawn at the largest; its edge
+  // (the alpha) is kept whole.
+  .webp({ quality: 92, alphaQuality: 100, smartSubsample: true, effort: 6 })
   .toBuffer();
 await writeFile(OUT, webp);
 console.log(

@@ -4,13 +4,15 @@
 // The query keeps what names no record: the month and how a screen is read.
 
 /** The screens that open on a record: each is one page. */
-const SCREENS = /^\/(accounts|activity|add|plan)$/;
+const SCREENS = /^\/(accounts|activity|add|plan|subscriptions)$/;
 
 /** Kept in the query. */
-const QUERY = /^(month|all|archived|period|unplanned|afterClose|panel)$/;
+const QUERY = /^(month|all|archived|period|unplanned|afterClose)$/;
 
 /** The history entry's key for Activité's search. */
 export const SEARCH_STATE = "pocketSearch";
+/** And for the Pocket it was searched in. */
+export const OWNER_STATE = "pocketOwner";
 
 /** Whether a fragment names records, rather than a place on the page. */
 export const namesRecords = (hash: string): boolean => hash.includes("=");

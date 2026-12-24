@@ -97,20 +97,21 @@ describe("the sprite", () => {
         .toBuffer();
       const left = (i % SPRITE_COLUMNS) * SPRITE_CELL + SPRITE_GAP;
       const top = Math.floor(i / SPRITE_COLUMNS) * SPRITE_CELL + SPRITE_GAP;
-      let apart = 0;
+      let sum = 0;
       for (let y = 0; y < SPRITE_IMAGE; y++)
         for (let x = 0; x < SPRITE_IMAGE; x++) {
           const a = (y * SPRITE_IMAGE + x) * 4;
           const b = ((top + y) * info.width + left + x) * 4;
           const [mine = 0, its = 0] = [image[a + 3], data[b + 3]];
           for (let c = 0; c < 3; c++)
-            apart = Math.max(
-              apart,
+            sum +=
               Math.abs((image[a + c] ?? 0) * mine - (data[b + c] ?? 0) * its) /
-                255,
-            );
+              255;
         }
-      expect(apart, emoji).toBeLessThan(8);
+      // Out of 255, on average: the sprite is a lossy file of its own. Two
+      // emoji of the set are over ten times as far apart.
+      const apart = sum / (SPRITE_IMAGE * SPRITE_IMAGE * 3);
+      expect(apart, emoji).toBeLessThan(2);
     }
   });
 });

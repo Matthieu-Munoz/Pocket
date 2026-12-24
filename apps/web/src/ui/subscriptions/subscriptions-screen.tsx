@@ -24,7 +24,6 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useToday } from "@/local/react";
 import { accountActivity } from "@/ui/accounts/comptes-links";
-import { fromAddress, keepInAddress } from "@/ui/ahead/address";
 import {
   BarDetails,
   barCard,
@@ -37,6 +36,7 @@ import {
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
+import { addressParams } from "@/ui/pocket/address";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
@@ -44,6 +44,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
+import { cameBack } from "@/ui/system/screen-arrival-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useBarHold } from "@/ui/system/use-bar-hold";
 import { useSheet } from "@/ui/system/use-sheet";
@@ -90,6 +91,21 @@ function focusLine(id: Id) {
   requestAnimationFrame(move);
 }
 
+/** The line the address asks to open. */
+const askedLine = () =>
+  typeof location === "undefined"
+    ? null
+    : (addressParams("", location.hash).get("open") as Id | null);
+
+function dropAskedLine(): void {
+  if (askedLine())
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+}
+
 /** Where a row's action leads; none for what it does here. */
 const actionHref = (kind: SubscriptionActionKind, id: Id) =>
   kind === "edit"
@@ -109,22 +125,27 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const [stop, setStop] = useState<SubscriptionStop | null>(null);
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
-  /** `?open=<line>` (Accueil's renewal slip): that row is open on arrival. */
+  /** `#open=<line>` (Accueil's renewal slip): that row is open on arrival. */
   const asked = () => {
-    const id = fromAddress("open");
-    return id && subscriptionRowKey(v, id as Id);
+    const id = askedLine();
+    return id && subscriptionRowKey(v, id);
   };
   const [open, setOpen] = useState<string | null>(asked);
   const expand = (key: string | null) => {
     setOpen(key);
-    keepInAddress("open", null);
+    dropAskedLine();
   };
   const { list, still, press } = useBarHold<HTMLDivElement>(open);
   const page = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
   useEffect(() => {
     const key = asked();
-    if (!key) return;
+    if (!key) {
+      // A line that isn't here: the page from its top, as without one.
+      if (askedLine() && !cameBack()) window.scrollTo(0, 0);
+      dropAskedLine();
+      return;
+    }
     setOpen(key);
     const row = page.current?.querySelector<HTMLElement>(
       `[data-bar="${CSS.escape(key)}"]`,

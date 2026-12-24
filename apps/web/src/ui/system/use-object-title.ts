@@ -3,6 +3,20 @@
 import { useLayoutEffect } from "react";
 
 const titled = (name: string) => `${name} – Pocket`;
+/** The object's title put last over its page's. */
+let own: string | null = null;
+
+/**
+ * The title of the object a `page` is about to show, or the page's own: at
+ * once, for Next reads the title aloud before the object has rendered. Never
+ * over another page's.
+ */
+export function titleNow(page: string, name: string | null): void {
+  const base = titled(page);
+  if (document.title !== base && document.title !== own) return;
+  own = name === null ? null : titled(name);
+  document.title = own ?? base;
+}
 
 /**
  * The page's title once the object it shows is read from this browser's store
@@ -14,9 +28,11 @@ const titled = (name: string) => `${name} – Pocket`;
 export function useObjectTitle(page: string, name: string | null): void {
   useLayoutEffect(() => {
     if (name === null) return;
-    const [base, own] = [titled(page), titled(name)];
+    const [base, mine] = [titled(page), titled(name)];
+    own = mine;
     const put = () => {
-      if (document.title === base) document.title = own;
+      // Not once `titleNow` has said another is coming.
+      if (own === mine && document.title === base) document.title = mine;
     };
     put();
     const observer = new MutationObserver(put);
@@ -27,7 +43,7 @@ export function useObjectTitle(page: string, name: string | null): void {
     });
     return () => {
       observer.disconnect();
-      if (document.title === own) document.title = base;
+      if (document.title === mine) document.title = base;
     };
   }, [page, name]);
 }

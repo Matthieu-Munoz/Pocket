@@ -1,6 +1,9 @@
-/* Every emoji is in this one file, which the build names by its content. */
-.sprite {
+/* Every emoji is in this one file, which the build names by its content. It
+   is asked for once the page is idle (`EmojiReady`). */
+[data-emoji-ready] .sprite {
   background-image: url("./sprite.webp");
+}
+.sprite {
   background-repeat: no-repeat;
   /* As an image, it is printed too. */
   print-color-adjust: exact;

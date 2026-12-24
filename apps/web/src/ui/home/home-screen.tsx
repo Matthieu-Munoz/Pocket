@@ -257,7 +257,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         leave(`/add#line=${action.lineId}`);
         break;
       case "renewal":
-        leave(`/subscriptions?open=${action.lineId}`);
+        leave(`/subscriptions#open=${action.lineId}`);
         break;
       case "checkIn":
         leave(checkInBannerTarget(action.week).href);

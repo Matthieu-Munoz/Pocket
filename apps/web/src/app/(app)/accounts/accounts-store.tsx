@@ -2,6 +2,7 @@
 import { type ComptesPot, type Id, idSchema } from "@pocket/shared";
 import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { MissingPage } from "@/app/error";
+import { useOptionalLatestStore } from "@/lib/latest-store";
 import { PENDING_ANCHOR, type Selection } from "@/ui/accounts/accounts-view";
 import { requestedPending } from "@/ui/accounts/comptes-links";
 import { ComptesPocket } from "@/ui/accounts/comptes-pocket";
@@ -12,6 +13,7 @@ import { type Address, useAddress } from "@/ui/pocket/use-address";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
 import { RowFades } from "@/ui/system/row-fades";
 import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { titleNow } from "@/ui/system/use-object-title";
 import { AccountsSkeleton } from "./accounts-skeleton";
 import { readComptes } from "./comptes-request";
 
@@ -72,7 +74,18 @@ const KEPT = 3;
  * to the list with its message.
  */
 export function AccountsFromAddress() {
-  const address = useAddress("/accounts");
+  const latest = useOptionalLatestStore();
+  const address = useAddress("/accounts", (to) => {
+    const { selection } = shownAt(to);
+    const kind = selection !== "malformed" && selection?.kind;
+    const named =
+      kind === "account" || kind === "pot"
+        ? latest()
+            ?.state?.all(kind)
+            .find((o) => o.id === to.params.get(kind) && !o.archivedAt)
+        : null;
+    titleNow("Comptes", named?.name ?? null);
+  });
   const [kept, setKept] = useState<readonly Shown[]>([]);
   const now = address && shownAt(address);
   if (now && JSON.stringify(now) !== JSON.stringify(kept[0]))

@@ -1,18 +1,25 @@
 "use client";
 
 import { redirect } from "next/navigation";
+import { useRef } from "react";
 import { useAddress } from "@/ui/pocket/use-address";
+import { nextSays } from "./line-said";
 import { PlanRoute } from "./plan-route";
 import { PlanSkeleton } from "./plan-skeleton";
 
 /** Plan for its address, read in the browser: the server never gets the line. */
 export function PlanFromAddress() {
-  const address = useAddress("/plan");
+  const before = useRef(nextSays());
+  const address = useAddress("/plan", () => {
+    before.current = nextSays();
+  });
   if (!address) return <PlanSkeleton />;
   const one = (key: string) => address.params.get(key) ?? undefined;
   if (one("panel") === "subscriptions") redirect("/subscriptions");
   return (
     <PlanRoute
+      arrival={address.arrival}
+      before={before}
       params={{
         month: one("month"),
         all: one("all"),
