@@ -1,9 +1,10 @@
 // The pocket's second page (pocket-objects § Account rows in the pocket): up
 // to three accounts, today's balance over the planned one. Each row opens its
-// account's sheet. From 130 % text the amounts go under the name.
+// account's sheet; held, its menu from Comptes. From 130 % text the amounts go under the name.
 import { type Id, OBJECTS_COPY, type PocketAccountRow } from "@pocket/shared";
 import { lock, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useHoldMenu } from "../accounts/hold-menu";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -31,14 +32,6 @@ export function PocketAccountRows({
   onAccount,
 }: PocketAccountRowsProps) {
   const ink = usePocketInk();
-  const { fontScale } = useWindowDimensions();
-  const under = stacksAt(fontScale);
-  // Under no header, a row's balance is a pot's: 17 / 23.
-  const today = amountTextStyle(header ? "account" : "pot", "real");
-  const planned = {
-    ...amountTextStyle("small", "planned"),
-    lineHeight: lock.lineHeight.tight,
-  };
   return (
     <View>
       {header ? (
@@ -65,77 +58,101 @@ export function PocketAccountRows({
       <View style={[styles.rows, !header && styles.afterPath]}>
         <RowMotion scope="">
           {rows.map((row) => (
-            <RingPressable
+            <AccountRow
               key={row.id}
-              ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
-              accessibilityRole="button"
-              accessibilityLabel={row.spoken}
-              android_ripple={rowRipple(ink)}
+              row={row}
+              header={header}
               onPress={() => onAccount(row.id)}
-              style={[styles.row, !header && styles.single]}
-            >
-              <Icon
-                name={row.icon as SymbolName}
-                size={ICON}
-                color={ink.content}
-              />
-              <View style={[styles.words, under && styles.under]}>
-                <Text
-                  style={[
-                    objectTextStyle("name"),
-                    under ? null : styles.grows,
-                    { color: ink.content },
-                  ]}
-                >
-                  {row.name}
-                </Text>
-                <View style={!header && styles.figures}>
-                  <CrossFade
-                    quiet
-                    value={row.today}
-                    align={under ? "start" : "end"}
-                  >
-                    <Text
-                      style={[
-                        today,
-                        under ? null : styles.end,
-                        { color: ink.content },
-                      ]}
-                    >
-                      {widenSeparators(row.today, today)}
-                    </Text>
-                  </CrossFade>
-                  {row.planned ? (
-                    <CrossFade
-                      quiet
-                      value={`${row.until ?? ""} ${row.planned}`}
-                      align={under ? "start" : "end"}
-                    >
-                      <Text
-                        style={[
-                          planned,
-                          under ? null : styles.end,
-                          { color: ink.pencil },
-                        ]}
-                      >
-                        {row.until ? `${row.until} ` : ""}
-                        {widenSeparators(row.planned, planned)}
-                      </Text>
-                    </CrossFade>
-                  ) : null}
-                </View>
-              </View>
-              <View style={styles.chevron}>
-                <Icon
-                  name="chevron_right"
-                  size={size.iconDense}
-                  color={ink.content}
-                />
-              </View>
-            </RingPressable>
+            />
           ))}
         </RowMotion>
       </View>
+    </View>
+  );
+}
+
+/** One account: a press opens its sheet, a hold its menu from Comptes. */
+function AccountRow({
+  row,
+  header,
+  onPress,
+}: {
+  row: PocketAccountRow;
+  header: boolean;
+  onPress: () => void;
+}) {
+  const ink = usePocketInk();
+  const under = stacksAt(useWindowDimensions().fontScale);
+  const { hold, menu } = useHoldMenu({ kind: "account", id: row.id });
+  // Under no header, a row's balance is a pot's: 17 / 23.
+  const today = amountTextStyle(header ? "account" : "pot", "real");
+  const planned = {
+    ...amountTextStyle("small", "planned"),
+    lineHeight: lock.lineHeight.tight,
+  };
+  return (
+    <View>
+      <RingPressable
+        ring={{ radius: ROW_CORNER, color: ink.content, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={row.spoken}
+        android_ripple={rowRipple(ink)}
+        {...hold}
+        onPress={onPress}
+        style={[styles.row, !header && styles.single]}
+      >
+        <Icon name={row.icon as SymbolName} size={ICON} color={ink.content} />
+        <View style={[styles.words, under && styles.under]}>
+          <Text
+            style={[
+              objectTextStyle("name"),
+              under ? null : styles.grows,
+              { color: ink.content },
+            ]}
+          >
+            {row.name}
+          </Text>
+          <View style={!header && styles.figures}>
+            <CrossFade quiet value={row.today} align={under ? "start" : "end"}>
+              <Text
+                style={[
+                  today,
+                  under ? null : styles.end,
+                  { color: ink.content },
+                ]}
+              >
+                {widenSeparators(row.today, today)}
+              </Text>
+            </CrossFade>
+            {row.planned ? (
+              <CrossFade
+                quiet
+                value={`${row.until ?? ""} ${row.planned}`}
+                align={under ? "start" : "end"}
+              >
+                <Text
+                  style={[
+                    planned,
+                    under ? null : styles.end,
+                    { color: ink.pencil },
+                  ]}
+                >
+                  {row.until ? `${row.until} ` : ""}
+                  {widenSeparators(row.planned, planned)}
+                </Text>
+              </CrossFade>
+            ) : null}
+          </View>
+        </View>
+        <View style={styles.chevron}>
+          <Icon
+            name="chevron_right"
+            size={size.iconDense}
+            color={ink.content}
+          />
+        </View>
+      </RingPressable>
+      {menu}
     </View>
   );
 }

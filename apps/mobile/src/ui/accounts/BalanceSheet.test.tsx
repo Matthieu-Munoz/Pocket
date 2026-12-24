@@ -169,6 +169,9 @@ vi.mock("../system/ConfirmDialog", () => ({
 vi.mock("../plan/useOnline", async () => ({
   writeErrorMessage: (e: Error) => e.message,
 }));
+vi.mock("../close/AmountSheet", () => ({
+  AmountSheet: ui.record("amount-sheet"),
+}));
 vi.mock("./routes", () => ({ openTransaction: ui.open }));
 vi.mock("@/data/close", () => ({ QUEUED_AT_CLOSE: "queued" }));
 
@@ -971,6 +974,42 @@ it("opens the purchase a transfer repays, once the sheet has left (AC-04)", asyn
   expect(ui.open).toHaveBeenCalledExactlyOnceWith(source);
   expect(ui.run).not.toHaveBeenCalled();
   await view.unmount();
+});
+
+it("corrects a transfer to make, once its sheet has left: Autre montant (AC-03)", async () => {
+  const pending = () => ui.current.get("pendingTransfer", id);
+  await mount(sheet({ kind: "pending", id }));
+  await live(() => press("Autre montant"));
+  // The same sheet as Home's, on the amount to make.
+  expect(control("amount-sheet")).toMatchObject({
+    title: "Autre montant",
+    start: pending()?.amount,
+    button: "Enregistrer",
+  });
+  expect(ui.close).not.toHaveBeenCalled();
+  const { onDone, onClose } = control("amount-sheet") as unknown as {
+    onDone: (cents: number) => Promise<void>;
+    onClose: () => void;
+  };
+  await live(() => onDone(15000));
+  expect(pending()).toMatchObject({ amount: 15000, doneAt: null });
+  // Its own doing: what shows it moves. One field, so nothing is said.
+  expect(ui.own).toHaveBeenCalledOnce();
+  expect(ui.show).not.toHaveBeenCalled();
+  await live(onClose);
+  expect(ui.close).toHaveBeenCalledOnce();
+  expect(ui.saved).not.toHaveBeenCalled();
+});
+
+it("a refused correction stays in its sheet, which says why (AC-03)", async () => {
+  await mount(sheet({ kind: "pending", id }));
+  await live(() => press("Autre montant"));
+  const { onDone } = control("amount-sheet") as unknown as {
+    onDone: (cents: number) => Promise<void>;
+  };
+  ui.run.mockResolvedValueOnce({ error: "conflict", message: "Trop tard" });
+  await expect(onDone(15000)).rejects.toThrow("Trop tard");
+  expect(ui.close).not.toHaveBeenCalled();
 });
 
 it("keeps an exact amount for a pot's month, with its undo (AC-57)", async () => {

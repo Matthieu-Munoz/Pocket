@@ -3,12 +3,17 @@ import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { type ScrollViewInstance, Text } from "react-native";
 import { expect, it, vi } from "vitest";
-import { mount } from "@/test/live-render";
+import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
-import { drawn, focused, named, press } from "../objects/testing";
+import { choose, drawn, focused, named, press } from "../objects/testing";
+import { SubjectMenuProvider } from "./hold-menu";
 import { RepaymentBar, revealBar } from "./RepaymentBar";
 
-const host = vi.hoisted(() => ({ bar: { focus: vi.fn() }, measure: vi.fn() }));
+const host = vi.hoisted(() => ({
+  bar: { focus: vi.fn() },
+  measure: vi.fn(),
+  menu: [] as string[],
+}));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("../objects/testing");
   return {
@@ -37,6 +42,13 @@ vi.mock("react-native-svg", () =>
   import("../objects/testing").then((m) => m.svg),
 );
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: (p: { groups: { label: string }[][] }) => {
+    host.menu = p.groups.flat().map((i) => i.label);
+    return null;
+  },
+}));
 vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../theme", async () => {
@@ -65,6 +77,35 @@ it("opens the plan’s real bar around loan actions with the right month and spo
   press(control);
   expect(toggle).toHaveBeenCalledOnce();
 });
+it("a hold, or TalkBack's _Plus d'actions_, opens the loan's own menu (AC-18)", async () => {
+  const row = comptesPage(stateFromWorld(W), W.today).view.debts?.rows[0];
+  if (!row) throw Error("missing loan");
+  const items = vi.fn(() => [[{ label: "Paiements", onPress: () => {} }]]);
+  const toggle = vi.fn();
+  const root = await mount(
+    <SubjectMenuProvider value={items}>
+      <RepaymentBar
+        row={row}
+        open={false}
+        focus={false}
+        scroll={{ current: null }}
+        onToggle={toggle}
+      >
+        {null}
+      </RepaymentBar>
+    </SubjectMenuProvider>,
+  );
+  const bar = () => named(row.bar.spoken);
+  await live(() => (bar().onLongPress as () => void)());
+  expect(items).toHaveBeenLastCalledWith({ kind: row.kind, id: row.id });
+  expect(host.menu).toEqual(["Paiements"]);
+  host.menu = [];
+  await live(() => choose(bar(), "Plus d’actions"));
+  expect(items).toHaveBeenCalledTimes(2);
+  expect(toggle).not.toHaveBeenCalled();
+  await root.unmount();
+});
+
 it("reveals a linked bar from its content position, without animating or stealing a later request", () => {
   const content = {};
   const scroll = { getInnerViewRef: () => content, scrollTo: vi.fn() };

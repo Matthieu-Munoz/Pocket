@@ -64,6 +64,7 @@ import { SharedAxis } from "../system/SharedAxis";
 import { StoreFailed } from "../system/StoreGate";
 import { useScreenShown } from "../system/screen-shown";
 import { useSnackbar } from "../system/snackbar";
+import { AccountMenus } from "./AccountMenus";
 import { useMonthBack } from "./back";
 import { type HomeActions, HomeContent, HomeLoading } from "./HomeContent";
 import { type HomeSheet, HomeSheets } from "./HomeSheets";
@@ -470,14 +471,16 @@ function HomeShown({
       <Refreshable>
         <ScreenScrollView nestedScrollEnabled>
           <SharedAxis at={month} direction={monthDirection}>
-            <HomeContent
-              kind={home.monthKind}
-              month={month}
-              objects={objects}
-              slips={slips}
-              writeKey={writeKey}
-              actions={actions}
-            />
+            <AccountMenus>
+              <HomeContent
+                kind={home.monthKind}
+                month={month}
+                objects={objects}
+                slips={slips}
+                writeKey={writeKey}
+                actions={actions}
+              />
+            </AccountMenus>
           </SharedAxis>
         </ScreenScrollView>
       </Refreshable>

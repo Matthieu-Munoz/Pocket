@@ -207,6 +207,7 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 | The pace row                          | Tap                              | _Ton rythme_: the two figures with their days, then what would remain on 4 January at 0 €, about half the pace and the pace |
 | The pocket                            | Swipe, drag, dots, arrow keys    | The other page. Blank blue: nothing else                                                                                    |
 | An account row, the path, a card      | Tap                              | The account's sheet                                                                                                         |
+| An account row                        | Hold (Android)                   | Its [menu from Comptes](accounts.md#menus)                                                                                  |
 | A slip's button, its text, one behind | Tap                              | Does it, its detail, brings it forward                                                                                      |
 | _Modifié après clôture_               | Tap                              | What changed since the close                                                                                                |
 | Back, on another month (Android)      | System back                      | This month first, then out of the app                                                                                       |

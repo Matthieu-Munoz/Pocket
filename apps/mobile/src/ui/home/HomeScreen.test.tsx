@@ -15,6 +15,7 @@ import { upsertBody } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { drawn, motionOff, press } from "../objects/testing";
+import type { MenuItem } from "../system/OverflowMenu";
 import { emptyStore, type WorldStore, worldStore } from "./test-store";
 
 type Props = Record<string, unknown>;
@@ -37,6 +38,9 @@ const at = vi.hoisted(() => ({
   shown: { focused: true, chosen: true },
   /** Whether Home's content could arrive, at each draw. */
   arrivals: [] as (boolean | undefined)[],
+  /** A held row's menu, and the sheet one of its items opened. */
+  menu: [] as MenuItem[],
+  request: null as unknown,
   header: null as null | {
     month: string;
     onChange: (m: string) => void;
@@ -226,6 +230,19 @@ vi.mock("../close/AmountSheet", async () => {
     },
   };
 });
+vi.mock("expo-clipboard", () => ({ setStringAsync: async () => {} }));
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: (p: { open: boolean; groups: MenuItem[][] }) => {
+    if (p.open) at.menu = p.groups.flat();
+    return null;
+  },
+}));
+vi.mock("../accounts/BalanceSheet", () => ({
+  BalanceSheet: (p: { request: unknown }) => {
+    at.request = p.request;
+    return null;
+  },
+}));
 vi.mock("../sync/RelaySyncSheet", () => ({ RelaySyncSheet: nothing }));
 vi.mock("../pocket/EmptyState", async () => {
   const { reactNative } = await import("../objects/testing");
@@ -360,6 +377,8 @@ beforeEach(async () => {
   at.haptics.length = 0;
   at.back.length = 0;
   at.amount = null;
+  at.menu = [];
+  at.request = null;
   sharedMonth.set(null);
   for (const id of putOff.get()) putOff.remove(id);
   motionOff.current = true;
@@ -955,6 +974,36 @@ describe("actions a person tries (actions round)", () => {
         params: { id: "unplanned", month: "2026-12" },
       },
     ]);
+    await home.unmount();
+  });
+
+  it("an account held in the pocket has its menu from Comptes (AC-18)", async () => {
+    const home = await screen();
+    const cash = /^Espèces, 40 euros aujourd’hui/;
+    const hold = async () => {
+      const row = await home.find((p) =>
+        cash.test(plain(p.accessibilityLabel)),
+      );
+      at.menu = [];
+      await live(() => (row?.onLongPress as (() => void) | undefined)?.());
+      expect(await home.sheet()).toBeNull();
+    };
+    const pick = (label: string) =>
+      live(() => at.menu.find((i) => i.label === label)?.onPress());
+    await hold();
+    expect(at.menu.map((i) => i.label)).toContain("Virement");
+    await pick("Corriger le solde");
+    expect(at.request).toEqual({ kind: "correct", id: X.accounts.especes });
+    // Saved from here too, with _Annuler_.
+    await hold();
+    const shown = () =>
+      store().state.get("account", X.accounts.especes)?.starred;
+    const before = shown();
+    await pick("Visible à l’accueil");
+    await live(() => store().settled());
+    expect(shown()).toBe(!before);
+    await undo();
+    expect(shown()).toBe(before);
     await home.unmount();
   });
 

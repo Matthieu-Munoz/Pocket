@@ -93,10 +93,11 @@ Only what concerns the accounts. The other slips stay on Home.
 | Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account                                                               |
 | Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                               |
 | Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                               |
-| Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Ignorer_ |
+| Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Autre montant_ (Android), _Ignorer_ |
 | Transfer to a pot   | _Mettre 126,40 €_           | _dans la poche Voyage_ | _C’est fait_ | The same                                                                  |
 
 - **Order:** the warnings (main account first), then transfers, oldest first. Three slips, then _et 2 autres_, which opens _À faire_.
+- _Autre montant_, as on [Home](home.md): another sum was moved. It corrects the amount to make, then _C’est fait_ records it.
 - _C’est fait_ records the transfer, dated today. The snackbar says where the money is now, with _Annuler_.
 - _Ignorer_ drops a transfer that won't be made and says what that changes: [Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer).
 - The warning watches the main account and every current account, until the end of each one's own month. With nothing to take from, its button is _Voir_.

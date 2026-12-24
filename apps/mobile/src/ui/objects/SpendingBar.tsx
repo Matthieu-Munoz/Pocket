@@ -34,7 +34,10 @@ import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { Fade } from "../system/Fade";
 import { Icon, type SymbolName } from "../system/Icon";
-import { RingPressable } from "../system/RingPressable";
+import {
+  RingPressable,
+  type RingPressableProps,
+} from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { StateLayer } from "../system/StateLayer";
 import {
@@ -151,6 +154,11 @@ export function SpendingBars({
   );
 }
 
+type Hold = Pick<
+  RingPressableProps,
+  "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
+>;
+
 export type SpendingBarProps = {
   view: BarView;
   open: boolean;
@@ -158,6 +166,8 @@ export type SpendingBarProps = {
   onAction: (action: BarAction) => void;
   /** Once per opening by a tap (`SpendingBars`' reveal). */
   onOpened?: Opened;
+  /** A hold on the bar, and the same in TalkBack's menu (`useHoldMenu`). */
+  hold?: Hold;
   /** Another content under the bar than the line's own panel. */
   children?: ReactNode;
 };
@@ -168,6 +178,7 @@ export function SpendingBar({
   onToggle,
   onAction,
   onOpened,
+  hold,
   children,
 }: SpendingBarProps) {
   const theme = useTheme();
@@ -185,6 +196,7 @@ export function SpendingBar({
       open={open}
       onToggle={onToggle}
       onOpened={onOpened}
+      hold={hold}
       fill={
         <>
           {/* Overspent, the level goes down to nothing under the hatch. */}
@@ -378,6 +390,7 @@ function Bar({
   open,
   onToggle,
   onOpened,
+  hold,
   disabled,
   money = false,
   track,
@@ -394,6 +407,7 @@ function Bar({
   open?: boolean;
   onToggle: () => void;
   onOpened?: Opened;
+  hold?: Hold;
   disabled?: boolean;
   /** `end` is an amount. */
   money?: boolean;
@@ -432,6 +446,7 @@ function Bar({
         accessibilityState={open === undefined ? undefined : { expanded: open }}
         disabled={disabled}
         layer={false}
+        {...hold}
         onPress={onToggle}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
