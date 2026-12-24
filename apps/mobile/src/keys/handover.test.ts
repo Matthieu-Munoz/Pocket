@@ -1,15 +1,17 @@
 import {
   bytesToBase64url,
+  deriveKeys,
   envelopeForWords,
   type Id,
   type LocalRecord,
   newPhrase,
   OlderKeyError,
   type RawRecord,
+  sealRecord,
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { takeHandover } from "./handover";
+import { keyReadsPocket, takeHandover, WrongKeyError } from "./handover";
 import { createKeyWork } from "./key-work";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -188,6 +190,51 @@ describe("takeHandover", () => {
     await expect(takeHandover(w.deps, key)).rejects.toBeInstanceOf(
       OlderKeyError,
     );
+    expect(w.log).toEqual([]);
+  });
+});
+
+describe("the key that comes opens a row of the Pocket before it is kept", () => {
+  /** A relay page with one row, sealed under `dataKey` at `epoch`. */
+  async function pageOf(dataKey: Uint8Array, epoch: number) {
+    const slot = new Uint8Array(16).fill(9);
+    const blob = await sealRecord(
+      provider,
+      await deriveKeys(provider, dataKey, epoch),
+      { pocketId: POCKET, slot, hlc: tag.hlc },
+      tag,
+    );
+    return {
+      syncPull: async () => ({
+        records: [
+          {
+            slot: bytesToBase64url(slot),
+            blob: bytesToBase64url(blob),
+            hlc: tag.hlc,
+            epoch,
+            seq: 1,
+          },
+        ],
+        seq: 1,
+        more: false,
+      }),
+    };
+  }
+  const reads = (api: Awaited<ReturnType<typeof pageOf>>) =>
+    keyReadsPocket(provider, api as never, { pocketId: POCKET, ...key });
+
+  it("reads one: it is the Pocket's; none of its epoch: nothing to try", async () => {
+    expect(await reads(await pageOf(key.dataKey, 2))).toBe(true);
+    expect(await reads(await pageOf(new Uint8Array(32).fill(7), 1))).toBe(true);
+  });
+
+  it("reads none: not kept, and the phone stays as it was", async () => {
+    const api = await pageOf(new Uint8Array(32).fill(7), 2);
+    expect(await reads(api)).toBe(false);
+    const w = await world({ held: null, open: false });
+    await expect(
+      takeHandover({ ...w.deps, reads: () => reads(api) }, key),
+    ).rejects.toBeInstanceOf(WrongKeyError);
     expect(w.log).toEqual([]);
   });
 });
