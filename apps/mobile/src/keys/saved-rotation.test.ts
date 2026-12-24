@@ -224,3 +224,30 @@ describe("a rotation saved here, at a sign-out", () => {
     expect(w.items.size).toBe(0);
   });
 });
+
+it.each([
+  ["the Pocket still at the key before", 1, OLD, false],
+  ["the Pocket at its key", 2, NEW, true],
+])(
+  "a rotation saved at its commit, %s: whether the kept key has been passed",
+  async (_when, epoch, dataKey, expected) => {
+    const pending = epoch === 1 ? { epoch: 2, dataKey: NEW } : undefined;
+    const { rotations, deps } = world({ current: { epoch, dataKey }, pending });
+    await rotations.save(state({ step: "commit" }));
+    const said: boolean[] = [];
+    const savedKeyShown = (shown: boolean) => void said.push(shown);
+    const found = await settleSavedRotation({ ...deps, savedKeyShown });
+    expect(found?.step).toBe("commit");
+    expect(said).toEqual([expected]);
+  },
+);
+
+it("a rotation whose key this phone keeps already: its own key isn't passed", async () => {
+  const now = { epoch: 2, dataKey: NEW };
+  const { rotations, deps } = world({ current: now, held: now });
+  await rotations.save(state({ step: "switch" }));
+  const said: boolean[] = [];
+  const savedKeyShown = (shown: boolean) => void said.push(shown);
+  await settleSavedRotation({ ...deps, savedKeyShown });
+  expect(said).toEqual([false]);
+});

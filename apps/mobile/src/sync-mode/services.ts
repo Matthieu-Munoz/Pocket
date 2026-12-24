@@ -22,6 +22,7 @@ import {
   currentKey,
   ensureClaimed,
   keysApi,
+  newCopyHere,
   newKeyJob,
   provider,
 } from "@/keys/services";
@@ -134,10 +135,18 @@ export async function readMode(
   // This phone's key shown first: whatever is chosen next, the relay then
   // knows whose budget it keeps.
   await ensureClaimed();
-  const me = await keysApi.me();
+  let me = await keysApi.me();
   check(me.pocket.id);
   const phase = c.getPhase();
   const hasStore = phase.phase === "ready";
+  const stoppedThere = () =>
+    me.devices.some((d) => d.id === me.deviceId && d.stoppedAt != null);
+  if (me.pocket.syncMode === "cloud" && stoppedThere() && newCopyHere()) {
+    // This phone joined again: the relay lets it in for its first pull.
+    await ensureClaimed({ again: true });
+    me = await keysApi.me();
+    check(me.pocket.id);
+  }
   if (canRecover && !changing && hasStore) {
     await finishTurnOff(me, check);
     check();
@@ -151,6 +160,7 @@ export async function readMode(
     keptMode,
     uploading: await isUploading(me.pocket.id),
     stopped: stoppedBy !== null,
+    stoppedThere: stoppedThere() && !newCopyHere(),
   });
   check();
   const home = me.pocket.homeDevice;

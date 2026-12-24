@@ -93,6 +93,14 @@ export type StoreSwitch = {
   keepPrefs?: boolean;
 };
 
+/** A copy moved aside to make place for the store of the key coming next. */
+export type AsideSwitch = Pick<StoreSwitch, "target" | "outboxes"> & {
+  /** The copy's own unsent rows, sealed again under that key; null: kept as they are. */
+  own: readonly SealedRow[] | null;
+  /** The prefs that go with the copy. */
+  forget: readonly string[];
+};
+
 export type SqliteAdapter = PersistenceAdapter & {
   /** Whether anything was ever written (rows, outbox, quarantine or meta). */
   hasData(): Promise<boolean>;
@@ -107,9 +115,11 @@ export type SqliteAdapter = PersistenceAdapter & {
   readMeta(): Promise<StoreMeta | null>;
   /**
    * Renames every table to `aside_<n>_<table>` and starts an empty store, in
-   * one transaction; the name (`aside_<n>`). The rows are kept.
+   * one transaction; the name (`aside_<n>`). The rows are kept. `next`, in
+   * the same transaction: the key the empty store is for (`SWITCH_PREF`),
+   * so a kill leaves the copy as it was or the new store, never between.
    */
-  moveAside(reason: AsideReason): Promise<string>;
+  moveAside(reason: AsideReason, next?: AsideSwitch): Promise<string>;
   /** Every store moved aside, newest first. */
   asides(): Promise<AsideInfo[]>;
   /** An aside's unsent rows, in their order (sealed: listed, or exported once opened). */
@@ -562,7 +572,7 @@ export function createSqliteAdapter(
       return serial(liveHasData);
     },
 
-    moveAside(reason) {
+    moveAside(reason, next) {
       let name = "";
       return inTransaction(async () => {
         const [top] = await db.getAllAsync<{ n: number }>(
@@ -583,6 +593,17 @@ export function createSqliteAdapter(
           name,
           reason,
           now().toISOString(),
+        );
+        if (!next) return;
+        if (next.own) await replaceOutbox(name, next.own);
+        for (const [other, rows] of next.outboxes)
+          await replaceOutbox(other, rows);
+        for (const key of next.forget)
+          await db.runAsync("DELETE FROM prefs WHERE key = ?", key);
+        await db.runAsync(
+          "INSERT OR REPLACE INTO prefs (key, value) VALUES (?, ?)",
+          SWITCH_PREF,
+          next.target,
         );
       }).then(() => name);
     },

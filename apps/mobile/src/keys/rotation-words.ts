@@ -1,13 +1,19 @@
 // The words of a key change (devices.md § Key rotation). A phone whose kept
 // words open the Pocket's envelope keeps them, and nothing is shown. Else
-// the change makes new ones, and waits before anything of it is sent: they
-// are shown (`/phrase`) and noted first. Until then the key and the words
-// before stay the Pocket's, and the change is saved with its words. So at
-// every moment some words the person has seen open the budget.
+// the relay is asked for the change first (`begin`): a Pocket whose key isn't
+// confirmed takes none, and no words are made for it. Then the change makes
+// new ones, and waits: they are shown (`/phrase`) and noted before anything
+// else of it is sent. Until its commit the key and the words before stay the
+// Pocket's, and the change is saved with its words. So at every moment some
+// words the person has seen open the budget.
 import {
   type ApiClient,
+  ApiError,
   type CryptoProvider,
+  type HeldKey,
   type Id,
+  keyProofOf,
+  keyVerifier,
   newPhrase,
   type RotationState,
   wordsOpenEnvelope,
@@ -33,12 +39,62 @@ const isNoted = (state: RotationState, kept: KeptPhrase | null): boolean =>
 
 export type RotationWordsDeps = {
   provider: CryptoProvider;
-  api: Pick<ApiClient, "keysEnvelopeGet"> & {
+  api: Pick<ApiClient, "keysEnvelopeGet" | "keysRotate"> & {
     me(): Promise<{ pocket: { keyEpoch: number } }>;
   };
   vault: Pick<PhraseVault, "read">;
   rotations: Pick<RotationStore, "save">;
+  /** The key kept on this phone as the relay knows it, or null. */
+  held(): Promise<HeldKey | null>;
 };
+
+/**
+ * `begin`, sent before any word is made, and again while words wait: the
+ * same key sent twice changes nothing. `true`: the relay takes the change.
+ * A refused key is the rotation's own to sort out (`rotateKey`): false.
+ * Rejects with the relay's `key_unconfirmed` once the change is saved
+ * without words, since none of its would open anything.
+ */
+async function begun(
+  d: Pick<RotationWordsDeps, "provider" | "api" | "rotations" | "held">,
+  state: RotationState,
+): Promise<boolean> {
+  const held = await d.held();
+  if (!held) return false;
+  // Its key is kept before the relay hears of it.
+  if (state.newWords === null) await d.rotations.save(state);
+  try {
+    await d.api.keysRotate({
+      body: {
+        phase: "begin",
+        epoch: state.epoch,
+        proof: held.proof,
+        next: keyVerifier(await keyProofOf(d.provider, state.dataKey)),
+      },
+    });
+    return true;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.code === "epoch_stale" || error.code === "key_refused")
+      return false;
+    if (error.code === "key_unconfirmed" && state.newWords !== null)
+      await d.rotations.save({ ...state, newWords: null });
+    throw error;
+  }
+}
+
+/** Words waiting for a change the relay doesn't take leave the change (`begun`); nothing else moves. */
+export async function checkWaitingWords(
+  d: Pick<RotationWordsDeps, "provider" | "api" | "held"> & {
+    rotations: Pick<RotationStore, "read" | "save">;
+    vault: Pick<PhraseVault, "read">;
+    pocketId: Id;
+  },
+): Promise<void> {
+  if ((await waitingWords(d)) === null) return;
+  const saved = await d.rotations.read();
+  if (saved) await begun(d, saved);
+}
 
 /**
  * The state to go on with, its words settled; `WordsToNoteError` while new
@@ -69,6 +125,7 @@ export async function withWords(
     (await wordsOpenEnvelope(d.provider, d.api, kept.words))
   )
     return state.newWords === null ? state : upTo({ ...state, newWords: null });
+  if (!(await begun(d, state))) return state;
   await d.rotations.save(
     upTo({ ...state, newWords: state.newWords ?? newPhrase(d.provider) }),
   );
@@ -104,9 +161,9 @@ export async function shownWords(d: {
   rotations: Pick<RotationStore, "read">;
   vault: Pick<PhraseVault, "read">;
   pocketId: Id;
-}): Promise<KeptPhrase | null> {
+}): Promise<(KeptPhrase & { waiting?: true }) | null> {
   const waiting = await waitingWords(d);
-  if (waiting) return { words: waiting, noted: false };
+  if (waiting) return { words: waiting, noted: false, waiting: true };
   return d.vault.read(d.pocketId);
 }
 

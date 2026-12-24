@@ -10,11 +10,14 @@
 // server's `stoppedAt`) never moves: as on the stopped screen, its old
 // budget never reaches the new one. It goes aside, its unsent changes kept
 // for the export and the sign-out's count, and the key's store starts empty
-// (the relay refills it).
+// (the relay refills it). A stopped device reads nothing of the Pocket: the
+// relay lets it back in first, with the key that came (`comeBack`), and
+// nothing changes here or there when that key isn't the Pocket's.
 // The whole of it runs as key work (`key-work.ts`): the move wipes the store
 // and opens it again, and the launch hook must not redirect meanwhile.
 import {
   type ApiClient,
+  ApiError,
   base64urlToBytes,
   type CarriedRows,
   CryptoError,
@@ -50,8 +53,10 @@ export type HandoverDeps = {
   /** Changes kept here that a key opens nothing of (`LocalController.keptUnread`). */
   keptUnread?(entry: KeyEntry): Promise<number>;
   work: KeyWork;
-  /** This phone registered as a device of the Pocket. */
-  device(): Promise<{ pocketId: Id; deviceId: Id }>;
+  /** This phone registered as a device of the Pocket; `stopped`: the server stopped it when sync went off. */
+  device(): Promise<{ pocketId: Id; deviceId: Id; stopped?: boolean }>;
+  /** A stopped device let back in with this key; its copy here, if any, marked stopped first. */
+  comeBack?(key: { dataKey: Uint8Array; epoch: number }): Promise<void>;
   /** The key the phone keeps, or null. */
   currentKey(): Promise<{
     pocketId: Id;
@@ -164,11 +169,21 @@ export function takeHandover(
   handover: { dataKey: Uint8Array; epoch: number },
 ): Promise<void> {
   return deps.work.run(async () => {
-    const { pocketId, deviceId } = await deps.device();
+    const { pocketId, deviceId, stopped } = await deps.device();
     const words = async () => (await deps.vault.read(pocketId))?.words ?? null;
     const forgetWords = () => deps.vault.forget();
     const kept = await deps.currentKey();
     if (kept?.pocketId === pocketId) refuseOlderKey(kept, handover);
+    deps.check?.();
+    if (stopped) {
+      try {
+        await deps.comeBack?.(handover);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "key_refused")
+          throw new WrongKeyError();
+        throw error;
+      }
+    }
     const reads = await deps.reads?.({ pocketId, ...handover });
     if (reads === false) throw new WrongKeyError();
     if (reads === null && deps.openRecords() === null) {
@@ -181,7 +196,10 @@ export function takeHandover(
     const { opened } = deps;
     const open = deps.openRecords() !== null && kept ? kept : null;
     const refused = deps.firstEnvelopeRefused();
-    if (open?.pocketId === pocketId && (await deps.copyStopped())) {
+    if (
+      open?.pocketId === pocketId &&
+      (stopped || (await deps.copyStopped()))
+    ) {
       await forgetWordsThatDontOpen({
         provider: deps.provider,
         api: deps.api,

@@ -55,6 +55,7 @@ async function world(holds: "paper" | "others" | "none") {
       [1, bytesToBase64url(await envelopeForWords(provider, paper, oldKey, 1))],
     ]),
     calls: [] as string[],
+    unconfirmed: false,
   };
   const api = {
     me: async () => ({
@@ -83,6 +84,8 @@ async function world(holds: "paper" | "others" | "none") {
     }: {
       body: { phase: string; epoch: number };
     }) => {
+      if (server.unconfirmed)
+        throw new ApiError(409, "key_unconfirmed", "not yet");
       server.calls.push(body.phase);
       if (body.phase === "begin") server.pending = body.epoch;
       else {
@@ -129,7 +132,17 @@ async function world(holds: "paper" | "others" | "none") {
       await rotations.save(state);
       if (--left <= 0) throw new Killed();
     };
-    const deps = { provider, api: api as never, vault, rotations: { save } };
+    const held = async () => ({
+      epoch: 1,
+      proof: await keyProofOf(provider, oldKey),
+    });
+    const deps = {
+      provider,
+      api: api as never,
+      vault,
+      rotations: { save },
+      held,
+    };
     const state = await withWords(deps, from, POCKET);
     await rotateKey(
       {
@@ -151,10 +164,7 @@ async function world(holds: "paper" | "others" | "none") {
             tombstonesWipedOn: null,
           },
         }),
-        held: async () => ({
-          epoch: 1,
-          proof: await keyProofOf(provider, oldKey),
-        }),
+        held,
         save,
         words: async () => (await vault.read(POCKET))?.words ?? null,
         keepWords: (words) => onlyNoted(vault, POCKET, words),
@@ -188,15 +198,19 @@ describe("a key change's words", () => {
   });
 
   it.each(["none", "others"] as const)(
-    "%s that open it: new ones wait, nothing is sent, until they are noted",
+    "%s that open it: the change is asked for, then new ones wait until they are noted",
     async (holds) => {
       const w = await world(holds);
       const before = await w.vault.read(POCKET);
       await expect(w.run()).rejects.toBeInstanceOf(WordsToNoteError);
-      expect(w.server.calls).toEqual([]);
+      expect(w.server.calls).toEqual(["begin"]);
       const made = await w.waiting();
       expect(made).toHaveLength(12);
-      expect(await w.shown()).toEqual({ words: made, noted: false });
+      expect(await w.shown()).toEqual({
+        words: made,
+        noted: false,
+        waiting: true,
+      });
       // Left, and opened again: the same words, still waiting.
       await expect(w.run()).rejects.toBeInstanceOf(WordsToNoteError);
       expect(await w.waiting()).toEqual(made);
@@ -205,12 +219,39 @@ describe("a key change's words", () => {
 
       await w.note();
       expect(await w.waiting()).toBeNull();
+      w.server.calls = [];
       await w.run();
       expect(w.server.calls).toEqual(["begin", "envelope", "commit"]);
       expect(await w.shown()).toEqual({ words: made, noted: true });
       expect(await w.opens()).toBe(true);
     },
   );
+
+  it("a Pocket whose key isn't confirmed: no words are made, and those waiting go", async () => {
+    const w = await world("none");
+    w.server.unconfirmed = true;
+    const refused = { code: "key_unconfirmed" };
+    await expect(w.run()).rejects.toMatchObject(refused);
+    expect(await w.shown()).toBeNull();
+    const key = (await w.rotations.read())?.dataKey;
+    expect(key).toHaveLength(32);
+
+    // Made before the relay said so.
+    w.server.unconfirmed = false;
+    await expect(w.run()).rejects.toBeInstanceOf(WordsToNoteError);
+    expect(await w.waiting()).toHaveLength(12);
+    w.server.unconfirmed = true;
+    await expect(w.run()).rejects.toMatchObject(refused);
+    expect(await w.shown()).toBeNull();
+    expect((await w.rotations.read())?.dataKey).toEqual(key);
+
+    w.server.unconfirmed = false;
+    await expect(w.run()).rejects.toBeInstanceOf(WordsToNoteError);
+    await w.note();
+    await w.run();
+    expect(w.server.epoch).toBe(2);
+    expect(await w.opens()).toBe(true);
+  });
 
   it("closed after any save: words the person has open the budget, and it ends", async () => {
     let kills = 0;

@@ -22,6 +22,7 @@ import { CrossFade } from "@/ui/system/CrossFade";
 import { Reveal } from "@/ui/system/Reveal";
 import { keyRefusedNote } from "../error-note";
 import { firstSyncShows } from "../first-sync";
+import { WrongKeyError } from "../handover";
 import {
   Appear,
   FirstSyncProgress,
@@ -141,7 +142,7 @@ export function PairScreen() {
           setState({ kind: "failed", text: refused });
           return;
         }
-        if (error instanceof CryptoError) {
+        if (error instanceof CryptoError || error instanceof WrongKeyError) {
           setState({ kind: "failed" });
           return;
         }

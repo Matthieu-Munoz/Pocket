@@ -41,6 +41,12 @@ export function phoneModeScreen(s: {
   uploading: boolean;
   /** This phone's copy was stopped (sync went off elsewhere while it held one). */
   stopped: boolean;
+  /**
+   * The server stopped this device (`stoppedAt`) and what it holds isn't a
+   * new copy waiting for its first pull: sync went off and on again while
+   * the phone was away.
+   */
+  stoppedThere?: boolean;
 }): PhoneModeScreen {
   const { pocket } = s;
   // The home holds the budget: an old stopped mark never hides it (the
@@ -54,6 +60,7 @@ export function phoneModeScreen(s: {
     // upload: another phone's budget is the Pocket's now (it kept its
     // data, or started fresh and turned sync on). Its key isn't this one's.
     if (s.hasStore && s.keptMode === "local" && !s.uploading) return "notHome";
+    if (s.hasStore && s.stoppedThere && !s.uploading) return "stopped";
     return "normal";
   }
   if (pocket.homeDevice?.id === s.deviceId) return "home";

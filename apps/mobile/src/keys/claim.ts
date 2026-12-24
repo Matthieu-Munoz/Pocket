@@ -24,9 +24,8 @@ export type ClaimDeps = {
   device(): Promise<{ me: MeResponse; deviceId: Id }>;
   /** The key is of a first run whose envelope isn't on the relay: not the Pocket's yet. */
   unsettled(): boolean;
-  /** This store was started for a phone the server had stopped, and must be let back in. */
-  comesBack(): Promise<boolean>;
-  cameBack(): Promise<void>;
+  /** The open store is a new copy: nothing in it, nothing pulled into it yet. */
+  newCopy(): boolean;
   setRepairsAllowed(key: DataKeyEntry, allowed: boolean): void;
   now(): number;
 };
@@ -60,10 +59,14 @@ export function createClaim(deps: ClaimDeps) {
       (last.settled || deps.now() - last.at < CLAIM_AGAIN_MS)
     )
       return last.claim;
-    const { me } = await deps.device();
+    const { me, deviceId } = await deps.device();
     if (me.pocket.id !== key.pocketId)
       throw new ApiError(409, "wrong_pocket", ERROR_MESSAGES.wrong_pocket);
-    const restart = await deps.comesBack();
+    // A device the server had stopped is let back in for a new copy only,
+    // which then reads the Pocket from its start: never for the old one.
+    const restart =
+      me.devices.some((d) => d.id === deviceId && d.stoppedAt != null) &&
+      deps.newCopy();
     let claim: Claim;
     let settled = false;
     try {
@@ -76,7 +79,6 @@ export function createClaim(deps: ClaimDeps) {
       });
       claim = answer.confirmed ? "held" : "unconfirmed";
       settled = answer.confirmed && answer.allUpdated === true;
-      if (restart) await deps.cameBack();
     } catch (error) {
       if (
         !(error instanceof ApiError) ||

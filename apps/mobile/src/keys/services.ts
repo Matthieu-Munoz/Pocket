@@ -5,10 +5,12 @@
 
 import {
   type ApiClient,
+  ApiError,
   answerPairing,
   type CarriedRows,
   createApiClient,
   type Id,
+  keyProofOf,
   type LocalRecord,
   type LocalStore,
   type MigrationHero,
@@ -34,10 +36,7 @@ import { API_URL, apiFetch } from "@/data/api";
 import { getSessionToken } from "@/data/auth";
 import { dataStore } from "@/data/device";
 import { refreshLocal } from "@/data/local-store";
-import {
-  COMES_BACK_PREF,
-  SYNC_STOPPED_PREF,
-} from "@/data/local-store/controller";
+import { SYNC_STOPPED_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
 import { oldCacheHolds, oldCacheUnsent } from "@/data/local-store/old-cache";
@@ -84,12 +83,12 @@ import {
 } from "./migration-progress";
 import {
   createPhraseVault,
-  type KeptPhrase,
   type PhraseVault,
 } from "./phrase-vault";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 import { createRotationStore } from "./rotation-store";
 import {
+  checkWaitingWords,
   noteShownWords,
   onlyNoted,
   shownWords,
@@ -246,6 +245,19 @@ async function openCarried(): Promise<CarriedRows | null> {
   return phase.phase === "ready" ? phase.store.carried() : null;
 }
 
+/** The open store holds nothing yet: a phone that joined, before its first pull landed. */
+export function newCopyHere(): boolean {
+  const c = localController();
+  const phase = c.getPhase();
+  return (
+    phase.phase === "ready" &&
+    phase.store.meta.lastPulledAt === null &&
+    phase.store.quarantineCount === 0 &&
+    c.getSyncStatus().outbox === 0 &&
+    recordsOf(phase.store).length === 0
+  );
+}
+
 /** `POST devices/key` with the key kept here (claim.ts): each sync's first step, and every choice about where the budget lives. */
 export const ensureClaimed = createClaim({
   provider,
@@ -253,9 +265,7 @@ export const ensureClaimed = createClaim({
   key: currentKey,
   device: () => phoneDevice(),
   unsettled: () => localController().firstEnvelope() !== null,
-  comesBack: async () =>
-    (await localController().pocketPref(COMES_BACK_PREF)) !== null,
-  cameBack: () => localController().setPocketPref(COMES_BACK_PREF, null),
+  newCopy: () => newCopyHere(),
   setRepairsAllowed: (key, allowed) =>
     localController().setRepairsAllowed(key, allowed),
   now: () => performance.now(),
@@ -276,8 +286,8 @@ export async function heldKey() {
  * kept here that don't open the Pocket's envelope are marked as to check, or
  * go when `opened`, just typed, are the ones that do (`handover.ts`). A
  * stopped copy (the store's mark, or this device's `stoppedAt` in `GET me`)
- * goes aside instead, never pushed; the phone then asks the relay to be let
- * back in. Runs as key work: the launch hook waits.
+ * goes aside instead, never pushed; the relay is asked to let the phone back
+ * in before anything is read. Runs as key work: the launch hook waits.
  */
 export async function startWithHandover(
   handover: { dataKey: Uint8Array; epoch: number },
@@ -289,8 +299,6 @@ export async function startWithHandover(
     // A rotation left from before is settled first, by the key it can still
     // be told by. Offline, it stays where it is.
     await settleRotation().catch(() => {});
-    // Read with `GET me` (`device`, first): the server stopped this device.
-    let stoppedThere = false;
     await takeHandover(
       {
         provider,
@@ -302,16 +310,34 @@ export async function startWithHandover(
         keptUnread: (entry) => controller.keptUnread(entry),
         device: async () => {
           const { me, deviceId } = await phoneDevice(job);
-          stoppedThere = me.devices.some(
-            (d) => d.id === deviceId && d.stoppedAt != null,
-          );
-          return { pocketId: me.pocket.id as Id, deviceId };
+          return {
+            pocketId: me.pocket.id as Id,
+            deviceId,
+            stopped: me.devices.some(
+              (d) => d.id === deviceId && d.stoppedAt != null,
+            ),
+          };
+        },
+        comeBack: async (key) => {
+          // The copy here first: let back in, the phone never sends it.
+          if (openRecords() !== null) {
+            if ((await controller.pocketPref(SYNC_STOPPED_PREF)) === null)
+              await controller.setPocketPref(SYNC_STOPPED_PREF, "1");
+            await controller.setSyncMode("local");
+            job.check();
+          }
+          await job.api.devicesKey({
+            body: {
+              epoch: key.epoch,
+              proof: await keyProofOf(provider, key.dataKey),
+              restart: true,
+            },
+          });
         },
         currentKey,
         openRecords,
         carried: openCarried,
         copyStopped: async () =>
-          stoppedThere ||
           (await controller.pocketPref(SYNC_STOPPED_PREF)) !== null,
         setAside: async (entry) => {
           await controller.setAside(entry, job.at);
@@ -327,8 +353,6 @@ export async function startWithHandover(
       },
       handover,
     );
-    // The old copy is gone from this store: the server may let the phone in.
-    if (stoppedThere) await controller.setPocketPref(COMES_BACK_PREF, "1");
     // Offline: the next sync asks again before anything else.
     await ensureClaimed({ again: true }).catch(() => {});
   });
@@ -347,6 +371,8 @@ export async function phoneKeyIsStale(): Promise<boolean> {
     behind.set(false);
     return false;
   }
+  // This phone's own key change, past its commit: it goes on with its key.
+  if ((await settleRotation()) !== null) return false;
   const me = await keysApi.me();
   behind.set(me.pocket.keyEpoch < kept.epoch);
   // Sync off, or this copy left out of it: the mode's own screens say so.
@@ -539,8 +565,9 @@ async function runRotation(
   // Its envelope refused, or another key passed it: another device holds the
   // new key; this phone pairs (`RotationRefusedError`).
   // The new key's words noted first, when it needs new ones.
+  const held = async () => heldKeyOf(provider, await currentKey(), pocketId);
   const ready = await withWords(
-    { provider, api: job.api, vault, rotations },
+    { provider, api: job.api, vault, rotations, held },
     from,
     pocketId,
   ).finally(wordsMoved);
@@ -555,7 +582,7 @@ async function runRotation(
           pocketId,
           records: openRecords,
           carried: openCarried,
-          held: async () => heldKeyOf(provider, await currentKey(), pocketId),
+          held,
           catchUp: () => refreshLocal(),
           save: (state) => rotations.save(state),
           words: async () => (await vault.read(pocketId))?.words ?? null,
@@ -593,11 +620,28 @@ const wordsAt = (pocketId: Id) => ({
 /** Whether a saved key change waits for its new words to be noted: nothing of it goes on before. */
 export async function changeWaitsForWords(): Promise<boolean> {
   const key = await currentKey();
-  return key !== null && (await waitingWords(wordsAt(key.pocketId))) !== null;
+  if (!key) return false;
+  const at = wordsAt(key.pocketId);
+  if ((await waitingWords(at)) === null) return false;
+  // Asked once a launch: does the relay take this change? Words made for one
+  // it refuses would open nothing.
+  if (askedFor !== at.pocketId) {
+    askedFor = at.pocketId;
+    const held = async () => (await heldKey())?.key ?? null;
+    await checkWaitingWords({ ...at, provider, api: keysApi, held }).catch(
+      (error: unknown) => {
+        if (!(error instanceof ApiError && error.code === "key_unconfirmed"))
+          askedFor = null;
+      },
+    );
+    wordsMoved();
+  }
+  return (await waitingWords(at)) !== null;
 }
+let askedFor: Id | null = null;
 
 /** The words this phone shows: a waiting key change's, else those kept (`rotation-words.ts`). */
-export const wordsShown = (pocketId: Id): Promise<KeptPhrase | null> =>
+export const wordsShown = (pocketId: Id): ReturnType<typeof shownWords> =>
   shownWords(wordsAt(pocketId));
 
 /** _C’est noté_, or the kit printed: the words shown are noted. */

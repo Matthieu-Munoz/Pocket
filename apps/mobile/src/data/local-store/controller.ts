@@ -99,9 +99,6 @@ export const HOME_LABEL_PREF = "homeLabel";
 /** A requested turn-off waiting for the server or recovery of our own rows. */
 export const SYNC_OFF_PENDING_PREF = "syncOffPending";
 
-/** This store took the place of a stopped copy: the server is asked to let the phone back in (keys/claim.ts). */
-export const COMES_BACK_PREF = "comesBack";
-
 /**
  * Local-only's marks belong to the copy they were set on, not to the
  * Pocket: a new store for the Pocket (the phone pairs anew) starts without
@@ -983,37 +980,50 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       if (unsent.length !== store.outboxCount)
         throw new Error("Unreadable outbox");
     }
-    // Aside before the new key: killed between the two, the old key
-    // opens an empty store (still stale: the phone pairs again).
+    const forget = [
+      syncModePref(entry.pocketId),
+      firstEnvelopePref(entry.pocketId),
+      ...STORE_MARKS.map((name) => markKey(name, entry.pocketId)),
+    ];
     if (await a.hasData()) {
-      const name = await a.moveAside("stopped");
-      if (unsent.length > 0) {
-        try {
-          const keys = await deriveKeys(
-            deps.provider,
-            entry.dataKey,
-            entry.epoch,
-          );
-          await a.replaceAsideOutbox(
-            name,
-            await Promise.all(
-              unsent.map((r) => sealFor(keys, entry.pocketId, r)),
-            ),
-          );
-        } catch {
-          // Kept as they were: still counted, not exportable.
-          deps.log?.(`POCKET_STORE aside ${name} not sealed again`);
-        }
+      let own: SealedRow[] | null = null;
+      try {
+        const keys = await deriveKeys(
+          deps.provider,
+          entry.dataKey,
+          entry.epoch,
+        );
+        own = await Promise.all(
+          unsent.map((r) => sealFor(keys, entry.pocketId, r)),
+        );
+      } catch {
+        // Kept as they were: still counted, not exportable.
+        deps.log?.("POCKET_STORE aside not sealed again");
       }
+      const outboxes = await resealAsides(a, entry);
+      // As in `switchKeyNow`: from the commit on, only this key opens here.
+      const target = await switchMark(entry);
+      await deps.keys.stage(entry);
+      await a.moveAside("stopped", { target, outboxes, own, forget });
+    } else {
+      for (const key of forget) await a.writePref(key, "");
     }
-    await a.writePref(syncModePref(entry.pocketId), "");
-    await a.writePref(firstEnvelopePref(entry.pocketId), "");
     firstEnvelopes.delete(entry.pocketId);
     mode = "cloud";
     await deps.keys.save(entry);
     const opened = await openWithKey(openDeps(a), entry);
+    await deps.keys.unstage().catch(() => {});
     await ready(opened, a);
     return opened.store;
+  }
+
+  /** `SWITCH_PREF`'s value for `entry`: at the epoch kept now, the target alone can't tell the two keys apart. */
+  async function switchMark(entry: DataKeyEntry): Promise<string> {
+    const held = await deps.keys.read();
+    const replaced =
+      firstEnvelopes.get(entry.pocketId) === "refused" ||
+      (held?.epoch === entry.epoch && !sameKey(held, entry));
+    return `${replaced ? "confirm:" : ""}${switchTarget(entry)}`;
   }
 
   /**
@@ -1041,17 +1051,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     try {
       if (!alreadyRemoved) {
         const outboxes = await resealAsides(a, entry);
-        const target = switchTarget(entry);
-        // At the same epoch the target alone can't tell the two keys apart.
-        const held = await deps.keys.read();
-        const replaced =
-          firstEnvelopes.get(entry.pocketId) === "refused" ||
-          (held?.epoch === entry.epoch && !sameKey(held, entry));
+        const target = await switchMark(entry);
         // Kept before the old store goes: from the commit on, this is the
         // key of everything here.
         await deps.keys.stage(entry);
         await a.removeStore({
-          target: replaced ? `confirm:${target}` : target,
+          target,
           outboxes,
           ...(seed ? { seed: seedCommit(seed) } : {}),
           keepPrefs,

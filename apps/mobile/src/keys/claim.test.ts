@@ -24,7 +24,8 @@ function world() {
     kept: entry(5) as ReturnType<typeof entry> | null,
     pocket: POCKET,
     unsettled: false,
-    restart: false,
+    stopped: false,
+    newCopy: false,
     now: 0,
     answer: { confirmed: true, allUpdated: true } as {
       confirmed: boolean;
@@ -45,14 +46,16 @@ function world() {
     },
     key: async () => w.kept,
     device: async () => ({
-      me: { pocket: { id: w.pocket } } as MeResponse,
+      me: {
+        pocket: { id: w.pocket },
+        devices: [
+          { id: DEVICE, stoppedAt: w.stopped ? "2026-12-24T10:00:00Z" : null },
+        ],
+      } as MeResponse,
       deviceId: DEVICE,
     }),
     unsettled: () => w.unsettled,
-    comesBack: async () => w.restart,
-    cameBack: async () => {
-      w.restart = false;
-    },
+    newCopy: () => w.newCopy,
     setRepairsAllowed: (_, allowed) => void w.repairs.push(allowed),
     now: () => w.now,
   });
@@ -148,13 +151,17 @@ describe("this phone's key shown to the relay", () => {
     expect(w.shown).toEqual([]);
   });
 
-  it("a phone that starts again after a stop says so once", async () => {
+  it("a stopped phone asks to be let back in for a new copy only", async () => {
     const { w, ensure } = world();
-    w.restart = true;
+    w.stopped = true;
     await ensure();
-    expect(w.shown[0]).toMatchObject({ restart: true });
+    expect(w.shown[0]).not.toHaveProperty("restart");
+    w.newCopy = true;
     await ensure({ again: true });
-    expect(w.shown[1]).not.toHaveProperty("restart");
+    expect(w.shown[1]).toMatchObject({ restart: true });
+    w.stopped = false;
+    await ensure({ again: true });
+    expect(w.shown[2]).not.toHaveProperty("restart");
   });
 
   it("two askers at once share one request", async () => {

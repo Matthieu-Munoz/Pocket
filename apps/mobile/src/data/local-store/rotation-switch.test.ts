@@ -260,6 +260,7 @@ it.each(["commit", "switch"] as const)(
     const me = async () =>
       ({
         pocket: { id: entry.pocketId, keyEpoch: 2, pendingKeyEpoch: null },
+        devices: [],
       }) as never;
     const api = {
       me,
@@ -283,8 +284,7 @@ it.each(["commit", "switch"] as const)(
       key: () => keyStore.read(),
       device: async () => ({ me: await me(), deviceId: entry.deviceId }),
       unsettled: () => false,
-      comesBack: async () => false,
-      cameBack: async () => {},
+      newCopy: () => false,
       setRepairsAllowed: () => {},
       now: () => 0,
     });
@@ -319,6 +319,7 @@ it.each(["commit", "switch"] as const)(
         api,
         rotations,
         vault: { read: async () => null },
+        held,
       },
       saved,
       entry.pocketId,

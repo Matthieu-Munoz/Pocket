@@ -7,6 +7,7 @@ import {
   type CryptoProvider,
   type HeldKey,
   type Id,
+  keyProofOf,
   type RotationState,
   recognisedRotation,
   savedRotationAction,
@@ -21,7 +22,7 @@ export type SettleDeps = {
   held(): Promise<{ pocketId: Id; key: HeldKey } | null>;
   /** The kept key shown to the relay first (`claim.ts`); whether it is the Pocket's. */
   claim(): Promise<"held" | "unconfirmed" | "other" | "none">;
-  /** Whether the rotation to go on with is past its commit: its key is then the last one shown (`claim.ts`). */
+  /** Whether the Pocket is at the rotation's key: it is then the last one shown (`claim.ts`). */
   savedKeyShown?(shown: boolean): void;
 };
 
@@ -34,8 +35,21 @@ export async function settleSavedRotation(
   d: SettleDeps,
 ): Promise<RotationState | null> {
   const state = await settle(d);
-  d.savedKeyShown?.(state?.step === "commit" || state?.step === "switch");
+  d.savedKeyShown?.(state !== null && (await passed(d, state)));
   return state;
+}
+
+/**
+ * Whether the Pocket has gone to the rotation's key while this phone still
+ * keeps the one before. Its commit may have been refused, or its answer
+ * lost: the Pocket says which key is its own.
+ */
+async function passed(d: SettleDeps, state: RotationState): Promise<boolean> {
+  if (state.step !== "commit" && state.step !== "switch") return false;
+  const held = await d.held();
+  if (held?.key.proof === (await keyProofOf(d.provider, state.dataKey)))
+    return false;
+  return (await d.api.me()).pocket.keyEpoch >= state.epoch;
 }
 
 async function settle(d: SettleDeps): Promise<RotationState | null> {
