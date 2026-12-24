@@ -50,8 +50,9 @@
     "origin": "own",
     "implementation": {
       "web": "unverified",
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Android keeps the old list until the new rows are drawn, then those fade in: covering it first left the page empty while a long month was drawn. The preview fades the old set out first. The owner has yet to accept the difference."
   },
   {
     "id": "activity.empty.return-from-no-results",
