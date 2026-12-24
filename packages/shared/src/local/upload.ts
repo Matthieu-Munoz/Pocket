@@ -11,15 +11,18 @@ import {
 import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 import { envelopeTag } from "../keys/envelope-tag";
 
-/** Only a complete, verified record can release the original outbox entry.
+/** `proof`: of the key that sealed the records (`PocketKeys.proof`).
+ *
+ * Only a complete, verified record can release the original outbox entry.
  * Restart at part zero after any interruption, even a lost final response. */
 export async function pushSealed(
   api: Pick<ApiClient, "syncPush">,
   records: SealedRecordWire[],
+  proof: string,
   active?: () => boolean,
   receipt?: string,
 ): Promise<SyncPushResponse> {
-  const checkpoint = receipt ? { receipt } : {};
+  const checkpoint = { proof, ...(receipt ? { receipt } : {}) };
   const row = records[0];
   if (!row || base64urlBytes(row.blob) <= BLOB_MAX_BYTES)
     return api.syncPush({ body: { records, ...checkpoint } });

@@ -108,6 +108,7 @@ export type SyncTarget = Pick<
   | "quarantineCount"
   | "outboxCount"
   | "firstPullDone"
+  | "relayProof"
   | "meta"
 > &
   Partial<Pick<LocalStore, "receivedPlanVersion">>;
@@ -382,6 +383,7 @@ export class SyncRunner {
         answer = await pushSealed(
           this.options.client,
           rows.map(toWire),
+          this.store.relayProof,
           () => !this.stopped,
           this.store.meta.pullReceipt ??
             (this.store.cursor === 0 ? "initial" : undefined),
@@ -439,8 +441,10 @@ export class SyncRunner {
     if (server === null) return;
     const wall = this.options.wallMs();
     if (
+      // A date still in doubt is told each time: it may be settled now.
+      !this.store.meta.clockDoubt &&
       Math.abs(wall + this.store.meta.clockOffsetMs - server) <=
-      MAX_CLOCK_AHEAD_MS
+        MAX_CLOCK_AHEAD_MS
     ) {
       return;
     }

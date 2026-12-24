@@ -2,28 +2,35 @@
 // docs/design/screens/devices.md § Key rotation). The device that revoked
 // it, after its outbox is empty:
 //
-// 1. `begin`: `POST keys/rotate {begin, e+1}`; the relay then takes both epochs;
+// 1. `begin`: `POST keys/rotate {begin, e+1}`, with the current key's proof
+//    and the next key's verifier; the relay then takes both epochs;
 // 2. `upload`: every record (tombstones included) sealed again under the
-//    new key, in its new slot, with its own clock, pushed in batches. The
+//    new key, in its new slot, with its own clock, pushed in batches; the
+//    records a newer app wrote, kept aside here, too. The
 //    store stays usable meanwhile and other devices still push under epoch
 //    e: after each pass the device catches up (its own writes pushed, the
 //    others' pulled) and seals again whatever changed, until a pass finds
-//    nothing new;
+//    nothing new. A record counts as sent once the relay holds a version of
+//    it that opens under the new key: this one, or a newer one read back;
 // 3. `envelope`: the `recovery` envelope of the new key, for the words this
 //    device holds, or for new words when it holds none: those are kept by
 //    the platform before their envelope goes up (they then wait on Home's
 //    banner), so the server never holds an envelope no one can open;
-// 4. `commit`: the relay deletes epoch e;
+// 4. `commit`, with the new key's proof: the relay deletes epoch e;
 // 5. `switch`: what changed since the last pass goes up under the new key
 //    (all of it after a resume), then the platform starts this device's
-//    store again under the new key (it pulls the re-sealed records back).
+//    store again under the new key, filled from the old store's own records
+//    (`StoreSeed`) in the step that removes the old one. If they can't be
+//    carried over, the old store stays and the switch fails.
 //
 // Each step is saved before the next begins (`save`, with the new key: the
 // platform keeps it as it keeps the data key), so a kill resumes where it
 // stopped; a resumed upload seals everything again (the relay keeps the
 // newest version per slot, the same one twice changes nothing). A begin or
-// commit that reached the server before the kill is recognised from `GET
-// me`'s epochs. Other devices get the new key by pairing again, and then
+// commit sent again with the same key changes nothing. Refused, the rotation
+// reads `GET me`: ended by the server, it begins again; overtaken by another
+// key, its saved state goes (`RotationOvertakenError`) and the device pairs.
+// Other devices get the new key by pairing again, and then
 // offer every record they hold under it (`offerRecords`): a write another
 // device pushed under epoch e after this device's last pass comes back that
 // way. The roster can't carry per-device wraps yet (the report's contract
@@ -32,41 +39,90 @@
 // The words a device shows and wraps with are always words that open the
 // Pocket's current envelope: a rotation wraps only with this device's words
 // when they open it (else it makes new ones), and a device that moves to a
-// new key forgets words that don't open the new key's envelope (another
-// device's rotation made new ones), so _Mots de récupération_ never shows
-// them as checked.
+// new key checks its words against the new key's envelope
+// (`forgetWordsThatDontOpen`).
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import { BLOB_MAX_BYTES, type SealedRecordWire } from "../api/relay";
-import { bytesToBase64url } from "../crypto/bytes";
-import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
+import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
+import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import { newPhrase } from "../crypto/phrase";
-import type { CryptoProvider, PocketKeys } from "../crypto/types";
+import {
+  CryptoError,
+  type CryptoProvider,
+  type PocketKeys,
+} from "../crypto/types";
 import type { Id } from "../domain/primitives";
-import type { Hlc, LocalRecord } from "../local/types";
+import { compareHlc, hlcNow } from "../local/hlc";
+import { type StoreSeed, sealSeed } from "../local/seed";
+import type {
+  CarriedRows,
+  Hlc,
+  LocalRecord,
+  RawRecord,
+  RecordKind,
+} from "../local/types";
 import { pushSealed } from "../local/upload";
+import { keyVerifier } from "./envelope-tag";
 import { envelopeForWords } from "./first-key";
 import {
   forgetWordsThatDontOpen,
+  type HeldKey,
+  isOvertaken,
+  isRotationOf,
+  ownsEpoch,
   type RotationState,
   type RotationStep,
   wordsOpenEnvelope,
 } from "./rotation-state";
+import { refuseOlderKey } from "./route";
 
 export * from "./rotation-state";
+
+/**
+ * Another key passed this rotation, or this device's own key is no longer
+ * the Pocket's: the saved state is gone, the store untouched, and the device
+ * gets the current key by pairing or the 12 words.
+ */
+export class RotationOvertakenError extends Error {
+  constructor() {
+    super("rotation: the Pocket has another key");
+    this.name = "RotationOvertakenError";
+  }
+}
+
+/** A saved rotation of another Pocket: never resumed here, and left as saved for the caller to drop. */
+export class RotationOfAnotherPocketError extends Error {
+  constructor() {
+    super("rotation: another Pocket's");
+    this.name = "RotationOfAnotherPocketError";
+  }
+}
+
+/** `RotationDeps.active` said to stop (a sign-out): nothing more is saved or sent. */
+export class RotationStoppedError extends Error {
+  constructor() {
+    super("rotation: stopped");
+    this.name = "RotationStoppedError";
+  }
+}
+
 export type RotationApi = Pick<
   ApiClient,
-  "keysRotate" | "syncPush" | "keysEnvelopePut" | "keysEnvelopeGet"
+  | "keysRotate"
+  | "syncPush"
+  | "syncPull"
+  | "keysEnvelopePut"
+  | "keysEnvelopeGet"
+  | "devicesKey"
 > & {
   me(): Promise<{
     pocket: { keyEpoch: number; pendingKeyEpoch: number | null };
   }>;
 };
 
-export type RotationDeps = {
-  provider: CryptoProvider;
-  api: RotationApi;
-  pocketId: Id;
+/** The store a new key takes over, as the platform hands it. */
+export type KeySwitchStore = {
   /**
    * Every record of the store, tombstones included, in a stable order, read
    * at the call (each pass reads again). Null when the store isn't open: the
@@ -74,6 +130,28 @@ export type RotationDeps = {
    * at the switch it means nothing is left to send (the store already went).
    */
   records(): readonly LocalRecord[] | null;
+  /** The same store's `LocalStore.carried`, or null when it isn't open. */
+  carried(): Promise<CarriedRows | null>;
+  /** The key this device keeps for the Pocket now, or null. */
+  held(): Promise<HeldKey | null>;
+  /**
+   * The store starts again under the new key, holding `seed`: the old
+   * store's rows go and the seed's (`seedCommit`) land in one transaction,
+   * never an empty store in between. When that can't be done it throws with
+   * the old store still open. `seed` is null only when the old store was
+   * already gone (`records` null, a resume): with one still on the device,
+   * it throws too. Called in the turn of the last read of `records`.
+   */
+  switchKey(
+    key: { dataKey: Uint8Array; epoch: number },
+    seed: StoreSeed | null,
+  ): Promise<void>;
+};
+
+export type RotationDeps = KeySwitchStore & {
+  provider: CryptoProvider;
+  api: RotationApi;
+  pocketId: Id;
   /**
    * This device's unsent changes pushed and the others' pulled, resolved
    * once done (the relay still takes epoch e until the commit). Throws when
@@ -82,12 +160,12 @@ export type RotationDeps = {
   catchUp?(): Promise<void>;
   /** Saves the state before each step (null once done). */
   save(state: RotationState | null): Promise<void>;
+  /** False once it must stop (a sign-out began): checked before each save and the switch. */
+  active?(): boolean;
   /** The 12 words this device holds, or null. */
   words(): Promise<readonly string[] | null>;
   /** New words for the new key, kept where `words` reads them, before their envelope goes up. */
   keepWords(words: string[]): Promise<void>;
-  /** The store starts again under the new key. */
-  switchKey(key: { dataKey: Uint8Array; epoch: number }): Promise<void>;
   /** 0 → 1 over the upload (_Nouvelle clé : ton budget est chiffré à nouveau… 42 %_). */
   onProgress?(fraction: number): void;
   /** Records per push (the relay takes 500 records or 1 MB). */
@@ -99,10 +177,13 @@ const PUSH_BYTES = 768 * 1024;
 /** Upload passes before the commit; what still changes after goes up at the switch. */
 const MAX_PASSES = 10;
 
-const recordKey = (r: LocalRecord) => `${r.kind}:${r.id}`;
+const recordKey = (r: { kind: string; id: string }) => `${r.kind}:${r.id}`;
+const asRaw = (r: LocalRecord) => r as unknown as RawRecord;
 
-const stale = (error: unknown) =>
-  error instanceof ApiError && error.code === "epoch_stale";
+/** The relay doesn't take this key at this epoch. */
+const refused = (error: unknown): error is ApiError =>
+  error instanceof ApiError &&
+  (error.code === "epoch_stale" || error.code === "key_refused");
 
 export type OfferDeps = {
   provider: CryptoProvider;
@@ -111,28 +192,40 @@ export type OfferDeps = {
   batchSize?: number;
 };
 
+/** What `offerRecords` seals: a store's record, or one as its writer sealed it (`RawRecord`). */
+export type OfferedRecord = { kind: string; id: Id; hlc: Hlc };
+/** An offered record the relay holds a newer row for, and that row's clock. */
+export type Superseded<R> = { record: R; slot: string; hlc: Hlc };
+
 /**
  * Seals each record under `keys` (its slot, its own clock) and pushes them
- * in batches. The relay keeps the newest version per slot: an older one
- * comes back superseded, the same one twice changes nothing, so offering
- * everything a device holds loses nothing and overwrites nothing newer.
- * `onBatch` gets the records of each push once the relay took it.
+ * in batches, with the key's proof. The relay keeps the newest version per
+ * slot: the same one twice changes nothing, an older one comes back
+ * superseded. Those are the answer: whether the row that won can be read is
+ * the caller's to check. `onBatch` gets each push's records once the relay
+ * answered it.
  */
-export async function offerRecords(
+export async function offerRecords<R extends OfferedRecord>(
   deps: OfferDeps,
   keys: PocketKeys,
-  records: readonly LocalRecord[],
-  onBatch?: (sent: readonly LocalRecord[]) => Promise<void> | void,
-): Promise<void> {
+  records: readonly R[],
+  onBatch?: (offered: readonly R[]) => Promise<void> | void,
+): Promise<Superseded<R>[]> {
   const size = deps.batchSize ?? 200;
+  const superseded: Superseded<R>[] = [];
   let at = 0;
   while (at < records.length) {
     const batch: SealedRecordWire[] = [];
-    const sent: LocalRecord[] = [];
+    const offered: R[] = [];
     let bytes = 0;
     while (at + batch.length < records.length && batch.length < size) {
-      const record = records[at + batch.length] as LocalRecord;
-      const slot = await slotOf(deps.provider, keys, record.kind, record.id);
+      const record = records[at + batch.length] as R;
+      const slot = await slotOf(
+        deps.provider,
+        keys,
+        record.kind as RecordKind,
+        record.id,
+      );
       const blob = await sealRecord(
         deps.provider,
         keys,
@@ -149,14 +242,179 @@ export async function offerRecords(
       const length = wire.blob.length + wire.hlc.length + 64;
       if (batch.length > 0 && bytes + length > PUSH_BYTES) break;
       batch.push(wire);
-      sent.push(record);
+      offered.push(record);
       bytes += length;
       if (blob.length > BLOB_MAX_BYTES) break;
     }
-    await pushSealed(deps.api, batch);
+    const answer = await pushSealed(deps.api, batch, keys.proof);
+    for (const { slot, hlc } of answer.superseded) {
+      const i = batch.findIndex((row) => row.slot === slot);
+      if (i >= 0) superseded.push({ record: offered[i] as R, slot, hlc });
+    }
     at += batch.length;
-    await onBatch?.(sent);
+    await onBatch?.(offered);
   }
+  return superseded;
+}
+
+type ReadBackDeps = OfferDeps & {
+  api: Pick<ApiClient, "syncPush" | "syncPull">;
+};
+
+/** The offered records whose winning row on the relay doesn't open under `keys`, with its clock. */
+async function unreadWinners(
+  deps: ReadBackDeps,
+  keys: PocketKeys,
+  superseded: readonly Superseded<RawRecord>[],
+): Promise<Superseded<RawRecord>[]> {
+  if (superseded.length === 0) return [];
+  const waiting = new Map(superseded.map((s) => [s.slot, s]));
+  let after = 0;
+  for (;;) {
+    const page = await deps.api.syncPull({ query: { after } });
+    for (const row of page.records) {
+      const lost = waiting.get(row.slot);
+      if (!lost) continue;
+      const slot = base64urlToBytes(row.slot);
+      const ctx = { pocketId: deps.pocketId, slot, hlc: row.hlc };
+      const opens =
+        row.epoch === keys.epoch &&
+        (await openRecord(
+          deps.provider,
+          keys,
+          ctx,
+          base64urlToBytes(row.blob),
+        ).then(
+          () => true,
+          (error) => {
+            if (error instanceof CryptoError) return false;
+            throw error;
+          },
+        ));
+      if (opens) waiting.delete(row.slot);
+      else if (compareHlc(row.hlc, lost.hlc) > 0)
+        waiting.set(row.slot, { ...lost, hlc: row.hlc });
+    }
+    if (!page.more || page.seq <= after || waiting.size === 0) break;
+    after = page.seq;
+  }
+  return [...waiting.values()];
+}
+
+/**
+ * A store's records on their way to the relay under a new key, pass after
+ * pass: what is sent, and the switch once all of it is.
+ */
+function newKeyUpload(
+  deps: ReadBackDeps & KeySwitchStore,
+  keys: PocketKeys,
+  onBatch?: (offered: number, of: number) => Promise<void> | void,
+  check?: () => void,
+) {
+  // Record → the clock it was offered with, once the relay holds it readable.
+  const sent = new Map<string, Hlc>();
+  const asideSent = new Map<string, Hlc>();
+  const closed = () => new Error("rotation: the store isn't open");
+
+  /** Offers `records`; each is on the relay, or a newer row that opens is, when it resolves. */
+  const offer = async (records: readonly RawRecord[]) => {
+    const lost = await unreadWinners(
+      deps,
+      keys,
+      await offerRecords(deps, keys, records, (batch) =>
+        onBatch?.(batch.length, records.length),
+      ),
+    );
+    if (lost.length === 0) return;
+    // An unreadable row won: the same record again, just above its clock.
+    const again = lost.map(({ record, hlc }) => ({
+      ...record,
+      hlc: hlcNow(hlc, 0, record.hlc.slice(19) as Id),
+    }));
+    const still = await unreadWinners(
+      deps,
+      keys,
+      await offerRecords(deps, keys, again),
+    );
+    if (still.length > 0)
+      throw new Error("rotation: the relay's copy can't be read");
+  };
+
+  /** Sends what of `all` and of the rows kept aside isn't sent yet; how many. */
+  const sendNew = async (all: readonly LocalRecord[], carried: CarriedRows) => {
+    const raw = new Map(carried.records.map((r) => [recordKey(r), r]));
+    const clocks = new Map(all.map((r) => [recordKey(r), r.hlc]));
+    const aside = carried.aside
+      .map(({ record }) => record)
+      .filter((r) => {
+        const own = clocks.get(recordKey(r));
+        return own === undefined || compareHlc(r.hlc, own) > 0;
+      });
+    const newer = new Set(aside.map(recordKey));
+    const todo = all.filter((r) => sent.get(recordKey(r)) !== r.hlc);
+    const asideTodo = aside.filter(
+      (r) => asideSent.get(recordKey(r)) !== r.hlc,
+    );
+    const records = todo
+      .filter((r) => !newer.has(recordKey(r)))
+      .map((r) => {
+        const sealed = raw.get(recordKey(r));
+        return sealed?.hlc === r.hlc ? sealed : asRaw(r);
+      });
+    if (todo.length + asideTodo.length === 0) return 0;
+    await offer([...records, ...asideTodo]);
+    for (const r of todo) sent.set(recordKey(r), r.hlc);
+    for (const r of asideTodo) asideSent.set(recordKey(r), r.hlc);
+    return todo.length + asideTodo.length;
+  };
+
+  const read = async () => {
+    const all = deps.records();
+    const carried = all === null ? null : await deps.carried();
+    if (all === null || carried === null) throw closed();
+    return { all, carried };
+  };
+
+  return {
+    /** One pass over the open store; how many records it sent. */
+    async pass(): Promise<number> {
+      const { all, carried } = await read();
+      return sendNew(all, carried);
+    },
+    /**
+     * Sends what is left, seals the whole store for the new key, and hands
+     * both over. Re-read after each asynchronous step: the platform's
+     * guarded switch starts in the same turn as a read that finds the store
+     * as it was sealed. A busy store keeps the saved step for a retry
+     * instead of losing the last edit.
+     */
+    async finish(key: { dataKey: Uint8Array; epoch: number }): Promise<void> {
+      if (deps.records() === null && sent.size === 0)
+        return deps.switchKey(key, null);
+      for (let pass = 0; pass <= MAX_PASSES; pass++) {
+        const { all, carried } = await read();
+        if ((await sendNew(all, carried)) > 0) continue;
+        const seed = await sealSeed(
+          deps.provider,
+          keys,
+          deps.pocketId,
+          carried,
+        );
+        const clocks = new Map(
+          carried.records.map((r) => [recordKey(r), r.hlc]),
+        );
+        check?.();
+        const now = deps.records();
+        if (now === null) throw closed();
+        if (
+          now.length === clocks.size &&
+          now.every((r) => clocks.get(recordKey(r)) === r.hlc)
+        )
+          return deps.switchKey(key, seed);
+      }
+      throw new Error("rotation: store still changing");
+    },
+  };
 }
 
 /**
@@ -164,110 +422,144 @@ export async function offerRecords(
  * by pairing again: every record it holds goes up under the new key (its
  * unsent changes, and any it pushed under the old epoch after the rotating
  * device's last pass, which the commit deleted), then the platform starts
- * its store again under the new key. Words it holds that don't open the new
- * key's envelope are forgotten first (the switch may reload the page).
+ * its store again under the new key with those records. Its words are checked
+ * against the new key's envelope first (the switch may reload the page). A
+ * key older than the one it holds is refused before anything is sent
+ * (`OlderKeyError`).
  */
 export async function moveToNewKey(
-  deps: OfferDeps & {
-    api: Pick<ApiClient, "syncPush" | "keysEnvelopeGet">;
-    records(): readonly LocalRecord[] | null;
-    /** The 12 words this device holds, or null. */
-    words(): Promise<readonly string[] | null>;
-    /** Removes them (they open no envelope of this Pocket any more). */
-    forgetWords(): Promise<void>;
-    switchKey(key: { dataKey: Uint8Array; epoch: number }): Promise<void>;
-  },
+  deps: ReadBackDeps &
+    KeySwitchStore & {
+      api: Pick<ApiClient, "syncPush" | "syncPull" | "keysEnvelopeGet">;
+    } & Pick<
+      Parameters<typeof forgetWordsThatDontOpen>[0],
+      "words" | "opened" | "forgetWords" | "doubtWords"
+    >,
   key: { dataKey: Uint8Array; epoch: number },
 ): Promise<void> {
+  refuseOlderKey(await deps.held(), key);
   const keys = await deriveKeys(deps.provider, key.dataKey, key.epoch);
-  const sent = new Map<string, Hlc>();
-  const offer = (rows: readonly LocalRecord[]) =>
-    offerRecords(deps, keys, rows, async (batch) => {
-      for (const r of batch) sent.set(recordKey(r), r.hlc);
-    });
-  await offer(deps.records() ?? []);
+  const upload = newKeyUpload(deps, keys);
+  if (deps.records() !== null) await upload.pass();
   await forgetWordsThatDontOpen(deps);
-  await finishUploads(deps.records, sent, offer, () => deps.switchKey(key));
+  await upload.finish({ dataKey: key.dataKey, epoch: key.epoch });
 }
 
-/** Re-read after each asynchronous upload. Only start the platform's
- * guarded switch in the same turn as a stable read. A busy store keeps
- * the saved switch step for retry instead of losing the last edit. */
-async function finishUploads(
-  read: RotationDeps["records"],
-  sent: Map<string, Hlc>,
-  offer: (rows: readonly LocalRecord[]) => Promise<void>,
-  switchKey: () => Promise<void>,
-) {
-  for (let pass = 0; pass <= MAX_PASSES; pass++) {
-    const all = read();
-    if (all === null && sent.size)
-      throw new Error("rotation: the store isn't open");
-    const todo = (all ?? []).filter((r) => sent.get(recordKey(r)) !== r.hlc);
-    if (!todo.length) return switchKey();
-    if (pass === MAX_PASSES) throw new Error("rotation: store still changing");
-    await offer(todo);
-  }
-}
-
-/** Runs the rotation from `state.step` to the end; resolves with the new words when it made some. */
+/**
+ * Runs the rotation from `state.step` to the end; resolves with the new words
+ * when it made some. Throws `RotationOvertakenError` (saved state dropped),
+ * `RotationOfAnotherPocketError` or `RotationStoppedError` (nothing changed),
+ * or the failure of a step, which stays saved for a resume.
+ */
 export async function rotateKey(
   deps: RotationDeps,
   from: RotationState,
 ): Promise<{ newWords: string[] | null }> {
-  let state = { ...from };
-  const advance = async (step: RotationStep, extra = {}) => {
-    state = { ...state, step, ...extra };
+  const check = () => {
+    if (deps.active?.() === false) throw new RotationStoppedError();
+  };
+  check();
+  if (!(await isRotationOf(deps, from, await deps.held())))
+    throw new RotationOfAnotherPocketError();
+  let state: RotationState = { ...from, pocketId: deps.pocketId };
+  const save = async (next: RotationState) => {
+    check();
+    state = next;
     await deps.save(state);
   };
-  await deps.save(state);
-  // What this run pushed under the new key: record → its clock then.
-  const sent = new Map<string, Hlc>();
-  const changed = (all: readonly LocalRecord[]) =>
-    all.filter((r) => sent.get(recordKey(r)) !== r.hlc);
-  const push = async (keys: PocketKeys, todo: readonly LocalRecord[]) => {
-    const base = sent.size;
-    let done = 0;
-    await offerRecords(deps, keys, todo, async (batch) => {
-      for (const r of batch) sent.set(recordKey(r), r.hlc);
-      done += batch.length;
-      await advance(state.step, { uploaded: state.uploaded + batch.length });
-      deps.onProgress?.((base + done) / (base + todo.length));
-    });
+  const overtaken = async (): Promise<never> => {
+    await deps.save(null);
+    throw new RotationOvertakenError();
   };
 
-  if (state.step === "begin") {
+  for (let restarts = 0; ; restarts++) {
     try {
-      await deps.api.keysRotate({
-        body: { phase: "begin", epoch: state.epoch },
-      });
+      await runSteps(deps, () => state, save, check, overtaken);
+      await deps.save(null);
+      return { newWords: state.newWords };
     } catch (error) {
-      const me = stale(error) ? await deps.api.me() : null;
-      if (me?.pocket.pendingKeyEpoch !== state.epoch) throw error;
+      if (error instanceof ApiError && error.code === "key_unconfirmed") {
+        // Nothing can begin until the Pocket's key is confirmed.
+        if (state.step === "begin") await deps.save(null);
+        throw error;
+      }
+      if (!refused(error)) throw error;
+      const { pocket } = await deps.api.me();
+      const before = pocket.keyEpoch === state.epoch - 1;
+      if (before && state.step === "begin") {
+        // This device's own key was refused.
+        if (error.code === "key_refused") return overtaken();
+        throw error;
+      }
+      if (before && pocket.pendingKeyEpoch === null) {
+        // The server ended it (sync went off and on): the current key still
+        // stands, so it begins again.
+        await save({ ...state, step: "begin", uploaded: 0 });
+        if (restarts > 0) throw error;
+        continue;
+      }
+      const ours =
+        pocket.keyEpoch === state.epoch
+          ? await ownsEpoch(deps.provider, deps.api, state)
+          : false;
+      if (isOvertaken(state, pocket, ours)) return overtaken();
+      throw error;
     }
+  }
+}
+
+async function runSteps(
+  deps: RotationDeps,
+  now: () => RotationState,
+  save: (state: RotationState) => Promise<void>,
+  check: () => void,
+  overtaken: () => Promise<never>,
+): Promise<void> {
+  const advance = (step: RotationStep, extra = {}) =>
+    save({ ...now(), step, ...extra });
+  await save(now());
+  const { dataKey, epoch } = now();
+  const keys = await deriveKeys(deps.provider, dataKey, epoch);
+  let done = 0;
+  const onBatch = async (offered: number, of: number) => {
+    done += offered;
+    await advance(now().step, { uploaded: now().uploaded + offered });
+    deps.onProgress?.(done / Math.max(done, of));
+  };
+  const upload = newKeyUpload(deps, keys, onBatch, check);
+
+  if (now().step === "begin") {
+    const held = await deps.held();
+    if (held === null) throw new Error("rotation: no key on this device");
+    // Begun with an older key, the commit would delete rows it can't read.
+    if (held.epoch !== epoch - 1) return overtaken();
+    await deps.api.keysRotate({
+      body: {
+        phase: "begin",
+        epoch,
+        proof: held.proof,
+        next: keyVerifier(keys.proof),
+      },
+    });
     await advance("upload", { uploaded: 0 });
   }
 
-  if (state.step === "upload") {
-    const keys = await deriveKeys(deps.provider, state.dataKey, state.epoch);
+  if (now().step === "upload") {
     deps.onProgress?.(0);
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       await deps.catchUp?.();
-      const all = deps.records();
-      if (all === null) throw new Error("rotation: the store isn't open");
-      const todo = changed(all);
-      if (todo.length === 0) break;
-      await push(keys, todo);
+      check();
+      if ((await upload.pass()) === 0) break;
     }
     deps.onProgress?.(1);
     await advance("envelope");
   }
 
-  if (state.step === "envelope") {
+  if (now().step === "envelope") {
     // This rotation's own new words, else this device's when they open the
     // current envelope (words left from before another device's rotation
     // don't: wrapping with them would lock out the words the person noted).
-    let words = state.newWords;
+    let words = now().newWords;
     if (words === null) {
       const held = await deps.words();
       if (
@@ -284,47 +576,32 @@ export async function rotateKey(
       // fails, the same words are read back and used again.
       await advance("envelope", { newWords: made });
       await deps.keepWords(made);
-    } else if (state.newWords !== null) {
+    } else if (now().newWords !== null) {
       // Resumed: kept again in case the first keep didn't land.
-      await deps.keepWords(state.newWords);
+      check();
+      await deps.keepWords(words);
     }
-    const blob = await envelopeForWords(
-      deps.provider,
-      words,
-      state.dataKey,
-      state.epoch,
-    );
+    const blob = await envelopeForWords(deps.provider, words, dataKey, epoch);
     await deps.api.keysEnvelopePut({
       body: {
         kind: "recovery",
-        epoch: state.epoch,
+        epoch,
         blob: bytesToBase64url(blob),
+        proof: keys.proof,
       },
     });
     await advance("commit");
   }
 
-  if (state.step === "commit") {
-    try {
-      await deps.api.keysRotate({
-        body: { phase: "commit", epoch: state.epoch },
-      });
-    } catch (error) {
-      const me = stale(error) ? await deps.api.me() : null;
-      if (me?.pocket.keyEpoch !== state.epoch) throw error;
-    }
+  if (now().step === "commit") {
+    await deps.api.keysRotate({
+      body: { phase: "commit", epoch, proof: keys.proof },
+    });
     await advance("switch");
   }
 
   // What changed since the last pass (or everything, resumed) goes up under
   // the new key before the store starts again under it.
-  const keys = await deriveKeys(deps.provider, state.dataKey, state.epoch);
-  await finishUploads(
-    deps.records,
-    sent,
-    (rows) => push(keys, rows),
-    () => deps.switchKey({ dataKey: state.dataKey, epoch: state.epoch }),
-  );
-  await deps.save(null);
-  return { newWords: state.newWords };
+  check();
+  await upload.finish({ dataKey, epoch });
 }

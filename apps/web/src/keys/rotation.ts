@@ -12,12 +12,19 @@
 import {
   type ApiClient,
   ApiError,
+  type CarriedRows,
   canResumeRotation,
+  compareHlc,
   ERROR_MESSAGES,
   forgetWordsThatDontOpen,
+  type HeldKey,
+  type Hlc,
+  hlcZero,
   type Id,
+  keyProofOf,
   type LocalRecord,
   type LocalState,
+  type RawRecord,
   RECORD_KINDS,
   ROTATION_STEPS,
   type RotationState,
@@ -168,6 +175,58 @@ export async function catchUp(read: () => LocalStoreHandle): Promise<void> {
   throw new ApiError(0, "network", ERROR_MESSAGES.network);
 }
 
+/** This browser's side of a store that a new key takes over (`KeySwitchStore`). */
+function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
+  const records = () => {
+    const state = read()?.state;
+    return state ? everyRecord(state) : null;
+  };
+  return {
+    records,
+    /**
+     * The records every tab holds. Rows this version can't read are only in
+     * the leader's store: with some, the switch waits, the store as it is.
+     */
+    carried: async (): Promise<CarriedRows | null> => {
+      const all = records();
+      if (all === null) return null;
+      if ((read()?.sync?.quarantine ?? 0) > 0)
+        throw new Error("rotation: rows this browser can't carry over");
+      return {
+        records: all as unknown as RawRecord[],
+        aside: [],
+        unread: [],
+        // The leader's own values stand: a tab knows only the last clock.
+        meta: {
+          pocketId,
+          deviceId: pocketId,
+          epoch: 0,
+          lastHlc: all.reduce<Hlc>(
+            (last, r) => (compareHlc(r.hlc, last) > 0 ? r.hlc : last),
+            hlcZero(pocketId),
+          ),
+          clockOffsetMs: 0,
+          lastPulledAt: null,
+          tombstonesWipedOn: null,
+        },
+      };
+    },
+    held: async (): Promise<HeldKey | null> => {
+      const held = await read()?.heldKey?.();
+      if (held) return held;
+      const key = await rotationKeys()
+        .recall(pocketId)
+        .catch(() => null);
+      return (
+        key && {
+          epoch: key.epoch,
+          proof: await keyProofOf(provider, key.dataKey),
+        }
+      );
+    },
+  };
+}
+
 type Listener = () => void;
 let progress: number | null = null;
 let running: Promise<boolean> | null = null;
@@ -247,11 +306,14 @@ export function runWebRotation(input: {
           ApiClient,
           | "keysRotate"
           | "syncPush"
+          | "syncPull"
+          | "devicesKey"
           | "keysEnvelopePut"
           | "keysEnvelopeGet"
           | "me"
         >,
         pocketId,
+        ...storeForSwitch(pocketId, () => read() ?? input.store?.() ?? null),
         records: () => {
           const state = read()?.state;
           return state ? everyRecord(state) : null;
@@ -348,10 +410,7 @@ export async function moveWebStore(input: {
       provider,
       api,
       pocketId: input.pocketId,
-      records: () => {
-        const state = input.read()?.state;
-        return state ? everyRecord(state) : null;
-      },
+      ...storeForSwitch(input.pocketId, input.read),
       ...keptWords(input.pocketId),
       switchKey: async (key) => {
         await switchWebKey(

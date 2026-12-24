@@ -16,6 +16,7 @@ import {
   type CommandType,
   type CryptoProvider,
   deriveKeys,
+  type HeldKey,
   type Id,
   type IsoDate,
   type LocalRecord,
@@ -452,6 +453,12 @@ export class TabStore {
     });
     await this.keyStore.keep(this.o.pocketId, key, { remember });
     this.keys = keys;
+  }
+
+  /** The key this tab holds, as the relay knows it (a rotation begins with it), or null. */
+  async heldKey(): Promise<HeldKey | null> {
+    const keys = this.keys ?? (await this.recallKeys());
+    return keys && { epoch: keys.epoch, proof: keys.proof };
   }
 
   /** The leader's side of `switchKey`. */

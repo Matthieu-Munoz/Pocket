@@ -15,11 +15,15 @@
 // and opens it again, and the launch hook must not redirect meanwhile.
 import {
   type ApiClient,
+  type CarriedRows,
   type CryptoProvider,
   forgetWordsThatDontOpen,
+  type HeldKey,
   type Id,
+  keyProofOf,
   type LocalRecord,
   moveToNewKey,
+  refuseOlderKey,
 } from "@pocket/shared";
 import type { KeyWork } from "./key-work";
 import { handoverPath } from "./launch";
@@ -27,14 +31,20 @@ import type { PhraseVault } from "./phrase-vault";
 
 export type HandoverDeps = {
   provider: CryptoProvider;
-  api: Pick<ApiClient, "syncPush" | "keysEnvelopeGet">;
+  api: Pick<ApiClient, "syncPush" | "syncPull" | "keysEnvelopeGet">;
   work: KeyWork;
   /** This phone registered as a device of the Pocket. */
   device(): Promise<{ pocketId: Id; deviceId: Id }>;
   /** The key the phone keeps, or null. */
-  currentKey(): Promise<{ pocketId: Id; epoch: number } | null>;
+  currentKey(): Promise<{
+    pocketId: Id;
+    epoch: number;
+    dataKey: Uint8Array;
+  } | null>;
   /** The open store's records, or null when it isn't open. */
   openRecords(): LocalRecord[] | null;
+  /** Everything the open store carries to a new key (`LocalStore.carried`), or null. */
+  carried(): Promise<CarriedRows | null>;
   /** The open store's first envelope was refused (its key isn't the Pocket's). */
   firstEnvelopeRefused(): boolean;
   /** The open copy was stopped when sync went off with another home. */
@@ -55,6 +65,19 @@ type KeyEntry = {
   epoch: number;
 };
 
+/** `key` as the relay knows it, when it is `pocketId`'s. */
+export async function heldKeyOf(
+  provider: CryptoProvider,
+  key: { pocketId: Id; epoch: number; dataKey: Uint8Array } | null,
+  pocketId: Id,
+): Promise<HeldKey | null> {
+  if (key?.pocketId !== pocketId) return null;
+  return {
+    epoch: key.epoch,
+    proof: await keyProofOf(provider, key.dataKey),
+  };
+}
+
 export function takeHandover(
   deps: HandoverDeps,
   handover: { dataKey: Uint8Array; epoch: number },
@@ -64,6 +87,7 @@ export function takeHandover(
     const words = async () => (await deps.vault.read(pocketId))?.words ?? null;
     const forgetWords = () => deps.vault.forget();
     const kept = await deps.currentKey();
+    if (kept?.pocketId === pocketId) refuseOlderKey(kept, handover);
     const open = deps.openRecords() !== null && kept ? kept : null;
     const refused = deps.firstEnvelopeRefused();
     if (open?.pocketId === pocketId && (await deps.copyStopped())) {
@@ -86,6 +110,8 @@ export function takeHandover(
           api: deps.api,
           pocketId,
           records: deps.openRecords,
+          carried: deps.carried,
+          held: () => heldKeyOf(deps.provider, kept, pocketId),
           words,
           forgetWords,
           switchKey: (key) => deps.switchStore({ pocketId, deviceId, ...key }),

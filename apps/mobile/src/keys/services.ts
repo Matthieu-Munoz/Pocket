@@ -5,6 +5,7 @@
 import {
   type ApiClient,
   answerPairing,
+  type CarriedRows,
   createApiClient,
   type Id,
   keyIsStale,
@@ -53,7 +54,7 @@ import { deviceToday } from "@/data/today";
 import { printPage } from "../../modules/pocket-print";
 import type { ApprovalFacts } from "./approval";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
-import { takeHandover } from "./handover";
+import { heldKeyOf, takeHandover } from "./handover";
 import { keyFromWords, openThisPhonePairing } from "./join";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
@@ -161,6 +162,12 @@ function openRecords(): LocalRecord[] | null {
   return phase.phase === "ready" ? recordsOf(phase.store) : null;
 }
 
+/** Everything the open store carries to a new key, or null when it isn't open. */
+async function openCarried(): Promise<CarriedRows | null> {
+  const phase = localController().getPhase();
+  return phase.phase === "ready" ? phase.store.carried() : null;
+}
+
 /**
  * The store moved to the new key (everything it held is on the relay): a
  * stopped copy's unsent changes stay, sealed again under the new key
@@ -209,6 +216,7 @@ export function startWithHandover(handover: {
       },
       currentKey,
       openRecords,
+      carried: openCarried,
       copyStopped: async () =>
         stoppedThere ||
         (await localController().pocketPref(SYNC_STOPPED_PREF)) !== null,
@@ -361,6 +369,8 @@ async function runRotation(
           api: keysApi,
           pocketId,
           records: openRecords,
+          carried: openCarried,
+          held: async () => heldKeyOf(provider, await currentKey(), pocketId),
           catchUp: () => refreshLocal(),
           save: (state) => rotations.save(state),
           words: async () => (await phraseVault.read(pocketId))?.words ?? null,

@@ -34,7 +34,11 @@ vi.mock("@/local/idb", async (importOriginal) => ({
 vi.mock("@/lib/api", () => ({
   api: {
     me: async () => ({
-      pocket: { keyEpoch: fake.keyEpoch, pendingKeyEpoch: null },
+      pocket: {
+        id: "0193a5b2-7c00-7000-8000-000000000001",
+        keyEpoch: fake.keyEpoch,
+        pendingKeyEpoch: null,
+      },
     }),
     keysRotate: async ({
       body,
@@ -50,6 +54,8 @@ vi.mock("@/lib/api", () => ({
       return {};
     },
     keysEnvelopePut: async () => ({}),
+    syncPull: async () => ({ records: [], seq: 0, more: false }),
+    devicesKey: async () => ({ confirmed: true }),
     syncPush: async ({ body }: { body: { records: unknown[] } }) => {
       fake.pushed += body.records.length;
       return { seq: fake.pushed, superseded: [] };
@@ -114,7 +120,7 @@ describe("moveWebStore", () => {
     ),
   });
 
-  it("forgets words that don't open the new key's envelope, then reloads", async () => {
+  it("keeps words that don't open the new key's envelope, then reloads", async () => {
     const held = newPhrase(provider);
     await vaultNow().keep(POCKET, held, { remember: true, noted: true });
     fake.envelope = await envelopeOf(newPhrase(provider));
@@ -124,7 +130,7 @@ describe("moveWebStore", () => {
       remember: true,
       read: () => null,
     });
-    expect(await vaultNow().read(POCKET)).toBeNull();
+    expect((await vaultNow().read(POCKET))?.words).toEqual(held);
     expect(reload).toHaveBeenCalled();
   });
 
@@ -151,13 +157,14 @@ describe("unlockWebStore (a locked store, the key paired or typed)", () => {
     ),
   });
 
-  it("unlocks, then forgets words kept here that don't open the current envelope", async () => {
-    await vaultNow().keep(POCKET, newPhrase(provider), { remember: true });
+  it("unlocks, and keeps words that don't open the current envelope", async () => {
+    const held = newPhrase(provider);
+    await vaultNow().keep(POCKET, held, { remember: true });
     fake.envelope = await envelopeOf(newPhrase(provider));
     const unlock = vi.fn(async () => {});
     await unlockWebStore({ pocketId: POCKET, key, remember: false, unlock });
     expect(unlock).toHaveBeenCalledWith(key, { remember: false });
-    expect(await vaultNow().read(POCKET)).toBeNull();
+    expect((await vaultNow().read(POCKET))?.words).toEqual(held);
   });
 
   it("keeps words that open it", async () => {
@@ -331,6 +338,7 @@ describe("a rotation started while another tab ran one (review nit: no stale epo
         ({
           phase: "opening",
           state: { records: () => [] },
+          heldKey: async () => ({ epoch: 2, proof: "proof" }),
         }) as unknown as LocalStoreHandle,
       store: () => store.handle,
       doneNote: null,

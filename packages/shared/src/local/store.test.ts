@@ -1072,6 +1072,7 @@ it("reopens a historical oversized outbox, drains unrelated edits and refuses a 
     pushSealed(
       { syncPush: async () => ({ seq: 1, superseded: [], staged: 0 }) },
       [wire],
+      keys.proof,
     ),
   ).rejects.toMatchObject({ code: "bad_response" });
   reopened.close();

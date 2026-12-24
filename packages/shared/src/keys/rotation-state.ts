@@ -1,8 +1,14 @@
 // The saved state and envelope checks are used at launch even when this
 // device has no work to upload.
 import type { ApiClient } from "../api/client";
+import { ApiError } from "../api/errors";
 import { base64urlToBytes } from "../crypto/bytes";
-import { type CryptoProvider, PhraseError } from "../crypto/types";
+import { keyProofOf } from "../crypto/envelope";
+import {
+  type CryptoProvider,
+  PhraseError,
+  type PocketKeys,
+} from "../crypto/types";
 import type { Id } from "../domain/primitives";
 import { dataKeyFromWords, newDataKey, WrongWordsError } from "./first-key";
 export const ROTATION_STEPS = [
@@ -76,20 +82,28 @@ export async function wordsOpenEnvelope(
 }
 
 /**
- * The words this device holds forgotten when they don't open the Pocket's
- * current envelope (another device's rotation made new ones).
+ * The words this device holds, checked against the Pocket's envelope. Words
+ * that don't open it may be out of date (another device's rotation made new
+ * ones), or the relay's answer may be wrong, and this device can't tell: they
+ * are never deleted for it. They go only when `opened`, words the person has
+ * just typed, opened that envelope onto the key this device takes; otherwise
+ * `doubtWords` marks them as to check, so no screen shows them as good.
  */
 export async function forgetWordsThatDontOpen(deps: {
   provider: CryptoProvider;
   api: Pick<ApiClient, "keysEnvelopeGet">;
   words(): Promise<readonly string[] | null>;
+  /** Words that opened the current envelope just now, when the key came that way. */
+  opened?: readonly string[] | null;
   forgetWords(): Promise<void>;
+  /** Keeps the words, marked as to check. */
+  doubtWords?(): Promise<void>;
 }): Promise<void> {
   const held = await deps.words();
   if (held === null) return;
-  if (!(await wordsOpenEnvelope(deps.provider, deps.api, held))) {
-    await deps.forgetWords();
-  }
+  if (await wordsOpenEnvelope(deps.provider, deps.api, held)) return;
+  if (deps.opened) await deps.forgetWords();
+  else await deps.doubtWords?.();
 }
 
 /**
@@ -103,4 +117,70 @@ export function canResumeRotation(
   storeOpen: boolean,
 ): boolean {
   return storeOpen || step === "commit" || step === "switch";
+}
+
+/** The key a device holds now, as the relay knows it (`PocketKeys`). */
+export type HeldKey = Pick<PocketKeys, "epoch" | "proof">;
+
+/**
+ * Whether a saved rotation is over, another key having passed it: the device
+ * drops it and pairs. `ours`: whether the Pocket's key (or the pending one)
+ * at the rotation's epoch is this rotation's own (`ownsEpoch`); null when
+ * nothing says so, and the state is then kept, as it may hold the only copy
+ * of the Pocket's key.
+ */
+export function isOvertaken(
+  state: Pick<RotationState, "epoch">,
+  pocket: { keyEpoch: number; pendingKeyEpoch: number | null },
+  ours: boolean | null,
+): boolean {
+  const { keyEpoch, pendingKeyEpoch } = pocket;
+  if (keyEpoch === state.epoch) return ours === false;
+  if (keyEpoch === state.epoch - 1)
+    return pendingKeyEpoch !== null && ours === false;
+  // Epochs only go up, one at a time.
+  return true;
+}
+
+/** Whether the Pocket's key at `state.epoch` is this rotation's; null when the relay can't say yet. */
+export async function ownsEpoch(
+  p: CryptoProvider,
+  api: Pick<ApiClient, "devicesKey">,
+  state: Pick<RotationState, "epoch" | "dataKey">,
+): Promise<boolean | null> {
+  const proof = await keyProofOf(p, state.dataKey);
+  try {
+    const { confirmed } = await api.devicesKey({
+      body: { epoch: state.epoch, proof },
+    });
+    return confirmed ? true : null;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "key_refused") return false;
+    throw error;
+  }
+}
+
+/**
+ * Whether a saved rotation is `pocketId`'s, to resume here. One saved before
+ * states named their Pocket is only when the key this device holds for the
+ * Pocket fits it (the epoch before, or the very same key) or, with no key
+ * left, when the relay knows its key as the Pocket's.
+ */
+export async function isRotationOf(
+  deps: {
+    provider: CryptoProvider;
+    api: Pick<ApiClient, "devicesKey">;
+    pocketId: Id;
+  },
+  state: RotationState,
+  held: HeldKey | null,
+): Promise<boolean> {
+  if (state.pocketId !== null) return state.pocketId === deps.pocketId;
+  if (held?.epoch === state.epoch - 1) return true;
+  if (held !== null)
+    return (
+      held.epoch === state.epoch &&
+      held.proof === (await keyProofOf(deps.provider, state.dataKey))
+    );
+  return (await ownsEpoch(deps.provider, deps.api, state)) === true;
 }

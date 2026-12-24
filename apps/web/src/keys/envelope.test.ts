@@ -321,13 +321,13 @@ describe("words changed on another device (Y5)", () => {
     return { w, other, changes: () => changes };
   }
 
-  it("the kept words no longer open the Pocket's envelope: forgotten, and the screens told", async () => {
+  it("the kept words no longer open the Pocket's envelope: never deleted for the relay's answer alone", async () => {
     const { w, other, changes } = await changedElsewhere();
     w.setEnvelope(other.envelope() as { epoch: number; blob: string });
-    const before = changes();
-    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(true);
-    expect(w.kept.get(POCKET)).toBeUndefined();
-    expect(changes()).toBe(before + 1);
+    const [before, kept] = [changes(), w.kept.get(POCKET)];
+    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(w.kept.get(POCKET)).toEqual(kept);
+    expect(changes()).toBe(before);
   });
 
   it("the kept words still open it: kept, nobody told", async () => {

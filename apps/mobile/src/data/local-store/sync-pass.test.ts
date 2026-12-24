@@ -327,7 +327,12 @@ describe("two phones make the Pocket's key at the same moment (first envelope, 4
           api: keysApiOf(b.id),
           work: createKeyWork(),
           device: async () => ({ pocketId: TEST_POCKET_ID, deviceId: b.id }),
-          currentKey: async () => ({ pocketId: TEST_POCKET_ID, epoch: 1 }),
+          currentKey: async () => ({
+            pocketId: TEST_POCKET_ID,
+            epoch: 1,
+            dataKey: b.key?.dataKey as Uint8Array,
+          }),
+          carried: async () => ready(b.c).carried(),
           openRecords: () => recordsOf(ready(b.c)),
           firstEnvelopeRefused: () => b.c.firstEnvelope() === "refused",
           copyStopped: async () => false,
@@ -360,7 +365,8 @@ describe("two phones make the Pocket's key at the same moment (first envelope, 4
       expect(a.c.getSyncStatus().quarantine).toBe(0);
       expect(b.c.getSyncStatus().quarantine).toBe(0);
       expect(b.c.firstEnvelope()).toBeNull();
-      expect(b.words).toBeNull();
+      // Its own words are kept: only words that open the envelope replace them.
+      expect(b.words).not.toBeNull();
       // Every row on the relay opens with A's key.
       const opened = await LocalStore.open(
         createSqliteAdapter(testDb(new DatabaseSync(":memory:"))),

@@ -184,6 +184,11 @@ function phone() {
               )
             : null;
         },
+        carried: async () => {
+          const p = c.getPhase();
+          return p.phase === "ready" ? p.store.carried() : null;
+        },
+        held: async () => saved && { epoch: saved.epoch, proof: "proof" },
         save: async (state) => {
           step = state;
         },
@@ -197,6 +202,8 @@ function phone() {
           keysRotate: unexpected,
           keysEnvelopeGet: unexpected,
           keysEnvelopePut: unexpected,
+          syncPull: unexpected,
+          devicesKey: unexpected,
           syncPush: async ({ body }) => {
             fail("upload");
             uploaded.push(...body.records.map((r) => r.epoch));

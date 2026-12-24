@@ -6,7 +6,7 @@
 
 import { recoveryKeyOf, unwrapDataKey, wrapDataKey } from "../crypto/keys";
 import { newPhrase, phraseEntropy } from "../crypto/phrase";
-import { CryptoError, type CryptoProvider } from "../crypto/types";
+import { CryptoError, type CryptoProvider, PhraseError } from "../crypto/types";
 import { resolveWord } from "./words";
 
 export const DATA_KEY_BYTES = 32;
@@ -94,5 +94,30 @@ export async function dataKeyFromWords(
     throw error;
   } finally {
     recoveryKey.fill(0);
+  }
+}
+
+/**
+ * Whether `words` open `envelope` onto this very key: what a backup file or
+ * a device checks of an envelope the relay sent before it counts on it. The
+ * epoch the relay states says nothing about the bytes.
+ */
+export async function envelopeOpens(
+  p: CryptoProvider,
+  words: readonly string[],
+  envelope: Uint8Array,
+  key: { dataKey: Uint8Array; epoch: number },
+): Promise<boolean> {
+  try {
+    const opened = await dataKeyFromWords(p, words, envelope, key.epoch);
+    const same =
+      opened.length === key.dataKey.length &&
+      opened.every((b, i) => b === key.dataKey[i]);
+    opened.fill(0);
+    return same;
+  } catch (error) {
+    if (error instanceof WrongWordsError || error instanceof PhraseError)
+      return false;
+    throw error;
   }
 }

@@ -11,6 +11,7 @@ export {
   pushBatch,
   storeRevision,
 } from "./replication";
+export { type StoreSeed, sealSeed, seedCommit } from "./seed";
 export * from "./snapshot";
 export * from "./store";
 export * from "./types";

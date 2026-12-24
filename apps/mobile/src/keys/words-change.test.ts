@@ -202,11 +202,11 @@ describe("Changer mes mots de récupération (the phone)", () => {
 });
 
 describe("words changed on another device (Y5)", () => {
-  it("the kept words no longer open the Pocket's envelope: forgotten, so Réglages stops saying Notés", async () => {
+  it("the kept words no longer open the Pocket's envelope: never deleted for the relay's answer alone", async () => {
     const w = await world();
     await w.changeElsewhere();
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(true);
-    expect(await w.deps.vault.read(POCKET)).toBeNull();
+    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
   });
 
   it("the kept words still open it: kept, noted as they were", async () => {
