@@ -630,6 +630,11 @@ export const devices = pgTable(
     keyVerifier: bytes("key_verifier"),
     /** Of the key it had when it was last the data home: it may take its budget back. */
     homeKeyVerifier: bytes("home_key_verifier"),
+    /**
+     * The Pocket's epoch when that home key first became its key: orders the
+     * homes, so one that takes its budget back ends only the later ones.
+     */
+    homeKeyEpoch: integer("home_key_epoch"),
   },
   (t) => [index("devices_pocket_id_idx").on(t.pocketId)],
 );

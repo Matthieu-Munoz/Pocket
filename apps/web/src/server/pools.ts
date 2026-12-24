@@ -1,14 +1,22 @@
 // The connections kept aside for what every request needs first: finding its
-// session, and the health check. They have their own small pool, so work
-// that fills the main one never delays them.
-import type { Db } from "@pocket/db";
+// session (the API's and the pages', proxy.ts), and the health check. They
+// have their own small pool, so work that fills the main one never delays
+// them. No `server-only` here: Proxy can't import it.
+import { createDb, type Db } from "@pocket/db";
 
-const reserved = new WeakMap<Db, Db>();
+/** Both pools live on `globalThis`: one each per process, hot reloads included. */
+const shared = globalThis as unknown as { db?: Db; sessionDb?: Db };
 
-/** Gives `db` its own pool for session lookups and health. */
-export function reservePool(db: Db, sessions: Db): void {
-  reserved.set(db, sessions);
+/** The reserved pool, created by whoever asks first: a page or the API. */
+function sessionDb(): Db {
+  if (!shared.sessionDb) {
+    const url = process.env.DATABASE_URL;
+    if (!url) throw new Error("Missing environment variable DATABASE_URL");
+    shared.sessionDb = createDb(url, { max: 3 });
+  }
+  return shared.sessionDb;
 }
 
-/** `db`'s reserved pool, or `db` itself when it has none (tests, scripts). */
-export const sessionPool = (db: Db): Db => reserved.get(db) ?? db;
+/** The reserved pool beside the app's own; any other `db` (a test's, a script's) is used as it is. */
+export const sessionPool = (db: Db): Db =>
+  db === shared.db ? sessionDb() : db;
