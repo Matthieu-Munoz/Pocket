@@ -28,6 +28,10 @@ const entry = `
   window.fetch = async (url) => {
     const path = String(url);
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (path.endsWith("/api/health")) {
+      if (window.health === "none") throw new TypeError("offline");
+      return json({ ok: true });
+    }
     if (path.endsWith("/api/me") && window.meFails) {
       window.meAsked = (window.meAsked ?? 0) + 1;
       if (window.meFails-- > 0) throw new TypeError("offline");
@@ -148,6 +152,37 @@ describe("a copy under a key nothing here holds", () => {
       .getByRole("button", { name: "Repartir" })
       .click();
     await p.locator(cover).waitFor();
+  });
+});
+
+describe("the page of a browser without its key can't load", () => {
+  const blocked = async (health: "ok" | "none") => {
+    await page?.close();
+    page = await harness.open("", 390, async (p) => {
+      await storeDouble(p);
+      await p.addInitScript(`window.health = "${health}"`);
+      await p.route(/\/src\/keys\/unlock\.tsx/, (route) => route.abort());
+    });
+    return page;
+  };
+
+  it("offline: it says so, and Réessayer brings it", async () => {
+    const p = await blocked("none");
+    const again = p.getByRole("button", { name: "Réessayer" });
+    await again.waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    expect(await p.getByText(/changé de version/).count()).toBe(0);
+  });
+
+  it("its file went with an earlier version: Recharger loads the page anew", async () => {
+    const p = await blocked("ok");
+    await p
+      .getByText("Pocket a changé de version. Recharge la page.")
+      .waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    await p.unroute(/\/src\/keys\/unlock\.tsx/);
+    await p.getByRole("button", { name: "Recharger" }).click();
+    await p.locator("[data-pairing-code]").waitFor();
   });
 });
 

@@ -41,6 +41,7 @@ import { resetRelayRate } from "@/server/relay/rate";
 import {
   addDevice,
   call,
+  hlcAt,
   type LaneRoute,
   type TestDevice,
   verifier,
@@ -518,6 +519,50 @@ describe("a change of key that makes new words", () => {
       .from(schema.syncRecords)
       .where(sql`${schema.syncRecords.pocketId} = ${w.pocketId}`);
     expect(new Set(rows.map((r) => r.epoch))).toEqual(new Set([2]));
+  });
+
+  it("a row nobody can read and an edit made in another tab as it goes on: this browser keeps the row, the edit is under the new key", async () => {
+    const w = await world();
+    const slot = bytesToBase64url(new Uint8Array(16).fill(9));
+    const blob = bytesToBase64url(new Uint8Array(96).fill(7));
+    const phone = await addDevice(t.db, w.owner, "android", "Pixel 8");
+    const pushed = await call("syncPush", {
+      headers: phone.bearer,
+      body: {
+        records: [
+          {
+            slot,
+            epoch: 1,
+            hlc: hlcAt(Date.now() - 1_000, phone.deviceId),
+            blob,
+          },
+        ],
+        proof: w.oldProof,
+      },
+    });
+    expect(pushed.status).toBe(200);
+    const { p, tab } = await opened(w);
+    const other = await w.open(await page());
+    const third = "0193a5b2-7c00-7000-8000-00000000ac04" as Id;
+    let written = false;
+    state.after = async (key) => {
+      if (key !== "keysEnvelopePut" || written) return;
+      written = true;
+      await other.run(account(third, "Livret"));
+    };
+    await rotateFrom(w, p, tab, begun(w));
+    expect(written).toBe(true);
+    expect((await w.pocket()).keyEpoch).toBe(2);
+    await until(() => accounts(tab).includes(third), "the edit here");
+    await until(() => accounts(other).includes(third), "and there");
+    await tab.pushNow();
+    expect(tab.snapshot.sync?.unsent).toBe(0);
+    // Kept here as it came, under the key it is of.
+    const aside = await tab.quarantined();
+    expect(aside.map((r) => [r.epoch, bytesToBase64url(r.blob)])).toEqual([
+      [1, blob],
+    ]);
+    expect(tab.snapshot.sync?.quarantine).toBe(1);
   });
 
   it("closed while they wait: remembered, it goes on once they are noted; not remembered, it starts again from the old key", async () => {
