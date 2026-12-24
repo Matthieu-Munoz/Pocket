@@ -1694,10 +1694,10 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
-    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
+    "reason": "The note keeps the names the lines had at the review, and takes focus again on a second refusal",
+    "evidence": "close-changed.spec.ts, CloseScreen.answers.test.tsx",
     "area": "close",
-    "digest": "b41efb3e7a0f45634f45a9378900f1af0625add2c27186cac931cd8a033975fd"
+    "digest": "229b109643ebe00ca14b14e23c78480e79a5e4648627363768689c5f6c117721"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "reuse",
@@ -5464,10 +5464,10 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
-    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
+    "reason": "The note keeps the names the lines had at the review, and takes focus again on a second refusal",
+    "evidence": "close-changed.spec.ts, CloseScreen.answers.test.tsx",
     "area": "close",
-    "digest": "961ba5b2408d6050e673b146ed5f02f00bc388e20702fdfe1c50a293a1e933e3"
+    "digest": "0ad6bd7adb07288f22ce70823afc4fe51eba23eefc590d7517b06b7bf49ee59c"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",

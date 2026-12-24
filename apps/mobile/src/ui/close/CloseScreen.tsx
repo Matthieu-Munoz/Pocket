@@ -337,8 +337,12 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const busy = useRef(false);
   const question = useRef<HostInstance | null>(null);
   // The month as it was reviewed, once a close was refused because it changed
-  // since: the front slip says what, until the next answer.
-  const [reviewed, setReviewed] = useState<ClosePreview | null>(null);
+  // since: the front slip says what, until the next answer. With the names it
+  // had then: a line deleted elsewhere has none now.
+  const [reviewed, setReviewed] = useState<{
+    preview: ClosePreview;
+    nameOf: (id: Id) => string;
+  } | null>(null);
   const changesRef = useRef<HostInstance | null>(null);
   const scroll = useRef<ScrollViewInstance | null>(null);
   const lift = useLift(reduced);
@@ -649,7 +653,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
               resolve();
             },
             failed: (e) => {
-              if (isChangedClose(e)) setReviewed(seen);
+              if (isChangedClose(e)) setReviewed({ preview: seen, nameOf });
               reject(new Error("refused"));
             },
             retry: runClose,
@@ -969,14 +973,18 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
 
   const changes =
     reviewed && open
-      ? closeChangeTexts(closeChanges(reviewed, state.preview), nameOf, next)
+      ? closeChangeTexts(
+          closeChanges(reviewed.preview, state.preview),
+          (id) => nameOf(id) || reviewed.nameOf(id),
+          next,
+        )
       : [];
   const changed = changes.length > 0;
   useEffect(() => {
-    if (!changed) return;
+    if (!reviewed || !changed) return;
     scroll.current?.scrollTo({ y: 0, animated: !reduced });
     focusOn(() => changesRef.current);
-  }, [changed, reduced]);
+  }, [reviewed, changed, reduced]);
 
   const answered = !open || live.length === 0;
   return (

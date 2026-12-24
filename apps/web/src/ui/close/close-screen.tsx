@@ -267,8 +267,12 @@ export function CloseScreen({
   const [error, setError] = useState(false);
   const [closing, setClosing] = useState(false);
   // The month as it was reviewed, once a close was refused because it changed
-  // since: the front slip says what, until the next answer.
-  const [reviewed, setReviewed] = useState<OpenData["preview"] | null>(null);
+  // since: the front slip says what, until the next answer. With the names it
+  // had then: a line deleted elsewhere has none now.
+  const [reviewed, setReviewed] = useState<{
+    preview: OpenData["preview"];
+    nameOf: (id: string) => string;
+  } | null>(null);
   const changesRef = useRef<HTMLDivElement>(null);
   const [choices, setChoices] = useState<Map<string, BillChoice>>(new Map());
   const [paying, setPaying] = useState<DueItem | null>(null);
@@ -531,7 +535,7 @@ export function CloseScreen({
           got.id = result.close.id as Id;
         },
         (failure) => {
-          if (isChangedClose(failure)) setReviewed(preview);
+          if (isChangedClose(failure)) setReviewed({ preview, nameOf });
           failed(failure);
         },
       );
@@ -616,12 +620,16 @@ export function CloseScreen({
     );
 
   const changes = reviewed
-    ? closeChangeTexts(closeChanges(reviewed, preview), nameOf, next)
+    ? closeChangeTexts(
+        closeChanges(reviewed.preview, preview),
+        (id) => nameOf(id) || reviewed.nameOf(id),
+        next,
+      )
     : [];
   const changed = changes.length > 0;
   useEffect(() => {
-    if (changed) changesRef.current?.focus();
-  }, [changed]);
+    if (reviewed && changed) changesRef.current?.focus();
+  }, [reviewed, changed]);
 
   const pocket = closePocketView({
     snapshot: preview,
