@@ -41,9 +41,12 @@
     "digest": "8f22862c5f0eaa1a3ab5444bc35586acf26db26d63305e5823173924e88313d5"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
-    "area": "controls",
-    "digest": "fbf9ae5408667a6830d14e401e5a367f96bed6aa4432c5de551b176c785f0f66",
-    "baseline": true
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Add opens from a share or a shortcut with its existing arrival; only its starting values change.",
+    "evidence": "vitest mobile src/ui/add, plugins: passing. No device: the emulator was not this lane's.",
+    "area": "add",
+    "digest": "74b4b2b5607d5f3b2cce5bbb531a9d6a5362ca5bc248050543ae8a814c633e07"
   },
   "apps/mobile/src/app/_layout.tsx": {
     "decision": "reuse",
@@ -92,11 +95,14 @@
   },
   "apps/mobile/src/app/add.tsx": {
     "decision": "reuse",
-    "ids": ["controls.dialog.close-an-edited-form"],
-    "reason": "No movement touched: Add can open on a past day.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "controls.arrival.open-a-new-destination"
+    ],
+    "reason": "Add opens from a share or a shortcut with its existing arrival; only its starting values change.",
+    "evidence": "vitest mobile src/ui/add, plugins: passing. No device: the emulator was not this lane's.",
     "area": "add",
-    "digest": "a3de9ae873d11a09d626a2d778a0637574e20cca2feb9298caa1905eb428173e"
+    "digest": "3fd38a41b19a08c9e84ee923917d820610e1d77cc1abf3eb18fc8d70ac7b57e3"
   },
   "apps/mobile/src/app/after-close/[month].tsx": {
     "area": "controls",
@@ -327,11 +333,15 @@
   },
   "apps/mobile/src/keys/index.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour", "controls.button.press"],
-    "reason": "The words row is still and disabled offline with its note; no motion added",
-    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "controls.button.press",
+      "sync.sync.inspect-the-sync-label"
+    ],
+    "reason": "The existing native sync sheet, also opened from Réglages; closes by itself when all is sent.",
+    "evidence": "vitest mobile src/keys, src/ui/sync: passing. No device: the emulator was not this lane's.",
     "area": "controls",
-    "digest": "ab1983c0966f5b563e15b374a29838e08fc3469170fabdb62f172a4d610df098"
+    "digest": "73d4bea82a547fc01a3e59a4f8d6e6b528ea37d4db5772c085aea4751685dc55"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -497,12 +507,12 @@
     "digest": "8cc06425b8d1bd61f9c2f0dd81265ceac137a68823c378246d047e384134b71c"
   },
   "apps/mobile/src/sync-mode/TurnOffScreen.tsx": {
-    "decision": "native",
+    "decision": "reuse",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
-    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "A failed step says so with the mounted FormError and offers to try again; the screen's movement is unchanged.",
+    "evidence": "vitest mobile src/sync-mode: passing. No device: the emulator was not this lane's.",
     "area": "sync",
-    "digest": "d1e8a1487a9913f331c367976fbf959537df7da2b79f76d09684825dee9fe67e"
+    "digest": "0e334c71be4324a3c343084b546daea94782694f18c954c966a924a4b087eb5b"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",
@@ -1107,12 +1117,13 @@
       "add.picker.search-set-or-remove-an-emoji",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "sign-in.shortcut.open",
-      "controls.dialog.close-an-edited-form"
+      "controls.dialog.close-an-edited-form",
+      "controls.arrival.open-a-new-destination"
     ],
-    "reason": "No movement touched: Add can open on a past day.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet. Recorded again on the merge with motion-round 281d1dc4.",
+    "reason": "Add opens from a share or a shortcut with its existing arrival; only its starting values change.",
+    "evidence": "vitest mobile src/ui/add, plugins: passing. No device: the emulator was not this lane's.",
     "area": "add",
-    "digest": "642e5a2b7819a58c5fbe1f70cc792c1335a3fd828109d0d0f41f33fd524e6bbc"
+    "digest": "041a2856498947248792b994d6b81d9999abc5ad127df56d2788c421603ffdfb"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -2586,7 +2597,7 @@
     "digest": "593663862a3728f60c517df740a4ebf961e2b3aa73a5bb7ced2eb60479176775"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "sync.sync.inspect-the-sync-label",
       "sync.sheet.open-the-sync-status",
@@ -2597,10 +2608,10 @@
       "sync.toggle.enable-synchronization-on-the-data-phone",
       "sync.progress.activer-and-upload-the-local-budget"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
-    "area": "sync",
-    "digest": "9e133610578cf7a7a38514505df2d5d53787fa2701226561d5ec7110c371f314"
+    "reason": "The existing native sync sheet, also opened from Réglages; closes by itself when all is sent.",
+    "evidence": "vitest mobile src/keys, src/ui/sync: passing. No device: the emulator was not this lane's.",
+    "area": "controls",
+    "digest": "636a13e1a5888f0671df6e1c76ac21d7d6db592424aeb71e3228034d4fdfab08"
   },
   "apps/mobile/src/ui/sync/StoreBench.tsx": {
     "area": "sync",
@@ -3454,12 +3465,15 @@
       "controls.tooltip.hover-or-focus-an-icon-button",
       "controls.snack.undo-a-recent-change",
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
-      "navigation.now.return-to-the-current-month"
+      "navigation.now.return-to-the-current-month",
+      "navigation.rail.collapse-or-restore-the-sidebar",
+      "navigation.header.tap-the-selected-tab-again",
+      "sync.sync.inspect-the-sync-label"
     ],
-    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
-    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
+    "reason": "The remembered sidebar width is set still on load and glides only on a press; the selected item goes back to the top as the dock's does; the sync item gets the shared state layer.",
+    "evidence": "navigation-shell tests, e2e shell and bars. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "be3ed68381105d8ca1fcfcb0082cc424517d652567c9c39be4afb68caf4b34f0",
+    "digest": "c47158b15503d98103f494a6443095178177b7060015d5e2540e7f845384ba1c",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -3499,11 +3513,14 @@
   },
   "apps/web/src/app/layout.tsx": {
     "decision": "reuse",
-    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
-    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
-    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
+    "ids": [
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.arrival.open-a-new-destination"
+    ],
+    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
+    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
     "area": "navigation",
-    "digest": "ac8d1fbba34a1e10235bced07ab48fc66bd2f3e88c3fcd1e61c05d53150312dc"
+    "digest": "4b1e15e90ad4249a5084cecec163916e913f4a08846c2fc78dd2597ab058d229"
   },
   "apps/web/src/app/not-found.tsx": {
     "decision": "unchanged",
@@ -3517,9 +3534,12 @@
     "digest": "294be2a9465168137fb53668083d7e4ba6a55681fc6b508922f63fe7610ca533"
   },
   "apps/web/src/app/setup/accounts/page.tsx": {
-    "area": "accounts",
-    "digest": "8937584e93cd81a3371630d9c088cf31ee0f65ded65becca18a6942ec50b7840",
-    "baseline": true
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Only the page title is new; nothing moves differently.",
+    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
+    "area": "setup",
+    "digest": "9bd29d19c4de1e1977af469b128701d5fb224aa3d8252f579af11062a35d106b"
   },
   "apps/web/src/app/setup/already/page.tsx": {
     "area": "setup",
@@ -3542,30 +3562,42 @@
     "baseline": true
   },
   "apps/web/src/app/setup/first-run-gate.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
-    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.arrival.open-a-new-destination"
+    ],
+    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
+    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
     "area": "setup",
     "digest": "a87ebc1f0a0819b05e79909e161b7589a3f6fbdc32f423a8970dc4875bcb56ce"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Only the page title is new; nothing moves differently.",
+    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
     "area": "setup",
-    "digest": "deff97c03222e70e8122b6b6202221253bfe17a6c4b827e6f9eafb6c476a8b5d",
-    "baseline": true
+    "digest": "0a1555621d618619dee5c4b6c2df59b2dcab16491d9299c80416bb9a31db8517"
   },
   "apps/web/src/app/setup/layout.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "navigation",
-    "digest": "accdac069c5a3e8f819eff85532e4a7abee7f52ff7d5a79508229ff5ce9e3017"
+    "digest": "e7932999ffd6e8f24cd781fec32c656303cbba3025cfdb68e49ba70f79c8cc7b"
   },
   "apps/web/src/app/setup/lines/page.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Only the page title is new; nothing moves differently.",
+    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
     "area": "setup",
-    "digest": "a4775047174ee37acd9e46b02d93b43e2cfd7e1eb17b42acc3bea4505f0ceef8",
-    "baseline": true
+    "digest": "37266d4ee484ae63b32df8a0e48cb69e2f0ac2110701e16ac9867575695f5752"
   },
   "apps/web/src/app/setup/open-setup.tsx": {
     "area": "setup",
@@ -3573,9 +3605,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/pots/page.tsx": {
-    "area": "accounts",
-    "digest": "2d1de4260f49624a79241897c885a9d8ae690e9d6ca4c620a09dcd0ba6d27a64",
-    "baseline": true
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Only the page title is new; nothing moves differently.",
+    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
+    "area": "setup",
+    "digest": "2d1c54535e5d34cf2461deab3b50a80712f7ef8096ed06e70c01c1ff28e06ff9"
   },
   "apps/web/src/app/setup/setup-step.tsx": {
     "decision": "reuse",
@@ -3590,9 +3625,12 @@
     "digest": "4dbca0f16c177a0287bd6df463b057355de6925561ae6fcfea5f53eb908dcd98"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "Only the page title is new; nothing moves differently.",
+    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
     "area": "setup",
-    "digest": "a55256cfbe49e159a7dbfcf8de52ed973ce79a4f6b95a43849cac962d1116253",
-    "baseline": true
+    "digest": "1eb010c4dd28bbddcb50cf879bd3cf34f8dbbb94b753e607aaf95d74a0d8fabd"
   },
   "apps/web/src/app/setup/steps/accounts-step.tsx": {
     "decision": "reuse",
@@ -3613,12 +3651,13 @@
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.step.return-to-a-previous-step",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Réessayer sends the amounts on screen; nothing drawn changes",
-    "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "setup",
-    "digest": "172e9b9e6ef2c7cbc81c2fe26d403c045849fd72406a4e42f5c71603cf9310d7"
+    "digest": "1c26f2ecc927eff470de2a3b5869f34bd3acec295e201a8164225a6da8bc002b"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
     "decision": "reuse",
@@ -3710,10 +3749,10 @@
       "controls.button.press",
       "devices.field.rename-the-selected-device"
     ],
-    "reason": "The rename dialog becomes a form with a note under its field; dialog and field motion unchanged",
-    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "devices",
-    "digest": "5ade5ac5cbde3ee0d9c33d96a242cc85243c32e0691fe619a446fb540d8f4481"
+    "digest": "607beda20e2380181ae36c0ed834aba918d547b2c245f217b28736c842072070"
   },
   "apps/web/src/keys/gate.tsx": {
     "decision": "reuse",
@@ -3778,11 +3817,15 @@
   },
   "apps/web/src/keys/sync-section.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press"],
-    "reason": "Offline, a still line under the disabled button",
-    "evidence": "sync-section.test.tsx and unlock.spec.ts offline test passed; screenshots at rest",
+    "ids": [
+      "controls.button.press",
+      "sync.sync.inspect-the-sync-label",
+      "controls.dependent.open"
+    ],
+    "reason": "The row of what waits opens and closes with the shared Reveal.",
+    "evidence": "sync-section tests; e2e shell and settings; one still at 390 light. No moving capture, screen reader or phone browser check.",
     "area": "sync",
-    "digest": "da7649b3fd1fcded9cf85ca43b440db8fe1b2324a470320e1db147f615bc6d30"
+    "digest": "d21a2ca0c0a9bdbb6e598a391f24b9e80620450e54a7df70b1c77f5d35440f6b"
   },
   "apps/web/src/keys/unlock.tsx": {
     "decision": "reuse",
@@ -3855,12 +3898,13 @@
       "controls.disabled.try-an-unavailable-action",
       "controls.pending.submit-a-slow-request",
       "controls.button.press",
-      "sync.dialog.delete-data-remaining-on-the-old-device"
+      "sync.dialog.delete-data-remaining-on-the-old-device",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Reuse the still disabled state while the local identity is unknown. Check the outbox before re-adding the browser and preserve the typed confirmation.",
-    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
+    "reason": "The data home has the shared snackbar host inside its own layer, so the message shows over it with its usual movement; the delete question is only loaded later.",
+    "evidence": "data-home.test, e2e sync-mode with a still of the snackbar. No moving capture, screen reader or phone browser check.",
     "area": "sync",
-    "digest": "a602c5f8e5f7027fa9371fba55c949300dc87770bb1d4b831a737f0c116c6735"
+    "digest": "2f98387423a629b11bf66a90d89d5b103d562772e0344e611389ab83da3defeb"
   },
   "apps/web/src/sync-mode/gate.tsx": {
     "decision": "unchanged",
@@ -4021,12 +4065,13 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "accounts.loan.open-in-place",
       "accounts.sheet.review-a-pending-transfer",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.arrival.open-a-new-destination"
     ],
-    "reason": "One menu per account, pot and loan: the popover's own opening, at the pointer or under its button; a gone address changes page as before",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
+    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
     "area": "accounts",
-    "digest": "afad4e29dbe6e247944c3b776dfb03d8cee077a9188da9db7eb637a9986a0727"
+    "digest": "b050495dec4334ae81ebb2f6653d556138d9b171c2e4652a86b8b34fbba0f561"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
@@ -4165,12 +4210,13 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview",
       "activity.menu.open-the-transaction-overflow",
-      "activity.select.choose-a-different-line-during-editing"
+      "activity.select.choose-a-different-line-during-editing",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "No movement touched: the form follows its tag's rename, C'est fait is on the pot's note, a refund drops the draft it asked about.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "activity",
-    "digest": "2505f6916174d0401e220a5ca6ee3f618e450f3bed78d526265fd8b318f00029"
+    "digest": "863185acebef01b2ccb910217442024522563ad24a7d34ff5ff9510ef3795765"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4252,10 +4298,10 @@
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "The date sheet's day rows close it by its own exit; the date field and OK open in Reveal; Escape on the page asks through the existing dialog",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed Recorded again on the merge with the motion round.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "add",
-    "digest": "cab695fc7a3640b4c36ba5b35493ff01dc01f98b20454076fe9b1ad5edd8886c"
+    "digest": "54659aaa81f1fdebfa72d3c263852b149a3bb7211699cb6000afd109b67f0a26"
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
@@ -4454,18 +4500,19 @@
     "digest": "8085fe47e6b665318b71a0e10bbe6b6e0451d18683b33826b1322656ca59cd7e"
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
       "navigation.add.second-action",
       "controls.tooltip.hover-or-focus-an-icon-button",
       "controls.snack.undo-a-recent-change",
-      "navigation.now.return-to-the-current-month"
+      "navigation.now.return-to-the-current-month",
+      "navigation.header.tap-the-selected-tab-again"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior. Both sides kept in the keel-landing merge.",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
-    "area": "controls",
-    "digest": "355cd4746a02e53da5ddd4f6bfbc0886337feff7af30d9008cc7cfcee2f19c37"
+    "reason": "The dock's own return to the top, moved to a hook the sidebar shares; unchanged.",
+    "evidence": "dock tests, e2e shell and bars. No moving capture, screen reader or phone browser check.",
+    "area": "navigation",
+    "digest": "caa29c09815979a026c4bcd51f27ec119aab85f2d8cfe65a32f36ee8e0641beb"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -4498,12 +4545,13 @@
     "decision": "reuse",
     "ids": [
       "navigation.months.tap-the-month-heading",
-      "navigation.months.choose-a-closed-current-or-future-month"
+      "navigation.months.choose-a-closed-current-or-future-month",
+      "sync.sync.inspect-the-sync-label"
     ],
-    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
-    "area": "navigation",
-    "digest": "1f778fba54521e0e9973474641ebb8214e1a16c6186da7f85faef1e7e67ff43e"
+    "reason": "The sync label keeps its icon, its turn while sending and its Reveal swap; it only becomes a button when something waits.",
+    "evidence": "sync-status.wiring, navigation-shell.sync.test, month-header.test; e2e shell and bars; stills at 390 light and dark, 1280 light. No moving capture, screen reader or phone browser check.",
+    "area": "controls",
+    "digest": "5614ffbc5a5de2d2aa3d465dc956646a09d364b3c2dbcb1a54d1596185d4fb54"
   },
   "apps/web/src/ui/bars/month-name.tsx": {
     "decision": "reuse",
@@ -4539,12 +4587,15 @@
     "digest": "b5c50f5b6eb8b9bb025aa5d015e5711a59b6edbd1af2910f4f5a66a39c118b6a"
   },
   "apps/web/src/ui/bars/title-header.tsx": {
-    "decision": "unchanged",
-    "ids": ["navigation.header.tap-the-selected-tab-again"],
-    "reason": "Breakpoints by name (max-narrow, max-compact-small), same widths; no motion touched",
-    "evidence": "vitest ui/bars pass",
-    "area": "navigation",
-    "digest": "1b93876b68797236cb157240b26191c8749af4648d39c36659e44479d4f6707e"
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.tap-the-selected-tab-again",
+      "sync.sync.inspect-the-sync-label"
+    ],
+    "reason": "The sync label keeps its icon, its turn while sending and its Reveal swap; it only becomes a button when something waits.",
+    "evidence": "sync-status.wiring, navigation-shell.sync.test, month-header.test; e2e shell and bars; stills at 390 light and dark, 1280 light. No moving capture, screen reader or phone browser check.",
+    "area": "controls",
+    "digest": "09e99c70ff66e505a433249aaf43b2bd7d698f4197ea955a7d47ca0370c2db63"
   },
   "apps/web/src/ui/checkin/checkin-loading.tsx": {
     "area": "check-in",
@@ -4694,18 +4745,19 @@
     "baseline": true
   },
   "apps/web/src/ui/home/app-navigation.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "add.open",
       "navigation.add.second-action",
       "add.sidebar.open",
       "add.dialog.close-a-draft-with-an-amount",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "controls.arrival.open-a-new-destination"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged. Use the same Add dialog, amount focus, Back, hold and pressed states when no server navigation can complete. The trigger retains its normal link online. Both sides kept in the keel-landing merge.",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture. Offline previews captured in /private/tmp/pocket-keel/offlineadd. home.spec.ts opens Add twice, switches the default, checks the local return and counts both relay writes. See Keel records for outstanding platform evidence.",
+    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
+    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "76662d0933a031e1547156c191327b90306ae4b0f6612a7488ac74eb7766cac5"
+    "digest": "4b5eee1ded6066d551132d153276c395d5943c76a80e080bb2dc237f6cbc557a"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
     "decision": "reuse",
@@ -4792,12 +4844,13 @@
       "home.objects.press",
       "home.detail.follow-a-balance-breakdown-entry",
       "home.detail.open-a-row-in-the-account-recap",
-      "ahead.subscription.slip"
+      "ahead.subscription.slip",
+      "home.slips.put-away"
     ],
-    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion. The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "The slip of a failed sync uses the deck's own movement; Réessayer syncs in place.",
+    "evidence": "home-sheets.wiring, home unit tests, e2e home and shell. No moving capture, screen reader or phone browser check.",
     "area": "home",
-    "digest": "c6c8fc61cdaefd9ddb2091063cca9c9402ea0220feb5041402be8eadc894e482"
+    "digest": "ccbe67a5a6c4e3aca4fd57f62d1374e09328d9e3861e89544eef0678f82dc1a1"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4810,12 +4863,13 @@
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.date.open",
       "controls.dialog.close-an-edited-form",
-      "home.objects.press"
+      "home.objects.press",
+      "home.slips.put-away"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "The slip of a failed sync uses the deck's own movement; Réessayer syncs in place.",
+    "evidence": "home-sheets.wiring, home unit tests, e2e home and shell. No moving capture, screen reader or phone browser check.",
     "area": "home",
-    "digest": "e6b26657b7617305723a95a48b891c4e5e23a18f61e6b2df1b8f34ab00604fa8"
+    "digest": "71a19cbfb523e04e5853b585be2cdb6f6ded12fceb8ed28d89f64927ac66a39f"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -5028,10 +5082,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "home.objects.press"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first. The sheet asks before an edited form closes (SheetDraft); ObjectSheet's own motion is untouched, only what its close, Escape and scrim run. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged. A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Chromium: sheet-draft.wiring.test.ts (nine cases), e2e ahead and subscriptions. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again. typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
+    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
+    "evidence": "dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "06c26d7a85eebb24c131577385cdc3926e8bd1f97b095588edccae055da87e85"
+    "digest": "3989c858551cb28e2a60ee61644c180d977dabdde910ab99cab2eceb4326dc46"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "reuse",
@@ -5153,12 +5207,13 @@
     "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "plan",
-    "digest": "e3763c73c5b1c5b9dd3f853b06fbde366352b0aceb841e98b809d944021b9acc"
+    "digest": "77407613fe06e137035e22742958ff8574425e5681493b26eb4f81ac8ca9455f"
   },
   "apps/web/src/ui/plan/group-header.tsx": {
     "decision": "unchanged",
@@ -5241,10 +5296,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The system dialog hosts the move form and Comptes' own forms; nothing of its own moves",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "plan",
-    "digest": "6aff91a533fb8d2cd19e07dca35111f5dbf57e41ec59d08607d8d001bc023e17"
+    "digest": "391390271a6e6c7a5ee7cbdee5dfaaf4a62b9ea709a8904a1fab511295f6c7d7"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
     "decision": "reuse",
@@ -5254,12 +5309,13 @@
       "plan.insert.add-a-month-specific-amount",
       "plan.remove.remove-an-override",
       "controls.snack.undo-a-recent-change",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
-    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "plan",
-    "digest": "8ed90116947f37ecf03e7a97bc0836a4e5e7aadfe659f57730afaafb4d2b9c64"
+    "digest": "48b6cb5c640f3f09cdbd9f728c8d9dae99eb5d6cb7bd3385f79f40261deecf0e"
   },
   "apps/web/src/ui/plan/place-dialog.tsx": {
     "decision": "reuse",
@@ -5402,9 +5458,12 @@
     "digest": "2244df20e6dcd05f60670db54a8356c9eb588712315aee95c6f8ce342b377652"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
-    "area": "controls",
-    "digest": "10e4eaf6e2d9bbae6f0a0c009cf8577f59634458ad2dfa997fe12233992c4b5d",
-    "baseline": true
+    "decision": "reuse",
+    "ids": ["controls.dialog.close-an-edited-form"],
+    "reason": "Back closes the open dialog, or asks with the same question; the question itself moves as before.",
+    "evidence": "leave-guard-logic.test; e2e leave on a production build. No moving capture, screen reader or phone browser check.",
+    "area": "navigation",
+    "digest": "142223f39d78be64a6f6e19f88cd25e27f0b7a2812e3b46db578d850728f6f90"
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
@@ -5426,12 +5485,15 @@
     "digest": "68c3104d8dac67eef6bf8a400bdded62f7405a4eda53ddcabdc5a8b200ca5b39"
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
-    "decision": "unchanged",
-    "ids": ["navigation.months.tap-the-month-heading"],
-    "reason": "WS-16, WC2: the month list uses useModalDialog (scrim and Escape kept) and hides its compact header from medium instead of sr-only; its sheet and popover motion is unchanged",
-    "evidence": "E2E dialogs 'one Escape after Tab x12' (month list), globals.test month list rules",
+    "decision": "reuse",
+    "ids": [
+      "navigation.months.tap-the-month-heading",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
+    "evidence": "dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "9d607b68204ed368f2f50ec4dd4b866e11194b155ee073d6d0619c7a5428076d"
+    "digest": "6b7267369ea51f8918b53b70c737eb3e0cf4fc0a39917efb44dd809f93a8f527"
   },
   "apps/web/src/ui/pocket/month-parts.tsx": {
     "area": "controls",
@@ -5831,10 +5893,10 @@
       "navigation.modal.return",
       "settings.dialog.sign-out-here-or-everywhere"
     ],
-    "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
-    "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
+    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
+    "evidence": "dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "a0f76f5c010833deab7ef9ca172b8872b8b6f40855bee0f40a12900431c0252a"
+    "digest": "56cda3f67f1e5fc52678490220cbcc201be2e1dc681107eac318ed1d0226c879"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -5906,15 +5968,18 @@
     "digest": "bf3d9231d49986bd255557c9c45eae398949b3e020842cc1a590faa629860bd8"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "navigation.add.second-action"
+      "navigation.add.second-action",
+      "navigation.rail.collapse-or-restore-the-sidebar",
+      "navigation.header.tap-the-selected-tab-again",
+      "sync.sync.inspect-the-sync-label"
     ],
-    "reason": "The approved hold motion now carries a stack of up to three shortcuts; timing, rim and haptics unchanged",
-    "evidence": "Component tests (mobile AddButtonSecond, web add-button), Playwright e2e/add-shortcuts.spec.ts 15 passed (touch hold and slide, offline keyboard, rail and sidebar hover, unsaved changes ask first), Android emulator API 37 hold, slide, tap in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari, a recorded reduced-motion capture.",
+    "reason": "The remembered sidebar width is set still on load and glides only on a press; the selected item goes back to the top as the dock's does; the sync item gets the shared state layer.",
+    "evidence": "navigation-shell tests, e2e shell and bars. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "c19c8fd794c7c22c33f1bb7b6fc34696d2577dc5428b7b912fcc8252aed31f91"
+    "digest": "f2d18e45df1852c9a5d469eee1f4e705d495876aa802b38f628010ae8373339b"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -6240,10 +6305,10 @@
       "activity.search.suggest",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No new movement: a tag's delete asks with the shared leave dialog before it closes an edited form; a rename's Annuler puts the old name back in the search",
-    "evidence": "e2e activity-actions (14), activity, activity-pages and first-load: 67 passed; screenshots tag-delete-asks-large light and dark in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged.",
+    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check.",
     "area": "activity",
-    "digest": "b2fb8dbba4a5fbab5f2dfce0719d86ff247919c9662f023a18b03d2963e2c48a"
+    "digest": "f0b968f1bbf78e8f6aa2a4fe3ae737cac64fd7b5308a2beb7bafcbdff6cce375"
   },
   "apps/web/src/ui/activity/tag-menu.tsx": {
     "decision": "reuse",
@@ -6493,5 +6558,53 @@
     "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "close",
     "digest": "abf75a0be6efbb0714fbafd3f8aba50e1edad7acc42ae060cd34b35cadf64f06"
+  },
+  "apps/web/src/ui/pocket/use-drag-down.ts": {
+    "decision": "reuse",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
+    "evidence": "dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
+    "area": "controls",
+    "digest": "4d4aa77421f1db490310c5443c7f8c250736aa64279ba68c7d60faafa082f811"
+  },
+  "apps/web/src/ui/bars/sync-segment.tsx": {
+    "decision": "reuse",
+    "ids": ["sync.sync.inspect-the-sync-label"],
+    "reason": "The sync label keeps its icon, its turn while sending and its Reveal swap; it only becomes a button when something waits.",
+    "evidence": "sync-status.wiring, navigation-shell.sync.test, month-header.test; e2e shell and bars; stills at 390 light and dark, 1280 light. No moving capture, screen reader or phone browser check.",
+    "area": "controls",
+    "digest": "0cb64a0fd397da80591dc1293c9fb8c6bed3adebfbac1ecd6a190b4a5ce5e612"
+  },
+  "apps/web/src/ui/pocket/sync-sheet-host.tsx": {
+    "decision": "reuse",
+    "ids": ["sync.sync.inspect-the-sync-label"],
+    "reason": "The sheet of what waits is the shared dialog with its own rise and leave; nothing new moves.",
+    "evidence": "sync-status.wiring; e2e shell; stills at 390 light and dark, 1280 light. No moving capture, screen reader or phone browser check.",
+    "area": "sync",
+    "digest": "6ad3d77b86906e00fbd75e6e27c79e81ab62c9ff1075a10ff7ae217538040c21"
+  },
+  "apps/web/src/ui/pocket/sync-sheet.tsx": {
+    "decision": "reuse",
+    "ids": ["sync.sync.inspect-the-sync-label"],
+    "reason": "The sheet of what waits is the shared dialog with its own rise and leave; nothing new moves.",
+    "evidence": "sync-status.wiring; e2e shell; stills at 390 light and dark, 1280 light. No moving capture, screen reader or phone browser check.",
+    "area": "sync",
+    "digest": "a89ebf9368d00056262d7ddc51ab83b8edacecb1156ee3fd2dec77d748ba488c"
+  },
+  "apps/web/src/sync-mode/delete-unsent-dialog.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "The data home has the shared snackbar host inside its own layer, so the message shows over it with its usual movement; the delete question is only loaded later.",
+    "evidence": "data-home.test, e2e sync-mode with a still of the snackbar. No moving capture, screen reader or phone browser check.",
+    "area": "sync",
+    "digest": "f74856fe70350f6764876ff16d6814f3b77092f2a330097feebc8292a2df0c37"
+  },
+  "apps/web/src/sync-mode/turn-off-dialog.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.dependent.open"],
+    "reason": "Step 1's failure message uses the mounted FormError and its reveal.",
+    "evidence": "turn-off.wiring (step 1 fails, then reads again). No moving capture, screen reader or phone browser check.",
+    "area": "sync",
+    "digest": "cd5ebd2081c46f50415a7ef8f03189c6ab4600b1a1398a7a1ba0684aacf78578"
   }
 }

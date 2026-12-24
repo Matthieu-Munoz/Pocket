@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { droppedIds, receiptIds, replaceHint } from "./impact.mjs";
+import { candidates, droppedIds, receiptIds, replaceHint } from "./impact.mjs";
 
 test("a new receipt keeps the file's earlier IDs, in order, once", () => {
   assert.deepEqual(
@@ -87,4 +87,8 @@ test("merged IDs that clash with a native or none decision ask for --replace", (
     ),
     null,
   );
+});
+
+test("the drag that closes a sheet is a motion surface", () => {
+  assert.ok(candidates().includes("apps/web/src/ui/pocket/use-drag-down.ts"));
 });
