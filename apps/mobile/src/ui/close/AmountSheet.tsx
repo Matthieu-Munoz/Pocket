@@ -123,6 +123,7 @@ export function AmountSheet({
         label={label}
         text={entry.text}
         filled={entry.filled}
+        onKey={entry.press}
         supportingText={entry.helper ?? hint(amount)}
         negative={negative}
         onSign={any ? () => setNegative((was) => !was) : undefined}

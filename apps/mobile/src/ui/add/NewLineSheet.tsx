@@ -147,6 +147,7 @@ export function NewLineSheet({
         current={current}
         moreOpen={moreOpen}
         onMoreOpen={setMoreOpen}
+        focusFirst={first.name.trim() === "" ? "name" : "amount"}
       />
     </FormSheet>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MINUS, NARROW_NBSP, NBSP, parseMoney } from "./money";
-import { readSum, sumAmounts } from "./sum";
+import { readSum, sumAmounts, sumTotal } from "./sum";
 
 /** What a field typed key by key holds after each key. */
 const keys = (text: string) =>
@@ -119,5 +119,37 @@ describe("readSum, key by key", () => {
   it("always holds what sumAmounts answers", () => {
     for (const text of ["12", "12+", "12+3,", "12 5", "1.234", "x", "-3", ""])
       expect(readSum(text).cents).toBe(sumAmounts(text));
+  });
+});
+
+describe("sumTotal, the line under a field", () => {
+  /** The total shown after each key. */
+  const totals = (text: string) => {
+    let last: number | null = null;
+    return [...text].map((_, i) => {
+      last = sumTotal(text.slice(0, i + 1), last);
+      return last;
+    });
+  };
+
+  it("shows once there is something to add, and stays while a term is typed", () => {
+    expect(totals("12+3,50")).toEqual([
+      null,
+      null,
+      null,
+      1500,
+      1500,
+      1550,
+      1550,
+    ]);
+    expect(totals("12+3+4")).toEqual([null, null, null, 1500, 1500, 1900]);
+  });
+
+  it("goes with the last +, and with a sum that can't be read", () => {
+    expect(sumTotal("12", 1500)).toBeNull();
+    expect(sumTotal("12+", 1500)).toBe(1500);
+    expect(sumTotal("12+3x", 1500)).toBeNull();
+    expect(sumTotal("1.234", 1500)).toBeNull();
+    expect(sumTotal("", 1500)).toBeNull();
   });
 });

@@ -1,11 +1,13 @@
 // The amount above the keypad (pocket-components § Amount entry): centered,
 // `amount.entry`, no caret. Empty: `0 €` in pencil; a planned prefill in
 // pencil; typed: ink, `€` in `onSurfaceVariant`. Shrinks to fit down to 40sp.
-// Never red: an error is the message under it. Long-press pastes a copied
-// amount. TalkBack hears _Montant : 42 euros 50_, announced once typing
-// pauses for 600ms; errors are assertive.
-import { type Cents, formatMoney, NBSP, parseMoney } from "@pocket/shared";
-import { corner, size, space, type } from "@pocket/tokens";
+// Never red: an error is the message under it. Holding it opens the system's
+// _Coller_, and a real keyboard types in it (AmountCatcher). A sum pasted
+// shows as it stands, smaller if it must, its total in the message's line.
+// TalkBack hears _Montant : 42 euros 50_, announced once typing pauses for
+// 600ms, and pastes by an action of its own; errors are assertive.
+import { type Cents, formatMoney, NBSP } from "@pocket/shared";
+import { size, space, type } from "@pocket/tokens";
 import { getStringAsync } from "expo-clipboard";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
@@ -14,13 +16,17 @@ import { type AmountEdit, MovingSuffix } from "../objects/MovingSuffix";
 import { widenSeparators } from "../pocket/MoneyText";
 import { CrossFade } from "../system/CrossFade";
 import { Icon } from "../system/Icon";
-import { RingPressable } from "../system/RingPressable";
+import { useSumTotal } from "../system/useSumTotal";
 import { useTheme } from "../theme";
 import { unseenText } from "../theme-map";
-import { amountLabel, typedAmountText } from "./keypad-input";
+import { AmountCatcher } from "./AmountCatcher";
+import { ADD_COPY } from "./copy";
+import { amountLabel, type KeypadKey, typedAmountText } from "./keypad-input";
 
 /** The smallest the figure shrinks to (pocket-components § Amount entry, Tokens). */
 const MIN_ENTRY_SIZE = 40;
+/** And a sum, which can be twice as long: it shrinks, it never wraps. */
+const MIN_SUM_SIZE = type.amount.title.fontSize;
 /** A pause in typing this long announces the amount. */
 const ANNOUNCE_AFTER_MS = 600;
 
@@ -33,7 +39,11 @@ export type AmountEntryProps = {
   error: string | null;
   /** _Montant maximum : 99 999,99 €_, shown for 3 s the first time. */
   helper: string | null;
-  onPaste: (cents: Cents | null) => void;
+  /** What was copied, as it is (`readPaste`). */
+  onPaste: (copied: string) => void;
+  /** A real keyboard's keys, and its Enter. */
+  onKey: (key: KeypadKey) => void;
+  onEnter: () => void;
 };
 
 export function AmountEntry({
@@ -45,6 +55,8 @@ export function AmountEntry({
   error,
   helper,
   onPaste,
+  onKey,
+  onEnter,
 }: AmountEntryProps) {
   const theme = useTheme();
   const label = amountLabel({ text, prefill });
@@ -52,6 +64,8 @@ export function AmountEntry({
   const shown = pencil
     ? formatMoney(prefill ?? 0, { centsMode: "hideZero" })
     : typedAmountText(text);
+  const total = useSumTotal(text);
+  const below = error ?? helper ?? (total === null ? null : formatMoney(total));
   const euro = `${NBSP}€`;
   const figure = shown.endsWith(euro) ? shown.slice(0, -euro.length) : shown;
 
@@ -96,7 +110,9 @@ export function AmountEntry({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={MIN_ENTRY_SIZE / entry.fontSize}
+        minimumFontScale={
+          (value.includes("+") ? MIN_SUM_SIZE : MIN_ENTRY_SIZE) / entry.fontSize
+        }
         style={[figureStyle, styles.figure]}
       >
         <Text
@@ -132,14 +148,14 @@ export function AmountEntry({
 
   return (
     <View style={styles.area}>
-      <RingPressable
-        ring={{ radius: corner.medium }}
+      <View
+        accessible
         accessibilityRole="text"
         accessibilityLabel={label}
-        onLongPress={async () => {
-          const copied = await getStringAsync().catch(() => "");
-          const cents = parseMoney(copied);
-          onPaste(cents !== null && cents > 0 ? cents : null);
+        accessibilityActions={[{ name: "paste", label: ADD_COPY.paste }]}
+        onAccessibilityAction={async (e) => {
+          if (e.nativeEvent.actionName !== "paste") return;
+          onPaste(await getStringAsync().catch(() => ""));
         }}
         style={styles.figureRow}
       >
@@ -160,9 +176,15 @@ export function AmountEntry({
             )}
           </MovingSuffix>
         ) : null}
-      </RingPressable>
+        <AmountCatcher
+          autoFocus
+          onKey={onKey}
+          onPaste={onPaste}
+          onEnter={onEnter}
+        />
+      </View>
       <CrossFade
-        value={error ?? helper ?? ""}
+        value={below ?? ""}
         align="center"
         quiet
         style={styles.message}
@@ -180,15 +202,16 @@ export function AmountEntry({
               {error}
             </Text>
           </View>
-        ) : helper ? (
+        ) : below ? (
           <Text
-            accessibilityLiveRegion="polite"
+            // The figure's own label says a total, after its pause.
+            accessibilityLiveRegion={helper ? "polite" : "none"}
             style={[
               textStyle("bodyMedium"),
               { color: theme.colors.onSurfaceVariant },
             ]}
           >
-            {helper}
+            {below}
           </Text>
         ) : null}
       </CrossFade>

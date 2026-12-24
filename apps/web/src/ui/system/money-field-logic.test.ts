@@ -3,6 +3,7 @@ import {
   formatMoneyInput,
   readMoneyInput,
   restingMoneyText,
+  settledMoneyText,
 } from "./money-field-logic";
 
 describe("MoneyField logic", () => {
@@ -68,4 +69,22 @@ describe("restingMoneyText (AS-25, RC30: grouped at rest, as read-only amounts)"
 it("reads the complete pasted amount without merging adjacent cells", () => {
   expect(readMoneyInput("€1,234.56")).toEqual({ cents: 123456 });
   expect(readMoneyInput("1\t234")).toEqual({ error: "Indique un montant" });
+});
+
+describe("a sum in a form's amount (PL-41, AC-69)", () => {
+  it("reads as its total, at rest too", () => {
+    expect(readMoneyInput("12+3,50")).toEqual({ cents: 1550 });
+    expect(readMoneyInput("1200+45,30")).toEqual({ cents: 124530 });
+    expect(restingMoneyText("1200+45,30")).toBe("1\u202f245,30");
+    expect(settledMoneyText("1200+45,30")).toBe("1245,30");
+  });
+
+  it("stays as typed while it is worth nothing, and has no sign", () => {
+    for (const text of ["12+", "15-2,5", "-5+10", "12,5"])
+      expect(settledMoneyText(text)).toBe(text);
+    expect(readMoneyInput("12+")).toEqual({ error: "Indique un montant" });
+    expect(readMoneyInput("15-2,5", { allowNegative: true })).toEqual({
+      error: "Indique un montant",
+    });
+  });
 });

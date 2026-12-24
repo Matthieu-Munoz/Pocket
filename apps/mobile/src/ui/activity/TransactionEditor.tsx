@@ -927,6 +927,7 @@ function Split({
       <AmountEntry
         label={E.amount}
         text={key.text}
+        onKey={key.press}
         ink
         errorText={key.helper}
         supportingText={

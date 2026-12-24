@@ -645,6 +645,7 @@ export function SubscriptionForm({
         <AmountEntry
           text={keys.text}
           filled={keys.filled}
+          onKey={keys.press}
           label={S.amount}
           supportingText={tried && !amount ? C.missingAmount : keys.helper}
         />

@@ -437,7 +437,16 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useModalDialog(ref, open, { onClose, dismissible });
+  useModalDialog(ref, open, {
+    onClose,
+    dismissible,
+    // The field a new object starts on (`data-autofocus`): what scrolls
+    // around it is the first thing the browser would focus.
+    onOpen: (dialog) =>
+      dialog
+        .querySelector<HTMLElement>("[data-autofocus]")
+        ?.focus({ preventScroll: true }),
+  });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls

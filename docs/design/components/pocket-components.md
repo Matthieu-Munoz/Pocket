@@ -663,7 +663,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **Motion.** A new digit enters from 8dp below with a fade (`spring.spatial.fast`); backspace sends the last digit upward. Grouping changes (`1 250`) shift digits with `spring.standard.spatial.fast`, no overshoot on the comma. Reduced motion: digits appear and disappear without movement.
 
-**Behavior.** Long-press pastes a copied amount (Android clipboard), parsed in French or dot-decimal format; an unparseable paste does nothing with `REJECT`. On web (medium and up) it is a real `<input inputmode="decimal">` centered in the same style with a visible caret, focused on open, accepting `,` and `.` as the decimal separator, formatting on input.
+**Behavior.** On Android an unseen text field lies over the figure (`AmountCatcher`): holding it opens the system's own _Coller_, a real keyboard's digits, comma, backspace and Enter work as the keypad's keys, and the on-screen keyboard never opens; TalkBack pastes by a custom action. What is pasted follows [Parsing French numbers](../patterns.md#parsing-french-numbers), sums and refusals included. On web (medium and up) it is a real `<input inputmode="decimal">` centered in the same style with a visible caret, focused on open, accepting `,` and `.` as the decimal separator, formatting on input.
 
 **Accessibility.** Focusable text with the label _Montant : 42 euros 50_ (empty: _Montant : aucun_; prefilled: _Montant : 68 euros prévus_). Polite live region: after typing pauses for 600ms, the full amount is announced once. Errors are an assertive announcement. Web: `aria-describedby` points at the error.
 

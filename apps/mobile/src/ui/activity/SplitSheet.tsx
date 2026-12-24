@@ -54,6 +54,7 @@ export function SplitSheet({
       <AmountEntry
         label={C.editor.amount}
         text={key.text}
+        onKey={key.press}
         ink
         errorText={key.helper}
         supportingText={

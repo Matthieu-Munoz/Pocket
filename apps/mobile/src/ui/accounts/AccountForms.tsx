@@ -66,6 +66,7 @@ import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
+import { useFieldChain } from "../system/field-chain";
 import { haptic } from "../system/haptics";
 import { Reveal } from "../system/Reveal";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -315,6 +316,11 @@ function AccountForm({
       ? account.id === defaultAccountId
       : defaultAccountId === null && !loan;
   const [name, setName] = useState(startName);
+  const field = useFieldChain<"name" | "balance" | "monthly">([
+    "name",
+    !account && "balance",
+    loan && asksPayment && "monthly",
+  ]);
   // A made account's type can be put right; a loan stays one.
   const [type, setType] = useState(kind);
   const typeProblem = account ? accountKindProblem(account, type, pots) : null;
@@ -480,6 +486,7 @@ function AccountForm({
         </Text>
       ) : null}
       <TextField
+        {...field("name")}
         label={C.name}
         value={name}
         readOnly={readOnly}
@@ -498,6 +505,9 @@ function AccountForm({
       ) : null}
       {!account ? (
         <AmountField
+          {...field("balance")}
+          // Its name is there already: the first empty field.
+          autoFocus
           label={loan ? C.leftToPay : C.balanceToday}
           value={balance}
           allowZero
@@ -513,6 +523,7 @@ function AccountForm({
       {loan && asksPayment ? (
         <>
           <AmountField
+            {...field("monthly")}
             label={C.monthly}
             value={monthly}
             optional
@@ -697,6 +708,11 @@ function PotForm({
   const [targetMonth, setTargetMonth] = useState<MonthKey | null>(
     pot?.targetMonth ?? null,
   );
+  const field = useFieldChain<"name" | "balance" | "target">([
+    "name",
+    !pot && "balance",
+    "target",
+  ]);
   const [icon, setIcon] = useState(pot?.icon ?? "savings");
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -800,6 +816,8 @@ function PotForm({
         </Text>
       ) : null}
       <TextField
+        {...field("name")}
+        autoFocus={!pot}
         label={C.name}
         value={name}
         readOnly={readOnly}
@@ -820,6 +838,7 @@ function PotForm({
       ) : null}
       {!pot ? (
         <AmountField
+          {...field("balance")}
           label={C.balanceToday}
           value={balance}
           allowZero
@@ -832,6 +851,7 @@ function PotForm({
         />
       ) : null}
       <AmountField
+        {...field("target")}
         label={C.target}
         optional
         value={target}

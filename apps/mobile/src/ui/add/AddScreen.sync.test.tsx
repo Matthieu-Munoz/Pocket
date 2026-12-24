@@ -250,7 +250,7 @@ describe("Add under a sync (Y11)", () => {
     await call("amount", "onSettled", edit);
     expect(props("amount").text).toBe("40");
     expect(props("amount").edit).toMatchObject({ from: "400", to: "40" });
-    await call("amount", "onPaste", 4200);
+    await call("amount", "onPaste", "42");
     expect(props("amount").text).toBe("42");
     expect(props("amount").edit).toBeFalsy();
     await call("keypad", "onKey", "clear");

@@ -454,6 +454,8 @@ export function AccountForm({
         <MoneyField
           id={`${uid}-balance`}
           readOnly={saving}
+          // A new account has its name already: the first empty field.
+          data-autofocus={account === null || undefined}
           label={loan ? ACCOUNTS_COPY.remaining : "Solde aujourd’hui"}
           value={balance}
           allowZero
@@ -748,7 +750,7 @@ export function PotForm({
         label="Nom"
         value={name}
         readOnly={saving}
-        autoFocus
+        data-autofocus={pot === null || undefined}
         errorText={errors.name}
         onChange={(event) => setName(event.target.value)}
       />

@@ -87,6 +87,7 @@ import { SelectField } from "../system/SelectField";
 import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar, useSnackbarHeight } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
+import { settledAmountText } from "../system/typed-amount";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
@@ -138,6 +139,7 @@ import {
   type KeypadKey,
   MAX_HELPER_MS,
   maxHelperOnce,
+  readPaste,
 } from "./keypad-input";
 import { keypadHeight } from "./keypad-size";
 import {
@@ -643,10 +645,24 @@ export function AddScreen({ params }: { params: AddParams }) {
       return;
     }
     haptic("reject");
+    setAmountErr(null);
     if (r.outcome === "max" && maxHelperOnce(SESSION)) {
       setHelper(ADD_COPY.maxHelper);
       setTimeout(() => setHelper(null), MAX_HELPER_MS);
     }
+  };
+
+  const onPaste = (copied: string) => {
+    if (savingNow.current || stepNow.current !== "amount") return;
+    const read = readPaste(copied);
+    if ("error" in read) {
+      haptic("reject");
+      setAmountErr(read.error);
+      return;
+    }
+    setAmountEdit(null);
+    setDraft((d) => ({ ...d, amount: read.text, prefill: null }));
+    setAmountErr(null);
   };
 
   const groupOf = (groupId: Id) => data?.groups.find((g) => g.id === groupId);
@@ -789,6 +805,9 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
     setAmountErr(null);
     setWhatError(null);
+    // Left for the next step, a sum gives way to its total.
+    setAmountEdit(null);
+    setDraft((d) => ({ ...d, amount: settledAmountText(d.amount) }));
     setStep("what");
   };
 
@@ -1225,21 +1244,9 @@ export function AddScreen({ params }: { params: AddParams }) {
               prefill={draft.prefill}
               error={amountErr}
               helper={helper}
-              onPaste={(pasted) => {
-                if (pasted === null || pasted > 9_999_999) {
-                  haptic("reject");
-                  return;
-                }
-                const euros = Math.floor(pasted / 100);
-                const rest = pasted % 100;
-                const text =
-                  rest === 0
-                    ? String(euros)
-                    : `${euros},${String(rest).padStart(2, "0")}`;
-                setAmountEdit(null);
-                setDraft((d) => ({ ...d, amount: text, prefill: null }));
-                setAmountErr(null);
-              }}
+              onPaste={onPaste}
+              onKey={onKey}
+              onEnter={onTallKey}
             />
             <Reveal open={key === "save" && potInfo !== null}>{potInfo}</Reveal>
           </ScrollView>

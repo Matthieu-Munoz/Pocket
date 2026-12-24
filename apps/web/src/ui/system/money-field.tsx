@@ -1,14 +1,17 @@
 "use client";
 
-import { type Cents, MINUS } from "@pocket/shared";
-import { useState } from "react";
-import { preventJoinedAmounts } from "@/ui/add/amount";
+import { type Cents, MAX_CENTS, MINUS } from "@pocket/shared";
+import { useRef, useState } from "react";
+import { enterSettles, preventJoinedAmounts, wasLeft } from "@/ui/add/amount";
 import {
   formatMoneyInput,
   type MoneyInputOptions,
+  pasteRefusal,
   readMoneyInput,
   restingMoneyText,
+  settledMoneyText,
 } from "./money-field-logic";
+import { SumTotal, useSumTotal } from "./money-field-total";
 import { TextField, type TextFieldProps } from "./text-field";
 
 export type MoneyFieldProps = Omit<
@@ -24,21 +27,29 @@ export type MoneyFieldProps = Omit<
     main?: boolean;
   };
 
-/** A text field for an amount: decimal keyboard, `€` suffix in pencil, value in integer cents. */
+/** A text field for an amount: decimal keyboard, `€` suffix in pencil, value
+ * in integer cents. A sum shows as typed with its total in the line below,
+ * and gives way to it once the field is left. */
 export function MoneyField({
   value,
   onValueChange,
   allowZero,
   allowNegative,
   errorText,
+  supportingText,
   onBlur,
+  onKeyDown,
   main = false,
   ...field
 }: MoneyFieldProps) {
   const [text, setText] = useState(() => formatMoneyInput(value));
   const [lastValue, setLastValue] = useState(value);
   const [blurError, setBlurError] = useState<string | null>(null);
+  // What was pasted wasn't an amount: said until the next key.
+  const [pasteError, setPasteError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
+  // The window lost the focus, not the field: it comes back as it was.
+  const away = useRef(false);
 
   // A new value from outside (a reset, an undo) replaces the text.
   if (value !== lastValue) {
@@ -49,6 +60,12 @@ export function MoneyField({
     }
   }
 
+  const error = pasteError ?? errorText ?? blurError;
+  const sum = useSumTotal(focused ? text : "");
+  // Over the maximum there is no total to give, only the message on save.
+  const total = sum !== null && sum <= MAX_CENTS ? sum : null;
+  const settle = () => setText(settledMoneyText);
+
   return (
     <TextField
       {...field}
@@ -58,15 +75,24 @@ export function MoneyField({
       inputMode="decimal"
       autoComplete="off"
       value={(focused ? text : restingMoneyText(text)).replace("-", MINUS)}
-      errorText={errorText ?? blurError}
-      {...preventJoinedAmounts(() => {
-        setText("");
-        setLastValue(null);
-        setBlurError("Indique un montant");
-        onValueChange(null, "Indique un montant");
-      }, field)}
+      errorText={error}
+      supportingText={
+        total === null ? supportingText : <SumTotal cents={total} />
+      }
+      {...preventJoinedAmounts(
+        () => setPasteError("Indique un montant"),
+        field,
+      )}
+      onInput={(event) => {
+        // The amount still there put back over itself: nothing refused now.
+        if (event.currentTarget.value === text) setPasteError(null);
+      }}
       onChange={(event) => {
         const next = event.target.value;
+        const { inputType = "" } = event.nativeEvent as InputEvent;
+        const refused = pasteRefusal(next, inputType);
+        setPasteError(refused);
+        if (refused) return;
         setText(next);
         const result = readMoneyInput(next, { allowZero, allowNegative });
         const cents = "cents" in result ? result.cents : null;
@@ -76,6 +102,10 @@ export function MoneyField({
       }}
       onFocus={(event) => {
         const input = event.currentTarget;
+        if (away.current) {
+          away.current = false;
+          return;
+        }
         setFocused(true);
         // Typing replaces the amount. After the render that takes the grouping
         // out: a new value drops the selection.
@@ -84,8 +114,24 @@ export function MoneyField({
         });
         field.onFocus?.(event);
       }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          event.key === "Enter" &&
+          !event.nativeEvent.isComposing &&
+          enterSettles(event.currentTarget)
+        )
+          settle();
+      }}
       onBlur={(event) => {
+        away.current = document.activeElement === event.currentTarget;
+        if (away.current) return;
+        if (!wasLeft(event.currentTarget)) {
+          onBlur?.(event);
+          return;
+        }
         setFocused(false);
+        settle();
         // Validation runs on leaving a field already in error, never on a fresh one.
         if (blurError || errorText) {
           const result = readMoneyInput(text, { allowZero, allowNegative });

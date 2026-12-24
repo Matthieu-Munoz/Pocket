@@ -80,6 +80,8 @@ export function EditorAmount({
   field = "amount",
   label = EDITOR_COPY.amountInEuros,
   allowZero = false,
+  onNext,
+  autoFocus,
 }: {
   value: Cents | null;
   onChange: (amount: Cents | null, error: string | null) => void;
@@ -89,11 +91,25 @@ export function EditorAmount({
   field?: string;
   label?: string;
   allowZero?: boolean;
+  /** Goes to the next field (`useFieldChain`). */
+  onNext?: () => void;
+  /** The first empty field of a new object. */
+  autoFocus?: boolean;
 }) {
   return (
     <FieldAnchor name={field}>
       <Entry
-        {...{ value, onChange, error, disabled, steps, label, allowZero }}
+        {...{
+          value,
+          onChange,
+          error,
+          disabled,
+          steps,
+          label,
+          allowZero,
+          onNext,
+          autoFocus,
+        }}
       />
     </FieldAnchor>
   );
@@ -107,54 +123,61 @@ function Entry({
   steps,
   label,
   allowZero,
+  onNext,
+  autoFocus,
 }: Parameters<typeof EditorAmount>[0]) {
   const { pocket } = useTheme();
   const [typed, type] = useAmountText(value, onChange, { allowZero });
   const stack = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={{ marginBottom: space[2] + space.half }}>
-      <View style={[styles.row, styles.entry]}>
-        <EntryAmountField
-          label={label ?? EDITOR_COPY.amountInEuros}
-          text={typed}
-          onChangeText={type}
-          error={error}
-          disabled={disabled}
-          maxWidth={steps && !stack ? "66%" : "100%"}
-        />
-        {steps ? (
-          <View style={{ flexDirection: "row", gap: space[1] }}>
-            {([-1, 1] as const).map((dir) => {
-              const next = stepAmount(value ?? 0, dir);
-              return (
-                <PressBase
-                  key={dir}
-                  variant="key"
-                  radius={corner.medium}
-                  stateLayer={pocket.ink}
-                  accessibilityLabel={
-                    dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
-                  }
-                  disabled={
-                    disabled ||
-                    next > MAX_CENTS ||
-                    next === (value ?? 0) ||
-                    (!allowZero && next === 0)
-                  }
-                  onPress={() => onChange(next, null)}
-                  minTarget={size.touchTarget}
-                  objectStyle={[styles.step, { backgroundColor: pocket.field }]}
-                >
-                  <Icon
-                    color={pocket.ink}
-                    name={dir === 1 ? "add" : "remove"}
-                  />
-                </PressBase>
-              );
-            })}
-          </View>
-        ) : null}
-      </View>
+      <EntryAmountField
+        label={label ?? EDITOR_COPY.amountInEuros}
+        text={typed}
+        onChangeText={type}
+        error={error}
+        disabled={disabled}
+        onNext={onNext}
+        autoFocus={autoFocus}
+        maxWidth={steps && !stack ? "66%" : "100%"}
+        beside={
+          steps ? (
+            <View style={{ flexDirection: "row", gap: space[1] }}>
+              {([-1, 1] as const).map((dir) => {
+                const next = stepAmount(value ?? 0, dir);
+                return (
+                  <PressBase
+                    key={dir}
+                    variant="key"
+                    radius={corner.medium}
+                    stateLayer={pocket.ink}
+                    accessibilityLabel={
+                      dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
+                    }
+                    disabled={
+                      disabled ||
+                      next > MAX_CENTS ||
+                      next === (value ?? 0) ||
+                      (!allowZero && next === 0)
+                    }
+                    onPress={() => onChange(next, null)}
+                    minTarget={size.touchTarget}
+                    objectStyle={[
+                      styles.step,
+                      { backgroundColor: pocket.field },
+                    ]}
+                  >
+                    <Icon
+                      color={pocket.ink}
+                      name={dir === 1 ? "add" : "remove"}
+                    />
+                  </PressBase>
+                );
+              })}
+            </View>
+          ) : null
+        }
+      />
       <Reveal open={Boolean(error)}>
         <Text
           accessibilityLiveRegion="polite"
@@ -473,7 +496,6 @@ const styles = StyleSheet.create({
   },
   // At the row's end, on a line of its own too.
   suggestion: { marginStart: "auto" },
-  entry: { minHeight: space[16], flexWrap: "wrap" },
   step: {
     width: size.touchTarget - space.half,
     height: size.button,

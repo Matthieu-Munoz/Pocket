@@ -49,6 +49,7 @@ import { Button } from "../system/Button";
 import { CrossFade } from "../system/CrossFade";
 import { InlineFields } from "../system/FieldFrame";
 import { FieldRow } from "../system/FieldRow";
+import { useFieldChain } from "../system/field-chain";
 import { RadioGroup } from "../system/RadioGroup";
 import { Reveal } from "../system/Reveal";
 import { RowMotion } from "../system/RowMotion";
@@ -110,6 +111,8 @@ export type LineFieldsProps = {
   /** A refused save opened it, and goes to its field itself. */
   openedBySave?: boolean;
   onMoreOpen: (open: boolean) => void;
+  /** The field with the focus as it opens: a new line's first empty one (SY-85). */
+  focusFirst?: "name" | "amount";
   /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
   afterAmount?: ReactNode;
   editor?: {
@@ -163,6 +166,7 @@ export function LineFields({
   moreOpen,
   openedBySave = false,
   onMoreOpen,
+  focusFirst,
   afterAmount,
   amountLabel,
   onShowSubscriptions,
@@ -217,9 +221,18 @@ export function LineFields({
   // A line's own icon falls back on its group's (D14.6, `lineIcon`).
   const group = groups.find((g) => g.id === form.groupId);
 
+  // The editor has its amount and its day outside this block.
+  const field = useFieldChain<"name" | "amount" | "dueDay">([
+    "name",
+    !editor && "amount",
+    !editor && dated && "dueDay",
+  ]);
+
   const nameField = (
     <FieldAnchor name="name">
       <TextField
+        {...field("name")}
+        autoFocus={focusFirst === "name"}
         label={C.name}
         value={form.name}
         placeholder={editor?.placeholder}
@@ -349,6 +362,8 @@ export function LineFields({
         <>
           <FieldAnchor name="amount">
             <AmountField
+              {...field("amount")}
+              autoFocus={focusFirst === "amount"}
               label={amountLabel ?? C.amount}
               value={form.amount}
               main
@@ -390,6 +405,7 @@ export function LineFields({
           <View style={styles.day}>
             <FieldAnchor name="dueDay">
               <TextField
+                {...field("dueDay")}
                 label={DAY_LABELS[form.kind] ?? C.debitedOn}
                 value={form.dueDay}
                 keyboardType="number-pad"

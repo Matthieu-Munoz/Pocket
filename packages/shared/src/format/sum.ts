@@ -81,3 +81,15 @@ export function readSum(text: string): SumRead {
 export function sumAmounts(text: string): Cents | null {
   return readSum(text).cents;
 }
+
+/**
+ * What the line under a field says of `text`: the total of a sum, null for
+ * anything else. `last` is what it said before this key: a sum left
+ * incomplete again (`12+3` then `12+`) keeps it.
+ */
+export function sumTotal(text: string, last: Cents | null): Cents | null {
+  if (!text.includes("+")) return null;
+  const read = readSum(text);
+  if (read.state === "refused") return null;
+  return read.cents ?? last;
+}

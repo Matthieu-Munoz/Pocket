@@ -1,0 +1,244 @@
+// Sums and refused pastes in the web's amount fields, in Chromium: the
+// form's field (MoneyField) and the sheets' big amount (AmountEntry), with a
+// line of its own and without one.
+import type { Page } from "@playwright/test";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  type BrowserHarness,
+  browserHarness,
+} from "../system/browser-harness.testing";
+
+let harness: BrowserHarness;
+beforeAll(async () => {
+  harness = await browserHarness({
+    name: "typed-sums",
+    sources: [
+      "src/ui/objects/amount-entry.tsx",
+      "src/ui/system/money-field.tsx",
+      "src/ui/system/money-field-total.tsx",
+      "src/ui/system/text-field.tsx",
+      "src/ui/system/field-frame.tsx",
+      "src/ui/system/cross-fade.tsx",
+    ],
+    entry: `
+      import { createElement as h, useState } from "react";
+      import { createRoot } from "react-dom/client";
+      import { rawCents } from "@/ui/add/amount";
+      import { AmountEntry } from "@/ui/objects/amount-entry";
+      import { useSheetAmount } from "@/ui/objects/sheet-keypad";
+      import { MoneyField } from "@/ui/system/money-field";
+      const mode = new URLSearchParams(location.search);
+      function Sheet() {
+        const { raw, entry, onKey } = useSheetAmount(mode.get("start") ?? "");
+        const [saved, save] = useState(null);
+        const cents = rawCents(raw);
+        return h("form", { onSubmit: (e) => { e.preventDefault(); save(cents); } },
+          h(AmountEntry, { ...entry, ink: true, note: mode.has("note") ? "Prévu 68 €" : undefined }),
+          h("p", { id: "after", className: "my-3" }, "Suite"),
+          h("button", { type: "submit", disabled: !cents }, "Valider"),
+          h("button", { type: "button", onClick: () => onKey("back") }, "Effacer"),
+          h("button", { type: "button", onClick: () => onKey("5") }, "5"),
+          h("output", null, saved === null ? "" : String(saved)));
+      }
+      function Form() {
+        const [value, set] = useState(6800);
+        const [saved, save] = useState(null);
+        return h("form", { onSubmit: (e) => { e.preventDefault(); save(value); } },
+          h(MoneyField, { label: "Montant", value, onValueChange: set, supportingText: "Ce mois-ci" }),
+          h("p", { id: "after" }, "Suite"),
+          h("button", { type: "submit" }, "Valider"),
+          h("output", null, saved === null ? "" : String(saved)));
+      }
+      createRoot(document.getElementById("root")).render(h(mode.has("form") ? Form : Sheet));
+    `,
+  });
+});
+afterAll(async () => {
+  await harness?.close();
+});
+
+const total = (page: Page) => page.locator("[data-sum-total]");
+const top = (page: Page) =>
+  page.locator("#after").evaluate((el) => el.getBoundingClientRect().top);
+/** A real paste, without the system's clipboard. */
+const paste = (page: Page, text: string) =>
+  page.getByLabel("Montant").evaluate((el, value) => {
+    const field = el as HTMLInputElement;
+    const { value: was, selectionStart: a, selectionEnd: b } = field;
+    const next = was.slice(0, a ?? 0) + value + was.slice(b ?? 0);
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(field, next);
+    field.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+    );
+  }, text);
+
+describe.each([
+  ["a form's field", "form"],
+  ["a sheet's amount", "start=68"],
+  ["a sheet's amount with its own line", "start=68&note"],
+])("%s", (_name, query) => {
+  const open = async () => {
+    const page = await harness.open(query, 500);
+    const field = page.getByLabel("Montant");
+    await field.focus();
+    // The box has taken its focused border: what is under it is where it stays.
+    await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      await document.fonts.ready;
+      await frame();
+      await frame();
+      await Promise.all(document.getAnimations().map((a) => a.finished));
+      await frame();
+    });
+    return { page, field };
+  };
+
+  it("shows a sum as typed, its total under it, and moves nothing", async () => {
+    const { page, field } = await open();
+    const at = await top(page);
+    await field.pressSequentially("12+");
+    expect(await field.inputValue()).toBe("12+");
+    expect(await total(page).count()).toBe(0);
+    await field.pressSequentially("3,50");
+    expect(await field.inputValue()).toBe("12+3,50");
+    await expect.poll(() => total(page).textContent()).toContain("15,50");
+    expect(await top(page)).toBe(at);
+    expect(await page.getByText(/Ce mois-ci|Prévu 68/).count()).toBe(0);
+    // Said once the typing pauses, not per key.
+    const said = page.getByText("15 euros 50", { exact: true });
+    expect(await said.count()).toBe(0);
+    await said.waitFor({ state: "attached" });
+    // Left incomplete again, the last total stays.
+    for (let i = 0; i < 4; i++) await field.press("Backspace");
+    expect(await field.inputValue()).toBe("12+");
+    await expect.poll(() => total(page).textContent()).toMatch(/^15\s€$/);
+    await field.press("Backspace");
+    await expect.poll(() => total(page).count()).toBe(0);
+  });
+
+  it("becomes its total when left, and saves it", async () => {
+    const { page, field } = await open();
+    await field.pressSequentially("1200+45,30");
+    await field.press("Tab");
+    await expect
+      .poll(async () => (await field.inputValue()).replace(/\s/g, ""))
+      .toBe("1245,30");
+    await page.getByRole("button", { name: "Valider" }).click();
+    expect(await page.locator("output").textContent()).toBe("124530");
+  });
+
+  it("Enter saves the total and leaves what is typed as it stands", async () => {
+    const { page, field } = await open();
+    await field.pressSequentially("12+3,50");
+    await field.press("Enter");
+    expect(await page.locator("output").textContent()).toBe("1550");
+    expect(await field.inputValue()).toBe("12+3,50");
+  });
+
+  it("the pointer saves too: nothing slips from under it", async () => {
+    const { page, field } = await open();
+    await field.pressSequentially("12+3,50");
+    await page.getByRole("button", { name: "Valider" }).click();
+    expect(await page.locator("output").textContent()).toBe("1550");
+  });
+
+  it("another window taking the focus settles nothing", async () => {
+    const { field } = await open();
+    await field.pressSequentially("12+");
+    await field.evaluate((el) => {
+      el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    });
+    await field.pressSequentially("3");
+    expect(await field.inputValue()).toBe("12+3");
+  });
+
+  it("a paste that is no amount says so, changes nothing, and goes at the next key", async () => {
+    const { page, field } = await open();
+    const at = await top(page);
+    for (const [text, words] of [
+      ["bonjour", "Indique un montant"],
+      ["1.234", "Deux chiffres après la virgule au maximum"],
+    ] as const) {
+      await field.selectText();
+      await paste(page, text);
+      expect(await field.inputValue()).toBe("68");
+      await page.getByText(words).waitFor();
+      expect(await top(page)).toBe(at);
+    }
+    await field.press("End");
+    await field.press("5");
+    expect(await field.inputValue()).toBe("685");
+    await expect
+      .poll(() => page.getByText("Deux chiffres après").count())
+      .toBe(0);
+  });
+
+  it("takes the same amount put back after a paste refused", async () => {
+    const { page, field } = await open();
+    await field.selectText();
+    await paste(page, "bonjour");
+    await page.getByText("Indique un montant").waitFor();
+    await field.selectText();
+    await paste(page, "68");
+    await expect
+      .poll(() => page.getByText("Indique un montant").count())
+      .toBe(0);
+    await page.getByRole("button", { name: "Valider" }).click();
+    expect(await page.locator("output").textContent()).toBe("6800");
+  });
+
+  it("reads a sum pasted", async () => {
+    const { page, field } = await open();
+    await field.selectText();
+    await paste(page, "12+3,50");
+    expect(await field.inputValue()).toBe("12+3,50");
+    await expect.poll(() => total(page).textContent()).toContain("15,50");
+  });
+});
+
+describe("a sheet's amount", () => {
+  it("left on 1.234, says why; the keypad mends it", async () => {
+    const page = await harness.open("", 500);
+    const field = page.getByLabel("Montant");
+    await field.pressSequentially("1.234");
+    expect(await page.getByRole("alert").count()).toBe(0);
+    await field.press("Tab");
+    await page.getByRole("alert").getByText("Deux chiffres").waitFor();
+    await page.getByRole("button", { name: "Effacer" }).click();
+    expect(await field.inputValue()).toBe("1,23");
+    await expect.poll(() => page.getByRole("alert").count()).toBe(0);
+  });
+
+  it("never joins what a typed space parts", async () => {
+    const page = await harness.open("", 500);
+    const field = page.getByLabel("Montant");
+    await field.pressSequentially("1\u202f23");
+    expect(await field.inputValue()).toBe("1\u202f23");
+    expect(
+      await page.getByRole("button", { name: "Valider" }).isDisabled(),
+    ).toBe(true);
+  });
+
+  it("the point erased by the keypad is still a point", async () => {
+    const page = await harness.open("", 500);
+    const field = page.getByLabel("Montant");
+    await field.pressSequentially("1.234");
+    await page.getByRole("button", { name: "Effacer" }).click();
+    await field.press("End");
+    await field.pressSequentially("4,56");
+    expect(await field.inputValue()).toBe("1\u202f234,56");
+  });
+
+  it("a key goes on with the amount a refused paste left there", async () => {
+    const page = await harness.open("start=68", 500);
+    const field = page.getByLabel("Montant");
+    await field.focus();
+    await paste(page, "bonjour");
+    await page.getByRole("button", { name: "5", exact: true }).click();
+    expect(await field.inputValue()).toBe("685");
+  });
+});

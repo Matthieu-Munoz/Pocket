@@ -64,6 +64,7 @@ A form that computes something shows the result where it can't be missed: in a *
 - Forms pad themselves by the IME inset (`imePadding`) so the focused field and the primary action stay visible above the keyboard. The primary button of a sheet sits at the sheet's bottom and rides above the keyboard.
 - On a screen with a pinned action bar, the focused field scrolls to `space.4` above the bar **plus the line under it** (supporting text or error: `space.1` and one `bodySmall` line at the font scale), so _du mois_ under _Prélevé le_ is never cut by _Enregistrer_ (`fieldClearance`, `supportingRoom`; round 2, item 4).
 - Each single-line field sets its IME action: _Suivant_ moves to the next field; the last field uses _Terminé_, which closes the keyboard and **does not submit**. Submitting is always an explicit tap, so a stray keyboard tap can't save a half-typed form.
+- A form for something **new** opens on its first empty field; one that edits opens with no field focused. The field is marked `data-autofocus` in a web dialog, `autoFocus` elsewhere.
 - Field types set the right keyboard: amounts `decimal-pad`, day of month `number-pad`, names `sentences` capitalization, descriptions `sentences` with autocorrect on, tags `none` capitalization with autocorrect off.
 - The Add screen doesn't use the system keyboard for the amount: it uses the [Keypad](components/pocket-components.md#keypad). The system keyboard appears only when Description, Étiquettes or an expense's name (_Nom_) is focused, and the keypad slides away while it does.
 
@@ -101,6 +102,14 @@ One parser in `packages/shared` (next to the money helpers), used by every amoun
 | `0` / `0,00`            | error   | _Le montant doit être supérieur à 0_ (except balances, where zero is valid)                                                          |
 | `abc`, `12,4,5`         | error   | _Indique un montant_                                                                                                                 |
 | above 99 999,99         | error   | _Montant trop élevé_ for a transaction amount; balances, plan amounts and targets go up to 99 999 999,99 (the server's bound)        |
+
+**Sums** (actions round). Every amount field also reads a sum, `12+3,50`: each term by the table above, `+` the only sign, and nothing that could be read two ways (`readSum` in `packages/shared`).
+
+- It shows as typed. Its total comes in the field's one supporting line once there is something to add (`12+3`, not `12+`) and stays while the sum is incomplete again; an error or the maximum takes that line instead. The total cross-fades ([controls.value.update](motion-library.html#interaction-controls.value.update)) and is said after the typing pauses.
+- Leaving the field, or Enter where it goes on, turns the text into its total. Saving sends the total and leaves the text as it stands.
+- A key never joins what is around it into another amount: `15-2,5` and `1,234,56` are refused whole, not read 152,5 or 1,23.
+- A **paste** that is no amount changes nothing: the same line says why, with `REJECT` on Android, until the next key.
+- Android's keypads have no `+`: a sum comes from a paste or a real keyboard. Add shows a pasted sum as it stands; the sheets' big amount takes its total at once.
 
 Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-direction.md#personality)); a silent misreading by a factor of 1 000 is worse than one extra keystroke.
 

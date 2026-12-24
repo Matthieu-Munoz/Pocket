@@ -1,0 +1,120 @@
+"use client";
+
+import { type Cents, formatMoney, spokenMoney, sumTotal } from "@pocket/shared";
+import { type ReactNode, useEffect, useState } from "react";
+import { createSettler } from "@/ui/pocket/result-strip";
+import { CrossFade } from "./cross-fade";
+import { cx } from "./cx";
+import { Reveal } from "./reveal";
+
+/** What the line under an amount says while a sum is typed in it: its total,
+ * kept while the next term isn't there yet. */
+export function useSumTotal(text: string): Cents | null {
+  const [seen, setSeen] = useState(() => ({
+    text,
+    total: sumTotal(text, null),
+  }));
+  if (seen.text === text) return seen.total;
+  const total = sumTotal(text, seen.total);
+  setSeen({ text, total });
+  return total;
+}
+
+/**
+ * A sum's total, in the line under the field that holds it. The figure
+ * cross-fades from key to key, the newest at once; it is spoken when the
+ * typing pauses, by the live region around it.
+ */
+export function SumTotal({
+  cents,
+  align = "start",
+}: {
+  cents: Cents;
+  align?: "start" | "center";
+}) {
+  const [said, setSaid] = useState("");
+  const [settler] = useState(() => createSettler("", setSaid));
+  const words = spokenMoney(cents);
+  useEffect(() => {
+    settler.push(words);
+  }, [settler, words]);
+  useEffect(() => settler.cancel, [settler]);
+  return (
+    <>
+      {/* A change in an open dialog waits for a dialog leaving over it: here
+          the dialog is the field's own. */}
+      <span
+        aria-hidden
+        data-sum-total=""
+        className="tabular whitespace-nowrap [&_[data-crossfade]]:[--change-delay:0s]!"
+      >
+        <CrossFade text={formatMoney(cents)} scope="sum" align={align} quiet />
+      </span>
+      <span className="sr-only">{said}</span>
+    </>
+  );
+}
+
+/** The same under a big figure with no line of its own: in the room between
+ * its baseline and what follows, so that nothing moves. Why the amount is
+ * refused (`refused`) wins over the total. */
+export function SumUnder({
+  cents,
+  refused = null,
+  align = "center",
+}: {
+  cents: Cents | null;
+  refused?: ReactNode;
+  align?: "start" | "center";
+}) {
+  return (
+    <div className="relative">
+      <p
+        aria-live="polite"
+        className={cx(
+          "pointer-events-none absolute inset-x-0 -top-1.5 text-body-small text-pencil",
+          align === "center" && "text-center",
+        )}
+      >
+        <Reveal
+          as="span"
+          fade
+          show={refused !== null || cents !== null}
+          swap={refused ? "refused" : "total"}
+        >
+          {refused ??
+            (cents === null ? null : <SumTotal cents={cents} align={align} />)}
+        </Reveal>
+      </p>
+    </div>
+  );
+}
+
+/** The line a sheet keeps under its amount: a refusal, else a sum's total,
+ * else what the sheet says there. */
+export function SumLine({
+  total,
+  refused = null,
+  note,
+}: {
+  total: Cents | null;
+  refused?: ReactNode;
+  note: ReactNode;
+}) {
+  return (
+    <p
+      aria-live="polite"
+      className="min-h-5 text-center text-body-medium text-pencil"
+    >
+      <Reveal
+        as="span"
+        show
+        fade
+        swap={refused ? "refused" : total === null ? "note" : "total"}
+      >
+        {refused ??
+          (total === null ? note : <SumTotal cents={total} align="center" />)}
+      </Reveal>
+    </p>
+  );
+}
