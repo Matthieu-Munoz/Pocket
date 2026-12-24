@@ -19,6 +19,9 @@ export const ACCOUNT_COPY = {
   deleteLocalTitle: `Supprimer aussi les données de ce navigateur${N}?`,
   deleteLocalConfirm: "Supprimer",
   deleteLocalKeep: "Garder",
+  /** Something is still here (proposed, security round); _Supprimer_ tries again. */
+  deleteLocalFailed:
+    "Les données de ce navigateur n’ont pas pu être effacées. Réessaie.",
   cancel: "Annuler",
 } as const;
 

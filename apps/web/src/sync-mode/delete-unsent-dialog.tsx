@@ -1,29 +1,93 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useOptionalStoreSelect } from "@/local";
+import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
+import { downloadPlainExport } from "./export-plain";
 import {
   SYNC_MODE_COPY as C,
   deleteConfirmed,
   unsentDeleteTitle,
 } from "./logic";
 
+type Props = {
+  open: boolean;
+  unsent: number;
+  /** Offers this browser's whole copy first (_Exporter mes données_). */
+  exportable?: boolean;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+};
+
+/** _Exporter mes données_: all this browser's copy holds, before it goes. */
+function ExportCopy({ disabled }: { disabled: boolean }) {
+  const snackbar = useSnackbar();
+  const today = useToday();
+  const state = useOptionalStoreSelect((s) =>
+    s?.phase === "ready" ? s.state : null,
+  );
+  return state ? (
+    <div className="mt-3">
+      <Button
+        variant="secondary"
+        icon="download"
+        disabled={disabled}
+        onClick={() => {
+          try {
+            downloadPlainExport(state, today);
+            snackbar.show(C.exportReady);
+          } catch {
+            snackbar.show(C.exportFailed);
+          }
+        }}
+      >
+        {C.exportData}
+      </Button>
+    </div>
+  ) : null;
+}
+
+/** _Ajouter ce navigateur ?_: the old copy goes first. */
+export function AddBrowserDialog({ open, busy, onClose, onConfirm }: Props) {
+  return (
+    <Dialog
+      open={open}
+      alert
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      title={C.addTitle}
+      actions={
+        <>
+          <Button variant="text" autoFocus disabled={busy} onClick={onClose}>
+            {C.cancel}
+          </Button>
+          <Button variant="text" loading={busy} onClick={onConfirm}>
+            {C.add}
+          </Button>
+        </>
+      }
+    >
+      <p>{C.addBody}</p>
+      <ExportCopy disabled={busy} />
+    </Dialog>
+  );
+}
+
 /** _Supprimer ces 3 modifications ?_ with SUPPRIMER typed: they exist nowhere else. */
 export function DeleteUnsentDialog({
   open,
   unsent,
+  exportable = false,
   busy,
   onClose,
   onConfirm,
-}: {
-  open: boolean;
-  unsent: number;
-  busy: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
+}: Props) {
   const fieldId = useId();
   const [typed, setTyped] = useState("");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh field each time it opens
@@ -57,6 +121,7 @@ export function DeleteUnsentDialog({
       }
     >
       <p>{C.deleteChangesBody}</p>
+      {exportable ? <ExportCopy disabled={busy} /> : null}
       <form
         id={fieldId}
         className="mt-4"

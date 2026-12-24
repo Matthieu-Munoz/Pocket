@@ -59,7 +59,8 @@ describe("signOutAndWipe", () => {
     expect(wipe).not.toHaveBeenCalled();
   });
 
-  it("a wipe that fails doesn't keep the browser signed in", async () => {
+  it("a wipe that fails doesn't keep the browser signed in, and is told", async () => {
+    const wipeFailed = vi.fn();
     await expect(
       signOutAndWipe({
         unsent: noUnsent,
@@ -67,8 +68,10 @@ describe("signOutAndWipe", () => {
         wipe: async () => {
           throw new Error("blocked");
         },
+        wipeFailed,
       }),
     ).resolves.toBeUndefined();
+    expect(wipeFailed).toHaveBeenCalledOnce();
   });
 
   it("unsent changes stop it before the session ends, nothing wiped, unless the loss is confirmed", async () => {

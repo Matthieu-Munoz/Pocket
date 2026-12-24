@@ -16,6 +16,7 @@ import {
   useToday,
 } from "@/local/react";
 import { outboxRevision } from "@/local/wipe";
+import { noteWipeFailed } from "@/local/wipe-note";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -172,6 +173,7 @@ export function SignOutDialog({
         unsent: () => countUnsent({ push: online }),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
         wipe: () => wipe({ through }).finally(forgetLastRows),
+        wipeFailed: noteWipeFailed,
         lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });

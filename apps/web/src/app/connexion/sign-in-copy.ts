@@ -14,6 +14,9 @@ export const SIGN_IN_COPY = {
   full: ERROR_MESSAGES.full,
   /** _Session expired, sync on_: the web always syncs. */
   expired: ERROR_MESSAGES.unauthorized,
+  /** A sign-out or a deletion that left something here (proposed, security round). */
+  wipeFailed:
+    "Ton budget n’a pas pu être entièrement effacé de ce navigateur. Reconnecte-toi, puis déconnecte-toi à nouveau.",
   /** The snackbar on the next screen after a sign-in that cancelled a deletion. */
   deletionCancelled: "Ta demande de suppression est annulée.",
 } as const;

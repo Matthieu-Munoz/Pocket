@@ -29,7 +29,7 @@ export function webModeScreen(pocket: PocketInfo): WebModeScreen {
  * (`stoppedAt`) and it still holds that copy (design §8.3: it never syncs
  * again). `pulled`: this browser's store had pulled to the end once when
  * `me` was read. A new copy (paired again after its old one was deleted)
- * hasn't: its first pull, from the start, clears the server's mark.
+ * hasn't: it says so as its store opens, which clears the server's mark.
  */
 export function browserScreen(
   me: MeResponse,
@@ -316,6 +316,8 @@ export async function recoverTurnOff(
 export async function turnOffFromBrowser(deps: {
   api: Pick<ApiClient, "pocketSyncMode">;
   phone: Pick<Device, "id" | "label">;
+  /** What shows the relay this browser holds the Pocket's key (`heldKey`). */
+  proof?: string;
   keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
   mark(mark: TurnedOffHere | null): void;
 }): Promise<number | null> {
@@ -324,7 +326,11 @@ export async function turnOffFromBrowser(deps: {
   let pulledSeq: number;
   try {
     const info = await deps.api.pocketSyncMode({
-      body: { mode: "local", homeDeviceId: deps.phone.id },
+      body: {
+        mode: "local",
+        homeDeviceId: deps.phone.id,
+        proof: deps.proof,
+      },
     });
     pulledSeq = info?.homeDevice?.pulledSeq ?? 0;
   } catch (error) {
@@ -411,6 +417,13 @@ export const SYNC_MODE_COPY = {
   stoppedBody:
     "Ce navigateur n’a qu’une ancienne copie de ton budget. Ajoute-le de nouveau pour retrouver tes données.",
   addThisBrowser: "Ajouter ce navigateur",
+  // It asks before the old copy goes (proposed, security round).
+  addTitle: `Ajouter ce navigateur${N}?`,
+  addBody:
+    "L’ancienne copie de ton budget sera effacée d’ici. Tu l’ajouteras ensuite avec ton téléphone ou tes 12 mots.",
+  add: "Ajouter",
+  // Step 2, the words aren't on this browser (proposed, security round).
+  typeWords: "Tape tes 12 mots pour enregistrer la sauvegarde.",
 } as const;
 
 /** _Étape 2 sur 3_. */
@@ -425,12 +438,19 @@ export const backupHelp = (label: string): string =>
   `Après ça, ${label} sera la seule copie de ton budget. La sauvegarde s’ouvre avec tes 12 mots.`;
 
 /** _J’ai activé la synchronisation_ while it is still off (snackbar). */
-export const stillOff = (label: string): string =>
-  `La synchronisation est toujours désactivée sur ${label}.`;
+export const stillOff = (label: string | null): string =>
+  label
+    ? `La synchronisation est toujours désactivée sur ${label}.`
+    : "La synchronisation est toujours désactivée.";
 
-/** The data-home screen's body; `seen` is the spoken meta (_vu il y a 2 jours_). */
-export const dataHomeBody = (label: string, seen: string): string =>
-  `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
+/**
+ * The data-home screen's body; `seen` is the spoken meta (_vu il y a 2
+ * jours_). `label` null: the phone that kept the budget was removed.
+ */
+export const dataHomeBody = (label: string | null, seen: string): string =>
+  label === null
+    ? "La synchronisation est désactivée, et le téléphone qui gardait ton budget n’est plus dans ton Pocket."
+    : `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
 
 /**
  * The card for changes this device couldn't send; the singular follows its

@@ -17,8 +17,9 @@
 //
 // `stopped`: sync is back on, and this browser's copy froze when it went
 // off. _La synchronisation est de nouveau activée._, how many
-// changes are unsent with their export, and _Ajouter ce navigateur_, which deletes this copy
-// (SUPPRIMER typed when changes would go) and goes on to pairing.
+// changes are unsent with their export, and _Ajouter ce navigateur_, which
+// asks, deletes this copy (SUPPRIMER typed when changes would go) and goes on
+// to pairing.
 import {
   type Id,
   type IsoDate,
@@ -41,6 +42,7 @@ import {
   useLocalWipe,
   useToday,
 } from "@/local/react";
+import { outboxRevision } from "@/local/wipe";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
@@ -113,7 +115,7 @@ function DataHomeContent({ me, recheck, variant }: DataHomeProps) {
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const home = me.pocket.homeDevice;
-  const label = home?.label ?? "";
+  const label = home?.label ?? null;
   const seen = home ? seenMeta(home.lastSeenAt, today).spoken : "";
   const pocketId = me.pocket.id;
   // Turned off from this browser: the phone it named (the card's wording).
@@ -244,80 +246,110 @@ export function useUnsent(): number {
 
 /**
  * _Ajouter ce navigateur_ (stopped, sync back on): deletes this browser's
- * copy, with SUPPRIMER typed when unsent changes would go, then the page
- * opens again without it and the keys' lock goes on to pairing.
+ * copy once confirmed, with SUPPRIMER typed when unsent changes would go,
+ * then the page opens again without it and the keys' lock goes on to
+ * pairing. Either question offers the whole copy's plain export first.
  */
 function AddThisBrowser({ pocketId }: { pocketId: Id }) {
-  const wipe = useLocalWipe();
+  const removeCopy = useRemoveCopy(pocketId);
   const snackbar = useSnackbar();
   const count = useLocalUnsent();
   const known = useLocalUnsentKnown();
   const live = useUnsent();
-  const [counted, setCounted] = useState(0);
-  const unsent = Math.max(live, counted);
-  const [asking, setAsking] = useState(false);
+  const [unsent, setUnsent] = useState(0);
+  const through = useRef(0);
+  const [asking, setAsking] = useState<"add" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
-  const remove = async (confirmed: boolean) => {
+  const run = async (work: () => Promise<void>) => {
     if (busy || !known) return;
     setBusy(true);
     try {
-      // The store may still be opening, or another tab just finished a keep.
-      // Zero on screen is not permission to delete the browser's copy.
-      const waiting = await count();
-      setCounted(waiting);
-      if (!confirmed && Math.max(live, waiting) > 0) {
-        setAsking(true);
-        return;
-      }
-      await wipe();
-      writeTurnedOffHere(localStorage, pocketId, null);
-      window.location.reload();
+      await work();
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     } finally {
       setBusy(false);
     }
   };
+  const ask = () =>
+    run(async () => {
+      // The store may still be opening, or another tab just finished a keep.
+      // Zero on screen is not permission to delete the browser's copy.
+      const waiting = Math.max(live, await count());
+      through.current = waiting > 0 ? await outboxRevision(pocketId) : 0;
+      setUnsent(waiting);
+      setAsking(waiting > 0 ? "delete" : "add");
+    });
+  const confirm = () => void run(() => removeCopy(through.current));
+  const close = () => setAsking(null);
   return (
     <>
       <Button
         variant="primary"
         fullWidth
         disabled={!known}
-        loading={busy && !asking}
-        aria-haspopup={unsent > 0 ? "dialog" : undefined}
-        onClick={() => void remove(false)}
+        loading={busy && asking === null}
+        aria-haspopup="dialog"
+        onClick={() => void ask()}
       >
         {C.addThisBrowser}
       </Button>
-      <DeleteUnsentDialog
-        open={asking}
-        unsent={unsent}
+      <CopyDialog
+        kind="AddBrowserDialog"
+        open={asking === "add"}
+        unsent={0}
         busy={busy}
-        onClose={() => setAsking(false)}
-        onConfirm={() => void remove(true)}
+        onClose={close}
+        onConfirm={confirm}
+      />
+      <CopyDialog
+        kind="DeleteUnsentDialog"
+        open={asking === "delete"}
+        unsent={unsent}
+        exportable
+        busy={busy}
+        onClose={close}
+        onConfirm={confirm}
       />
     </>
   );
 }
 
-type DeleteDialog = typeof import("./delete-unsent-dialog").DeleteUnsentDialog;
+/**
+ * Deletes this browser's copy, asked for and confirmed, then opens the page
+ * again without it. `through`: the last unsent edit the confirmation covered;
+ * a later one keeps the store (`deleteIfConfirmed`).
+ */
+function useRemoveCopy(pocketId: Id) {
+  const wipe = useLocalWipe();
+  return async (through: number) => {
+    await wipe({ through, confirmed: true });
+    writeTurnedOffHere(localStorage, pocketId, null);
+    window.location.reload();
+  };
+}
 
-/** The dialog, fetched as the screen shows: no page of the app waits for it. */
-function DeleteUnsentDialog(props: ComponentProps<DeleteDialog>) {
-  const [loaded, setLoaded] = useState<{ Dialog: DeleteDialog } | null>(null);
+type Dialogs = typeof import("./delete-unsent-dialog");
+
+/** A dialog, fetched as the screen shows: no page of the app waits for it. */
+function CopyDialog({
+  kind,
+  ...props
+}: ComponentProps<Dialogs["DeleteUnsentDialog"]> & { kind: keyof Dialogs }) {
+  const [loaded, setLoaded] = useState<Dialogs | null>(null);
   const { open, onClose } = props;
   const closed = useRef(onClose);
   closed.current = onClose;
   useEffect(() => {
     if (loaded) return;
     import("./delete-unsent-dialog").then(
-      (m) => setLoaded({ Dialog: m.DeleteUnsentDialog }),
+      (m) => setLoaded(m),
       // Asked for again by the next press.
       () => open && closed.current(),
     );
   }, [loaded, open]);
-  return loaded ? <loaded.Dialog {...props} /> : null;
+  const Dialog = loaded?.[kind];
+  return Dialog ? <Dialog {...props} /> : null;
 }
 
 /**
@@ -366,9 +398,10 @@ function UnsentChanges({
   deletable: boolean;
 }) {
   const store = useOptionalStoreActions();
-  const wipe = useLocalWipe();
+  const removeCopy = useRemoveCopy(pocketId);
   const snackbar = useSnackbar();
   const unsent = useUnsent();
+  const through = useRef(0);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (unsent === 0 || !store) return null;
@@ -385,12 +418,18 @@ function UnsentChanges({
     if (busy) return;
     setBusy(true);
     try {
-      await wipe();
-      writeTurnedOffHere(localStorage, pocketId, null);
-      // The browser's copy is gone: the screen opens again without it.
-      window.location.reload();
+      await removeCopy(through.current);
     } catch (error) {
       setBusy(false);
+      snackbar.show(apiErrorMessage(error));
+    }
+  };
+
+  const ask = async () => {
+    try {
+      through.current = await outboxRevision(pocketId);
+      setAsking(true);
+    } catch (error) {
       snackbar.show(apiErrorMessage(error));
     }
   };
@@ -414,13 +453,14 @@ function UnsentChanges({
             variant="text"
             destructive
             aria-haspopup="dialog"
-            onClick={() => setAsking(true)}
+            onClick={() => void ask()}
           >
             {C.deleteChanges}
           </Button>
         ) : null}
       </div>
-      <DeleteUnsentDialog
+      <CopyDialog
+        kind="DeleteUnsentDialog"
         open={asking}
         unsent={unsent}
         busy={busy}

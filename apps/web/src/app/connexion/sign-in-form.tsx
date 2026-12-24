@@ -1,9 +1,10 @@
 "use client";
 
 import type { SignInResponse } from "@pocket/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { api, trackedFetch } from "@/lib/api";
 import { useSearchParams } from "@/lib/route";
+import { takeWipeFailed } from "@/local/wipe-note";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
@@ -48,6 +49,10 @@ export function SignInForm({
     return null;
   });
   const [busy, setBusy] = useState(false);
+  // Read once this page is in the browser: the sign-out left it in this tab.
+  useEffect(() => {
+    if (takeWipeFailed()) setNote(C.wipeFailed);
+  }, []);
 
   async function signIn(request: () => Promise<SignInResponse>) {
     if (busy) return;

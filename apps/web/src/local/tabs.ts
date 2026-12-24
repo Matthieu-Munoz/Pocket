@@ -500,6 +500,14 @@ export class TabStore {
     return keys && { epoch: keys.epoch, proof: keys.proof };
   }
 
+  /** The data key as this browser keeps it (remembered, or in this tab), or null. */
+  async dataKey(): Promise<DataKey | null> {
+    return (
+      (await this.keyStore.recall(this.o.pocketId).catch(() => null)) ??
+      parseDevKey(this.o.devKey)
+    );
+  }
+
   /**
    * All the leader's store holds, for a new key (`LocalStore.carried`): its
    * records as they were sealed, the rows it can't read and its own clock,

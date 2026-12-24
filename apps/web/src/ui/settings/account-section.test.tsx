@@ -143,7 +143,7 @@ describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () =
 describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after asking to delete the account)", () => {
   it("asks whether this device's data goes too, Garder focused, Supprimer in the error color", () => {
     const html = inApp(
-      <DeleteLocalDataDialog open onKeep={noop} onDelete={noop} />,
+      <DeleteLocalDataDialog open onKeep={noop} onDelete={async () => {}} />,
     );
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain("Supprimer aussi les données de ce navigateur ?");

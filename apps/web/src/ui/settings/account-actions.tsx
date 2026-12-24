@@ -8,6 +8,7 @@ import { askAccountDeletion } from "@/local/leave";
 import { useLocalWipe } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
@@ -264,11 +265,9 @@ export function DeleteAccountDialog({
       <DeleteLocalDataDialog
         open={deleted}
         onKeep={toSignIn}
-        onDelete={() => {
-          void wipe()
-            .catch(() => undefined)
-            .then(forgetLastRows)
-            .then(toSignIn);
+        onDelete={async () => {
+          await wipe({ confirmed: true }).finally(forgetLastRows);
+          toSignIn();
         }}
       />
     </>
@@ -279,7 +278,9 @@ export function DeleteAccountDialog({
  * _Supprimer aussi les données de ce navigateur ?_ (09-content § Confirmation
  * dialogs), once the deletion is asked: _Garder_ (focused, the default)
  * keeps this browser's copy; _Supprimer_ wipes it. Either way the browser
- * then lands on /connexion (the deletion ended every session).
+ * then lands on /connexion (the deletion ended every session). When
+ * something couldn't be deleted, it stays open and says so: _Supprimer_
+ * tries again.
  */
 export function DeleteLocalDataDialog({
   open,
@@ -288,9 +289,20 @@ export function DeleteLocalDataDialog({
 }: {
   open: boolean;
   onKeep: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onDelete();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
   return (
     <Dialog
       open={open}
@@ -309,16 +321,14 @@ export function DeleteLocalDataDialog({
             variant="text"
             destructive
             loading={busy}
-            onClick={() => {
-              if (busy) return;
-              setBusy(true);
-              onDelete();
-            }}
+            onClick={() => void remove()}
           >
             {C.deleteLocalConfirm}
           </Button>
         </>
       }
-    />
+    >
+      <FormError message={failed ? C.deleteLocalFailed : null} />
+    </Dialog>
   );
 }

@@ -67,6 +67,8 @@ export type LocalStoreHandle = TabSnapshot & {
     seed: StoreSeed | null,
     options: { remember: boolean },
   ): Promise<void>;
+  /** The data key as this browser keeps it, or null: for the backup and new words. */
+  dataKey(): Promise<DataKey | null>;
   /** All this browser's store holds, for a new key (the leader's `LocalStore.carried`). */
   carried(): Promise<CarriedRows>;
   /** The rows this browser can't read, as they are (`LocalStore.quarantined`), for the backup. */
@@ -340,6 +342,7 @@ function useActions(context: ContextValue): StoreActions {
         tab
           ? tab.switchKey(key, seed, options)
           : Promise.reject(new NoLeaderError()),
+      dataKey: () => (tab ? tab.dataKey() : Promise.resolve(null)),
       carried: () =>
         tab ? tab.carried() : Promise.reject(new NoLeaderError()),
       quarantined: () =>

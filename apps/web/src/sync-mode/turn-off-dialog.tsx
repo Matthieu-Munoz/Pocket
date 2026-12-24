@@ -12,7 +12,8 @@
 //    _Continuer_ checks the chosen phone was seen within the server's
 //    hour, or says _Pixel 6 doit être en ligne et à jour…_ and stays.
 // 2. _Sauvegarde chiffrée_: the backup checked by default; _Continuer_
-//    downloads it first (backup.ts). Unchecking is the deliberate tap.
+//    downloads it first (backup.ts), asking for the 12 words when this
+//    browser has none that open it. Unchecking is the deliberate tap.
 // 3. _Désactiver la synchronisation ?_: `POST pocket/sync-mode {local,
 //    phone}`, the server deletes its copy; this browser's changes the phone
 //    may lack stay here as unsent (`turnOffFromTab`, a mark in
@@ -21,17 +22,19 @@
 //    The gate then reads the mode again and shows the data-home screen,
 //    with them listed.
 import {
-  base64urlToBytes,
   type Device,
   type Id,
-  sealBackup,
+  KEYS_COPY,
+  quarantineLine,
   seenMeta,
   webCryptoProvider,
 } from "@pocket/shared";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { phraseVault } from "@/keys/vault";
+import { useWordsFields } from "@/keys/words-fields";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
-import { KeyStore } from "@/local";
+import { useStoreSelect } from "@/local";
 import { useLocalUnsent, useToday } from "@/local/react";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { saveFile } from "@/ui/settings/export-run";
@@ -44,7 +47,7 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
 import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { allRecords } from "./backup";
+import { backupEnvelope, backupFile } from "./backup";
 import { useSyncMode } from "./gate";
 import {
   backupFileName,
@@ -61,6 +64,8 @@ import {
 const provider = webCryptoProvider(globalThis.crypto);
 
 type Step = 1 | 2 | 3;
+
+const NO_WORDS = Array.from({ length: 12 }, () => "");
 
 export function TurnOffDialog({
   open,
@@ -82,6 +87,17 @@ export function TurnOffDialog({
   const [backup, setBackup] = useState(true);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The words this browser doesn't have, asked for under the backup's line.
+  const [asked, setAsked] = useState(false);
+  const [typed, setTyped] = useState(NO_WORDS);
+  const entry = useWordsFields(typed, setTyped);
+  const wordsHint = useId();
+  const wordsBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asked) wordsBox.current?.querySelector("input")?.focus();
+  }, [asked]);
+  // Rows this browser can't read go in the file as they are, and that is said.
+  const aside = useStoreSelect((s) => s.sync?.quarantine ?? 0);
 
   // The phones couldn't be read: step 1 says so and offers it again (SY-63).
   const [unread, setUnread] = useState<string | null>(null);
@@ -147,34 +163,43 @@ export function TurnOffDialog({
     setBusy(true);
     setNote(null);
     try {
-      const saved = await saveBackup(pocketId);
-      if (saved === "noWords") {
-        setNote(C.wordsFirst);
+      const words = asked ? entry.check() : null;
+      if (asked && !words) return;
+      const saved = await saveBackup(pocketId, words);
+      if (saved === "ask") {
+        setAsked(true);
+        return;
+      }
+      if (saved !== "saved") {
+        setNote(saved === "none" ? C.wordsFirst : KEYS_COPY.wrongWords);
         return;
       }
       snackbar.show(C.backupSaved);
       go(3);
-    } catch {
-      setNote(C.failed);
+    } catch (error) {
+      if (!asked || !entry.refuse(error)) setNote(C.failed);
     } finally {
       setBusy(false);
     }
   };
 
-  /** The `.pocket` file of this browser's store, downloaded; `noWords` before the 12 words exist. */
-  const saveBackup = async (id: Id): Promise<"saved" | "noWords"> => {
-    const state = latest().state;
-    const [key, { envelope }] = await Promise.all([
-      new KeyStore().recall(id),
-      api.keysEnvelopeGet(),
-    ]);
+  /** The `.pocket` file of this browser's store, downloaded; else why there is none yet (`backupEnvelope`). */
+  const saveBackup = async (
+    id: Id,
+    words: readonly string[] | null,
+  ): Promise<"saved" | "ask" | "wrong" | "none"> => {
+    const { state, dataKey, quarantined } = latest();
+    const [key, held] = await Promise.all([dataKey(), phraseVault().read(id)]);
     if (!state || !key) throw new Error("sync-mode: the store isn't open");
-    if (!envelope || envelope.epoch !== key.epoch) return "noWords";
-    const file = await sealBackup(
+    const envelope = await backupEnvelope({ provider, api, held }, key, words);
+    if (typeof envelope === "string") return envelope;
+    const file = await backupFile(
       provider,
-      { pocketId: id, epoch: key.epoch, dataKey: key.dataKey },
-      base64urlToBytes(envelope.blob),
-      allRecords(state),
+      id,
+      key,
+      envelope,
+      state,
+      await quarantined(),
     );
     saveFile(
       new Blob([file as Uint8Array<ArrayBuffer>], {
@@ -192,9 +217,11 @@ export function TurnOffDialog({
     try {
       // A keep that fails (no leader tab, the store not open) stays marked:
       // the gate runs it again once it can.
+      const held = await latest().heldKey();
       await turnOffFromTab(localStorage, pocketId, {
         api,
         phone,
+        proof: held?.proof,
         keepOwnUnsent: (home) => {
           const now = latest();
           return now.phase === "ready"
@@ -335,6 +362,23 @@ export function TurnOffDialog({
                     {C.step2Unchecked}
                   </p>
                 )}
+              </Reveal>
+              <Reveal show={backup && aside > 0} className={GAP}>
+                <p className="flex items-start gap-2">
+                  <Icon name="info" className="mt-0.5" />
+                  {quarantineLine(aside)}
+                </p>
+              </Reveal>
+              <Reveal show={backup && asked} className={GAP}>
+                <div className="flex flex-col gap-3">
+                  <p id={wordsHint}>{C.typeWords}</p>
+                  <div
+                    ref={wordsBox}
+                    className="grid grid-cols-2 gap-x-4 gap-y-2"
+                  >
+                    {entry.fields(wordsHint)}
+                  </div>
+                </div>
               </Reveal>
               <Note text={note} />
             </div>

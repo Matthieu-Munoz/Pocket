@@ -59,7 +59,7 @@ export function SyncSection() {
   const unsent = useStoreSelect((s) => s.sync?.unsent ?? 0);
   const quarantined = useStoreSelect((s) => s.sync?.quarantine ?? 0);
   const doubtedDate = useStoreSelect((s) => s.sync?.doubtedDate ?? null);
-  const { confirmDate } = useStoreActions();
+  const { confirmDate, dataKey } = useStoreActions();
   const olderServerKey = useOlderServerKey();
 
   const openSheet = useOpenSyncSheet();
@@ -71,9 +71,13 @@ export function SyncSection() {
     setBusy(true);
     try {
       // The words kept first, then their envelope (envelope.ts).
-      await changeWords(envelopeDeps(), device.pocketId, {
-        remember: remembersKey(device.pocketId),
-      });
+      const deps = envelopeDeps();
+      await changeWords(
+        // The key as this tab has it: maybe not remembered.
+        { ...deps, keys: { keep: deps.keys.keep, recall: dataKey } },
+        device.pocketId,
+        { remember: remembersKey(device.pocketId) },
+      );
       setAsking(false);
       router.push("/phrase");
     } catch (error) {
