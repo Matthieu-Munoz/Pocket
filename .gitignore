@@ -38,6 +38,10 @@ apps/mobile/ios/
 # APK served by the web container on the VPS (deploy/publish-apk.sh)
 /downloads/
 *.aab
+# Database dumps and the account state kept beside them (deploy/README.md)
+*.sql.gz
+*.sql.gz.partial
+account-state.json*
 
 # misc
 .DS_Store

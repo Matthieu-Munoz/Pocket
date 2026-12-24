@@ -4,9 +4,11 @@
 // after a restore.
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import type { Id } from "@pocket/shared";
+import { type Id, newId } from "@pocket/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestAccount, type TestAccount } from "@/server/auth/testing";
+import { LEGACY_TABLES } from "@/server/legacy/tables";
+import { insertBaselineWorld } from "./baseline.fixture";
 import {
   applyDeletionJournal,
   formatJournal,
@@ -15,6 +17,7 @@ import {
   parseJournal,
   purgeDeletedUsers,
   readJournal,
+  sweepExpired,
 } from "./purge-users";
 
 const NOW = new Date("2026-12-12T03:00:00Z");
@@ -171,6 +174,188 @@ describe("a purged person's invitation", () => {
     await approve();
     await applyDeletionJournal(t.db);
     expect(await approved()).toEqual([otherEmail]);
+  });
+});
+
+describe("an account whose address changed since its first sign-in", () => {
+  it("loses the invitation it came with too, at the purge and after a restore", async () => {
+    const gone = await fullAccount();
+    const other = await fullAccount();
+    await t.db
+      .update(schema.identities)
+      .set({ emailAtLink: " Premiere@Example.fr" })
+      .where(sql`${schema.identities.userId} = ${gone.userId}`);
+    await t.db
+      .update(schema.identities)
+      .set({ emailAtLink: "gardee@example.fr" })
+      .where(sql`${schema.identities.userId} = ${other.userId}`);
+    const [user] = await t.db
+      .select()
+      .from(schema.users)
+      .where(sql`${schema.users.id} = ${gone.userId}`);
+    const [link] = await t.db
+      .select()
+      .from(schema.identities)
+      .where(sql`${schema.identities.userId} = ${gone.userId}`);
+    if (!user || !link) throw new Error("setup");
+    const approve = () =>
+      t.db.execute(
+        sql`insert into admin.approvals(email) values ('premiere@example.fr'), ('gardee@example.fr') on conflict do nothing`,
+      );
+    const approved = async () =>
+      (
+        await t.db.execute<{ email: string }>(
+          sql`select email from admin.approvals where email in ('premiere@example.fr', 'gardee@example.fr')`,
+        )
+      ).map((r) => r.email);
+    await approve();
+    await requestDeletion(gone, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW);
+    expect(await approved()).toEqual(["gardee@example.fr"]);
+
+    await t.db.insert(schema.users).values(user);
+    await t.db.insert(schema.identities).values(link);
+    await approve();
+    await applyDeletionJournal(t.db);
+    expect(await approved()).toEqual(["gardee@example.fr"]);
+  });
+});
+
+describe("the legacy tables", () => {
+  const OWNER = "proprietaire@example.fr";
+  const held = async () => {
+    const counts: Record<string, number> = {};
+    for (const table of [...LEGACY_TABLES.map(([name]) => name), "sync_ops"]) {
+      const [row] = await t.db.execute<{ n: number }>(
+        sql`select count(*)::int as n from ${sql.identifier(table)}`,
+      );
+      if (row?.n) counts[table] = row.n;
+    }
+    return counts;
+  };
+  const fill = async () => {
+    await insertBaselineWorld(t.db);
+    await t.db.insert(schema.syncOps).values({
+      opId: newId(),
+      result: { opId: newId(), status: "ok" } as never,
+    });
+  };
+  const own = (account: TestAccount, email: string) =>
+    t.db
+      .update(schema.users)
+      .set({ email })
+      .where(sql`${schema.users.id} = ${account.userId}`);
+
+  it("are emptied when their owner is purged, and again after a restore; nobody else's purge touches them", async () => {
+    await fill();
+    const before = await held();
+    expect(before.transactions).toBeGreaterThan(0);
+    expect(before.sync_ops).toBe(1);
+
+    const someone = await fullAccount();
+    await requestDeletion(someone, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect(await held()).toEqual(before);
+
+    const owner = await fullAccount();
+    await own(owner, " Proprietaire@Example.fr");
+    const [user] = await t.db
+      .select()
+      .from(schema.users)
+      .where(sql`${schema.users.id} = ${owner.userId}`);
+    const [pocket] = await t.db
+      .select()
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${owner.pocketId}`);
+    if (!user || !pocket) throw new Error("setup");
+    await requestDeletion(owner, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect(await held()).toEqual({});
+
+    await t.db.insert(schema.users).values(user);
+    await t.db.insert(schema.pockets).values(pocket);
+    await t.db
+      .insert(schema.pocketMembers)
+      .values({ pocketId: pocket.id, userId: user.id });
+    await fill();
+    await applyDeletionJournal(t.db, { legacyOwner: OWNER });
+    expect(await held()).toEqual({});
+  });
+
+  it("stay when the account only came with the owner's address, owns no Pocket, or no owner is named", async () => {
+    await fill();
+    const former = await fullAccount();
+    await t.db
+      .update(schema.identities)
+      .set({ emailAtLink: OWNER })
+      .where(sql`${schema.identities.userId} = ${former.userId}`);
+    await requestDeletion(former, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect((await held()).transactions).toBeGreaterThan(0);
+
+    const member = await fullAccount();
+    await own(member, OWNER);
+    await t.db
+      .delete(schema.pocketMembers)
+      .where(sql`${schema.pocketMembers.userId} = ${member.userId}`);
+    await requestDeletion(member, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect((await held()).transactions).toBeGreaterThan(0);
+
+    const owner = await fullAccount();
+    await own(owner, OWNER);
+    await requestDeletion(owner, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: null });
+    expect((await held()).transactions).toBeGreaterThan(0);
+  });
+});
+
+describe("sweepExpired", () => {
+  it("deletes attempts and unfinished uploads after a day, and expired pairings; keeps the rest", async () => {
+    const account = await fullAccount();
+    const deviceId = account.deviceId;
+    if (!deviceId) throw new Error("setup");
+    await sweepExpired(t.db, new Date(NOW.getTime() - 100 * DAY));
+    await t.db.delete(schema.pairings);
+    await t.db.insert(schema.authAttempts).values([
+      { at: daysAgo(1.1), ipHash: "old", ok: false },
+      { at: daysAgo(0.9), ipHash: "recent", ok: true },
+    ]);
+    const pairing = (expiresAt: Date) => ({
+      pocketId: account.pocketId,
+      createdByDevice: deviceId,
+      expiresAt,
+    });
+    await t.db
+      .insert(schema.pairings)
+      .values([
+        pairing(new Date(NOW.getTime() - 1000)),
+        pairing(new Date(NOW.getTime() + 60_000)),
+      ]);
+    const part = (n: number, createdAt: Date) => ({
+      deviceId,
+      pocketId: account.pocketId,
+      upload: "u",
+      part: n,
+      blob: new Uint8Array([1]),
+      createdAt,
+    });
+    await t.db
+      .insert(schema.syncParts)
+      .values([part(0, daysAgo(1.1)), part(1, daysAgo(0.9))]);
+
+    expect(await sweepExpired(t.db, NOW)).toEqual({
+      attempts: 1,
+      pairings: 1,
+      parts: 1,
+    });
+    expect(await sweepExpired(t.db, NOW)).toEqual({
+      attempts: 0,
+      pairings: 0,
+      parts: 0,
+    });
+    const [left] = await t.db.select().from(schema.syncParts);
+    expect(left?.part).toBe(1);
   });
 });
 

@@ -169,3 +169,28 @@ describe("the Origin check", () => {
     expect((await at("https://localhost:3000")).status).toBe(403);
   });
 });
+
+describe("the site check", () => {
+  it("refuses a cookie request another site started, whatever its method", async () => {
+    for (const site of ["cross-site", "same-site"]) {
+      for (const method of ["GET", "POST"]) {
+        const res = await send(method, {
+          Cookie: cookie,
+          "Sec-Fetch-Site": site,
+        });
+        expect(res.status, `${method} ${site}`).toBe(403);
+      }
+    }
+  });
+
+  it("lets the app's own requests, typed addresses and the phone through", async () => {
+    const passing: Record<string, string>[] = [
+      { Cookie: cookie, "Sec-Fetch-Site": "same-origin" },
+      { Cookie: cookie, "Sec-Fetch-Site": "none" },
+      { Authorization: bearer, "Sec-Fetch-Site": "cross-site" },
+    ];
+    for (const headers of passing) {
+      expect((await send("GET", headers)).status).toBe(200);
+    }
+  });
+});

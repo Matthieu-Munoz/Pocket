@@ -7,6 +7,7 @@ import { countedRows } from "../engine/first-month";
 import { potCovered } from "../engine/pots";
 import { type Cents, formatMoney } from "../format/money";
 import { plural } from "../format/words";
+import { originOf } from "../local/hlc";
 import type { LocalState } from "../local/types";
 import { lineIcon } from "../ui/group-icons";
 import { UNDATED_COPY } from "../ui/undated";
@@ -83,7 +84,8 @@ function duplicatesOf(
           ? [row.date, row.amount, row.lineId].join(":")
           : null;
     if (!key || row.createdAt !== row.updatedAt) continue;
-    const clock = state.record("transaction", row.id)?.hlc;
+    const record = state.record("transaction", row.id);
+    const clock = record && originOf(record);
     if (!clock || clock.startsWith("0000000000000-0000-")) continue;
     const device = clock.slice(19) as Id;
     const previous = seen.get(key);

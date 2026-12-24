@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the current origin/main to the VPS: tag the running images :previous,
-# build, back up the database (deploy/backup.sh), then migrate and restart.
+# build, export the account state (deploy/admin/account-state.sh), back up the
+# database (deploy/backup.sh), then migrate and restart.
 # Undo: deploy/README.md, Rollback.
 #   POCKET_SSH=pocket-vps ./deploy/deploy.sh
 # POCKET_SSH is an SSH host alias from ~/.ssh/config (default: pocket-vps).
@@ -62,11 +63,14 @@ done
 
 # 2. Build the new images while the old ones still serve.
 compose build </dev/null
+docker build --quiet --target admin-jobs -t pocket-admin-jobs:current . </dev/null >/dev/null
 
 # 3. Back up before the migrate container runs. Only a first deploy (no
 #    database volume yet) has nothing to dump. Otherwise the database is
 #    started if it is stopped, and the deploy stops if it won't start or the
-#    backup fails: the migration never runs without a fresh dump.
+#    backup fails: the migration never runs without a fresh dump. The
+#    account state is exported first: it is what a rollback to that dump
+#    applies. It refuses while a restore is open.
 project="$(compose config | sed -n 's/^name: //p' | head -1)"
 if [[ -z "$project" ]]; then
   echo "Could not read the compose project name: deploy stopped before migrating." >&2
@@ -77,6 +81,8 @@ if ! docker volume inspect "${project}_db-data" >/dev/null 2>&1; then
 else
   compose up -d --wait db </dev/null ||
     { echo "The database did not start: deploy stopped before migrating." >&2; exit 1; }
+  POCKET_DIR="$1" deploy/admin/account-state.sh export </dev/null ||
+    { echo "The account state was not exported: deploy stopped before migrating." >&2; exit 1; }
   POCKET_DIR="$1" deploy/backup.sh </dev/null ||
     { echo "The backup failed: deploy stopped before migrating." >&2; exit 1; }
 fi
@@ -84,6 +90,11 @@ fi
 
 # 4. Migrate, then swap the web container.
 compose up -d --no-build --wait --remove-orphans </dev/null
+# After a rollback the file holds key verifiers the migration just made the
+# columns for again: this export puts them back. The next one, within 15
+# minutes, does it if this one can't.
+POCKET_DIR="$1" deploy/admin/account-state.sh export </dev/null ||
+  echo "The account state was not exported after the migration: run it again (deploy/README.md, section 5)." >&2
 
 # 5. Publish the build hash (local-first design §10): the SHA-256 of every
 #    static file the new container serves, read inside it, beside the APK,

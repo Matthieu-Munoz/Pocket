@@ -172,20 +172,28 @@ describe("POCKET_CONTACT_EMAIL: the privacy page's contact", () => {
 });
 
 describe("warnUnsetEnv: the legacy routes' switch (Phase 7, S1)", () => {
-  it("warns at a production start with POCKET_LEGACY_READ_ONLY off: the legacy API would answer anyone", () => {
+  const start = (value: string | undefined) => {
     const warn = vi.fn();
-    for (const value of [undefined, "", "0", "false"]) {
-      warn.mockClear();
-      warnUnsetEnv(
-        {
-          NODE_ENV: "production",
-          POCKET_CONTACT_EMAIL: "vie-privee@example.fr",
-          POCKET_LEGACY_READ_ONLY: value,
-        },
-        warn,
-      );
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]?.[0]).toMatch(/POCKET_LEGACY_READ_ONLY/);
+    warnUnsetEnv(
+      {
+        NODE_ENV: "production",
+        POCKET_CONTACT_EMAIL: "vie-privee@example.fr",
+        POCKET_LEGACY_READ_ONLY: value,
+      },
+      warn,
+    );
+    return warn;
+  };
+
+  it("warns at a production start with the legacy routes opened (0)", () => {
+    const warn = start("0");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/POCKET_LEGACY_READ_ONLY/);
+  });
+
+  it("stays quiet with any other value: they are closed", () => {
+    for (const value of [undefined, "", "1", "false"]) {
+      expect(start(value), String(value)).not.toHaveBeenCalled();
     }
   });
 });

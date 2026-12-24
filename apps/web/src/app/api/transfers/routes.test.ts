@@ -115,7 +115,7 @@ describe("transfers routes", () => {
   it("POST …/done: a future date is a 400; an unknown id a 404", async () => {
     const future = await call("transfersDone", {
       id: billets,
-      body: { date: "2999-01-01" },
+      body: { date: "2199-01-01" },
     });
     expect(future).toEqual({
       status: 400,

@@ -6,7 +6,7 @@ if [[ "${1:-}" = --recover ]]; then
   echo "This will invalidate every administrator passkey and session."
   read -r -p "Type RECOVER POCKET ADMIN to continue: " phrase
   [[ "$phrase" = "RECOVER POCKET ADMIN" ]] || exit 1
-  db -qc "begin; select pg_advisory_xact_lock(hashtextextended('pocket/admin-keys',0)); delete from admin.challenges; delete from admin.sessions; delete from admin.credentials; insert into admin.audit(actor,action) values('operator','recovery'); commit;"
+  db -q -o /dev/null -f - < "$(dirname "$0")/recover.sql"
 fi
 [[ "$(db -Atc 'select count(*) from admin.credentials')" = 0 ]] || { echo "Already enrolled"; exit 1; }
 permit=$(openssl rand -hex 32)

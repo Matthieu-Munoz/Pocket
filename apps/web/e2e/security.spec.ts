@@ -25,9 +25,7 @@ function expectBaseHeaders(headers: Record<string, string>, what: string) {
     "max-age=63072000; includeSubDomains",
   );
   expect(headers["x-content-type-options"], what).toBe("nosniff");
-  expect(headers["referrer-policy"], what).toBe(
-    "strict-origin-when-cross-origin",
-  );
+  expect(headers["referrer-policy"], what).toBe("strict-origin");
   expect(headers["x-frame-options"], what).toBe("DENY");
   expect(headers["x-powered-by"], what).toBeUndefined();
   expect(headers["access-control-allow-origin"], what).toBeUndefined();
@@ -142,6 +140,36 @@ test.describe("signed out", () => {
     );
   });
 
+  test("a path with a dot that isn't a file goes to the sign-in, as any page", async ({
+    request,
+  }) => {
+    const res = await request.get("/nimporte.quoi", { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    expect(res.headers().location).toMatch(/\/connexion\?next=%2F$/);
+    for (const file of [
+      "/robots.txt",
+      "/icon-192.png",
+      "/favicon.ico",
+      "/icon.svg",
+      "/apple-icon.png",
+      "/manifest.webmanifest",
+      "/emoji/1f17f.webp",
+      "/.well-known/assetlinks.json",
+    ]) {
+      const served = await request.get(file, { maxRedirects: 0 });
+      expect(served.status(), file).toBe(200);
+    }
+  });
+
+  test("/_next/image: the image optimizer is off", async ({ request }) => {
+    for (const url of ["/icon-192.png", "/pocket.apk"]) {
+      const res = await request.get(
+        `/_next/image?url=${encodeURIComponent(url)}&w=384&q=75`,
+      );
+      expect(res.status(), url).toBe(404);
+    }
+  });
+
   test("the API: headers, a closed CORS, a policy that runs nothing", async ({
     request,
   }) => {
@@ -186,7 +214,11 @@ test("signed in: the app's pages run under the policy", async ({
 // something that isn't an id (proxy.ts rewrites it to /add/introuvable).
 // Next prerenders `_not-found` at build time, so its scripts must still run
 // under the policy (ledger S18).
-for (const path of ["/nimporte-quoi", "/add?edit=not-an-id"]) {
+for (const path of [
+  "/nimporte-quoi",
+  "/nimporte.quoi",
+  "/add?edit=not-an-id",
+]) {
   test(`signed in, ${path}: the not-found page runs under the policy`, async ({
     page,
     baseURL,

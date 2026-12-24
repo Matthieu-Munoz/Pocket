@@ -20,6 +20,7 @@ import {
   exportJsonSchema,
   legacyCarries,
 } from "@pocket/shared";
+import { deleteLegacyRows, LEGACY_TABLES } from "./tables";
 
 const {
   accounts,
@@ -38,25 +39,6 @@ const {
   transactionTags,
   transactions,
 } = schema;
-
-/** The legacy tables in load order (a row's references come before it). */
-const TABLES = [
-  ["accounts", accounts],
-  ["settings", settings],
-  ["month_start_rules", monthStartRules],
-  ["pots", pots],
-  ["groups", groups],
-  ["lines", lines],
-  ["line_overrides", lineOverrides],
-  ["tags", tags],
-  ["transactions", transactions],
-  ["transaction_tags", transactionTags],
-  ["pending_transfers", pendingTransfers],
-  ["carried_entries", carriedEntries],
-  ["month_closes", monthCloses],
-  ["check_ins", checkIns],
-  ["closed_month_edits", closedMonthEdits],
-] as const;
 
 export type LoadCounts = {
   rules: number;
@@ -92,7 +74,7 @@ const CHUNK = 500;
 
 async function insertAll<T extends Record<string, unknown>>(
   tx: Tx,
-  table: (typeof TABLES)[number][1],
+  table: (typeof LEGACY_TABLES)[number][1],
   rows: T[],
 ): Promise<void> {
   for (let i = 0; i < rows.length; i += CHUNK) {
@@ -103,7 +85,7 @@ async function insertAll<T extends Record<string, unknown>>(
 
 async function nonEmpty(tx: Tx): Promise<string[]> {
   const out: string[] = [];
-  for (const [name] of TABLES) {
+  for (const [name] of LEGACY_TABLES) {
     if (name === "settings") continue;
     const [row] = await tx.execute<{ any: boolean }>(
       sql.raw(`select exists (select 1 from ${name}) as any`),
@@ -125,9 +107,7 @@ export async function loadLegacyExport(
     if (holding.length > 0 && !opts.replace) {
       throw new LegacyTablesNotEmpty(holding);
     }
-    for (const [name] of [...TABLES].reverse()) {
-      await tx.execute(sql.raw(`delete from ${name}`));
-    }
+    await deleteLegacyRows(tx);
 
     await insertAll(tx, accounts, data.accounts);
     await insertAll(tx, settings, [data.settings]);

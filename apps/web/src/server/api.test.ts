@@ -4,6 +4,7 @@ import {
   lineCreateSchema,
   linesListQuerySchema,
   newId,
+  REQUEST_BODY_MAX_BYTES,
   transactionsListQuerySchema,
 } from "@pocket/shared";
 import { connection } from "next/server";
@@ -208,6 +209,32 @@ describe("serviceRoute", () => {
     const { notFound: nextNotFound } = await import("next/navigation");
     const route = serviceRoute(async () => nextNotFound());
     await expect(route(new Request(URL_BASE))).rejects.toThrow();
+  });
+
+  it("no answer is stored by a cache, unless the route says otherwise", async () => {
+    const plain = serviceRoute(() => Response.json({ ok: true }));
+    const refused = serviceRoute(() => {
+      throw notFound();
+    });
+    const own = serviceRoute(
+      () => new Response("x", { headers: { "Cache-Control": "max-age=60" } }),
+    );
+    const cache = async (route: (r: Request) => Promise<Response>) =>
+      (await route(new Request(URL_BASE))).headers.get("Cache-Control");
+    expect(await cache(plain)).toBe("no-store");
+    expect(await cache(refused)).toBe("no-store");
+    expect(await cache(own)).toBe("max-age=60");
+  });
+
+  it("a body over 1 MB gets 413 too_large, the handler not run", async () => {
+    const handler = vi.fn(() => Response.json({ ok: true }));
+    const route = serviceRoute(handler);
+    const post = (bytes: number) =>
+      route(new Request(URL_BASE, { method: "POST", body: "x".repeat(bytes) }));
+    const res = await post(REQUEST_BODY_MAX_BYTES + 1);
+    expect(res.status).toBe(413);
+    expect(handler).not.toHaveBeenCalled();
+    expect((await post(REQUEST_BODY_MAX_BYTES)).status).toBe(200);
   });
 
   it("passes the route context through", async () => {

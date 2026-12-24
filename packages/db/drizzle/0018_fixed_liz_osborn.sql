@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "home_key_epoch" integer;

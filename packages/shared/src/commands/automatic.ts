@@ -41,6 +41,7 @@ import {
   lastDayOfMonth,
   type MonthKey,
   makeIsoDate,
+  monthNumber,
   monthOf,
   parseMonthKey,
 } from "../domain/primitives";
@@ -86,6 +87,17 @@ import {
 import type { CommandContext, CommandHandlers, RecordWrite } from "./types";
 
 type TxRow = DataOf<"transaction">;
+
+/**
+ * How far back a pass looks: the ten years up to today's month. Payments of
+ * an older month than that are never filled in.
+ */
+export const AUTOMATIC_MONTHS = 120;
+/**
+ * Entries a pass writes before it stops, at a month's end. The store saves
+ * them and runs the next pass (`more`), so a long catch-up lands in steps.
+ */
+export const AUTOMATIC_BATCH = 60;
 
 /**
  * The id a due entry is written under; null when its payment is logged
@@ -144,12 +156,19 @@ function entryIdOf(
   return otherId();
 }
 
+const laterMonth = (a: MonthKey, b: MonthKey) =>
+  monthNumber(b) > monthNumber(a) ? b : a;
+
 /** The day an automatic entry was due; its date for one logged by the server. */
 const dueOnOf = (row: TxRow) => entryDueOf(row) ?? row.date;
 
 const sameMonth = (a: IsoDate, b: IsoDate) => monthOf(a) === monthOf(b);
 
-/** The automatic entries due by `today` and not yet written, live or deleted: deterministic ids, zero clock. */
+/**
+ * The automatic entries due by `today` and not yet written, live or deleted:
+ * deterministic ids, zero clock. The oldest months first, `AUTOMATIC_BATCH`
+ * entries or a little more: whole months.
+ */
 export function materializeAutomatic(
   state: LocalState,
   today: IsoDate,
@@ -163,10 +182,6 @@ export function materializeAutomatic(
     .map((c) => c.month)
     .sort()
     .at(-1);
-  // Month keys compare as strings: the later of the two.
-  const reach = [first, lastClose ? addMonths(lastClose, 1) : first]
-    .sort()
-    .at(-1) as MonthKey;
   const calendar = ledgerCalendar(state, withoutStart(rules));
   const { accounts } = calendar;
   const current = [
@@ -176,12 +191,21 @@ export function materializeAutomatic(
       .map((a) => accountRules(a, rules)),
   ]
     .map((r) => budgetMonthOf(today, r))
-    .sort()
-    .at(-1) as MonthKey;
+    .reduce(laterMonth);
+  const oldest = addMonths(current, 1 - AUTOMATIC_MONTHS);
+  const reach = [lastClose ? addMonths(lastClose, 1) : first, oldest].reduce(
+    laterMonth,
+    first,
+  );
 
   const writes: RecordWrite[] = [];
+  let logged = 0;
   let now = state;
-  for (let month = reach; month <= current; month = addMonths(month, 1)) {
+  for (
+    let month = reach;
+    logged < AUTOMATIC_BATCH && monthNumber(month) <= monthNumber(current);
+    month = addMonths(month, 1)
+  ) {
     const paidLoans = new Set<Id>();
     for (const entry of automaticToLog(ledgerMonthInput(now, month), today)) {
       // Two successive pushes can each look like a complete pull. Never
@@ -272,6 +296,7 @@ export function materializeAutomatic(
         (w) => ({ ...w, zeroClock: true as const }),
       );
       writes.push(...these);
+      logged += 1;
       if (loanId !== null) paidLoans.add(loanId);
       now = ledgerWithWrites(now, these, ctx);
     }
@@ -545,9 +570,13 @@ export const automaticCommands: CommandHandlers<"automatic.materialize"> = {
     // this one is logged.
     now = ledgerWithWrites(now, logged, ctx);
     const again = logged.length > 0 ? settleEntries(now, rules, ctx) : [];
+    const count = logged.filter((w) => w.kind === "transaction").length;
     return {
       writes: [...settled, ...logged, ...again],
-      result: { logged: logged.filter((w) => w.kind === "transaction").length },
+      result: {
+        logged: count,
+        ...(count >= AUTOMATIC_BATCH ? { more: true as const } : {}),
+      },
       notes: [],
     };
   },

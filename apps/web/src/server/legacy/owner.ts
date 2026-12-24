@@ -7,19 +7,9 @@ import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import type { ApiErrorBody } from "@pocket/shared";
 import type { Viewer } from "@/server/auth/viewer";
+import { legacyOwnerEmail } from "./owner-email";
 
 const { pocketMembers, users } = schema;
-
-/** The legacy owner's email, lower case; null when neither variable names one. */
-export function legacyOwnerEmail(): string | null {
-  const explicit = process.env.POCKET_LEGACY_OWNER?.trim().toLowerCase();
-  if (explicit) return explicit;
-  const first = (process.env.POCKET_SIGNUP_ALLOWLIST ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .find((e) => e !== "");
-  return first ?? null;
-}
 
 /** Whether the viewer is the legacy tables' owner. */
 export async function isLegacyOwner(db: Db, viewer: Viewer): Promise<boolean> {

@@ -46,6 +46,8 @@ TURBO_CONCURRENCY=2 VITEST_MAX_WORKERS=2 TURBO_ENV_MODE=loose E2E_WORKERS=2 pnpm
 git archive HEAD | docker build -f deploy/admin/Dockerfile -t pocket-admin:verify -
 git archive HEAD | docker build --target admin-jobs -t pocket-admin-jobs:verify -
 deploy/admin/smoke.sh
+deploy/admin/jobs.test.sh
+deploy/admin/restore.test.sh
 ```
 
 The smoke test uses a fresh Compose project, synthetic invitations and a temporary database. It checks repeat provisioning, unauthenticated API denial, consumer health after dashboard removal and deletion-journal replay while the consumer is offline. Verify the signed Cloudflare login and a physical or password-manager passkey separately on the protected hostname.

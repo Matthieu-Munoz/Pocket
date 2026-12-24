@@ -253,6 +253,23 @@ export const E2E_DATA_KEY = hexToBytes(CRYPTO_VECTORS.dataKey);
 export const E2E_DEV_KEY = bytesToBase64url(E2E_DATA_KEY);
 
 /**
+ * The envelope a new Pocket's first run leaves before anything else: the
+ * relay takes no row before it. Its bytes open nothing (these specs unlock
+ * with the test key).
+ */
+export async function putFirstEnvelope(pocketId: string): Promise<void> {
+  await (await fileDb())
+    .insert(schema.keyEnvelopes)
+    .values({
+      pocketId: pocketId as Id,
+      kind: "recovery",
+      epoch: 1,
+      blob: new Uint8Array(72),
+    })
+    .onConflictDoNothing();
+}
+
+/**
  * The example world's records sealed with `key` (the fixed test key by
  * default) and put in the relay for `pocketId`, in the current file's
  * database, as a device's push would leave them (design §12): a browser

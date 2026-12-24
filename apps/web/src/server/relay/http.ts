@@ -15,11 +15,12 @@ import {
   rateLimitedMessage,
 } from "@pocket/shared";
 import { ServiceError } from "@/server/api";
-import { withViewer } from "@/server/auth/request";
+import { namesAnotherViewer, withViewer } from "@/server/auth/request";
 import type { Viewer } from "@/server/auth/viewer";
 
 export type LocalFirstCode =
   | "unauthorized"
+  | "device_revoked"
   | "forbidden"
   | "sync_off"
   | "epoch_stale"
@@ -27,7 +28,10 @@ export type LocalFirstCode =
   | "clock_skew"
   | "rate_limited"
   | "home_not_caught_up"
-  | "home_stopped";
+  | "home_stopped"
+  | "key_refused"
+  | "key_unconfirmed"
+  | "wrong_pocket";
 
 /** A refusal with one of the local-first codes; deviceRoute answers it. */
 export class LocalFirstError extends Error {
@@ -68,6 +72,14 @@ export class LocalFirstError extends Error {
 /** Developer-only: a call no screen makes (a browser as data home, revoking oneself). */
 export const refused = () =>
   new LocalFirstError("forbidden", "Not allowed for this device");
+export const deviceRevoked = () =>
+  new LocalFirstError("device_revoked", ERROR_MESSAGES.device_revoked);
+/** The proof is missing or another key's: the device gets the key by pairing or the words. */
+export const keyRefused = () =>
+  new LocalFirstError("key_refused", ERROR_MESSAGES.key_refused);
+/** A Pocket from before proofs, until `scripts/confirm-key.ts` sets its key. */
+export const keyUnconfirmed = () =>
+  new LocalFirstError("key_unconfirmed", ERROR_MESSAGES.key_unconfirmed);
 export const syncOff = () =>
   new LocalFirstError("sync_off", ERROR_MESSAGES.sync_off);
 export const epochStale = () =>
@@ -167,7 +179,26 @@ export function viewerRoute<Req extends Request = Request, Ctx = unknown>(
   });
 }
 
-/** viewerRoute for a registered device only (403 `forbidden` before `POST devices`). */
+/**
+ * viewerRoute only for the Pocket and device the call names (`X-Pocket-Id`,
+ * `X-Pocket-Device`), when it names them: else 409 `wrong_pocket`.
+ */
+export function pocketRoute<Req extends Request = Request, Ctx = unknown>(
+  handler: (
+    request: Req,
+    viewer: Viewer,
+    context: Ctx,
+  ) => Response | Promise<Response>,
+): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
+  return viewerRoute<Req, Ctx>((request, viewer, context) => {
+    if (namesAnotherViewer(request, viewer)) {
+      throw new LocalFirstError("wrong_pocket", ERROR_MESSAGES.wrong_pocket);
+    }
+    return handler(request, viewer, context);
+  });
+}
+
+/** pocketRoute for a registered device only (403 `forbidden` before `POST devices`). */
 export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (
     request: Req,
@@ -175,7 +206,7 @@ export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
     context: Ctx,
   ) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
-  return viewerRoute<Req, Ctx>((request, viewer, context) => {
+  return pocketRoute<Req, Ctx>((request, viewer, context) => {
     const deviceId = requireDevice(viewer);
     return handler(request, { ...viewer, deviceId }, context);
   });

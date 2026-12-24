@@ -22,6 +22,15 @@ function flag(value: string | undefined): boolean {
   return v !== "" && v !== "0" && v !== "false";
 }
 
+/**
+ * Whether the legacy domain routes are opened: only by an explicit
+ * `POCKET_LEGACY_READ_ONLY=0`. Unset, empty or anything else, they are closed
+ * (server/legacy/read-only.ts).
+ */
+export function legacyRoutesOpen(vars: Env = process.env): boolean {
+  return vars.POCKET_LEGACY_READ_ONLY?.trim() === "0";
+}
+
 const isProduction = (vars: Env) => vars.NODE_ENV === "production";
 
 /** A trimmed email address, or null when the value isn't one. */
@@ -108,8 +117,8 @@ export function assertSafeEnv(vars: Env = process.env): void {
 
 /**
  * Warns at a production start about what the server runs without but
- * shouldn't (it still starts): the legacy routes' read-only switch, the
- * privacy page's contact address.
+ * shouldn't (it still starts): the legacy routes opened, the privacy page's
+ * contact address missing.
  */
 export function warnUnsetEnv(
   vars: Env = process.env,
@@ -117,11 +126,11 @@ export function warnUnsetEnv(
 ): void {
   if (!isProduction(vars)) return;
   // Until CD1 step 2 drops them, the legacy domain routes hold the owner's
-  // Phase 6 budget; with the switch off they answer reads and writes with no
-  // session (server/legacy/read-only.ts). Phase 7, S1.
-  if (!flag(vars.POCKET_LEGACY_READ_ONLY)) {
+  // Phase 6 budget; opened, they answer reads and writes with no session
+  // (server/legacy/read-only.ts). Phase 7, S1.
+  if (legacyRoutesOpen(vars)) {
     warn(
-      "POCKET_LEGACY_READ_ONLY is off: the legacy domain routes answer reads and writes without a session.",
+      "POCKET_LEGACY_READ_ONLY is 0: the legacy domain routes answer reads and writes without a session.",
     );
   }
   if (emailAddress(vars.POCKET_CONTACT_EMAIL) === null) {

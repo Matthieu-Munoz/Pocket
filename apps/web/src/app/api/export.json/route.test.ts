@@ -42,6 +42,41 @@ const get = async (key: "exportJson" | "exportZip") => {
   );
 };
 
+describe("the exports asked for from another site", () => {
+  const from = (site: string) =>
+    new Request("http://localhost:3000/api/export", {
+      headers: { "Sec-Fetch-Site": site },
+    });
+
+  it("answer 403 before the session or the database is read, the same for everyone", async () => {
+    const held = state.db;
+    state.db = undefined;
+    vi.stubEnv("POCKET_LEGACY_READ_ONLY", "1");
+    try {
+      for (const mod of [
+        await import("./route"),
+        await import("../export.zip/route"),
+        await import("../legacy/export.json/route"),
+      ]) {
+        const res = await mod.GET(from("cross-site"));
+        expect(res.status).toBe(403);
+        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        expect(res.headers.get("Content-Disposition")).toBeNull();
+      }
+    } finally {
+      state.db = held;
+      vi.stubEnv("POCKET_LEGACY_READ_ONLY", "0");
+    }
+  });
+
+  it("answer the app's own pages and a typed address", async () => {
+    const { GET } = await import("./route");
+    for (const site of ["same-origin", "none"]) {
+      expect((await GET(from(site))).status, site).toBe(200);
+    }
+  });
+});
+
 describe("GET /api/export.json", () => {
   it("downloads pocket-export-2026-12-10.json, parsing with the contract", async () => {
     const res = await get("exportJson");

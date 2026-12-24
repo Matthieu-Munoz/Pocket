@@ -60,6 +60,20 @@ export function hlcZero(deviceId: Id): Hlc {
   return `0000000000000-0000-${deviceId}`;
 }
 
+const HLC =
+  /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * When the edit a record holds was made: its `origin` for one sent again
+ * under a later clock (`repaired`), else its own clock. Never above that.
+ */
+export function originOf(r: { hlc: Hlc; origin?: unknown }): Hlc {
+  const { hlc, origin } = r;
+  return typeof origin === "string" && HLC.test(origin) && origin < hlc
+    ? origin
+    : hlc;
+}
+
 /** < 0, 0, > 0; equal millis and counters go to the higher device id. */
 export function compareHlc(a: Hlc, b: Hlc): number {
   return a < b ? -1 : a > b ? 1 : 0;

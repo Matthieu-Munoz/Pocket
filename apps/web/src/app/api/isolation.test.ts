@@ -18,13 +18,16 @@ import { createTestAccount, type TestAccount } from "@/server/auth/testing";
 import {
   addDevice,
   call,
+  confirmKey,
   failure,
   hlcAt,
   LANE_ROUTES,
   type LaneRoute,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
+  verifier,
 } from "@/server/relay/testing";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -50,12 +53,14 @@ async function world(label: string): Promise<World> {
   });
   const phone: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const phone2 = await addDevice(t.db, owner, "android", `Galaxy ${label}`);
   const browser = await addDevice(t.db, owner, "web", `Firefox ${label}`);
+  await confirmKey(t.db, owner.pocketId);
   return { owner, phone, phone2, browser };
 }
 
@@ -79,6 +84,8 @@ let bRecords: SealedRecordWire[];
 let bEnvelope: string;
 let bPairing: Id;
 const covered = new Set<LaneRoute>();
+/** The key A rotates to. */
+const A_NEXT = randomB64(32);
 
 /** What B's Pocket holds, as B's own devices see it and as the tables say. */
 async function snapshotOfB() {
@@ -120,7 +127,7 @@ beforeAll(async () => {
     "syncPush",
     await call("syncPush", {
       headers: b.phone.bearer,
-      body: { records: bRecords },
+      body: { records: bRecords, proof: PROOF },
     }),
   );
   bEnvelope = randomB64(72);
@@ -128,7 +135,7 @@ beforeAll(async () => {
     "keysEnvelopePut",
     await call("keysEnvelopePut", {
       headers: b.phone.bearer,
-      body: { kind: "recovery", epoch: 1, blob: bEnvelope },
+      body: { kind: "recovery", epoch: 1, blob: bEnvelope, proof: PROOF },
     }),
   );
   bPairing = ok(
@@ -211,7 +218,7 @@ describe("Pocket A's devices never reach Pocket B", () => {
         "syncPush",
         await call("syncPush", {
           headers: a.phone.bearer,
-          body: { records: [intruder] },
+          body: { records: [intruder], proof: PROOF },
         }),
       ),
     ).toEqual({ seq: 1, superseded: [] });
@@ -240,18 +247,37 @@ describe("Pocket A's devices never reach Pocket B", () => {
       "keysEnvelopePut",
       await call("keysEnvelopePut", {
         headers: a.phone.bearer,
-        body: { kind: "recovery", epoch: 1, blob: randomB64(72) },
+        body: { kind: "recovery", epoch: 1, blob: randomB64(72), proof: PROOF },
       }),
     );
-    for (const phase of ["begin", "commit"] as const) {
-      ok(
-        "keysRotate",
-        await call("keysRotate", {
-          headers: a.phone.bearer,
-          body: { phase, epoch: 2 },
-        }),
-      );
-    }
+    const rotate = (body: object) =>
+      call("keysRotate", {
+        headers: a.phone.bearer,
+        body: { epoch: 2, ...body },
+      });
+    ok(
+      "keysRotate",
+      await rotate({ phase: "begin", proof: PROOF, next: verifier(A_NEXT) }),
+    );
+    ok(
+      "keysEnvelopePut",
+      await call("keysEnvelopePut", {
+        headers: a.phone.bearer,
+        body: {
+          kind: "recovery",
+          epoch: 2,
+          blob: randomB64(72),
+          proof: A_NEXT,
+        },
+      }),
+    );
+    ok("keysRotate", await rotate({ phase: "commit", proof: A_NEXT }));
+    covered.add("devicesKey");
+    const shown = await call("devicesKey", {
+      headers: a.phone2.bearer,
+      body: { epoch: 2, proof: A_NEXT },
+    });
+    expect(ok("devicesKey", shown)).toMatchObject({ confirmed: true });
     const me = ok("me", await call("me", { headers: a.phone.bearer }));
     expect(me.pocket.keyEpoch).toBe(2);
   });
@@ -296,26 +322,37 @@ describe("Pocket A's devices never reach Pocket B", () => {
     covered.add("pocketHome");
     const foreign = await call("pocketSyncMode", {
       headers: a.phone.bearer,
-      body: { mode: "local", homeDeviceId: b.phone.deviceId },
+      body: {
+        mode: "local",
+        homeDeviceId: b.phone.deviceId,
+        proof: A_NEXT,
+      },
     });
     expect(failure(foreign)).toBe("404 not_found");
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: a.phone.bearer,
-        body: { mode: "local", homeDeviceId: a.phone.deviceId },
+        body: {
+          mode: "local",
+          homeDeviceId: a.phone.deviceId,
+          proof: A_NEXT,
+        },
       }),
     );
     const home = ok(
       "pocketHome",
-      await call("pocketHome", { headers: a.phone2.bearer }),
+      await call("pocketHome", {
+        headers: a.phone2.bearer,
+        body: { proof: A_NEXT },
+      }),
     );
     expect(home.homeDevice?.id).toBe(a.phone2.deviceId);
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: a.phone2.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: A_NEXT },
       }),
     );
   });

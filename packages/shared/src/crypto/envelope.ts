@@ -9,7 +9,7 @@
 // Binding the slot, the epoch and the clock means the server can't swap two
 // records, replay one into another slot, or relabel an old version.
 import type { Id } from "../domain/primitives";
-import type { LocalRecord, RecordKind } from "../local/types";
+import type { RecordKind } from "../local/types";
 import {
   bytesToBase64url,
   bytesToHex,
@@ -131,7 +131,7 @@ export async function sealRecord(
   p: CryptoProvider,
   keys: PocketKeys,
   ctx: SealContext,
-  record: LocalRecord,
+  record: object,
 ): Promise<Uint8Array> {
   const aad = recordAad(ctx, keys.epoch);
   const plain = padPlaintext(utf8Encode(JSON.stringify(record)));

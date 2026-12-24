@@ -67,7 +67,7 @@ export type CheckInData =
       transactions: Transaction[];
     };
 
-/** Add's data as the line picker and the chips read it (`load-add.ts`'s shape). */
+/** Add's data as the line picker and the chips read it. */
 function addDataOf(add: AddBundle): AddData {
   const seen = new Set<string>();
   return {

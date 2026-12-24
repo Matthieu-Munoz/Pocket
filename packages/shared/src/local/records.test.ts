@@ -62,7 +62,7 @@ describe("record kinds", () => {
   it("start at version 1, as one key for the snapshot", () => {
     expect(Object.values(RECORD_VERSION).every((v) => v === 1)).toBe(true);
     expect(recordVersionsKey()).toBe(
-      RECORD_KINDS.map((k) => `${k}:1`).join(","),
+      `${RECORD_KINDS.map((k) => `${k}:1`).join(",")},checks:2`,
     );
   });
 });
@@ -273,6 +273,20 @@ describe("parseRecord", () => {
     ],
     ["data of another id", lineRecord({ id: X.lines.netflix })],
     ["a live record without data", lineRecord({ data: null })],
+    [
+      "a line that starts in no year",
+      lineRecord({ data: { ...loyer(), startMonth: "0000-01" } }),
+    ],
+    [
+      "a line that ends after 2199",
+      lineRecord({ data: { ...loyer(), endMonth: "2200-01" } }),
+    ],
+    [
+      "a line paid in more than 120 times",
+      lineRecord({
+        data: { ...loyer(), instalmentCount: 121, instalmentTotal: 121_000 },
+      }),
+    ],
   ])("quarantines %s as schema", (_name, input) => {
     expect(parseRecord(input)).toEqual({ ok: false, reason: "schema" });
   });

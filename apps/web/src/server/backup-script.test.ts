@@ -8,8 +8,10 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,6 +35,11 @@ describe("deploy/backup.sh", () => {
     const out = join(root, "backups");
     // An existing folder, as the VPS's: made 755 by hand.
     mkdirSync(out, { mode: 0o755 });
+    const old = join(out, "pocket-20261220-031500.sql.gz.partial");
+    writeFileSync(old, "rows");
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    utimesSync(old, twoDaysAgo, twoDaysAgo);
+    writeFileSync(join(out, "pocket-20261224-031500.sql.gz.partial"), "rows");
     execFileSync("bash", [SCRIPT], {
       env: {
         ...process.env,
@@ -42,10 +49,33 @@ describe("deploy/backup.sh", () => {
       },
       stdio: "pipe",
     });
+    // What an earlier run cut off left, and one still being written.
+    expect(readdirSync(out).filter((f) => f.endsWith(".partial"))).toEqual([
+      "pocket-20261224-031500.sql.gz.partial",
+    ]);
     const dumps = readdirSync(out).filter((f) => f.endsWith(".sql.gz"));
     expect(dumps).toHaveLength(1);
     expect(mode(join(out, dumps[0] ?? ""))).toBe(0o600);
     expect(mode(out)).toBe(0o700);
     rmSync(root, { recursive: true });
+  });
+});
+
+describe("the Postgres image", () => {
+  it("is the same digest in production, development and the tests", () => {
+    const images = [
+      "compose.prod.yml",
+      "docker-compose.yml",
+      "scripts/swarm/test-db.sh",
+      "deploy/admin/smoke.sh",
+    ].map((path) => {
+      const text = readFileSync(
+        fileURLToPath(new URL(`../../../../${path}`, import.meta.url)),
+        "utf8",
+      );
+      return /postgres:18-alpine@sha256:[0-9a-f]{64}/.exec(text)?.[0];
+    });
+    expect(images[0]).toBeDefined();
+    expect(new Set(images).size).toBe(1);
   });
 });
