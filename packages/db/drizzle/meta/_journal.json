@@ -120,6 +120,13 @@
       "when": 1798134347397,
       "tag": "0016_sudden_vengeance",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798135093147,
+      "tag": "0017_admin_command_audit",
+      "breakpoints": true
     }
   ]
 }

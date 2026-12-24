@@ -1,0 +1,9 @@
+{
+  "name": "pocket-build-tools",
+  "private": true,
+  "description": "pnpm and turbo for the images, installed with npm ci: the lockfile's hashes are checked",
+  "dependencies": {
+    "pnpm": "12.25.1",
+    "turbo": "2.11.14"
+  }
+}

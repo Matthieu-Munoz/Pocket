@@ -2,6 +2,7 @@
 // the emulator no longer applies to Wi-Fi traffic): every chunk waits a random
 // 150-550 ms, then leaves at 1 800 bytes/s, in order, each way.
 // Usage: node scripts/stress/slow-proxy.cjs <listen port> <target port> [bytes/s] [min ms] [max ms]
+// Listens on this machine only; the emulator reaches it at 10.0.2.2.
 // (Phase 7 ledger Y9: the gate's slow-network run and the stress run point the phone at it.)
 const net = require("node:net");
 const [listen, target, bps = "1800", dmin = "150", dmax = "550"] =
@@ -34,7 +35,7 @@ net
     pipe(s, c);
     s.on("error", () => c.destroy());
   })
-  .listen(Number(listen), "0.0.0.0", () =>
+  .listen(Number(listen), "127.0.0.1", () =>
     console.log(
       `slow proxy ${listen} -> ${target} at ${rate} B/s, ${lo}-${hi} ms`,
     ),
