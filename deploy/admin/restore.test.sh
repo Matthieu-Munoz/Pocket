@@ -5,7 +5,8 @@
 # and folders, all removed at the end.
 #
 #   deploy/admin/restore.test.sh            builds the migrate and jobs images
-#   RESTORE_TEST_WEB=1 …                    the web image too, and checks it serves
+#   RESTORE_TEST_WEB=1 …                    the web image too, and checks it serves,
+#                                           instead of a dump per migration
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/../.."
@@ -56,10 +57,20 @@ docker build --quiet --target admin-jobs -t "$image-jobs:$$" "$root" >/dev/null
 [[ -z "${RESTORE_TEST_WEB:-}" ]] || docker build --quiet --target web -t "$image-web:$$" "$root" >/dev/null
 
 "${C[@]}" up -d --wait db >/dev/null 2>&1
-"${C[@]}" run --rm -T migrate >/dev/null 2>&1 </dev/null || fail "the migrations did not run"
+migrate() { "${C[@]}" run --rm -T "$@" migrate >"$work/migrate.log" 2>&1 </dev/null || { cat "$work/migrate.log" >&2; fail "the migrations did not run"; }; }
+migrate
 pass "the migrations run in the locked container"
 sql() { "${C[@]}" exec -T db psql -X -q -v ON_ERROR_STOP=1 -At -U pocket -d pocket "$@"; }
 sql -c 'create role pocket_admin'
+newest() { ls -t "$work"/backups/pocket-*.sql.gz | head -1; }
+# README, section 5, step 3: the live database put aside, the dump in a new one.
+restore() {
+  "${C[@]}" exec -T db psql -X -q -U pocket -d postgres -v ON_ERROR_STOP=1 \
+    -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' -c 'CREATE DATABASE pocket'
+  gunzip -c "$1" | "${C[@]}" exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction >/dev/null
+}
+# … and step 7.
+drop_before() { "${C[@]}" exec -T db psql -X -q -U pocket -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE pocket_before_restore'; }
 
 # Five accounts, n = 1..5: user, Pocket, device and session share the number.
 #   1 its device is removed after the dump     2 its key is rotated
@@ -85,7 +96,7 @@ u() { printf '%08x-0000-4000-8000-%012s' "$2" "$1" | tr ' ' 0; }
 
 A account-state.sh export >/dev/null
 bash deploy/backup.sh >/dev/null
-dump=$(ls "$work"/backups/pocket-*.sql.gz)
+dump=$(newest)
 
 # What happens after the dump.
 sql <<SQL
@@ -104,7 +115,8 @@ SQL
 
 # --- README, section 5 ---
 A account-state.sh begin-restore >/dev/null
-gunzip -c "$dump" | "${C[@]}" exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction >/dev/null
+restore "$dump"
+migrate
 is "the dump is back: every session" "$(sql -c 'select count(*) from sessions')" 5
 # The third account's request, as if the restore came two days later.
 sql -c "update users set deletion_requested_at = now() - interval '32 days' where id = '$(u a 3)'"
@@ -115,6 +127,7 @@ is "no purge and no export before apply" "$(sql -c 'select count(*) from users')
 
 A account-state.sh apply
 A jobs.sh --purge
+drop_before
 
 is "no session survives" "$(sql -c 'select count(*) from sessions')" 0
 is "the removed device stays removed" "$(sql -c "select revoked_at is not null from devices where id = '$(u c 1)'")" t
@@ -132,6 +145,103 @@ is "sync is off again, the server copy gone" \
 is "an untouched Pocket keeps its copy" "$(sql -c "select count(*) from sync_records where pocket_id = '$(u b 1)'")" 1
 A account-state.sh export >/dev/null
 pass "the exports go on"
+
+if A account-state.sh apply 2>/dev/null; then fail "the account state was applied with no restore open"; fi
+pass "nothing is applied with no restore open"
+
+# A restore done without begin-restore: neither exported nor purged, and
+# begin-restore after the dump still ends well.
+bash deploy/backup.sh >/dev/null
+sql -c "insert into admin.suspensions(user_id) values ('$(u a 1)')"
+A account-state.sh export >/dev/null
+restore "$(newest)"
+if A account-state.sh export 2>/dev/null; then fail "an earlier database was exported"; fi
+if A jobs.sh --purge 2>/dev/null; then fail "an earlier database was purged"; fi
+A account-state.sh begin-restore >/dev/null 2>&1
+A account-state.sh apply >/dev/null
+A jobs.sh --purge >/dev/null
+is "a restore opened after the dump keeps the later suspension" \
+  "$(sql -c "select count(*) from admin.suspensions where user_id = '$(u a 1)'")" 1
+drop_before
+
+# One dump per migration, the first to the last. From 0008 it holds accounts,
+# n = 1..5: 1 its deletion is cancelled after the dump, 2 its device is
+# removed, 3 its key is replaced, 4 it turns sync on, 5 it turns sync off.
+levels=$(docker run --rm --entrypoint node "$image-migrate:$$" -e \
+  'for (const e of require("/app/packages/db/drizzle/meta/_journal.json").entries) console.log(e.tag)')
+state_of() {
+  sql -c "select u.id, deletion_requested_at is null from users u order by 1" \
+    -c "select id, key_epoch, sync_mode, home_device_id, encode(key_verifier, 'hex') from pockets order by 1" \
+    -c "select id, revoked_at is null, stopped_at is null, encode(home_key_verifier, 'hex') from devices order by 1"
+}
+# $1: the migration's tag; $2: `rollback` to stay on its tables at first.
+level() {
+  local n=$((10#${1%%_*})) folder="$work/drizzle-$1" live
+  rm -rf "$folder" "$work/state/journal"
+  cp -R packages/db/drizzle "$folder"
+  node -e '
+    const fs = require("fs"), file = process.argv[1] + "/meta/_journal.json";
+    const journal = JSON.parse(fs.readFileSync(file, "utf8"));
+    journal.entries = journal.entries.filter((e) => e.idx <= Number(process.argv[2]));
+    fs.writeFileSync(file, JSON.stringify(journal));' "$folder" "$n"
+  chmod -R a+rX "$folder"
+  "${C[@]}" exec -T db psql -X -q -U pocket -d postgres -v ON_ERROR_STOP=1 \
+    -c 'DROP DATABASE pocket WITH (FORCE)' -c 'CREATE DATABASE pocket'
+  migrate -v "$folder:/app/packages/db/drizzle:ro"
+  if ((n >= 8)); then
+    sql <<'SQL'
+create function pg_temp.id(kind text, n int) returns uuid language sql as
+  $$ select (lpad(to_hex(n), 8, '0') || '-0000-4000-8000-' || lpad(kind, 12, '0'))::uuid $$;
+insert into users(id, email, name, updated_at, deletion_requested_at)
+  select pg_temp.id('a', n), 'u' || n || '@example.org', 'U', now(),
+    case when n = 1 then now() - interval '31 days' end from generate_series(1, 5) n;
+insert into pockets(id, last_seq) select pg_temp.id('b', n), 1 from generate_series(1, 5) n;
+insert into pocket_members(pocket_id, user_id) select pg_temp.id('b', n), pg_temp.id('a', n) from generate_series(1, 5) n;
+insert into devices(id, pocket_id, user_id, platform, label, public_key)
+  select pg_temp.id('c', n), pg_temp.id('b', n), pg_temp.id('a', n), 'android', 'D', '\x00' from generate_series(1, 5) n;
+insert into sessions(user_id, device_id, token_hash, client, expires_at)
+  select pg_temp.id('a', n), pg_temp.id('c', n), 'hash' || n, 'mobile', now() + interval '1 year' from generate_series(1, 5) n;
+update pockets set sync_mode = 'local', home_device_id = pg_temp.id('c', 4) where id = pg_temp.id('b', 4);
+SQL
+  fi
+  bash deploy/backup.sh >/dev/null
+  migrate
+  if ((n >= 8)); then
+    sql <<SQL
+update users set deletion_requested_at = null, updated_at = now() where id = '$(u a 1)';
+update devices set revoked_at = now() where id = '$(u c 2)';
+update pockets set key_epoch = 2, key_verifier = sha256('k2') where id = '$(u b 3)';
+update pockets set sync_mode = 'cloud', home_device_id = null, key_verifier = sha256('k4') where id = '$(u b 4)';
+update devices set home_key_verifier = sha256('k4') where id = '$(u c 4)';
+update pockets set sync_mode = 'local', home_device_id = '$(u c 5)' where id = '$(u b 5)';
+SQL
+  fi
+  live=$(state_of)
+  A account-state.sh begin-restore >/dev/null
+  restore "$(newest)"
+  if [[ "${2:-}" = rollback ]]; then
+    A account-state.sh apply >/dev/null
+    A jobs.sh --purge >/dev/null
+    migrate
+  else
+    migrate
+    A account-state.sh apply >/dev/null
+    A jobs.sh --purge >/dev/null
+  fi
+  A account-state.sh export >/dev/null
+  if ((n >= 8)); then
+    is "a dump at $1${2:+, $2}: the account state is the live one" "$(state_of)" "$live"
+    is "a dump at $1${2:+, $2}: no session" "$(sql -c 'select count(*) from sessions')" 0
+  else
+    is "a dump at $1, from before accounts" "$(sql -c 'select count(*) from users')" 0
+  fi
+  drop_before
+  rm -rf "$folder" "$(newest)"
+}
+if [[ -z "${RESTORE_TEST_WEB:-}" ]]; then
+  for tag in $levels; do level "$tag"; done
+  level "$(grep '^0015' <<<"$levels")" rollback
+fi
 
 if [[ -n "${RESTORE_TEST_WEB:-}" ]]; then
   "${C[@]}" up -d --no-build --wait web >/dev/null 2>&1 || { "${C[@]}" logs web; fail "web did not become healthy"; }

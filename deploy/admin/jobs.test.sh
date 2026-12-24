@@ -29,6 +29,7 @@ docker(){
    case "$*" in
     *'account-state.ts export'*)
      [[ "${older:-}" ]] && return 1
+     [[ "$*" = *' --replace' ]] && echo replaced >>"$state/statements"
      echo state-exported >>"$state/statements"
      echo '{}' >"$state/journal/account-state.json" ;;
     *'account-state.ts apply'*) echo state-applied >>"$state/statements" ;;
@@ -93,8 +94,12 @@ older=1 mode=valid bash "$tmp/jobs.sh" --purge || code=$?
 grep -q "'purge',now(),false" "$tmp/statements"
 echo "PASS database older than the account state"
 
-# From begin-restore to apply: no export, no purge.
+# From begin-restore to apply: no export, no purge. Nothing is applied before.
 state(){ mode=valid bash "$tmp/account-state.sh" "$@"; }
+: >"$tmp/statements"
+! state apply 2>/dev/null || exit 1
+[[ -z "$(runs)" ]]
+echo "PASS nothing applied with no restore open"
 : >"$tmp/statements"
 state begin-restore >/dev/null
 [[ "$(runs)" = state-exported ]]
@@ -105,7 +110,23 @@ state begin-restore >/dev/null
 state apply
 mode=valid bash "$tmp/jobs.sh" --purge
 [[ "$(runs)" = state-exported,state-applied,state-exported,purge-invoked ]]
+! state apply 2>/dev/null || exit 1
 echo "PASS restore open"
+
+# A dump was restored after all: giving the restore up leaves it open.
+state begin-restore >/dev/null
+! older=1 state cancel-restore 2>/dev/null || exit 1
+[[ -e "$tmp/restoring" ]]
+state cancel-restore
+[[ ! -e "$tmp/restoring" ]]
+echo "PASS cancel-restore"
+
+# Only an export takes --replace, and passes it on.
+: >"$tmp/statements"
+state export --replace
+grep -q '^replaced$' "$tmp/statements"
+! state apply --replace 2>/dev/null || exit 1
+echo "PASS replace"
 
 # The live database can't be read: the last export serves.
 older=1 state begin-restore >/dev/null 2>&1

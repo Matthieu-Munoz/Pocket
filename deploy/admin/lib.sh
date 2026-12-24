@@ -35,18 +35,20 @@ run_job() {
   mkdir -p "$journal"
   jobs_image_ready || return
   web --progress quiet run --rm --no-deps -T --entrypoint node migrate -e '
-    for (const name of ["DATABASE_URL", "POCKET_LEGACY_OWNER", "POCKET_SIGNUP_ALLOWLIST"])
+    for (const name of ["DATABASE_URL", "POCKET_LEGACY_OWNER"])
       if (process.env[name]) console.log(name + "=" + process.env[name]);' </dev/null |
     docker run --rm -i --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
       --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
       -v "$journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions \
+      -e POCKET_ACCOUNT_STATE=/journal/account-state.json \
       "$jobs_image" "$@"
 }
+# Extra arguments go to the export (`--replace`).
 export_account_state() {
   if [[ -e "$restoring" ]]; then
     echo "A restore is open since $(cat "$restoring"): the account state is not exported. Run account-state.sh apply (deploy/README.md, section 5)." >&2
     return 1
   fi
-  run_job node scripts/account-state.ts export /journal/account-state.json
+  run_job node scripts/account-state.ts export /journal/account-state.json "$@"
 }
 dashboard() { docker compose --env-file "$ADMIN_ENV_FILE" -f "$root/compose.admin.yml" "$@"; }

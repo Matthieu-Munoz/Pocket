@@ -90,6 +90,11 @@ fi
 
 # 4. Migrate, then swap the web container.
 compose up -d --no-build --wait --remove-orphans </dev/null
+# After a rollback the file holds key verifiers the migration just made the
+# columns for again: this export puts them back. The next one, within 15
+# minutes, does it if this one can't.
+POCKET_DIR="$1" deploy/admin/account-state.sh export </dev/null ||
+  echo "The account state was not exported after the migration: run it again (deploy/README.md, section 5)." >&2
 
 # 5. Publish the build hash (local-first design §10): the SHA-256 of every
 #    static file the new container serves, read inside it, beside the APK,
