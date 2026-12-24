@@ -129,10 +129,18 @@ Added after the hands-on web pass, not part of that answer. Nothing here is buil
 1. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps _De_ and _Vers_.
 2. **Add: once a new name is typed, the lines leave the list** (WB-59) and only _Créer_ and a small _Ligne…_ stay. Recommended: keep the lines under _Créer_.
 3. **Escape with nothing changed** (WB-49) closes Activité's editor and not Plan's; the docs disagree. Recommended: it closes both.
+4. **Android's line editor, with unsaved changes:** archiving or deleting the line leaves at once and drops them. Recommended: ask _Abandonner les modifications ?_ first.
 
 ## Motion report
 
-Written at the gate.
+Against `motion-round` `2888c61f`.
+
+- **Decisions:** 221 files recorded: 127 `extend`, 88 `reuse`, 6 `unchanged`. No new shape of movement: what appears, leaves or changes uses the motion round's shared parts.
+- **New IDs:** `accounts.refresh.pull-to-refresh`, `accounts.swipe.delete-a-past-row`, `accounts.pot.hold-to-step`, `activity.slip.duplicate`. **Extended:** `check-in.finish.terminer-the-weekly-review`, `plan.changes.show-all`, `plan.lines.show-not-started`. Each reuses an approved movement on another object.
+- **Checks:** `motion:check`, `motion:build` and `motion:test` pass (86 samples, full and reduced motion, light and dark).
+- **Seen:** on an Android emulator, debug build, the end states listed under [The emulator pass](#the-emulator-pass-24-december). On web, end states through the browser specs.
+- **Found there:** a ticket that arrived on Accueil stayed shut until the app restarted (`system/fold.tsx`, a strip's frame at a width of 0). Fixed in `3b356273`; the motion round has taken it.
+- **Gaps:** 148 receipts say their revision was not watched. No verdict on smoothness, haptics or timing; no phone, no TalkBack, no Safari.
 
 ## Outcome
 
@@ -255,12 +263,50 @@ Over motion `800d58df` (two faults in Safari's engine). Three lanes side by side
 - A shared text where a number stands before an amount with a space (_Virement 1 234,56 €_) leaves the keypad empty rather than guess.
 - When Pocket is the first page of the tab, a Back that leaves the site can't be held.
 - In WebKit's test build, a right click on a Plan row once showed no menu item. Not traced: to look at in Safari.
-
 - One digit pasted from Android's own menu counts as a key press.
-- Until the last wave, two Android setup fields (a pot's target, a loan's payment) still save without the amount after a refused paste.
 
 **Checked.** `e64b2b09`, before `act-amounts`: lint and typechecks; shared 3483, Android 4506 (2 skipped) and web 3504 unit tests; 23 browser specs (478 tests). `0c8cd862`, with it: shared 3485, Android 4558 (2 skipped), web 3572. `559ebfd3`, with motion's final Android code (`21f3fd28`): Android 4568 (2 skipped). The browser specs are still owed on `0c8cd862` and later: Docker stopped answering during the run and took the test database with it. **Not checked:** a device, the emulator, a native build, TalkBack, Safari, the full gate.
 
+### Wave D1 (24 December)
+
+The last wave, Android only, over motion `21f3fd28`: `act-wire` (what the shared parts now allow) and `act-plan-android` (Plan's lines do what they do on web). Each had one review, one round of fixes and a second review.
+
+**What a person can now do on Android**
+
+- **Accueil:** press an expense under _Hors plan_ to open and file it; press a payment in an account's sheet; hold an account or a loan for its menu; change an automatic payment for one month alone, with _Annuler_; swipe across a slip without pressing it.
+- **Comptes:** another amount on a transfer to make; hold a loan; a pot's money in the editor's menu.
+- **Plan:** hold a line for the web's menu (duplicate, move, rename, take from another line, skip this month, its group); see every change and the lines that start later, and open one on its month; make a missing group or account from the form; undo a save that changed several months, a provision or a purchase; see a way out of a plan too tight. An editor left untouched follows a change made on another device.
+- **Point and setup:** hold a purchase for its menu; remove an account or a loan added by mistake; a refused paste holds its amount back.
+- **Everywhere:** an action that can't be used now stays in its menu, off, with why under it.
+
+**Not built:** AN-02 (the design says it is text); first focus on the first of the 12 words (`src/keys/WordFields.tsx`). PL-49 and PL-72 have no web version.
+
+### The emulator pass (24 December)
+
+Debug build, Android emulator, the example budget, a local server. The native code compiled the first time. Tried by hand:
+
+- _Revenu_ and _Virement_ shortcuts and a shared text, with the app open and closed; Android's notification settings open Réglages. A link never replaces an entry being typed, as written in patterns.md.
+- Menus on Accueil, Comptes, Plan, Activité, Abonnements and the Point; the longest at 200 % text; dark.
+- Archive, a held **+**, a line's new amount, a swipe to delete, a month-only amount, a skipped payment, a purchase deleted from the Point: each done, then undone, with the figures back.
+- Pasting _12+3,50_ and _bonjour_ in a line's amount; searching _12/12_; _Rembourser_; _Séparer une partie_ opened.
+
+Two faults, both fixed and seen again: the arriving ticket (above), and a menu taller than the screen that hid its last item (`6cf98bcb`).
+
+**Not tried by hand:** Clôture, setup, turning sync on, pairing, TalkBack, a real phone.
+
+### In short
+
+664 things a person might try were listed: 229 already worked, 240 were to build (7 of them on the owner's word), 17 came with Keel, 29 repeat another row, 10 are the system's own. 56 are not worth it, 52 were already refused by the spec or the owner, and 31 stay the owner's to decide. Of the 240, AN-02 isn't built and SY-27 is on Android only. Every row has its verdict in [matrix.md](../../../AUDIT/actions/matrix.md).
+
+**Known limits, accepted**
+
+- On phones under 390 px, a budget line's page in Activité has a two-row header.
+- _Juste cette fois_ shows only when a price went up. A price changed with a scope doesn't keep the earlier price.
+- Setup says _Sinon, archive-le_ and has no archive action. The only default account can't be deleted.
+- Setup's line sheet closes before the question about its operations: cancelling there loses what was typed.
+- _Copier le solde_ says nothing on web; _Comptes archivés_ closes after each restore.
+- Some locked Android rows are under 48 dp. Android sheets show a pasted sum as its total at once, Add as pasted.
+
 ## Gate
 
-Written at the end.
+Not run yet: `pnpm verify --docker` needs Docker Desktop, which stopped answering on 24 December about 05:20. Restarting it would stop the containers of other projects, so it waits for the owner.

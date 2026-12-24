@@ -3399,9 +3399,9 @@
       "plan.menu.open-group-or-line-actions"
     ],
     "reason": "The Compose menu draws an item that can't be used now as disabled, with its reason under it; the menu's own entrance is unchanged.",
-    "evidence": "OverflowMenu.test and ComptesDetail.test: disabled, not pressable, its reason shown. Android unit tests on this revision; not watched on a device or emulator.",
+    "evidence": "OverflowMenu.test and ComptesDetail.test: disabled, not pressable, its reason shown; a menu taller than the screen scrolls. Emulator, debug build, 24 Dec 2026: menus opened on Accueil, Comptes, Plan, Activité, Abonnements and the Point; the pot's at 200 % text scrolls to its last item. End states only, TalkBack not used.",
     "area": "controls",
-    "digest": "8e91f78bccd4a45262aa746b2d3466352b1f2780f1b1e5dfeb903bf5d5a5e168"
+    "digest": "8fdf933bfa81d13bf925f8cd82bf943215e3e0e92132586352137b673e61b2cf"
   },
   "apps/mobile/src/ui/system/PocketHost.tsx": {
     "area": "controls",
