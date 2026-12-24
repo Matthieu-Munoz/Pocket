@@ -256,6 +256,10 @@ describe("RowMotion", () => {
       width: 0,
       marginRight: -8,
     });
+    // Exactly 0 wide, Yoga lays its content out 0 wide: it would never open.
+    expect(flatten(frames().at(-1)?.props.style).minWidth ?? 0).toBeGreaterThan(
+      0,
+    );
     await wide();
     expect(played()).toContainEqual(["spring", 180]);
     noteOwnChange();

@@ -7008,9 +7008,9 @@
       "controls.row.remove"
     ],
     "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. 24 Dec 2026, actions round: a strip's frame had a width of exactly 0, which Yoga gives its content too, so an arriving ticket stayed shut (undone Pas ce mois-ci, a line added in Plan). Fixed and seen on the emulator, debug build: both tickets come back; end state only, no verdict on smoothness.",
     "area": "controls",
-    "digest": "57ced67cd17fd267d5ac5a10d897739f859469483069dcb99535436f77ded4d3"
+    "digest": "ff8ec4d556d517114d739cf77062cd1a1738d5e23b47dedf2e1d0169eef57c12"
   },
   "apps/mobile/src/ui/system/list-fade.tsx": {
     "decision": "extend",

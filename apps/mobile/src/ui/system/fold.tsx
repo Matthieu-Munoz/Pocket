@@ -301,7 +301,7 @@ export function FoldView({
           : undefined
       }
       style={[
-        across ? styles.across : cell,
+        across ? [styles.across, styles.strip] : cell,
         place.at === "fold"
           ? [
               place.opened ? null : styles.folded,
@@ -373,5 +373,9 @@ const styles = StyleSheet.create({
   // A row: its content keeps its own width however narrow the frame is, is
   // as tall as the strip, and makes the strip as tall as it needs.
   across: { flexDirection: "row" },
+  // The strip's frame is never exactly 0 wide: Yoga gives whatever is in such
+  // a row no width at all, so the width to open to would never be known and
+  // the row would stay shut. Rounded to pixels, this is nothing.
+  strip: { minWidth: 0.01 },
   over: { position: "absolute" },
 });
