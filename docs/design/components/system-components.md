@@ -744,7 +744,7 @@ Enter: slides up + fade (`spring.spatial.default`); exit 150ms. Swipe to dismiss
 ### Accessibility
 
 - Android: TalkBack announces the message and that an action is available; the 8 s timeout is lifted while TalkBack is on (above).
-- Web: the live region announces the text; focus does not move to the snackbar. The snackbar region sits after the main content in DOM order, so `Tab` reaches the action from the end of the page; there is no shortcut key ([Decisions](#decisions), 9). The action is a real `<button>`.
+- Web: the live region announces the text; focus does not move to the snackbar. Its action pressed, the focus goes back where it was, else to the page's content. The snackbar region sits after the main content in DOM order, so `Tab` reaches the action from the end of the page; there is no shortcut key ([Decisions](#decisions), 9). The action is a real `<button>`.
 
 ### Do / don't
 

@@ -4,20 +4,24 @@
 // and `group.create` are idempotent on a held id and return the row as it is,
 // so the second press goes through `createOrPatch`: it patches the row with
 // the form as it is now, and no edit made between the two presses is dropped.
-import type {
-  Cents,
-  Group,
-  Id,
-  Line,
-  LineOverride,
-  LocalState,
-  MonthKey,
-  PreviousOverride,
+import {
+  type Cents,
+  type CommandInput,
+  type CommandType,
+  type Group,
+  type Id,
+  type Line,
+  type LocalState,
+  type MonthKey,
+  type PreviousOverride,
+  planRestoreOf,
 } from "@pocket/shared";
+import { MirrorState } from "@/local/mirror";
 import { createOrPatch } from "./create-or-patch";
 import type { GroupLook } from "./group-style";
 import type { LineBody } from "./line-form";
 import type { Run } from "./local-data";
+import type { Send } from "./use-send";
 
 export type PlanWriter = { run: Run; state: () => LocalState };
 
@@ -97,52 +101,36 @@ export async function skipMonth(
     putBackOverrides(run, [{ lineId, month, amount: before?.amount ?? null }]);
 }
 
-/** The line's create body, for undoing a delete (same id, same place). */
-export function recreateBody(line: Line) {
-  const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...fields } = line;
-  return fields;
-}
+/** What `planRestoreOf` reads of the records before a write. */
+const UNDONE = [
+  "line",
+  "lineOverride",
+  "group",
+  "pot",
+  "transaction",
+  "monthClose",
+] as const;
 
 /**
- * A deleted live line back with its months' own amounts. An archived one
- * can't come back whole: `line.archive` dates it today, and the month of that
- * date plans it again (`asksBeforeDelete`).
+ * Runs `command`; its _Annuler_ puts back all it wrote as it was, dates
+ * included, or is refused once any of it has changed (`plan.restore`). The
+ * store's `state()` is live, so the records are copied before the write.
  */
-export async function bringBackLine(
-  run: Run,
-  line: Line,
-  overrides: readonly LineOverride[],
-): Promise<void> {
-  await run({ type: "line.create", body: recreateBody(line) });
-  for (const { month, amount } of overrides) {
-    await run({
-      type: "lineOverride.put",
-      lineId: line.id,
-      month,
-      body: { amount },
-    });
-  }
+export async function undoably<T extends CommandType>(
+  { run, send, state }: PlanWriter & { send: Send },
+  command: Extract<CommandInput, { type: T }>,
+): Promise<Undo> {
+  const before = new MirrorState();
+  before.reset(UNDONE.flatMap((kind) => state().records(kind)));
+  const { writes } = await send<T>(command);
+  const restore = planRestoreOf(before, writes);
+  return async () => {
+    if (restore) await run<"plan.restore">(restore);
+  };
 }
 
-/**
- * Whether deleting the line asks first: its operations go off plan, or it is
- * archived, and no command gives back the date it was archived on (patterns §
- * Confirmations: a dialog where undo can't restore the state).
- */
-export const asksBeforeDelete = (
-  line: Pick<Line, "archivedAt">,
-  operations: number,
-): boolean => operations > 0 || line.archivedAt !== null;
-
-/**
- * An archived line back, its group too when that was archived. Without an
- * undo, for the same reason: archiving again would date it today.
- */
-export async function unarchiveLine(
-  run: Run,
-  line: Line,
-  group: Group | undefined,
-): Promise<void> {
-  if (group?.archivedAt) await run({ type: "group.unarchive", id: group.id });
-  await run({ type: "line.unarchive", id: line.id });
-}
+/** An archived line back, alone; its group too when that was archived. */
+export const unarchiveCommand = (line: Line, group: Group | undefined) =>
+  group?.archivedAt
+    ? ({ type: "group.unarchive", id: group.id, only: line.id } as const)
+    : ({ type: "line.unarchive", id: line.id } as const);

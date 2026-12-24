@@ -198,7 +198,9 @@ describe("Abandonner les modifications ?", () => {
     await open("Courses");
     await amount().fill("77");
     await rest(100);
-    const remove = page.locator("[data-plan-detail] li button").first();
+    const remove = page
+      .locator("[data-plan-detail] li button:last-child")
+      .first();
     await remove.click();
     await asks().waitFor();
     await page.evaluate(click("dialog[open] button", "Continuer"));
@@ -221,7 +223,9 @@ describe("Abandonner les modifications ?", () => {
     await asks().waitFor();
     await abandon();
     await rest();
-    expect(await page.locator("[data-plan-detail] li button").count()).toBe(0);
+    expect(
+      await page.locator("[data-plan-detail] li button:last-child").count(),
+    ).toBe(0);
   });
 });
 
@@ -231,7 +235,7 @@ describe("a month's amount put back by Annuler", () => {
   /** Removes the amount of the month at `row` of the open line. */
   const removed = async (row: number) => {
     await page
-      .locator("[data-plan-detail] li[data-month] button")
+      .locator("[data-plan-detail] li[data-month] button:last-child")
       .nth(row)
       .click();
     await page
@@ -357,7 +361,7 @@ describe("a save refused after a sync started the form again", () => {
         await page.evaluate(click("[data-plan-detail] button", "close"));
       else
         await page
-          .locator("[data-plan-detail] li[data-month] button")
+          .locator("[data-plan-detail] li[data-month] button:last-child")
           .first()
           .click();
       await asks().waitFor();
@@ -560,7 +564,10 @@ describe("the focus", () => {
     await plan("month=2026-12", 1280);
     await page.evaluate(override("Courses", "2027-02", 5000));
     await open("Courses");
-    await page.locator("[data-plan-detail] li button").first().focus();
+    await page
+      .locator("[data-plan-detail] li button:last-child")
+      .first()
+      .focus();
     await page.keyboard.press("Enter");
     await rest(1000);
     expect(await focused()).toBe("Courses");
@@ -575,9 +582,8 @@ describe("the focus", () => {
     const more = page.getByRole("button", { name: /^Plus d’actions pour/ });
     const next = await more.nth(1).getAttribute("aria-label");
     await more.first().click();
+    // Nothing was logged on it: it goes at once, with _Annuler_.
     await page.getByRole("menuitem", { name: "Supprimer" }).click();
-    await rest(400);
-    await page.evaluate(click("dialog[open] button", "Supprimer"));
     await rest(1000);
     expect(await focused()).toBe(next);
   });

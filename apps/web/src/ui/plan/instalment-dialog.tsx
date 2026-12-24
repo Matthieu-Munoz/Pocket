@@ -12,7 +12,7 @@ import {
   type MonthKey,
   newId,
 } from "@pocket/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoadedState, useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -28,6 +28,13 @@ import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
+import {
+  type Creations,
+  groupOptions,
+  NEW_LABELS,
+  pickOrCreate,
+  withNew,
+} from "./creations";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -36,6 +43,7 @@ import {
   EditorMore,
   type EditorPreviewProps,
   EditorTray,
+  editorKeys,
   previewCreation,
 } from "./editor-parts";
 import {
@@ -71,6 +79,8 @@ export type InstalmentDialogProps = EditorPreviewProps & {
   groups: readonly Group[];
   accounts: readonly Account[];
   defaultAccountId: Id | null;
+  /** What the pickers can make, over the draft; absent: only choose. */
+  create?: Creations;
   /** What _Tester un achat_ already knows of it. */
   prefill?: InstalmentPrefill;
   onClose: () => void;
@@ -92,6 +102,7 @@ export function InstalmentDialog({
   groups,
   accounts,
   defaultAccountId,
+  create,
   prefill,
   hosted = false,
   ask,
@@ -150,6 +161,16 @@ export function InstalmentDialog({
       });
     }
   };
+
+  /** What a picker made, in the form as it is by then (the line editor's). */
+  const now = useRef({ form, update });
+  useLayoutEffect(() => {
+    now.current = { form, update };
+  });
+  const updateNow = (
+    patch: Partial<InstalmentForm>,
+    cleared: InstalmentField[],
+  ) => now.current.update({ ...now.current.form, ...patch }, cleared);
 
   const liveGroups = groups.filter((g) => g.archivedAt === null);
   const payingAccounts = accounts.filter(
@@ -244,11 +265,17 @@ export function InstalmentDialog({
     payingAccounts.length > 0 ? (
       <Select
         label="Compte"
-        options={payingAccounts.map((a) => ({ value: a.id, label: a.name }))}
+        options={withNew(
+          payingAccounts.map((a) => ({ value: a.id, label: a.name })),
+          NEW_LABELS.account,
+          create?.account,
+        )}
         value={form.accountId ?? payingAccounts[0]?.id ?? ""}
         readOnly={saving}
         onChange={(event) =>
-          update({ ...form, accountId: event.target.value || null }, [])
+          pickOrCreate(event.target.value, create?.account, (accountId) =>
+            updateNow({ accountId: accountId || null }, []),
+          )
         }
       />
     ) : null;
@@ -265,6 +292,7 @@ export function InstalmentDialog({
     valid.ok ? { type: "instalment.create", body: valid.body } : null,
     first,
   );
+  const noAmount = form.mode === "count" && form.total === null;
   return (
     <div className={styles.editor} data-hosted={hosted || undefined}>
       {hosted ? null : (
@@ -274,12 +302,7 @@ export function InstalmentDialog({
         ref={formRef}
         id={formId}
         noValidate
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !e.defaultPrevented) {
-            e.preventDefault();
-            close();
-          }
-        }}
+        onKeyDown={editorKeys(close, noAmount)}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -354,13 +377,12 @@ export function InstalmentDialog({
               id={fieldId("groupId")}
               label="Groupe"
               value={form.groupId}
-              options={liveGroups.map((g) => ({
-                value: g.id,
-                label: g.name,
-              }))}
+              options={groupOptions(liveGroups, create?.group)}
               errorText={errors.groupId}
               onChange={(e) =>
-                update({ ...form, groupId: e.target.value }, ["groupId"])
+                pickOrCreate(e.target.value, create?.group, (groupId) =>
+                  updateNow({ groupId }, ["groupId"]),
+                )
               }
             />
           </div>
@@ -382,7 +404,7 @@ export function InstalmentDialog({
         onPreview={onPreview}
         saving={saving}
         add
-        disabled={form.mode === "count" && form.total === null}
+        disabled={noAmount}
         cancel={close}
       />
       <DiscardDialog

@@ -679,7 +679,6 @@ export function PlanScreen(props: PlanScreenProps) {
             {
               label: "Supprimer",
               icon: "delete",
-              destructive: true,
               onSelect: () =>
                 void actions.askDelete(
                   line,
@@ -772,7 +771,7 @@ export function PlanScreen(props: PlanScreenProps) {
   else if (menuGroup)
     lastMenu.current = {
       label: `Plus d’actions pour ${menuGroup.name}`,
-      sections: [{ items: groupMenu(menuGroup) }],
+      sections: groupMenu(menuGroup),
     };
   const list = (
     <div

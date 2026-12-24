@@ -126,6 +126,12 @@ test("a line removed from its sheet comes back with Annuler", async ({
   await expect(sheet).toBeHidden();
   await expect(line).toHaveCount(0);
   await expect(said(page, "Ligne supprimée")).toBeVisible();
+  // The message is above the pinned margin, which changes meanwhile.
+  const snack = await page.locator(".pocket-snackbar").boundingBox();
+  const bar = await page.locator("[data-pinned]").boundingBox();
+  expect(snack && bar && snack.y + snack.height).toBeLessThanOrEqual(
+    bar?.y ?? 0,
+  );
   await shoot(page, "line-removed");
   await button(page, "Annuler").click();
   await expect(line).toBeVisible();

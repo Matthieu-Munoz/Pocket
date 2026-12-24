@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -34,7 +35,8 @@ const Draft = createContext<((typed: boolean) => void) | null>(null);
  */
 export function useSheetDraft(typed: boolean): void {
   const tell = useContext(Draft);
-  useEffect(() => {
+  // Before the next press, which may come right behind the last key.
+  useLayoutEffect(() => {
     tell?.(typed);
     return () => tell?.(false);
   }, [tell, typed]);
@@ -93,7 +95,7 @@ export function ObjectSheet({
   });
   const asking = useRef(leave);
   asking.current = leave;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog || !open || !typed) return;
     const ask = () => asking.current();

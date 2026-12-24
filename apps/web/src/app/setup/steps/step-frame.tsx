@@ -21,6 +21,7 @@ import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
 import { FormError } from "@/ui/system/form-feedback";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
+import { usePinnedBar } from "./use-pinned-bar";
 
 /** What every step after the first reads (server-loaded by the page). */
 export type StepData = {
@@ -142,6 +143,7 @@ export function StepButtons({
   const back = backHref ?? (previous ? `/setup/${previous}` : null);
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref, pinned);
+  usePinnedBar(ref, pinned);
   const [told, setTold] = useState(false);
   return (
     <div

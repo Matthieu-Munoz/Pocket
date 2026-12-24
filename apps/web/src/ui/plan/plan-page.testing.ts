@@ -74,7 +74,10 @@ export async function plan(query: string, width: number, reduced = false) {
   const css = await page.evaluate(
     () => [...document.head.querySelectorAll("style")].at(-1)?.textContent,
   );
-  for (const module of [/next\/navigation/, /ui\/plan\/local-data\.tsx/])
+  for (const module of [
+    /next\/navigation/,
+    /ui\/plan\/(local-data\.tsx|use-send\.ts)/,
+  ])
     await page.route(module, (route) =>
       route.fulfill({ contentType: "text/javascript", body: stub }),
     );

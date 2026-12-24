@@ -4,6 +4,7 @@
 // (the browser's own history, so Back is a real traversal).
 import type {
   CommandInput,
+  CommandOutcome,
   CommandType,
   IsoDate,
   IsoDateTime,
@@ -19,7 +20,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ownChange } from "@/ui/pocket/own-change";
-import { recreateBody } from "./plan-writes";
 
 const TODAY = "2026-12-10" as IsoDate;
 const store = new TestStore(exampleWorld, TODAY);
@@ -31,9 +31,14 @@ const subscribe = (reader: () => void) => {
   return () => void readers.delete(reader);
 };
 
+type Done<T extends CommandType> = Exclude<
+  CommandOutcome<ResultOf<T>>,
+  { error: unknown }
+>;
+
 function write<T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
-): ResultOf<T> {
+): Done<T> {
   // Each write a second after the last, so a row's `updatedAt` always changes.
   clock += 1000;
   store.at(TODAY, new Date(clock).toISOString() as IsoDateTime);
@@ -41,7 +46,7 @@ function write<T extends CommandType>(
   if ("error" in outcome) throw new Error(outcome.message);
   state = store.state;
   for (const reader of readers) reader();
-  return outcome.result as ResultOf<T>;
+  return outcome as Done<T>;
 }
 
 /** Another device's change, as a sync brings it. */
@@ -58,21 +63,30 @@ export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
-const run: Run = (command) =>
+const send = <T extends CommandType>(
+  command: Extract<CommandInput, { type: T }>,
+): Promise<Done<T>> =>
   ownChange(async () => {
     // `window.slow`: a write that takes its time; `window.refuse`: refused.
     const { slow } = window as { slow?: number };
     await (slow && new Promise((done) => setTimeout(done, slow)));
     if ((window as { refuse?: boolean }).refuse) throw new Error("refused");
-    return write(command);
+    return write<T>(command);
   });
+const run: Run = async (command) => (await send(command)).result as never;
 
 /** Copies of a line, so its group is long enough to fold. */
 export const copies = (name: string, count: number) => {
   const line = state.all("line").find((l) => l.name === name);
   if (!line) throw new Error(name);
   for (let i = 1; i <= count; i++) {
-    const { id: _, ...body } = recreateBody(line);
+    const {
+      id: _i,
+      createdAt: _c,
+      updatedAt: _u,
+      archivedAt: _a,
+      ...body
+    } = line;
     sync({ type: "line.create", body: { ...body, name: `${name} ${i}` } });
   }
 };
@@ -99,6 +113,7 @@ export const move = (a: string, b: string) => {
 };
 
 export const useRun = () => run;
+export const useSend = () => send;
 const writer = { run, state: () => state };
 export const useStoreWriter = () => writer;
 export const useLoadedState = () =>

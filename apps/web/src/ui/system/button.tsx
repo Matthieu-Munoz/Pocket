@@ -179,6 +179,15 @@ export function buttonClasses({
 }
 
 /**
+ * React focuses an `autoFocus` button as it mounts and writes no attribute:
+ * in a dialog still closed, nothing happens then, and `showModal()` has
+ * nothing to look for. It finds this one.
+ */
+const markAutoFocus = (button: HTMLButtonElement | null) => {
+  if (button) button.autofocus = true;
+};
+
+/**
  * Pocket's button: primary (Encre pill on its base), secondary (white pill,
  * Encre border, on the Encre base), tonal, text (rebrand § Buttons). Fires
  * on release; sliding off cancels.
@@ -263,6 +272,7 @@ export function Button({
 
   const button = (
     <button
+      ref={rest.autoFocus ? markAutoFocus : undefined}
       type={type}
       className={classes}
       disabled={flat}
