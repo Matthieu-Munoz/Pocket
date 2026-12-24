@@ -13,3 +13,12 @@ graphify-out
 **/playwright-report
 **/.env*
 **/client_secret_*.json
+.claude
+downloads
+**/*.sql.gz
+**/*.sql.gz.partial
+**/account-state.json*
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem

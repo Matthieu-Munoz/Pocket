@@ -10,8 +10,9 @@
 // (a restore not finished): `apply` comes first. `--replace` writes anyway.
 //
 // `apply` moves a restored database forward to the file, keeps the file it
-// used beside the new one (`<file>.applied-<date>`, 30 days: for another
-// restore, of another dump), then exports. Logs counts only.
+// used beside the new one (`<file>.applied-<date>`, 30 days), then exports.
+// Another restore, of another dump, also takes from those files what the
+// newest no longer lists. Logs counts only.
 import {
   closeSync,
   copyFileSync,
@@ -61,6 +62,7 @@ const {
   parseAccountState,
   readAccountState,
   readPurgedIds,
+  withEarlier,
 } = await import("../src/server/services/account-state");
 
 const APPLIED_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
@@ -98,17 +100,20 @@ function writeWhole(path: string, text: string): void {
 
 const read = (path: string) => parseAccountState(readFileSync(path, "utf8"));
 
+/** The files earlier restores applied, the newest first. */
+function appliedFiles(path: string): string[] {
+  const prefix = `${basename(path)}.applied-`;
+  return readdirSync(dirname(path))
+    .filter((name) => name.startsWith(prefix))
+    .sort()
+    .reverse()
+    .map((name) => join(dirname(path), name));
+}
+
 /** Drops the applied files past their 30 days. */
 function dropOldApplied(path: string): void {
-  const prefix = `${basename(path)}.applied-`;
-  for (const name of readdirSync(dirname(path))) {
-    const kept = join(dirname(path), name);
-    if (
-      name.startsWith(prefix) &&
-      Date.now() - statSync(kept).mtimeMs > APPLIED_KEPT_MS
-    ) {
-      rmSync(kept);
-    }
+  for (const kept of appliedFiles(path)) {
+    if (Date.now() - statSync(kept).mtimeMs > APPLIED_KEPT_MS) rmSync(kept);
   }
 }
 
@@ -116,7 +121,10 @@ const db = createDb(url);
 try {
   if (command === "apply") {
     if (!existsSync(file)) fail(`No account state at ${file}: nothing applied`);
-    const counts = await applyAccountState(db, read(file));
+    const counts = await applyAccountState(
+      db,
+      withEarlier(read(file), appliedFiles(file).map(read)),
+    );
     const stamp = new Date().toISOString().replace(/[:.]/g, "");
     copyFileSync(file, `${file}.applied-${stamp}`);
     const after = await readAccountState(db);

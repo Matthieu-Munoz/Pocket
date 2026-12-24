@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# A full restore (deploy/README.md, section 5) on throwaway local containers:
+# compose.prod.yml itself, a real pg_dump, then the account state applied and
+# the purge. Never touches the deployed stack: its own project, images, volume
+# and folders, all removed at the end.
+#
+#   deploy/admin/restore.test.sh            builds the migrate and jobs images
+#   RESTORE_TEST_WEB=1 …                    the web image too, and checks it serves
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+root=$PWD
+work=$(mktemp -d "$HOME/.pocket-restore-test.XXXXXX") # a folder Docker may mount
+project="pocket-restore-test-$$"
+image="pocket-restore-test"
+export COMPOSE_PROJECT_NAME="$project" POCKET_NETWORK="${project}_default"
+export POCKET_DIR="$work" POCKET_BACKUP_DIR="$work/backups" ADMIN_STATE_DIR="$work/state"
+port=${RESTORE_TEST_PORT:-3597}
+C=(docker compose -p "$project" -f "$work/compose.prod.yml" --env-file "$work/.env.production")
+cleanup() {
+  "${C[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+  docker image rm "$image-web:$$" "$image-migrate:$$" "$image-jobs:$$" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+pass() { echo "PASS $*"; }
+fail() { echo "FAIL $*" >&2; exit 1; }
+is() { [[ "$2" == "$3" ]] || fail "$1: expected '$3', got '$2'"; pass "$1"; }
+
+mkdir -p "$work/downloads" "$work/bin" "$work/deploy/admin"
+sed -e "s#image: pocket-web:latest#image: $image-web:$$#" \
+  -e "s#image: pocket-migrate:latest#image: $image-migrate:$$#" compose.prod.yml > "$work/compose.prod.yml"
+cat > "$work/.env.production" <<ENV
+POSTGRES_PASSWORD=local
+WEB_PORT=$port
+GOOGLE_CLIENT_ID=test.apps.googleusercontent.com
+AUTH_COOKIE_SECRET=local
+IP_HASH_SALT=local
+POCKET_LEGACY_OWNER=owner@example.org
+ENV
+# The scripts as they are, but for the jobs image's name.
+cp deploy/admin/{lib,jobs,account-state}.sh "$work/deploy/admin/"
+sed -i.bak "s#^jobs_image=.*#jobs_image=$image-jobs:$$#" "$work/deploy/admin/lib.sh"
+# The server's tools a Mac lacks.
+command -v flock >/dev/null || printf '#!/bin/sh\nexit 0\n' > "$work/bin/flock"
+if ! df -B1 --output=avail / >/dev/null 2>&1; then
+  printf '#!/bin/sh\necho 9000\n' > "$work/bin/df"
+  printf '#!/bin/sh\necho 1711111111.0\n' > "$work/bin/find"
+fi
+chmod -R u+x "$work/bin"
+A() { local script=$1; shift; PATH="$work/bin:$PATH" bash "$work/deploy/admin/$script" "$@"; }
+
+echo "Building the images…"
+docker build --quiet --target migrate -t "$image-migrate:$$" "$root" >/dev/null
+docker build --quiet --target admin-jobs -t "$image-jobs:$$" "$root" >/dev/null
+[[ -z "${RESTORE_TEST_WEB:-}" ]] || docker build --quiet --target web -t "$image-web:$$" "$root" >/dev/null
+
+"${C[@]}" up -d --wait db >/dev/null 2>&1
+"${C[@]}" run --rm -T migrate >/dev/null 2>&1 </dev/null || fail "the migrations did not run"
+pass "the migrations run in the locked container"
+sql() { "${C[@]}" exec -T db psql -X -q -v ON_ERROR_STOP=1 -At -U pocket -d pocket "$@"; }
+sql -c 'create role pocket_admin'
+
+# Five accounts, n = 1..5: user, Pocket, device and session share the number.
+#   1 its device is removed after the dump     2 its key is rotated
+#   3 its deletion is cancelled                4 it is suspended and asks to go
+#   5 it turns sync off
+sql <<'SQL'
+create function pg_temp.id(kind text, n int) returns uuid language sql as
+  $$ select (lpad(to_hex(n), 8, '0') || '-0000-4000-8000-' || lpad(kind, 12, '0'))::uuid $$;
+insert into users(id, email, name, updated_at, deletion_requested_at)
+  select pg_temp.id('a', n), 'u' || n || '@example.org', 'U', now(),
+    case when n = 3 then now() - interval '29 days 23 hours' end from generate_series(1, 5) n;
+insert into pockets(id, last_seq) select pg_temp.id('b', n), 1 from generate_series(1, 5) n;
+insert into pocket_members(pocket_id, user_id) select pg_temp.id('b', n), pg_temp.id('a', n) from generate_series(1, 5) n;
+insert into devices(id, pocket_id, user_id, platform, label, public_key)
+  select pg_temp.id('c', n), pg_temp.id('b', n), pg_temp.id('a', n), 'android', 'D', '\x00' from generate_series(1, 5) n;
+insert into sessions(user_id, device_id, token_hash, client, expires_at)
+  select pg_temp.id('a', n), pg_temp.id('c', n), 'hash' || n, 'mobile', now() + interval '1 year' from generate_series(1, 5) n;
+insert into sync_records(pocket_id, slot, epoch, hlc, seq, blob, size)
+  select pg_temp.id('b', n), '\x01', 1, 'h', 1, '\x0102', 2 from generate_series(1, 5) n;
+insert into key_envelopes(pocket_id, kind, epoch, blob) select pg_temp.id('b', n), 'recovery', 1, '\x01' from generate_series(1, 5) n;
+SQL
+u() { printf '%08x-0000-4000-8000-%012s' "$2" "$1" | tr ' ' 0; }
+
+A account-state.sh export >/dev/null
+bash deploy/backup.sh >/dev/null
+dump=$(ls "$work"/backups/pocket-*.sql.gz)
+
+# What happens after the dump.
+sql <<SQL
+update devices set revoked_at = now() where id = '$(u c 1)';
+delete from sessions where device_id = '$(u c 1)';
+update pockets set key_epoch = 2, key_verifier = sha256('k2') where id = '$(u b 2)';
+delete from sync_records where pocket_id = '$(u b 2)';
+delete from key_envelopes where pocket_id = '$(u b 2)';
+update users set deletion_requested_at = null, updated_at = now() where id = '$(u a 3)';
+insert into admin.suspensions(user_id) values ('$(u a 4)');
+update users set deletion_requested_at = now(), updated_at = now() where id = '$(u a 4)';
+update pockets set sync_mode = 'local', home_device_id = '$(u c 5)' where id = '$(u b 5)';
+delete from sync_records where pocket_id = '$(u b 5)';
+delete from key_envelopes where pocket_id = '$(u b 5)';
+SQL
+
+# --- README, section 5 ---
+A account-state.sh begin-restore >/dev/null
+gunzip -c "$dump" | "${C[@]}" exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction >/dev/null
+is "the dump is back: every session" "$(sql -c 'select count(*) from sessions')" 5
+# The third account's request, as if the restore came two days later.
+sql -c "update users set deletion_requested_at = now() - interval '32 days' where id = '$(u a 3)'"
+
+if A account-state.sh export 2>/dev/null; then fail "an export ran with the restore open"; fi
+if A jobs.sh --purge 2>/dev/null; then fail "a purge ran before the account state was applied"; fi
+is "no purge and no export before apply" "$(sql -c 'select count(*) from users')" 5
+
+A account-state.sh apply
+A jobs.sh --purge
+
+is "no session survives" "$(sql -c 'select count(*) from sessions')" 0
+is "the removed device stays removed" "$(sql -c "select revoked_at is not null from devices where id = '$(u c 1)'")" t
+is "the rotated Pocket is at its epoch, with the key's verifier" \
+  "$(sql -c "select key_epoch || ' ' || (key_verifier = sha256('k2')) from pockets where id = '$(u b 2)'")" "2 true"
+is "the retired key's rows are gone" \
+  "$(sql -c "select (select count(*) from sync_records where pocket_id = '$(u b 2)') + (select count(*) from key_envelopes where pocket_id = '$(u b 2)')")" 0
+is "the account whose deletion was cancelled is there" \
+  "$(sql -c "select deletion_requested_at is null from users where id = '$(u a 3)'")" t
+is "the suspended account is suspended, its request kept" \
+  "$(sql -c "select (select count(*) from admin.suspensions) || ' ' || (deletion_requested_at is not null) from users where id = '$(u a 4)'")" "1 true"
+is "sync is off again, the server copy gone" \
+  "$(sql -c "select sync_mode || ' ' || home_device_id || ' ' || (select count(*) from sync_records r where r.pocket_id = p.id) from pockets p where id = '$(u b 5)'")" \
+  "local $(u c 5) 0"
+is "an untouched Pocket keeps its copy" "$(sql -c "select count(*) from sync_records where pocket_id = '$(u b 1)'")" 1
+A account-state.sh export >/dev/null
+pass "the exports go on"
+
+if [[ -n "${RESTORE_TEST_WEB:-}" ]]; then
+  "${C[@]}" up -d --no-build --wait web >/dev/null 2>&1 || { "${C[@]}" logs web; fail "web did not become healthy"; }
+  for path in /connexion /confidentialite /compte/supprimer /api/health; do
+    is "web serves $path" "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port$path")" 200
+  done
+  is "the image optimizer is off" \
+    "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/_next/image?url=%2Ficon-192.png&w=384&q=75")" 404
+  is "web can write in its own folders only" \
+    "$("${C[@]}" exec -T web sh -c 'touch /app/x 2>/dev/null && echo yes || echo no')" no
+  head -c 300000 /dev/urandom > "$work/downloads/pocket.apk"
+  apk="http://127.0.0.1:$port/pocket.apk"
+  is "HEAD /pocket.apk answers as the file" \
+    "$(curl -sI -o /dev/null -w '%{http_code} %{content_type}' "$apk")" "200 application/vnd.android.package-archive"
+  for _ in $(seq 20); do
+    curl -sI -o /dev/null "$apk"
+    curl -s -o /dev/null --max-time 0.002 "$apk" || true
+  done
+  is "GET /pocket.apk sends the file" "$(curl -s "$apk" | cksum)" "$(cksum < "$work/downloads/pocket.apk")"
+  sleep 1
+  is "no answer leaves the APK open" \
+    "$("${C[@]}" exec -T web sh -c 'ls -l /proc/1/fd | grep -c pocket.apk || true')" 0
+  if "${C[@]}" logs web 2>&1 | grep -Ei 'EROFS|EACCES|ENOSPC|read-only file system'; then
+    fail "web tried to write where it can't"
+  fi
+  pass "web's log holds no refused write"
+fi
+echo "Verified a full restore."

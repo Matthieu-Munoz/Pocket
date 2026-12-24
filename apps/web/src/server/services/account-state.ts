@@ -206,6 +206,31 @@ export function losses(
   };
 }
 
+/**
+ * `state`, with what it doesn't list taken from `earlier` files (the newest
+ * first). A restore loses the accounts and devices made after its dump, and
+ * the file written after it no longer lists them; another dump may.
+ */
+export function withEarlier(
+  state: AccountState,
+  earlier: readonly AccountState[],
+): AccountState {
+  const merge = <T extends { id: string }>(lists: T[][]): T[] => {
+    const byId = new Map<string, T>();
+    for (const row of lists.flat()) {
+      if (!byId.has(row.id)) byId.set(row.id, row);
+    }
+    return [...byId.values()];
+  };
+  const all = [state, ...earlier];
+  return {
+    ...state,
+    users: merge(all.map((s) => s.users)),
+    pockets: merge(all.map((s) => s.pockets)),
+    devices: merge(all.map((s) => s.devices)),
+  };
+}
+
 /** The purged users' ids the database knows (`deletion_journal`). */
 export async function readPurgedIds(db: Db): Promise<Set<string>> {
   const rows = await db.execute<{ id: string }>(

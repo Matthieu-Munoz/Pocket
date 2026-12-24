@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/lib.sh"
-exec 9>"$state/maintenance.lock"
-flock -n 9 || exit 0
+if ! maintenance_lock 60; then
+ # The purge is the step after a restore, and the privacy page's promise: a
+ # run that did nothing says so. The snapshot alone comes round again.
+ [[ "${1:-}" = --purge ]] || exit 0
+ echo "Another maintenance job is still running: nothing was purged. Run it again." >&2
+ exit 1
+fi
 mark(){
  db -q -c "insert into admin.jobs(name,completed_at,ok,value) values('$1',now(),$2,$3)
  on conflict(name) do update set completed_at=excluded.completed_at,ok=excluded.ok,value=excluded.value;"
-}
-# The server's own nightly clean-up removes every image no container runs,
-# this one included: built again here when it is gone.
-image=pocket-admin-jobs:current
-runner(){
- docker image inspect "$image" >/dev/null 2>&1 ||
-  docker build --quiet --target admin-jobs -t "$image" "$root" >/dev/null
 }
 db -q -c 'select admin.snapshot()' >/dev/null
 free=$(df -B1 --output=avail "$web_dir" | tail -1 | tr -d ' ')
@@ -32,11 +30,9 @@ else
  on conflict(name) do update set completed_at=excluded.completed_at,ok=true"
 fi
 if [[ "${1:-}" = --purge ]]; then
- mkdir -p "$state/journal"
- # Reuse the migrator's DB settings without persisting another credentials file.
- if runner && web run --rm --no-deps -T --entrypoint node migrate -e 'console.log("DATABASE_URL="+process.env.DATABASE_URL)' | docker run --rm --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
-  --user "$(id -u):$(id -g)" -v "$state/journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions \
-  "$image"; then
+ # The account state first: with a restore open, or a database older than the
+ # file, the purge would act on requests that may since have been cancelled.
+ if export_account_state && run_job; then
     mark purge true NULL
  else
     mark purge false NULL

@@ -25,6 +25,7 @@ import {
   losses,
   parseAccountState,
   readAccountState,
+  withEarlier,
 } from "./account-state";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -529,6 +530,27 @@ describe("the file", () => {
         JSON.stringify({ ...state, pockets: [{ id: "x", keyEpoch: 1 }] }),
       ),
     ).toThrow(/pockets\[0\]/);
+  });
+
+  it("takes from earlier files what the newest no longer lists, and nothing else", () => {
+    const user = (n: number, suspendedAt: string | null) => ({
+      id: `0193f9a0-0000-7000-8000-00000000000${n}`,
+      suspendedAt,
+      deletionRequestedAt: null,
+    });
+    const at = "2026-12-24T10:00:00+00:00";
+    const state = (list: AccountState["users"]): AccountState => ({
+      version: 1,
+      exportedAt: at,
+      users: list,
+      pockets: [],
+      devices: [],
+    });
+    const merged = withEarlier(state([user(1, null)]), [
+      state([user(1, at), user(2, at)]),
+      state([user(2, null), user(3, at)]),
+    ]);
+    expect(merged.users).toEqual([user(1, null), user(2, at), user(3, at)]);
   });
 
   it("counts what an older database has lost", () => {

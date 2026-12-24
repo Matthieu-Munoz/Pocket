@@ -10,6 +10,7 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,6 +34,11 @@ describe("deploy/backup.sh", () => {
     const out = join(root, "backups");
     // An existing folder, as the VPS's: made 755 by hand.
     mkdirSync(out, { mode: 0o755 });
+    const old = join(out, "pocket-20261220-031500.sql.gz.partial");
+    writeFileSync(old, "rows");
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    utimesSync(old, twoDaysAgo, twoDaysAgo);
+    writeFileSync(join(out, "pocket-20261224-031500.sql.gz.partial"), "rows");
     execFileSync("bash", [SCRIPT], {
       env: {
         ...process.env,
@@ -42,6 +48,10 @@ describe("deploy/backup.sh", () => {
       },
       stdio: "pipe",
     });
+    // What an earlier run cut off left, and one still being written.
+    expect(readdirSync(out).filter((f) => f.endsWith(".partial"))).toEqual([
+      "pocket-20261224-031500.sql.gz.partial",
+    ]);
     const dumps = readdirSync(out).filter((f) => f.endsWith(".sql.gz"));
     expect(dumps).toHaveLength(1);
     expect(mode(join(out, dumps[0] ?? ""))).toBe(0o600);

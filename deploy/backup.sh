@@ -12,6 +12,9 @@ umask 077
 DIR="${POCKET_DIR:-/opt/pocket}"
 OUT="${POCKET_BACKUP_DIR:-/opt/pocket-backups}"
 mkdir -p "$OUT"
+# A dump cut off (a reboot, a kill) leaves its .partial, which holds rows too.
+# A day old, no backup is still writing it.
+find "$OUT" -name 'pocket-*.sql.gz.partial' -mtime +0 -delete
 chmod 700 "$OUT"
 cd "$DIR"
 file="$OUT/pocket-$(date +%Y%m%d-%H%M%S).sql.gz"
@@ -24,5 +27,6 @@ trap 'rm -f "$tmp"' EXIT
 docker compose -f compose.prod.yml --env-file .env.production exec -T db \
   pg_dump -U pocket -d pocket --clean --if-exists </dev/null | gzip > "$tmp"
 mv "$tmp" "$file"
-find "$OUT" -name 'pocket-*.sql.gz' -mtime +14 -delete
+# -mtime counts whole days: +13 is 14 days old or more.
+find "$OUT" -name 'pocket-*.sql.gz' -mtime +13 -delete
 echo "Backup written: $file"

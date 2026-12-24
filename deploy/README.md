@@ -57,8 +57,9 @@ Pocket signs in with Google (client ids only: no client secret anywhere) and
 keeps the budget on each device, end-to-end encrypted. `/opt/pocket/.env.production`
 needs the lines of `.env.production.example`: the web and Android client ids,
 two random secrets (`openssl rand -base64 32`), the owner's Google address
-for the allowlist, the legacy owner and the privacy contact, and
-`POCKET_LEGACY_READ_ONLY=1`. Once the admin console holds a sign-up policy
+for the allowlist, the legacy owner and the privacy contact. The legacy routes
+are closed without any setting; `POCKET_LEGACY_READ_ONLY=0`, which opens them,
+never belongs there. Once the admin console holds a sign-up policy
 ([docs/admin](../docs/admin/README.md)), it decides who may create an account:
 the allowlist and `POCKET_MAX_USERS` no longer do, so approve a new address
 there. `compose.prod.yml` refuses to start without the
@@ -126,8 +127,10 @@ Each deploy, on the VPS:
    `pocket-migrate:previous` (a web container that isn't healthy is skipped,
    so `:previous` stays the last good one);
 2. builds the new images while the old ones still serve;
-3. starts the database if it is stopped and runs `deploy/backup.sh`. Only a
-   first deploy, with no `pocket_db-data` volume yet, skips the backup;
+3. starts the database if it is stopped, exports the account state
+   (`deploy/admin/account-state.sh export`, section 5) and runs
+   `deploy/backup.sh`. Only a first deploy, with no `pocket_db-data` volume
+   yet, skips both;
 4. migrates and swaps the web container;
 5. publishes the build hash: `deploy/build-hash.sh`, run inside the new web
    container, lists the SHA-256 of every static file it serves by URL path
@@ -142,7 +145,7 @@ Each deploy, on the VPS:
      done
    ```
 
-If the database won't start or the backup fails, the deploy stops before
+If the database won't start, the export or the backup fails, the deploy stops before
 step 4: the checkout and the images have changed, the database and the
 running app have not. Don't finish such a deploy by hand with `docker compose
 ... up -d`: that runs the migration with no fresh backup. Fix the backup and
@@ -150,77 +153,185 @@ run `deploy.sh` again.
 
 ## 5. Backups and restore
 
-`deploy/backup.sh` writes `/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz`
-every night at 03:15 (cron) and before each deploy's migration; dumps older
-than 14 days are deleted. A dump drops each table before recreating it
-(`pg_dump --clean --if-exists`), so it restores over the live database, as
-long as nothing the dump doesn't know depends on its tables (after a
-migration, see section 6). On the VPS, from `/opt/pocket`:
+Two things are kept, and a restore needs both.
+
+**The dumps.** `deploy/backup.sh` writes
+`/opt/pocket-backups/pocket-YYYYMMDD-HHMMSS.sql.gz` every night at 03:15 (cron)
+and before each deploy's migration; dumps are deleted after 14 days, and what a
+cut-off one left (`.partial`) after one. A dump drops each table before
+recreating it (`pg_dump --clean --if-exists`), so it restores over the live
+database, as long as nothing the dump doesn't know depends on its tables
+(after a migration, see section 6).
+
+**The account state.** A dump also brings back what people have changed since:
+a removed device, a suspension, a deletion request or its cancellation, a key
+that was replaced, sync turned off. `deploy/admin/account-state.sh export`
+keeps the current state of those in
+`~/.pocket-admin/journal/account-state.json`, beside the journal of purged
+accounts: ids, dates, epochs, modes and key verifiers, no address and no
+label. It runs every 15 minutes (cron, `deploy/admin/install-jobs.sh`), before
+each deploy's backup and before the daily purge. It refuses to run when the
+database is older than the file. Copy that folder with the dumps if the server
+is ever replaced.
+
+### Restore a dump
+
+On the VPS, from `/opt/pocket`. `A` is the scripts' folder in the admin release
+in use (`crontab -l` shows it):
 
 ```bash
+C="docker compose -f compose.prod.yml --env-file .env.production"
+A="$HOME/pocket-admin-releases/<release>/src/deploy/admin"
+
+# 1. The state as it is now, and no export or purge until step 5.
+$A/account-state.sh begin-restore
+
+# 2. No writes meanwhile. Stop the admin console too.
+$C stop web
+
+# 3. The dump, all or nothing.
 ls -t /opt/pocket-backups/                # newest first
-docker compose -f compose.prod.yml --env-file .env.production stop web
 gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
-  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
-docker compose -f compose.prod.yml --env-file .env.production start web
+  $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+
+# 4. The migrations the dump lacks (none: it says so and changes nothing).
+$C run --rm migrate
+
+# 5. The account state, then the accounts purged since the dump.
+$A/account-state.sh apply
 ```
 
-`--single-transaction` makes the restore all or nothing. Stopping `web`
-first keeps writes out while it runs. Before `start web`, run
-`deploy/admin/jobs.sh --purge` from the admin release folder
-([operations](../docs/admin/07-operations.md#restore)): accounts purged since
-the dump are deleted again, as the privacy page says.
+`apply` prints counts and only moves forward: devices are removed again,
+accounts suspended again, deletion requests and cancellations restored, a
+replaced key's epoch raised (the rows and envelopes of earlier epochs go), sync
+turned off again with its server copy deleted. Every session ends: each device
+signs in again. Read three of the counts:
 
-**Two restores need one more step** since migration 0012 (the admin console,
-15 December 2026). Both were tried on a throwaway Postgres 18.
+- `epochsRaised`: the server holds nothing more of those Pockets. A device
+  that has the current key sends the budget again when it is opened. Keep the
+  dump until it has.
+- `homesMissing`: sync is off and the phone that kept the budget isn't in the
+  dump. It becomes the home again from the app.
+- `suspensionsToCheck`: suspended in the dump, lifted since. Lift them again in
+  the console if that still holds:
+  `SELECT user_id, since FROM admin.suspensions`.
 
-- **On a new server, or an empty cluster:** the dump grants rights to the role
+Then **check two things before the purge** (`$C exec db psql -U pocket -d pocket`):
+
+```sql
+-- Who the purge will delete: these requests are more than 30 days old.
+SELECT id, deletion_requested_at FROM users
+  WHERE deletion_requested_at < now() - interval '30 days';
+-- The tables from before the local store. They hold a budget in clear: any
+-- count but 0 means the dump is from before they were emptied.
+SELECT (SELECT count(*) FROM transactions) AS transactions,
+       (SELECT count(*) FROM accounts) AS accounts,
+       (SELECT count(*) FROM lines) AS lines,
+       (SELECT count(*) FROM pots) AS pots,
+       (SELECT count(*) FROM month_closes) AS closes,
+       (SELECT count(*) FROM check_ins) AS check_ins,
+       (SELECT count(*) FROM sync_ops) AS sync_ops;
+```
+
+If the old tables hold rows that had been emptied, empty them again:
+
+```sql
+TRUNCATE accounts, settings, month_start_rules, pots, groups, lines,
+  line_overrides, tags, transactions, transaction_tags, pending_transfers,
+  carried_entries, month_closes, check_ins, closed_month_edits, sync_ops;
+```
+
+Then the purge, and web:
+
+```bash
+$A/jobs.sh --purge        # must end with "accounts:purge …"
+$C start web
+```
+
+`jobs.sh --purge` deletes again the accounts purged since the dump, as the
+privacy page says. It stops with an error, and purges nothing, while a restore
+is open, when the database is older than the account state, or when another
+maintenance job runs: don't start web before it has passed. If the restore is
+given up before step 3, `$A/account-state.sh cancel-restore` lets the exports
+go on. Review the admin passkeys afterwards
+([operations](../docs/admin/07-operations.md#restore)).
+
+`deploy/admin/restore.test.sh` runs these steps on throwaway local containers.
+
+**When the database can't be read** at step 1, `begin-restore` says so and
+keeps the last export, at most 15 minutes old.
+
+**Without an account state** (it was never exported, or is lost),
+`begin-restore` stops. Before step 3, if the database still answers, write down
+what it says now:
+
+```sql
+SELECT id, revoked_at FROM devices WHERE revoked_at IS NOT NULL;
+SELECT id, deletion_requested_at FROM users WHERE deletion_requested_at IS NOT NULL;
+SELECT user_id FROM admin.suspensions;
+SELECT id, key_epoch, sync_mode, home_device_id FROM pockets;
+```
+
+After step 4, end the sessions (`DELETE FROM sessions;`, a table that dumps from
+before 12 December 2026 don't have) and compare. Check each request more than 30
+days old with its owner before the purge: it may have been cancelled since the
+dump. If a Pocket's epoch went down, don't start web before it is raised.
+
+### Restores that need more
+
+Steps 1, 2, 4 and 5 stay the same; only step 3 changes. All were tried on a
+throwaway Postgres 18.
+
+- **On a new server, or an empty cluster:** put the old server's
+  `~/.pocket-admin/journal` in place first. The dump grants rights to the role
   `pocket_admin`, which a dump doesn't hold, and stops on `role "pocket_admin"
-  does not exist`. Create it first, then give it back its password (the one in
-  `ADMIN_DATABASE_URL`, `~/.pocket-admin/.env.admin`) once the restore is done:
+  does not exist`. Create it before step 3, then give it back its password (the
+  one in `ADMIN_DATABASE_URL`, `~/.pocket-admin/.env.admin`):
 
   ```bash
-  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-    psql -U pocket -d pocket -v ON_ERROR_STOP=1 -c 'CREATE ROLE pocket_admin'
-  # after the restore, in an interactive psql: \password pocket_admin
+  $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 -c 'CREATE ROLE pocket_admin'
+  # after step 3, in an interactive psql: \password pocket_admin
   # then: ALTER ROLE pocket_admin LOGIN NOINHERIT;
   ```
 
-- **A dump from before 0012, over the live database:** it doesn't know the
-  `admin` schema, whose tables depend on `users`. Drop it in the same
-  transaction. The console's sign-up policy, suspensions and passkeys go with
-  it: provision the console again before opening sign-up.
+- **A dump from before migration 0016** (the security round), over the live
+  database: `pockets` now refers to `devices` by a key the dump doesn't know,
+  which blocks its drops. Drop that key in the same transaction; step 4 makes it
+  again.
+
+  ```bash
+  { echo 'ALTER TABLE pockets DROP CONSTRAINT IF EXISTS pockets_pending_key_device_id_devices_id_fk;'
+    gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz; } | \
+    $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+  ```
+
+- **A dump from before migration 0012** (the admin console, 15 December 2026),
+  over the live database: it doesn't know the `admin` schema, whose tables
+  depend on `users`. Drop it in the same transaction. The console's sign-up
+  policy and passkeys go with it: provision the console again before opening
+  sign-up. Put the line of the case above first too. Step 4 creates the schema again and `apply` the suspensions.
 
   ```bash
   { echo 'DROP SCHEMA IF EXISTS admin CASCADE;'
     gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz; } | \
-    docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-    psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+    $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
   ```
 
-**Dumps from before 9 December 2026** (such as
-`pocket-20261208-220107.sql.gz`) were taken without `--clean`: restored over
-the live database they fail on the first object that exists. Restore them
-into an empty database instead: stop `web`, recreate the database, restore,
-start `web`. Check a dump with `gunzip -c <dump> | grep -c 'DROP TABLE IF
-EXISTS'` (0 means an old one).
+- **A dump from before 9 December 2026** (such as
+  `pocket-20261208-220107.sql.gz`) was taken without `--clean`: restored over
+  the live database it fails on the first object that exists. Recreate the
+  database first. Check a dump with `gunzip -c <dump> | grep -c 'DROP TABLE IF
+  EXISTS'` (0 means an old one).
 
-```bash
-docker compose -f compose.prod.yml --env-file .env.production stop web
-docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  psql -U pocket -d postgres -v ON_ERROR_STOP=1 \
-  -c 'DROP DATABASE pocket WITH (FORCE)' -c 'CREATE DATABASE pocket'
-gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
-  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
-  psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
-docker compose -f compose.prod.yml --env-file .env.production start web
-```
+  ```bash
+  $C exec -T db psql -U pocket -d postgres -v ON_ERROR_STOP=1 \
+    -c 'DROP DATABASE pocket WITH (FORCE)' -c 'CREATE DATABASE pocket'
+  ```
 
 ## 6. Rollback
 
-A deploy that broke the app is undone on the VPS, from `/opt/pocket`. Set
-`C="docker compose -f compose.prod.yml --env-file .env.production"` first.
+A deploy that broke the app is undone on the VPS, from `/opt/pocket`, with `C`
+and `A` set as in section 5.
 
 **The deploy ran no migration** (`packages/db/drizzle/` didn't change between
 the two commits): put the web image back.
@@ -239,27 +350,36 @@ curl -fsS http://127.0.0.1:3500/api/health        # the old version
 to the backup the deploy took just before migrating (the newest dump written
 before the deploy, section 5). In this order:
 
-1. **Stop web:** `$C stop web`.
-2. **Drop what the new migration created.** Read its SQL (the new files in
+1. **Hold the account state:** `$A/account-state.sh begin-restore`.
+2. **Stop web:** `$C stop web`.
+3. **Drop what the new migration created.** Read its SQL (the new files in
    `packages/db/drizzle/`) and list the tables, views and types it creates.
    The dump only drops the objects it knows: a new table with a foreign key
    to an old one blocks the dump's `DROP` of that old table, and the restore
-   fails. Columns the migration added to old tables need nothing: the dump
-   recreates those tables.
-3. **Restore**, with the drops in the same transaction, so a failure leaves
+   fails. So does a foreign key it added to an old table: drop the
+   constraint. Other columns added to old tables need nothing: the dump
+   recreates those tables. For migration 0016 (the security round) that is
+   one line, `ALTER TABLE pockets DROP CONSTRAINT IF EXISTS
+   pockets_pending_key_device_id_devices_id_fk;`.
+4. **Restore**, with the drops in the same transaction, so a failure leaves
    the database as it was:
 
    ```bash
    { echo 'DROP VIEW IF EXISTS <view> CASCADE;
            DROP TABLE IF EXISTS <new_table> CASCADE;
-           DROP TYPE IF EXISTS <new_type> CASCADE;'
+           DROP TYPE IF EXISTS <new_type> CASCADE;
+           ALTER TABLE <old_table> DROP CONSTRAINT IF EXISTS <new_key>;'
      gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz; } | \
      $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
    ```
 
    The dump also puts back Drizzle's migration list, so the next deploy runs
-   the migration again.
-4. **Start the old web:** the three commands of the no-migration case above
+   the migration again. Don't run `migrate` here: the old code needs the old
+   tables.
+5. **Apply the account state, then purge:** `$A/account-state.sh apply`, the
+   two checks of section 5, then `$A/jobs.sh --purge`. Both work on the older
+   tables.
+6. **Start the old web:** the commands of the no-migration case above
    (`docker tag`, `git checkout`, `$C up -d --no-build --no-deps --wait web`),
    then the health check.
 

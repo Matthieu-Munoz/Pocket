@@ -10,4 +10,43 @@ chmod 700 "$state"
 export ADMIN_ENV_FILE="${ADMIN_ENV_FILE:-$state/.env.admin}"
 web() { docker compose --env-file "$web_dir/.env.production" -f "$web_dir/compose.prod.yml" "$@"; }
 db() { web exec -T db psql -X -v ON_ERROR_STOP=1 -U pocket -d pocket "$@"; }
+# What outlives a restore (README § 5): the purged accounts and the account state.
+journal="$state/journal"
+account_state="$journal/account-state.json"
+# Present from `account-state.sh begin-restore` until `apply`: nothing is
+# exported or purged meanwhile.
+restoring="$state/restoring"
+# One maintenance script at a time. Waits up to $1 seconds.
+maintenance_lock() {
+  exec 9>"$state/maintenance.lock"
+  flock -w "$1" 9
+}
+# The server's own nightly clean-up removes every image no container runs,
+# this one included: built again here when it is gone.
+jobs_image=pocket-admin-jobs:current
+jobs_image_ready() {
+  docker image inspect "$jobs_image" >/dev/null 2>&1 ||
+    docker build --quiet --target admin-jobs -t "$jobs_image" "$root" >/dev/null
+}
+# Runs the jobs image ($@: its command, else the purge) on the migration
+# network. The database settings come from the migrator's configuration,
+# through a pipe: no other file holds them.
+run_job() {
+  mkdir -p "$journal"
+  jobs_image_ready || return
+  web --progress quiet run --rm --no-deps -T --entrypoint node migrate -e '
+    for (const name of ["DATABASE_URL", "POCKET_LEGACY_OWNER", "POCKET_SIGNUP_ALLOWLIST"])
+      if (process.env[name]) console.log(name + "=" + process.env[name]);' </dev/null |
+    docker run --rm -i --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
+      --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
+      -v "$journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions \
+      "$jobs_image" "$@"
+}
+export_account_state() {
+  if [[ -e "$restoring" ]]; then
+    echo "A restore is open since $(cat "$restoring"): the account state is not exported. Run account-state.sh apply (deploy/README.md, section 5)." >&2
+    return 1
+  fi
+  run_job node scripts/account-state.ts export /journal/account-state.json
+}
 dashboard() { docker compose --env-file "$ADMIN_ENV_FILE" -f "$root/compose.admin.yml" "$@"; }
