@@ -953,6 +953,56 @@ describe("a record the relay holds a newer row for", () => {
     expect(got.outbox).toEqual([got.rows[0]]);
   });
 
+  it.each(["its own stored row doesn't open", "it opens"])(
+    "finishes past its commit over a row that doesn't open, the record left to send in the new store (%s)",
+    async (own) => {
+      const server = fakeServer();
+      const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
+      await server.seed(2, state.dataKey);
+      const all = records(3);
+      const [first, second] = all as [LocalRecord, LocalRecord];
+      const over = [
+        await rowOver(state.dataKey, first, "unreadable"),
+        await rowOver(state.dataKey, second, "unreadable"),
+      ];
+      for (const row of over) server.rows.set(row.slot, row);
+      // The second record has a later version, kept aside for a newer app.
+      const aside = {
+        ...second,
+        v: 99,
+        hlc: `1765620001000-0000-${DEVICE}`,
+      } as unknown as RawRecord;
+      let seed: StoreSeed | null = null;
+      let key: Uint8Array | null = null;
+      let saved: RotationState | null = state;
+      await rotateKey(
+        {
+          ...quiet(server),
+          ...held(() => all, {
+            aside: [{ record: aside, reason: "version" }],
+            fromMemory: own === "it opens" ? [] : [`tag:${first.id}`],
+          }),
+          save: async (s) => {
+            saved = s;
+          },
+          switchKey: async (k, s) => {
+            key = k.dataKey;
+            seed = s;
+          },
+        },
+        { ...state, step: "switch" },
+      );
+      expect(key).toEqual(state.dataKey);
+      expect(saved).toBeNull();
+      for (const row of over) expect(server.rows.get(row.slot)).toEqual(row);
+      const got = seed as unknown as StoreSeed;
+      expect(got.rows).toHaveLength(3);
+      // Counted as unsent, and the later one as kept aside.
+      expect(got.outbox).toEqual([got.rows[0]]);
+      expect(got.quarantine.map((q) => q.hlc)).toEqual([aside.hlc]);
+    },
+  );
+
   it("stops before the commit, the store untouched, when the relay's row can't be read at all", async () => {
     const server = fakeServer();
     const state = startRotation(node, { pocketId: POCKET, epoch: 1 });

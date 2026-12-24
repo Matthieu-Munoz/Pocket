@@ -437,6 +437,8 @@ type UnreadRows = {
   known(slot: string, hlc: Hlc): boolean;
   /** Keeps them for a later launch. */
   note(rows: readonly { slot: string; hlc: Hlc }[]): Promise<void>;
+  /** The commit is done: the device goes on to the new key whatever the rows. */
+  committed(): boolean;
 };
 
 /**
@@ -450,7 +452,7 @@ function newKeyUpload(
   check?: () => void,
   unreadRows?: UnreadRows,
 ) {
-  // Records under a row that doesn't open: left to the new key's store.
+  // Records of this store under a row that doesn't open: left to the new key's.
   const left = new Set<string>();
   // Record → the clock it was offered with, once the relay holds it readable.
   const sent = new Map<string, Hlc>();
@@ -462,11 +464,20 @@ function newKeyUpload(
    * when it resolves. Under a row that doesn't open, a record goes up again
    * only on the terms of `LocalStore`'s own repairs: the row was there at an
    * earlier launch, this device opened its own stored row and others of the
-   * relay. Until then a rotation stops before its commit, saved; a device
-   * that takes the new key keeps the record in its new store, which answers
-   * the row by the same terms.
+   * relay. Until then a rotation stops before its commit, saved. Past the
+   * commit, and on a device that takes the new key, the record stays in the
+   * new store (`left`), which answers the row by the same terms: nothing
+   * keeps a device off the Pocket's key.
    */
-  const offer = async (records: readonly RawRecord[], carried: CarriedRows) => {
+  const offer = async (
+    own: readonly RawRecord[],
+    aside: readonly RawRecord[],
+    carried: CarriedRows,
+  ) => {
+    const records = [...own, ...aside];
+    // One kept aside goes on as such: no older version is left to send.
+    const ownKeys = new Set(own.map(recordKey));
+    for (const r of records) left.delete(recordKey(r));
     const stored = (r: RawRecord) =>
       carried.fromMemory?.includes(recordKey(r)) === false;
     const refusedOf = async (offered: readonly RawRecord[]) => {
@@ -480,8 +491,9 @@ function newKeyUpload(
         ),
       );
       const unread = winners.filter((w) => w.unread);
-      if (!unreadRows) {
-        for (const { record } of unread) left.add(recordKey(record));
+      if (!unreadRows || unreadRows.committed()) {
+        for (const key of unread.map((w) => recordKey(w.record)))
+          if (ownKeys.has(key)) left.add(key);
         return winners.filter((w) => !w.unread);
       }
       const seen = (w: Winner) => reads && unreadRows.known(w.slot, w.hlc);
@@ -526,7 +538,7 @@ function newKeyUpload(
         return sealed?.hlc === r.hlc ? sealed : asRaw(r);
       });
     if (todo.length + asideTodo.length === 0) return 0;
-    await offer([...records, ...asideTodo], carried);
+    await offer(records, asideTodo, carried);
     for (const r of todo) sent.set(recordKey(r), r.hlc);
     for (const r of asideTodo) asideSent.set(recordKey(r), r.hlc);
     return todo.length + asideTodo.length;
@@ -563,7 +575,11 @@ function newKeyUpload(
           keys,
           deps.pocketId,
           carried,
-          new Set(carried.unsent?.filter((key) => left.has(key))),
+          // A rotation is the first to send each record under its key: what
+          // is left was never sent. Else another device may have sent it.
+          unreadRows
+            ? left
+            : new Set(carried.unsent?.filter((key) => left.has(key))),
         );
         const clocks = new Map(
           carried.records.map((r) => [recordKey(r), r.hlc]),
@@ -762,6 +778,7 @@ async function runSteps(
         if (unread[slot]?.hlc !== hlc) unread[slot] = { hlc, launch };
       await advance(now().step, { unread });
     },
+    committed: () => now().step === "switch",
   });
 
   if (now().step === "begin") {
