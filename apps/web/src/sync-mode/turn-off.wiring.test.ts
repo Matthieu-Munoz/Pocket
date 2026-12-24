@@ -18,10 +18,14 @@ const entry = `
   import { SyncSwitch } from "@/sync-mode/turn-off";
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
-  api.me = async () => ({
+  api.me = async () => {
+    if (window.unreachable) throw new Error("no reply");
+    return me;
+  };
+  const me = {
     user: { id: "u", email: "", name: "" }, deviceId: "d", devices: [],
     pocket: { id: "p", syncMode: "cloud", homeDevice: null, keyEpoch: 1, pendingKeyEpoch: null },
-  });
+  };
   const root = createRoot(document.getElementById("root"));
   root.render(h("p", null, "…"));
   window.start = () => root.render(
@@ -104,4 +108,23 @@ it("fetches it again on the next press, and opens", async () => {
   await p.keyboard.press("Escape");
   await p.locator("dialog[open]").waitFor({ state: "detached" });
   expect(await focused(control)).toBe(true);
+});
+
+it("step 1 says the phones couldn't be read, and reads them again (SY-63)", async () => {
+  const p = await harness.open("", 390);
+  page = p;
+  await p.evaluate(() => {
+    const w = window as unknown as { unreachable: boolean; start(): void };
+    w.unreachable = true;
+    w.start();
+  });
+  await p.getByRole("switch", { name: C.switchLabel }).click();
+  const dialog = p.locator("dialog[open]");
+  await dialog.getByText(ERROR_MESSAGES.network).waitFor();
+  await p.evaluate(() => {
+    (window as unknown as { unreachable: boolean }).unreachable = false;
+  });
+  await dialog.getByRole("button", { name: "Réessayer" }).click();
+  await dialog.getByText(ERROR_MESSAGES.network).waitFor({ state: "hidden" });
+  await dialog.getByRole("radiogroup").waitFor({ state: "attached" });
 });

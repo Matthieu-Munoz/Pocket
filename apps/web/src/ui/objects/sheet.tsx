@@ -86,6 +86,7 @@ export function ObjectSheet({
   useModalDialog(ref, open, {
     onClose,
     dismissible: !typed,
+    asks: typed,
     scrimCloses: true,
     // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
     onOpen: (dialog) =>

@@ -8,6 +8,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreWriter } from "@/ui/plan/local-data";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
@@ -108,6 +109,7 @@ function RenameForm({
   const [asking, setAsking] = useState(false);
   const invalid = useInvalidSubmit();
   const dirty = name.trim() !== start;
+  useLeaveGuard(dirty && !saving);
   useDialogGuard(form, dirty && !saving, () => setAsking(true));
   const save = async () => {
     if (saving) return;

@@ -352,7 +352,7 @@ Predictive back must be on (`predictiveBackGestureEnabled: true`; see [06-motion
 
 - In-app navigation (sidebar, a link, another row in list-detail, closing a dialog with Escape) is intercepted with the same dialog.
 - Closing the tab or reloading uses the browser's own `beforeunload` prompt, only when there are changes. Its text can't be customised.
-- Browser back is treated like in-app navigation.
+- Browser back closes the dialog open over the page and leaves the page; with something typed in it, the dialog asks first, as Escape does. The question itself closes the same way, as _Continuer l’édition_. Add is a page: back leaves it (asking with changes). A dialog that waits for the network can't close: back leaves its page. With no dialog open, back is treated like in-app navigation. Setup follows the same rules.
 
 ### Accessibility
 
@@ -453,7 +453,7 @@ The first write saved while offline shows the snackbar _Enregistrée sur le tél
 
 ### Sync status
 
-The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say, with sync on. Android, and the web at compact width: a segment at the end of the header's range line, after `·` (Home's month heading, Activité's month strip and Comptes' subtitle), with a 14dp icon in `onSurfaceVariant` (`error` when failed) and short words instead of a count badge. It is part of the heading's spoken label and never takes an action slot ([bars spec](../superpowers/specs/2026-12-09-bars-design.md#sync-status-in-the-range-line)). Web at medium and expanded: the sidebar item _Synchronisation_ above _App Android_ (expanded) or an icon-only status above _App Android_ on the rail (medium), with the same states. _Réglages › Synchronisation_ repeats the state in its switch row's meta, with _à jour_ when everything is sent ([sync.md](screens/sync.md)).
+The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say, with sync on. Android, and the web at compact width: a segment at the end of the header's range line, after `·` (Home's month heading, Activité's month strip and Comptes' subtitle), with a 14dp icon in `onSurfaceVariant` (`error` when failed) and short words instead of a count badge. It is part of the heading's spoken label, a button of its own on the web when it opens the sheet, and never takes an action slot ([bars spec](../superpowers/specs/2026-12-09-bars-design.md#sync-status-in-the-range-line)). Web at medium and expanded: the sidebar item _Synchronisation_ above _App Android_ (expanded) or an icon-only status above _App Android_ on the rail (medium), with the same states. Each opens the sheet _Pas encore envoyées_ when something waits or failed, and is text otherwise. _Réglages › Synchronisation_ repeats the state in its switch row's meta, with _à jour_ when everything is sent and _en échec_ when a sync failed with nothing to send, and has a row _Pas encore envoyées_ that opens the same sheet ([sync.md](screens/sync.md)).
 
 | State                   | Range-line segment                      | Spoken                                               | Tap                                                        |
 | ----------------------- | --------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
@@ -463,7 +463,7 @@ The [Sync status](components/pocket-components.md#sync-status) component (_Synch
 | Sending (over 300 ms)   | `sync` _envoi…_                         | _Synchronisation…_                                   | Nothing                                                    |
 | Failed                  | `sync_problem` _3 non envoyées_         | _3 opérations n’ont pas pu être envoyées._           | Sheet _Pas encore envoyées_ listing them, with _Réessayer_ |
 
-Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps its slip on Home. There's no notification for sync state.
+Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps its slip on Home, on both apps; its _Réessayer_ syncs from there. There's no notification for sync state.
 
 **Records this device can't read.** A record another device wrote with a newer version of the app, or one of an older key that a restored copy brought back, is kept aside (quarantine), never shown and never lost. The status sheet says so above _Réessayer_, `info` _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ A newer one applies after the update; an older key's can't be opened by any update, so the line promises none.
 
@@ -1080,7 +1080,7 @@ Android 13+ needs `POST_NOTIFICATIONS`. Pocket **doesn't ask at first launch**: 
 
 ### Tapping a notification
 
-Opens the app at the target (deep links `pocket://ajouter`, `pocket://point`, `pocket://cloture`): Add over Home, the weekly check-in, or the month close for the right month. If setup isn't finished, setup opens instead.
+Opens the app at the target (deep links `pocket://ajouter`, `pocket://point`, `pocket://cloture`): Add over Home, the weekly check-in, or the month close for the right month. Android's own notification settings for Pocket link back to _Réglages_, where _Rappels_ is (`pocket://rappels`). If setup isn't finished, setup opens instead.
 
 ### Accessibility
 
@@ -1098,8 +1098,11 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 - Cold start target: keypad accepting input within 1.5 s. Add must not wait for a sync: it renders from the device's store (likely lines, accounts) and sync runs after.
 - Saving lands on Home with the settle; back without saving lands on Home.
 - Setup not finished: setup (an expense can't be logged without an account).
-- Only one shortcut in v1. No dynamic shortcuts per line (_Courses_), which would be faster still but adds a second way to pick a line.
+- Not over an Add being typed: it stays as it is, whatever link comes.
+- No dynamic shortcuts per line (_Courses_), which would be faster still but adds a second way to pick a line.
 - The web has no equivalent; _Ajouter_ is always in the sidebar, rail or Add button.
+
+**A text shared to Pocket** (Android's _Partager_ on a bank's message or a receipt) opens Add the same way, with the text as the description and its amount on the keypad when it names exactly one in euros. With two (the purchase and the balance left) or none, the keypad stays empty; so it does when a number just before the amount could be its thousands (_Facture 45 120,00 €_). Nothing is saved until the person saves it.
 
 ---
 
@@ -1190,11 +1193,11 @@ The owner settled these in December 2026; the sections above already follow them
 11. **One month list.** Every month choice (the month heading, _À partir de_, _Jusqu’à_, _Compte pour_, overrides, pot targets) opens the same list: a bottom sheet on Android and web compact, a popover listbox on web medium+. No 3 × 4 grid and no menu: each budget month needs its dates and status, and a list crosses years without a second control.
 12. **Account picker.** From Add's account chip and transaction edit, a bottom sheet (popover listbox on web medium+) of account rows; in forms (_Compte par défaut_, _De_ / _Vers_), the Pocket select trigger opening a menu with the same avatar, name and balance.
 13. **Activity search and filters.** The locked 17 December design replaces chips with combined search and a single pocket selection.
-14. ~~**Web sync status is offline only.**~~ Superseded by local-first: the web has an outbox too, so its sidebar item and rail icon take the same states as the range line ([Sync status](#sync-status)): `cloud_off` offline (the queue in the spoken name), `sync` turning while a sync has run over 300 ms, `sync_problem` in `error` when it failed. Built in wave LD's fixes; the label stays _Synchronisation_, with no count. The web's compact range line still says only _hors ligne_.
+14. ~~**Web sync status is offline only.**~~ Superseded by local-first: the web has an outbox too, so its sidebar item and rail icon take the same states as the range line ([Sync status](#sync-status)): `cloud_off` offline (the queue in the spoken name), `sync` turning while a sync has run over 300 ms, `sync_problem` in `error` when it failed. Built in wave LD's fixes; the label stays _Synchronisation_, with no count.
 15. **_Enregistrer_ stays enabled on an unchanged edit form.** Tapping it closes the form. Since local-first, offline disables no write to the budget on either app, the web's Add button included. With Cloud Sync on, _Clôturer [mois]_ and the reopen are the exceptions: offline they are disabled with _Disponible en ligne_, because the close needs the device caught up ([Month close](#month-close)). The account, key, device and sync-mode actions need the server, so offline they say _Disponible en ligne_ too.
 16. ~~**_Ce mois-ci_ sits in the month switcher's row**, except on Android Home, where it is the `today` icon button.~~ Superseded by D38: the way back is the back-to-now accessory _Revenir à [mois]_ above the dock (Android, web compact) and a text button _Revenir à [mois]_ ending the month row on web medium+. That keeps every header at two actions; the month list's _Revenir à ce mois-ci_ is the other way back.
 17. **_Clôturer [mois]_ stays enabled without a leftover choice.** Like every save button, tapping it shows the error _Choisis quoi faire du reste_ on the choice group instead of being disabled with a hint.
-18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when changes wait in the outbox or failed; otherwise it does nothing (it is text). Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
+18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when changes wait in the outbox or failed; otherwise it does nothing (it is text). So do the web's sidebar item and rail icon. Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
 19. **Closed and future months in the switcher.** Closed is a filled `task_alt` after the name and future is the name in pencil (D38; no status dot), with no _Clôturé_ line in the header; a future month's note _Mois à venir : seulement le plan._ is the content's first line, like _Modifié après clôture_.
 20. **Month ranges.** Home, Activity and Plan go from the first budget month to 12 months ahead; Rapports stops at the current month.
 21. **Archived items have their own lists.** Open _Lignes archivées_ from the Plan menu. _Comptes archivés_ is the last row of Comptes and appears only when there are archived accounts or pots. Both offer _Désarchiver_.

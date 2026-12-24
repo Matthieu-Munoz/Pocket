@@ -66,6 +66,7 @@ beforeAll(async () => {
             onReadClosed: read.close, onListSaved: read.close, onAskClosed: ask.close, onSaved: ask.close,
             onAccount() {},
             onTicket: (ticket, choice) => { read.close(); say("ticket", ticket.name, choice.kind); },
+            onReadSlip: (slip) => read.show({ kind: "slip", slip }),
             onSlip: (slip, choice) => { read.close(); say("slip", slip.key, choice.kind); },
           }),
           location.search === "?purchase" ? h(PurchaseSheet, {

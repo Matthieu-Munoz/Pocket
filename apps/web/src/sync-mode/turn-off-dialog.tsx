@@ -37,6 +37,7 @@ import { saveFile } from "@/ui/settings/export-run";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
@@ -81,6 +82,10 @@ export function TurnOffDialog({
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // The phones couldn't be read: step 1 says so and offers it again (SY-63).
+  const [unread, setUnread] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` reads again
   useEffect(() => {
     let live = true;
     phonesAfterPush({
@@ -89,17 +94,18 @@ export function TurnOffDialog({
     }).then(
       (read) => {
         if (!live) return;
+        setUnread(null);
         setPhones(read.phones);
         setPocketId(read.pocketId);
       },
       (error: unknown) => {
-        if (live) setNote(apiErrorMessage(error));
+        if (live) setUnread(apiErrorMessage(error));
       },
     );
     return () => {
       live = false;
     };
-  }, [sendUnsent]);
+  }, [sendUnsent, round]);
 
   // The one confirmation takes the focus on _Annuler_ (sync.md, step 3):
   // the dialog is already open, so autoFocus alone wouldn't move it.
@@ -278,6 +284,11 @@ export function TurnOffDialog({
                 <Icon name="info" className="mt-0.5" />
                 {C.step1Note}
               </p>
+              <FormError
+                message={unread}
+                onRetry={() => setRound((n) => n + 1)}
+                className={GAP}
+              />
               <Reveal show={phones !== null} className={GAP}>
                 {phones ? (
                   <RadioGroup

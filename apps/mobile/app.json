@@ -78,6 +78,7 @@
       "expo-sqlite",
       "./plugins/french-locale",
       "./plugins/quick-add-shortcut",
+      "./plugins/incoming-intents",
       "./plugins/font-scale",
       "expo-status-bar"
     ],

@@ -2,7 +2,9 @@
 // (sync.md § Status sheet; local-first Task MS2): how many changes wait,
 // the quarantine line with `update` (records from a newer Pocket: kept, not
 // lost), and _Réessayer_ when the relay refused. The LC lanes mount it from
-// Home's range line (`useRelayRangeSync`) in place of `SyncSheet`.
+// Home's range line (`useRelayRangeSync`) in place of `SyncSheet`; Réglages
+// opens it from its row (`SyncSection`).
+import { SYNC_SHEET_COPY } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -15,7 +17,6 @@ import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
 import { useTheme } from "../theme";
 import { relaySheetView } from "./relay-status";
-import { SYNC_COPY } from "./sync-status";
 
 export function RelaySyncSheet({
   status,
@@ -44,7 +45,7 @@ export function RelaySyncSheet({
             <Button
               variant="text"
               flush="end"
-              label={SYNC_COPY.retry}
+              label={SYNC_SHEET_COPY.retry}
               loading={retrying}
               onPress={retry}
             />

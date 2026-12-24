@@ -16,6 +16,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { openDb } from "./db";
 import {
+  browserBack,
   expect,
   expectAccessible,
   homeForecast,
@@ -698,7 +699,7 @@ test("the figure, the pace, an account: each opens its sheet, and Back finds Hom
   await expect(homeForecast(page)).not.toBeFocused();
 });
 
-test("Back under an open sheet: the page it finds works, and Home comes back without it", async ({
+test("Back with a sheet open closes it; the next one leaves, and Home comes back without it", async ({
   page,
 }) => {
   await page.goto("/plan");
@@ -707,6 +708,10 @@ test("Back under an open sheet: the page it finds works, and Home comes back wit
   await expect(
     page.getByRole("dialog", { name: "D’où vient ton reste" }),
   ).toBeVisible();
+  await browserBack(page);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(homeForecast(page)).toBeFocused();
   await page.goBack();
   await expect(page).toHaveURL(/\/plan/);
   await tab(page, "Rapports").click({ trial: true, timeout: 5000 });
@@ -722,7 +727,7 @@ test("Back under an open sheet: the page it finds works, and Home comes back wit
   ).toBeVisible();
 });
 
-test("Back to another month under an open sheet: the sheet goes with its month", async ({
+test("Back with a sheet open closes it; the next one finds the month before", async ({
   page,
 }) => {
   await page.goto("/?month=2026-11");
@@ -736,10 +741,13 @@ test("Back to another month under an open sheet: the sheet goes with its month",
   await expect(
     page.getByRole("dialog", { name: "D’où vient ton reste" }),
   ).toBeVisible();
+  const there = page.url();
+  await browserBack(page);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page).toHaveURL(there);
   await page.goBack();
   await expect(page).toHaveURL("/?month=2026-11");
   await expect(homePocket(page, "Il restait")).toBeVisible();
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
 test("a bar opens on its sentence; Rattraper takes from one line, once, then Annuler", async ({

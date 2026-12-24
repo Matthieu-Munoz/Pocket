@@ -30,11 +30,12 @@ export function leavingHref(click: LinkClick, current: string): string | null {
 }
 
 /** What the guard does with a popstate. */
-export type Popped = "pass" | "swallow" | { retake: () => void };
+export type Popped = "pass" | "swallow" | { back: boolean; retake: () => void };
 
 /**
  * Browser back and forward while a screen has unsaved changes (patterns §
- * Leaving unsaved changes, Web). A popstate can't be cancelled, so the step is
+ * Leaving unsaved changes, Web), or Back while a dialog is open over it, which
+ * closes the dialog and leaves the page (`modal`). A popstate can't be cancelled, so the step is
  * undone at once and taken again if the owner abandons. The direction and size
  * come from the session history index (`navigation.currentEntry.index`): a
  * Back is undone forward, a Forward backward, a jump of n entries by n. With
@@ -59,11 +60,22 @@ export class TraversalGuard {
    * screen still showing, and the guard no longer asking.
    */
   cancels(
-    step: { navigationType: string; cancelable: boolean },
+    step: {
+      navigationType: string;
+      cancelable: boolean;
+      /** The history index it goes to; -1 when the browser won't say. */
+      to?: number;
+    },
     dirty: boolean,
+    modal = false,
   ): boolean {
     if (this.restoring || this.leaving) return false;
-    return step.navigationType === "traverse" && step.cancelable && dirty;
+    const back = step.to === undefined || this.at === null || step.to < this.at;
+    return (
+      step.navigationType === "traverse" &&
+      step.cancelable &&
+      (dirty || (modal && back))
+    );
   }
 
   /** A push, replace or reload landed on the entry at `index`. */
@@ -76,7 +88,7 @@ export class TraversalGuard {
    * "swallow" hides the guard's own undo step, and an object means the step
    * was undone: ask, and call `retake` on _Abandonner_.
    */
-  popped(index: number | null, dirty: boolean): Popped {
+  popped(index: number | null, dirty: boolean, modal = false): Popped {
     if (this.leaving) {
       this.leaving = false;
       this.at = index;
@@ -87,13 +99,14 @@ export class TraversalGuard {
       return "swallow";
     }
     const delta = index !== null && this.at !== null ? index - this.at : -1;
-    if (!dirty || delta === 0) {
+    if (!(dirty || (modal && delta < 0)) || delta === 0) {
       this.at = index;
       return "pass";
     }
     this.restoring = true;
     this.history.go(-delta);
     return {
+      back: delta < 0,
       retake: () => {
         this.leaving = true;
         this.history.go(delta);

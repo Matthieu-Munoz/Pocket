@@ -7,24 +7,15 @@
 // Singular forms (_1 modification pas encore envoyée_, _1 modification n’a pas pu
 // être envoyée._) follow 09-content's plurals; the doc only lists the plural.
 
+import { SYNC_SHEET_COPY } from "@pocket/shared";
+
 export const SYNC_COPY = {
   /** 09-content: the component's name (web sidebar item). */
-  name: "Synchronisation",
+  name: SYNC_SHEET_COPY.name,
   offline: "Hors ligne",
   sending: "Synchronisation…",
-  sheetTitle: "Pas encore envoyées",
-  retry: "Réessayer",
+  sheetTitle: SYNC_SHEET_COPY.title,
 } as const;
-
-export const notSentYet = (n: number) =>
-  n === 1
-    ? "1 modification pas encore envoyée"
-    : `${n} modifications pas encore envoyées`;
-
-export const couldNotSend = (n: number) =>
-  n === 1
-    ? "1 modification n’a pas pu être envoyée."
-    : `${n} modifications n’ont pas pu être envoyées.`;
 
 export type RangeSyncView = {
   icon: "cloud_off" | "sync" | "sync_problem";

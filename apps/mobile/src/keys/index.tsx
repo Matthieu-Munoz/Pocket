@@ -9,7 +9,7 @@ import {
 } from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
@@ -20,6 +20,8 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/ui/settings/SettingsBlock";
+import { RelaySyncSheet } from "@/ui/sync/RelaySyncSheet";
+import { relaySheetOpens, relaySheetView } from "@/ui/sync/relay-status";
 import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
@@ -140,6 +142,13 @@ export function SyncSection(): ReactNode {
   const status = useRelaySync();
   const words = useChangeWords();
   const online = useOnline();
+  const unsent = relaySheetView(status);
+  const [open, setOpen] = useState(false);
+  // All sent while it is open: it closes, and stays closed at the next one.
+  const said = unsent.lines.length > 0;
+  useEffect(() => {
+    if (!said) setOpen(false);
+  }, [said]);
   // This phone is the data home (sync off): the switch, off, and the
   // backup file (device-safety's row); no devices, no words to show.
   if (status.state === "local") {
@@ -160,6 +169,15 @@ export function SyncSection(): ReactNode {
             status.quarantine > 0 ? quarantineLine(status.quarantine) : null
           }
         />
+        {/* What waits, and _Réessayer_ (SY-06): there only then. */}
+        {relaySheetOpens(status) ? (
+          <SettingsRow
+            key="unsent"
+            label={unsent.title}
+            value={unsent.lines[0]?.text}
+            onPress={() => setOpen(true)}
+          />
+        ) : null}
         <DevicesSection />
         {/* One child of the block: the row's line comes and goes with it. */}
         <View>
@@ -186,6 +204,9 @@ export function SyncSection(): ReactNode {
       </SettingsSection>
       {words.asking ? (
         <ChangeWordsDialog onChange={words.change} onClose={words.close} />
+      ) : null}
+      {open && said ? (
+        <RelaySyncSheet status={status} onClose={() => setOpen(false)} />
       ) : null}
     </>
   );

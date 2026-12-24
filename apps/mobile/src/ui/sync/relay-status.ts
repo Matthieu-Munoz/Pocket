@@ -11,15 +11,17 @@
 // Sync off elsewhere (`syncOff`), the data home (`local`) and an expired
 // session (`expired`) say nothing here: local-only's screens and Home's
 // banner _Reconnecte-toi pour synchroniser_ speak for them.
-import { quarantineLine, rangeSyncText } from "@pocket/shared";
-import type { RelaySyncStatus } from "@/data/local-store/sync-runner";
-import { syncedAtText } from "../settings/settings-model";
 import {
   couldNotSend,
   notSentYet,
-  type RangeSyncView,
-  SYNC_COPY,
-} from "./sync-status";
+  rangeSyncText,
+  type SyncSheetView,
+  syncSheetOpens,
+  syncSheetView,
+} from "@pocket/shared";
+import type { RelaySyncStatus } from "@/data/local-store/sync-runner";
+import { syncedAtText } from "../settings/settings-model";
+import { type RangeSyncView, SYNC_COPY } from "./sync-status";
 
 /** _Synchronisé à 14:32_ (Paris), or null before the first complete pull. */
 export function syncedAtLine(lastSyncedAt: string | null): string | null {
@@ -28,14 +30,14 @@ export function syncedAtLine(lastSyncedAt: string | null): string | null {
 
 /** The range line's segment, or null when there is nothing to say. */
 export function relayRangeView(s: RelaySyncStatus): RangeSyncView | null {
-  const quarantined = s.quarantine > 0;
+  const opensSheet = relaySheetOpens(s);
   switch (s.state) {
     case "offline":
       return {
         icon: "cloud_off",
         text: rangeSyncText({ state: "offline", queued: s.outbox }),
         error: false,
-        opensSheet: s.outbox > 0 || quarantined,
+        opensSheet,
       };
     case "sending":
       return {
@@ -52,7 +54,7 @@ export function relayRangeView(s: RelaySyncStatus): RangeSyncView | null {
             ? rangeSyncText({ state: "failed", failed: s.outbox })
             : SYNC_COPY.name,
         error: true,
-        opensSheet: true,
+        opensSheet,
       };
     default:
       return null;
@@ -75,31 +77,16 @@ export function relayStatusWords(s: RelaySyncStatus): string | null {
   }
 }
 
-export type RelaySheetLine = {
-  icon: "sync" | "sync_problem" | "info";
-  text: string;
-};
+const sheetStatus = (s: RelaySyncStatus) => ({
+  state: s.state,
+  unsent: s.outbox,
+  quarantine: s.quarantine,
+});
 
-export type RelaySheetView = {
-  title: string;
-  lines: RelaySheetLine[];
-  /** _Réessayer_: when the relay refused (failed). */
-  retry: boolean;
-};
+/** Whether _Pas encore envoyées_ has something to show or to try again. */
+export const relaySheetOpens = (s: RelaySyncStatus): boolean =>
+  syncSheetOpens(sheetStatus(s));
 
-/** _Pas encore envoyées_: the outbox's count, then the quarantine line. */
-export function relaySheetView(s: RelaySyncStatus): RelaySheetView {
-  const failed = s.state === "failed";
-  const lines: RelaySheetLine[] = [];
-  if (s.outbox > 0) {
-    lines.push(
-      failed
-        ? { icon: "sync_problem", text: couldNotSend(s.outbox) }
-        : { icon: "sync", text: notSentYet(s.outbox) },
-    );
-  }
-  if (s.quarantine > 0) {
-    lines.push({ icon: "info", text: quarantineLine(s.quarantine) });
-  }
-  return { title: SYNC_COPY.sheetTitle, lines, retry: failed };
-}
+/** _Pas encore envoyées_, as both apps show it (`syncSheetView`). */
+export const relaySheetView = (s: RelaySyncStatus): SyncSheetView =>
+  syncSheetView(sheetStatus(s));

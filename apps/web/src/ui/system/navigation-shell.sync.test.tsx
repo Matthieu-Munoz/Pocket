@@ -35,6 +35,32 @@ function navs() {
   return { sidebar, rail: rail.split("</nav>")[0] ?? "" };
 }
 
+describe("what waits opens from the sidebar and the rail (TD-54, SY-59)", () => {
+  const button =
+    /<button[^>]*aria-label="Synchronisation[^>]*aria-haspopup="dialog"/;
+
+  it("a button once something waits or failed", () => {
+    for (const sync of [
+      { state: "failed", unsent: 3 },
+      { state: "failed", unsent: 0 },
+      { state: "offline", unsent: 2 },
+    ]) {
+      net.sync = sync;
+      const { sidebar, rail } = navs();
+      expect(sidebar).toMatch(button);
+      expect(rail).toMatch(button);
+    }
+  });
+
+  it("the status alone with nothing to open", () => {
+    net.sync = { state: "offline", unsent: 0 };
+    const { sidebar, rail } = navs();
+    expect(sidebar).toContain('aria-label="Synchronisation, hors ligne"');
+    expect(sidebar).not.toMatch(button);
+    expect(rail).not.toMatch(button);
+  });
+});
+
 describe("NavigationShell's sync status: the range line's states (patterns D14)", () => {
   it("says nothing online with everything sent", () => {
     net.sync = { state: "idle", unsent: 0 };

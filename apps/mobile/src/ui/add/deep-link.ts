@@ -34,24 +34,58 @@ export function holdAdd(typed: () => boolean): () => void {
  * opened over Activity or Plan on a warm start behaves like the cold start
  * (Home after saving, no snackbar); anything else is left as is. Over an
  * Add with something typed it goes nowhere (an empty address): that Add
- * comes back as it was (AN-39).
+ * comes back as it was (AN-39). `?type=` opens it on that type, `?pot=` on
+ * that pot, `?texte=` with a shared text.
  */
 export function addIntentPath(path: string): string {
   if (!isAddLink(path)) return path;
   if (holds?.()) return "";
-  const pot = potParam(path);
-  return pot ? `/add?pot=${pot}` : `/add?via=${SHORTCUT_VIA}`;
+  const pot = param(path, "pot");
+  if (pot && ID.test(pot)) return `/add?pot=${pot}`;
+  const text = param(path, "texte");
+  if (text) {
+    // Never the text itself: it would stay in the navigation state.
+    shared = { id: String(++shares), text };
+    return `/add?share=${shared.id}&via=${SHORTCUT_VIA}`;
+  }
+  const type = param(path, "type");
+  return type && LINK_TYPES.has(type)
+    ? `/add?type=${type}&via=${SHORTCUT_VIA}`
+    : `/add?via=${SHORTCUT_VIA}`;
+}
+
+/** Add's other types, from the launcher's _Revenu_ and _Virement_ (LG-37). */
+const LINK_TYPES = new Set(["income", "transfer"]);
+
+/**
+ * The last text shared to Pocket (`pocket://ajouter?texte=…`, made by
+ * `plugins/incoming-intents`), until its Add takes it: in memory only.
+ */
+let shared: { id: string; text: string } | null = null;
+let shares = 0;
+
+/** The text `/add?share=<id>` opens with, once. */
+export function takeShared(id: string): string | null {
+  if (shared?.id !== id) return null;
+  const { text } = shared;
+  shared = null;
+  return text;
 }
 
 /** A client id (UUID): nothing else is passed on from a link. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `pocket://ajouter?pot=<id>` (_Payer avec cette poche_): the pot's id. */
-function potParam(url: string): string | null {
+/** One value of the link's query, decoded; null when it isn't there. */
+function param(url: string, name: string): string | null {
   const query = url.split("?")[1]?.split("#")[0] ?? "";
   for (const pair of query.split("&")) {
     const [key, value = ""] = pair.split("=");
-    if (key === "pot" && ID.test(value)) return value;
+    if (key !== name) continue;
+    try {
+      return decodeURIComponent(value.replaceAll("+", " "));
+    } catch {
+      return null;
+    }
   }
   return null;
 }

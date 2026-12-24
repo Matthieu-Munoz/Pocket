@@ -22,6 +22,7 @@ export {
   spokenMoney,
 } from "./money";
 export { amountQuery, SEARCH_FOLD, searchKey } from "./search";
+export { type SharedPurchase, sharedPurchase } from "./shared-text";
 export { readSum, type SumRead, sumAmounts } from "./sum";
 export { frenchClock, parisTime } from "./time";
 export { dayOrdinal, plural } from "./words";

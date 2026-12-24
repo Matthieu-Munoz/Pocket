@@ -10,6 +10,7 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
@@ -104,6 +105,7 @@ function GroupEditorForm({
   const dirty =
     name !== initial.name || icon !== initial.icon || color !== initial.color;
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  useLeaveGuard(dirty && !saving);
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
   const save = async () => {

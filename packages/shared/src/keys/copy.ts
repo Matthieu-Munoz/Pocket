@@ -202,7 +202,7 @@ export function dayMonthYear(date: IsoDate): string {
  * _Réglages › Synchronisation_'s meta line (sync.md § The section in
  * Réglages), in the range line's words: _Chiffrée de bout en bout · à
  * jour_, _… · envoi…_, _… · hors ligne · 3 en attente_, _… · 3 non
- * envoyées_ (one: _1 non envoyée_).
+ * envoyées_ (one: _1 non envoyée_), _… · en échec_ (nothing to send).
  */
 export function syncStatusMeta(state: string | null, unsent: number): string {
   const e2e = "Chiffrée de bout en bout";
@@ -216,6 +216,8 @@ export function syncStatusMeta(state: string | null, unsent: number): string {
   if (state === "failed" && unsent > 0) {
     return `${e2e} · ${unsent} ${plural(unsent, "non envoyée")}`;
   }
+  // A pull that failed: nothing waits, but this isn't up to date.
+  if (state === "failed") return `${e2e} · en échec`;
   return `${e2e} · à jour`;
 }
 

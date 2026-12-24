@@ -108,6 +108,7 @@ export function HomeSheets({
   onAccount,
   onTicket,
   onSlip,
+  onReadSlip,
   onSaved,
 }: {
   data: HomeMonth;
@@ -125,6 +126,8 @@ export function HomeSheets({
   onAccount: (id: Id) => void;
   onTicket: (ticket: TicketView, choice: TicketAction) => void;
   onSlip: (slip: HomeSlip, choice: SlipChoice) => void;
+  /** A slip's title pressed in the list. */
+  onReadSlip: (slip: HomeSlip) => void;
   /** What it asked for is in the store. */
   onSaved: () => void;
 }) {
@@ -218,7 +221,7 @@ export function HomeSheets({
             slips={slips}
             onAct={actInList}
             asks={asks}
-            onMore={(slip) => read.show({ kind: "slip", slip })}
+            onMore={onReadSlip}
           />
         ) : null}
       </ObjectSheet>

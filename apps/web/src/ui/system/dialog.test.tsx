@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
   BUTTON_ROWS,
+  backClosesModal,
   closedBy,
+  closeTopModal,
   Dialog,
   keyboardInset,
   listenForClose,
@@ -256,6 +258,59 @@ describe("the focus as it opens", () => {
 
   it("already on a control, stays there", () => {
     expect(opened("amount", ["first", "amount"])).toBe("amount");
+  });
+});
+
+describe("the browser's Back with a dialog open (WB-30)", () => {
+  const show = (
+    dialog: FakeDialog,
+    { dismissible = true, asks = false, backLeaves = false } = {},
+  ) =>
+    showWhileOpen(dialog, {
+      latest: { current: { onClose: noop, dismissible, asks } },
+      scrimCloses: true,
+      backLeaves,
+    });
+
+  it("closes the one on top, then the one under it, then nothing", () => {
+    const [under, top] = [new FakeDialog(), new FakeDialog()];
+    expect(backClosesModal()).toBe(false);
+    const disposers = [show(under), show(top)];
+    expect(backClosesModal()).toBe(true);
+    closeTopModal();
+    expect([under.open, top.open]).toEqual([true, false]);
+    // Its owner hasn't heard yet: the next Back is for the other one.
+    closeTopModal();
+    expect(under.open).toBe(false);
+    expect(backClosesModal()).toBe(false);
+    for (const dispose of disposers) dispose();
+    expect(backClosesModal()).toBe(false);
+  });
+
+  it("asks, as Escape does: one that asks about its text stays", () => {
+    const typed = new FakeDialog();
+    const dispose = show(typed, { dismissible: false, asks: true });
+    expect(backClosesModal()).toBe(true);
+    closeTopModal();
+    expect(typed.open).toBe(true);
+    dispose();
+  });
+
+  it("one that waits for the network holds nothing: Back leaves the page", () => {
+    const dispose = show(new FakeDialog(), { dismissible: false });
+    expect(backClosesModal()).toBe(false);
+    dispose();
+  });
+
+  it("Add is a page of its own: Back leaves it, but closes what is over it", () => {
+    const [add, date] = [new FakeDialog(), new FakeDialog()];
+    const leaveAdd = show(add, { backLeaves: true });
+    expect(backClosesModal()).toBe(false);
+    const leaveDate = show(date);
+    expect(backClosesModal()).toBe(true);
+    leaveDate();
+    expect(backClosesModal()).toBe(false);
+    leaveAdd();
   });
 });
 

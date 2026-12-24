@@ -131,7 +131,7 @@ export type SlipFacts = {
 
 /** What only the device knows. */
 export type SlipDevice = {
-  /** Null: sync off, or the web. */
+  /** Null: sync off. The web says `unsent` only. */
   sync: { words: boolean; unsent: number; expired: boolean } | null;
   tipsSeen: readonly Tip[];
   /** A mouse: the last tip names the hover, not the hold. */

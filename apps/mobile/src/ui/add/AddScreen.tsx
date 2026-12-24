@@ -91,7 +91,7 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
-import { holdAdd } from "./deep-link";
+import { holdAdd, takeShared } from "./deep-link";
 import {
   type AddType,
   addNeedsSetup,
@@ -129,6 +129,7 @@ import {
   tallKey,
   type WhatPick,
   withSaveDay,
+  withShared,
 } from "./draft";
 import { EmojiSheet } from "./EmojiSheet";
 import { Keypad } from "./Keypad";
@@ -206,6 +207,8 @@ export type AddParams = {
   date?: string;
   /** Opened by the launcher shortcut (`/add?via=shortcut`): leaves to Home, warm start or cold. */
   via?: "shortcut";
+  /** A text shared to Pocket (`/add?share=<id>`, deep-link.ts): its amount and its words (SY-76). */
+  share?: string;
 };
 
 type Sheet =
@@ -532,13 +535,20 @@ export function AddScreen({ params }: { params: AddParams }) {
     !params.edit &&
     !params.pot &&
     !params.date &&
-    !params.refund;
+    !params.refund &&
+    !params.share;
   const typed = useRef<() => boolean>(() => false);
   typed.current = () =>
     leaving === null &&
     !savingNow.current &&
     closeAsks(latestDraft(), start, editing);
   useEffect(() => holdAdd(() => typed.current()), []);
+  // Shared from another app: a start to check, never saved by itself.
+  const { share } = params;
+  useEffect(() => {
+    const text = share ? takeShared(share) : null;
+    if (text !== null) setDraft((d) => withShared(d, text));
+  }, [share, setDraft]);
   const loaded = data !== null;
   useEffect(() => {
     if (!plain || !loaded) return;

@@ -25,7 +25,13 @@ import {
   type MeResponse,
   seenMeta,
 } from "@pocket/shared";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
@@ -37,22 +43,18 @@ import {
 } from "@/local/react";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
-import { useSnackbar } from "@/ui/system/snackbar";
-import { TextField } from "@/ui/system/text-field";
+import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { useKept } from "@/ui/system/use-kept";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { downloadUnsentExport } from "./export-plain";
 import {
   SYNC_MODE_COPY as C,
   dataHomeBody,
-  deleteConfirmed,
   readTurnedOffHere,
   stillOff,
   unsentCard,
-  unsentDeleteTitle,
   unsentMayMiss,
   writeTurnedOffHere,
 } from "./logic";
@@ -86,13 +88,30 @@ export function DataHomeScreen({
   layer?: RefObject<HTMLDivElement | null>;
   leaving?: boolean;
 }) {
+  const own = useRef<HTMLDivElement>(null);
+  const layer = outer ?? own;
+  useAlone(layer, !leaving);
+  return createPortal(
+    <div
+      ref={layer}
+      data-out={leaving || undefined}
+      // Its own snackbars: the app's are behind it, out of reach with the
+      // rest. No dock nor sidebar here for them to stay clear of.
+      className="m-fade fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface [--spacing-dock:0px] [--spacing-navigation-rail:0px] [--spacing-web-sidebar:0px]"
+    >
+      <SnackbarProvider>
+        <DataHomeContent me={me} recheck={recheck} variant={variant} />
+      </SnackbarProvider>
+    </div>,
+    document.body,
+  );
+}
+
+function DataHomeContent({ me, recheck, variant }: DataHomeProps) {
   const snackbar = useSnackbar();
   const today = useToday();
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const own = useRef<HTMLDivElement>(null);
-  const layer = outer ?? own;
-  useAlone(layer, !leaving);
   const home = me.pocket.homeDevice;
   const label = home?.label ?? "";
   const seen = home ? seenMeta(home.lastSeenAt, today).spoken : "";
@@ -131,12 +150,8 @@ export function DataHomeScreen({
     }
   };
 
-  return createPortal(
-    <div
-      ref={layer}
-      data-out={leaving || undefined}
-      className="m-fade fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface"
-    >
+  return (
+    <>
       <header className="flex items-center justify-between px-6 py-4">
         <span className="flex items-center gap-2">
           <PocketGlyph tone="primary" className="h-6 w-auto" />
@@ -182,8 +197,7 @@ export function DataHomeScreen({
           <TurnOnHint busy={busy} onAgain={() => void again()} />
         )}
       </main>
-    </div>,
-    document.body,
+    </>
   );
 }
 
@@ -285,6 +299,25 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
       />
     </>
   );
+}
+
+type DeleteDialog = typeof import("./delete-unsent-dialog").DeleteUnsentDialog;
+
+/** The dialog, fetched as the screen shows: no page of the app waits for it. */
+function DeleteUnsentDialog(props: ComponentProps<DeleteDialog>) {
+  const [loaded, setLoaded] = useState<{ Dialog: DeleteDialog } | null>(null);
+  const { open, onClose } = props;
+  const closed = useRef(onClose);
+  closed.current = onClose;
+  useEffect(() => {
+    if (loaded) return;
+    import("./delete-unsent-dialog").then(
+      (m) => setLoaded({ Dialog: m.DeleteUnsentDialog }),
+      // Asked for again by the next press.
+      () => open && closed.current(),
+    );
+  }, [loaded, open]);
+  return loaded ? <loaded.Dialog {...props} /> : null;
 }
 
 /**
@@ -395,76 +428,5 @@ function UnsentChanges({
         onConfirm={() => void remove()}
       />
     </section>
-  );
-}
-
-/** _Supprimer ces 3 modifications ?_ with SUPPRIMER typed: they exist nowhere else. */
-function DeleteUnsentDialog({
-  open,
-  unsent,
-  busy,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  unsent: number;
-  busy: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const fieldId = useId();
-  const [typed, setTyped] = useState("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh field each time it opens
-  useEffect(() => {
-    setTyped("");
-  }, [open]);
-  return (
-    <Dialog
-      open={open}
-      alert
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-      title={unsentDeleteTitle(unsent)}
-      actions={
-        <>
-          <Button variant="text" autoFocus disabled={busy} onClick={onClose}>
-            {C.cancel}
-          </Button>
-          <Button
-            variant="text"
-            destructive
-            type="submit"
-            form={fieldId}
-            disabled={!deleteConfirmed(typed)}
-            loading={busy}
-          >
-            {C.remove}
-          </Button>
-        </>
-      }
-    >
-      <p>{C.deleteChangesBody}</p>
-      <form
-        id={fieldId}
-        className="mt-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (deleteConfirmed(typed)) onConfirm();
-        }}
-      >
-        <TextField
-          label={C.typeToConfirm}
-          name="confirm"
-          autoComplete="off"
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          value={typed}
-          readOnly={busy}
-          onChange={(event) => setTyped(event.target.value)}
-        />
-      </form>
-    </Dialog>
   );
 }

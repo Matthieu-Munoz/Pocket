@@ -1,4 +1,5 @@
 import type { MeResponse } from "@pocket/shared";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataHomeScreen } from "./data-home";
@@ -28,6 +29,7 @@ vi.mock("@/local/react", () => ({
 vi.mock("@/ui/settings/account-section", () => ({ SignOutDialog: () => null }));
 vi.mock("@/ui/system/dialog", () => ({ Dialog: () => null }));
 vi.mock("@/ui/system/snackbar", () => ({
+  SnackbarProvider: ({ children }: { children: ReactNode }) => children,
   useSnackbar: () => ({ show: tab.notice }),
 }));
 vi.mock("@/ui/system/button", () => ({

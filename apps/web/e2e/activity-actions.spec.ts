@@ -6,7 +6,13 @@ import {
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, shotsDir, test } from "./fixtures";
+import {
+  browserBack,
+  expect,
+  expectAccessible,
+  shotsDir,
+  test,
+} from "./fixtures";
 import { relayState, runOnRelay } from "./store";
 
 const RESTO = X.transactions.sortiesResto;
@@ -113,6 +119,47 @@ test("splits, repeats and deletes from the row, each undone", async ({
   await expect(row(page, RESTO)).toHaveCount(0);
   await undo(page, "Dépense supprimée");
   await expect(row(page, RESTO)).toBeVisible();
+});
+
+test("a part typed in the row's own split sheet is asked about before it is lost", async ({
+  page,
+}) => {
+  // From another page of the app: the browser's Back has one to go to.
+  await page.goto("/accounts");
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Activité", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await row(page, RESTO).click({ button: "right" });
+  await pick(page, "Séparer une partie");
+  const sheet = page.getByRole("dialog", { name: "Séparer une partie" });
+  const amount = sheet.getByRole("textbox", { name: /^Montant/ });
+  const ask = page.getByRole("alertdialog", {
+    name: /^Abandonner les modifications/,
+  });
+  await amount.fill("12");
+  for (const leave of [
+    () => page.keyboard.press("Escape"),
+    () => browserBack(page),
+  ]) {
+    await leave();
+    await ask.getByRole("button", { name: "Continuer" }).click();
+    await expect(ask).toBeHidden();
+    await expect(amount).toHaveValue(/^12/);
+  }
+  await sheet.getByRole("button", { name: "Fermer" }).click();
+  await ask.getByRole("button", { name: "Abandonner" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/activity$/);
+
+  // Nothing typed: it closes at once.
+  await row(page, RESTO).click({ button: "right" });
+  await pick(page, "Séparer une partie");
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(ask).toHaveCount(0);
 });
 
 test("an open form asks before its own row's menu writes, and shows what was written", async ({

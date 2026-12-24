@@ -504,8 +504,8 @@ Notification channels (Android settings): _Rappels_ (daily and weekly) and _Clô
 
 ### Quick-add shortcut (launcher long-press)
 
-- Shortcut label: _Dépense_ (short), _Ajouter une dépense_ (long).
-- Icon: `add` on _Encre_ in the launcher's shortcut circle.
+- Shortcut labels, in order: _Dépense_ (long: _Ajouter une dépense_), _Revenu_ (long: _Ajouter un revenu_), _Virement_ (long: _Virement_).
+- Icons: `add`, `payments` and `swap_horiz`, white on _Encre_ in the launcher's shortcut circle.
 
 ### Flow copy
 
@@ -860,7 +860,7 @@ Screens: [sync.md](screens/sync.md), [devices.md](screens/devices.md), [app-lock
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Section title                                          | _Synchronisation_                                                                                                                                                                   |
 | Switch                                                 | _Synchroniser mes appareils_                                                                                                                                                        |
-| On, meta                                               | _Chiffrée de bout en bout · à jour_; then the range line's segments: _Chiffrée de bout en bout · envoi…_, _… · hors ligne · 3 en attente_, _… · 3 non envoyées_                     |
+| On, meta                                               | _Chiffrée de bout en bout · à jour_; then the range line's segments: _Chiffrée de bout en bout · envoi…_, _… · hors ligne · 3 en attente_, _… · 3 non envoyées_, _… · en échec_     |
 | Off, meta                                              | _Ton budget est seulement sur ce téléphone._                                                                                                                                        |
 | Rows (on)                                              | _Appareils_ (value _3_), _Mots de récupération_ (value _Notés_ / _Pas encore notés_), _Changer mes mots de récupération_                                                            |
 | Rows (off)                                             | _Sauvegarde chiffrée_ (value _Dernière : le 1er déc._ / _Jamais_), _Sauvegarder maintenant_, _Restaurer une sauvegarde_                                                             |

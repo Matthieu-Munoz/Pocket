@@ -6,6 +6,7 @@ import { type ComponentProps, useEffect, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { whenIdle } from "@/ui/system/when-idle";
 
 const loadAdd = () => import("../add/add-on-store").then((m) => m.AddOnStore);
 type Entry = Awaited<ReturnType<typeof loadAdd>>;
@@ -15,16 +16,6 @@ type Test = Awaited<ReturnType<typeof load>>;
 
 const INCOME = "/add?type=income";
 const TRANSFER = "/add?type=transfer";
-
-/** Once the page is idle; returns what cancels it. */
-function whenIdle(run: () => void): () => void {
-  if (!("requestIdleCallback" in window)) {
-    const timer = setTimeout(run, 2000);
-    return () => clearTimeout(timer);
-  }
-  const idle = requestIdleCallback(run, { timeout: 5000 });
-  return () => cancelIdleCallback(idle);
-}
 
 /**
  * The app's navigation with what a hold on Add offers, on every screen:

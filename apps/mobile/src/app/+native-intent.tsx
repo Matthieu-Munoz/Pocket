@@ -4,10 +4,13 @@
 // write on open):
 // - the root (`pocket://`): Home;
 // - the quick-add shortcut's `pocket://ajouter` (R25, patterns § Quick-add
-//   shortcut): the `/add` route;
+//   shortcut): the `/add` route, on its type, or with a text shared to
+//   Pocket (`plugins/incoming-intents`), which nothing saves by itself;
 // - the reminders' `pocket://point`, the weekly check-in, and
 //   `pocket://cloture`, the close of the earliest past month not closed, or
 //   setup while it isn't finished (patterns § Tapping a notification);
+// - `pocket://rappels`, Android's notification settings: Réglages, which
+//   opens on _Rappels_ (settings.md);
 // - a pairing code read by any scanner (owner round 4): Home, the code kept
 //   in memory (`keys/pending-code.ts`) for `PendingPairing`, which asks; the
 //   returned path holds nothing of it, so neither does the navigation state;

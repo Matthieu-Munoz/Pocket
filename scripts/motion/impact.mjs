@@ -84,7 +84,7 @@ export function candidates() {
         /\.(jsx|tsx|css)$/.test(path) ||
         path.endsWith("tokens.json") ||
         (/\.[jt]s$/.test(path) &&
-          (/motion|swipe|haptic|arrival|snackbar|cross-fade|press\.|transition|splash|own-change/i.test(
+          (/motion|swipe|haptic|arrival|snackbar|cross-fade|press\.|transition|splash|own-change|drag-down/i.test(
             path,
           ) ||
             /with(?:Spring|Timing|Delay)\(|\b(?:haptic|springFor|springLayout|useReducedMotion)\(|\.animate\(/.test(

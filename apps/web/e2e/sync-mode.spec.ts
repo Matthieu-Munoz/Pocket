@@ -425,6 +425,9 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
   await page
     .getByRole("button", { name: "Exporter ces modifications" })
     .click();
+  // Said over the screen, not behind it: a hidden region has no role.
+  await expect(page.getByRole("status")).toContainText(/export/i);
+  await shoot(page, "data-home-exported");
   const data = JSON.parse(
     await readFile(await (await changes).path(), "utf8"),
   ) as { transactions: { amount: number }[]; accounts: unknown[] };

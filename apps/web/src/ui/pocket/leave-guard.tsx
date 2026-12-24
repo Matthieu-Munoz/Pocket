@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
+import { backClosesModal, closeTopModal, Dialog } from "@/ui/system/dialog";
 import { leavingHref, TraversalGuard } from "./leave-guard-logic";
 
 /** 09-content § Confirmation dialogs: leave with unsaved changes. */
@@ -45,8 +45,9 @@ if (typeof window !== "undefined") {
  * while a screen has registered changes (`useLeaveGuard`), every in-app link
  * click, browser back and forward, and any navigation a screen routes through
  * `useConfirmLeave` asks _Abandonner les modifications ?_ first; reload and
- * closing the tab get the browser's own prompt. Mounted once, by the
- * navigation shell.
+ * closing the tab get the browser's own prompt. The browser's Back closes the
+ * dialog open over the page instead, asking about what was typed in it as its
+ * Escape does. Mounted once, by the navigation shell.
  */
 export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -116,8 +117,19 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     };
     const traversal = new TraversalGuard(index(), window.history);
     const onNavigate = (e: NavigateEvent) => {
-      if (!traversal.cancels(e, isDirty())) return;
+      const step = {
+        navigationType: e.navigationType,
+        cancelable: e.cancelable,
+        to: e.destination.index,
+      };
+      const modal = backClosesModal();
+      if (!traversal.cancels(step, isDirty(), modal)) return;
       e.preventDefault();
+      // `cancels` holds a Forward for unsaved changes only.
+      if (modal && step.to < (index() ?? Number.POSITIVE_INFINITY)) {
+        closeTopModal();
+        return;
+      }
       const key = e.destination.key;
       setPending(() => () => {
         // A rejection only says the step was overtaken: nothing to report.
@@ -130,10 +142,13 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       if (e.navigationType !== "traverse") traversal.moved(index());
     };
     const onPopState = (e: PopStateEvent) => {
-      const result = traversal.popped(index(), isDirty());
+      const modal = backClosesModal();
+      const result = traversal.popped(index(), isDirty(), modal);
       if (result === "pass") return;
       e.stopImmediatePropagation();
-      if (result !== "swallow") setPending(() => result.retake);
+      if (result === "swallow") return;
+      if (modal && result.back) closeTopModal();
+      else setPending(() => result.retake);
     };
     nav?.addEventListener("navigate", onNavigate);
     nav?.addEventListener("currententrychange", onEntryChange);

@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared";
 import { useId, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
@@ -98,6 +99,7 @@ function MoveForm(props: MoveSheetProps & { ask: MoveAsk }) {
   );
   const dirty = amount !== start || unread !== null || selected !== null;
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  useLeaveGuard(dirty && !saving);
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
   const save = async () => {

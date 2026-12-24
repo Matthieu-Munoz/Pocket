@@ -891,7 +891,9 @@ export function Editor({
         onClose={() => setSplit(false)}
         title="Séparer une partie"
       >
-        <SheetDraft typed={part !== "" || entry.refused !== null} />
+        <SheetDraft
+          typed={split && !busy && (part !== "" || entry.refused !== null)}
+        />
         <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready

@@ -1,3 +1,4 @@
+import { colors } from "@pocket/tokens";
 import type { Metadata, Viewport } from "next";
 import { LocalStoreHost } from "@/local/react";
 import { TooltipDismissal } from "@/ui/system/tooltip-dismissal";
@@ -11,6 +12,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
+  // The window's own bar, once installed (manifest.ts), as the page under it.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: colors.light.surface },
+    { media: "(prefers-color-scheme: dark)", color: colors.dark.surface },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

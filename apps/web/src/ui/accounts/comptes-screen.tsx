@@ -25,6 +25,7 @@ import { Button } from "@/ui/system/button";
 import { Menu, type MenuHandle, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
+import { useObjectTitle } from "@/ui/system/use-object-title";
 import type { AccountSheetRequest, SheetClose } from "./account-sheet";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
@@ -124,6 +125,13 @@ export function ComptesScreen({
     if (pointed) pointer.current?.openAt(pointed.at);
   }, [pointed]);
   const navigation = useComptesReturn(detail, headingId);
+  const shownName =
+    !detail || !view.detail || view.detail.kind === "gone"
+      ? null
+      : view.detail.kind === "pot"
+        ? view.detail.pot.name
+        : view.detail.account.name;
+  useObjectTitle("Comptes", shownName);
   function openSheet(request: AccountSheetRequest, finish?: SheetClose) {
     setAdjusted(null);
     setSheet({ ...request, finish });

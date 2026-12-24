@@ -4,18 +4,27 @@
 // (local-only's `SyncSwitch`), _Mots de récupération_ with _Notés_ or _Pas encore notés_, and
 // _Changer mes mots de récupération_ (its dialog, then the new words). The
 // web lists _Appareils_ as its own section (DevicesSection).
-import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
+import {
+  KEYS_COPY as C,
+  quarantineLine,
+  syncSheetOpens,
+  syncSheetView,
+  syncStatusMeta,
+} from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
+import { useOpenSyncSheet } from "@/ui/pocket/sync-sheet-host";
+import { useSyncStatus } from "@/ui/pocket/sync-status";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
@@ -42,6 +51,10 @@ export function SyncSection() {
   const unsent = useStoreSelect((s) => s.sync?.unsent ?? 0);
   const quarantined = useStoreSelect((s) => s.sync?.quarantine ?? 0);
 
+  const openSheet = useOpenSyncSheet();
+  const waits = useSyncStatus();
+  const said = syncSheetView(waits);
+
   const change = async () => {
     if (!device) return;
     setBusy(true);
@@ -63,6 +76,22 @@ export function SyncSection() {
     <div className="flex flex-col gap-2 py-2">
       {/* The switch (local-only): on, its meta the sync's state; off goes through its dialog. */}
       <SyncSwitch meta={syncStatusMeta(state, unsent)} />
+      <Reveal show={openSheet !== null && syncSheetOpens(waits)}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => openSheet?.()}
+          className="flex min-h-list-one-line w-full items-center gap-2 rounded-medium text-start text-body-large"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            {said.title}
+            <span className="text-body-medium text-on-surface-variant">
+              {said.lines[0]?.text}
+            </span>
+          </span>
+          <Icon name="chevron_right" className="text-on-surface-variant" />
+        </button>
+      </Reveal>
       {quarantined > 0 ? (
         <p className="flex items-center gap-2 text-body-medium text-on-surface-variant">
           {/* `update` isn't in the kit's icons yet (the report asks): `info`. */}

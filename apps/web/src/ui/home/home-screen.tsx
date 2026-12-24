@@ -47,6 +47,8 @@ import { planLineHref } from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { takeRestarted } from "@/ui/pocket/restarted";
+import { useOpenSyncSheet } from "@/ui/pocket/sync-sheet-host";
+import { useSyncRetry } from "@/ui/pocket/use-sync-retry";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
@@ -214,6 +216,18 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     router.push(href);
   };
 
+  const retrySync = useSyncRetry();
+  const openSync = useOpenSyncSheet();
+  /** What a slip opens to read: its own sheet, or the sync's. */
+  const readSlip = (slip: HomeSlip) => {
+    if (slip.more?.opens !== "unsent") {
+      read.show({ kind: "slip", slip });
+      return;
+    }
+    read.close();
+    openSync?.();
+  };
+
   const act = (slip: HomeSlip): Promise<boolean> | undefined => {
     const { action } = slip;
     switch (action.kind) {
@@ -221,6 +235,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         return validate(action.lineId, action.month);
       case "cover":
         return cover(HERO_MOVE);
+      case "retry":
+        return retrySync().then((sent) => {
+          if (!sent) throw new Error("sync: still failed");
+          return true;
+        });
       case "tip":
         tipSeen(action.tip);
         return Promise.resolve(true);
@@ -429,7 +448,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                 onAct={act}
                 asks={asks}
                 tall={isTip}
-                onMore={(slip) => read.show({ kind: "slip", slip })}
+                onMore={readSlip}
                 onAll={() => read.show({ kind: "todo" })}
                 focusNext={figure}
               />
@@ -526,6 +545,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         onAccount={(id) => leave(accountHref(id))}
         onTicket={onTicket}
         onSlip={onSlip}
+        onReadSlip={readSlip}
       />
       <MonthAmountDialog
         sheet={change}

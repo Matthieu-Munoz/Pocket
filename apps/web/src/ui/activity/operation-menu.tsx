@@ -230,7 +230,11 @@ export function useOperationActions(
         onClose={() => setSheet(null)}
         title="Séparer une partie"
       >
-        <SheetDraft typed={raw !== "" || entry.refused !== null} />
+        <SheetDraft
+          typed={
+            sheet === "split" && !busy && (raw !== "" || entry.refused !== null)
+          }
+        />
         <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready && cents !== null

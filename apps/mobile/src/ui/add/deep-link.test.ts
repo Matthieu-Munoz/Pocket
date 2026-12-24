@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addIntentPath, addWithPot, holdAdd, isAddLink } from "./deep-link";
+import {
+  addIntentPath,
+  addWithPot,
+  holdAdd,
+  isAddLink,
+  takeShared,
+} from "./deep-link";
 
 describe("the shortcut over an Add being typed (AN-39)", () => {
   it("leaves it as it is, and opens a new one once it is gone", () => {
@@ -55,5 +61,59 @@ describe("the quick-add deep link (R25: pocket://ajouter)", () => {
       "/add?via=shortcut",
     );
     expect(addWithPot(pot)).toEqual({ pathname: "/add", params: { pot } });
+  });
+});
+
+describe("the launcher's Revenu and Virement (LG-37)", () => {
+  it("open Add on their type, as the shortcut", () => {
+    expect(addIntentPath("pocket://ajouter?type=income")).toBe(
+      "/add?type=income&via=shortcut",
+    );
+    expect(addIntentPath("pocket://ajouter?type=transfer")).toBe(
+      "/add?type=transfer&via=shortcut",
+    );
+    // No other word reaches the route.
+    expect(addIntentPath("pocket://ajouter?type=..%2Fsetup")).toBe(
+      "/add?via=shortcut",
+    );
+  });
+
+  it("never over an Add being typed", () => {
+    const release = holdAdd(() => true);
+    expect(addIntentPath("pocket://ajouter?type=income")).toBe("");
+    release();
+  });
+});
+
+describe("a text shared to Pocket (SY-76)", () => {
+  const link = (text: string) =>
+    `pocket://ajouter?texte=${encodeURIComponent(text)}`;
+  const opened = (path: string) =>
+    /^\/add\?share=(\d+)&via=shortcut$/.exec(path)?.[1] ?? "";
+
+  it("Add takes it once; the address holds nothing of it", () => {
+    const path = addIntentPath(link("CB 12,90 € & café+thé"));
+    const id = opened(path);
+    expect(id).not.toBe("");
+    expect(takeShared("0")).toBeNull();
+    expect(takeShared(id)).toBe("CB 12,90 € & café+thé");
+    expect(takeShared(id)).toBeNull();
+  });
+
+  it("the latest wins; over an Add being typed it is dropped", () => {
+    const first = opened(addIntentPath(link("Un")));
+    const second = opened(addIntentPath(link("Deux")));
+    expect(takeShared(first)).toBeNull();
+    const release = holdAdd(() => true);
+    expect(addIntentPath(link("Trois"))).toBe("");
+    release();
+    expect(takeShared(second)).toBe("Deux");
+  });
+
+  it("nothing readable: the plain shortcut", () => {
+    expect(addIntentPath("pocket://ajouter?texte=")).toBe("/add?via=shortcut");
+    expect(addIntentPath("pocket://ajouter?texte=%E0%A4%A")).toBe(
+      "/add?via=shortcut",
+    );
   });
 });
