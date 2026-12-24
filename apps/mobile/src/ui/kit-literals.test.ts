@@ -104,6 +104,8 @@ const ALLOWED: Record<string, string> = {
   "activity/ActivityChoices.tsx: borderWidth: 3": "the chosen tile's border",
   "activity/ActivityPocketView.tsx: const DIMMED = 0.32":
     "the lock's bar parts beside the one read",
+  "system/fold.tsx: minWidth: 0.01":
+    "not a size: Yoga measures nothing in a frame exactly 0 wide",
   "system/list-fade.tsx: zIndex: 11":
     "over a scroll view's pinned headers, at 10",
   "activity/ActivitySkeleton.tsx: width={120}": "a skeleton's text bar",
