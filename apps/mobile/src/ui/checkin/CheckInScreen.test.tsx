@@ -154,6 +154,8 @@ vi.mock("../objects/Pocket", async () => {
     ),
   };
 });
+vi.mock("../activity/OperationMenu", () => ({ OperationMenu: () => null }));
+vi.mock("../activity/SwipeRow", () => ({ ROW_MENU: {} }));
 vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
 vi.mock("../close/AmountSheet", () => ({ AmountSheet: () => null }));
 vi.mock("../objects/Ticket", async () => {

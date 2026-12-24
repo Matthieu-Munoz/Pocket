@@ -251,6 +251,35 @@ describe("a payment's sheet", () => {
     press(named("Pas ce mois-ci"));
     expect(onChoice).toHaveBeenCalledWith(choices[1]);
   });
+
+  it("an automatic one: this month alone comes first (WB-66)", () => {
+    const onChoice = vi.fn();
+    render(
+      <PaymentBody
+        ticket={
+          {
+            amount: "13,49 €",
+            status: "automatique",
+            sheet: {
+              title: "Netflix",
+              day: "mardi 15",
+              account: null,
+              choices: [
+                { kind: "edit", label: "Modifier" },
+                { kind: "skip", label: "Pas ce mois-ci" },
+              ],
+            },
+          } as unknown as TicketView
+        }
+        onChoice={onChoice}
+      />,
+    );
+    const first = named("Changer pour ce mois seulement");
+    expect(first.variant).toBe("tonal");
+    press(first);
+    expect(onChoice.mock.calls[0]?.[0].kind).toBe("thisMonth");
+    expect(named("Modifier").variant).toBe("text");
+  });
 });
 
 describe("testing a purchase", () => {

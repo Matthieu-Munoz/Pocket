@@ -13,8 +13,9 @@ import {
   type RestDetail,
   type RestRow,
   restOpens,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
+  ticketChoices,
 } from "@pocket/shared";
 import { corner, lock, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
@@ -410,11 +411,11 @@ export function PaymentBody({
   onChoice,
 }: {
   ticket: TicketView;
-  onChoice: (choice: TicketChoice) => void;
+  onChoice: (choice: TicketAction) => void;
 }) {
   const { colors } = useTheme();
   const rule = useRule();
-  const { day, account, choices } = ticket.sheet;
+  const { day, account } = ticket.sheet;
   const words = [textStyle("bodyLarge"), { color: colors.onSurface }];
   return (
     <View style={styles.inset}>
@@ -437,7 +438,7 @@ export function PaymentBody({
         <Text style={[words, styles.amount]}>{ticket.status}</Text>
       </View>
       <Pair>
-        {choices.map((choice, i) => (
+        {ticketChoices(ticket).map((choice, i) => (
           <Button
             key={choice.kind}
             object

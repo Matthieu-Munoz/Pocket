@@ -22,11 +22,13 @@ import {
   homeObjects,
   type Id,
   type IsoDate,
+  type Line,
   type LocalState,
+  lineMonthOf,
   type MonthKey,
   restOpens,
   type SlipChoice,
-  type TicketChoice,
+  type TicketAction,
   transferAmountSheet,
 } from "@pocket/shared";
 import { router } from "expo-router";
@@ -47,6 +49,7 @@ import { closedMonths } from "../bars/month-list";
 import { useCheckInBanner, useMinuteClock } from "../checkin/useCheckInBanner";
 import { AmountSheet } from "../close/AmountSheet";
 import { monthDirection } from "../plan/choreography";
+import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoveSheetHost } from "../pocket/MoveSheet";
@@ -309,6 +312,11 @@ function HomeShown({
   }> | null>(null);
 
   // _Autre montant_ on a transfer to make, as it was when it was asked.
+  /** _Changer pour ce mois seulement_, on an automatic payment. */
+  const [monthOnly, setMonthOnly] = useState<{
+    line: Line;
+    month: MonthKey;
+  } | null>(null);
   const [correcting, setCorrecting] = useState<{
     id: Id;
     amount: Cents;
@@ -418,10 +426,13 @@ function HomeShown({
   };
   const onTicketChoice: HomeActions["onTicketChoice"] = (
     { lineId, month: dueMonth },
-    { kind }: TicketChoice,
+    { kind }: TicketAction,
   ) => {
     if (kind === "validate") void askValidate(lineId, dueMonth);
-    else if (kind === "edit") openLineIn(dueMonth, lineId);
+    else if (kind === "thisMonth") {
+      const line = data.lines.find((l) => l.id === lineId);
+      if (line) setMonthOnly({ line, month: dueMonth });
+    } else if (kind === "edit") openLineIn(dueMonth, lineId);
     else settle(write.skip(lineId, dueMonth), { failed });
   };
 
@@ -527,6 +538,18 @@ function HomeShown({
           start={correcting.amount}
           onDone={(amount) => write.transferAmount(correcting.id, amount)}
           onClose={() => setCorrecting(null)}
+        />
+      ) : null}
+      {monthOnly ? (
+        <OverrideSheet
+          fixed
+          line={monthOnly.line}
+          month={monthOnly.month}
+          current={lineMonthOf(monthOnly.line, today, ctx)}
+          onSave={(of, amount) =>
+            write.monthAmount({ lineId: monthOnly.line.id, month: of }, amount)
+          }
+          onClose={() => setMonthOnly(null)}
         />
       ) : null}
       {moving ? (

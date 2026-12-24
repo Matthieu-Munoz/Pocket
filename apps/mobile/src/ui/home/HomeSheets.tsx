@@ -15,7 +15,7 @@ import {
   type RestDetail,
   type SlipChoice,
   slipChoices,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -55,7 +55,7 @@ export type HomeSheetsProps = {
   onOperations: (account: Id) => void;
   /** Opens the ticket's own sheet, from an account's. */
   onTicket: (ticket: TicketView) => void;
-  onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
+  onTicketChoice: (ticket: TicketView, choice: TicketAction) => void;
   onSlip: (slip: HomeSlip) => Promise<boolean>;
   /** Opens the slip's detail, from _À faire_ or an account's payment. */
   onSlipMore: (slip: HomeSlip) => void;

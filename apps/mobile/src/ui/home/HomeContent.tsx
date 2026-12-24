@@ -14,7 +14,7 @@ import {
   type SlipChoice,
   type SlipStack as Slips,
   type SlipView,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
 } from "@pocket/shared";
 import { corner, lock, objectType, size, space } from "@pocket/tokens";
@@ -61,7 +61,7 @@ export type HomeActions = {
   onUnplannedRow: (id: Id) => void;
   onAddLine: () => void;
   onTicket: (ticket: TicketView) => void;
-  onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
+  onTicketChoice: (ticket: TicketView, choice: TicketAction) => void;
   onAhead: () => void;
   onPot: (id: Id) => void;
   onAllPots: () => void;

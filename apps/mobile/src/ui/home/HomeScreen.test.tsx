@@ -38,6 +38,7 @@ const at = vi.hoisted(() => ({
   shown: { focused: true, chosen: true },
   /** Whether Home's content could arrive, at each draw. */
   arrivals: [] as (boolean | undefined)[],
+  monthOnly: null as Record<string, unknown> | null,
   /** A held row's menu, and the sheet one of its items opened. */
   menu: [] as MenuItem[],
   request: null as unknown,
@@ -221,6 +222,15 @@ vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../system/FormError", () => ({ FormError: nothing }));
+vi.mock("../plan/OverrideSheet", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    OverrideSheet: (p: Props) => {
+      at.monthOnly = p;
+      return <reactNative.View testID="sheet" title="month-only" />;
+    },
+  };
+});
 vi.mock("../close/AmountSheet", async () => {
   const { reactNative } = await import("../objects/testing");
   return {
@@ -379,6 +389,7 @@ beforeEach(async () => {
   at.amount = null;
   at.menu = [];
   at.request = null;
+  at.monthOnly = null;
   sharedMonth.set(null);
   for (const id of putOff.get()) putOff.remove(id);
   motionOff.current = true;
@@ -1022,6 +1033,37 @@ describe("actions a person tries (actions round)", () => {
     await home.press("Netflix, moins 13 euros 49 prévus");
     expect(await home.sheet()).toBe("Netflix");
     expect(at.went).toEqual([]);
+    await home.unmount();
+  });
+
+  it("an automatic payment's amount changes for its month alone, with _Annuler_ (WB-66)", async () => {
+    const home = await screen();
+    await home.press(/^Compte courant, /);
+    await home.press("Netflix, moins 13 euros 49 prévus");
+    await home.press("Changer pour ce mois seulement");
+    expect(await home.sheet()).toBe("month-only");
+    const { line, month, fixed, onSave, onClose } = at.monthOnly as {
+      line: { id: Id };
+      month: MonthKey;
+      fixed: boolean;
+      onSave: (month: MonthKey, amount: number) => Promise<void>;
+      onClose: () => void;
+    };
+    expect([line.id, month, fixed]).toEqual([X.lines.netflix, "2026-12", true]);
+    // Nothing is skipped by the press alone.
+    expect(at.said).toEqual([]);
+    const own = () =>
+      store()
+        .state.all("lineOverride")
+        .find((o) => o.lineId === line.id && o.month === month)?.amount;
+    const before = own();
+    await live(() => onSave(month, 1599));
+    await live(onClose);
+    expect(await home.sheet()).toBeNull();
+    expect(own()).toBe(1599);
+    expect(at.said.map((s) => s.message)).toEqual(["Modification enregistrée"]);
+    await undo();
+    expect(own()).toBe(before);
     await home.unmount();
   });
 
