@@ -42,7 +42,7 @@ describe("the screen's own moves", () => {
 
   it("on a phone a line comes from the end and the list back from the start", async () => {
     await plan("month=2026-12", 390);
-    const opened = await plays(click("[role=option]", "Courses"));
+    const opened = await plays(click("[role=option]", "Courses"), 40, pane);
     expect(slides(on(opened, pane))[0]).toContain("calc(1 *");
     await rest();
     const closed = await plays(
@@ -59,15 +59,14 @@ describe("the screen's own moves", () => {
 
   it("reduced motion keeps the fade alone", async () => {
     await plan("month=2026-12", 390, true);
-    const opened = await plays(click("[role=option]", "Courses"));
+    const opened = await plays(click("[role=option]", "Courses"), 40, pane);
     expect(on(opened, pane).map((p) => p.props)).toEqual(["opacity"]);
     expect(slides(opened)).toEqual([]);
   });
 
   it("a line in the wide pane fades, the list still", async () => {
     await plan("month=2026-12", 1280);
-    // The editor takes about 50 ms to draw; its fade lasts longer than that.
-    const opened = await plays(click("[role=option]", "Courses"), 90);
+    const opened = await plays(click("[role=option]", "Courses"), 40, pane);
     expect(on(opened, pane).map((p) => p.props)).toEqual(["opacity"]);
     expect(on(opened, list)).toEqual([]);
   });
@@ -137,7 +136,7 @@ describe("a line's months (M12)", () => {
 
   it("move with what is typed, from where they are; still on arrival", async () => {
     await plan("month=2026-12", 1280);
-    const opened = await plays(click("[role=option]", "Courses"));
+    const opened = await plays(click("[role=option]", "Courses"), 40, pane);
     expect(on(opened, MONTH)).toEqual([]);
     await rest();
     const was = await heights();

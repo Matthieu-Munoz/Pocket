@@ -142,16 +142,36 @@ async function at(mode: string, reduced = false) {
     reducedMotion: reduced ? "reduce" : "no-preference",
   });
   await page.locator("#pocket").waitFor();
+  // Every movement as it starts: a short one can end before a busy machine
+  // looks at it.
+  await page.evaluate(() => {
+    const { animate } = Element.prototype;
+    const started: Animation[] = [];
+    Object.assign(window, { started });
+    Element.prototype.animate = function (...how) {
+      const play = animate.apply(this, how);
+      started.push(play);
+      return play;
+    };
+  });
   return page;
 }
 
-/** Runs `act`; the first frame's `translate` and length of what moves. */
+/**
+ * Runs `act`; the first frame's `translate` and length of what moves. Without
+ * one, of what has started since the last call, ended or not.
+ */
 const moves = (p: Page, act: string) =>
   p.evaluate(async (code) => {
-    new Function(code)();
-    await new Promise((done) => queueMicrotask(() => done(null)));
+    const { started } = window as never as { started: Animation[] };
+    if (code) {
+      new Function(code)();
+      await new Promise((done) => queueMicrotask(() => done(null)));
+    }
+    const plays = code ? document.getAnimations() : [...started];
+    started.length = 0;
     return Object.fromEntries(
-      document.getAnimations().flatMap((play) => {
+      plays.flatMap((play) => {
         const effect = play.effect as KeyframeEffect;
         const from = effect.getKeyframes()[0]?.translate;
         const id = (effect.target as Element).id || "slip";

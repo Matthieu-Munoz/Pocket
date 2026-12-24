@@ -937,6 +937,8 @@ test.describe("another month and a detail", () => {
     await page.goto("/activity");
     const total = page.locator(".obj-total > [aria-hidden]").first();
     await expect(total).toContainText("294,70");
+    // The bills entered on arrival are sent: the dates' line says so meanwhile.
+    await expect(page.getByText(/envoi…/)).toHaveCount(0);
     await page.evaluate(() => {
       const seen = new Set<string>();
       new MutationObserver(() =>
