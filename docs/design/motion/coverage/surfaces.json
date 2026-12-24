@@ -694,10 +694,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
+    "reason": "Autre montant leaves the transfer's sheet natively, then opens the amount sheet Home uses.",
+    "evidence": "BalanceSheet.test: opened after the exit, saved as an own change, refused it stays. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "accounts",
-    "digest": "6fac1d0cee3d558cd066bfc37b8689fb12e8e95c48e9b76c66bb32f2437fcfdb"
+    "digest": "a8b99eb0f807b9667ea6584c605a55f5e77b83023f3c9a911c4b81cb04772170"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "reuse",
@@ -824,18 +824,18 @@
       "controls.snack.undo-a-recent-change",
       "accounts.pot.hold-to-step"
     ],
-    "reason": "A held step retargets the approved level as a press does; its digits and sentences change at once, a fade restarted at each beat can't be read (motion round, 23 December).",
-    "evidence": "vitest ui/accounts passed (266), with a test that a press fades and a hold doesn't. No device, reduced-motion or TalkBack review yet.",
+    "reason": "The press-down is unchanged; PressBase says when the press ends, so a held step stops on release and on a cancelled touch.",
+    "evidence": "PressBase.test with a finger lifted, slid off and taken by the list; ComptesDetail.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "accounts",
-    "digest": "12d885aad90c8bcfcb40c892f10b1f836ae197e8193636e1592ac16ba9f8c6ae"
+    "digest": "29db09f71299fff25dd7fc7f13fa3a5d4d2cbc8346d188702e9b705f96d2b5e6"
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",
-    "ids": ["accounts.loan.open-in-place"],
-    "reason": "Use home.lines.open with the shared SpendingBar and Unfold. Only a direct link scrolls to the loan.",
-    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
+    "ids": ["accounts.loan.open-in-place", "controls.menu.open-more-actions"],
+    "reason": "A held loan or account row opens the native menu Comptes already has; the row at rest is unchanged. TalkBack has it as Plus d'actions.",
+    "evidence": "RepaymentBar.test, accounts.test and HomeScreen.test: the hold and the action open it, a press still opens the row. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "accounts",
-    "digest": "e99c34476da8ed4f693a608bbf163f2a3af91fdfac3bff67ec15157a908f65fa"
+    "digest": "b6825dc0fd94c453a5cef30089bc0905d71d026387f8f184b0dfc7a8f8300497"
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
     "decision": "reuse",
@@ -1054,7 +1054,7 @@
     "digest": "d19ad13afef913ed89ff1d2f5b0acabb321594b6ea4437434072f55bc11413bd"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.transaction.edit",
       "activity.select.choose-a-different-line-during-editing",
@@ -1064,10 +1064,10 @@
       "activity.menu.open-the-transaction-overflow",
       "controls.amount.type"
     ],
-    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
+    "reason": "Pot amounts are words in the same native menu; the amount's keyboard goes on to the name. No new motion.",
+    "evidence": "TransactionEditor.test: labels in the menu, the row's own words unchanged, focus moves to the name. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "activity",
-    "digest": "5eb8a1e42840b6c81c709ec41c0298ff01ee9873aea208a327403e268b2fa2d8"
+    "digest": "3cc7ccc3acd856386f7b5575dc72d91f0c71e914e5d6ae3f904efb69158a242f"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "decision": "reuse",
@@ -1373,32 +1373,36 @@
     "digest": "965e4674d0ce190f44b2973741964928243682904e2c172775e19c02dd864088"
   },
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
       "check-in.detail.open-a-weekly-line-or-upcoming-bill",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.row.remove",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Same slip drop and closing stroke; an undone last answer takes the stroke away and its slip returns by the existing arrival; the month-ended line opens in Reveal; new presses use RingPressable and ToneTile",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "The Point's purchases of a day are now RowMotion's keyed rows, so one deleted from its held menu leaves as any list row; another day is another scope and doesn't animate.",
+    "evidence": "CheckInScreen.answers.test: hold, TalkBack's action, delete; RowMotion's own tests cover the exit. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "check-in",
-    "digest": "cad8fb79542b3c0f3f2b5b2308c10ba68e720e4e1245a570f8b430cdb29dee8a"
+    "digest": "b0785a2e413fa2e48569bfa52affdb85f7408142d4595adfcf7806be41f5772b"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request",
       "check-in.amount.corriger-the-bank-balance",
       "check-in.detail.open-a-weekly-line-or-upcoming-bill",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.row.remove",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "No movement touched: a week left while its last answer saves is still written done.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet. Recorded again on the merge with motion-round 281d1dc4.",
+    "reason": "The Point's purchases of a day are now RowMotion's keyed rows, so one deleted from its held menu leaves as any list row; another day is another scope and doesn't animate.",
+    "evidence": "CheckInScreen.answers.test: hold, TalkBack's action, delete; RowMotion's own tests cover the exit. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "check-in",
-    "digest": "adf12cfa554bfdbbd954894a617e0eee51b9e52f5f6482b4e1bb5859cc4fc298"
+    "digest": "2d1a40e751f4e7396ff0f5f42b9aae25ce8a048f7467ae52b2f40dad31ccfe2c"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "unchanged",
@@ -1485,12 +1489,14 @@
       "home.lines.open",
       "home.objects.press",
       "home.lines.reveal-above-the-dock",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "No movement touched: the figure's label no longer repeats the late change that has its own button.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "home",
-    "digest": "553eac1208be894a0367eec589545d217c71860f88a1991c178009524027f023"
+    "digest": "82de5acc2bc43bb6240b88301c82fa85642e47bb3130bfbd31ad5c81e3029f04"
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
@@ -1515,12 +1521,14 @@
       "home.slips.bring-forward",
       "controls.snack.undo-a-recent-change",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "home.slips.put-away"
+      "home.slips.put-away",
+      "home.lines.open",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "The renewal slip's button leads to the subscription's own row; the slip and its motion are unchanged. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "Unit: horizon-actions.test.ts and ui/home tests on both apps. The hop itself unobserved. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "accounts",
-    "digest": "8fd5443d61654197d5149ecfdd553a1b22127ec40438c1e17e2519606a282619"
+    "digest": "2661a67176e3f395005ac94c66efd69aeae3cf26e676ceafd11e164094989940"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -1530,12 +1538,14 @@
       "home.balance.local",
       "home.balance.zero",
       "home.sheet.prendre-sur-une-autre-ligne",
-      "home.slips.put-away"
+      "home.slips.put-away",
+      "home.lines.open",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "No movement touched: a slip's detail says its own text once.",
-    "evidence": "Integration of act-comptes and act-today: vitest ui/home, ui/checkin, ui/accounts passed (493). No device review yet.",
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "home",
-    "digest": "546512665e59331087a01b9c83b0359d6c4f444dbb9727630e504ce8f6db4ef2"
+    "digest": "612fb315c2ae3584a565408ccfbaaf0c13fd064be008d8a763c0bfd42f313edd"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "decision": "reuse",
@@ -1562,10 +1572,10 @@
       "controls.validate.submit-missing-or-invalid-values",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Earlier commits 4c473d8a and b008665b, read in this lane: the failed save's message opens in FormError's own Reveal, CONFIRM and REJECT haptics follow the actual save; sheet, digits and result keep their shared owners",
-    "evidence": "pnpm --filter @pocket/mobile exec vitest run src/ui/checkin src/ui/home (20 files, 233 passed); no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "A refused paste keeps its figure and blocks the save, with the field's existing error reveal.",
+    "evidence": "PurchaseSheet tests and refused-paste.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "home",
-    "digest": "7391106844ff26dd1691f30bb3558a906aeb07c5fc4d7a3cec5e3322f4d4eb61"
+    "digest": "d7b29a422efd47c9de8e4fb47c4c2276873eb395a7bef12ff861f9e86b9eafd7"
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
     "decision": "extend",
@@ -1591,12 +1601,14 @@
       "home.balance.local",
       "home.balance.zero",
       "home.slips.put-away",
-      "home.remove.choose-pas-ce-mois-ci"
+      "home.remove.choose-pas-ce-mois-ci",
+      "home.lines.open",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "Adds the transfer's amount to the folder's save path; no motion of its own",
-    "evidence": "Automated: HomeScreen.test, CheckInScreen.test, CheckInScreen.answers.test, arrival-coverage and own-change tests pass; no device or emulator capture (the emulator was not this lane's): visual, TalkBack and haptics unverified",
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "home",
-    "digest": "1bbf3708bebc300fd0342b44688321200ec633b13161c6e9b6d30e225a3a279b"
+    "digest": "f853b9a6bd38313d11a31c5d60fe3188ec7a4a81150b2ec94e28c6a54df3cc50"
   },
   "apps/mobile/src/ui/motion.ts": {
     "area": "controls",
@@ -1722,16 +1734,17 @@
     "digest": "a75f9b5707f420fb65522d5c6d73e3322e5591a7113e1abc854c6332415f2f3d"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.objects.press",
       "controls.state.layer",
-      "accounts.detail.open-an-account-savings-pocket-or-loan"
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.menu.open-more-actions"
     ],
-    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
-    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
+    "reason": "A held loan or account row opens the native menu Comptes already has; the row at rest is unchanged. TalkBack has it as Plus d'actions.",
+    "evidence": "RepaymentBar.test, accounts.test and HomeScreen.test: the hold and the action open it, a press still opens the row. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "73de4a1b5343b7fe522c7d67e91df76727a633722fca8bae2e0d2e13f0c8532c"
+    "digest": "cc4a3e5aefa55a2815620d77952d4c2596d9e77b979e1e494eb7382c7a4880d7"
   },
   "apps/mobile/src/ui/objects/PocketClose.tsx": {
     "decision": "unchanged",
@@ -1758,12 +1771,17 @@
     "digest": "4bacb5192b73459d3dd3fe8964ed739ded84d912cc506682b1d830042878a68a"
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.result.update"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.result.update",
+      "home.lines.open",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "300cef31d58973c5a648882d9c735bdcd224664ee7ba481885d5824d4b2b472b"
+    "digest": "d5eba59d0f1b2332d79bc7467d3c8437d537d21da6f259f8a28174a7b6ee852a"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "unchanged",
@@ -1783,18 +1801,23 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Padding only: the far slip's label gets 6dp before it (D16.38); put-away, bring-forward and their timings unchanged",
-    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
+    "reason": "Only which presses count changes: a finger lifted more than 8 dp from where it came down does nothing. The slips' motion is untouched.",
+    "evidence": "still-press.test and SlipStack.test: swiped across, a small move, TalkBack's press. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "c7d98a5e29fe5d4b3f4eea1f60a9f2c55c23bc43f01758b1e3b3b6aeef2c6649"
+    "digest": "e14e7a67090890697130e790f436cb8f6c7ce0534bc422eaf275cbddbee2ebfd"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.lines.reveal-above-the-dock",
+      "home.lines.open",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'.",
+    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "d112b32b2dbba4fbb21723926ac29015482708f9975f79349a6f3ae1ea3b407b"
+    "digest": "3ac0b70c10c1b6629c4a621eedd34e14fd3aef233ad7ec1b0ff57b8f7458eaf9"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
@@ -2497,12 +2520,14 @@
       "controls.months.choose-a-form-month",
       "setup.sheet.edit-an-existing-setup-row",
       "controls.state.layer",
-      "controls.validate.submit-missing-or-invalid-values"
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.row.remove",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The account row opens the same sheet its pencil does, with the shared ripple; Continuer says what is missing",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion.",
+    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "setup",
-    "digest": "32b7a8c6375a3c5e4c62593b9e811e0f4781888428d52922f174c79419266b43"
+    "digest": "86fbbc9853e95590ac7fdef54ceb04c643f8d94aafceb52a2c98f06197d7db42"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "reuse",
@@ -2529,12 +2554,14 @@
     "ids": [
       "setup.sheet.edit-an-existing-setup-row",
       "controls.snack.undo-a-recent-change",
-      "controls.dialog.cancel-or-confirm-a-destructive-change"
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.row.remove",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "After the confirmation dialog the same snackbar has no action; without a dialog it still offers Annuler",
-    "evidence": "setup removal tests pass on Android, setup tests on web. No capture or device check for this change.",
+    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion.",
+    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "setup",
-    "digest": "45f0114d84de33ec3f61f3e2bcff59807e229a82595e3014c5e3c3887b96905b"
+    "digest": "e2ed97c79387c975d1dc6f7ce5811c8351d5bd941e190c97495a26c012f25baa"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "reuse",
@@ -2542,12 +2569,14 @@
       "controls.months.choose-a-form-month",
       "setup.sheet.edit-an-existing-setup-row",
       "controls.snack.undo-a-recent-change",
-      "controls.dialog.cancel-or-confirm-a-destructive-change"
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.row.remove",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "Supprimer in the row's sheet closes it with the sheet's own exit, then the shared snackbar offers Annuler; a line with operations asks in the shared dialog once the sheet is gone",
-    "evidence": "vitest passed (render and live-render); not seen on a device",
+    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion.",
+    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "setup",
-    "digest": "9d2415228cf6e50722216d7851b14a8181e77ffac14e4979676bdc3e90fe6aab"
+    "digest": "1471f3de09e3162586926c492032ec0df9415abc719e0ec044e4577de1c48b23"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
     "area": "setup",
@@ -2757,15 +2786,15 @@
     "digest": "8c3b2954bd7b4aae2a5a48215cc68d60a5c0e05059388e09785fc8d6a65f705e"
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.button.press"
     ],
-    "reason": "Refactor only: kit homes and imports, MoneyInText widening, token literals and font helpers. Wave W: an inline row stacks label over value from 130 % (as FieldRow); halo, border and label colour springs unchanged",
-    "evidence": "SelectField tests (inline 1.2 side by side, 1.3 stacked) pass; emulator /private/tmp/pocket-shots/w-android-layout/line-editor-1.0-light-options.png and line-editor-2.0-dark-options.png",
+    "reason": "The line under a field cross-fades for every new message, an error to another too; InlineTextField joins a form's chain. Same transitions.",
+    "evidence": "FieldFrame.test and InlineTextField.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "36a1df0c25ad5655aea87ac728b8edeb790450f22368865bbf9eab2833f01304"
+    "digest": "c2ef6857e80eb27c4544ece1a11e64ab5c1fee9dd6074106790ffc473a7edc50"
   },
   "apps/mobile/src/ui/system/FieldRow.tsx": {
     "decision": "unchanged",
@@ -2823,12 +2852,12 @@
     "digest": "b61a2e5717057ce4a32e7a06d5af41f9ccf3735b89232fce8a155bcc44e1cec5"
   },
   "apps/mobile/src/ui/system/InlineTextField.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The line under a field cross-fades for every new message, an error to another too; InlineTextField joins a form's chain. Same transitions.",
+    "evidence": "FieldFrame.test and InlineTextField.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "d6f7bd0f9f61d504b446d06d35abb5a7ff7318e1937a8b9032980c48f30b6a80"
+    "digest": "96850917df2ed4a3bc688504fe8737de68a2a2aa4757725598e0706f2a9a4da0"
   },
   "apps/mobile/src/ui/system/NotesField.tsx": {
     "area": "controls",
@@ -2836,16 +2865,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/OverflowMenu.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.menu.open-more-actions",
       "activity.menu.open-the-transaction-overflow",
       "plan.menu.open-group-or-line-actions"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The Compose menu draws an item that can't be used now as disabled, with its reason under it; the menu's own entrance is unchanged.",
+    "evidence": "OverflowMenu.test and ComptesDetail.test: disabled, not pressable, its reason shown. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "1c840374091f17c909ed14c5117b9e731781e192f2bffdae9649540db485778e"
+    "digest": "8e91f78bccd4a45262aa746b2d3466352b1f2780f1b1e5dfeb903bf5d5a5e168"
   },
   "apps/mobile/src/ui/system/PocketHost.tsx": {
     "area": "controls",
@@ -2858,17 +2887,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/PressBase.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.disabled.try-an-unavailable-action",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "Internals shared with new parts, or a clean-up on leaving; the motion is the same",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "The press-down is unchanged; PressBase says when the press ends, so a held step stops on release and on a cancelled touch.",
+    "evidence": "PressBase.test with a finger lifted, slid off and taken by the list; ComptesDetail.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "controls",
-    "digest": "5021661f14cc74536983d8e5b205708f5fa70e0d6aa993039d7fa9ac87235893"
+    "digest": "2743eda1e4a4bc0ee97c11d34a929e2aed39378d1024f47304b48cd9ebff0194"
   },
   "apps/mobile/src/ui/system/Pressable.tsx": {
     "area": "controls",
@@ -6266,10 +6295,10 @@
       "controls.menu.open-more-actions",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Two more items in the native menu.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "The Compose menu draws an item that can't be used now as disabled, with its reason under it; the menu's own entrance is unchanged.",
+    "evidence": "OverflowMenu.test and ComptesDetail.test: disabled, not pressable, its reason shown. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "accounts",
-    "digest": "0b8b0e0460c05f2da01226325005f40dbcded006c5d86892a479f608c64f7865"
+    "digest": "40ff62f5ed9ca5196fc4bb4fba5980212967351a26e4d489189eec1f0bac2d53"
   },
   "apps/mobile/src/ui/activity/OperationMenu.tsx": {
     "decision": "reuse",
@@ -6733,5 +6762,21 @@
     "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "controls",
     "digest": "1917290027d22b10f0571c530fea0d88998052e2a61aef8ef38332c12851e9d5"
+  },
+  "apps/mobile/src/ui/home/AccountMenus.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "A held loan or account row opens the native menu Comptes already has; the row at rest is unchanged. TalkBack has it as Plus d'actions.",
+    "evidence": "RepaymentBar.test, accounts.test and HomeScreen.test: the hold and the action open it, a press still opens the row. Android unit tests on this revision; not watched on a device or emulator.",
+    "area": "home",
+    "digest": "6662e1451c641c5e37708d39c45efb487b166b7d38f2d00d14954da8a5355cd4"
+  },
+  "apps/mobile/src/ui/objects/still-press.ts": {
+    "decision": "unchanged",
+    "ids": ["home.slips.put-away", "home.slips.bring-forward"],
+    "reason": "Only which presses count changes: a finger lifted more than 8 dp from where it came down does nothing. The slips' motion is untouched.",
+    "evidence": "still-press.test and SlipStack.test: swiped across, a small move, TalkBack's press. Android unit tests on this revision; not watched on a device or emulator.",
+    "area": "controls",
+    "digest": "4d028bea111f23eccedcaf132b3dd7265e2bd8e5a7e6800c2f14d16b60b85526"
   }
 }
