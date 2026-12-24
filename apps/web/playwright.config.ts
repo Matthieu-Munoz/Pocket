@@ -13,6 +13,7 @@ const chrome = devices["Desktop Chrome"];
 // On the example world, the clock pinned to its Thursday 10 December 2026.
 // The screens on the browser's store read it from the relay (`seed`).
 const SEEDED = [
+  "typed-amounts.spec.ts",
   "accounts.spec.ts",
   "audit-tour.spec.ts",
   "audit-clicks.spec.ts",

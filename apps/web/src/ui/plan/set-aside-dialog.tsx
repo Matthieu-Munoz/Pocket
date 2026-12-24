@@ -386,6 +386,7 @@ export function SetAsideDialog({
           <EditorAmount
             id={fieldId("billAmount")}
             label="Montant"
+            autoFocus={form.billAmount === null}
             value={form.billAmount}
             errorText={errors.billAmount}
             onValueChange={(billAmount, billAmountError) =>
