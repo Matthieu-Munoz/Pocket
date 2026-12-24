@@ -120,7 +120,13 @@ export async function putEnvelope(
       if (device.stoppedAt) throw syncOff();
       const verifier = checkProof(pocket, input.epoch, input.proof);
       const stored = await storedEnvelope(tx, pocket, input.epoch);
-      if (verifier === null && stored) throw keyUnconfirmed();
+      // The first envelope sent again after a lost answer: the same device,
+      // and nothing sealed yet.
+      const again =
+        stored?.writtenBy === viewer.deviceId &&
+        input.replaces === undefined &&
+        pocket.lastSeq === 0;
+      if (verifier === null && stored && !again) throw keyUnconfirmed();
       if (
         !mayReplace(stored, viewer, input) ||
         (input.epoch === pocket.keyEpoch &&

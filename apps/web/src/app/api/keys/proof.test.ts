@@ -189,6 +189,17 @@ describe("the Pocket's key", () => {
     expect(await keyOnRecord(w.pocketId)).toBeNull();
   });
 
+  it("a first envelope sent again by its device is taken while nothing is synced, never another device's", async () => {
+    const w = await world({ confirmed: false });
+    ok("keysEnvelopePut", await putEnvelope(w.phone));
+    ok("keysEnvelopePut", await putEnvelope(w.phone));
+    expect(failure(await putEnvelope(w.browser, OTHER))).toBe(
+      "409 key_unconfirmed",
+    );
+    ok("syncPush", await push(w.phone));
+    expect(failure(await putEnvelope(w.phone))).toBe("409 key_unconfirmed");
+  });
+
   it("a Pocket from before proofs goes on syncing, and changes no key, words or home until its key is confirmed", async () => {
     const w = await world({ confirmed: false });
     ok("syncPush", await push(w.phone));
