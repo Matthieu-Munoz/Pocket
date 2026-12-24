@@ -111,7 +111,7 @@ it("runs the account function on the catalog's types, never on a type the role d
   try {
     await own`create domain pg_temp.timestamptz as pg_catalog.timestamptz check (false)`;
     await expect(
-      own`select admin.account_command(${user}, 'restore', null)`,
+      own`select admin.account_command(${user}::uuid, 'restore', null, 'actor', 'support')`,
     ).resolves.toBeDefined();
   } finally {
     own.release();
@@ -173,7 +173,13 @@ it("applies atomic account commands and gated registration policy changes", asyn
   await command("restore");
   await command("request_delete");
   await command("cancel_delete");
-  expect((await profile(db, user, "actor")).events).toHaveLength(4);
+  const { events } = await profile(db, user, "actor");
+  expect(events.slice(0, 4).map((e) => e.action)).toEqual([
+    "cancel_delete",
+    "request_delete",
+    "restore",
+    "suspend",
+  ]);
   await expect(
     db.begin((tx) =>
       perform(tx, "actor", {

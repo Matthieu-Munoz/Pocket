@@ -214,6 +214,8 @@ const actions: Record<string, string> = {
   end_all: "Fermer toutes les sessions",
   end_session: "Fermer la session",
   profile: "Consultation du compte",
+  search: "Recherche d’utilisateurs",
+  overview: "Consultation de la vue d’ensemble",
   login: "Connexion",
   enroll: "Première clé",
   add_key: "Autorisation d’ajout de clé",

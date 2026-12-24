@@ -7,12 +7,12 @@ The Drizzle custom migration 0012 creates a private PostgreSQL schema. The separ
 | policy, approvals                                      | Single registration policy, revision, operator-controlled public gate and normalized emails      |
 | suspensions                                            | Persistent suspension independent of deletion                                                    |
 | people, devices, connections, storage, purges, summary | Metadata projections and aggregate counts                                                        |
-| account_command                                        | Validate the selected account and session, lock the user, change state and end affected sessions |
+| account_command                                        | Lock the user, change state, end affected sessions and write the audit row, in one statement     |
 | credentials, challenges, enrollment, sessions          | Public keys, short-lived proofs, activation digest and server session digests                    |
 | daily, counters, jobs, job_history                     | Snapshots, bounded operational measurements and last job evidence                                |
 | audit                                                  | Actor digest, server time, operation, reason code, outcome and nullable user reference           |
 
-The signup transaction and registration edits share an advisory lock. Registration changes also check the loaded revision. A stale editor receives HTTP 409. Verified commands and successful audit entries commit together. Successful purges clear audit target references.
+The signup transaction and registration edits share an advisory lock. Registration changes also check the loaded revision. A stale editor receives HTTP 409. `account_command` takes the actor and the reason and writes its own row, so an account change without one cannot commit; its older form without them names the database login and is not granted to the dashboard. It locks the user before their sessions, as the consumer does. The other verified commands commit with their audit entry. A refused command keeps its operation, reason and account when the account exists. Successful purges clear audit target references.
 
 All paths below start with `/api/admin/` on the admin hostname.
 

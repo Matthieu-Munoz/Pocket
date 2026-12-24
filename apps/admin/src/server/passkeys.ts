@@ -144,6 +144,8 @@ export async function finish(
     }
     await tx`insert into admin.audit(actor,action) values(${actor},${operation})`;
     if (operation === "extra") return { ok: true };
+    // This browser's previous session ends with the new one.
+    await tx`delete from admin.sessions where digest=${ctx.digest} and subject=${subject}`;
     const secret = token();
     await tx`insert into admin.sessions(digest,subject) values(${hash(cfg, secret)},${subject})`;
     return { secret };
