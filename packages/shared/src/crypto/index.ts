@@ -2,6 +2,7 @@
 // envelopes, pairing and backup files. The self-test and its vectors (the
 // fixed test key) have their own entry points, `@pocket/shared/crypto/selftest`
 // and `@pocket/shared/crypto/vectors`, so a release bundle never holds them.
+export * from "./backup";
 export * from "./bytes";
 export * from "./envelope";
 export * from "./file";

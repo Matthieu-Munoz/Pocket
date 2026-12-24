@@ -101,6 +101,36 @@ const press = (p: Page, i: number) =>
     return t;
   }, i);
 
+/**
+ * Presses bar `i`, then bar `then` while `i`'s panel is still opening: both
+ * in the page, so a slow round trip can't let the first one end. How many
+ * scrolls had run by the second press.
+ */
+const pressDuring = (p: Page, i: number, then: number) =>
+  p.evaluate(
+    async ({ i, then }) => {
+      const bars = document.querySelectorAll<HTMLElement>("[data-bar]");
+      const press = (bar?: HTMLElement) =>
+        bar?.querySelector<HTMLElement>(":scope > div > button")?.click();
+      const opening = () =>
+        bars[i]
+          ?.getAnimations({ subtree: true })
+          .some(
+            (a) =>
+              a instanceof CSSTransition &&
+              a.transitionProperty === "grid-template-rows" &&
+              a.playState === "running",
+          );
+      press(bars[i]);
+      while (!opening()) await new Promise(requestAnimationFrame);
+      const before = (window as unknown as { scrolls: unknown[] }).scrolls
+        .length;
+      press(bars[then]);
+      return before;
+    },
+    { i, then },
+  );
+
 const scrolls = (p: Page) =>
   p.evaluate(() => (window as unknown as { scrolls: Scroll[] }).scrolls);
 
@@ -147,9 +177,7 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
 
   it("another line opened while the first closes: one measure, on the settled layout", async () => {
     const p = await at();
-    await press(p, 2);
-    await p.waitForTimeout(60);
-    await press(p, 3);
+    expect(await pressDuring(p, 2, 3)).toBe(0);
     await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     // The first one's pending measure was cancelled: still one.
     await p.waitForTimeout(600);

@@ -3,6 +3,8 @@
 // Google, home.md § Banners).
 import { ApiError, ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
 import type { SessionState, SignInResult, SignOutPlan } from "@/data/auth";
+import { NeedWordsError } from "@/safety/backup-save";
+import { SAFETY_COPY } from "@/safety/copy";
 import { ACCOUNT_COPY as C, signOutBodyKept, unsentParagraph } from "./copy";
 
 /** The one note above the Google button, or none. */
@@ -151,7 +153,8 @@ export async function fileActionNote(
   try {
     if (!(await run())) return null;
     return kind === "backup" ? C.backupSaved : C.exportReady;
-  } catch {
+  } catch (error) {
+    if (error instanceof NeedWordsError) return SAFETY_COPY.wordsFirst;
     return kind === "backup" ? C.backupFailed : C.exportFailed;
   }
 }

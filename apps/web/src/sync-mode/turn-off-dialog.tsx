@@ -24,6 +24,7 @@ import {
   base64urlToBytes,
   type Device,
   type Id,
+  sealBackup,
   seenMeta,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -43,7 +44,7 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
 import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { allRecords, sealBackup } from "./backup";
+import { allRecords } from "./backup";
 import { useSyncMode } from "./gate";
 import {
   backupFileName,
@@ -169,13 +170,12 @@ export function TurnOffDialog({
     ]);
     if (!state || !key) throw new Error("sync-mode: the store isn't open");
     if (!envelope || envelope.epoch !== key.epoch) return "noWords";
-    const file = await sealBackup(provider, {
-      pocketId: id,
-      key,
-      envelope: base64urlToBytes(envelope.blob),
-      records: allRecords(state),
-      madeAt: new Date().toISOString(),
-    });
+    const file = await sealBackup(
+      provider,
+      { pocketId: id, epoch: key.epoch, dataKey: key.dataKey },
+      base64urlToBytes(envelope.blob),
+      allRecords(state),
+    );
     saveFile(
       new Blob([file as Uint8Array<ArrayBuffer>], {
         type: "application/octet-stream",

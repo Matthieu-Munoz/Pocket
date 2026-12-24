@@ -430,7 +430,7 @@
     "digest": "62fef73082470acfa8bfd00965080b91e910314a3af5f8724b1068202c0989ef"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "recovery.banner.use-the-reminder-on-home",
       "recovery.skeleton.open-tes-12-mots",
@@ -441,10 +441,10 @@
       "controls.message.open",
       "controls.secret.leave"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
+    "evidence": "Unit tests on 24 Dec 2026: the words wait for the secured window, saved, cancelled and words-first backups (PhraseScreen, TurnOffScreen, account-model, startup, secure-window). No motion was changed, so none was filmed again.",
     "area": "recovery",
-    "digest": "5298b85e6ce17fcac9ae4cd3b8fc9605cc1cae376eccb2893b1e450a9fa655b1"
+    "digest": "a05759162e1ef06e72a0a7dff4f70f112b11db71f5731d125f741069594aa0fa"
   },
   "apps/mobile/src/keys/screens/ScanScreen.tsx": {
     "decision": "extend",
@@ -551,10 +551,10 @@
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
+    "evidence": "Unit tests on 24 Dec 2026: the words wait for the secured window, saved, cancelled and words-first backups (PhraseScreen, TurnOffScreen, account-model, startup, secure-window). No motion was changed, so none was filmed again.",
     "area": "sync",
-    "digest": "2e546a2b7c567f2613705ac112aaa475520687d2d87e9ebd10d41b4ea52ef3d9"
+    "digest": "858451ee191c27ce234ffbb6b3475ecfaf9c47cab43d352ab9b200db15d5037f"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "extend",
@@ -565,15 +565,15 @@
     "digest": "90a03815439ec1f48a5f7553971f1aec922e156e44263e724ab9770b920c0551"
   },
   "apps/mobile/src/sync-mode/TurnOffScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.message.open"
     ],
-    "reason": "A failed step says so with the mounted FormError and offers to try again; the screen's movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "vitest mobile src/sync-mode: passing. No device: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A failed step says so with the mounted FormError and offers to try again; the screen's movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
+    "evidence": "vitest mobile src/sync-mode: passing. No device: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched. Unit tests on 24 Dec 2026 (PhraseScreen, TurnOffScreen, phrase-return, account-model, startup, secure-window), and on the emulator: backup saved, cancelled and words first, the words page black in a screenshot. No motion was changed, so none was filmed again.",
     "area": "sync",
-    "digest": "0e334c71be4324a3c343084b546daea94782694f18c954c966a924a4b087eb5b"
+    "digest": "7845e3ffb6eeac4119259a4887696aba596a790664a1d26de638a4d5cfb4d59f"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",
@@ -7581,10 +7581,10 @@
       "sync.dialog.confirm-turning-sync-off",
       "sync.step.begin-switching-synchronization-off"
     ],
-    "reason": "Step 1's failure message uses the mounted FormError and its reveal. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
+    "reason": "Step 1's failure message uses the mounted FormError and its reveal. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. The downloaded backup file changes only in content, to the format Android restores. No motion, layout or copy change.",
     "evidence": "turn-off.wiring (step 1 fails, then reads again). No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
     "area": "sync",
-    "digest": "cd5ebd2081c46f50415a7ef8f03189c6ab4600b1a1398a7a1ba0684aacf78578"
+    "digest": "597822549c8a69fe53b1610568b85cf2825a903f085664e70710de452025551d"
   },
   "apps/mobile/src/ui/add/AmountCatcher.tsx": {
     "decision": "reuse",

@@ -27,6 +27,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
+import { NeedWordsError } from "@/safety/backup-save";
 import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
 import { textFamily, textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
@@ -116,9 +117,14 @@ export function ElsewhereScreen() {
     }
     try {
       if (await saving) snackbar.show({ message: ok });
-    } catch {
+    } catch (error) {
       snackbar.show({
-        message: ok === C.exportReady ? C.exportFailed : C.backupFailed,
+        message:
+          error instanceof NeedWordsError
+            ? C.wordsFirst
+            : ok === C.exportReady
+              ? C.exportFailed
+              : C.backupFailed,
       });
     }
   };

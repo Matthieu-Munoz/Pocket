@@ -85,6 +85,8 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 | _Plus tard_ (first run)           | Tap     | _Premiers pas_; the slip waits on Home.                                                                                                          |
 | Back                              | Gesture | Where it came from; the words aren't noted.                                                                                                      |
 
+While the page is there Android takes no screenshot of it and its thumbnail in the app switcher shows nothing (`FLAG_SECURE`, shared with the app lock): the words are read once the window is secured.
+
 ## Accessibility
 
 - Opening the screen puts the focus on the heading _Tes 12 mots de récupération_; the words come next, then the warning and the buttons.

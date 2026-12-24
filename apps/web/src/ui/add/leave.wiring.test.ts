@@ -18,6 +18,14 @@ const leaving = (p: Page) =>
     { polling: "raf" },
   );
 
+/** What a frame of the fade shows. */
+type Frame = {
+  opacity: number;
+  path: string;
+  modal: boolean;
+  under: string | undefined;
+};
+
 describe.each(["chromium", "webkit"] as const)("Add leaves, %s", (engine) => {
   let app: Screens;
   let page: Page | undefined;
@@ -68,26 +76,40 @@ describe.each(["chromium", "webkit"] as const)("Add leaves, %s", (engine) => {
     const p = await add();
     const box = await row(p).boundingBox();
     const at = { x: (box?.x ?? 0) + 60, y: (box?.y ?? 0) + 20 };
+    // Every frame of the fade, not one at a given time.
+    await p.evaluate(({ x, y }) => {
+      const fade: Frame[] = [];
+      Object.assign(window, { fade });
+      const look = () => {
+        const dialog = document.querySelector<HTMLDialogElement>(
+          "dialog.pocket-dialog",
+        );
+        const opacity = dialog ? Number(getComputedStyle(dialog).opacity) : 0;
+        if (dialog?.inert && opacity > 0 && opacity < 1)
+          fade.push({
+            opacity,
+            path: location.pathname,
+            modal: dialog.matches(":modal"),
+            under: document
+              .elementFromPoint(x, y)
+              ?.closest("[data-activity-full], [data-row]")?.tagName,
+          });
+        requestAnimationFrame(look);
+      };
+      look();
+    }, at);
     await p.mouse.click(at.x, at.y);
     await leaving(p);
-    await p.waitForTimeout(250);
-    const mid = await p.evaluate(({ x, y }) => {
-      const dialog = document.querySelector(
-        "dialog.pocket-dialog",
-      ) as HTMLDialogElement;
-      return {
-        path: location.pathname,
-        opacity: Number(getComputedStyle(dialog).opacity),
-        modal: dialog.matches(":modal"),
-        under: document
-          .elementFromPoint(x, y)
-          ?.closest("[data-activity-full], [data-row]")?.tagName,
-      };
-    }, at);
-    expect(mid).toMatchObject({ path: "/add", modal: true });
-    expect(mid.under).toBeUndefined();
-    expect(mid.opacity).toBeGreaterThan(0);
-    expect(mid.opacity).toBeLessThan(1);
+    await expect.poll(() => where(p)).toBe("/activity");
+    const fade = await p.evaluate(
+      () => (window as unknown as { fade: Frame[] }).fade,
+    );
+    // To its end: the page never takes its URL back part of the way.
+    expect(fade.at(-1)?.opacity).toBeLessThan(0.5);
+    for (const frame of fade) {
+      expect(frame).toMatchObject({ path: "/add", modal: true });
+      expect(frame.under).toBeUndefined();
+    }
     await expectOneStep(p);
   });
 
