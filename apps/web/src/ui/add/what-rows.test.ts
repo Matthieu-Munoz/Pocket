@@ -10,6 +10,7 @@ import {
   NARROW_NBSP,
   NBSP,
   type Transaction,
+  WHAT_MAX,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -23,6 +24,7 @@ import {
   editRowFor,
   emojiKeyOf,
   fitFirst,
+  linesForNewNameFor,
   NONE_TITLE,
   nextActive,
   type WhatRow,
@@ -108,6 +110,7 @@ function rowsOf(
     query?: string;
     mode?: "expense" | "income" | "refund";
     emojis?: ReadonlyMap<string, string | null>;
+    others?: true;
   } = {},
 ): WhatRow[] {
   const mode = opts.mode ?? "expense";
@@ -118,6 +121,9 @@ function rowsOf(
     mode,
     query: opts.query ?? "",
     suggestions: whatSuggestionsFor(data, mode, opts.query ?? ""),
+    others: opts.others
+      ? linesForNewNameFor(data, mode, opts.query ?? "")
+      : undefined,
     action: "save",
     emojis: opts.emojis,
   });
@@ -268,6 +274,47 @@ describe("whatRows (add.md § Screen 2)", () => {
     const boul = rowsOf(dataWith(boulangerie), { query: "boul" });
     expect(boul[0]?.title).toBe("Boulangerie");
     expect(boul.map((r) => r.key)).toContain("create");
+  });
+
+  it("a new name keeps the lines under Créer, each saving that name on it (WB-59)", () => {
+    const data = dataWith(boulangerie);
+    const rows = rowsOf(data, { query: "Pressing", others: true });
+    const keys = rows.map((r) => r.key);
+    expect(keys[0]).toBe("create");
+    expect(keys.at(-1)).toBe("none");
+    expect(keys.length).toBeLessThanOrEqual(WHAT_MAX + 2);
+    const said = `«${NARROW_NBSP}Pressing${NARROW_NBSP}»`;
+    const courses = byTitle(rows, "Courses");
+    expect(courses).toMatchObject({
+      key: `on:${L.courses}`,
+      subtitle: `${said} · Carte titres-restaurant`,
+      trailing: { text: `reste 13${NBSP}€` },
+      named: false,
+      pick: {
+        kind: "create",
+        name: "Pressing",
+        emoji: "👔",
+        lineId: L.courses,
+      },
+    });
+    expect(courses.spoken).toBe(
+      `Courses, ${said}, Carte titres-restaurant, reste 13 euros, enregistrer`,
+    );
+    // The emoji chosen on Créer goes with the name.
+    const chosen = rowsOf(data, {
+      query: "Pressing",
+      others: true,
+      emojis: new Map([["create:pressing", "🧺"]]),
+    });
+    expect(byTitle(chosen, "Courses").pick).toMatchObject({ emoji: "🧺" });
+    // A line being looked for: the search filters as before.
+    expect(
+      rowsOf(data, { query: "cour", others: true }).map((r) => r.key),
+    ).toEqual([`line:${L.courses}`, "create", "none"]);
+    // A remembered name typed in full makes nothing new.
+    expect(
+      rowsOf(data, { query: "boulangerie", others: true }).map((r) => r.key),
+    ).toEqual(["name:boulangerie", "none"]);
   });
 
   it("no Créer row for a name already remembered, whatever its spelling", () => {

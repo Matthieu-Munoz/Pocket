@@ -8,7 +8,7 @@ export {
   duplicateMeta,
   duplicateRowMeta,
 } from "./activity";
-export { ADD_NONAME_COPY, addClosedNote } from "./add-copy";
+export { ADD_NONAME_COPY, addClosedNote, addKeepsName } from "./add-copy";
 export { brandPocket } from "./brand-pocket";
 export { POINT_COPY } from "./checkin-copy";
 export { CLOTURE_COPY, type LeftoverSlip } from "./close-copy";

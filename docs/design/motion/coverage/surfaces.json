@@ -783,12 +783,14 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "accounts.sheet.review-a-pending-transfer",
       "controls.message.open",
-      "controls.save.refused"
+      "controls.save.refused",
+      "controls.button.press",
+      "controls.select.show-the-choice"
     ],
-    "reason": "Autre montant leaves the transfer's sheet natively, then opens the amount sheet Home uses. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "BalanceSheet.test: opened after the exit, saved as an own change, refused it stays. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The transfer's two ends sit in TransferEnds with the swap button; the sheet's own motion is unchanged.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "accounts",
-    "digest": "a8b99eb0f807b9667ea6584c605a55f5e77b83023f3c9a911c4b81cb04772170"
+    "digest": "9b230e2d57de3b07cc3aa72eecc0a4eb847f4ba890ac20abb2b9ac65bf18dcb7"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "extend",
@@ -1306,12 +1308,16 @@
       "add.paste.reject",
       "controls.dependent.open",
       "controls.save.accepted",
-      "controls.save.refused"
+      "controls.save.refused",
+      "controls.button.press",
+      "controls.select.show-the-choice",
+      "add.select.choose-transfer-source-and-destination",
+      "add.search.type-a-name-or-line"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "The swap button reuses the press and the shown choice; lines under Créer are ordinary rows of the list; a planned purchase opens in the new-line sheet over Add instead of leaving it. No new movement.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "add",
-    "digest": "1992b5587b6a27dd3912efe6401157a90e0a2a9d8d71e83845b07b8f0ae886ae"
+    "digest": "4b37775fa54598692f0e791d4e4bfa9130f97bf07e950e08524a90277e7c6a92"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "extend",
@@ -3960,10 +3966,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.lines.show-not-started"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "Escape closes the editor by the close button's own path and exit; focus goes back to the row.",
+    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
     "area": "plan",
-    "digest": "886ee2e7c94619578379c5d914c3b8093a14c750be75ca860ff13365d5d026f7"
+    "digest": "1eeaa289abc74f513648c5dcb672bde093f98fd63582f25e3679de224991cd3f"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4694,12 +4700,14 @@
       "controls.amount.type",
       "controls.value.update",
       "controls.message.open",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.button.press",
+      "controls.select.show-the-choice"
     ],
-    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Inverser le sens beside De and Vers: the icon button's press and tooltip, the values shown as after a pick. No new movement.",
+    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
     "area": "accounts",
-    "digest": "58823fe4aa6d5553bacd263049010fc312987b4e0107c8503c4a9114e87a90c4"
+    "digest": "0ab37b9a7c9811e588f7102707d73c865c99db2c6640b36bba8c7d558ac1e582"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -5044,12 +5052,16 @@
       "controls.value.update",
       "controls.message.open",
       "controls.dependent.open",
-      "controls.details.open"
+      "controls.details.open",
+      "controls.button.press",
+      "controls.select.show-the-choice",
+      "add.select.choose-transfer-source-and-destination",
+      "add.search.type-a-name-or-line"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "The swap button reuses the press and the shown choice; the lines under Créer are ordinary rows of the list. No new movement.",
+    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
     "area": "add",
-    "digest": "1cc2890e9baa49d9dddcf8915a53eedd59db2cab121baa955ce5f59d4dd749d3"
+    "digest": "5659e63cd18b28e3ed48144793b03fb18a935737ee08ee5079b1ad8cc75587c6"
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
@@ -6110,10 +6122,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "Comments only: Escape now closes the pane.",
+    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
     "area": "plan",
-    "digest": "d529a138ec996cde99713a24912c6a3a7ca39da9dc5423822d194d6b9c491a55"
+    "digest": "a0458a46de0973944c42fe32ff781f9889c4caa783fca26ad709c46b9ea4ae83"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "extend",
@@ -6221,10 +6233,10 @@
       "controls.row.remove",
       "controls.row.receive"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "Comments only: Escape now closes the pane.",
+    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
     "area": "plan",
-    "digest": "51bedc76318841f87d68350b736ec363a0a09adf794ad51f406354f8892f7d81"
+    "digest": "0c013fa3e5b0fc95be29416e53aa3dc44c5491acb0a275f6620c4d6d45d209cb"
   },
   "apps/web/src/ui/plan/plan-dialogs.tsx": {
     "decision": "extend",
@@ -7350,10 +7362,10 @@
       "controls.validate.submit-missing-or-invalid-values",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The same form sheet also takes a planned purchase; no motion of its own.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "add",
-    "digest": "4c296e015c84d946b1cac086750b59face519945072efe7d92789b6d7a92267c"
+    "digest": "842961382afc066e58b6dc30d9e741fc363bc19e52dad250b22b435d3c1b9d5c"
   },
   "apps/mobile/src/ui/add/useNewLine.tsx": {
     "decision": "reuse",
@@ -7361,10 +7373,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "Setup's quick line form on the shared FormSheet, FormError and LineFields; no motion of its own",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
+    "reason": "Carries a planned purchase to the same sheet; types only.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "add",
-    "digest": "a13482daace69c3a8cb194b85785a2a0a22532feac668c9f76c0cd4bee7ac5c1"
+    "digest": "2ce25d86b5f8c5f01868601c031d4efa6c2e3023b215ca18783dc78cb16fde5f"
   },
   "apps/web/src/ui/accounts/comptes-sheets.tsx": {
     "decision": "reuse",
@@ -7647,12 +7659,13 @@
     "ids": [
       "plan.menu.open-group-or-line-actions",
       "plan.dialog.confirm-archive-or-delete",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.dialog.close-an-edited-form"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Archive and delete ask with the existing unsaved-changes dialog before they go on; the delete's own dialog follows it.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "plan",
-    "digest": "f36ce0bfb897302538b3488bff102f289604ca2541d15b280033fc6b385ac742"
+    "digest": "95ec689a22d5ecce052b652a35eb9cd637ab907ea46be75170cc623c0d075f8f"
   },
   "apps/mobile/src/ui/plan/use-plan-undo.ts": {
     "decision": "reuse",
@@ -8113,5 +8126,17 @@
     "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
     "area": "settings",
     "digest": "4683166c8f434251bbd15d4554130669b27e0a46d06cbd5317941cec01705213"
+  },
+  "apps/mobile/src/ui/accounts/TransferEnds.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.select.show-the-choice",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Inverser le sens beside De and Vers, in Comptes' sheet and Add: the icon button's own press, the fields show their new values as after a pick, with the same segment tick. No new movement.",
+    "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
+    "area": "accounts",
+    "digest": "15dd832a9c670a0a89162880531debcfc431bb190c58d5843f44356714e965aa"
   }
 }

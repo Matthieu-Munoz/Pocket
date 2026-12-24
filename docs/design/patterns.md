@@ -171,7 +171,7 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1. Open   | The Add button beside the dock (Android and web compact, on all four tabs), _Ajouter_ in the sidebar or rail (web), the launcher shortcut, or the _Rappel du soir_ notification. Android: container transform from the Add button (`spring.spatial.slow`), but the keypad **accepts input from the first frame**; keys typed during the transform are not lost. | ≤ 300 ms warm; ≤ 1.5 s from a cold start via the shortcut |
 | 2. Amount | The amount area is empty (`0` in pencil). Digits fill from the left like a calculator display: `1`, `12`, `12,`, `12,4`, `12,40`. A third decimal digit is refused (`REJECT` haptic). Backspace removes one character; long-press clears (`LONG_PRESS` haptic). The tall key reads _Suivant_.                                                                   | ~1.5 s                                                    |
-| 3. What   | Screen 2, _C’était quoi ?_: up to eight rows mixing remembered names and lines, then _Sans nom, hors plan_. Typing in the search filters them and offers _Créer « … »_ for a new name.                                                                                                                                                                          | ~1 s                                                      |
+| 3. What   | Screen 2, _C’était quoi ?_: up to eight rows mixing remembered names and lines, then _Sans nom, hors plan_. Typing in the search filters them; a new name gets _Créer « … »_, with the lines still under it to save it on.                                                                                                                                      | ~1 s                                                      |
 | 4. Save   | **The row tap saves.** `CONFIRM` haptic, the screen closes, and the snackbar (with _Annuler_, on every tab including Home) says where it went: _Courses : reste 8,80 €_.                                                                                                                                                                                        | (the same tap)                                            |
 
 **The row saves.** The answer to "what was it?" is the last decision of an everyday expense, so the tap that gives it also saves (quick add, 10 December). A mis-tap is undone with the snackbar's _Annuler_, which every save from screen 2 shows, Home included, where the number settles at the same time. Edits are the exception: there a row tap selects and _Enregistrer les modifications_ saves.
@@ -183,7 +183,7 @@ When the line is known before Add opens (a line's _Ajouter_, `?line=`, _Payer av
 - **A name** is the expense's own title (_Boulangerie_, _Carrefour_, _Vinted_ for an income). Any expense, refund or income may carry one, with or without a line, and an emoji. In lists the name titles the row and the line (or _Hors plan_) leads its second line.
 - **Suggestions** on screen 2: every name used in the last 180 days and the mode's lines, ranked by use (a use 0–30 days ago weighs `1 ÷ (1 + jours ÷ 7)`, 31–180 days ago 0,05), then the most recent, then plan order, then alphabetical. Names compare without case or accents; the latest spelling shows. Operations on a line with no name count for the bare line row. Due bills are not suggested; the search finds them, and _Toutes les lignes_ lists every line by group.
 - **A name's memory:** its latest use's emoji, line and account. A line archived since, or not offered in this mode, gives no line; an archived account gives the default. An account or date picked by hand in the options wins.
-- **A new name** saves at once from _Créer « Pressing »_, outside the plan, with the emoji guessed from its words (_pressing_ 👔, _essence_ ⛽); _Ligne…_ on the same row picks a line first. Long-press on a row with a name opens the emoji sheet for this save (web: the row's emoji button).
+- **A new name** saves at once from _Créer « Pressing »_, outside the plan, with the emoji guessed from its words (_pressing_ 👔, _essence_ ⛽); a line under it, or _Ligne…_ on the same row, saves it there. Long-press on a row with a name opens the emoji sheet for this save (web: the row's emoji button).
 - In the first weeks, before there's history, the suggestions are the spending lines in Plan order. Archived lines never appear.
 - The suggestions are **computed when screen 2 opens** and don't move while it's open.
 
@@ -357,6 +357,7 @@ Predictive back must be on (`predictiveBackGestureEnabled: true`; see [06-motion
 - **No changes**: the screen shrinks and follows the gesture (system preview); releasing commits, cancelling springs back.
 - **Changes**: the form registers a back handler, so the system shows no preview. Releasing the gesture opens the dialog. The same happens for the `close` / `arrow_back` button in the top app bar.
 - **Bottom sheets with a form** (Valider, move money, line editor on Android): with changes, dragging the sheet down or tapping the scrim doesn't dismiss; the sheet springs back and the dialog opens. Without changes, the sheet dismisses normally.
+- **A menu action that takes the item away** (archive, delete, from a line's editor): with changes, the same dialog first; _Abandonner_ goes on with the action, a delete still asking its own question.
 
 ### Web
 
@@ -1044,7 +1045,7 @@ Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layou
 ### Keyboard
 
 - The list is a listbox: arrow keys move the active row, Enter opens it in the detail, and focus moves to the detail's first field only on Enter (not on arrow movement, which previews without stealing focus).
-- Escape in the detail pane returns focus to the selected row in the list (after the unsaved-changes check). It doesn't clear the selection.
+- Escape in the detail pane closes it, after the unsaved-changes check, and returns focus to its row in the list: the same in Plan and Activité (owner, 24 December).
 - These are standard widget keys, not app shortcuts (keyboard shortcuts are out of scope per the spec).
 
 ### Accessibility

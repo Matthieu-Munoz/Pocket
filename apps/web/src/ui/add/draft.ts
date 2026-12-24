@@ -646,6 +646,19 @@ export function toSide(draft: AddDraft): Side | null {
   return draft.toAccountId ? { account: draft.toAccountId } : null;
 }
 
+/** _De_ and _Vers_ turned round (LG-28); as it was while _Vers_ is empty. */
+export function turnSides(
+  draft: AddDraft,
+  ctx: AddContext,
+  savingsLine?: SavingsLineFor,
+): AddDraft {
+  const from = fromSide(draft);
+  const to = toSide(draft);
+  return from && to
+    ? setTo(setFrom(draft, to, ctx), from, ctx, savingsLine)
+    : draft;
+}
+
 /** The fields Add can show an error on, in the form's order. */
 export type AddField =
   | "amount"

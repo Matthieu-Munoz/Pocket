@@ -46,6 +46,14 @@ export type WhatSuggestion =
       planned: Cents;
     };
 
+export type WhatInput = {
+  mode: LikelyMode;
+  month: MonthKey;
+  today: IsoDate;
+  ctx: PlanContext;
+  query: string;
+};
+
 /** Suggestions shown at most, before _Sans nom, hors plan_. */
 export const WHAT_MAX = 8;
 
@@ -110,13 +118,25 @@ type Ranked = {
  * the names and lines whose folded title contains it; a query of spaces is
  * no query.
  */
-export function whatSuggestions(input: {
-  mode: LikelyMode;
-  month: MonthKey;
-  today: IsoDate;
-  ctx: PlanContext;
-  query: string;
-}): WhatSuggestion[] {
+export const whatSuggestions = (input: WhatInput): WhatSuggestion[] =>
+  rankedWhat(input).slice(0, WHAT_MAX);
+
+/**
+ * The lines still offered under _Créer « Pressing »_ (WB-59), in the order
+ * they have with no search. Only for a name nothing matches: _cour_ is
+ * _Courses_ being looked for, not a name for another line. Due bills are not
+ * among them, as with no search.
+ */
+export const linesForNewName = (
+  input: WhatInput,
+): (WhatSuggestion & { kind: "line" })[] =>
+  searchKey(input.query.trim()) === "" || rankedWhat(input).length > 0
+    ? []
+    : rankedWhat({ ...input, query: "" })
+        .filter((s) => s.kind === "line")
+        .slice(0, WHAT_MAX);
+
+function rankedWhat(input: WhatInput): WhatSuggestion[] {
   const { mode, month, today, ctx } = input;
   const query = searchKey(input.query.trim());
   const types = MODE_TYPES[mode];
@@ -213,7 +233,7 @@ export function whatSuggestions(input: {
   }
 
   ranked.sort(compare);
-  return ranked.slice(0, WHAT_MAX).map((r) => r.suggestion);
+  return ranked.map((r) => r.suggestion);
 }
 
 /** Whether `a` is a later use than `b`: by date, then saved time, then id. */

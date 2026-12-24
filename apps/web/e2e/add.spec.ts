@@ -445,11 +445,22 @@ test.describe("Add", () => {
       dialog.getByRole("combobox", { name: "De" }).locator("option:checked"),
     ).toHaveText("Compte courant");
     const to = dialog.getByRole("combobox", { name: "Vers" });
+    const turn = dialog.getByRole("button", { name: "Inverser le sens" });
+    await expect(turn).toBeDisabled();
     const voyage = await to
       .locator("option", { hasText: "Voyage" })
       .getAttribute("value");
     expect(voyage).toMatch(/^pot:/);
     await to.selectOption(voyage ?? "");
+    // One press turns the two round, another turns them back (LG-28).
+    const from = dialog.getByRole("combobox", { name: "De" });
+    const current = await from.inputValue();
+    await turn.click();
+    await expect(from).toHaveValue(voyage ?? "");
+    await expect(to).toHaveValue(current);
+    await turn.click();
+    await expect(from).toHaveValue(current);
+    await expect(to).toHaveValue(voyage ?? "");
     await expectAccessible(page, "Add, transfer");
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(dialog).toBeHidden();
@@ -651,6 +662,29 @@ test.describe("Add", () => {
     expect(saved.filter((t) => t.amount === 610)).toMatchObject([
       { name: "Pharmacie", emoji: "🥐", lineId: null },
     ]);
+  });
+
+  test("a new name keeps the lines under Créer, and saves on the one pressed (WB-59)", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("7,40");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Pharmacie");
+    await expect(row(dialog, /^Créer «\s?Pharmacie\s?»/)).toBeVisible();
+    await expectAccessible(page, "Add, a new name over the lines");
+    await shoot(page, "add-new-name-lines");
+    await row(dialog, /^Courses, «\s?Pharmacie\s?», /).click();
+    await expect(dialog).toBeHidden();
+    const saved = (
+      await synced(account.pocketId, (txs) => txs.some((t) => t.amount === 740))
+    ).find((t) => t.amount === 740);
+    expect(saved).toMatchObject({
+      name: "Pharmacie",
+      emoji: "💊",
+      lineId: exampleIds.lines.courses,
+    });
   });
 
   test("a new name: Créer « Pharmacie » with 💊, then remembered, in Activity and search", async ({

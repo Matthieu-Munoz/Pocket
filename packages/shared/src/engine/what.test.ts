@@ -16,6 +16,7 @@ import { type LikelyMode, likelyLines } from "./logging";
 import type { LineProgress, PlanContext } from "./types";
 import {
   lineLeft,
+  linesForNewName,
   WHAT_MAX,
   type WhatSuggestion,
   whatSuggestions,
@@ -594,6 +595,29 @@ describe("whatSuggestions: query", () => {
 
   it("no match: nothing", () => {
     expect(what("expense", {}, "xyz")).toEqual([]);
+  });
+});
+
+describe("linesForNewName (WB-59)", () => {
+  const under = (query: string) =>
+    linesForNewName({
+      mode: "expense",
+      month: DEC,
+      today: TODAY,
+      ctx: { ...ctx, ...withRows(tx({ name: "Boulangerie" })) },
+      query,
+    });
+
+  it("a name nothing matches keeps the lines, in the order they have with no search", () => {
+    const lines = what("expense").filter((s) => s.kind === "line");
+    expect(under("Pressing").slice(0, lines.length)).toEqual(lines);
+    expect(under("Pressing").length).toBeLessThanOrEqual(WHAT_MAX);
+    expect(titles(under("Pressing"))).not.toContain("Électricité");
+  });
+
+  it("none while a line or a known name is being looked for, nor without a search", () => {
+    for (const query of ["cour", "boul", "Boulangerie", "  "])
+      expect(under(query)).toEqual([]);
   });
 });
 

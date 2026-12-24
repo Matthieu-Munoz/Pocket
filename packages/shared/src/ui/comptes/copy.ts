@@ -20,6 +20,8 @@ export const COMPTES_COPY = {
   transfer: ACCOUNTS_COPY.transfer,
   from: "De",
   to: "Vers",
+  /** The button beside _De_ and _Vers_, in the sheet and in Add. */
+  turn: "Inverser le sens",
   saveTransfer: "Noter le virement",
   amount: "Montant en euros",
   retry: "Réessayer",

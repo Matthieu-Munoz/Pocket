@@ -5,6 +5,7 @@
 import {
   type Account,
   ADD_NONAME_COPY,
+  addKeepsName,
   budgetMonthOf,
   type Cents,
   countedMonthOf,
@@ -89,6 +90,8 @@ type Parts = {
   lineId: Id | null;
   /** Under a name: the line or _Hors plan_; a bare line has none. */
   lead: boolean;
+  /** A line offered for a new name: that name, said under it. */
+  keeps?: string;
   emoji: string | null;
   due: { planned: Cents } | null;
   pick: WhatPick;
@@ -112,6 +115,7 @@ function rowOf(
   const sub: string[] = [];
   if (opts.refund) sub.push(ADD_COPY.refund);
   if (p.lead) sub.push(line ? line.name : ADD_COPY.unplanned);
+  if (p.keeps) sub.push(addKeepsName(p.keeps));
   // _Sans nom_ with its emoji (D14.7): _Hors plan · avec 🍕_.
   if (p.key === "none" && p.emoji !== null)
     sub.push(ADD_NONAME_COPY.withEmoji(p.emoji));
@@ -212,6 +216,9 @@ function partsOf(s: WhatSuggestion): Parts {
  */
 export function withEmoji(row: WhatRow, emoji: string | null): WhatRow {
   if (row.pick.kind === "line") return row;
+  // A line under _Créer_ keeps its own avatar; the name takes the emoji.
+  if (row.pick.kind === "create" && row.key !== "create")
+    return { ...row, pick: { ...row.pick, emoji } };
   const avatar: RowAvatar =
     row.avatar.kind === "group"
       ? emoji === null
@@ -375,11 +382,14 @@ function currentParts(c: CurrentChoice, lines: Line[]): Parts {
  * when it isn't among the suggestions) and not repeated, and the row of the
  * draft's choice selected (`selectedKey`): a tap selects in place, nothing
  * moves; the suggestions; with a query, _Créer « … »_ (the typed name,
- * trimmed, with its guessed emoji) unless that name is already remembered;
+ * trimmed, with its guessed emoji) unless that name is already remembered,
+ * then the other lines, which save that name on them (WB-59);
  * _Sans nom, hors plan_ last.
  */
 export function screenRows(i: {
   suggestions: WhatSuggestion[];
+  /** The other lines, under _Créer_: a tap saves the typed name on one. */
+  others?: readonly Line[];
   query: string;
   progress: ReadonlyMap<Id, LineProgress>;
   groups: Group[];
@@ -431,21 +441,42 @@ export function screenRows(i: {
     !i.suggestions.some((s) => s.kind === "name" && s.key === key)
   ) {
     const emoji = guessEmoji(name);
+    // Edit mode: already put on a line, it shows and keeps it.
+    const lineId =
+      i.current && choiceKey(i.current) === `name:${key}`
+        ? i.current.lineId
+        : null;
+    const pick = { kind: "create" as const, name, emoji, lineId };
     rows.push(
       at(
         {
           key: "create",
           title: ADD_COPY.create(name),
-          lineId: null,
+          lineId,
           lead: true,
           emoji,
           due: null,
-          pick: { kind: "create", name, emoji, lineId: null },
+          pick,
           named: true,
         },
         `name:${key}`,
       ),
     );
+    for (const line of i.others ?? [])
+      if (line.id !== lineId)
+        rows.push(
+          at({
+            key: `on:${line.id}`,
+            title: line.name,
+            lineId: line.id,
+            lead: false,
+            keeps: name,
+            emoji: null,
+            due: null,
+            pick: { ...pick, lineId: line.id },
+            named: false,
+          }),
+        );
   }
   if (pinnedKey !== "none") rows.push(at(NONE_PARTS));
   return rows;

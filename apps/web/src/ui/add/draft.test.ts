@@ -41,6 +41,7 @@ import {
   setRefund,
   setTo,
   setType,
+  turnSides,
   validateDraft,
 } from "./draft";
 
@@ -372,6 +373,27 @@ describe("validateDraft", () => {
       accountId: A.compteCourant,
       potId: null,
       toAccountId: A.livretA,
+      toPotId: P.provision,
+      lineId: L.provision,
+    });
+  });
+
+  it("De and Vers turn round, the amount kept, a pot's line with it (LG-28)", () => {
+    const open = setAmountText(newDraft(ctx, { type: "transfer" }), "50");
+    expect(turnSides(open, ctx)).toBe(open);
+    const d = setTo(open, { pot: P.provision }, ctx);
+    const turned = turnSides(d, ctx);
+    expect(turned).toMatchObject({
+      amountText: d.amountText,
+      accountId: A.livretA,
+      fromPotId: P.provision,
+      toAccountId: A.compteCourant,
+      toPotId: null,
+      lineId: null,
+    });
+    expect(turnSides(turned, ctx)).toMatchObject({
+      accountId: A.compteCourant,
+      fromPotId: null,
       toPotId: P.provision,
       lineId: L.provision,
     });

@@ -51,6 +51,7 @@ import {
   setType,
   showCountsForChip,
   tallKey,
+  turnTransferEnds,
   withSaveDay,
   withShared,
 } from "./draft";
@@ -417,6 +418,30 @@ describe("buildSave (patterns § Validation)", () => {
       toAccountId: A.livretA,
       toPotId: P.provision,
       lineId: L.provision,
+    });
+  });
+
+  it("De and Vers turn round, the amount kept (LG-28)", () => {
+    const open = typeAmount(fresh({ type: "transfer" }), "5");
+    expect(turnTransferEnds(open)).toBe(open);
+    const pot = { accountId: A.livretA, potId: P.provision };
+    const draft = {
+      ...setTransferEnd(open, "to", pot),
+      lineId: L.provision,
+    };
+    const turned = turnTransferEnds(draft);
+    expect(turned).toMatchObject({
+      amount: draft.amount,
+      accountId: A.livretA,
+      fromPotId: P.provision,
+      toAccountId: A.compteCourant,
+      toPotId: null,
+      lineId: null,
+    });
+    expect(turnTransferEnds(turned)).toMatchObject({
+      accountId: A.compteCourant,
+      fromPotId: null,
+      toPotId: P.provision,
     });
   });
 

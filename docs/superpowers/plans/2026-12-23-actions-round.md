@@ -124,7 +124,7 @@ Relayed by the coordinating session. The owner's words: "Yes, Keel first", then 
 
 ## Questions for the owner
 
-Added after the hands-on web pass, not part of that answer. Nothing here is built.
+Added after the hands-on web pass, not part of that answer. The owner approved all four on 24 December, and a fifth with them (Android's Add); built the same day, see [The owner's four, and Android's Add](#the-owners-four-and-androids-add-24-december).
 
 1. **A transfer started from a pot** (WB-61, AC-71, LG-28) takes money out of the pot today, on purpose. Recommended: start towards the pot, and add a button that swaps _De_ and _Vers_.
 2. **Add: once a new name is typed, the lines leave the list** (WB-59) and only _Créer_ and a small _Ligne…_ stay. Recommended: keep the lines under _Créer_.
@@ -373,3 +373,17 @@ The admin console is not part of this. Keel's changes to it are on `main` since 
 - **Web:** no migration, so [deploy/README.md § 6](../../../deploy/README.md), first case: put `pocket-web:previous` back. Do not restore the database: it would lose what was synced since, and each device keeps its own budget anyway.
 - **Phone:** Android refuses a lower version code, so the old APK can't be published again. Revert on `main` in a new commit, deploy it, then publish: the count is higher and the phone takes it.
 - **Data:** nothing to undo. A web backup saved by the new version is in the format APK 3359 already restores.
+
+### The owner's four, and Android's Add (24 December)
+
+Branch `actions/owner-four`, from `claude/sans-date-round-7d781c` (`dd8d90fc`). Not shipped: it goes with release 2, by the Keel session.
+
+- **Transfers:** _Virement_ on a pot puts money in, as _Mettre de l'argent_. _Inverser le sens_ (`swap_vert`) sits beside _De_ and _Vers_ in Comptes' sheet and in Add, on both apps, and keeps the amount. Not in Activité's edit of a transfer.
+- **Add, a new name:** it did not keep the lines before. They now stay under _Créer « Pressing »_, up to eight, only when nothing matches what is typed. A tap saves the typed name and its emoji on that line, as _Ligne…_ does.
+- **Plan, web:** Escape closes the editor and puts the focus back on its row; with changes it asks first.
+- **Android's line editor:** archiving or deleting (a line, or its one-line group) asks _Abandonner les modifications ?_ first when something changed.
+- **Android's Add:** _Pas encore acheté, à prévoir…_ opens the form over Add, as on the web. Cancelled, everything typed is still there. Saved, Add closes with _Ajouté au plan de janvier_ and _Annuler_.
+
+**Motion report.** Base `dd8d90fc`; 11 files recorded, all reusing approved IDs (`controls.button.press`, `controls.select.show-the-choice`, `add.select.choose-transfer-source-and-destination`, `add.search.type-a-name-or-line`, `controls.dialog.close-an-edited-form`); no new movement. `motion:check` and `motion:test` pass. End states only: Chromium at 360, 390 and 1280 px, and an Android emulator (API 37, debug build). Gaps: movement not watched, no animations-off pass, no phone, TalkBack or Safari.
+
+**Checked:** typechecks, lint, the unit tests of the folders touched, and the browser specs `comptes-actions`, `add`, `accounts`, `plan`, `plan-instalments`, `plan-rollover` and `add-shortcuts`. On the emulator: all of the above by hand, except the web's Escape and a save on a line under _Créer_. **Not run:** the full gate.

@@ -7,6 +7,8 @@ import {
   type MonthKey,
   type NewLineStart,
   newId,
+  type PlanAheadStart,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
@@ -25,10 +27,14 @@ import {
   type LineForm,
   validateLineForm,
 } from "../plan/line-form";
+import { onceForm } from "../plan/purchase-prefill";
 import { writeErrorMessage } from "../plan/useOnline";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
+
+/** What was typed in Add, and the account it was to be paid from. */
+export type PlanAhead = PlanAheadStart & { accountId: Id | null };
 
 export function NewLineSheet({
   start,
@@ -37,7 +43,8 @@ export function NewLineSheet({
   onMade,
   onClose,
 }: {
-  start: NewLineStart;
+  /** `undated`: the purchase planned from Add (_à prévoir…_). */
+  start: NewLineStart | PlanAhead;
   data: LocalData;
   /** The current budget month: the month lists are around it. */
   current: MonthKey;
@@ -45,16 +52,20 @@ export function NewLineSheet({
   onMade: (lineId: Id) => void;
   onClose: () => void;
 }) {
-  const [first] = useState<LineForm>(() => ({
-    ...emptyLineForm({
-      groupId: start.groupId ?? "",
-      kind: start.kind,
-      startMonth: start.startMonth,
-      defaultAccountId: data.settings.defaultAccountId,
-    }),
-    name: start.name,
-    dueDay: start.dueDay === null ? "" : String(start.dueDay),
-  }));
+  const [first] = useState<LineForm>(() =>
+    "undated" in start
+      ? onceForm({ ...start, kind: "once", month: start.startMonth })
+      : {
+          ...emptyLineForm({
+            groupId: start.groupId ?? "",
+            kind: start.kind,
+            startMonth: start.startMonth,
+            defaultAccountId: data.settings.defaultAccountId,
+          }),
+          name: start.name,
+          dueDay: start.dueDay === null ? "" : String(start.dueDay),
+        },
+  );
   const [form, setForm] = useState(first);
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -114,7 +125,7 @@ export function NewLineSheet({
 
   return (
     <FormSheet
-      title={PLAN_COPY.newLine}
+      title={"undated" in start ? UNDATED_COPY.newTitle : PLAN_COPY.newLine}
       dirty={formChanged(first, form) && !saving}
       saving={saving}
       onClose={() => {
@@ -147,7 +158,13 @@ export function NewLineSheet({
         current={current}
         moreOpen={moreOpen}
         onMoreOpen={setMoreOpen}
-        focusFirst={first.name.trim() === "" ? "name" : "amount"}
+        focusFirst={
+          first.name.trim() === ""
+            ? "name"
+            : first.amount === null
+              ? "amount"
+              : undefined
+        }
       />
     </FormSheet>
   );

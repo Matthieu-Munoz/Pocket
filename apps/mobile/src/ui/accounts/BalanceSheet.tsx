@@ -5,6 +5,8 @@ import {
   type Id,
   type LocalState,
   newId,
+  type TransferDraft,
+  turnTransfer,
 } from "@pocket/shared";
 import { breakpoint, corner, motion, size, space } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,6 +50,7 @@ import {
 } from "./account-sheet-save";
 import { saveDetail } from "./comptes-detail-save";
 import { openTransaction } from "./routes";
+import { TransferEnds } from "./TransferEnds";
 
 export type { AccountSheetRequest };
 
@@ -272,29 +275,26 @@ function Editor({
     }));
   };
 
-  const select = (source: boolean, value: string) => {
+  const setEnds = (change: (draft: TransferDraft) => TransferDraft) => {
     if (view.kind !== "transfer" || locked()) return;
-    const place = (source ? view.sources : view.places).find(
-      (p) => p.value === value,
-    );
-    if (!place) return;
     save.clearError();
     setDraft((before) => {
       if (before.request.kind !== "transfer") return before;
       return {
         ...before,
         endpointEdited: true,
-        request: {
-          kind: "transfer",
-          // The other side's own place turns the transfer round (AN-47).
-          draft: chooseTransferEnd(
-            before.request.draft,
-            source ? "from" : "to",
-            place,
-          ),
-        },
+        request: { kind: "transfer", draft: change(before.request.draft) },
       };
     });
+  };
+  const select = (source: boolean, value: string) => {
+    if (view.kind !== "transfer") return;
+    const place = (source ? view.sources : view.places).find(
+      (p) => p.value === value,
+    );
+    // The other side's own place turns the transfer round (AN-47).
+    if (place)
+      setEnds((d) => chooseTransferEnd(d, source ? "from" : "to", place));
   };
 
   const submit = (leave: CloseSheet, potId: Id | null = null) => {
@@ -420,7 +420,11 @@ function Editor({
                 disabled={busy}
               />
               {view.kind === "transfer" ? (
-                <>
+                <TransferEnds
+                  gap={space[3]}
+                  disabled={busy || view.to === null}
+                  onTurn={() => setEnds(turnTransfer)}
+                >
                   <SelectField
                     label={copy.from}
                     options={view.sources}
@@ -435,7 +439,7 @@ function Editor({
                     onChange={(v) => select(false, v)}
                     disabled={busy}
                   />
-                </>
+                </TransferEnds>
               ) : null}
               {/* A cleared balance has no result. Reserve its lines so the
                   sheet stays under the user's fingers on the next key. */}

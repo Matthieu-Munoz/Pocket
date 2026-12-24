@@ -186,7 +186,7 @@ vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");
-const { openPrefilled, planAhead } = await import("./purchase-prefill");
+const { openPrefilled } = await import("./purchase-prefill");
 
 it("names the month chosen in the form", async () => {
   at.haptic.mockClear();
@@ -222,29 +222,6 @@ it("both ways in make a purchase with no date, once, in its month", async () => 
   openPrefilled({ kind: "once", amount: 55000, month, accountId: null });
   let root = await mount(<LineEditorScreen id="new" />);
   expect(formNow()).toMatchObject({ undated: true, groupId: "", name: "" });
-  await root.unmount();
-
-  planAhead(
-    {
-      name: "Coiffeur",
-      kind: "spending",
-      groupId: X.groups.courses,
-      startMonth: month,
-      dueDay: null,
-      undated: true,
-      amount: 2500,
-    },
-    null,
-  );
-  root = await mount(<LineEditorScreen id="new" />);
-  expect(formNow()).toMatchObject({
-    undated: true,
-    name: "Coiffeur",
-    amount: 2500,
-    groupId: X.groups.courses,
-    frequency: "once",
-    onceMonth: month,
-  });
   await root.unmount();
 
   sharedMonth.set(month);
@@ -743,6 +720,23 @@ it("archives from the menu: the editor goes, and Annuler brings the line back", 
   await e.root.unmount();
   await live(() => at.undo?.());
   await live(() => vi.waitFor(() => expect(archived()).toBeNull()));
+});
+
+it("archives a changed line only once its draft is given up", async () => {
+  const e = await open("Carburant");
+  await e.patch({ name: "Essence" });
+  await e.choose("Archiver la ligne");
+  expect(at.prompt).toHaveBeenCalled();
+  expect(at.back).not.toHaveBeenCalled();
+  expect(lineOf(e.world, "Carburant").archivedAt).toBeNull();
+  await live(() => at.prompt.mock.lastCall?.[0]());
+  await gone();
+  await live(() =>
+    vi.waitFor(() =>
+      expect(lineOf(e.world, "Carburant").archivedAt).not.toBeNull(),
+    ),
+  );
+  await e.root.unmount();
 });
 
 it("a month skipped from the menu asks about a changed draft first, then shows in the form", async () => {
