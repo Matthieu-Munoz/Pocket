@@ -612,7 +612,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     if (leaving !== null) forget();
   }, [leaving, forget]);
 
-  /** _Pas encore acheté ? Prévois-le_: what was typed, as a line to come. */
+  /** _Pas encore acheté, à prévoir…_: what was typed, as a line to come. */
   const toPlan = () => {
     if (!data || savingNow.current) return;
     const typed = latestDraft();

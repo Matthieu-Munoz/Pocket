@@ -581,7 +581,7 @@ export function PlanScreen(props: PlanScreenProps) {
     },
     {
       label: "Dépense sans date fixe",
-      icon: "event_available",
+      icon: "shopping_bag",
       onSelect: () => newLine("undated"),
     },
     {

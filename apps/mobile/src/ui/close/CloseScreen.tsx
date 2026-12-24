@@ -319,11 +319,9 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   }, [online, open]);
 
   // ---- the slips and their drop ----
-  /** The purchases with no date left as they are (_Plus tard_). */
-  const [passed, setPassed] = useState<ReadonlySet<Id>>(new Set());
   const live = useMemo(
-    () => (open ? closeSlips(state.preview, data.lines, passed) : []),
-    [open, state, data.lines, passed],
+    () => (open ? closeSlips(state.preview, data.lines) : []),
+    [open, state, data.lines],
   );
   const [held, setHeld] = useState<CloseSlip[] | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -432,8 +430,6 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     }).catch(failed);
 
   // ---- a purchase with no date, not made ----
-  const pass = (lineId: Id) =>
-    void answer(async () => setPassed((s) => new Set(s).add(lineId)));
   const planned = (
     write: () => Promise<{ message: string; undo: () => Promise<unknown> }>,
   ) =>
@@ -758,7 +754,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       amount,
     })),
     unresolved: open ? state.preview.unresolved : [],
-    undone: open ? state.preview.undone?.map((u) => u.lineId) : [],
+    undone: open ? state.preview.undone : [],
     skipped: open ? [] : state.close.effects.skippedLineIds,
   });
   const late = lateLines(
@@ -824,7 +820,6 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         label: UNDATED_COPY.skip,
         onPress: () => leaveOut(lineId),
       };
-      const later = { label: UNDATED_COPY.later, onPress: () => pass(lineId) };
       return (
         <>
           <SlipQuestion
@@ -845,8 +840,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
                   }
                 : skip
             }
-            third={to ? skip : later}
-            fourth={to ? later : undefined}
+            third={to ? skip : undefined}
           />
         </>
       );

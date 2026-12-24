@@ -87,11 +87,9 @@ async function forecast(page: Page): Promise<number> {
 /** À venir's janvier ticket for the purchase: its month, never a day. */
 async function expectTicket(page: Page, name: string) {
   await page.goto("/ahead");
-  const ticket = page
-    .getByRole("listitem")
-    .filter({ hasText: name })
-    .filter({ hasText: "sans date fixe" })
-    .last();
+  const ticket = page.getByRole("button", {
+    name: new RegExp(`^en janvier ${name}`),
+  });
   await ticket.scrollIntoViewIfNeeded();
   await expect(ticket).toContainText("en janvier");
   await expect(ticket).toContainText("25");
@@ -120,7 +118,9 @@ test("Plan: Dépense sans date fixe, 25 €, en janvier, then in À venir", asyn
   await expectAccessible(page, "Plan, a new purchase with no date");
   await shoot(page, "plan-editor");
   await editor.getByRole("button", { name: "Ajouter au plan" }).click();
-  await expect(snackbar(page, /\S/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Nouvelle dépense sans date fixe" }),
+  ).toBeHidden();
   await expectTicket(page, "Ostéo");
   await expectNoSidewaysScroll(page, "À venir");
   await shoot(page, "ahead");

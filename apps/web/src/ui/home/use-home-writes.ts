@@ -121,7 +121,7 @@ export function useHomeWrites(
           { run, state },
           { lineId, month, amount: 0 },
         );
-        done(dueSkippedMessage(nameOf(lineId)), undo);
+        done(UNDATED_COPY.skipped, undo);
       }),
 
     /** `moveId`: one per opened sheet, so the store moves nothing twice. */

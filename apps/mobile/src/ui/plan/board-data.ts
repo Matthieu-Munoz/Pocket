@@ -8,6 +8,7 @@ import {
   type MonthStartRule,
   monthInputWithRules,
   monthName,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { useCallback } from "react";
 import { rulesOrDefault } from "./plan-data";
@@ -39,8 +40,8 @@ export const KINDS: Record<
   },
   undated: {
     label: "Dépense sans date fixe",
-    title: "Nouvelle dépense sans date fixe",
-    placeholder: "Coiffeur",
+    title: UNDATED_COPY.newTitle,
+    placeholder: UNDATED_COPY.example,
   },
   spending: {
     label: "Dépense au fil du mois",

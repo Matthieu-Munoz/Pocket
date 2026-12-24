@@ -123,11 +123,17 @@ const plannedOf = (items: readonly Pick<DueItem, "planned">[]) =>
 
 /** The pocket: the figure, what it is, and Plan's bar with what really happened. */
 export function closePocketView(
-  snapshot: MonthSnapshot & { unresolved?: readonly DueItem[] },
+  snapshot: MonthSnapshot & {
+    unresolved?: readonly DueItem[];
+    undone?: ClosePreview["undone"];
+  },
   { closed }: { closed: ClosedOutcome | null },
 ): ClosePocketView {
   // A bill still to confirm counts at its plan while open (the close would skip it).
-  const pending = closed ? 0 : plannedOf(snapshot.unresolved ?? []);
+  // So does a purchase with no date not made.
+  const bills = closed ? 0 : plannedOf(snapshot.unresolved ?? []);
+  const undone = closed ? 0 : plannedOf(snapshot.undone ?? []);
+  const pending = bills + undone;
   const value = snapshot.leftover - pending;
   const word = monthWord(snapshot.month);
   const next = monthWord(addMonths(snapshot.month, 1));
@@ -171,22 +177,22 @@ export function closePocketView(
     amount,
     under,
     spoken: `${label} : ${spokenMoney(amount)}.${underSpoken ? ` ${underSpoken}.` : ""}`,
-    bar: closeBar(snapshot, pending, value),
+    bar: closeBar(snapshot, { bills, undone }, value),
   };
 }
 
 function closeBar(
   snapshot: MonthSnapshot,
-  pending: Cents,
+  pending: { bills: Cents; undone: Cents },
   left: Cents,
 ): CloseBarView {
   const income = snapshot.income + snapshot.carriedIn + (snapshot.opening ?? 0);
   const out: [ClosePartKey, string, Cents][] = [
-    ["fixed", C.split.fixed, snapshot.bills + pending],
+    ["fixed", C.split.fixed, snapshot.bills + pending.bills],
     [
       "everyday",
       C.split.everyday,
-      snapshot.spending + snapshot.rolloverCarried,
+      snapshot.spending + snapshot.rolloverCarried + pending.undone,
     ],
     ["unplanned", C.split.unplanned, snapshot.unplanned],
     ["savings", C.split.savings, snapshot.savings],
@@ -257,13 +263,11 @@ export type CloseSlip =
 
 /**
  * What the open month still asks, in order: the front one first. A purchase
- * with no date not made is asked about once, unless it was `passed` (_Plus
- * tard_): the close then leaves it out of the month.
+ * with no date not made has its own slip, after the bills.
  */
 export function closeSlips(
   preview: ClosePreview,
   lines: readonly { id: Id; name: string }[],
-  passed?: ReadonlySet<Id>,
 ): CloseSlip[] {
   const nameOf = (lineId: Id) => lines.find((l) => l.id === lineId)?.name ?? "";
   const items = preview.unresolved;
@@ -286,14 +290,12 @@ export function closeSlips(
           name: nameOf(item.lineId),
           item,
         }));
-  const undone = (preview.undone ?? [])
-    .filter((u) => !passed?.has(u.lineId))
-    .map((u) => ({
-      key: `undated:${u.lineId}`,
-      kind: "undated" as const,
-      name: nameOf(u.lineId),
-      ...u,
-    }));
+  const undone = (preview.undone ?? []).map((u) => ({
+    key: `undated:${u.lineId}`,
+    kind: "undated" as const,
+    name: nameOf(u.lineId),
+    ...u,
+  }));
   return [
     ...bills,
     ...undone,
@@ -436,8 +438,8 @@ export function closeDetailView(
     unplanned: readonly { id: Id; name: string; amount: Cents }[];
     /** Open: the bills still to confirm, counted at their plan. */
     unresolved: readonly DueItem[];
-    /** Open: the purchases with no date not made yet. */
-    undone?: readonly Id[];
+    /** Open: the purchases with no date not made yet, at their plan too. */
+    undone?: ClosePreview["undone"];
     /** Closed: the bills the close skipped. */
     skipped: readonly Id[];
   },
@@ -446,9 +448,11 @@ export function closeDetailView(
   const next = monthWord(addMonths(snapshot.month, 1));
   const nameOf = (lineId: Id) =>
     ctx.lines.find((l) => l.id === lineId)?.name ?? "";
-  const waiting = new Map(ctx.unresolved.map((u) => [u.lineId, u]));
+  const undone = new Set(ctx.undone?.map((u) => u.lineId));
+  const waiting = new Map<Id, { planned: Cents }>(
+    [...ctx.unresolved, ...(ctx.undone ?? [])].map((u) => [u.lineId, u]),
+  );
   const skipped = new Set(ctx.skipped);
-  const undone = new Set(ctx.undone);
   const lineRows = (kind: MonthSnapshot["lines"][number]["kind"]) =>
     snapshot.lines
       .filter((l) => l.kind === kind)
@@ -463,12 +467,12 @@ export function closeDetailView(
         const wait = waiting.get(l.lineId);
         const amount = wait ? wait.planned : l.actual;
         const name = nameOf(l.lineId);
-        const note = wait
-          ? C.toConfirm
-          : skipped.has(l.lineId) && l.actual === 0
-            ? C.notThisMonth
-            : undone.has(l.lineId)
-              ? UNDATED_COPY.notYet.toLowerCase()
+        const note = undone.has(l.lineId)
+          ? UNDATED_COPY.notYet.toLowerCase()
+          : wait
+            ? C.toConfirm
+            : skipped.has(l.lineId) && l.actual === 0
+              ? C.notThisMonth
               : l.rolloverCarry > 0
                 ? C.carries(formatMoney(l.rolloverCarry), next)
                 : null;
@@ -495,7 +499,9 @@ export function closeDetailView(
             .join(", "),
         };
       });
-  const pending = plannedOf(ctx.unresolved);
+  const bills = plannedOf(ctx.unresolved);
+  const purchases = plannedOf(ctx.undone ?? []);
+  const pending = bills + purchases;
   const row = (
     key: string,
     label: string,
@@ -540,11 +546,17 @@ export function closeDetailView(
     row(
       "fixed",
       C.split.fixed,
-      -(snapshot.bills + pending),
+      -(snapshot.bills + bills),
       lineRows("bill"),
-      pending > 0,
+      bills > 0,
     ),
-    row("everyday", C.split.everyday, -snapshot.spending, lineRows("spending")),
+    row(
+      "everyday",
+      C.split.everyday,
+      -(snapshot.spending + purchases),
+      lineRows("spending"),
+      purchases > 0,
+    ),
     row("savings", C.split.savings, -snapshot.savings, lineRows("savings")),
     row(
       "unplanned",
@@ -573,7 +585,7 @@ export function closeDetailView(
     total: {
       label,
       text: formatMoney(Math.abs(value), { centsMode: "always" }),
-      pencil: ctx.unresolved.length > 0,
+      pencil: waiting.size > 0,
       spoken: `${label} : ${spokenMoney(Math.abs(value))}`,
     },
   };

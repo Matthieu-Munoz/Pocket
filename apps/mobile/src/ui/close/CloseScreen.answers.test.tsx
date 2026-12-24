@@ -634,7 +634,7 @@ describe("a purchase with no date, not made", () => {
     };
   };
 
-  it("is asked about: noted, moved, left out or later", async () => {
+  it("is asked about: noted, moved or left out", async () => {
     const p = await page(waiting(), withLine());
     expect(await p.front()).toEqual([
       "Barbier",
@@ -642,7 +642,6 @@ describe("a purchase with no date, not made", () => {
       "Noter l’achat",
       "Déplacer en décembre",
       "Pas ce mois-ci",
-      "Plus tard",
     ]);
     await p.press("slip-primary");
     expect(router.navigate).toHaveBeenCalledWith(
@@ -673,16 +672,6 @@ describe("a purchase with no date, not made", () => {
     }
   });
 
-  it("_Plus tard_ writes nothing and goes on to the close", async () => {
-    local.reduced = true;
-    const p = await page(waiting(), withLine());
-    await p.press("slip-fourth");
-    expect(writes.postpone).not.toHaveBeenCalled();
-    expect(writes.skipUndated).not.toHaveBeenCalled();
-    expect(await p.front()).toContain("Où vont les 126,40 € ?");
-    await p.unmount();
-  });
-
   it("every month: nothing to move to", async () => {
     const p = await page(
       waiting(),
@@ -691,7 +680,6 @@ describe("a purchase with no date, not made", () => {
     expect((await p.front()).slice(2)).toEqual([
       "Noter l’achat",
       "Pas ce mois-ci",
-      "Plus tard",
     ]);
     await p.unmount();
   });

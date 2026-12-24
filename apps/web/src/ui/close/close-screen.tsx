@@ -443,7 +443,7 @@ export function CloseScreen({
         amount: 0 as Cents,
       });
     });
-    if (written && undo) undoable(C.notPaidSnack(nameOf(lineId), word), undo);
+    if (written && undo) undoable(UNDATED_COPY.skipped, undo);
   };
   // One button for all of them: the unticked ones weren't paid this month.
   // A failure partway undoes the ones written and is said (D14 XV); when

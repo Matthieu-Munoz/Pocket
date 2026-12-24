@@ -17,6 +17,7 @@ import {
   overChoice,
   searchKey,
   spokenMoney,
+  UNDATED_COPY,
   type WhatSuggestion,
   whatSuggestions,
 } from "@pocket/shared";
@@ -304,6 +305,14 @@ export function whatRows(input: {
     if (pick.kind === "line" && pick.due && pick.planned > 0) {
       trailing = { text: formatMoney(pick.planned), pencil: true };
       trailingSpoken = spokenMoney(pick.planned, { planned: true });
+    } else if (progress?.done && lineLeft(progress) >= 0) {
+      // One purchase, made: nothing is left of it, whatever it cost less.
+      trailing = { text: UNDATED_COPY.made, pencil: false };
+      trailingSpoken = UNDATED_COPY.made;
+    } else if (progress?.done === false) {
+      const { planned } = progress;
+      trailing = { text: formatMoney(planned), pencil: true };
+      trailingSpoken = spokenMoney(planned, { planned: true });
     } else if (progress && pick.kind !== "none") {
       const left = lineLeft(progress);
       // Over its plan: the overspend tag, _20 € de plus_ (round 2, item 7).

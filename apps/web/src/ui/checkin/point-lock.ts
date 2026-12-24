@@ -13,6 +13,7 @@ import {
   type Id,
   type IsoDate,
   isoWeekday,
+  isUndated,
   lineIcon,
   monthName,
   POINT_COPY,
@@ -21,6 +22,7 @@ import {
   parseIsoDate,
   spokenMoney,
   type Transaction,
+  UNDATED_COPY,
   weekDayName,
   weekLineMonth,
 } from "@pocket/shared";
@@ -124,8 +126,10 @@ export function chipViews(
     const line = data.lines.find((l) => l.id === chip.lineId);
     if (!line) return [];
     const group = data.groups.find((g) => g.id === line.groupId);
-    const left =
-      chip.left > 0 ? P.lineLeft(formatMoney(chip.left)) : P.lineOver;
+    // One purchase with no date, made: nothing is left of it.
+    const end =
+      isUndated(line) && chip.left === 0 ? UNDATED_COPY.made : P.lineOver;
+    const left = chip.left > 0 ? P.lineLeft(formatMoney(chip.left)) : end;
     return [
       {
         lineId: chip.lineId,
@@ -134,7 +138,7 @@ export function chipViews(
         icon: group ? lineIcon(line, group) : (line.icon ?? "category"),
         color: group?.color ?? "lilas",
         left,
-        spoken: `${line.name}, ${chip.left > 0 ? P.lineLeft(spokenMoney(chip.left)) : P.lineOver}`,
+        spoken: `${line.name}, ${chip.left > 0 ? P.lineLeft(spokenMoney(chip.left)) : end}`,
       },
     ];
   });

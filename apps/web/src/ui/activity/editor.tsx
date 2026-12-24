@@ -13,6 +13,7 @@ import {
   editorActions,
   formatMoney,
   type Id,
+  isUndated,
   lineIcon,
   type MonthKey,
   monthInputWithRules,
@@ -24,6 +25,7 @@ import {
   retagged,
   SCHEMA_MESSAGES,
   type Transaction,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -621,7 +623,15 @@ export function Editor({
             </p>
           ) : null}
           <Reveal show={note !== null} swap={note ?? undefined}>
-            {note === "left" && line && preview?.line ? (
+            {note === "left" &&
+            line &&
+            isUndated(line) &&
+            preview?.line?.remaining === 0 ? (
+              // One purchase, made by this one: nothing is left of it.
+              <p className="mt-3 text-pencil">
+                {line.name} : {UNDATED_COPY.made}
+              </p>
+            ) : note === "left" && line && preview?.line ? (
               <p className="mt-3 text-pencil">
                 {line.name} : {preview.line.remaining < 0 ? "" : "il reste "}
                 <b className="num-ink text-on-surface">

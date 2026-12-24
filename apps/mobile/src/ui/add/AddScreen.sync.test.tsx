@@ -1032,7 +1032,7 @@ describe("a purchase with no date (_Sans date fixe_)", () => {
     await root.unmount();
   });
 
-  it("_Prévois-le_ takes what was typed to a line of January", async () => {
+  it("_à prévoir…_ takes what was typed to a line of January", async () => {
     const root = await mount(<AddScreen params={{}} />);
     await typeAndGo("2", "5");
     await call("what", "onQuery", "Coiffeur ");

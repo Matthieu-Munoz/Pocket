@@ -24,7 +24,7 @@ export type PurchasePrefill =
       amount: Cents;
       month: MonthKey;
       accountId: Id | null;
-      /** From Add (_Prévois-le_), which knows them. */
+      /** From Add (_à prévoir…_), which knows them. */
       name?: string;
       groupId?: Id | null;
     }
@@ -74,7 +74,7 @@ export function openPrefilled(fill: PurchasePrefill): void {
   else router.push(NEW_LINE);
 }
 
-/** _Pas encore acheté ? Prévois-le_: the form takes Add's place. */
+/** _Pas encore acheté, à prévoir…_: the form takes Add's place. */
 export function planAhead(start: PlanAheadStart, accountId: Id | null): void {
   const { amount, name, groupId, startMonth: month } = start;
   waiting.set({ kind: "once", amount, month, accountId, name, groupId });

@@ -28,6 +28,8 @@ export const UNDATED_COPY = {
   hint: "sans date fixe",
   /** Over a new one. */
   newTitle: "Nouvelle dépense sans date fixe",
+  /** Its name's example. */
+  example: "Coiffeur",
   /** The same place, once the purchase is made. */
   made: "fait",
   notYet: "Pas encore fait",
@@ -43,6 +45,8 @@ export const UNDATED_COPY = {
   /** The snackbar, with _Annuler_: _Déplacé en janvier_. */
   moved: (to: MonthKey) => `Déplacé ${inMonth(to)}`,
   skip: "Pas ce mois-ci",
+  /** The snackbar, with _Annuler_. */
+  skipped: "Retiré de ce mois-ci",
   later: "Plus tard",
   /** _25 € prévus en décembre_. */
   planned: (amount: Cents, month: MonthKey) =>
