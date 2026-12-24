@@ -201,8 +201,8 @@ describe("_Tester un achat_", () => {
       .mockRejectedValueOnce(new Error("no"));
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     at.said[0]?.action?.onPress();
-    await settled();
-    expect(at.said).toHaveLength(2);
+    // On what is said, not on a delay: a busy machine takes longer to refuse.
+    await vi.waitFor(() => expect(at.said).toHaveLength(2), 5000);
     refuse.mockRestore();
     await root.unmount();
   });
