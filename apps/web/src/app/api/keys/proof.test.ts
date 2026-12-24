@@ -228,7 +228,7 @@ describe("the Pocket's key", () => {
     ok("keysEnvelopePut", await putEnvelope(w.phone, PROOF));
     expect(
       ok("devicesKey", await showKey(w.phone2, { epoch: 1, proof: PROOF })),
-    ).toEqual({ confirmed: false });
+    ).toEqual({ confirmed: false, allUpdated: true });
     expect(await keyOnRecord(w.pocketId)).toBeNull();
     // What each device claims is kept for the operator.
     const claims = [];
@@ -446,6 +446,35 @@ describe("the data home and its key", () => {
     expect((await deviceRow(w.later)).homeKeyVerifier).toBeNull();
   });
 
+  it("showing a key says whether every device still in the Pocket has shown one", async () => {
+    const w = await world();
+    // Confirmed, and no device has shown its key yet.
+    await t.db
+      .update(schema.devices)
+      .set({ keyVerifier: null })
+      .where(sql`${schema.devices.pocketId} = ${w.pocketId}`);
+    const allUpdated = async () =>
+      ok("devicesKey", await showKey(w.phone, { epoch: 1, proof: PROOF }))
+        .allUpdated;
+    expect(await allUpdated()).toBe(false);
+    ok("devicesKey", await showKey(w.phone2, { epoch: 1, proof: PROOF }));
+    expect(await allUpdated()).toBe(false);
+    // The browser's claim arrives with its push.
+    ok("syncPush", await push(w.browser, PROOF));
+    expect(await allUpdated()).toBe(true);
+    // A device just paired hasn't shown its key yet.
+    const paired = await addDevice(t.db, w.owner, "web", "Safari");
+    expect(await allUpdated()).toBe(false);
+    await t.db
+      .update(schema.devices)
+      .set({ revokedAt: new Date() })
+      .where(sql`${schema.devices.id} = ${paired.deviceId}`);
+    expect(await allUpdated()).toBe(true);
+    // Another Pocket's devices don't count.
+    await world();
+    expect(await allUpdated()).toBe(true);
+  });
+
   it("a home that turns sync on gives the Pocket its key; another key than before raises the epoch", async () => {
     const w = await world({ confirmed: false });
     const local = {
@@ -490,7 +519,10 @@ describe("the data home and its key", () => {
     expect(failure(await putEnvelope(w.browser, PROOF))).toBe("409 sync_off");
     expect(failure(await begin(w.browser, PROOF))).toBe("409 sync_off");
     expect((await deviceRow(w.browser)).stoppedAt).not.toBeNull();
-    expect(ok("devicesKey", await restart(PROOF))).toEqual({ confirmed: true });
+    expect(ok("devicesKey", await restart(PROOF))).toEqual({
+      confirmed: true,
+      allUpdated: true,
+    });
     expect(await deviceRow(w.browser)).toMatchObject({
       stoppedAt: null,
       pulledSeq: 0,

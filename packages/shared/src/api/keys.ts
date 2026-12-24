@@ -100,5 +100,13 @@ export const deviceKeyRequestSchema = z.object({
   restart: z.literal(true).optional(),
 });
 export type DeviceKeyRequest = z.infer<typeof deviceKeyRequestSchema>;
-export const deviceKeyResponseSchema = z.object({ confirmed: z.boolean() });
+/**
+ * `confirmed`: the Pocket has its key on record. `allUpdated`: every device
+ * not removed has shown a key; one that hasn't runs an older app, or hasn't
+ * been seen since. Unreadable rows are repaired only when both are true.
+ */
+export const deviceKeyResponseSchema = z.object({
+  confirmed: z.boolean(),
+  allUpdated: z.boolean(),
+});
 export type DeviceKeyResponse = z.infer<typeof deviceKeyResponseSchema>;

@@ -29,6 +29,7 @@ import {
   deviceRevoked,
   fromBase64url,
   keyUnconfirmed,
+  LocalFirstError,
   refused,
   requireSync,
   syncOff,
@@ -365,7 +366,18 @@ export async function pushChanges(
       },
       { signal },
     ),
-  );
+  ).catch(async (error: unknown) => {
+    // Full: nothing is written, but the key it showed stays on record, so
+    // the operator sees it among the claims (scripts/confirm-key.ts).
+    if (
+      proof !== undefined &&
+      error instanceof LocalFirstError &&
+      error.code === "too_large"
+    ) {
+      await noteClaim(db, viewer, proof);
+    }
+    throw error;
+  });
 
   relayLog("push", {
     pocket: viewer.pocketId,
@@ -377,6 +389,23 @@ export async function pushChanges(
     seq: result.response.seq,
   });
   return result.response;
+}
+
+/** Records the key a refused push showed, in a Pocket whose key isn't confirmed. */
+async function noteClaim(
+  db: Db,
+  viewer: DeviceViewer,
+  proof: string,
+): Promise<void> {
+  try {
+    await pocketWrite(db, viewer, async (tx, { pocket, device }) => {
+      if (pocket.keyVerifier === null) {
+        await recordKey(tx, pocket, device, verifierOf(proof));
+      }
+    });
+  } catch {
+    // The refusal is the answer; the next push shows the key again.
+  }
 }
 
 /** Stores a finished upload as one row, its bytes joined in the database. */

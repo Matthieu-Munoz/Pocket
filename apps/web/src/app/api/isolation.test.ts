@@ -277,7 +277,7 @@ describe("Pocket A's devices never reach Pocket B", () => {
       headers: a.phone2.bearer,
       body: { epoch: 2, proof: A_NEXT },
     });
-    expect(ok("devicesKey", shown)).toEqual({ confirmed: true });
+    expect(ok("devicesKey", shown)).toMatchObject({ confirmed: true });
     const me = ok("me", await call("me", { headers: a.phone.bearer }));
     expect(me.pocket.keyEpoch).toBe(2);
   });

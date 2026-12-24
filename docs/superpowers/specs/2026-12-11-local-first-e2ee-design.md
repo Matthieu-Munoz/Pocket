@@ -288,6 +288,7 @@ The 14 domain tables and `sync_ops` are dropped once the migration is confirmed 
 
 - A missing or wrong proof is 403 `key_refused`: the device gets the key by pairing or with the words.
 - A new Pocket's first envelope sets the key on record, and comes before its first row (a push before it answers `key_unconfirmed`). A first phone that keeps its budget to itself (`sync-mode` `local`, naming itself) sets it too. A Pocket from before proofs has none: it goes on syncing, and replacing the words, rotating and turning sync off answer 409 `key_unconfirmed` until the operator runs `apps/web/scripts/confirm-key.ts` (`list`, then `set`; `replace` corrects a wrong `set`, with sync on). Meanwhile the devices that don't share the key claimed by the envelope's writer keep at most 32 MB there together; an edit that doesn't grow their total always goes through, and with no writer on record only the Pocket's own limit counts. Removing a device never deletes a row. `POST devices/key` is how a device says which key it holds.
+- `POST devices/key` answers `{ confirmed, allUpdated }`: the Pocket's key is on record, and every device not removed has shown a key. Clients repair unreadable rows only when both are true; a device that never comes back keeps `allUpdated` false until its owner removes it, and meanwhile an unreadable row only waits.
 - `POST devices/key { restart: true }` puts a stopped device back to work once its old copy is deleted. A pull changes no such mark: a stopped device's pulls answer `sync_off`.
 
 **Every write checks its caller again** in its own transaction, with the Pocket's row locked (`server/pocket/guard.ts`): a device removed or a session ended meanwhile writes nothing. Locks are taken in the order users, pockets, devices, sessions.
@@ -461,6 +462,12 @@ If the old phone ever comes back online, it learns it is no longer the home: _Ce
 The server lets a former home do this with the key it had as the home (`home_key_verifier`), and with that key only, whatever the later homes did or stored. `home_key_epoch` is the epoch at which that key first became the Pocket's, on whichever phone: the homes with a higher one then lose their own way back, the earlier ones keep theirs. A home replaced while its app was too old to show a key keeps its epoch, and the first key it then shows becomes its home key. A home key also goes when its budget's key is rotated, and when the device shows it holds another current budget.
 
 Two cases the server can't settle by itself: a home that came between the first and the newest, once an earlier one has taken its budget back, and a former home that was removed. The operator helps those with `confirm-key.ts way-back`, after asking the owner: the Pocket stays as it is, and _Garder les données de cet appareil_ then works on that phone, with sync on or off. A removed phone first signs in again, and its app shows its key (`POST devices/key`, refused but noted).
+
+The operator's steps for less common cases:
+
+- A phone replaced before it had shown a key, that then shows another key before its old one: `way-back`.
+- The first home, when it never showed its key and another phone brought the same budget back meanwhile: `way-back`.
+- A second phone, updated, refused with 413 while the envelope writer's app is still the older one: update the writer's app, or run `set`.
 
 With sync off and no live home, `GET me` answers `homeDevice: null` and any Android device may become the home with `POST pocket/home`.
 

@@ -332,7 +332,14 @@ export async function showDeviceKey(
           .set({ stoppedAt: null, pulledSeq: 0, pullReceipt: null })
           .where(sql`${devices.id} = ${device.id}`);
       }
-      return { confirmed: verifier !== null };
+      const [waiting] = await tx
+        .select({ id: devices.id })
+        .from(devices)
+        .where(
+          sql`${devices.pocketId} = ${pocket.id} and ${devices.revokedAt} is null and ${devices.keyVerifier} is null`,
+        )
+        .limit(1);
+      return { confirmed: verifier !== null, allUpdated: !waiting };
     },
   );
   if (shown instanceof LocalFirstError) throw shown;
