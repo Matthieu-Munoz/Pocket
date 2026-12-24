@@ -4100,12 +4100,12 @@
     "digest": "feb51edd70d3fba6d198fbed42d637cd5bc5ce78c1e7e254b1406daf38fd5a47"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["controls.message.open"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "What a sign-out left here is said in the card's one note slot, through the same Reveal; several notes read as one.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sign-in",
-    "digest": "b292ac25867a01f8b43ec09e605052456b18965c9f46306bc2b0f8237a04818c"
+    "digest": "731b428a2c124705d1263640180f0cba8f3b3b56b5b56b1ef4e5fbea8042570e"
   },
   "apps/web/src/app/error.tsx": {
     "decision": "unchanged",
@@ -4446,7 +4446,7 @@
     "baseline": true
   },
   "apps/web/src/keys/devices-section.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "devices.progress.rotate-keys-after-removal",
       "devices.detail.open-appareils-or-device-settings",
@@ -4462,22 +4462,22 @@
       "controls.row.remove",
       "controls.row.receive"
     ],
-    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only the words of a refused key change moved to a shared helper; every movement is as before.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "607beda20e2380181ae36c0ed834aba918d547b2c245f217b28736c842072070"
+    "digest": "efd82465ba789dfb1528539d84daaf7133e247b43e0f3a4050c309dbb5785835"
   },
   "apps/web/src/keys/gate.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The page without a key still covers in the frame it is asked for and leaves at once; its code comes after the page's first load, a plain surface standing in its place.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "ed04beba1cb14b76d4d1c370f8a87fd1dd704eb6754b6e216665adba03d7204b"
+    "digest": "26e3009c586d6e1e4689cad3d5c4ca56042b9d251bd4f2ef6482af41f2ff7c70"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
@@ -4488,16 +4488,16 @@
     "digest": "261380c7b613299fd4a7bfb68b8426b6136e5025587bb41869e922c1caf65f43"
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "recovery.download.imprimer-le-kit-de-recuperation",
       "controls.button.press",
       "controls.secret.leave"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The 12 words still leave at once; words to check get another intro line and no print, both at rest.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "recovery",
-    "digest": "9ead9dc6c1c27616e19c4a9dd331cd016e81e4e8b83faca46423be030dbf758d"
+    "digest": "045b7f04365e41c560f3611abfcd6bc8549ec0d11036aaa3c2fa52fd2bb6f20b"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -4540,13 +4540,13 @@
       "sync.sync.inspect-the-sync-label",
       "controls.dependent.open"
     ],
-    "reason": "The row of what waits opens and closes with the shared Reveal.",
-    "evidence": "sync-section tests; e2e shell and settings; one still at 390 light. No moving capture, screen reader or phone browser check.",
+    "reason": "Words to check, an older server key and a date in doubt are lines at rest beside the existing ones; the one new action is a Pocket text button.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "d21a2ca0c0a9bdbb6e598a391f24b9e80620450e54a7df70b1c77f5d35440f6b"
+    "digest": "ad3a731b9cf48dd1570b5431ec3b92070631ba2618299e005c69a8e61b4fd68c"
   },
   "apps/web/src/keys/unlock.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "devices.next.ouvrir-mon-budget",
@@ -4557,13 +4557,13 @@
       "controls.secret.leave",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The page without a key still covers in the frame it is asked for and leaves at once; its code comes after the page's first load, a plain surface standing in its place.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "534e2e30da4aed78c99e1b5a67c9b34645f560fb76ff292367572e73db30fbe9"
+    "digest": "d517d3eeb355c02fe7d5c5df681f86bfef9d32439834b5b9d6d311eed6ec08d1"
   },
   "apps/web/src/keys/words-panel.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase",
@@ -4572,10 +4572,10 @@
       "controls.secret.leave",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The 12 fields moved to words-fields.tsx, drawn and moved as before.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "recovery",
-    "digest": "de089feda9565d0ae9f2468c4403355b705a572c09c515e5aef59307251b17f2"
+    "digest": "3080505363747e17015542a75018be8f0538de614861505c3032365f9fb8da68"
   },
   "apps/web/src/local/gate.tsx": {
     "decision": "unchanged",
@@ -4594,10 +4594,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "The store handle gains heldKey, which reads the key for a rotation. No rendered element, state or movement changes.",
-    "evidence": "Web typecheck and the src/local and src/keys unit tests; no visual change to capture",
+    "reason": "The store's wipe and its messages changed, no interface.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "controls",
-    "digest": "aeade4362c7ed54023485a1f33d579c148c8e075952bf5824148c13efbf19c4a"
+    "digest": "eed3f6c5a6f87b09170ff3f3d2250ca4d7fe03228e11a2ea5b90dfde5673bf91"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -4615,7 +4615,7 @@
     "baseline": true
   },
   "apps/web/src/sync-mode/data-home.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.disabled.try-an-unavailable-action",
@@ -4625,22 +4625,22 @@
       "controls.snack.undo-a-recent-change",
       "sync.cover.let-the-app-back"
     ],
-    "reason": "The data home has the shared snackbar host inside its own layer, so the message shows over it with its usual movement; the delete question is only loaded later. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "data-home.test, e2e sync-mode with a still of the snackbar. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Ajouter ce navigateur asks first in the same system dialog as Les supprimer, with the same export button.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "2f98387423a629b11bf66a90d89d5b103d562772e0344e611389ab83da3defeb"
+    "digest": "435025c794d99d9c3ed20f8cd6f5465cc8ec52c893f6ef74d2a92ae98a48a413"
   },
   "apps/web/src/sync-mode/gate.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "sync.dialog.confirm-turning-sync-off",
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "sync.cover.let-the-app-back"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The data-home screen covers in the same frame (a plain surface while its code comes) and fades away as before.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "048a2915f6b64aaf42bd826c214680d926961400319536f4bc9ece3a71259535"
+    "digest": "9e728750a9b27ed563f74efb69aa7e7af58db58f79521a1bd3f0d2d53682903e"
   },
   "apps/web/src/sync-mode/turn-off.tsx": {
     "decision": "extend",
@@ -6595,7 +6595,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "settings.dialog.sign-out-here-or-everywhere",
@@ -6606,10 +6606,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Only what a failed wipe notes changed; the dialog moves as before.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "1c686221155fefefd589bbee56a81fab6ce00c618d706c3af782a61ee5419272"
+    "digest": "025d01e7f6eb930eb1e600f32d44f9b30ffd7b20d567b88dc3bf37e6468bdc92"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "extend",
@@ -6637,7 +6637,7 @@
     "digest": "3d2df1f2ade1c52c188d8475f4ec4d10aa3754201c85e05dbb42153624e3e047"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.select.change-the-default-payment-account",
@@ -6645,10 +6645,10 @@
       "controls.row.wait-for-its-value",
       "controls.dependent.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Two imports name their module; nothing on screen changed.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "d82ff461ef32ed14cd53879f2b56a20362e920a0f83af269f5c141c7cc29c92e"
+    "digest": "0eb1d49bc8800d044bb49cd7697682f472064cce610f9ca7616a2ac03d336861"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "decision": "extend",
@@ -7588,24 +7588,27 @@
   },
   "apps/web/src/sync-mode/delete-unsent-dialog.tsx": {
     "decision": "reuse",
-    "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "The data home has the shared snackbar host inside its own layer, so the message shows over it with its usual movement; the delete question is only loaded later.",
-    "evidence": "data-home.test, e2e sync-mode with a still of the snackbar. No moving capture, screen reader or phone browser check.",
+    "ids": [
+      "controls.snack.undo-a-recent-change",
+      "sync.dialog.delete-data-remaining-on-the-old-device"
+    ],
+    "reason": "Ajouter ce navigateur asks first in the same system dialog as Les supprimer, with the same export button.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "f74856fe70350f6764876ff16d6814f3b77092f2a330097feebc8292a2df0c37"
+    "digest": "b6d11d82788cddb4658d69ef7b0b8c0b711c44e2e8290d4af76d428dd4f2bf9f"
   },
   "apps/web/src/sync-mode/turn-off-dialog.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.dependent.open",
       "controls.message.open",
       "sync.dialog.confirm-turning-sync-off",
       "sync.step.begin-switching-synchronization-off"
     ],
-    "reason": "Step 1's failure message uses the mounted FormError and its reveal. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. The downloaded backup file changes only in content, to the format Android restores. No motion, layout or copy change.",
-    "evidence": "turn-off.wiring (step 1 fails, then reads again). No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The words the backup needs open under its line through Reveal; wrong words are said in the step's one message.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "597822549c8a69fe53b1610568b85cf2825a903f085664e70710de452025551d"
+    "digest": "3b470877258a0b850d4f842c397f311dc62c434efd85de3c7a6f511dfd5665fd"
   },
   "apps/mobile/src/ui/add/AmountCatcher.tsx": {
     "decision": "reuse",
@@ -8109,7 +8112,7 @@
     "digest": "ff73f8a9248df0e87df089b2611ffdb0cba613a201e64498b78b55af318b419e"
   },
   "apps/web/src/ui/settings/account-actions.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.validate.type-the-requested-confirmation-to-delete-the-account",
@@ -8117,10 +8120,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A deletion that fails is said in the dialog by the shared FormError; the dialog stays open and Supprimer tries again.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "a4e76b8258f34f6866a1f4c92c5ca746df3052a4617021f8a07e706aabae9c58"
+    "digest": "c43cdfd0ce424d76cb44307909c68498dfc0b4779014511e87a163b56ab56df1"
   },
   "apps/web/src/ui/settings/bone.tsx": {
     "decision": "extend",
@@ -8141,5 +8144,33 @@
     "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "accounts",
     "digest": "15dd832a9c670a0a89162880531debcfc431bb190c58d5843f44356714e965aa"
+  },
+  "apps/web/src/keys/words-fields.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.field.choose-jai-mes-12-mots-and-enter-words",
+      "recovery.validate.correct-a-rejected-phrase",
+      "controls.message.open"
+    ],
+    "reason": "The 12 fields of words-panel.tsx, shared with the backup step.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "area": "recovery",
+    "digest": "8b04ef6e0f77cf9fba986fa2f3c66d5d825508cb6e1f0eba3f7cb90416aa6b58"
+  },
+  "apps/web/src/ui/system/late-screen.tsx": {
+    "decision": "reuse",
+    "ids": ["sync.cover.let-the-app-back"],
+    "reason": "The data-home screen covers in the same frame (a plain surface while its code comes) and fades away as before.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "area": "controls",
+    "digest": "8f63e2d137f44c839ec0cb1371381f10e5c693c2db2143712519838c287c2bca"
+  },
+  "apps/web/src/keys/first-sync.tsx": {
+    "decision": "reuse",
+    "ids": ["sync.cover.let-the-app-back"],
+    "reason": "The first sync's cover, moved from unlock.tsx as it was: at once over the budget, then it fades.",
+    "evidence": "Security round, lane sec-web, 24 Dec 2026: unlock.test.tsx (FirstSync) and E2E keys and tabs pass on the production build in Chromium. No frame probe, WebKit, screen reader or device run.",
+    "area": "sync",
+    "digest": "84bf5313c46285099e6003eea3e9cba064aa862ef20ccc9837d5ec4aed8ef153"
   }
 }
