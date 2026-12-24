@@ -10,6 +10,7 @@ import {
   type Cents,
   countsForMonth,
   countsForRange,
+  DESCRIPTION_MAX,
   ERROR_MESSAGES,
   EXPENSE_NAME_MAX,
   formatDayMonth,
@@ -22,6 +23,7 @@ import {
   type Pot,
   type RefundStart,
   SCHEMA_MESSAGES,
+  sharedPurchase,
   type Transaction,
   type TransactionUpsert,
   tooLong,
@@ -381,6 +383,20 @@ export function setDescription(draft: Draft, description: string): Draft {
 
 export function setTags(draft: Draft, tags: string[]): Draft {
   return { ...draft, tags };
+}
+
+/**
+ * A text shared to Pocket (SY-76): the one amount it names, unless it is more
+ * than Add takes, and its words as the description, cut to what it holds.
+ */
+export function withShared(draft: Draft, text: string): Draft {
+  const { amount, note } = sharedPurchase(text);
+  const fits = amount !== null && amount <= MAX_TRANSACTION_CENTS;
+  return {
+    ...draft,
+    amount: fits ? amountText(amount) : draft.amount,
+    description: [...note].slice(0, DESCRIPTION_MAX).join("").trim(),
+  };
 }
 
 /** A name as typed (kept as is until saved, trimmed then); transfers save none. */

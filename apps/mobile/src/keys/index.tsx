@@ -20,10 +20,10 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/ui/settings/SettingsBlock";
-import { RowMotion } from "@/ui/system/RowMotion";
-import { useSnackbar } from "@/ui/system/snackbar";
 import { RelaySyncSheet } from "@/ui/sync/RelaySyncSheet";
 import { relaySheetOpens, relaySheetView } from "@/ui/sync/relay-status";
+import { RowMotion } from "@/ui/system/RowMotion";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";

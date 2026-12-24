@@ -1,4 +1,5 @@
 import {
+  DESCRIPTION_MAX,
   EXPENSE_NAME_MAX,
   type Id,
   type IsoDate,
@@ -51,6 +52,7 @@ import {
   showCountsForChip,
   tallKey,
   withSaveDay,
+  withShared,
 } from "./draft";
 import { accountOptions } from "./lines";
 
@@ -1176,5 +1178,31 @@ describe("what an edit can always keep (actions round)", () => {
     expect(setRefund({ ...fresh(), lineId: L.loyer }, false, ctx).lineId).toBe(
       L.loyer,
     );
+  });
+});
+
+describe("a text shared to Pocket (SY-76)", () => {
+  const start = newDraft({
+    today: d("2026-12-10"),
+    ctx: { ...W, defaultAccountId: null } as never,
+  });
+
+  it("its one amount and its words, for the person to check", () => {
+    const shared = withShared(start, "CB 12,90 EUR Boulangerie");
+    expect(draftCents(shared)).toBe(1290);
+    expect(shared.description).toBe("CB 12,90 EUR Boulangerie");
+    expect(shared).toMatchObject({ type: "expense", name: "", lineId: null });
+    // Leaving it asks, as for anything typed.
+    expect(isDirty(shared, start)).toBe(true);
+  });
+
+  it("no sure amount: the keypad stays empty; never more than Add takes", () => {
+    expect(withShared(start, "12 € puis 500 €").amount).toBe("");
+    expect(withShared(start, "Facture 100 000,00 €").amount).toBe("");
+  });
+
+  it("a long message is cut to what a description holds", () => {
+    const { description } = withShared(start, "a".repeat(900));
+    expect(description).toHaveLength(DESCRIPTION_MAX);
   });
 });

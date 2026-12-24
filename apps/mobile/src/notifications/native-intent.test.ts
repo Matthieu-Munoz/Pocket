@@ -49,12 +49,17 @@ describe("+native-intent", () => {
     expect(await go("pocket://cloture")).toBe("/");
   });
 
+  it("Android's notification settings open Réglages, where _Rappels_ is (SY-78)", async () => {
+    expect(await go("pocket://rappels", true)).toBe("/settings");
+  });
+
   it("setup not finished: setup, for either", async () => {
     local.ctx = {
       settings: { setupStep: "accounts", setupDoneAt: null },
       monthToClose: null,
     };
     expect(await go("pocket://point")).toBe("/setup/accounts");
+    expect(await go("pocket://rappels")).toBe("/setup/accounts");
     expect(await go("pocket://cloture")).toBe("/setup/accounts");
   });
 

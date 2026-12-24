@@ -20,7 +20,10 @@ export const CHECK_IN_PATH = "/check-in";
 export const ADD_PATH = "/add";
 export const HOME_PATH = "/";
 
-export type ReminderLink = "ajouter" | "point" | "cloture";
+/** Android's own notification settings open it (`plugins/incoming-intents`). */
+export const SETTINGS_PATH = "/settings";
+
+export type ReminderLink = "ajouter" | "point" | "cloture" | "rappels";
 
 /** What the phone knows when a link opens: null fields when it doesn't know yet. */
 export type LinkContext = {
@@ -36,13 +39,17 @@ function firstSegment(url: string): string {
   ).toLowerCase();
 }
 
-/** `point` or `cloture` (the reminders' own links), else null. */
-export function reminderLinkOf(url: string): "point" | "cloture" | null {
+/** `point` or `cloture` (the reminders' own links) or `rappels`, else null. */
+export function reminderLinkOf(
+  url: string,
+): Exclude<ReminderLink, "ajouter"> | null {
   const segment = firstSegment(url);
-  return segment === "point" || segment === "cloture" ? segment : null;
+  return segment === "point" || segment === "cloture" || segment === "rappels"
+    ? segment
+    : null;
 }
 
-/** Any of the three links a notification carries, else null. */
+/** Any of the links a notification carries, else null. */
 export function notificationLinkOf(url: string): ReminderLink | null {
   if (isAddLink(url)) return "ajouter";
   return reminderLinkOf(url);
@@ -78,6 +85,8 @@ export function reminderPath(link: ReminderLink, ctx: LinkContext): string {
       return ADD_PATH;
     case "point":
       return CHECK_IN_PATH;
+    case "rappels":
+      return SETTINGS_PATH;
     case "cloture":
       return ctx.monthToClose ? `/close/${ctx.monthToClose}` : HOME_PATH;
   }

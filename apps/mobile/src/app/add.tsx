@@ -6,7 +6,7 @@
 // (_Rembourser_: the purchase paid back), `date` (a past month's last);
 // `from` is the account of an expense
 // or an income too. Made with `addPath` (shared);
-// `via=shortcut` marks the launcher shortcut.
+// `via=shortcut` marks the launcher shortcut, `share` a text shared to Pocket.
 import type { Id } from "@pocket/shared";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { type AddParams, AddScreen } from "@/ui/add/AddScreen";
@@ -30,6 +30,7 @@ export default function AddRoute() {
     refund?: string;
     date?: string;
     via?: string;
+    share?: string;
   }>();
   const reducedMotion = useReducedMotion();
   const type = one(raw.type);
@@ -42,6 +43,7 @@ export default function AddRoute() {
     refund: one(raw.refund) as Id | undefined,
     date: one(raw.date),
     via: one(raw.via) === SHORTCUT_VIA ? "shortcut" : undefined,
+    share: one(raw.share),
   };
   return (
     <>

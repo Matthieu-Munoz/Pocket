@@ -186,6 +186,7 @@ vi.mock("./sheets", () => ({
 }));
 
 const { AddScreen } = await import("./AddScreen");
+const { addIntentPath } = await import("./deep-link");
 const { snackbarPanels } = await import("../system/snackbar/panel");
 const { keypadHeight } = await import("./keypad-size");
 const { device } = await import("@/test/native-host");
@@ -930,4 +931,16 @@ describe("Add makes, moves and pays back (actions round)", () => {
     expect(props("amount").text).toBe("4");
     await root.unmount();
   });
+});
+
+it("a shared text opens Add on its amount, over no draft kept from before (SY-76)", async () => {
+  const link = `pocket://ajouter?texte=${encodeURIComponent("CB 12,90 EUR Boulangerie")}`;
+  const share = /share=(\d+)/.exec(addIntentPath(link))?.[1];
+  const root = await mount(<AddScreen params={{ share, via: "shortcut" }} />);
+  expect(props("amount").text).toBe("12,90");
+  // Nothing is saved by the link itself.
+  expect(seen.saved).toEqual([]);
+  // It is typed now: another link leaves it alone.
+  expect(addIntentPath("pocket://ajouter?type=income")).toBe("");
+  await root.unmount();
 });
