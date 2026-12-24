@@ -301,15 +301,15 @@ test("a month's figures, notes and sentence lead to their lines, pots and loans 
     month.getByRole("link", { name: /^Assurance auto.*avec sa poche/ }),
   ).toHaveAttribute(
     "href",
-    `/plan?month=2027-07&line=${exampleIds.lines.assuranceAuto}`,
+    `/plan?month=2027-07#line=${exampleIds.lines.assuranceAuto}`,
   );
   await expect(
     month.getByRole("link", { name: /est payée par sa poche/ }),
-  ).toHaveAttribute("href", `/accounts/pots/${exampleIds.pots.provision}`);
+  ).toHaveAttribute("href", `/accounts#pot=${exampleIds.pots.provision}`);
   await month.getByRole("button", { name: /^À la fin du mois/ }).click();
   await expect(
     month.getByRole("link", { name: /^Prêt auto/ }).last(),
-  ).toHaveAttribute("href", `/accounts/loans/${exampleIds.accounts.pretAuto}`);
+  ).toHaveAttribute("href", `/accounts#loan=${exampleIds.accounts.pretAuto}`);
   await expectAccessible(page, "Un mois ouvert");
   await shoot(page, "month-open");
   // Back from the line finds the month open, the page where it was.
@@ -317,7 +317,7 @@ test("a month's figures, notes and sentence lead to their lines, pots and loans 
   await loyer.scrollIntoViewIfNeeded();
   const top = await page.evaluate(() => Math.round(scrollY));
   await loyer.click();
-  await expect(page).toHaveURL(/\/plan\?month=2027-07&line=/);
+  await expect(page).toHaveURL(/\/plan\?month=2027-07#line=/);
   await page.goBack();
   await expect(loyer).toBeInViewport();
   await expect
@@ -353,7 +353,7 @@ test("the month read stays in the address, and Ligne par ligne's is chosen from 
   await expect(lines).toHaveAttribute("aria-valuetext", "Mai 2027");
   await expect(
     page.locator("#lines").getByRole("link", { name: /./ }).first(),
-  ).toHaveAttribute("href", /month=2027-05&line=/);
+  ).toHaveAttribute("href", /month=2027-05#line=/);
 });
 
 test("an unaffordable project gives an exact ceiling and cannot be saved", async ({

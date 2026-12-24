@@ -238,7 +238,7 @@ test("an account's page has its name for a title, and gives Comptes its own back
   await expect(page).toHaveTitle("Compte courant – Pocket");
   await page.goBack();
   await expect(page).toHaveTitle("Comptes – Pocket");
-  await page.goto(`/accounts/pots/${exampleIds.pots.voyage}`);
+  await page.goto(`/accounts#pot=${exampleIds.pots.voyage}`);
   await expect(page).toHaveTitle("Voyage – Pocket");
   await page
     .getByRole("link", { name: "Plan", exact: true })

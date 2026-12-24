@@ -5,6 +5,7 @@
 // no violation while the pages run. On the `on-plan` world: the signed-in
 // pages open the Pocket plan.spec.ts left.
 import { createHash } from "node:crypto";
+import { readdir } from "node:fs/promises";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { SIGNED_OUT } from "./session";
@@ -153,12 +154,28 @@ test.describe("signed out", () => {
       "/icon.svg",
       "/apple-icon.png",
       "/manifest.webmanifest",
-      "/emoji/1f17f.webp",
+      "/emoji/LICENSE.txt",
       "/.well-known/assetlinks.json",
     ]) {
       const served = await request.get(file, { maxRedirects: 0 });
       expect(served.status(), file).toBe(200);
     }
+    // No such file: a page's address, as any other.
+    const other = await request.get("/emoji/1f17f.webp", { maxRedirects: 0 });
+    expect(other.headers().location).toMatch(/\/connexion\?next=%2F$/);
+  });
+
+  test("the emoji image is served to anyone, as the build names it", async ({
+    request,
+  }) => {
+    const media = await readdir(".next/static/media");
+    const sprites = media.filter((name) => /^sprite\..+\.webp$/.test(name));
+    expect(sprites).toHaveLength(1);
+    const served = await request.get(`/_next/static/media/${sprites[0]}`, {
+      maxRedirects: 0,
+    });
+    expect(served.status()).toBe(200);
+    expect(served.headers()["content-type"]).toBe("image/webp");
   });
 
   test("/_next/image: the image optimizer is off", async ({ request }) => {

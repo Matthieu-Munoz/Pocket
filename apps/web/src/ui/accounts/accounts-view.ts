@@ -20,11 +20,10 @@ import {
   potTileView,
   unassignedSpoken,
 } from "@pocket/shared";
+import { accountHref, potHref } from "./account-href";
 /** The account, pot or loan shown in the detail (pane or page). */
 export type Selection = { kind: "account" | "pot" | "loan"; id: Id } | null;
 export type AccountsData = AccountsBundle;
-export const accountHref = (id: Id) => `/accounts/${id}`;
-export const potHref = (id: Id) => `/accounts/pots/${id}`;
 /** Home's _Voir_ lands here (accounts.md § Entry points). */
 export const PENDING_ANCHOR = "virements";
 /** Pots carry no colour: their avatar sits on their savings line's group fill, Épargne's by default. */

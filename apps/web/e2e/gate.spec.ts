@@ -6,7 +6,7 @@
 // WT1): each test's own Pocket, seeded with the rows it reads; what the
 // browser writes is read back from the relay.
 import type { Page } from "@playwright/test";
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, expectSearched, test } from "./fixtures";
 import { quietWorld, relayState, worldTransaction } from "./store";
 
 const WORD = "Gatew";
@@ -127,7 +127,7 @@ test("axe: the detail pane, the compact detail page, a snackbar", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/activity?q=${WORD}`);
   await rowOf(page, ROWS[0] as string).click();
-  await expect(page).toHaveURL(/[?&]tx=/);
+  await expect(page).toHaveURL(/[#&]tx=/);
   await expect(page.getByRole("button", { name: "Retour" })).toBeVisible();
   await expectAccessible(page, "Activity, the compact detail page");
 });
@@ -182,7 +182,7 @@ test("a manual Compte pour is kept through an edit", async ({
   expect(saved.countsFor).toBe(next);
 
   // Edited later: the month chosen by hand shows and stays.
-  await page.goto(`/add?edit=${saved.id}`);
+  await page.goto(`/add#edit=${saved.id}`);
   const edit = page.getByRole("combobox", { name: "Compte pour" });
   await expect(edit).toHaveValue(next);
   await page.getByRole("textbox", { name: /^Montant/ }).fill("8,31");
@@ -208,7 +208,7 @@ test("a before-Pocket entry: only its amount and line can change", async ({
   if (!entry) throw new Error("no before-Pocket entry");
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/add?edit=${entry.id}`);
+  await page.goto(`/add#edit=${entry.id}`);
   await expect(
     page.getByRole("heading", { name: "Modifier la dépense" }),
   ).toBeVisible();
@@ -261,7 +261,8 @@ test("Annuler on Add's snackbar while on Activity removes the row", async ({
     .getByRole("option", { name: /^Sans nom, hors plan/ })
     .click();
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`/activity\\?q=${WORD}$`));
+  await expectSearched(page, WORD);
+  await expect(page).toHaveURL(/\/activity$/);
   await expect(rows).toHaveCount(3);
   const added = await newest(account.pocketId, 913);
   await page.getByRole("button", { name: "Annuler" }).click();

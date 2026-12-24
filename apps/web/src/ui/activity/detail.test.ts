@@ -221,7 +221,7 @@ describe("pendingNote (activity.md § Transaction detail: pot-paid)", () => {
     expect(pendingNote(tx(T.billetsDeTrain), pending, world)).toEqual({
       id: exampleIds.pendingTransfers.voyageBilletsDeTrain,
       text: "180\u00a0€ à reprendre de la poche Voyage",
-      href: `/accounts?pending=${exampleIds.pendingTransfers.voyageBilletsDeTrain}#virements`,
+      href: `/accounts#pending=${exampleIds.pendingTransfers.voyageBilletsDeTrain}`,
       action: "Voir le virement à faire",
     });
   });

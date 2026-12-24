@@ -73,6 +73,7 @@ import {
   usePlanActions,
 } from "@/ui/plan/use-plan-actions";
 import { usePlanMotion } from "@/ui/plan/use-plan-motion";
+import { addressOf } from "@/ui/pocket/address";
 import { ASKS_ITSELF } from "@/ui/pocket/leave-guard-logic";
 import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
@@ -224,15 +225,12 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const href = useCallback(
     (extra: Record<string, string | undefined> = {}) => {
-      const query = new URLSearchParams();
-      if (month !== current) query.set("month", month);
-      if (props.showNotStarted) query.set("all", "1");
-      for (const [key, value] of Object.entries(extra)) {
-        if (value === undefined) query.delete(key);
-        else query.set(key, value);
-      }
-      const search = query.toString();
-      return search ? `/plan?${search}` : "/plan";
+      const params = {
+        month: month === current ? undefined : month,
+        all: props.showNotStarted ? "1" : undefined,
+        ...extra,
+      };
+      return addressOf("/plan", Object.entries(params));
     },
     [month, current, props.showNotStarted],
   );
@@ -512,6 +510,9 @@ export function PlanScreen(props: PlanScreenProps) {
           ?.focus({ preventScroll: true });
       }
     }
+    // The archives take the list's place at every width.
+    else if (before.archivedView !== archivedView && !cameBack())
+      window.scrollTo(0, 0);
     if (detailRef.current) detailRef.current.scrollTop = 0;
     if (arrived) return;
     // How deep each one lies: the list, the archives, a line's detail.
@@ -673,7 +674,7 @@ export function PlanScreen(props: PlanScreenProps) {
             accounts: props.calendarAccounts,
           })}
           current={current}
-          hrefFor={(line) => `/plan?line=${line.id}`}
+          hrefFor={(line) => `/plan#line=${line.id}`}
           onUnarchive={actions.unarchiveLine}
           onUnarchiveGroup={actions.unarchiveGroup}
           menuFor={(line, row) => [
@@ -948,12 +949,7 @@ export function PlanScreen(props: PlanScreenProps) {
             closed: props.closedMonths.includes(month),
             closedMonths: props.closedMonths,
             lateChange: props.lateChange ?? null,
-            hrefFor: (m) => {
-              const query = new URLSearchParams();
-              if (m !== current) query.set("month", m);
-              const search = query.toString();
-              return search ? `/plan?${search}` : "/plan";
-            },
+            hrefFor: (m) => (m === current ? "/plan" : `/plan?month=${m}`),
           }}
         />
       </div>

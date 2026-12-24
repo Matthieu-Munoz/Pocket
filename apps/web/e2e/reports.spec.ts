@@ -442,7 +442,7 @@ test("Voir les opérations keeps the bar and limits the month only when read", a
         name: month ? "Voir octobre dans Activité" : "Voir les opérations",
       })
       .click();
-    await expect(page).toHaveURL(/\/activity\?/);
+    await expect(page).toHaveURL(/\/activity[?#]/);
     const list = page.getByRole("region", { name: "Liste" });
     await expect(list).toContainText("Dentiste");
     if (month) {
@@ -467,7 +467,7 @@ test("an open bar's rows, a purchase and what came late lead to their operations
   await main(page)
     .getByRole("link", { name: /^Courses/ })
     .click();
-  await expect(page).toHaveURL(/\/activity\?line=[^&]+$/);
+  await expect(page).toHaveURL(/\/activity#line=[^&]+$/);
   await page.goBack();
   // The bar is still open on the way back.
   await expect(
@@ -482,7 +482,7 @@ test("an open bar's rows, a purchase and what came late lead to their operations
   await expect(page).toHaveURL(/month=2026-10&period=counted&unplanned=1$/);
   await page.goBack();
   await october.getByRole("link", { name: /^Dentiste/ }).click();
-  await expect(page).toHaveURL(/month=2026-10&tx=/);
+  await expect(page).toHaveURL(/month=2026-10#tx=/);
   await expect(
     page.getByRole("region", { name: "Détail" }).getByRole("heading"),
   ).toHaveText("Dentiste");
@@ -557,7 +557,7 @@ test.describe("a Pocket of its own", () => {
     const snack = page.getByRole("status").filter({ hasText: /447/ });
     await expect(snack).toBeVisible();
     await unplanned.getByRole("link", { name: /dès janvier/ }).click();
-    await expect(page).toHaveURL(/\/plan\?month=2027-01&line=/);
+    await expect(page).toHaveURL(/\/plan\?month=2027-01#line=/);
   });
 });
 

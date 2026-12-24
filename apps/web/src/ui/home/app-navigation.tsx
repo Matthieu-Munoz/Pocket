@@ -14,8 +14,8 @@ type Entry = Awaited<ReturnType<typeof loadAdd>>;
 const load = () => import("./purchase-test").then((m) => m.PurchaseTest);
 type Test = Awaited<ReturnType<typeof load>>;
 
-const INCOME = "/add?type=income";
-const TRANSFER = "/add?type=transfer";
+const INCOME = "/add#type=income";
+const TRANSFER = "/add#type=transfer";
 
 /**
  * The app's navigation with what a hold on Add offers, on every screen:
@@ -72,16 +72,11 @@ export function AppNavigation({
     [],
   );
 
-  // Add's own prefetch holds `/add` only: with a query it is another route to
-  // the router, so these two are asked for too, and Add opens on them offline.
+  // The whole of Add, so it opens offline on any of its three types.
   // Per page: the dialog is prefetched as seen from the page it opens over.
   useEffect(() => {
     if (pathname === "/add") return;
-    return whenIdle(() => {
-      for (const href of [INCOME, TRANSFER]) {
-        router.prefetch(href, { kind: "full" });
-      }
-    });
+    return whenIdle(() => router.prefetch("/add", { kind: "full" }));
   }, [pathname, router]);
 
   const test = async () => {

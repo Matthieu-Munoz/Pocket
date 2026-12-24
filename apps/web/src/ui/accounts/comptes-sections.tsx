@@ -19,8 +19,8 @@ import { Menu, type MenuSection } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { useBarHold } from "@/ui/system/use-bar-hold";
+import { accountHref, potHref } from "./account-href";
 import type { AccountSheetRequest } from "./account-sheet";
-import { accountHref, potHref } from "./accounts-view";
 import { accountActivity } from "./comptes-links";
 import styles from "./comptes-sections.module.css";
 
@@ -370,7 +370,7 @@ function DebtPanel({
               href={
                 kind === "payments"
                   ? accountActivity({ kind: "line", id })
-                  : `/plan?line=${id}`
+                  : `/plan#line=${id}`
               }
             >
               {label}

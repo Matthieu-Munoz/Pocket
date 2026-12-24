@@ -189,7 +189,7 @@ test("the seed figures, a day's forecast and the savings breakdown", async ({
   );
 
   const account = section(page, "Compte courant");
-  const history = `/activity?period=all&account=${exampleIds.accounts.compteCourant}`;
+  const history = `/activity?period=all#account=${exampleIds.accounts.compteCourant}`;
   await expect(
     account.getByRole("link", { name: "Voir tout" }),
   ).toHaveAttribute("href", history);
@@ -200,7 +200,7 @@ test("the seed figures, a day's forecast and the savings breakdown", async ({
   ).toHaveAttribute(
     "href",
     new RegExp(
-      `^/activity\\?period=all&account=${exampleIds.accounts.compteCourant}&tx=[0-9a-f-]+$`,
+      `^/activity\\?period=all#account=${exampleIds.accounts.compteCourant}&tx=[0-9a-f-]+$`,
     ),
   );
 
@@ -243,7 +243,7 @@ test("voucher actions, Livret A and the Voyage monthly preview", async ({
   await main(page)
     .getByRole("link", { name: /^Épargne, Livret A,/ })
     .click();
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   const inside = section(page, "Livret A");
   await expect(
     inside.getByRole("heading", { name: "Dans ce compte" }),
@@ -261,7 +261,7 @@ test("voucher actions, Livret A and the Voyage monthly preview", async ({
   await shoot(page, "account");
 
   await inside.getByRole("link", { name: /^Voyage 1 800/ }).click();
-  await expect(page).toHaveURL(/\/accounts\/pots\//);
+  await expect(page).toHaveURL(/\/accounts#pot=/);
   const voyage = section(page, "Voyage");
   await expect(voyage).toContainText("dont 180 € à reprendre");
   await expect(voyage).toContainText("sur 3 000 €");
@@ -269,11 +269,11 @@ test("voucher actions, Livret A and the Voyage monthly preview", async ({
   await expect(voyage).toContainText("2 820 € en juin");
   await expect(
     voyage.getByRole("link", { name: "Payer avec cette poche" }),
-  ).toHaveAttribute("href", `/add?pot=${exampleIds.pots.voyage}`);
+  ).toHaveAttribute("href", `/add#pot=${exampleIds.pots.voyage}`);
   await voyage.getByRole("button", { name: "Plus d’actions" }).click();
   await expect(
     page.getByRole("menuitem", { name: "Modifier la ligne" }),
-  ).toHaveAttribute("href", `/plan?line=${exampleIds.lines.voyage}`);
+  ).toHaveAttribute("href", `/plan#line=${exampleIds.lines.voyage}`);
   await expect(
     page.getByRole("menuitem", { name: "Les mois à venir" }),
   ).toHaveAttribute("href", `/ahead#pot-${exampleIds.pots.voyage}`);
@@ -324,7 +324,7 @@ test("only one loan opens, and comparing payments leaves the plan untouched", as
   await expect(detail.getByRole("radio", { name: "216 €" })).toBeChecked();
   await expect(detail.getByRole("link", { name: "Paiements" })).toHaveAttribute(
     "href",
-    `/activity?period=all&line=${exampleIds.lines.pretAuto}`,
+    `/activity?period=all#line=${exampleIds.lines.pretAuto}`,
   );
   await detail.getByRole("radio", { name: "266 €" }).click();
   await expect(detail).toContainText("Fini vers janv. 2028, 2 mois plus tôt");
@@ -354,7 +354,7 @@ test("the voucher card gets its own début du mois, then the budget's again", as
 }) => {
   await page.goto("/accounts");
   await voucher(page).click();
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   const edit = async () => {
     await section(page, "Carte titres-restaurant")
       .getByRole("button", { name: "Plus d’actions", exact: true })
@@ -459,7 +459,7 @@ test("250 € from Voyage, C’est fait with undo, edit on another device and ig
       id: REPAY_ID as Id,
       body: { amount: 20000 },
     });
-    await page.goto(`/accounts?pending=${REPAY_ID}#virements`);
+    await page.goto(`/accounts#pending=${REPAY_ID}`);
     await expect(
       main(page).getByRole("button", { name: /^C’est fait, 200 euros/ }),
     ).toBeFocused();
@@ -565,7 +565,7 @@ test("offline: correct and undo a balance, then sync the original amount as chec
   await main(page)
     .getByRole("link", { name: /^Compte courant,/ })
     .click();
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   const detail = section(page, "Compte courant");
   const correct = detail.getByRole("button", { name: "Corriger le solde" });
   await shoot(page, "current");
@@ -609,7 +609,7 @@ test("at 360px and 200% text the keypad stays under the finger after clearing", 
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  await page.goto(`/accounts#account=${exampleIds.accounts.compteCourant}`);
   const correct = section(page, "Compte courant").getByRole("button", {
     name: "Corriger le solde",
   });
@@ -661,7 +661,7 @@ test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", as
   // A pot: its page, then back to Comptes.
   await tabTo(page, potRow(page, "Voyage"));
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/accounts\/pots\//);
+  await expect(page).toHaveURL(/\/accounts#pot=/);
   await expect(
     main(page).getByRole("heading", { name: "Voyage", exact: true }),
   ).toBeVisible();
@@ -671,7 +671,7 @@ test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", as
   // An account: its page, then its balance corrected.
   await tabTo(page, courant);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   await tabTo(
     page,
     main(page).getByRole("button", { name: "Corriger le solde" }),
@@ -727,7 +727,7 @@ test("an instalment purchase under Prêts", async ({ page }) => {
     await expect(detail.getByRole("radiogroup")).toHaveCount(0);
     await expect(
       detail.getByRole("link", { name: "Voir la ligne" }),
-    ).toHaveAttribute("href", `/plan?line=${id}`);
+    ).toHaveAttribute("href", `/plan#line=${id}`);
     const { bundle } = comptesPage(await relayState(page), exampleWorld.today);
     expect(bundle.instalments[id]).toMatchObject({ paid: 60000, toPay: 60000 });
     await expectAccessible(page, "Comptes, instalment");
@@ -890,7 +890,7 @@ test("a debit due today puts the account below zero and proposes a transfer", as
 
 test("dates fit on one line at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  await page.goto(`/accounts#account=${exampleIds.accounts.compteCourant}`);
   const dates = section(page, "Compte courant").getByText("aujourd’hui", {
     exact: true,
   });

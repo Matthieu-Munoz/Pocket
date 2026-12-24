@@ -2,7 +2,6 @@
 import {
   type ActivityFilter,
   addDateIn,
-  addPath,
   formatMoney,
   type Id,
   monthName,
@@ -52,12 +51,16 @@ import {
   loadOperationMenu,
   useOperationMenu,
 } from "@/ui/activity/use-operation-menu";
+import { addHref } from "@/ui/add/add-href";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
+import { placeKey } from "@/ui/pocket/address";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { placeOnScreen } from "@/ui/pocket/entry";
 import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
+import { goTo } from "@/ui/pocket/use-address";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
@@ -127,13 +130,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   const go = useCallback(
     (q: ActivityQuery, replace = false) => {
       const href = activityHref(q);
-      sent.current = href;
+      sent.current = placeKey({ href, q: q.q });
       startTransition(() => {
         setLatest(q);
-        // Next keeps useSearchParams in sync with native history. A query
-        // change within this list needs no server round trip, even offline.
-        if (replace) window.history.replaceState(null, "", href);
-        else window.history.pushState(null, "", href);
+        // A change within this list needs no server round trip, even
+        // offline. What is searched stays out of the address.
+        goTo(href, { replace, q: q.q });
       });
     },
     [setLatest],
@@ -305,8 +307,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   useLayoutEffect(() => {
     const before = was.current;
     was.current = { month: data.month, selectedId };
-    const { pathname, search } = window.location;
-    const back = sent.current !== pathname + search && cameBack();
+    const back = sent.current !== placeKey(placeOnScreen()) && cameBack();
     sent.current = null;
     if (before.month !== data.month) {
       if (columns.current)
@@ -320,11 +321,11 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   // The list a deleted operation's page left to, until the person goes
   // anywhere else: only there may a refused write bring the page back.
   // One for each delete under way: another's says nothing of this one's.
-  const leftTo = useRef(new Set<{ href: string }>());
-  const shown = activityHref(query);
+  const leftTo = useRef(new Set<{ place: string }>());
+  const shown = placeKey({ href: activityHref(query), q: query.q });
   useLayoutEffect(() => {
     for (const left of leftTo.current)
-      if (left.href !== shown) leftTo.current.delete(left);
+      if (left.place !== shown) leftTo.current.delete(left);
   }, [shown]);
   // Another screen (Next hides this one and keeps it).
   useLayoutEffect(() => () => leftTo.current.clear(), []);
@@ -350,7 +351,12 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       restoreFocus.current = next ?? "search";
       go({ ...latest, tx: null }, true);
     };
-    const left = { href: activityHref({ ...latest, tx: null }) };
+    const left = {
+      place: placeKey({
+        href: activityHref({ ...latest, tx: null }),
+        q: latest.q,
+      }),
+    };
     if (paged) {
       leave();
       leftTo.current.add(left);
@@ -379,8 +385,10 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         },
       );
     } catch (error) {
-      const { pathname, search } = window.location;
-      if (leftTo.current.has(left) && left.href === pathname + search) {
+      if (
+        leftTo.current.has(left) &&
+        left.place === placeKey(placeOnScreen())
+      ) {
         // As when its row was pressed: Retour finds the list where it is.
         // Refused before the list was drawn, that place is still kept.
         mobileScroll.current ??= window.scrollY;
@@ -682,7 +690,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
                   ) : (
                     <Button
                       variant="tonal"
-                      href={addPath({
+                      href={addHref({
                         date: addDateIn(data.month, data.rules, data.today),
                       })}
                     >

@@ -1,0 +1,10 @@
+/* Every emoji is in this one file, which the build names by its content. It
+   shows once it has come (`EmojiReady`). */
+[data-emoji-ready] .sprite {
+  background-image: url("./sprite.webp");
+}
+.sprite {
+  background-repeat: no-repeat;
+  /* As an image, it is printed too. */
+  print-color-adjust: exact;
+}

@@ -223,7 +223,7 @@ describe("Novembre en détail: one sum, from income to the leftover", () => {
         amount: "264 €",
         plan: null,
         note: null,
-        href: "/activity?month=2026-11&tx=t1",
+        href: "/activity?month=2026-11#tx=t1",
       },
     ]);
   });
@@ -476,7 +476,7 @@ describe("a closed month changed after its close", () => {
   });
   it("only the purchase it names leads to its operation (HZ-66)", () => {
     expect(closedLate(pharmacie, -1200 as Cents, nov)?.href).toBe(
-      "/activity?month=2026-11&tx=p1",
+      "/activity?month=2026-11#tx=p1",
     );
     expect(closedLate(pharmacie, -2000 as Cents, nov)?.href).toBeNull();
   });

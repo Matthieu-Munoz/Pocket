@@ -21,7 +21,7 @@ export function unplannedActivityHref(month: MonthKey): string {
  * order).
  */
 export function lineActivityHref(lineId: Id, month: MonthKey): string {
-  return `/activity?month=${month}&focus=${lineId}&period=counted`;
+  return `${countedIn(month)}#focus=${lineId}`;
 }
 
 /**
@@ -35,5 +35,5 @@ export function linesActivityHref(
   const [only] = lineIds;
   if (lineIds.length === 0 || !only) return `/activity?month=${month}`;
   if (lineIds.length === 1) return lineActivityHref(only, month);
-  return `${countedIn(month)}${lineIds.map((id) => `&line=${id}`).join("")}`;
+  return `${countedIn(month)}#line=${lineIds.join("&line=")}`;
 }

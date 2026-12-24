@@ -22,6 +22,7 @@ import {
 } from "@pocket/shared";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { loanHref, potHref } from "@/ui/accounts/account-href";
 import { lineActivityHref } from "@/ui/activity/links";
 import type { IconName } from "@/ui/system/icon-names";
 import type { MenuItem, MenuSection } from "@/ui/system/menu";
@@ -488,12 +489,12 @@ export function usePlanActions(ctx: {
     return [
       ...pots.map(({ id, name }) => ({
         name,
-        href: `/accounts/pots/${id}`,
+        href: potHref(id),
         icon: "savings" as const,
       })),
       ...loans.map(({ id, name }) => ({
         name,
-        href: `/accounts/loans/${id}`,
+        href: loanHref(id),
         icon: "request_quote" as const,
       })),
     ];
@@ -516,7 +517,7 @@ export function usePlanActions(ctx: {
       // Add logs a purchase today: only the month under way counts it.
       addExpense:
         line.kind === "spending" && month === current
-          ? `/add?line=${line.id}`
+          ? `/add#line=${line.id}`
           : null,
       takeFrom: inMonth.takes(line) ? () => askMove(line) : null,
       skip:

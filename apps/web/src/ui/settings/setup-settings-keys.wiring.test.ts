@@ -155,7 +155,7 @@ beforeAll(async () => {
       "src/keys/unlock.tsx",
       "src/keys/words-panel.tsx",
       "src/ui/plan/setup-progress.tsx",
-      ...["account-actions", "account-section", "bone", "export-section"].map(
+      ...["account-actions", "sign-out-dialog", "bone", "export-section"].map(
         (f) => `src/ui/settings/${f}.tsx`,
       ),
       ...["list-row", "settings-screen", "start-day-dialog"].map(

@@ -45,10 +45,10 @@ it("opens each planned row's line, and turns each past operation into an all-per
   expect(html).toContain("Dépenses du plan");
   expect(html).toContain("Passé");
   expect(html).toContain(
-    `period=all&amp;account=${X.accounts.compteCourant}&amp;tx=`,
+    `period=all#account=${X.accounts.compteCourant}&amp;tx=`,
   );
   const planned = html.slice(html.indexOf("D’ici au"), html.indexOf("Passé"));
-  expect(planned).toMatch(/href="\/plan\?month=\d{4}-\d\d&amp;line=/);
+  expect(planned).toMatch(/href="\/plan\?month=\d{4}-\d\d#line=/);
   // At the locked height: only a past row takes a finger's 44px.
   expect(planned).not.toContain(styles.past);
   expect(html).not.toContain("Historique");
@@ -59,7 +59,7 @@ it("makes the saving account’s visible state an accessible menu choice and lin
   expect(html).toContain('aria-checked="false"');
   expect(html).toContain("Visible à l’accueil");
   expect(html).toContain("Sans poche");
-  expect(html).toContain(`/accounts/pots/${X.pots.voyage}`);
+  expect(html).toContain(`/accounts#pot=${X.pots.voyage}`);
 });
 it("keeps the real fill, the projection, the amount due and the live stepper separate", () => {
   const html = render({ kind: "pot", id: X.pots.voyage });
@@ -67,13 +67,13 @@ it("keeps the real fill, the projection, the amount due and the live stepper sep
   expect(html).toContain("dont 180");
   expect(html).toContain("Chaque mois");
   expect(html).toContain(`/ahead#pot-${X.pots.voyage}`);
-  expect(html).toContain("/plan?line=");
+  expect(html).toContain("/plan#line=");
   expect(html).toContain('Viser 3<span class="money-sep"');
   expect(html).toContain('sur 3<span class="money-sep"');
   expect(html).toContain("Payer avec cette poche");
   expect(html).toContain('<span class="sr-only">Viser 3000 euros</span>');
   expect(html).not.toContain("Garder ");
-  expect(html).toContain(`period=all&amp;pot=${X.pots.voyage}`);
+  expect(html).toContain(`period=all#pot=${X.pots.voyage}`);
 });
 it("gives _Les mois à venir_ its icon like every other menu item (WM11)", () => {
   const html = render({ kind: "pot", id: X.pots.voyage });

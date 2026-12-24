@@ -1,7 +1,8 @@
 // Turn the fetched Fluent Emoji 3D images into Pocket's emoji assets (quick
 // add, Task K3): one 96 × 96 WebP per emoji of EXPENSE_EMOJI_SET, named by
-// `emojiFile`, written to both apps with the MIT notice, and the phone's
-// require() map. Fails on any emoji without an image.
+// `emojiFile`, for the phone with its require() map, all of them in one
+// sprite for the web (sprite.mjs), and the MIT notice for both. Fails on any
+// emoji without an image.
 //
 //   node scripts/emoji/fetch.mjs <dir>                   (downloads)
 //   node scripts/emoji/build.mjs <dir>
@@ -83,7 +84,6 @@ for (const emoji of EXPENSE_EMOJIS) {
     .webp({ quality: 80 })
     .toBuffer();
   await writeFile(join(MOBILE, `${name}.webp`), webp);
-  await writeFile(join(WEB, `${name}.webp`), webp);
   entries.push(name);
 }
 await writeFile(join(MOBILE, "LICENSE.txt"), notice);
@@ -100,6 +100,8 @@ ${entries.map((n) => `  "${n}": require("../../../assets/emoji/${n}.webp"),`).jo
 `,
 );
 
+await import("./sprite.mjs");
+
 let bytes = 0;
 for (const n of entries) bytes += (await stat(join(MOBILE, `${n}.webp`))).size;
-console.log(`${entries.length} images, ${Math.round(bytes / 1024)} KB per app`);
+console.log(`${entries.length} images, ${Math.round(bytes / 1024)} KB`);

@@ -16,7 +16,7 @@ describe("homeHref (home.md: `/` and `/?month=`)", () => {
 describe("links out of Home (home.md § Interactions)", () => {
   it("opens a line's operations for the month shown, the rows that count for it", () => {
     expect(lineActivityHref(LINE, m("2026-12"))).toBe(
-      `/activity?month=2026-12&focus=${LINE}&period=counted`,
+      `/activity?month=2026-12&period=counted#focus=${LINE}`,
     );
   });
 

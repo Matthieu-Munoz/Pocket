@@ -58,12 +58,12 @@ const APP: Visit[] = [
   { slug: "accounts", url: "/accounts" },
   {
     slug: "accounts-compte-courant",
-    url: `/accounts/${X.accounts.compteCourant}`,
+    url: `/accounts#account=${X.accounts.compteCourant}`,
   },
-  { slug: "accounts-pot-voyage", url: `/accounts/pots/${X.pots.voyage}` },
+  { slug: "accounts-pot-voyage", url: `/accounts#pot=${X.pots.voyage}` },
   {
     slug: "accounts-loan-pret-auto",
-    url: `/accounts/loans/${X.accounts.pretAuto}`,
+    url: `/accounts#loan=${X.accounts.pretAuto}`,
   },
   { slug: "ahead", url: "/ahead" },
   { slug: "ahead-year", url: "/ahead/year" },

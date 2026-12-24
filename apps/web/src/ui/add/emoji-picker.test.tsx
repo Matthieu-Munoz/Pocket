@@ -268,9 +268,9 @@ describe("EmojiPickerDialog", () => {
       />,
     );
     for (const emoji of ["🥖", "💊", "🛍️"]) {
-      expect(html).toContain(`/emoji/${emojiFile(emoji)}.webp`);
+      expect(html).toContain(`data-emoji="${emojiFile(emoji)}"`);
     }
-    expect(html).toContain('alt=""');
+    expect(html).toContain('aria-hidden="true"');
     // No history: no Récents; nothing chosen: Aucun émoji is checked.
     expect(html).not.toContain("Récents");
     expect(radios(html)).toHaveLength(N + 1);
@@ -330,7 +330,7 @@ describe("EmojiPicker (the button and its picker)", () => {
     expect(html).toContain('aria-expanded="false"');
     // The trigger previews the row: the Fluent image in the dashed avatar,
     // before the dialog.
-    const preview = html.indexOf("/emoji/1f48a.webp");
+    const preview = html.indexOf('data-emoji="1f48a"');
     expect(preview).toBeGreaterThan(-1);
     expect(html).not.toContain("<dialog");
   });

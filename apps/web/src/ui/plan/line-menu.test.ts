@@ -4,8 +4,8 @@ import { type LineMenuActions, lineMenuSections } from "./line-menu";
 
 const act = () => {};
 const all: LineMenuActions = {
-  operations: "/activity?month=2026-12&focus=l&period=counted",
-  addExpense: "/add?line=l",
+  operations: "/activity?month=2026-12&period=counted#focus=l",
+  addExpense: "/add#line=l",
   takeFrom: act,
   postpone: { label: "Déplacer en janvier", onSelect: act },
   skip: act,

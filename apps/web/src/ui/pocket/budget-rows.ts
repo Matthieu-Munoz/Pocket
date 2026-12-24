@@ -25,8 +25,8 @@ export function planLineHref(
   current: MonthKey,
 ): string {
   return month === current
-    ? `/plan?line=${lineId}`
-    : `/plan?month=${month}&line=${lineId}`;
+    ? `/plan#line=${lineId}`
+    : `/plan?month=${month}#line=${lineId}`;
 }
 
 /** Fractions of the track (0 to 1). */

@@ -64,7 +64,7 @@ export type AddData = {
   progress: LineProgress[];
   /** Edit mode: the transaction (null: it no longer exists). */
   edit?: Transaction | null;
-  /** _Rembourser_ (`?refund=`): what the purchase gives its refund. */
+  /** _Rembourser_ (`#refund=`): what the purchase gives its refund. */
   refund?: RefundStart | null;
 };
 

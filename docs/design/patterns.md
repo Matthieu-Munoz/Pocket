@@ -176,7 +176,7 @@ The most frequent task in Pocket, and principle 1 of the vision: under five seco
 
 **The row saves.** The answer to "what was it?" is the last decision of an everyday expense, so the tap that gives it also saves (quick add, 10 December). A mis-tap is undone with the snackbar's _Annuler_, which every save from screen 2 shows, Home included, where the number settles at the same time. Edits are the exception: there a row tap selects and _Enregistrer les modifications_ saves.
 
-When the line is known before Add opens (a line's _Ajouter_, `?line=`, _Payer avec cette poche_), the tall key reads _Enregistrer_ and saves from screen 1.
+When the line is known before Add opens (a line's _Ajouter_, `#line=` on the web, _Payer avec cette poche_), the tall key reads _Enregistrer_ and saves from screen 1.
 
 ### What was it: names and lines
 
@@ -1034,7 +1034,7 @@ Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layou
 
 ### Rules
 
-- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
+- **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in its fragment, which the browser never sends (`/activity#tx=<id>`, `/plan#line=<id>`; a new line is `/plan#line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
 - **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows everyday and fixed spending by line; Plan shows the month's _Marge prévue_ and group totals. Comptes opens on the account that leads its pocket, so its detail is always there and nothing moves when you choose another ([accounts.md](screens/accounts.md#wide-layout-web)). Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).

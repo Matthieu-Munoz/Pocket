@@ -84,7 +84,7 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
   await courses.getByRole("button", { name: "Opérations" }).click();
   // The pocket's one-line state on janvier's counted rows (WT2).
   await expect(page).toHaveURL(
-    `/activity?month=2027-01&focus=${X.lines.courses}&period=counted`,
+    `/activity?month=2027-01&period=counted#focus=${X.lines.courses}`,
   );
   const pocket = main(page).locator(".obj-pocket").filter({ visible: true });
   await expect(pocket.first()).toContainText("Courses");
@@ -98,7 +98,7 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
 }) => {
   await page.goto("/");
   await expect(homeForecast(page)).toContainText("487,85 €");
-  await page.goto(`/add?line=${X.lines.courses}`);
+  await page.goto(`/add#line=${X.lines.courses}`);
   await page.getByRole("textbox", { name: /^Montant/ }).fill("12,30");
   await page.getByText("Plus d’options").first().click();
   const month = page.getByLabel("Compte pour", { exact: true });

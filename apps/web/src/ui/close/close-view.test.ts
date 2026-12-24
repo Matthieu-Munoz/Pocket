@@ -152,7 +152,7 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       .flatMap((k) => k.shown)
       .find((r) => r.name === "Courses");
     expect(courses?.href).toBe(
-      `/activity?month=2026-11&focus=${L.courses}&period=counted`,
+      `/activity?month=2026-11&period=counted#focus=${L.courses}`,
     );
     expect(table.unplannedHref).toBe(
       "/activity?month=2026-11&period=counted&unplanned=1",
@@ -272,11 +272,14 @@ describe("after the close (wave 5d, decision 5)", () => {
   });
   it("keeps the screen's month, period and range, never an editor (RC22)", () => {
     expect(
-      returnAfterClose(`${origin}/plan?month=2026-11&line=abc`, origin),
+      returnAfterClose(`${origin}/plan?month=2026-11#line=abc`, origin),
     ).toBe("/plan?month=2026-11");
     expect(
-      returnAfterClose(`${origin}/activity?month=2026-11&tx=t1`, origin),
+      returnAfterClose(`${origin}/activity?month=2026-11#tx=t1`, origin),
     ).toBe("/activity?month=2026-11");
+    expect(returnAfterClose(`${origin}/accounts#account=a`, origin)).toBe(
+      "/accounts#account=a",
+    );
     expect(returnAfterClose(`${origin}/?panel=add`, origin)).toBe("/");
     expect(returnAfterClose(`${origin}/ahead?view=year`, origin)).toBe(
       "/ahead",
@@ -542,10 +545,10 @@ describe("closeDataOf (the close page on the local store)", () => {
         .flatMap((k) => [...k.shown, ...k.hidden])
         .find((r) => r.lineId === id)?.href;
     expect(hrefOf(L.courses as Id)).toBe(
-      `/activity?month=2026-12&focus=${L.courses}&period=counted`,
+      `/activity?month=2026-12&period=counted#focus=${L.courses}`,
     );
     expect(hrefOf(L.sorties as Id)).toBe(
-      `/activity?month=2026-12&focus=${L.sorties}&period=counted`,
+      `/activity?month=2026-12&period=counted#focus=${L.sorties}`,
     );
   });
 

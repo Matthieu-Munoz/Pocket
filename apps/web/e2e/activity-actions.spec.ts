@@ -10,6 +10,7 @@ import {
   browserBack,
   expect,
   expectAccessible,
+  expectSearched,
   shotsDir,
   test,
 } from "./fixtures";
@@ -205,14 +206,14 @@ test("the menu leads to the line's operations, the account and the refund", asyn
   ).toHaveCount(0);
   await pick(page, "Voir Compte courant");
   await expect(page).toHaveURL(
-    new RegExp(`/accounts/${X.accounts.compteCourant}$`),
+    new RegExp(`/accounts#account=${X.accounts.compteCourant}$`),
   );
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`focus=${X.lines.sorties}`));
   await row(page, RESTO).click({ button: "right" });
   await expect(
     menu(page).getByRole("menuitem", { name: "Rembourser" }),
-  ).toHaveAttribute("href", `/add?refund=${RESTO}`);
+  ).toHaveAttribute("href", `/add#refund=${RESTO}`);
 });
 
 test("keyboard and mouse: ⌫ deletes, ↓ leaves the search for its first row, Ctrl or the middle button opens a tab", async ({
@@ -238,7 +239,7 @@ test("keyboard and mouse: ⌫ deletes, ↓ leaves the search for its first row, 
 
   const search = page.getByRole("searchbox");
   await search.fill("léa");
-  await expect(page).toHaveURL(/q=/);
+  await expectSearched(page, "léa");
   await search.press("ArrowDown");
   await expect(page.getByRole("option").first()).toBeFocused();
 });
@@ -262,13 +263,13 @@ test("another month keeps the line it is filtered by; one without it shows whole
     } as never,
     "2026-12-10" as never,
   );
-  await page.goto(`/activity?focus=${X.lines.sorties}`);
+  await page.goto(`/activity#focus=${X.lines.sorties}`);
   const before = page
     .getByRole("link", { name: "Mois précédent" })
     .filter({ visible: true });
   await before.click();
   await expect(page).toHaveURL(
-    new RegExp(`month=2026-11&focus=${X.lines.sorties}`),
+    new RegExp(`month=2026-11#focus=${X.lines.sorties}`),
   );
   await expect(row(page, TWIN)).toBeVisible();
   await before.click();
@@ -279,7 +280,7 @@ test("the line's ⋮ adds on it, edits it, changes this month and takes from ano
   page,
   account,
 }) => {
-  await page.goto(`/activity?focus=${X.lines.sorties}`);
+  await page.goto(`/activity#focus=${X.lines.sorties}`);
   const more = page.getByRole("button", { name: "Plus d’actions" });
   await more.click();
   await expect(menu(page).getByRole("menuitem")).toHaveText(
@@ -292,7 +293,7 @@ test("the line's ⋮ adds on it, edits it, changes this month and takes from ano
   );
   await expect(
     menu(page).getByRole("menuitem", { name: "Ajouter une dépense" }),
-  ).toHaveAttribute("href", `/add?type=expense&line=${X.lines.sorties}`);
+  ).toHaveAttribute("href", `/add#type=expense&line=${X.lines.sorties}`);
   await shoot(page, "line-menu-large");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 360, height: 780 });
@@ -358,7 +359,7 @@ test("a tag is renamed and deleted from the search, each undone", async ({
 
   // The same, seen: a search that names the tag has its ⋮.
   await tag.click();
-  await expect(page).toHaveURL(/q=/);
+  await expectSearched(page, "Léa B");
   const more = page
     .getByRole("button", { name: "Plus d’actions" })
     .filter({ visible: true });
@@ -398,12 +399,13 @@ test("a tag's rename beside an open form keeps the typing; Annuler brings the na
   await dialog.getByRole("textbox", { name: "Nom" }).fill("Travaux");
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(search).toHaveValue("Travaux");
-  await expect(page).toHaveURL(/q=Travaux.*tx=|tx=.*q=Travaux/);
+  await expectSearched(page, "Travaux");
+  await expect(page).toHaveURL(/#tx=/);
   await expect(rows.first()).toBeVisible();
   await expect(amount).toHaveValue("14,50");
   await undo(page, "Étiquette renommée");
   await expect(search).toHaveValue("Anniversaire Léa");
-  await expect(page).toHaveURL(/q=Anniversaire/);
+  await expectSearched(page, "Anniversaire Léa");
   await expect(rows.first()).toBeVisible();
   await expect(amount).toHaveValue("14,50");
   // The person's own rename isn't a change to look at again: it still saves.
@@ -460,7 +462,7 @@ test("Annuler after a rename: the search names the tag again", async ({
   await expect(search).toHaveValue("Travaux");
   await undo(page, "Étiquette renommée");
   await expect(search).toHaveValue("Anniversaire Léa");
-  await expect(page).toHaveURL(/q=Anniversaire/);
+  await expectSearched(page, "Anniversaire Léa");
   await expect(rows).toHaveCount(count);
 });
 
@@ -532,5 +534,5 @@ test("an empty past month adds on its last day", async ({ page }) => {
   const add = page
     .getByRole("region", { name: "Liste" })
     .getByRole("link", { name: "Ajouter une dépense" });
-  await expect(add).toHaveAttribute("href", "/add?date=2026-11-04");
+  await expect(add).toHaveAttribute("href", "/add#date=2026-11-04");
 });

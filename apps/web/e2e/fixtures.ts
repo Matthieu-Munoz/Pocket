@@ -64,6 +64,18 @@ export type StoreOptions = {
   tips: "seen" | "first";
 };
 
+/** Activité's search, kept with the history entry and out of the address. */
+export async function expectSearched(page: Page, text: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (history.state as { pocketSearch?: string }).pocketSearch ?? "",
+      ),
+    )
+    .toBe(text);
+  expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+}
+
 export const test = base.extend<
   {
     app: Page;
@@ -115,13 +127,26 @@ export const test = base.extend<
   storageState: async ({ server, account }, use) => {
     await use(sessionState(server.url, account.token));
   },
-  page: async ({ page, seed, account, pocket, tips }, use) => {
+  page: async ({ page, server, seed, account, pocket, tips }, use) => {
     if (tips === "seen")
       await page.addInitScript(() => {
         try {
           localStorage.setItem("pocket.home.tips", "figure colour purchase");
         } catch {}
       });
+    // A spec's goto loads the page anew, on another record of it too: the
+    // browser would only change the fragment.
+    const goto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      const from = new URL(page.url());
+      const to = new URL(url, server.url);
+      const answer = await goto(url, options);
+      return to.hash &&
+        from.origin + from.pathname + from.search ===
+          to.origin + to.pathname + to.search
+        ? page.reload(options)
+        : answer;
+    };
     notePocket(page, account.pocketId);
     if (seed || pocket === "world") await unlockStore(page, account.pocketId);
     await use(page);

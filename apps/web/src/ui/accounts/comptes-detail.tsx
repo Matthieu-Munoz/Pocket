@@ -29,8 +29,8 @@ import { usePressKey } from "@/ui/system/press-key";
 import { Reveal } from "@/ui/system/reveal";
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { AccountAmount } from "./account-balance";
+import { potHref } from "./account-href";
 import type { AccountSheetRequest, SheetClose } from "./account-sheet";
-import { potHref } from "./accounts-view";
 import styles from "./comptes-detail.module.css";
 import { accountActivity } from "./comptes-links";
 import { useLatestState, useSaid } from "./comptes-write";
@@ -571,7 +571,7 @@ function PotBody({
       {pot.lines.map((line) => (
         <Link
           className={cx(styles.link, styles.rule, "state-layer")}
-          href={`/plan?line=${line.lineId}`}
+          href={`/plan#line=${line.lineId}`}
           key={line.lineId}
         >
           <span className="sr-only">{line.spoken}</span>
@@ -587,7 +587,7 @@ function PotBody({
             <Button
               variant="tonal"
               disabled={pay.disabled}
-              href={pay.disabled ? undefined : `/add?pot=${pay.potId}`}
+              href={pay.disabled ? undefined : `/add#pot=${pay.potId}`}
             >
               {pay.label}
             </Button>

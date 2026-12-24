@@ -80,9 +80,9 @@ it("makes the only savings account the heading, then offers its pots and loose m
   const data = view({ kind: "account", id: bank });
   const { html } = render(data);
   const account = required(data.savings.accounts[0]);
-  expect(html.match(new RegExp(`href="/accounts/${bank}"`, "g"))).toHaveLength(
-    1,
-  );
+  expect(
+    html.match(new RegExp(`href="/accounts#account=${bank}"`, "g")),
+  ).toHaveLength(1);
   expect(html).toContain(
     `<span class="sr-only">Épargne, ${account.spoken}</span>`,
   );
@@ -100,10 +100,10 @@ it("shows every pot without Home's six-pot limit and marks only the open detail"
   for (const id of Object.values(X.lines).slice(0, 5))
     pots.push({ ...required(pots[0]), id });
   const { html } = render(data);
-  expect(html.match(/href="\/accounts\/pots\//g)).toHaveLength(pots.length);
+  expect(html.match(/href="\/accounts#pot=/g)).toHaveLength(pots.length);
   const currents = html.match(/<a [^>]*aria-current="page"[^>]*>/g);
   expect(currents).toHaveLength(1);
-  expect(currents?.[0]).toContain(`/accounts/pots/${voyage}`);
+  expect(currents?.[0]).toContain(`/accounts#pot=${voyage}`);
 });
 
 it("groups each account with its own pots or empty prompt under one total", () => {
@@ -165,7 +165,7 @@ it("opens only the requested loan, with its plan line, all-period payments and l
   expect(html).toContain("Corriger le reste");
   expect(html).toContain("Modifier la mensualité");
   expect(html).toContain("Supprimer");
-  expect(html).toContain(`/plan?line=${X.lines.pretAuto}`);
+  expect(html).toContain(`/plan#line=${X.lines.pretAuto}`);
   expect(html).toContain(
     accountActivity({ kind: "line", id: X.lines.pretAuto }).replaceAll(
       "&",
@@ -221,7 +221,7 @@ it("sends a split purchase to its line and never gives it loan controls", () => 
   const { html } = render(view(), split);
   expect(html).toContain("2 paiements sur 4");
   expect(html).toContain("Voir la ligne");
-  expect(html).toContain(`/plan?line=${split}`);
+  expect(html).toContain(`/plan#line=${split}`);
   expect(html).not.toContain("Corriger le reste");
   expect(html).not.toContain("Et si tu payais");
   expect(html).not.toContain("Modifier la mensualité");

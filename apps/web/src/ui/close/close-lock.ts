@@ -655,7 +655,7 @@ export function closedLate(
 
 /** One operation, open in its month's Activité. */
 const operationHref = (id: Id, month: MonthKey) =>
-  `/activity?month=${month}&tx=${id}`;
+  `/activity?month=${month}#tx=${id}`;
 
 /** _Voir dans les rapports_: the month read, while it has its column (HZ-76). */
 export const reportsHref = (month: MonthKey, current: MonthKey) =>

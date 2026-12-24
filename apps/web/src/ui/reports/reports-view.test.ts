@@ -345,14 +345,14 @@ describe("Ce qui n’était pas prévu", () => {
     );
     // It leads to that line, in the month it starts (HZ-44).
     expect(oneOffs?.inPlanHref).toBe(
-      `/plan?month=2027-01&line=${X.lines.sorties}`,
+      `/plan?month=2027-01#line=${X.lines.sorties}`,
     );
   });
 
   it("a one-off opens its operation; a habit's month is no operation (HZ-37)", () => {
     const [oneOffs, pharmacie] = unplannedRows(view, data)?.rows ?? [];
     expect(oneOffs?.purchases[0]?.href).toBe(
-      `/activity?month=2026-09&tx=${oneOffs?.purchases[0]?.key}`,
+      `/activity?month=2026-09#tx=${oneOffs?.purchases[0]?.key}`,
     );
     expect(pharmacie?.purchases.every((p) => p.href === null)).toBe(true);
   });
@@ -360,7 +360,7 @@ describe("Ce qui n’était pas prévu", () => {
   it("a month's purchases, its others and its late ones each lead to theirs (HZ-38, 39, 40)", () => {
     const oct = monthUnplannedRows(rapportsView(lock, "2026-10" as MonthKey));
     expect(oct?.rows[0]?.href).toBe(
-      `/activity?month=2026-10&tx=${oct?.rows[0]?.key}`,
+      `/activity?month=2026-10#tx=${oct?.rows[0]?.key}`,
     );
     expect(oct?.rows.at(-1)?.href).toBe(
       "/activity?month=2026-10&period=counted&unplanned=1",
@@ -410,10 +410,10 @@ describe("an opened bar's lines lead somewhere (HZ-33, 35, 36)", () => {
   it("a line: its operations, of the month read or of every month", () => {
     const [read] = barLineRows(data, "everyday", oct);
     expect(read?.href).toBe(
-      `/activity?month=2026-10&focus=${read?.key}&period=counted`,
+      `/activity?month=2026-10&period=counted#focus=${read?.key}`,
     );
     const [every] = barLineRows(data, "everyday", null);
-    expect(every?.href).toBe(`/activity?line=${every?.key}`);
+    expect(every?.href).toBe(`/activity#line=${every?.key}`);
     expect(barLineRows(data, "unplanned", null)[0]?.href).toBe(
       "/activity?unplanned=1",
     );
@@ -432,10 +432,10 @@ describe("an opened bar's lines lead somewhere (HZ-33, 35, 36)", () => {
   it("older months than the twelve shown stay out of every link", () => {
     const since = { ...data, since: "2026-01-05" as IsoDate };
     expect(barLineRows(since, "everyday", null)[0]?.href).toMatch(
-      /^\/activity\?line=[^&]+&from=2026-01-05$/,
+      /^\/activity#line=[^&]+&from=2026-01-05$/,
     );
     expect(barLineRows(since, "unplanned", null)[0]?.href).toBe(
-      "/activity?unplanned=1&from=2026-01-05",
+      "/activity?unplanned=1#from=2026-01-05",
     );
     expect(data.since).toBeNull();
   });

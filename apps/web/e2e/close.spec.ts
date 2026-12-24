@@ -193,12 +193,12 @@ test.describe("complete November ledger", () => {
     await lock(page)
       .getByRole("link", { name: /ajoutée le 8 décembre/ })
       .click();
-    await expect(page).toHaveURL(/\/activity\?month=2026-11&tx=/);
+    await expect(page).toHaveURL(/\/activity\?month=2026-11#tx=/);
     await page.goBack();
     await lock(page)
       .getByRole("link", { name: /Voyage/ })
       .click();
-    await expect(page).toHaveURL(/\/accounts\/pots\//);
+    await expect(page).toHaveURL(/\/accounts#pot=/);
     await page.goBack();
     await page
       .getByRole("button", { name: "Plus d’actions pour novembre" })
