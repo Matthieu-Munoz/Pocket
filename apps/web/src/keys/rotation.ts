@@ -34,8 +34,8 @@ import {
 } from "@pocket/shared";
 import { api } from "@/lib/api";
 import { KeyStore, type LocalStoreHandle } from "@/local";
-import { storedKeyMark } from "@/local/adapter";
 import { pageSession } from "@/local/browser-session";
+import { storedKeyMark } from "@/local/store-info";
 import { OlderServerKeyError } from "./key-errors";
 import { remembersKey } from "./remember";
 import { rotationKeyId, rotationStateItem } from "./rotation-key";

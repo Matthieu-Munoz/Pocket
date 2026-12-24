@@ -39,11 +39,11 @@ import {
 } from "@pocket/shared";
 import { CLOSE_SYNC_TEXT } from "@/ui/close/close-copy";
 import { closeGate } from "@/ui/close/local-run";
-import { type IndexedDbAdapter, storedKeyMark } from "./adapter";
+import type { IndexedDbAdapter } from "./adapter";
 import { type BrowserSession, pageSession } from "./browser-session";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
 import { MirrorState } from "./mirror";
-import { firstPullDone } from "./store-info";
+import { firstPullDone, storedKeyMark } from "./store-info";
 import type {
   RelayClient,
   SyncRunner,

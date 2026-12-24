@@ -28,25 +28,20 @@ import {
   deleteDatabase,
   hexOf,
   openDatabase,
-  openExisting,
   requestResult,
   writeTransaction,
 } from "./idb";
+import { KEY_MARK, STATE, storeDatabaseName } from "./store-info";
+
+export { storeDatabaseName, storedKeyMark } from "./store-info";
 
 const JOURNAL = "journal";
 const OUTBOX = "outbox";
 const QUARANTINE = "quarantine";
-const STATE = "state";
 const SNAPSHOT = "snapshot";
 const BY_SEQ = "seq";
-/** The verifier of the key the store is under (`keyVerifier`: it opens and proves nothing). */
-const KEY_MARK = "key";
 const ROWS = [JOURNAL, OUTBOX, QUARANTINE, STATE];
 const ALL = [...ROWS, SNAPSHOT];
-
-import { storeDatabaseName } from "./store-info";
-
-export { storeDatabaseName } from "./store-info";
 
 type JournalEntry = { seq: number; row: SealedRow };
 type OutboxEntry = { n: number; row: SealedRow };
@@ -297,32 +292,6 @@ export class IndexedDbAdapter implements PersistenceAdapter {
       meta: (meta as StoreMeta | undefined) ?? null,
     };
     return this.counters;
-  }
-}
-
-/**
- * What this browser holds of a Pocket's store: `none`, or the mark of the key
- * it is under (null: from before stores were marked) and that key's epoch.
- */
-export async function storedKeyMark(
-  pocketId: Id,
-  idb: IDBFactory = defaultIndexedDb(),
-): Promise<{ mark: string | null; epoch: number } | "none"> {
-  const db = await openExisting(idb, storeDatabaseName(pocketId));
-  if (!db) return "none";
-  try {
-    if (!db.objectStoreNames.contains(STATE)) return { mark: null, epoch: 0 };
-    const state = db.transaction([STATE], "readonly").objectStore(STATE);
-    const [mark, meta] = await Promise.all([
-      requestResult(state.get(KEY_MARK)),
-      requestResult(state.get("meta")),
-    ]);
-    return {
-      mark: (mark as string | undefined) ?? null,
-      epoch: (meta as StoreMeta | undefined)?.epoch ?? 0,
-    };
-  } finally {
-    db.close();
   }
 }
 

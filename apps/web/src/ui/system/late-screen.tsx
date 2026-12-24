@@ -1,25 +1,31 @@
 "use client";
-// The data-home screen, fetched once a page has loaded: the gate is on every
-// page, and most never show it. The gate hides the app by itself, so nothing
-// of the budget shows while the screen is on its way or can't come.
+// A screen that stands in place of the app, fetched once the page has loaded:
+// its gate is on every page, and most never show it. The gate hides the app
+// by itself, so nothing of the budget shows while the screen is on its way,
+// or can't come: then it says why, with _Réessayer_.
 import { KEYS_COPY } from "@pocket/shared";
-import { type ComponentProps, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoaded } from "@/ui/subscriptions/use-loaded";
-import { Button } from "@/ui/system/button";
-import type { DataHome } from "./data-home";
+import { Button } from "./button";
 
-const load = () => import("./data-home");
-
-export function LateDataHome(props: ComponentProps<typeof DataHome>) {
-  const { open } = props;
+export function LateScreen<T>({
+  load,
+  open,
+  children,
+}: {
+  /** The same function at each render. */
+  load: () => Promise<T>;
+  open: boolean;
+  children: (part: T) => ReactNode;
+}) {
   const [round, setRound] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
   // Asked for again when the screen opens, had it failed before.
   const part = useLoaded(load, `${round}-${open}`, (error) =>
     setFailed(apiErrorMessage(error)),
   );
-  if (part) return <part.DataHome {...props} />;
+  if (part) return children(part);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-(--z-gate) bg-surface text-on-surface">

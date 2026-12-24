@@ -10,8 +10,7 @@
 import type { Id } from "@pocket/shared";
 import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
 import { PhraseVault, phraseVault } from "@/keys/vault";
-import { turnedOffKey } from "@/sync-mode/logic";
-import { storeDatabaseName } from "./adapter";
+import { turnedOffKey } from "@/sync-mode/turned-off";
 import { pendingEnvelopeItem } from "./first-envelope";
 import {
   defaultIndexedDb,
@@ -20,6 +19,7 @@ import {
   requestResult,
 } from "./idb";
 import { KeyStore } from "./key";
+import { storeDatabaseName } from "./store-info";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
 export type SignOutGuard = { through: number };

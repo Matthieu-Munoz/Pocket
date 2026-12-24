@@ -51,6 +51,7 @@ import {
 } from "@/local";
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
+import { LateScreen } from "@/ui/system/late-screen";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useKept } from "@/ui/system/use-kept";
 import { type DeviceKeyPair, ensureDevice } from "./device";
@@ -63,6 +64,7 @@ import {
   startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
+import { FirstSync } from "./first-sync";
 import {
   lockedRoute,
   resumeAtLaunch,
@@ -77,7 +79,7 @@ import {
   unlockWebStore,
 } from "./rotation";
 import { noteThisBrowser } from "./this-browser";
-import { FirstSync, type OnKey, UnlockPage } from "./unlock";
+import type { OnKey } from "./unlock";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 
@@ -85,6 +87,9 @@ export const provider = webCryptoProvider(globalThis.crypto);
 
 /** `RotationOvertakenError`, by its name: its module comes with the rotation, never with every page. */
 const OVERTAKEN = "RotationOvertakenError";
+
+/** The page of a browser without its key: most never show it, so it comes once a page has loaded. */
+const loadUnlock = () => import("./unlock");
 
 /** Set when a stale key was just forgotten (sessionStorage). */
 export const STALE_KEY = "pocket.keys.stale";
@@ -481,14 +486,18 @@ function Lock({
   const cover = useKept(coverRef, syncing, progress);
   return (
     <>
-      {showLock ? (
-        <UnlockPage
-          route="pair"
-          me={"me" in view ? view.me : null}
-          onUnlocked={onUnlocked}
-          onKey={onKey}
-        />
-      ) : null}
+      <LateScreen load={loadUnlock} open={showLock}>
+        {({ UnlockPage }) =>
+          showLock ? (
+            <UnlockPage
+              route="pair"
+              me={"me" in view ? view.me : null}
+              onUnlocked={onUnlocked}
+              onKey={onKey}
+            />
+          ) : null
+        }
+      </LateScreen>
       {syncing || (cover.leaving && !showLock) ? (
         <FirstSync
           ref={coverRef}

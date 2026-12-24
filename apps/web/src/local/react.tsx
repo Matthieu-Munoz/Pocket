@@ -37,7 +37,7 @@ import { pageFetch } from "@/lib/api";
 //
 //   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
-import { requireKept } from "@/sync-mode/logic";
+import { requireKept } from "@/sync-mode/turned-off";
 import { pageSession } from "./browser-session";
 import { browserPushHeld } from "./first-envelope";
 import { nameOpenStore, openIdentity } from "./identity";

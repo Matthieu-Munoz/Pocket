@@ -41,8 +41,11 @@ import {
   useOptionalStoreSelect,
 } from "@/local";
 import { useLocalPocketId } from "@/local/react";
-import { LateDataHome } from "./data-home-late";
-import { beforeModeRead, browserScreen, recoverTurnOff } from "./logic";
+import { LateScreen } from "@/ui/system/late-screen";
+import { beforeModeRead, browserScreen, recoverTurnOff } from "./turned-off";
+
+// On every page, and most never show it: fetched once the page has loaded.
+const loadDataHome = () => import("./data-home");
 
 type SyncModeValue = {
   /** The last `GET me`, or null before it answered. */
@@ -144,12 +147,16 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   return (
     <SyncModeContext.Provider value={mode}>
       {me ? (
-        <LateDataHome
-          open={away}
-          me={me}
-          recheck={recheck}
-          variant={screen === "stopped" ? "stopped" : "dataHome"}
-        />
+        <LateScreen load={loadDataHome} open={away}>
+          {({ DataHome }) => (
+            <DataHome
+              open={away}
+              me={me}
+              recheck={recheck}
+              variant={screen === "stopped" ? "stopped" : "dataHome"}
+            />
+          )}
+        </LateScreen>
       ) : null}
       <div hidden={away || undefined} className="contents">
         <Fragment key={screen}>{children}</Fragment>
