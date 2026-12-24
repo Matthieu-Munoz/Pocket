@@ -376,7 +376,7 @@ The admin console is not part of this. Keel's changes to it are on `main` since 
 
 ### The owner's four, and Android's Add (24 December)
 
-Branch `actions/owner-four`, from `claude/sans-date-round-7d781c` (`dd8d90fc`). Not shipped: it goes with release 2, by the Keel session.
+Branch `actions/owner-four`, from `claude/sans-date-round-7d781c` (`dd8d90fc`). Shipped on 24 December with [release 2](2026-12-24-release-2.md): production `2d75a1e1`, APK 3575.
 
 - **Transfers:** _Virement_ on a pot puts money in, as _Mettre de l'argent_. _Inverser le sens_ (`swap_vert`) sits beside _De_ and _Vers_ in Comptes' sheet and in Add, on both apps, and keeps the amount. Not in Activité's edit of a transfer.
 - **Add, a new name:** it did not keep the lines before. They now stay under _Créer « Pressing »_, up to eight, only when nothing matches what is typed. A tap saves the typed name and its emoji on that line, as _Ligne…_ does.
@@ -386,4 +386,4 @@ Branch `actions/owner-four`, from `claude/sans-date-round-7d781c` (`dd8d90fc`). 
 
 **Motion report.** Base `dd8d90fc`; 11 files recorded, all reusing approved IDs (`controls.button.press`, `controls.select.show-the-choice`, `add.select.choose-transfer-source-and-destination`, `add.search.type-a-name-or-line`, `controls.dialog.close-an-edited-form`); no new movement. `motion:check` and `motion:test` pass. End states only: Chromium at 360, 390 and 1280 px, and an Android emulator (API 37, debug build). Gaps: movement not watched, no animations-off pass, no phone, TalkBack or Safari.
 
-**Checked:** typechecks, lint, the unit tests of the folders touched, and the browser specs `comptes-actions`, `add`, `accounts`, `plan`, `plan-instalments`, `plan-rollover` and `add-shortcuts`. On the emulator: all of the Android changes by hand, among them a save on a line under _Créer_ in dark mode, and the planned purchase closed by Back, the back swipe, a tap outside and a drag down. **Not run:** the full gate.
+**Checked:** typechecks, lint, the unit tests of the folders touched, and the browser specs `comptes-actions`, `add`, `accounts`, `plan`, `plan-instalments`, `plan-rollover` and `add-shortcuts`. On the emulator: all of the Android changes by hand, among them a save on a line under _Créer_ in dark mode, and the planned purchase closed by Back, the back swipe, a tap outside and a drag down. The full gate ran with release 2.

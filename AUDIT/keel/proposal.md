@@ -1,6 +1,6 @@
 # Corrections for review
 
-These are proposals only. No draft text or new interaction in this file has been shipped.
+These were proposals. On 24 December 2026 the owner approved K12, K18 and K20, which shipped that day with [release 2](../../docs/superpowers/plans/2026-12-24-release-2.md), and kept K11, K43, K44 and K47 as they are. Nothing else in this file has been shipped.
 
 ## K12 · Setup warning
 

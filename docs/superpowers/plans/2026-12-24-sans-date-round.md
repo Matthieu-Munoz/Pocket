@@ -84,9 +84,9 @@ Failed once, cause not found: `plan.spec.ts:800` (its detail was lost). `offline
 
 ### Left
 
-- **_Projet_** still asks for a day it doesn't need (decision 13).
-- Leaving the new line opened from Add loses what was typed on Android, and not on web (decision 16).
-- At 200 % text, Android's Clôture slip cuts the bottom of a _g_ in its title. The title is every slip's, not only this round's.
+- **_Projet_** still asks for a day it doesn't need (decision 13). The owner keeps it as it is (24 December).
+- Leaving the new line opened from Add loses what was typed on Android, and not on web (decision 16). Fixed in [release 2](2026-12-24-release-2.md).
+- At 200 % text, Android's Clôture slip cuts the bottom of a _g_ in its title. The title is every slip's, not only this round's. Fixed in release 2.
 - `TransactionEditor.tsx` has a type error once Expo has generated its route types (`addPath`, from `b98fc582`); a clean checkout doesn't show it.
 
 ## Shipped
