@@ -373,13 +373,7 @@ function AmountForm({
         onAmount(cents);
       }}
     >
-      <AmountEntry {...entry} ink />
-      <p
-        aria-live="polite"
-        className="min-h-5 text-center text-body-medium text-pencil"
-      >
-        {hint(cents)}
-      </p>
+      <AmountEntry {...entry} ink note={hint(cents)} />
       {children}
       <Button
         type="submit"

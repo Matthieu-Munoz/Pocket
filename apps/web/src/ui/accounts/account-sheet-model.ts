@@ -19,6 +19,7 @@ import {
 } from "@pocket/shared";
 import {
   formatMoneyInput,
+  isUnfinishedMoney,
   readMoneyInput,
 } from "@/ui/system/money-field-logic";
 import {
@@ -44,8 +45,14 @@ export type SheetAction = "submit" | Id | PendingAction;
 export function amountKey(raw: string, key: string, fresh: boolean) {
   if (key === "clear") return "";
   if (key === "sign") return /^[−-]/.test(raw) ? raw.slice(1) : MINUS + raw;
-  const text = fresh ? "" : raw;
-  if (key === "back") return text.slice(0, -1);
+  const all = fresh ? "" : raw;
+  if (key === "back") return all.slice(0, -1);
+  // In a sum, the key goes on with its last term.
+  const at = all.lastIndexOf("+") + 1;
+  return all.slice(0, at) + termKey(all.slice(at), key);
+}
+
+function termKey(text: string, key: string) {
   if (key === ",") {
     if (/[.,]/.test(text)) return text;
     return /\d/.test(text) ? `${text},` : `${text}0,`;
@@ -97,7 +104,8 @@ export function readSheet(
         ? undefined
         : readMoneyInput(text, { allowZero: signed, allowNegative: signed });
     const cents = parsed && ("cents" in parsed ? parsed.cents : null);
-    const partial = !text || (signed && (text === MINUS || text === "-"));
+    const partial =
+      !text || (isUnfinishedMoney(text) && (signed || !/[−-]/.test(text)));
     const error = parsed && "error" in parsed && !partial ? parsed.error : null;
     if (sheet.kind === "correct") {
       const form = correctionSheet(b, sheet.id, cents);

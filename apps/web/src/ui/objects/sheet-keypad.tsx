@@ -2,7 +2,14 @@
 
 import { pressLook } from "@pocket/shared";
 import { useState, useSyncExternalStore } from "react";
-import { type Key, pressKey, typeAmount } from "@/ui/add/amount";
+import {
+  type Key,
+  pressKey,
+  refusalMessage,
+  settledAmount,
+  type TypingStep,
+  typeAmount,
+} from "@/ui/add/amount";
 import { KeyButton, LABELS } from "@/ui/add/keypad";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -31,6 +38,9 @@ export function useSheetKeys(): boolean {
   );
 }
 
+/** What the field shows and refuses. `text`: as it stands on screen. */
+export type RefusedAmount = { text: string; message: string };
+
 /**
  * The amount a sheet asks for, as typed: `onKey` for the keypad, `onRaw` for
  * the field. An amount filled in gives way to the first key.
@@ -40,33 +50,46 @@ export function useSheetAmount(start: string) {
   const [fresh, setFresh] = useState(start !== "");
   // Keep the text rejected by the field visible to the keypad too. Only
   // a corrected value may reach the sheet's preview or submit action.
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<RefusedAmount | null>(null);
   // The field displays both decimal keys as a comma. Keep the actual key
   // until that separator is removed, including during refused-input repair.
-  const [typedDot, setTypedDot] = useState(false);
-  const onRaw = (
-    next: string,
-    rejection: string | null = null,
-    dot = false,
-  ) => {
-    setTypedDot(dot && next.includes(","));
-    setRefused(rejection);
+  const [dot, setDot] = useState(false);
+  const set = (next: string, typedDot: boolean, no: RefusedAmount | null) => {
+    setDot(typedDot);
+    setRefused(no);
     setFresh(false);
     setRaw(next);
   };
+  const onRaw = (next: string) => set(next, false, null);
+  const text = refused?.text ?? raw;
+  /** An edit in the field: a paste refused leaves what was there. */
+  const onTyping = (step: TypingStep) => {
+    if ("raw" in step) set(step.raw, step.dot, null);
+    else
+      set("", step.whole && dot, {
+        text: step.whole ? text : step.text,
+        message: refusalMessage(step.text),
+      });
+  };
   const onKey = (key: Key) => {
     if (refused !== null) {
-      if (key === "clear") onRaw("");
+      // Under a paste refused, the amount is still good: the key goes on.
+      const kept = typeAmount(refused.text);
+      if ("raw" in kept) {
+        const step = pressKey(kept.raw, key);
+        onRaw("raw" in step ? step.raw : kept.raw);
+      } else if (key === "clear") onRaw("");
       else if (key === "back") {
-        const text = refused.slice(0, -1);
-        const step = typeAmount(text);
-        if ("raw" in step) onRaw(step.raw, null, /^\d*\.\d*$/.test(text));
-        else onRaw("", text);
+        const left = refused.text.slice(0, -1);
+        const step = typeAmount(left);
+        if ("raw" in step)
+          set(step.raw, /^\d*\.\d+$/.test(left) || left.endsWith("."), null);
+        else set("", false, { text: left, message: refusalMessage(left) });
       }
       return;
     }
     const step = pressKey(fresh ? "" : raw, key);
-    if ("raw" in step) onRaw(step.raw, null, typedDot);
+    if ("raw" in step) set(step.raw, dot && step.raw.includes(","), null);
     else if (fresh && key === "back") onRaw("");
   };
   /** An amount put there by a button: the next key replaces it, as at the start. */
@@ -74,7 +97,22 @@ export function useSheetAmount(start: string) {
     onRaw(next);
     setFresh(next !== "");
   };
-  return { raw, onRaw, onKey, fill, entry: { raw, onRaw, refused, typedDot } };
+  return {
+    raw,
+    onRaw,
+    onKey,
+    fill,
+    entry: {
+      raw: text,
+      dot,
+      refused,
+      onTyping,
+      onSettled: () => {
+        const total = settledAmount(raw);
+        if (total !== raw) onRaw(total);
+      },
+    },
+  };
 }
 
 /**

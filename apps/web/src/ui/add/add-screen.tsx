@@ -67,6 +67,7 @@ import { TextField } from "@/ui/system/text-field";
 import { useKept } from "@/ui/system/use-kept";
 import { useSheet } from "@/ui/system/use-sheet";
 import { leaveCopy } from "../system/leave-copy";
+import { SumTotal, useSumTotal } from "../system/money-field-total";
 import { useValueFade } from "../system/use-value-motion";
 import {
   type AddData,
@@ -86,7 +87,6 @@ import {
 import {
   amountLabel,
   displayAmount,
-  editedAmount,
   type Key,
   MAX_HELPER,
   pressKey,
@@ -94,7 +94,12 @@ import {
   rawCents,
   rawFromCents,
   readAddAmount,
+  refusalMessage,
+  settledAmount,
+  type TypingStep,
   typeAmount,
+  typeInField,
+  wasLeft,
 } from "./amount";
 import { AmountLayer, amountEdit, figureClass } from "./amount-motion";
 import { ChoiceButton } from "./choice-row";
@@ -289,7 +294,16 @@ function AddForm({
   // lost answer names the same row (an edit keeps its stored one).
   const [pendingTransferId] = useState<Id>(newId);
   const [errors, setErrors] = useState<AddErrors>({});
-  const [rejectedAmount, setRejectedAmount] = useState<string | null>(null);
+  // Why the amount on screen can't be saved, until its next key. `text`:
+  // what was typed, whole, where the amount itself is refused; a paste
+  // refused leaves the amount that was there.
+  const [rejected, setRejected] = useState<{
+    message: string;
+    text: string | null;
+  } | null>(null);
+  const rejectedAmount = rejected?.message ?? null;
+  // The amount's comma was typed as a dot (`Typing`).
+  const dotTyped = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -514,23 +528,56 @@ function AddForm({
     return m === "transfer" ? [] : frozen.likely[m];
   };
 
-  const onAmountText = (text: string, inputType: string) => {
-    const step = typeAmount(text);
+  const amountAccepted = () => {
+    setRejected(null);
+    setErrors(({ amount: _, ...rest }) => rest);
+  };
+
+  const onAmountText = (step: TypingStep, inputType: string) => {
     if ("raw" in step) {
-      setRejectedAmount(null);
+      dotTyped.current = step.dot;
+      amountAccepted();
       setInk(amountEdit(draft.amountText, step.raw, inputType));
       update(setAmountText(draft, step.raw));
       return;
     }
-    const reason = readAddAmount(text);
-    setRejectedAmount("error" in reason ? reason.error : null);
+    // One digit too many is refused as on the keypad; any other key stays on
+    // screen, or the ones around it would join into another amount.
+    const digit = step.reject === "max" && !step.text.includes("+");
+    setRejected({
+      message: refusalMessage(step.text),
+      text: step.whole || digit ? (rejected?.text ?? null) : step.text,
+    });
+    setInk(null);
     refused(step.reject);
   };
 
+  /** The amount is left, or Enter goes on with it: a sum becomes its total. */
+  const settleAmount = (left: boolean) => {
+    const total = settledAmount(draft.amountText);
+    if (rejected) return;
+    if (total !== draft.amountText) {
+      setInk(null);
+      update(setAmountText(draft, total));
+    } else if (left && draft.amountText !== "" && rawCents(total) === null)
+      setRejected({ message: refusalMessage(total), text: null });
+  };
+
   const onKey = (key: Key) => {
+    if (rejected?.text != null) {
+      // Text that is no amount: only _Effacer_ mends it.
+      if (key !== "back" && key !== "clear") return;
+      const left = key === "clear" ? "" : rejected.text.slice(0, -1);
+      const step = typeAmount(left);
+      if ("raw" in step) {
+        amountAccepted();
+        update(setAmountText(draft, step.raw));
+      } else setRejected({ message: refusalMessage(left), text: left });
+      return;
+    }
     const step = pressKey(draft.amountText, key);
     if ("raw" in step) {
-      setRejectedAmount(null);
+      amountAccepted();
       setInk(amountEdit(draft.amountText, step.raw));
       update(setAmountText(draft, step.raw));
     } else refused(step.reject);
@@ -693,6 +740,7 @@ function AddForm({
       return;
     }
     setErrors(({ amount: _, ...rest }) => rest);
+    settleAmount(false);
     if (twoStep) goTo("what");
     else searchRef.current?.focus();
   };
@@ -773,13 +821,17 @@ function AddForm({
   const saveLabel = edit ? "Enregistrer les modifications" : "Enregistrer";
 
   const amountError = rejectedAmount ?? errors.amount;
+  const amountShown = rejected?.text ?? displayAmount(draft.amountText);
+  const sum = useSumTotal(amountShown);
+  const sumTotal = amountError || helper ? null : sum;
   const messageRef = useValueFade<HTMLParagraphElement>(
-    amountError ?? helper ?? undefined,
+    amountError ?? helper ?? (sumTotal === null ? undefined : "sum"),
   );
   const amountChars = Math.max(
     1,
-    displayAmount(
-      draft.amountText || (prefill !== null ? rawFromCents(prefill) : "0"),
+    (
+      amountShown ||
+      displayAmount(prefill !== null ? rawFromCents(prefill) : "0")
     ).length,
   );
   const amountBlock = (
@@ -805,7 +857,7 @@ function AddForm({
           // moves focus back here.
           data-autofocus
           readOnly={saving}
-          value={displayAmount(draft.amountText)}
+          value={amountShown}
           placeholder={
             prefill !== null ? displayAmount(rawFromCents(prefill)) : "0"
           }
@@ -814,17 +866,27 @@ function AddForm({
             amountError ? `${fieldId("amount")}-error` : undefined
           }
           {...preventJoinedAmounts(() =>
-            setRejectedAmount("Indique un montant"),
+            setRejected({
+              message: "Indique un montant",
+              text: rejected?.text ?? null,
+            }),
           )}
           onChange={(event) => {
             const field = event.currentTarget;
             const input = event.nativeEvent as InputEvent;
             onAmountText(
-              editedAmount(field, input, draft.amountText),
+              typeInField(field, input, {
+                raw: rejected?.text ?? draft.amountText,
+                dot: dotTyped.current,
+              }),
               !input.isComposing && field.selectionStart === field.value.length
                 ? (input.inputType ?? "")
                 : "",
             );
+          }}
+          onBlur={(event) => {
+            if (!saved.current && closing === null && wasLeft(event.target))
+              settleAmount(true);
           }}
           onPointerDown={() => setInk(null)}
           onSelect={(event) => {
@@ -885,7 +947,10 @@ function AddForm({
             {amountError}
           </>
         ) : (
-          helper
+          (helper ??
+          (sumTotal === null ? null : (
+            <SumTotal cents={sumTotal} align="center" />
+          )))
         )}
       </p>
       {/* What the pot will cover, live as the amount changes (patterns §

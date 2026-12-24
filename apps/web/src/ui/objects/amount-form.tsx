@@ -72,13 +72,8 @@ export function AmountForm({
         {...entry}
         readOnly={saving}
         error={error ? `${uid}-error` : undefined}
+        note={hint}
       />
-      <p
-        aria-live="polite"
-        className="min-h-5 text-center text-body-medium text-pencil"
-      >
-        {hint}
-      </p>
       <Reveal show={error !== null}>
         <div id={`${uid}-error`} className="mt-2">
           <SheetError message={error ?? ""} />

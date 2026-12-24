@@ -137,13 +137,8 @@ export function BillSheet({
         {...entry}
         readOnly={saving}
         error={!blocked && error ? `${uid}-error` : undefined}
+        note={gap ? <Spoken name={gap.spoken}>{gap.text}</Spoken> : null}
       />
-      <p
-        aria-live="polite"
-        className="min-h-5 text-center text-body-medium text-pencil"
-      >
-        {gap ? <Spoken name={gap.spoken}>{gap.text}</Spoken> : null}
-      </p>
       {fromPot ? (
         <p
           aria-live="polite"

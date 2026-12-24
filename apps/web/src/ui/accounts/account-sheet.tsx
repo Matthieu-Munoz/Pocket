@@ -6,6 +6,7 @@ import {
   MINUS,
   newId,
   pressLook,
+  SCHEMA_MESSAGES,
   type TransferDraft,
 } from "@pocket/shared";
 import Link from "next/link";
@@ -18,7 +19,7 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { preventJoinedAmounts } from "@/ui/add/amount";
+import { enterSettles, preventJoinedAmounts, wasLeft } from "@/ui/add/amount";
 import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { useLoadedBundle } from "@/ui/plan/local-data";
@@ -31,6 +32,13 @@ import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
+import {
+  isUnfinishedMoney,
+  pasteRefusal,
+  readMoneyInput,
+  settledMoneyText,
+} from "@/ui/system/money-field-logic";
+import { SumUnder, useSumTotal } from "@/ui/system/money-field-total";
 import { pressClasses } from "@/ui/system/press";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useCompact } from "@/ui/system/use-compact";
@@ -326,6 +334,18 @@ function OpenSheet({
               ink={ink}
               clearInk={() => setInk(null)}
               onText={edit}
+              onRefused={(message) => setFailure({ action: null, message })}
+              onSettled={(left) => {
+                const total = settledMoneyText(view.raw);
+                if (total !== view.raw) {
+                  setInk(null);
+                  setText(total);
+                } else if (left && text && isUnfinishedMoney(text)) {
+                  const read = readMoneyInput(text);
+                  if ("error" in read)
+                    setFailure({ action: null, message: read.error });
+                }
+              }}
             />
             {view.kind === "transfer" ? (
               <Places
@@ -490,6 +510,8 @@ function Amount({
   disabled,
   compact,
   onText,
+  onRefused,
+  onSettled,
   ink,
   clearInk,
   errorId,
@@ -499,59 +521,82 @@ function Amount({
   disabled: boolean;
   compact: boolean;
   onText: (raw: string, inputType?: string) => void;
+  /** What was pasted isn't an amount: the one there stays. */
+  onRefused: (message: string) => void;
+  /** The field is left, or Enter keeps it on screen. */
+  onSettled: (left: boolean) => void;
   ink: ReturnType<typeof amountEdit>;
   clearInk: () => void;
   errorId?: string;
 }) {
   const value = raw.replace("-", MINUS);
+  const total = useSumTotal(errorId ? "" : raw);
   return (
-    <div
-      className={styles.entry}
-      style={
-        {
-          "--amount-chars": Math.min(12, Math.max(value.length, 1)),
-        } as CSSProperties
-      }
-    >
-      {signed ? (
-        <Button
-          className={styles.sign}
-          variant="text"
-          aria-label={copy.sign}
-          disabled={disabled}
-          onClick={() => onText(amountKey(raw, "sign", false))}
-        >
-          ±
-        </Button>
-      ) : null}
-      <input
-        aria-label={copy.amount}
-        value={value}
-        {...preventJoinedAmounts(() => onText("", ""))}
-        inputMode={compact ? "none" : "decimal"}
-        autoComplete="off"
-        readOnly={disabled}
-        placeholder="0"
-        size={Math.max(1, value.length)}
-        aria-describedby={errorId}
-        aria-invalid={errorId ? true : undefined}
-        className={cx(
-          figureClass,
-          "num-ink",
-          ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
-        )}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          const native = event.nativeEvent as InputEvent;
-          onText(next, native.isComposing ? "" : (native.inputType ?? ""));
-        }}
-        onPointerDown={clearInk}
-      />
-      <span className={figureClass} aria-hidden>
-        €
-      </span>
-      {ink ? <AmountLayer key={value} edit={ink} finish={clearInk} /> : null}
-    </div>
+    <>
+      <div
+        className={styles.entry}
+        style={
+          {
+            "--amount-chars": Math.min(12, Math.max(value.length, 1)),
+          } as CSSProperties
+        }
+      >
+        {signed ? (
+          <Button
+            className={styles.sign}
+            variant="text"
+            aria-label={copy.sign}
+            disabled={disabled}
+            onClick={() => onText(amountKey(raw, "sign", false))}
+          >
+            ±
+          </Button>
+        ) : null}
+        <input
+          aria-label={copy.amount}
+          value={value}
+          {...preventJoinedAmounts(() =>
+            onRefused(SCHEMA_MESSAGES.amountMissing),
+          )}
+          inputMode={compact ? "none" : "decimal"}
+          autoComplete="off"
+          readOnly={disabled}
+          placeholder="0"
+          size={Math.max(1, value.length)}
+          aria-describedby={errorId}
+          aria-invalid={errorId ? true : undefined}
+          className={cx(
+            figureClass,
+            "num-ink",
+            ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
+          )}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            const native = event.nativeEvent as InputEvent;
+            const refused = pasteRefusal(next, native.inputType ?? "");
+            if (refused) return onRefused(refused);
+            onText(next, native.isComposing ? "" : (native.inputType ?? ""));
+          }}
+          onPointerDown={clearInk}
+          onBlur={(event) => {
+            if (wasLeft(event.currentTarget)) onSettled(true);
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !event.nativeEvent.isComposing &&
+              enterSettles(event.currentTarget)
+            )
+              onSettled(false);
+          }}
+        />
+        <span className={figureClass} aria-hidden>
+          €
+        </span>
+        {ink ? <AmountLayer key={value} edit={ink} finish={clearInk} /> : null}
+      </div>
+      <SumUnder cents={total} />
+    </>
   );
 }
 

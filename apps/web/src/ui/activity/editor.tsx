@@ -22,6 +22,7 @@ import {
   newLineStart,
   onlyTagsChanged,
   retagged,
+  SCHEMA_MESSAGES,
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,16 @@ import { runOrThrow } from "@/local/run";
 import { accountHref } from "@/ui/accounts/accounts-view";
 import { addDataFrom } from "@/ui/add/add-local";
 import { plannedByLine } from "@/ui/add/add-view";
-import { preventJoinedAmounts, rawCents, typeAmount } from "@/ui/add/amount";
+import {
+  enterSettles,
+  preventJoinedAmounts,
+  rawCents,
+  refusalMessage,
+  settledAmount,
+  type TypingStep,
+  typeInField,
+  wasLeft,
+} from "@/ui/add/amount";
 import {
   type AddDraft,
   countsForChoices,
@@ -73,6 +83,7 @@ import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { SumUnder, useSumTotal } from "@/ui/system/money-field-total";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -183,6 +194,30 @@ export function Editor({
   const changed = draftChanged(start, draft);
   useLeaveGuard(changed && !busy);
   const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
+  // Why the amount can't be read, or what was pasted: until its next key.
+  const [amountError, setAmountError] = useState<string | null>(null);
+  // The amount's comma was typed as a dot (`Typing`).
+  const dotTyped = useRef(false);
+  const sum = useSumTotal(amountError ? "" : draft.amountText);
+  const onAmount = (step: TypingStep) => {
+    if ("raw" in step) {
+      dotTyped.current = step.dot;
+      setAmountError(null);
+      update({ amountText: step.raw });
+      return;
+    }
+    setAmountError(refusalMessage(step.text));
+    // A paste refused leaves the amount that was there.
+    if (!step.whole) update({ amountText: step.text });
+  };
+  /** The amount is left, or Enter goes on with it: a sum becomes its total. */
+  const settleAmount = (left: boolean) => {
+    const { amountText } = draft;
+    const total = settledAmount(amountText);
+    if (total !== amountText) update({ amountText: total });
+    else if (left && amountText !== "" && rawCents(amountText) === null)
+      setAmountError(refusalMessage(amountText));
+  };
   // The name as typed here, until one of the known ones is taken (LG-61).
   const [typedName, setTypedName] = useState("");
   const names =
@@ -238,6 +273,7 @@ export function Editor({
       data,
     );
     setOriginal(live);
+    setAmountError(null);
     setTypedName("");
     setStart(next);
     setDraft(next);
@@ -501,18 +537,35 @@ export function Editor({
           <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
-              {...preventJoinedAmounts(() => update({ amountText: "" }))}
+              {...preventJoinedAmounts(() =>
+                setAmountError(SCHEMA_MESSAGES.amountMissing),
+              )}
+              aria-invalid={amountError ? true : undefined}
+              aria-describedby={amountError ? `${id}-amount` : undefined}
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
               value={draft.amountText}
               size={Math.max(1, draft.amountText.length)}
               className="min-w-0 max-w-[85%] [field-sizing:content]"
-              onChange={(e) => {
-                const step = typeAmount(e.target.value);
-                update({
-                  amountText: "raw" in step ? step.raw : e.target.value,
-                });
+              onChange={(e) =>
+                onAmount(
+                  typeInField(e.target, e.nativeEvent as InputEvent, {
+                    raw: draft.amountText,
+                    dot: dotTyped.current,
+                  }),
+                )
+              }
+              onBlur={(e) => {
+                if (wasLeft(e.target)) settleAmount(true);
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.nativeEvent.isComposing &&
+                  enterSettles(e.currentTarget)
+                )
+                  settleAmount(false);
               }}
             />
             <span
@@ -522,6 +575,17 @@ export function Editor({
               €
             </span>
           </label>
+          <SumUnder
+            align="start"
+            cents={sum}
+            refused={
+              amountError ? (
+                <span role="alert" id={`${id}-amount`} className="text-error">
+                  {amountError}
+                </span>
+              ) : null
+            }
+          />
           <Reveal show={stale && !busy}>
             <div role="alert">
               Cette opération a changé.{" "}
