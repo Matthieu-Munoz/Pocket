@@ -335,30 +335,27 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 ## Shipping
 
-**None of this has been run.** Pushing, merging into `main`, deploying and publishing the APK each wait for the owner's word.
+**None of this has been run.** The owner said "Proceed" on 24 December to shipping this round after Keel and motion, once the gate passes on the merged commit. The web backup fix (`9cbdc765`, Keel's) came in after that and waits for its own yes; without it, take it out and run the gate again.
 
-**To redo once `main` moves (24 December):** Keel and motion now ship first, on their own. This round then merges the new `main` and runs the gate again. The commit, the count and the new stored fields below will change.
+**What goes out.** The tip of `actions-round`, a fast-forward of `main` (`ecb6a570`, Keel and motion, live since 24 December 12:09 with APK 3359): this round's commits, plus `9cbdc765`.
 
-**What goes out.** The tip of `actions-round`, a fast-forward of `main` (`d81cee0d`): every commit of Keel, motion and actions, more than 700, and nothing on `main` is missing from it. The app's code is that of `f3f3ab96`; the commits after it change only tests and docs.
-
-- **Database:** no migration. Nothing changes under `packages/db/drizzle/`.
-- **Stored data:** four new optional fields, in the encrypted records: `instalmentOverrideIds` (line), `instalmentIndex` and `instalmentEdited` (one month's payment), `potOrder` (operation on a pot). Record versions stay at 1. The app in production reads such a record, but **drops these fields if it edits it**. Hence the phone's order below.
-- **Android:** the native part changes (`plugins/incoming-intents`: shared text, notification settings), so the phone needs the new APK.
-- **Admin console:** `apps/admin` and `deploy/admin/jobs.sh` change too (Keel). They have their own release, step 7.
+- **Database, server, admin console:** nothing changes. No migration.
+- **Stored data:** no new field. The backup file a browser saves changes format, to the one Android already restores (APK 3359 too); the new app also opens the earlier ones.
+- **Android:** the native part changes (`plugins/incoming-intents` and `quick-add-shortcut`: shared text, notification settings, launcher shortcuts), so the phone needs the new APK. The two versions can be used side by side meanwhile.
 
 **Steps.** From a clean worktree with `main` checked out, not the shared checkout.
 
-1. **The devices first.** On the phone and in each browser, open Pocket online and wait until nothing is waiting to be sent. Export the budget as JSON from Réglages: the server only holds it encrypted, so this is the one readable copy. Then change nothing until step 6.
-2. **Before the deploy.** `curl -fsS https://pocket-app.fr/api/health` should report `d81cee0d`, and `/api/app/release` gives the published version code. If production is on another commit, stop: this section compares with `d81cee0d`.
+1. **The devices first.** On the phone and in each browser, open Pocket online and wait until nothing is waiting to be sent. Export the budget as JSON from Réglages: the server only holds it encrypted, so this is the one readable copy.
+2. **Before the deploy.** `curl -fsS https://pocket-app.fr/api/health` should report `ecb6a570`, and `/api/app/release` gives the published version code. If production is on another commit, stop: this section compares with `ecb6a570`.
 3. **Merge and push.** `git merge --ff-only actions-round`, then `git push origin main`. If `main` has moved, stop: the merge is a new commit and needs the gate again.
 4. **Deploy the web.** `./deploy/deploy.sh`. It keeps the running image as `:previous`, builds, takes a backup (a failed one stops the deploy) and restarts the web. Note the backup's name.
 5. **Check the web.** The script checks the version and the build hash. Then, signed in: Accueil's figure and the balances are those from before; an expense added is there after a reload, and _Annuler_ takes it away; no error in the web container's log.
-6. **The APK, straight after.** `./deploy/publish-apk.sh` builds from the deployed commit; its version code is `git rev-list --count HEAD`. On the phone, update from inside Pocket, let it sync, and compare Accueil with the web. Then: hold Add, open a row's menu, share a text to Pocket. Reload every open browser tab. Changes can start again.
-7. **Admin console, apart and not urgent.** `ADMIN_IMAGE_TAG=$(git rev-parse --short HEAD) deploy/admin/deploy.sh` from its own checkout ([operations](../../admin/07-operations.md)). The maintenance job uses the new `jobs.sh` once that checkout is updated.
+6. **The APK, straight after.** `./deploy/publish-apk.sh` builds from the deployed commit; its version code is `git rev-list --count HEAD`. On the phone, update from inside Pocket, let it sync, and compare Accueil with the web. Then: hold Add, open a row's menu, share a text to Pocket. Reload every open browser tab.
+
+The admin console is not part of this. Keel's changes to it are on `main` since its release and not deployed ([operations](../../admin/07-operations.md)).
 
 **Going back.**
 
 - **Web:** no migration, so [deploy/README.md § 6](../../../deploy/README.md), first case: put `pocket-web:previous` back. Do not restore the database: it would lose what was synced since, and each device keeps its own budget anyway.
 - **Phone:** Android refuses a lower version code, so the old APK can't be published again. Revert on `main` in a new commit, deploy it, then publish: the count is higher and the phone takes it.
-- **Data:** the old app reads what the new one wrote. While on it, avoid editing payments split in several, or operations on a pot: it drops the new fields. Fixing forward is better than going back once such data exists.
-- **Admin:** `deploy/admin/deploy.sh --rollback` with the earlier tag.
+- **Data:** nothing to undo. A web backup saved by the new version is in the format APK 3359 already restores.
