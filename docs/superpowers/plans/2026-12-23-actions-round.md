@@ -309,7 +309,13 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 ## Gate
 
-**Every step has passed on `f3f3ab96` (24 December), but not in one `pnpm verify --docker` run.** Two full runs failed on a Mac loaded by other work (load 55 to 77 on 12 cores). The two steps left were then run one after the other, with fewer workers: same tests, commit and database (Postgres 18).
+**The gate of what shipped, `55b05887` (24 December, 12:14 to 12:55).** `main` (`ecb6a570`, then `e12ac4b8`) and Keel's `9cbdc765` merged in.
+
+- Full `pnpm verify --docker` on `9d166588`, two workers each: every step passed but the browser suite, 702 passed, 1 failed, 56 skipped. The failure, `setup-edits.spec.ts:162` at 1280 px, was the test's: it clicked _Annuler_ while the closing sheet's own was still there. It now waits for the sheet, as its neighbours do.
+- On `55b05887` itself (`9d166588` plus that test and `main`'s three admin files): the quick checks, web build, production images with migration and start, and `jobs.test.sh` pass; `setup-edits.spec.ts` ten times over, 98 of 98. **The whole browser suite was not run again on it.**
+- An earlier try on `3f0afe86` stopped at an Android typecheck error left by the merge of `main`: typecheck right after a merge, even a clean one.
+
+**This morning, before the merges, every step had passed on `f3f3ab96` (24 December), but not in one `pnpm verify --docker` run.** Two full runs failed on a Mac loaded by other work (load 55 to 77 on 12 cores). The two steps left were then run one after the other, with fewer workers: same tests, commit and database (Postgres 18).
 
 | Step                                                                                               | Result                       | Run                      |
 | -------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------ |
@@ -333,9 +339,17 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 **Before that, without Docker,** the same script was rehearsed on `dc4ccd23`. It found a mistake in `add-shortcuts.spec.ts` (a hold on Add took the last hold's fading shortcuts for the new ones), since fixed. A focus check in `accounts.spec.ts` failed once there; it has passed in every run since, and the cause was not found.
 
-## Shipping
+## Shipped
 
-**None of this has been run.** The owner said "Proceed" on 24 December to shipping this round after Keel and motion, once the gate passes on the merged commit. The web backup fix (`9cbdc765`, Keel's) came in after that and waits for its own yes; without it, take it out and run the gate again.
+**24 December 2026, on the owner's word ("Fully ship"): `main` and production `55b05887`, APK 3535.** The web backup fix (`9cbdc765`) is in it. Web live at 12:57, APK at 13:04. Backup before the deploy: `/opt/pocket-backups/pocket-20261224-115709.sql.gz`.
+
+**Checked in production:** health, version and build hash; every table's row count the same before and after (129 records, 2 devices); no error in the web log; the sign-in page in Chromium and WebKit; the published APK's checksum and version, and its start on an emulator, signed out.
+
+**Not checked:** anything signed in, on the web or on a phone; the update from inside the app; a text shared to the release APK.
+
+**Found, older than this round (since 15 December, `dabd8f46`):** on the web, _Continuer avec Google_ does nothing. `Referrer-Policy: same-origin` (`apps/web/next.config.ts`) hides the origin from Google, which answers 400. With `strict-origin-when-cross-origin`, tried in a test browser only, the button loads and the window opens. Browsers already signed in are not affected. Not fixed here.
+
+The steps as they were planned:
 
 **What goes out.** The tip of `actions-round`, a fast-forward of `main` (`ecb6a570`, Keel and motion, live since 24 December 12:09 with APK 3359): this round's commits, plus `9cbdc765`.
 
