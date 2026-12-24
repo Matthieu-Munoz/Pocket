@@ -1,8 +1,8 @@
 import type { Group, IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { firstRunRedirect } from "./first-run";
 import {
   finishLaterPatch,
-  firstRunRedirect,
   initialGroupItems,
   nextStep,
   potsCheck,

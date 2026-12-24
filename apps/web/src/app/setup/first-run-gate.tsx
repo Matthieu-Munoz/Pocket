@@ -4,8 +4,8 @@ import { type LocalState, settingsResponseOf } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { usePathname } from "@/lib/route";
 import { useFirstPullDone, useLoadedState } from "@/ui/plan/local-data";
+import { firstRunRedirect } from "./first-run";
 import { OpenSetup } from "./open-setup";
-import { firstRunRedirect } from "./setup-steps";
 
 /**
  * This browser's own pages (keys-ux): the 12 words and Réglages, which

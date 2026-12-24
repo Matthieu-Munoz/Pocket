@@ -26,10 +26,11 @@ import {
   STARTER_GROUPS,
 } from "@/ui/plan/group-style";
 import type { IconName } from "@/ui/system/icon-names";
+import { FIRST_SETUP_STEP } from "./first-run";
 
 /** Every step, in order (setup.md § Steps). */
 export const SETUP_PHASE_STEPS = [
-  "start-day",
+  FIRST_SETUP_STEP,
   "accounts",
   "pots",
   "groups",
@@ -44,20 +45,6 @@ export function nextStep(step: SetupPhaseStep): SetupPhaseStep | null {
 
 export function previousStep(step: SetupPhaseStep): SetupPhaseStep | null {
   return SETUP_PHASE_STEPS[SETUP_PHASE_STEPS.indexOf(step) - 1] ?? null;
-}
-
-/**
- * Where the app sends an account whose setup hasn't begun: Premiers pas,
- * step 1 (setup.md § Entry points: on first run, when no setup exists). The settings row starts at step 1 and step 1's
- * _Continuer_ moves it on, so "at step 1, not done" means not begun. Once
- * begun, or left with _Terminer plus tard_, Plan's empty state offers
- * _Reprendre les premiers pas_ instead.
- */
-export function firstRunRedirect(state: SetupState): string | null {
-  const first = SETUP_PHASE_STEPS[0];
-  return state.doneAt === null && state.step === first
-    ? `/setup/${first}`
-    : null;
 }
 
 /**

@@ -3547,7 +3547,7 @@
     "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "setup",
-    "digest": "0f05122239e771641e1106d1efa49661af28312b559593fc0e7048c130853ad1"
+    "digest": "a87ebc1f0a0819b05e79909e161b7589a3f6fbdc32f423a8970dc4875bcb56ce"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
     "area": "setup",

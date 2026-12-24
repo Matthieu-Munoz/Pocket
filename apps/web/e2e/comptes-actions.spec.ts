@@ -369,10 +369,11 @@ test("a typed amount asks before it goes: Escape, × and Back", async ({
   const asks = page.getByRole("alertdialog", {
     name: /^Abandonner les modifications/,
   });
-  // The one before can still be fading out.
+  // Gone before the next: the sheet's question and the browser's are two.
   const stay = async () => {
     await expect(asks).toHaveCount(1);
     await asks.getByRole("button", { name: "Continuer l’édition" }).click();
+    await expect(asks).toHaveCount(0);
   };
   await page.keyboard.press("Escape");
   await stay();
