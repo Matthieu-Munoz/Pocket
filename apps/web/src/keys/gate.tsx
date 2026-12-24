@@ -69,6 +69,7 @@ import {
   lockedRoute,
   resumeAtLaunch,
   stoppedCopy,
+  unanswered,
 } from "./gate-logic";
 import { remembersKey } from "./remember";
 import {
@@ -253,6 +254,10 @@ export function RetryRegister({
   );
 }
 
+/** The server didn't say what became of a rotation. */
+class NoAnswerError extends Error {}
+const LOCKED_AGAIN_MS = 5_000;
+
 type LockView =
   | { kind: "none" }
   | { kind: "checking" }
@@ -279,6 +284,7 @@ function Lock({
   const recheckMode = useSyncMode()?.recheck;
   const [view, setView] = useState<LockView>({ kind: "none" });
   const [firstSync, setFirstSync] = useState(false);
+  const [lockedTry, setTry] = useState(0);
   const locked = phase === "locked";
   const ready = phase === "ready";
   const { pocketId } = device;
@@ -313,6 +319,7 @@ function Lock({
     [pocketId, unlock],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `lockedTry` asks again
   useEffect(() => {
     if (!locked) {
       setView((v) => (v.kind === "stale" ? v : { kind: "none" }));
@@ -335,7 +342,12 @@ function Lock({
           resume: true,
         }).then(
           () => true,
-          () => false,
+          (error: unknown) => {
+            // Its key may be the Pocket's, and the only one: no other is
+            // asked for until the server says whose it is.
+            if (unanswered(error)) throw new NoAnswerError();
+            return false;
+          },
         );
         if (done) return;
       }
@@ -372,6 +384,10 @@ function Lock({
       await uploadPendingEnvelope(envelopeDeps(), pocketId);
       syncRef.current();
     })().catch(async (error: unknown) => {
+      if (error instanceof NoAnswerError) {
+        setTimeout(() => live && setTry((n) => n + 1), LOCKED_AGAIN_MS);
+        return;
+      }
       if (changedElsewhere(error)) {
         // Another device made the Pocket's key at the same moment: this
         // one isn't it. Pair over the open store, which moves what it holds.
@@ -391,7 +407,7 @@ function Lock({
     return () => {
       live = false;
     };
-  }, [locked, pocketId, unlock, openStore, legacyOwner, latest]);
+  }, [locked, pocketId, unlock, openStore, legacyOwner, latest, lockedTry]);
 
   // Open: what the launch does with this browser's keys (launch.ts). Again
   // when the relay refuses its key, when a rotation's words are noted, and,

@@ -434,8 +434,9 @@ export class SyncRunner {
    * `POST devices/key`, once for this store and before any other call that
    * needs its key: the relay learns which key this browser holds, and says
    * whether rows that don't open may be answered (`setRepairsAllowed`). A
-   * store that holds nothing yet says so (`restart`): a browser whose old
-   * copy froze and was deleted works again from there. An older Pocket's key
+   * store that has pulled nothing yet says so (`restart`), with an edit made
+   * meanwhile or not: a browser whose old copy froze and was deleted works
+   * again from there. An older Pocket's key
    * may not be confirmed yet: syncing goes on.
    */
   private async showKey(): Promise<void> {
@@ -443,8 +444,7 @@ export class SyncRunner {
     if (this.keyShown || !client.devicesKey || epoch === undefined) return;
     if (this.options.holdKey?.()) return;
     const { store } = this;
-    const empty =
-      store.cursor === 0 && !store.firstPullDone && store.outboxCount === 0;
+    const empty = store.cursor === 0 && !store.firstPullDone;
     try {
       const { confirmed, allUpdated } = await client.devicesKey({
         body: {

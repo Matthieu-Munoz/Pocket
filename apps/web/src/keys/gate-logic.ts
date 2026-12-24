@@ -13,6 +13,7 @@
 // - `resumeAtLaunch`: a rotation this browser left halfway goes on at the
 //   next open, before the stale check (which it would trip).
 import {
+  ApiError,
   canResumeRotation,
   keyIsStale,
   keyRoute,
@@ -70,3 +71,8 @@ export const resumeAtLaunch = canResumeRotation;
 export function stoppedCopy(me: MeResponse): boolean {
   return me.devices.some((d) => d.id === me.deviceId && d.stoppedAt != null);
 }
+
+/** No answer, or none that says anything: asked again later. */
+export const unanswered = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.status === 0 || error.status === 429 || error.status >= 500);

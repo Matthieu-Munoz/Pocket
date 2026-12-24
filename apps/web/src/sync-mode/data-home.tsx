@@ -44,7 +44,7 @@ import {
   useToday,
 } from "@/local/react";
 import { LeaderSilentError } from "@/local/tabs";
-import { outboxRevision } from "@/local/wipe";
+import { outboxRevision, unsentInBrowser } from "@/local/wipe";
 import { ACCOUNT_COPY } from "@/ui/settings/account-copy";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
@@ -417,6 +417,7 @@ function UnsentChanges({
   const unsent = useUnsent();
   const words = useUnnotedWords();
   const through = useRef(0);
+  const [counted, setCounted] = useState(0);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (unsent === 0 || !store) return null;
@@ -447,6 +448,7 @@ function UnsentChanges({
   const ask = async () => {
     try {
       through.current = await outboxRevision(pocketId);
+      setCounted(await unsentInBrowser(pocketId));
       setAsking(true);
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
@@ -481,7 +483,7 @@ function UnsentChanges({
       <CopyDialog
         kind="DeleteUnsentDialog"
         open={asking}
-        unsent={unsent}
+        unsent={Math.max(unsent, counted)}
         words={words}
         busy={busy}
         onClose={() => setAsking(false)}

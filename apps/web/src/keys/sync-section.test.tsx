@@ -33,7 +33,17 @@ vi.mock("@/local", () => ({
   useStoreSelect: (pick: (s: unknown) => unknown) => pick(store),
   useStoreActions: () => ({ confirmDate: async () => {} }),
 }));
-vi.mock("@/sync-mode", () => ({ SyncSwitch: () => null }));
+vi.mock("@/sync-mode", () => ({
+  SyncSwitch: ({ meta }: { meta: string }) => meta,
+}));
+const older = vi.hoisted(() => ({ is: false }));
+vi.mock(import("./key-errors"), async (original) => ({
+  ...(await original()),
+  noteOlderServerKey: (now: boolean) => {
+    older.is = now;
+  },
+  useOlderServerKey: () => older.is,
+}));
 const net = vi.hoisted(() => ({ online: true }));
 vi.mock(import("@/ui/pocket/use-online"), async (original) => ({
   ...(await original()),
@@ -43,6 +53,7 @@ vi.mock("@/ui/system/snackbar", () => ({
   useSnackbar: () => ({ show: () => {} }),
 }));
 
+const { noteOlderServerKey } = await import("./key-errors");
 const { SyncSection } = await import("./sync-section");
 
 describe("SyncSection (Y5)", () => {
@@ -79,6 +90,16 @@ describe("what needs a look", () => {
     noted.doubted = false;
     expect(html).toContain("À vérifier");
     expect(html).not.toContain("Notés");
+  });
+
+  it("the server at an older key: the switch's line says paused too, never up to date", () => {
+    expect(renderToStaticMarkup(<SyncSection />)).toContain("à jour");
+    noteOlderServerKey(true);
+    const html = renderToStaticMarkup(<SyncSection />);
+    noteOlderServerKey(false);
+    expect(html).toContain("La synchronisation est en pause");
+    expect(html).toContain("Chiffrée de bout en bout · en pause");
+    expect(html).not.toContain("à jour");
   });
 
   it("the server's date in doubt: said with its day, and the way to use it", () => {

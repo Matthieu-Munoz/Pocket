@@ -161,6 +161,7 @@ async function page() {
     tabsModule,
     remember,
     client,
+    info,
   ] = await Promise.all([
     import("./rotation"),
     import("./rotation-key"),
@@ -170,6 +171,7 @@ async function page() {
     import("@/local/tabs"),
     import("./remember"),
     import("@/lib/api"),
+    import("@/local/store-info"),
   ]);
   return {
     ...rotation,
@@ -180,6 +182,7 @@ async function page() {
     ...tabsModule,
     ...remember,
     ...client,
+    ...info,
   };
 }
 type Page = Awaited<ReturnType<typeof page>>;
@@ -624,6 +627,169 @@ describe("a change of key that makes new words", () => {
       const res = await call(key, { headers: lost.bearer, ...options });
       expect(res.status).toBe(401);
     }
+  });
+});
+
+describe("a rotation the server gives no word on", () => {
+  it.each([
+    [503, "internal"],
+    [429, "rate_limited"],
+    [0, "network"],
+  ] as const)(
+    "its commit answered %s: kept, no other key asked for, then it ends",
+    async (status, code) => {
+      const w = await world();
+      const { p, tab } = await opened(w);
+      state.before = (key, body) => {
+        if (
+          key === "keysRotate" &&
+          (body as { phase: string }).phase === "commit"
+        )
+          throw new ApiError(status, code as never, "");
+      };
+      await expect(
+        rotateFrom(
+          w,
+          p,
+          tab,
+          startRotation(provider, { pocketId: w.pocketId, epoch: 1 }),
+        ),
+      ).rejects.toMatchObject({ status });
+      await tab.close();
+      const next = await page();
+      const again = await w.open(next);
+      // No word: it throws, and the gate asks again. Never a stale key.
+      await expect(w.launch(next, again)).rejects.toMatchObject({ status });
+      expect((await next.savedRotation(w.pocketId))?.step).toBe("commit");
+      expect(again.snapshot.phase).toBe("ready");
+      expect((await again.heldKey())?.epoch).toBe(1);
+      state.before = null;
+      expect(await w.launch(next, again)).toEqual({ stale: undefined });
+      expect((await again.heldKey())?.epoch).toBe(2);
+      expect((await w.pocket()).keyEpoch).toBe(2);
+    },
+  );
+});
+
+describe("a Pocket whose key isn't confirmed", () => {
+  it("makes no words, for a change of key or of words, and says so", async () => {
+    const w = await world();
+    const { p, tab } = await opened(w, { held: null as never });
+    await w.unconfirm();
+    await expect(
+      rotateFrom(
+        w,
+        p,
+        tab,
+        startRotation(provider, { pocketId: w.pocketId, epoch: 1 }),
+      ),
+    ).rejects.toMatchObject({ code: "key_unconfirmed" });
+    expect(await p.phraseVault().read(w.pocketId)).toBeNull();
+    const { changeWords } = await import("./envelope");
+    await expect(
+      changeWords(
+        {
+          provider,
+          api: routes,
+          vault: p.phraseVault(),
+          keys: new p.KeyStore(),
+          storage: localStorage,
+          changed: () => {},
+        },
+        w.pocketId,
+        { remember: true },
+      ),
+    ).rejects.toMatchObject({ code: "key_unconfirmed" });
+    expect(await p.phraseVault().read(w.pocketId)).toBeNull();
+    expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+  });
+});
+
+describe("a browser the turn-off stopped, added again", () => {
+  /** Its old copy gone or kept, the Pocket's key comes (from a phone or the 12 words). */
+  const stopped = async (old: "deleted" | "kept") => {
+    const w = await world();
+    const first = await opened(w, { remember: false });
+    await first.tab.close();
+    await t.db
+      .update(schema.devices)
+      .set({ stoppedAt: new Date() })
+      .where(sql`${schema.devices.id} = ${w.browser.deviceId}`);
+    if (old === "deleted") state.idb = new IDBFactory();
+    return w;
+  };
+  const stoppedAt = async (w: World) =>
+    (
+      await t.db
+        .select()
+        .from(schema.devices)
+        .where(sql`${schema.devices.id} = ${w.browser.deviceId}`)
+    )[0]?.stoppedAt;
+  const add = (p: Page, w: World, tab: TabStore, opened?: string[]) =>
+    p.unlockWebStore({
+      pocketId: w.pocketId,
+      key: OLD,
+      remember: true,
+      opened,
+      unlock: (key, options) => tab.unlock(key, options),
+      letGo: async () => false,
+    });
+
+  it.each([true, false])(
+    "says so with the key before it asks for a row (with the words: %s)",
+    async (typed) => {
+      const w = await stopped("deleted");
+      const asked: string[] = [];
+      state.before = (key, body) => {
+        if (key.startsWith("sync") || key === "devicesKey")
+          asked.push(key + ((body as { restart?: true })?.restart ? "!" : ""));
+      };
+      const p = await page();
+      const tab = await w.open(p);
+      await add(p, w, tab, typed ? w.words : undefined);
+      await until(() => tab.snapshot.sync?.pulled === true, "pulled");
+      expect(asked.slice(0, 2)).toEqual(["devicesKey!", "syncPull"]);
+      expect(accounts(tab)).toEqual([ACCOUNT]);
+      expect(await stoppedAt(w)).toBeNull();
+    },
+  );
+
+  it.each(["devicesKey", "syncPull"] as const)(
+    "its tab closed at %s, asked or answered: not read as a budget until the next one has it all",
+    async (at) => {
+      for (const when of ["before", "after"] as const) {
+        const w = await stopped("deleted");
+        state[when] = (key) => {
+          if (key === at) throw new ApiError(0, "network", "");
+        };
+        const p = await page();
+        const tab = await w.open(p);
+        await add(p, w, tab);
+        await until(() => tab.snapshot.sync?.state === "offline", "cut");
+        expect(p.firstPullDone(tab.snapshot.sync)).toBe(false);
+        // An edit made meanwhile doesn't keep it stopped.
+        await tab
+          .run(account("0193a5b2-7c00-7000-8000-00000000ac05" as Id, "PEL"))
+          .catch(() => {});
+        await tab.close();
+        state[when] = null;
+        const next = await page();
+        const again = await w.open(next);
+        await until(() => again.snapshot.sync?.pulled === true, "pulled");
+        expect(accounts(again)).toContain(ACCOUNT);
+        expect(await stoppedAt(w)).toBeNull();
+      }
+    },
+  );
+
+  it("its old copy kept: it stays stopped, and nothing of it goes up", async () => {
+    const w = await stopped("kept");
+    const p = await page();
+    const tab = await w.open(p);
+    await add(p, w, tab);
+    await until(() => tab.snapshot.sync?.state === "off", "refused");
+    expect(accounts(tab)).toEqual([ACCOUNT]);
+    expect(await stoppedAt(w)).not.toBeNull();
   });
 });
 

@@ -6,6 +6,7 @@ import { ApiError } from "@pocket/shared";
 import { useId, useState } from "react";
 import { useUnnotedWords } from "@/keys/use-phrase";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
+import { useOptionalStoreSelect } from "@/local";
 import { askAccountDeletion } from "@/local/leave";
 import { useLocalWipe } from "@/local/react";
 import { Button } from "@/ui/system/button";
@@ -13,10 +14,14 @@ import { Dialog } from "@/ui/system/dialog";
 import { FormError } from "@/ui/system/form-feedback";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
-import { ACCOUNT_COPY as C, deleteConfirmed } from "./account-copy";
+import {
+  ACCOUNT_COPY as C,
+  deleteConfirmed,
+  signOutUnsentLine,
+} from "./account-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
-import { WordsNotNoted } from "./words-not-noted";
+import { AsideGoes, useAside, WordsNotNoted } from "./words-not-noted";
 
 /**
  * _Supprimer ton compte ?_ with the typed _SUPPRIMER_ (settings.md
@@ -42,6 +47,8 @@ export function DeleteAccountDialog({
   const [deleted, setDeleted] = useState(false);
   const ready = deleteConfirmed(typed);
   const words = useUnnotedWords() === true;
+  const aside = useAside(deleted);
+  const outbox = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
 
   const cancel = () => {
     if (busy) return;
@@ -118,6 +125,9 @@ export function DeleteAccountDialog({
       <DeleteLocalDataDialog
         open={deleted}
         words={words}
+        unsent={outbox}
+        aside={aside}
+        known={aside !== undefined}
         onKeep={toSignIn}
         onDelete={async () => {
           await wipe({ confirmed: true }).finally(forgetLastRows);
@@ -139,19 +149,29 @@ export function DeleteAccountDialog({
 export function DeleteLocalDataDialog({
   open,
   words = false,
+  unsent = 0,
+  aside = 0,
+  known = true,
   onKeep,
   onDelete,
 }: {
   open: boolean;
   /** The words made here aren't noted: they go with SUPPRIMER typed. */
   words?: boolean;
+  /** Changes this browser alone has: the same. */
+  unsent?: number;
+  aside?: number;
+  /** Those were counted. */
+  known?: boolean;
   onKeep: () => void;
   onDelete: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState("");
-  const ready = !words || deleteConfirmed(typed);
+  const asks = words || unsent > 0 || aside > 0;
+  const ready = known && (!asks || deleteConfirmed(typed));
+  const line = signOutUnsentLine(unsent, false);
   const remove = async () => {
     if (busy || !ready) return;
     setBusy(true);
@@ -188,9 +208,11 @@ export function DeleteLocalDataDialog({
         </>
       }
     >
-      {words ? (
+      {asks ? (
         <>
-          <WordsNotNoted />
+          {words ? <WordsNotNoted /> : null}
+          {line ? <p className="mt-2">{line}</p> : null}
+          <AsideGoes n={aside} />
           <TextField
             className="mt-4"
             label={C.deleteField}

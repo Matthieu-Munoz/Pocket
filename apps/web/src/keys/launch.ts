@@ -23,7 +23,7 @@ import {
   type EnvelopeDeps,
   uploadPendingEnvelope,
 } from "./envelope";
-import { staleKey } from "./gate-logic";
+import { staleKey, unanswered } from "./gate-logic";
 import { keysErrorMessage, noteOlderServerKey } from "./key-errors";
 import {
   lostRotation,
@@ -73,10 +73,6 @@ export async function runLaunch(
   }
   return { stale: await staleKeyMe(await store().heldKey(), d.refused) };
 }
-
-/** No answer, or none that says anything: asked again later. */
-const unanswered = (error: unknown): boolean =>
-  error instanceof ApiError && (error.status === 0 || error.status >= 500);
 
 /** `none`: nothing to resume, or another key passed it; `waits`: for its words to be noted. */
 async function resumeRotation(

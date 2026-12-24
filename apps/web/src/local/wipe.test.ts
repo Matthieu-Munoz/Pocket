@@ -10,7 +10,9 @@ import { PhraseVault } from "@/keys/vault";
 import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
 import { pendingEnvelopeItem } from "./first-envelope";
 import { KeyStore } from "./key";
+import { storedKeyMark } from "./store-info";
 import {
+  asideInBrowser,
   outboxRevision,
   StoreKeptError,
   unsentInBrowser,
@@ -151,6 +153,30 @@ describe("unsentInBrowser", () => {
     await adapter.commit({ outboxPut: [row(1), row(2)] as never });
     // Counted while the leader holds the store open.
     expect(await unsentInBrowser(POCKET, idb)).toBe(2);
+    adapter.close();
+  });
+
+  it("counts the rows it keeps aside under an older key, on no relay any more", async () => {
+    const idb = new IDBFactory();
+    const adapter = new IndexedDbAdapter(POCKET, {
+      indexedDB: idb,
+      keyRange: IDBKeyRange,
+    });
+    await adapter.open();
+    await adapter.commit({
+      outboxPut: [row(1)],
+      quarantinePut: [
+        { ...row(2), epoch: 1, reason: "decrypt" },
+        { ...row(3), epoch: 2, reason: "decrypt" },
+        { ...row(4), epoch: 3, reason: "decrypt" },
+      ],
+      meta: { epoch: 2 },
+    } as never);
+    expect(await unsentInBrowser(POCKET, idb)).toBe(2);
+    expect(await asideInBrowser(POCKET, idb)).toBe(1);
+    expect((await storedKeyMark(POCKET, idb)) as object).toMatchObject({
+      unsent: 2,
+    });
     adapter.close();
   });
 

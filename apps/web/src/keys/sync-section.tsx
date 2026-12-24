@@ -90,7 +90,11 @@ export function SyncSection() {
   return (
     <div className="flex flex-col gap-2 py-2">
       {/* The switch (local-only): on, its meta the sync's state; off goes through its dialog. */}
-      <SyncSwitch meta={syncStatusMeta(state, unsent)} />
+      <SyncSwitch
+        meta={
+          olderServerKey ? KEY_ERRORS.paused : syncStatusMeta(state, unsent)
+        }
+      />
       <Reveal show={openSheet !== null && syncSheetOpens(waits)}>
         <button
           type="button"

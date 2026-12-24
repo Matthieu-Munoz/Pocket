@@ -402,7 +402,9 @@ for (const [name, until] of [
     await waitForPush(next, pocketId);
     expect(await epochBegun(pocketId)).toBeNull();
     // The key this browser holds comes before the new one.
-    expect(shown[0]).toEqual({ path: "/api/devices/key", epoch: 1 });
+    await expect
+      .poll(() => shown[0])
+      .toEqual({ path: "/api/devices/key", epoch: 1 });
     // The words this browser keeps still open the budget elsewhere.
     expect(words).toHaveLength(12);
     for (const c of contexts) await c.close();

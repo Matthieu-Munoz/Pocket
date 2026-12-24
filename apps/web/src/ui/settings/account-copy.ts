@@ -1,6 +1,6 @@
 // Réglages' _Compte Google_ (settings.md § Compte Google; 09-content
 // § Account: signing out and deleting, § Confirmation dialogs).
-import { NARROW_NBSP as N } from "@pocket/shared";
+import { NARROW_NBSP as N, plural } from "@pocket/shared";
 
 export const ACCOUNT_COPY = {
   section: "Compte Google",
@@ -41,8 +41,18 @@ export function deleteConfirmed(typed: string): boolean {
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne
  * d’abord, ou elles seront perdues._ Null when nothing waits.
  */
-export function signOutUnsentLine(unsent: number): string | null {
+export function signOutUnsentLine(
+  unsent: number,
+  /** The session is still open: they can still go. */
+  sendable = true,
+): string | null {
   if (unsent <= 0) return null;
+  if (!sendable)
+    return plural(
+      unsent,
+      "1 modification n’a pas été envoyée. Elle sera effacée avec le reste.",
+      `${unsent} modifications n’ont pas été envoyées. Elles seront effacées avec le reste.`,
+    );
   if (unsent === 1) {
     return "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste.";
   }

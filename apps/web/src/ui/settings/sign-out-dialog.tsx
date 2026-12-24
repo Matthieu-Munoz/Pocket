@@ -32,7 +32,7 @@ import {
 } from "./account-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
-import { WordsNotNoted } from "./words-not-noted";
+import { AsideGoes, useAside, WordsNotNoted } from "./words-not-noted";
 
 /**
  * _Se déconnecter ?_ (sync on: the web always syncs). With `everywhere`,
@@ -96,10 +96,12 @@ export function SignOutDialog({
   const [sending, setSending] = useState(!open);
   const [counted, setCounted] = useState(initialUnsent);
   const [typed, setTyped] = useState("");
-  const unsent = signOutUnsent(live, counted);
+  const kept = useAside(open);
+  const aside = kept ?? 0;
+  const unsent = signOutUnsent(live, counted - aside);
   const unsentLine = signOutUnsentLine(unsent);
   const words = useUnnotedWords();
-  const asks = unsentLine !== null || words === true;
+  const asks = unsentLine !== null || aside > 0 || words === true;
   const ready = known && !opening && (!asks || deleteConfirmed(typed));
   const hasLive = live !== null;
   const cancelId = useId();
@@ -162,13 +164,14 @@ export function SignOutDialog({
   }, [live, hasLive]);
 
   const confirm = async () => {
-    if (!ready || busy || sending || words === undefined) return;
+    if (!ready || busy || sending || words === undefined || kept === undefined)
+      return;
     setBusy(true);
     try {
       // Already signed out (the session ended elsewhere) counts as done.
       // Either way this browser's copy of the budget goes, unsent changes
       // only once SUPPRIMER is typed.
-      const lossConfirmed = unsent > 0 && deleteConfirmed(typed);
+      const lossConfirmed = unsent + aside > 0 && deleteConfirmed(typed);
       const through =
         lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
       await signOutAndWipe({
@@ -223,7 +226,12 @@ export function SignOutDialog({
             disabled={!ready}
             loading={
               busy ||
-              (open && (sending || !known || opening || words === undefined))
+              (open &&
+                (sending ||
+                  !known ||
+                  opening ||
+                  words === undefined ||
+                  kept === undefined))
             }
           >
             {C.signOut}
@@ -244,6 +252,7 @@ export function SignOutDialog({
         <Reveal key={String(open)} show={asks}>
           {words ? <WordsNotNoted onShow={onShowWords} /> : null}
           {unsentLine ? <p className="mt-2">{unsentLine}</p> : null}
+          <AsideGoes n={aside} />
           {state && unsentLine ? (
             // The plain export first (local-only, LO2): what this browser
             // holds, its unsent changes included.

@@ -785,6 +785,25 @@ describe("the key shown before anything that needs it (POST devices/key)", () =>
     expect(shown).toEqual([{ epoch: 1, proof: a.relayProof, restart: true }]);
   });
 
+  it("an edit made before anything was pulled: it still starts again, and the edit goes up", async () => {
+    const { a, r, shown, calls } = await keyed({ empty: true });
+    await a.run({
+      type: "account.create",
+      body: {
+        id: nextId(),
+        name: "Livret",
+        kind: "savings",
+        startingBalance: 0,
+        startingDate: "2026-12-01" as IsoDate,
+      },
+    });
+    expect(a.outboxCount).toBeGreaterThan(0);
+    await r.syncNow();
+    expect(shown).toEqual([{ epoch: 1, proof: a.relayProof, restart: true }]);
+    expect(calls).toContain("push");
+    expect(a.outboxCount).toBe(0);
+  });
+
   it("the Pocket's key not confirmed yet: syncing goes on", async () => {
     const { r, refuse, relay, a } = await keyed();
     refuse(new ApiError(409, "key_unconfirmed", ""));

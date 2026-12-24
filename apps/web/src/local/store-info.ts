@@ -30,9 +30,29 @@ export type StoredKey = {
   mark: string | null;
   /** That key's epoch: unmarked, its last row's. 0: it holds nothing yet. */
   epoch: number;
-  /** Its changes no relay has. */
+  /** Its changes no relay has, the rows of an older key it keeps aside included. */
   unsent: number;
 };
+
+/**
+ * What only this browser has: its outbox, and the rows it can't read of an
+ * older key than its own (the relay dropped them when the key changed).
+ */
+export async function unsentIn(tx: IDBTransaction): Promise<number> {
+  const [outbox, aside] = await Promise.all([
+    requestResult(tx.objectStore("outbox").count()),
+    asideIn(tx),
+  ]);
+  return outbox + aside;
+}
+
+export async function asideIn(tx: IDBTransaction): Promise<number> {
+  const [rows, meta] = await Promise.all([
+    requestResult<{ epoch: number }[]>(tx.objectStore("quarantine").getAll()),
+    requestResult<StoreMeta | undefined>(tx.objectStore(STATE).get("meta")),
+  ]);
+  return rows.filter((row) => row.epoch < (meta?.epoch ?? 0)).length;
+}
 
 export async function storedKeyMark(
   pocketId: Id,
@@ -54,7 +74,7 @@ export async function storedKeyMark(
       requestResult(state.get("meta")),
       requestResult(tx.objectStore("snapshot").get("snapshot")),
       requestResult(last),
-      requestResult(tx.objectStore("outbox").count()),
+      unsentIn(tx),
     ]);
     const own = (meta as StoreMeta | undefined)?.epoch ?? 0;
     return {

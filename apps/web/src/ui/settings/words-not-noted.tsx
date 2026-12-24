@@ -1,4 +1,8 @@
 "use client";
+import { plural } from "@pocket/shared";
+import { useEffect, useState } from "react";
+import { useLocalPocketId } from "@/local/react";
+import { asideInBrowser } from "@/local/wipe";
 import { Button } from "@/ui/system/button";
 import { ACCOUNT_COPY as C } from "./account-copy";
 
@@ -16,4 +20,41 @@ export function WordsNotNoted({ onShow }: { onShow?: () => void }) {
       ) : null}
     </>
   );
+}
+
+/**
+ * The rows only this browser still has, kept aside under an older key
+ * (`asideInBrowser`), read as a dialog opens; undefined until then. Unread,
+ * none is said: the count at the confirmation still asks.
+ */
+export function useAside(open: boolean): number | undefined {
+  const pocketId = useLocalPocketId();
+  const [aside, setAside] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setAside(undefined);
+    const read = pocketId ? asideInBrowser(pocketId) : Promise.resolve(0);
+    read.then(
+      (n) => live && setAside(n),
+      () => live && setAside(0),
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, pocketId]);
+  return aside;
+}
+
+/** They go with this browser's copy. */
+export function AsideGoes({ n }: { n: number }) {
+  return n > 0 ? (
+    <p className="mt-2">
+      {plural(
+        n,
+        "1 élément gardé de côté n’existe plus qu’ici. Il sera effacé avec le reste.",
+        `${n} éléments gardés de côté n’existent plus qu’ici. Ils seront effacés avec le reste.`,
+      )}
+    </p>
+  ) : null;
 }

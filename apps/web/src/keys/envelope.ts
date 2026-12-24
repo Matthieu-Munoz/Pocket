@@ -20,6 +20,7 @@ import {
   CONFLICT_MESSAGES,
   type CryptoProvider,
   dataKeyFromWords,
+  ERROR_MESSAGES,
   envelopeForWords,
   envelopeTag,
   type Id,
@@ -39,7 +40,7 @@ import { checkHeldWords } from "./words-held";
 
 export type EnvelopeDeps = {
   provider: CryptoProvider;
-  api: Pick<ApiClient, "keysEnvelopePut" | "keysEnvelopeGet">;
+  api: Pick<ApiClient, "keysEnvelopePut" | "keysEnvelopeGet" | "devicesKey">;
   vault: Pick<PhraseVault, "read" | "keep" | "forget" | "doubt">;
   keys: Pick<KeyStore, "recall" | "keep">;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -220,7 +221,8 @@ export async function uploadPendingEnvelope(
 }
 
 /**
- * _Changer_: new words kept first (as this browser keeps its key), the
+ * _Changer_: once the relay says this browser holds the Pocket's key, new
+ * words kept first (as this browser keeps its key), the
  * upload marked, then their envelope up. Closed or offline after the keep,
  * the next open uploads it; the old words keep opening the server copy
  * until then. Refused, the words held before come back at once. Never over an
@@ -241,6 +243,23 @@ export async function changeWords(
   ]);
   if (envelope !== null && envelope.epoch < key.epoch)
     throw new OlderServerKeyError();
+  // Asked before any word is made: refused after, words that open nothing
+  // would have been shown.
+  await d.api
+    .devicesKey({
+      body: {
+        epoch: key.epoch,
+        proof: await keyProofOf(d.provider, key.dataKey),
+      },
+    })
+    .then(({ confirmed }) => {
+      if (!confirmed && envelope !== null)
+        throw new ApiError(
+          409,
+          "key_unconfirmed",
+          ERROR_MESSAGES.key_unconfirmed,
+        );
+    });
   const replaces =
     envelope !== null && envelope.epoch === key.epoch
       ? envelopeTag(envelope.blob)

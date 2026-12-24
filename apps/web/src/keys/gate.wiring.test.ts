@@ -14,6 +14,7 @@ const entry = `
   import { createRoot } from "react-dom/client";
   import { approvePairing, bytesToBase64url, encodePairingAnswer, webCryptoProvider } from "@pocket/shared";
   import { KeyGate } from "@/keys/gate";
+  import { saveRotation } from "@/keys/rotation";
   import { LocalStoreHost } from "@/local/react";
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
@@ -28,6 +29,10 @@ const entry = `
   window.fetch = async (url) => {
     const path = String(url);
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (path.endsWith("/api/keys/rotate")) {
+      window.commits = (window.commits ?? 0) + 1;
+      return json({ error: { code: "internal", message: "" } }, 503);
+    }
     if (path.endsWith("/api/health")) {
       if (window.health === "none") throw new TypeError("offline");
       return json({ ok: true });
@@ -47,6 +52,8 @@ const entry = `
     }
     return json({ error: { code: "not_found", message: path } }, 404);
   };
+  if (new URLSearchParams(location.search).has("rotation"))
+    await saveRotation(ID(8), { pocketId: ID(8), epoch: 3, dataKey: new Uint8Array(32).fill(9), step: "commit", uploaded: 0, newWords: null });
   createRoot(document.getElementById("root")).render(
     h("div", null, h(LocalStoreHost, null, h(SnackbarProvider, null,
       h(KeyGate, { known: { pocketId: ID(8), deviceId: ID(1) }, devKey: null, pinnedToday: "2026-12-10", testDoor: true, legacyOwner: false },
@@ -184,6 +191,18 @@ describe("the page of a browser without its key can't load", () => {
     await p.getByRole("button", { name: "Recharger" }).click();
     await p.locator("[data-pairing-code]").waitFor();
   });
+});
+
+describe("locked, with a change of key left at its commit", () => {
+  it("while the server says nothing of it, no other key is asked for, and it is asked again", async () => {
+    await page?.close();
+    page = await harness.open("rotation", 390, storeDouble);
+    const p = page;
+    const commits = () => p.evaluate("window.commits ?? 0");
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(1);
+    expect(await p.locator("[data-pairing-code]").count()).toBe(0);
+    expect(await p.getByRole("alert").count()).toBe(0);
+  }, 30_000);
 });
 
 describe("a key the relay refuses", () => {

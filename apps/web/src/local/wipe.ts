@@ -19,7 +19,7 @@ import {
   requestResult,
 } from "./idb";
 import { KeyStore } from "./key";
-import { storeDatabaseName } from "./store-info";
+import { asideIn, storeDatabaseName, unsentIn } from "./store-info";
 import { browserItems, unmark, type Wiping, wiping } from "./wipe-mark";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
@@ -127,21 +127,29 @@ function alone(pocketId: Id, work: () => Promise<void>): Promise<void> {
 }
 
 /**
- * The changes this browser's store of `pocketId` hasn't sent: its outbox
- * rows, read from IndexedDB (the leader keeps it written), whichever tab
- * leads. 0 when this browser never opened that Pocket's store (none is made).
+ * What this browser's store of `pocketId` alone has (`unsentIn`): its unsent
+ * changes, and the rows of an older key kept aside. Read from IndexedDB (the
+ * leader keeps it written), whichever tab leads. 0 when this browser never
+ * opened that Pocket's store (none is made).
  */
-export async function unsentInBrowser(
+export const unsentInBrowser = (pocketId: Id, idb = defaultIndexedDb()) =>
+  countIn(pocketId, idb, unsentIn);
+
+/** Of those, the rows kept aside: no sync will ever send them. */
+export const asideInBrowser = (pocketId: Id, idb = defaultIndexedDb()) =>
+  countIn(pocketId, idb, asideIn);
+
+async function countIn(
   pocketId: Id,
-  idb: IDBFactory = defaultIndexedDb(),
+  idb: IDBFactory,
+  count: (tx: IDBTransaction) => Promise<number>,
 ): Promise<number> {
   const db = await existingStore(idb, pocketId);
   if (!db) return 0;
   try {
-    if (!db.objectStoreNames.contains("outbox")) return 0;
-    return await requestResult(
-      db.transaction(["outbox"], "readonly").objectStore("outbox").count(),
-    );
+    const names = db.objectStoreNames;
+    if (!names.contains("outbox")) return 0;
+    return await count(db.transaction([...names], "readonly"));
   } finally {
     db.close();
   }

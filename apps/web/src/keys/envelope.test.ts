@@ -38,6 +38,10 @@ function world(opts: { failPut?: boolean } = {}) {
   const d: EnvelopeDeps = {
     provider,
     api: {
+      devicesKey: async () => {
+        order.push("ask");
+        return { confirmed: true, allUpdated: true };
+      },
       keysEnvelopePut: async ({ body }) => {
         order.push("put");
         puts.push({ replaces: body.replaces });
@@ -134,7 +138,8 @@ describe("changeWords", () => {
     await uploadPendingEnvelope(w.d, POCKET);
     w.order.length = 0;
     await changeWords(w.d, POCKET, { remember: false });
-    expect(w.order).toEqual(["keep tab only", "put"]);
+    // The relay is asked whether it takes them before there are any.
+    expect(w.order).toEqual(["ask", "keep tab only", "put"]);
     const words = w.kept.get(POCKET)?.words as string[];
     const env = w.envelope();
     expect(

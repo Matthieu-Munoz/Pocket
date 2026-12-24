@@ -13,6 +13,8 @@ export const KEY_ERRORS = {
     "Ce navigateur garde toujours une copie sous une ancienne clé. Ajoute-le à nouveau pour repartir d’une copie à jour.",
   olderServerKey:
     "Le serveur propose une ancienne clé de ton budget. La synchronisation est en pause, et tout reste sur cet appareil.",
+  /** The switch's line then, in place of its state. */
+  paused: "Chiffrée de bout en bout · en pause",
   rotationUnsure:
     "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.",
   wordsDoubted: "À vérifier",
