@@ -25,7 +25,9 @@ import {
   type Id,
   newPhrase,
   openFileWithRecoveryKey,
+  openRecord,
   phraseEntropy,
+  readBackupRows,
   recoveryKeyOf,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -340,9 +342,18 @@ test("the web turns sync off: a phone, the backup file first, then the server co
     await recoveryKeyOf(provider, phraseEntropy(words)),
     bytes,
   );
-  const body = JSON.parse(new TextDecoder().decode(opened.plain));
   expect(opened.pocketId).toBe(account.pocketId);
-  expect(body.records.length).toBeGreaterThan(20);
+  // The rows Android's restore reads, each opening under the file's own key.
+  const rows = await readBackupRows(provider, opened, opened.plain);
+  expect(rows.length).toBeGreaterThan(20);
+  for (const row of rows) {
+    await openRecord(
+      provider,
+      opened.keys,
+      { pocketId: opened.pocketId, slot: row.slot, hlc: row.hlc },
+      row.blob,
+    );
+  }
 
   const step3 = page.getByRole("alertdialog", {
     name: `Désactiver la synchronisation${" "}?`,

@@ -188,8 +188,6 @@ const OUTSIDE_UI: Record<string, string> = {
     "a schema version",
   "src/data/store.ts: const SERVER_ERRORS_BEFORE_FAILING = 3": "errors",
   "src/notifications/scheduler.ts: const REMINDER_HORIZON_DAYS = 60": "days",
-  "src/safety/backup-file.ts: const BODY_VERSION = 1": "a file version",
-  "src/safety/backup-file.ts: const SLOT_BYTES = 16": "bytes",
   "src/safety/restore.ts: const RESTORE_PAGE = 200": "rows a page",
 };
 Object.assign(ALLOWED, OUTSIDE_UI);

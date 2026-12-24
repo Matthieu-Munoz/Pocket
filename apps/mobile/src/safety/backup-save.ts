@@ -20,10 +20,11 @@ import {
   type IsoDate,
   type LocalRecord,
   type SealedRow,
+  sealBackup,
 } from "@pocket/shared";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import type { KeptPhrase } from "@/keys/phrase-vault";
-import { backupFileName, openBackup, sealBackup } from "./backup-file";
+import { backupFileName, openBackup } from "./backup-file";
 import type { BackupHistory } from "./backup-history";
 
 /**

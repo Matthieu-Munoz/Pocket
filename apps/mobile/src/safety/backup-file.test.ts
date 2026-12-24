@@ -8,6 +8,7 @@ import {
   newPhrase,
   openRecord,
   readFileHeader,
+  sealBackup,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,14 +19,7 @@ import {
   testKeys,
 } from "@/data/local-store/test-support";
 import { date } from "@/data/test-fixtures";
-import {
-  BackupError,
-  backupFileName,
-  decodeBackupRows,
-  encodeBackupRows,
-  openBackup,
-  sealBackup,
-} from "./backup-file";
+import { backupFileName, openBackup } from "./backup-file";
 
 const WORDS = newPhrase(provider);
 
@@ -63,35 +57,6 @@ async function backup(records: LocalRecord[], epoch = 1) {
 describe("the backup's name", () => {
   it("is pocket-[date].pocket", () => {
     expect(backupFileName(date("2026-12-11"))).toBe("pocket-2026-12-11.pocket");
-  });
-});
-
-describe("the rows in the file", () => {
-  it("go through JSON and back byte for byte", () => {
-    const rows = [
-      {
-        slot: Uint8Array.from({ length: 16 }, (_, i) => i),
-        epoch: 3,
-        hlc: `1765000000000-0001-${TEST_DEVICE_ID}`,
-        blob: Uint8Array.of(0, 255, 7, 9),
-      },
-    ];
-    expect(decodeBackupRows(encodeBackupRows(rows))).toEqual(rows);
-  });
-
-  it("refuse a body that isn't a list of rows (another app's file, a plain export)", () => {
-    const enc = new TextEncoder();
-    for (const text of [
-      "{}",
-      '{"v":2,"rows":[]}',
-      '{"v":1,"rows":[{"slot":"AA","epoch":1,"hlc":"x","blob":"AA"}]}',
-      "[1,2]",
-      "pas du json",
-    ]) {
-      expect(() => decodeBackupRows(enc.encode(text)), text).toThrow(
-        BackupError,
-      );
-    }
   });
 });
 
