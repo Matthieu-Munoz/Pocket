@@ -2608,13 +2608,14 @@
   "apps/web/src/sync-mode/turn-off.tsx": {
     "decision": "unchanged",
     "ids": [
+      "sync.step.begin-switching-synchronization-off",
       "sync.dialog.confirm-turning-sync-off",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged.",
-    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Speech and hardware still open.",
+    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged. The downloaded backup file changes only in content, to the format Android restores. No motion, layout or copy change.",
+    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Web sync-mode unit tests, shared crypto/backup tests and Android restore tests pass. No visual change, so no new captures. Speech and hardware still open.",
     "area": "sync",
-    "digest": "723f53c9e57f683e036311df0861ad2cdb4735d0aaf32cc2c536d6086c9ca66e"
+    "digest": "a64440a138abd148d55ab6251c278d0569c0d474f91fcc9fef0172088c777dd4"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
