@@ -275,10 +275,13 @@ export function SlipAnswers({
   primary,
   second,
   third,
+  fourth,
 }: {
   primary: { label: string; spoken?: string; onPress: () => void };
   second?: { label: string; onPress: () => void };
   third?: { label: string; onPress: () => void };
+  /** Under the third, as plain: _Plus tard_. */
+  fourth?: { label: string; onPress: () => void };
 }) {
   return (
     <View style={styles.answers}>
@@ -313,6 +316,14 @@ export function SlipAnswers({
           label={third.label}
           onPress={third.onPress}
           testID="slip-third"
+        />
+      ) : null}
+      {fourth ? (
+        <Button
+          variant="text"
+          label={fourth.label}
+          onPress={fourth.onPress}
+          testID="slip-fourth"
         />
       ) : null}
     </View>

@@ -14,6 +14,7 @@ import {
   habitMonths,
   type Id,
   type IsoDate,
+  isUndated,
   type LocalState,
   type MonthKey,
   monthName,
@@ -67,7 +68,7 @@ export function reportsRead(state: LocalState, today: IsoDate): ReportsRead {
 /**
  * The group _Prévoir_ puts a new line in (the lock doesn't say: x-data's
  * open question): the first live group, in Plan's order, that holds a live
- * monthly spending line; else the first live group.
+ * monthly spending line (not one purchase with no date); else the first live group.
  */
 export function prevoirGroup(state: LocalState): Id | null {
   const live = state
@@ -81,6 +82,7 @@ export function prevoirGroup(state: LocalState): Id | null {
         (l) =>
           l.archivedAt === null &&
           l.kind === "spending" &&
+          !isUndated(l) &&
           l.frequency === "monthly",
       )
       .map((l) => l.groupId),

@@ -351,10 +351,12 @@ export function spentSpoken(cents: number): string {
  * doesn't record it, so neither step 2 nor the closed summary lists it.
  */
 export function openSkipped(
-  preview: Pick<ClosePreview, "month" | "unresolved">,
+  preview: Pick<ClosePreview, "month" | "unresolved" | "undone">,
   overrides: readonly Pick<LineOverride, "lineId" | "month" | "amount">[],
 ): SkippedInput {
-  const lineIds = [...new Set(preview.unresolved.map((u) => u.lineId))].sort();
+  // With the purchases with no date not made: the close skips them too.
+  const left = [...preview.unresolved, ...(preview.undone ?? [])];
+  const lineIds = [...new Set(left.map((u) => u.lineId))].sort();
   const skipped = new Set<Id>(lineIds);
   return {
     lineIds,

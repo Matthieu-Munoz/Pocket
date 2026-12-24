@@ -380,7 +380,8 @@ describe("Plan, À venir", () => {
       date: { number: null, small: "en janvier" },
       reason: "sans date fixe",
     });
-    expect((mine?.view as { spoken: string }).spoken).toBe(
+    expect(mine?.view).toHaveProperty(
+      "spoken",
       "Barbier, 25 euros prévus, en janvier 2027, sans date fixe",
     );
   });

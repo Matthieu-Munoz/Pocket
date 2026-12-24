@@ -1,7 +1,13 @@
 // Clôture as locked (D14), pure: the pocket, the slips, the sharing's pots,
 // the several bills' answer and _Novembre en détail_, on the lock's example
 // (docs/design/prototypes/cloture-point, month-close.md § The example).
-import type { ClosePreview, DueItem, Id, MonthKey } from "@pocket/shared";
+import {
+  type ClosePreview,
+  type DueItem,
+  formatMoney,
+  type Id,
+  type MonthKey,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   billsAnswer,
@@ -214,6 +220,49 @@ describe("closeSlips", () => {
         LINES,
       )[0]?.name,
     ).toBe("Clôturer");
+  });
+});
+
+describe("a purchase with no date not made", () => {
+  const undone = [{ lineId: id("cad"), planned: 2500 }];
+  it("is asked about after the bills, unless passed", () => {
+    const p = preview({ unresolved: [due("elec", 6800)], undone });
+    expect(closeSlips(p, LINES).map((x) => x.key)).toEqual([
+      "bill:elec",
+      "undated:cad",
+      "left",
+    ]);
+    expect(
+      closeSlips(p, LINES, new Set([id("cad")])).map((x) => x.key),
+    ).toEqual(["bill:elec", "left"]);
+  });
+
+  it("the detail says it isn't made, never less than planned", () => {
+    const p = preview({
+      undone,
+      lines: [
+        {
+          lineId: id("cad"),
+          kind: "spending",
+          planned: 2500,
+          actual: 0,
+          rolloverCarry: 0,
+        },
+      ],
+    });
+    const d = closeDetailView(p, {
+      lines: LINES,
+      unplanned: [],
+      unresolved: [],
+      undone: [id("cad")],
+      skipped: [],
+    });
+    const row = d.rows.find((r) => r.key === "everyday");
+    expect(row?.lines[0]).toMatchObject({
+      amount: formatMoney(0),
+      planned: `sur ${formatMoney(2500)}`,
+      note: "pas encore fait",
+    });
   });
 });
 

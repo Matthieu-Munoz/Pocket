@@ -14,6 +14,7 @@ import {
   editorActions,
   formatMoney,
   type Id,
+  isUndated,
   type LikelyLine,
   type LocalState,
   monthWords,
@@ -22,6 +23,7 @@ import {
   newLineStart,
   type Transaction,
   tagSuggestions,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -424,23 +426,31 @@ export function TransactionEditor({
               <Reveal open={Boolean(remains)}>
                 {remains ? (
                   <Edited value={`${selected.id} ${next.remaining}`}>
-                    <Text style={[sub, styles.note]}>
-                      {lineLead(selected.name)}
-                      {next.remaining < 0 ? "" : E.remains}
-                      <MoneyInText
-                        style={[
-                          textStyle("titleMedium"),
-                          { color: pocket.ink },
-                        ]}
-                      >
-                        {formatMoney(Math.abs(next.remaining))}
-                      </MoneyInText>
-                      {next.remaining < 0 ? E.tooMuch : ""}
-                      {E.on}
-                      <MoneyInText widenWith={sub}>
-                        {formatMoney(next.planned)}
-                      </MoneyInText>
-                    </Text>
+                    {/* One purchase, made by this one: nothing is left of it. */}
+                    {isUndated(selected) && next.remaining === 0 ? (
+                      <Text style={[sub, styles.note]}>
+                        {lineLead(selected.name)}
+                        {UNDATED_COPY.made}
+                      </Text>
+                    ) : (
+                      <Text style={[sub, styles.note]}>
+                        {lineLead(selected.name)}
+                        {next.remaining < 0 ? "" : E.remains}
+                        <MoneyInText
+                          style={[
+                            textStyle("titleMedium"),
+                            { color: pocket.ink },
+                          ]}
+                        >
+                          {formatMoney(Math.abs(next.remaining))}
+                        </MoneyInText>
+                        {next.remaining < 0 ? E.tooMuch : ""}
+                        {E.on}
+                        <MoneyInText widenWith={sub}>
+                          {formatMoney(next.planned)}
+                        </MoneyInText>
+                      </Text>
+                    )}
                   </Edited>
                 ) : null}
               </Reveal>

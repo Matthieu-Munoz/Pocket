@@ -40,9 +40,12 @@ import {
   type LocalState,
   lateCarryDestination,
   type MonthKey,
+  ownRange,
+  postponeTo,
   potColor,
   reopenFirstText,
   spokenMoney,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -61,7 +64,7 @@ import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { openNewPot, openPot } from "../accounts/routes";
-import { openTransaction } from "../activity/routes";
+import { openAddOn, openTransaction } from "../activity/routes";
 import { amountTextStyle, textStyle } from "../fonts";
 import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
@@ -316,9 +319,11 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   }, [online, open]);
 
   // ---- the slips and their drop ----
+  /** The purchases with no date left as they are (_Plus tard_). */
+  const [passed, setPassed] = useState<ReadonlySet<Id>>(new Set());
   const live = useMemo(
-    () => (open ? closeSlips(state.preview, data.lines) : []),
-    [open, state, data.lines],
+    () => (open ? closeSlips(state.preview, data.lines, passed) : []),
+    [open, state, data.lines, passed],
   );
   const [held, setHeld] = useState<CloseSlip[] | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -425,6 +430,34 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         },
       });
     }).catch(failed);
+
+  // ---- a purchase with no date, not made ----
+  const pass = (lineId: Id) =>
+    void answer(async () => setPassed((s) => new Set(s).add(lineId)));
+  const planned = (
+    write: () => Promise<{ message: string; undo: () => Promise<unknown> }>,
+  ) =>
+    void answer(async () => {
+      // No haptic: no money moved.
+      const { message, undo } = await write();
+      snackbar.show({
+        message,
+        action: {
+          label: C.cancel,
+          onPress: () => settle(undo(), { failed }),
+        },
+      });
+    }).catch(failed);
+  const postpone = (lineId: Id) =>
+    planned(async () => {
+      const { result, undo } = await writes.postpone(lineId, month);
+      return { message: UNDATED_COPY.moved(result.month), undo };
+    });
+  const leaveOut = (lineId: Id) =>
+    planned(async () => {
+      const { undo } = await writes.skipUndated(lineId, month);
+      return { message: UNDATED_COPY.skipped, undo };
+    });
 
   // ---- several bills ----
   const [off, setOff] = useState<ReadonlySet<Id>>(new Set());
@@ -725,6 +758,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       amount,
     })),
     unresolved: open ? state.preview.unresolved : [],
+    undone: open ? state.preview.undone?.map((u) => u.lineId) : [],
     skipped: open ? [] : state.close.effects.skippedLineIds,
   });
   const late = lateLines(
@@ -775,6 +809,44 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
               label: C.notPaidIn(word),
               onPress: () => notPaid(item.lineId, item.month),
             }}
+          />
+        </>
+      );
+    }
+    if (front.kind === "undated") {
+      const { lineId } = front;
+      const line = data.lines.find((l) => l.id === lineId);
+      const to = line && input ? postponeTo(line, month, input) : null;
+      // Noted on the last day of the month its account keeps.
+      const date =
+        line && input ? ownRange(line, month, input).end : snapshot.range.end;
+      const skip = {
+        label: UNDATED_COPY.skip,
+        onPress: () => leaveOut(lineId),
+      };
+      const later = { label: UNDATED_COPY.later, onPress: () => pass(lineId) };
+      return (
+        <>
+          <SlipQuestion
+            title={front.name}
+            sub={UNDATED_COPY.undone(front.planned)}
+            titleRef={question}
+          />
+          <SlipAnswers
+            primary={{
+              label: UNDATED_COPY.note,
+              onPress: () => openAddOn({ line: lineId, date }),
+            }}
+            second={
+              to
+                ? {
+                    label: UNDATED_COPY.move(to),
+                    onPress: () => postpone(lineId),
+                  }
+                : skip
+            }
+            third={to ? skip : later}
+            fourth={to ? later : undefined}
           />
         </>
       );

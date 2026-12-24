@@ -467,6 +467,16 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
   it("décembre on 6 January: the carry from novembre after _Revenus_, Électricité and the provision as _Pas ce mois-ci_ rows at 0 €", () => {
     const preview = decembre();
     const skipped = openSkipped(preview, seed().overrides);
+    // A purchase with no date not made is left out of the month too.
+    expect(
+      openSkipped(
+        {
+          ...preview,
+          undone: [{ lineId: ids.lines.coiffeur, planned: 2500 }],
+        },
+        seed().overrides,
+      ).lineIds,
+    ).toEqual(expect.arrayContaining([ids.lines.coiffeur, ...skipped.lineIds]));
     expect(skipped.lineIds).toEqual(
       expect.arrayContaining([ids.lines.electricite, ids.lines.provision]),
     );

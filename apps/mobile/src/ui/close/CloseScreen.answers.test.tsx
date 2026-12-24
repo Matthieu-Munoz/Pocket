@@ -31,6 +31,7 @@ const local = vi.hoisted(() => ({
   felt: [] as string[],
   trials: [] as ({ ms: number; own: boolean } | undefined)[],
   sheet: null as Props | null,
+  undo: vi.fn(async () => {}),
 }));
 
 vi.mock("react-native", () =>
@@ -105,6 +106,11 @@ vi.mock("../home/writes", () => ({
     markTransferDone: vi.fn(),
     undoTransferDone: vi.fn(),
     caughtUp: vi.fn(async () => true),
+    postpone: vi.fn(async () => ({
+      result: { month: "2026-12" },
+      undo: local.undo,
+    })),
+    skipUndated: vi.fn(async () => ({ result: {}, undo: local.undo })),
   },
 }));
 vi.mock("@/data/today", async (actual) => ({
@@ -250,6 +256,7 @@ vi.mock("../theme", async () => {
 
 const { CloseStateView } = await import("./CloseScreen");
 const { writes } = await import("../home/writes");
+const { router } = await import("expo-router");
 const { noteOwnChange, ownChangeNow } = await import("../own-change");
 const DROP_MS = motion.budget.slipFall;
 const LIFT_MS = motion.budget.slipLift;
@@ -595,6 +602,97 @@ describe("one bill", () => {
       [DROP_MS, LIFT_MS, STROKE_MS, motion.budget.plan].flatMap(timed),
     ).toEqual([]);
     expect(await p.front()).toContain("Où vont les 126,40 € ?");
+    await p.unmount();
+  });
+});
+
+describe("a purchase with no date, not made", () => {
+  const like = DATA.lines.find((l) => l.kind === "spending");
+  if (!like) throw new Error("no line");
+  const line = {
+    ...like,
+    id: "0193a5b2-7c00-7000-8000-00000000cc21" as Id,
+    name: "Barbier",
+    amount: 2500,
+    frequency: "once" as const,
+    weekDay: null,
+    rollover: false,
+    anchorMonth: NOV,
+    startMonth: NOV,
+    endMonth: null,
+    undated: true,
+  };
+  const withLine = (over = {}) => ({
+    ...DATA,
+    lines: [...DATA.lines, { ...line, ...over }],
+  });
+  const waiting = () => {
+    const o = open();
+    return {
+      ...o,
+      preview: { ...o.preview, undone: [{ lineId: line.id, planned: 2500 }] },
+    };
+  };
+
+  it("is asked about: noted, moved, left out or later", async () => {
+    const p = await page(waiting(), withLine());
+    expect(await p.front()).toEqual([
+      "Barbier",
+      "25 € prévus, pas encore fait",
+      "Noter l’achat",
+      "Déplacer en décembre",
+      "Pas ce mois-ci",
+      "Plus tard",
+    ]);
+    await p.press("slip-primary");
+    expect(router.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ line: line.id, date: "2026-12-04" }),
+      }),
+    );
+    await p.unmount();
+  });
+
+  it("moved, or left out: its snackbar takes it back", async () => {
+    for (const [button, write, message] of [
+      ["slip-second", writes.postpone, "Déplacé en décembre"],
+      ["slip-third", writes.skipUndated, "Retiré de ce mois-ci"],
+    ] as const) {
+      local.undo.mockClear();
+      const p = await page(waiting(), withLine());
+      await layout(p, 400);
+      await p.press(button);
+      expect(write).toHaveBeenCalledWith(line.id, NOV);
+      expect(snack()?.message).toBe(message);
+      await live(() => snack()?.action?.onPress());
+      expect(local.undo).toHaveBeenCalledTimes(1);
+      await p.becomes(open());
+      await land();
+      expect(await p.front()).toContain("Où vont les 126,40 € ?");
+      await p.unmount();
+    }
+  });
+
+  it("_Plus tard_ writes nothing and goes on to the close", async () => {
+    local.reduced = true;
+    const p = await page(waiting(), withLine());
+    await p.press("slip-fourth");
+    expect(writes.postpone).not.toHaveBeenCalled();
+    expect(writes.skipUndated).not.toHaveBeenCalled();
+    expect(await p.front()).toContain("Où vont les 126,40 € ?");
+    await p.unmount();
+  });
+
+  it("every month: nothing to move to", async () => {
+    const p = await page(
+      waiting(),
+      withLine({ frequency: "monthly", anchorMonth: null }),
+    );
+    expect((await p.front()).slice(2)).toEqual([
+      "Noter l’achat",
+      "Pas ce mois-ci",
+      "Plus tard",
+    ]);
     await p.unmount();
   });
 });

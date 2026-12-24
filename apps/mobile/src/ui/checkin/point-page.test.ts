@@ -97,6 +97,25 @@ describe("the slips", () => {
     expect(views[0]?.spoken).toBe("Courses, reste 78 euros 20");
   });
 
+  it("a purchase with no date, once made, is fait; over, dépassé", () => {
+    const text = (left: number) =>
+      pointChipViews(
+        [{ lineId: id("coiffeur"), left, delta: 0 }],
+        [
+          {
+            id: id("coiffeur"),
+            name: "Coiffeur",
+            groupId: id("g"),
+            undated: true,
+          },
+        ],
+        [],
+      )[0];
+    expect(text(0)).toMatchObject({ text: "fait", spoken: "Coiffeur, fait" });
+    expect(text(-500)?.text).toBe("dépassé");
+    expect(text(2500)?.text).toMatch(/^reste 25/);
+  });
+
   it("shows a line's own icon, else its group's (lineIcon)", () => {
     const views = pointChipViews(
       [
