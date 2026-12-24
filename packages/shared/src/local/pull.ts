@@ -14,6 +14,8 @@ export class PullSession {
   receipt: string;
   private seen?: Map<string, string>;
   private pages = 0;
+  /** Where a page with a row to read once more began: the saved cursor stays there. */
+  private recheckFrom?: number;
   private readonly store: PullTarget;
   constructor(store: PullTarget) {
     this.store = store;
@@ -46,11 +48,14 @@ export class PullSession {
     if (this.seen)
       for (const row of records) this.seen.set(bytesToHex(row.slot), row.hlc);
     const interim = this.seen && more;
-    await this.store.applyPulled(records, interim ? this.store.cursor : seq, {
+    const to = interim ? this.store.cursor : (this.recheckFrom ?? seq);
+    const recheck = await this.store.applyPulled(records, to, {
+      recheckFrom: interim ? this.store.cursor : (this.recheckFrom ?? from),
       complete: !more,
       ...(!interim && receipt ? { receipt } : {}),
       ...(this.seen && !more ? { reconcile: this.seen } : {}),
     });
+    if (recheck) this.recheckFrom ??= from;
     this.after = seq;
     if (receipt) this.receipt = receipt;
   }

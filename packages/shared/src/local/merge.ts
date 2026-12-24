@@ -1,8 +1,13 @@
 // Last write wins per record (design §7.3). Every device and the relay pick
 // the same winner, whichever order the versions arrive in: the merge is the
 // maximum of a total order over a record's versions.
-import { compareHlc } from "./hlc";
-import type { LocalRecord, RecordKind } from "./types";
+//
+// The relay only compares clocks. A record sent again above a row nobody can
+// open therefore has a clock later than its edit, and carries the edit's own
+// (`origin`): devices compare those, so an old copy sent again never replaces
+// a newer edit. The device that holds the newer one sends it again above.
+import { compareHlc, originOf } from "./hlc";
+import type { Hlc, LocalRecord, RecordKind } from "./types";
 
 /**
  * The kinds whose ids are random (never a natural key, `idFor`), plus the
@@ -36,6 +41,40 @@ export function purgeIsFinal(kind: RecordKind): boolean {
   return PURGE_IS_FINAL.has(kind);
 }
 
+type Aged = { hlc: Hlc; origin?: unknown };
+
+/** > 0 when `a` holds the later edit; the same edit under two clocks goes to the higher. */
+export function compareAge(a: Aged, b: Aged): number {
+  return compareHlc(originOf(a), originOf(b)) || compareHlc(a.hlc, b.hlc);
+}
+
+/** The same edit sent again under `hlc`, a clock above the row it answers. */
+export function repaired<R extends Aged>(record: R, hlc: Hlc): R {
+  return stamped(record, hlc, originOf(record));
+}
+
+/** The record under a corrected clock: an earlier edit's clock stays with it. */
+export function restamped<R extends Aged>(record: R, hlc: Hlc): R {
+  const origin = originOf(record);
+  const kept = origin !== record.hlc && compareHlc(origin, hlc) < 0;
+  return stamped(record, hlc, kept ? origin : null);
+}
+
+/** The fields in the order `parseRecord` gives them, so a record is the same here and read back. */
+function stamped<R extends Aged>(record: R, hlc: Hlc, origin: Hlc | null): R {
+  const fields = Object.entries(record).flatMap(([key, value]) => {
+    if (key === "origin") return [];
+    if (key !== "hlc") return [[key, value]];
+    return origin
+      ? [
+          ["hlc", hlc],
+          ["origin", origin],
+        ]
+      : [["hlc", hlc]];
+  });
+  return Object.fromEntries(fields) as R;
+}
+
 /** > 0 when `a` wins over `b`, < 0 when `b` wins, 0 when they are the same version. */
 export function compareVersions(a: LocalRecord, b: LocalRecord): number {
   if (purgeIsFinal(a.kind)) {
@@ -43,7 +82,7 @@ export function compareVersions(a: LocalRecord, b: LocalRecord): number {
     const pb = isPurged(b);
     if (pa !== pb) return pa ? 1 : -1;
   }
-  const byClock = compareHlc(a.hlc, b.hlc);
+  const byClock = compareAge(a, b);
   if (byClock !== 0) return byClock;
   // The same clock (one version, or a tie that shouldn't happen): a
   // tombstone, then a wiped one, then the larger data, so both orders agree.
@@ -59,7 +98,7 @@ export function compareVersions(a: LocalRecord, b: LocalRecord): number {
 }
 
 /**
- * The winner of two versions of one record: the higher clock (ties: the
+ * The winner of two versions of one record: the later edit (ties: the
  * higher device id), except that a purged tombstone of a random-id kind
  * beats every version still holding data (`PURGE_IS_FINAL`). Returns `a`
  * when both are the same version.

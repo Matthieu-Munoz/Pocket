@@ -395,7 +395,8 @@ describe("LocalStore", () => {
       7,
     );
     expect(store.state.get("transaction", TX2)?.amount).toBe(4200);
-    expect(store.quarantineCount).toBe(7);
+    // The later epoch's row is kept too, and not counted: its key reads it.
+    expect(store.quarantineCount).toBe(6);
     const reasons = [...adapter.quarantine.values()].map((q) => q.reason);
     expect(reasons.sort()).toEqual([
       "decrypt",
@@ -417,7 +418,7 @@ describe("LocalStore", () => {
     expect(store.cursor).toBe(7);
     // Still counted after a restart.
     const again = await open(adapter, p, keys);
-    expect(again.quarantineCount).toBe(7);
+    expect(again.quarantineCount).toBe(6);
   });
 
   it("S2: a quarantined row is read again at open once it parses, and leaves the quarantine", async () => {

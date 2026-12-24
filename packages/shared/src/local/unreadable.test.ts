@@ -84,17 +84,25 @@ const closed = (row: SealedRow, hlc: string): SealedRow => ({
   blob: new Uint8Array(96).fill(7),
 });
 
+/** The same page on two pulls: a row that fails to open is read twice before it is answered. */
+async function pullTwice(store: LocalStore, row: SealedRow, cursor: number) {
+  expect(await store.applyPulled([row], cursor)).toBe(true);
+  expect(store.pending(10).some((r) => r.hlc > row.hlc)).toBe(false);
+  await store.applyPulled([row], cursor);
+}
+
 describe("a relay row this key can't open", () => {
   it("is answered with the version held here, stamped above it", async () => {
     const { keys, adapter, store } = await setup();
     const row = await sealedRow(env, p, keys, account(at(0)));
     await store.applyPulled([row], 1);
-    await store.applyPulled([closed(row, at(1000))], 2);
+    await pullTwice(store, closed(row, at(1000)), 2);
     const [mine] = store.pending(10);
     expect(mine && mine.hlc > at(1000)).toBe(true);
-    expect(await read(keys, mine as SealedRow)).toEqual(
-      account(mine?.hlc as string),
-    );
+    expect(await read(keys, mine as SealedRow)).toEqual({
+      ...account(mine?.hlc as string),
+      origin: at(0),
+    });
     expect(store.quarantineCount).toBe(0);
     // Kept on disk the same way.
     const again = await open(adapter, keys);
@@ -107,9 +115,9 @@ describe("a relay row this key can't open", () => {
     const row = await sealedRow(env, p, keys, account(at(0)));
     await store.applyPulled([row], 1);
     for (let i = 1; i <= REPAIRS_MAX; i++)
-      await store.applyPulled([closed(row, at(i * 1000))], i + 1);
+      await pullTwice(store, closed(row, at(i * 100_000)), i + 1);
     expect(store.quarantineCount).toBe(0);
-    await store.applyPulled([closed(row, at(10_000))], 20);
+    await store.applyPulled([closed(row, at(290_000))], 20);
     expect(store.quarantineCount).toBe(1);
     expect(store.state.all("account")).toHaveLength(1);
   });
@@ -175,7 +183,7 @@ it("a field this version doesn't know stays in a record sent again", async () =>
     account(at(0), { fromANewerApp: "kept" }),
   );
   await store.applyPulled([row], 1);
-  await store.applyPulled([closed(row, at(1000))], 2);
+  await pullTwice(store, closed(row, at(1000)), 2);
   const [mine] = store.pending(10);
   expect(await read(keys, mine as SealedRow)).toMatchObject({
     data: { fromANewerApp: "kept" },
@@ -216,7 +224,7 @@ it("a store started from the seed reads all the old one did, before any pull", a
 
   // Rows on the relay that nobody can open never take its records away.
   const [mineAgain] = seed.rows;
-  await fresh.applyPulled([closed(mineAgain as SealedRow, at(2000))], 1);
+  await pullTwice(fresh, closed(mineAgain as SealedRow, at(2000)), 1);
   expect(fresh.state.all("account")).toHaveLength(1);
   expect(fresh.outboxCount).toBe(1);
 });
@@ -228,7 +236,7 @@ it("an edit the relay refused for a row nobody can open goes up again above it",
   await store.keepOwnUnsent({ pulledSeq: 0 });
   const over = closed(row, at(1000));
   await store.acknowledge([row.slot], [{ slot: row.slot, hlc: over.hlc }], 2);
-  await store.applyPulled([over], 2);
+  await pullTwice(store, over, 2);
   const [mine] = store.pending(10);
   expect(mine && mine.hlc > over.hlc).toBe(true);
   expect(store.quarantineCount).toBe(0);

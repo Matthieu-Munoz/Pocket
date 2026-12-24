@@ -74,6 +74,13 @@ export type LocalRecord<K extends RecordKind = RecordKind> =
         id: Id;
         v: number;
         hlc: Hlc;
+        /**
+         * The clock of the edit it holds, when `hlc` isn't it: the record was
+         * sent again above a row that couldn't stand (`repaired` in
+         * `merge.ts`). Absent on an edit, whose own clock says when it was
+         * made. An older app ignores it.
+         */
+        origin?: Hlc;
         /** First posting order of an edited pot movement. Legacy records derive it. */
         potOrder?: string;
         deletedAt: IsoDateTime | null;
@@ -187,6 +194,12 @@ export type StoreMeta = {
    * `doubtedDate`): kept for the person to confirm, used for nothing.
    */
   clockDoubt?: HeldClock | null;
+  /**
+   * Relay rows this key couldn't open where a readable version is held, by
+   * slot (hex), with their clock: seen on one pull. Still unreadable on
+   * another, the held version is sent again above it.
+   */
+  unreadOnce?: Record<string, Hlc>;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
   /**
@@ -274,13 +287,23 @@ export type RawRecord = { kind: string; id: Id; hlc: Hlc } & Record<
   unknown
 >;
 
+/** Rows set aside unread, of one kind and for one reason; `kind` null when nothing here opens them. */
+export type AsideCount = {
+  kind: string | null;
+  reason: QuarantineReason;
+  count: number;
+};
+
 /** All a store holds, for a new key (`LocalStore.carried`, `sealSeed`). */
 export type CarriedRows = {
   /** Every record, tombstones included. */
   records: RawRecord[];
-  /** Records kept aside because a newer app wrote them. */
+  /** Records kept aside that this key opens and this version can't read. */
   aside: { record: RawRecord; reason: QuarantineReason }[];
-  /** Rows kept aside that no key here opens, as they are. */
+  /**
+   * Rows kept aside that no key here opens, as they are. None of a later
+   * epoch: the relay has those, and the new key's store pulls them.
+   */
   unread: QuarantinedRow[];
   meta: StoreMeta;
 };

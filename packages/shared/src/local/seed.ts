@@ -63,7 +63,12 @@ export async function sealSeed(
     })),
   );
   const { meta } = carried;
-  const { pullReceipt: _receipt, pushed: _pushed, ...kept } = meta;
+  const {
+    pullReceipt: _receipt,
+    pushed: _pushed,
+    unreadOnce: _unread,
+    ...kept
+  } = meta;
   return {
     epoch: keys.epoch,
     rows,

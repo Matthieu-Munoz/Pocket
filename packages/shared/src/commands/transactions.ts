@@ -179,6 +179,7 @@ export function ledgerWithWrites(
       v: RECORD_VERSION[w.kind],
       potOrder: potOrderOf(prev),
       hlc: prev?.hlc ?? `0000000000000-0000-${ctx.deviceId}`,
+      ...(prev?.origin ? { origin: prev.origin } : {}),
     };
     over.set(
       key,

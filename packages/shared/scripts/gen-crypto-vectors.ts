@@ -128,7 +128,7 @@ async function x25519(scalar: Uint8Array) {
 
 // ---- inputs ----
 
-/** As `RECORD_KINDS` and `RECORD_VERSION` (`src/local/records.ts`); a test checks they agree. */
+/** As `recordVersionsKey()` (`src/local/records.ts`); a test checks they agree. */
 const RECORD_VERSIONS = [
   "settings",
   "monthStartRule",
@@ -150,6 +150,7 @@ const RECORD_VERSIONS = [
   "unplannedKept",
 ]
   .map((k) => `${k}:1`)
+  .concat("checks:2")
   .join(",");
 
 const dataKey = seq(32, 1);
