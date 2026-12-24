@@ -1232,7 +1232,12 @@ describe("choosing a purchase with no date", () => {
     const on = selectLine(start, barber.id, lined, none);
     expect(draftCents(on)).toBe(2500);
     expect(draftCents(selectLine(on, X.lines.sorties, lined, none))).toBeNull();
-    const typed = selectLine({ ...start, amount: "22" }, barber.id, lined, none);
+    const typed = selectLine(
+      { ...start, amount: "22" },
+      barber.id,
+      lined,
+      none,
+    );
     expect(draftCents(typed)).toBe(2200);
     expect(draftCents(selectLine(typed, X.lines.sorties, lined, none))).toBe(
       2200,

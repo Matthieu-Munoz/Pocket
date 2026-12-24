@@ -472,8 +472,7 @@ function HomeShown({
       const lineMonth = monthOf(bar.id);
       if (action.kind === "cover")
         void askMove({ lineId: bar.id, amount: action.amount }, lineMonth);
-      else if (action.kind === "add")
-        openAddOn({ line: bar.id });
+      else if (action.kind === "add") openAddOn({ line: bar.id });
       else if (action.kind === "postpone")
         settle(write.postpone(bar.id, lineMonth), { failed });
       else if (action.kind === "skip")

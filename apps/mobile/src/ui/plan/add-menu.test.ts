@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { planAddMenu } from "./add-menu";
 
-
 const noop = () => {};
 
 describe("planAddMenu", () => {

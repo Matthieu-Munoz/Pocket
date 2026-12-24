@@ -248,8 +248,11 @@ export type TicketFace = Pick<
 > &
   Partial<Pick<TicketView, "status" | "statusIcon" | "sheet">>;
 
-/** On the stub: _20_ large, _mars_ (or _mar._) small under it. */
-export type TicketDate = { number: string; small: string };
+/**
+ * On the stub: _20_ large, _mars_ (or _mar._) small under it. With no day
+ * (`number` null), _en janvier_ alone, small.
+ */
+export type TicketDate = { number: string | null; small: string };
 
 /**
  * A ticket with a sheet (Home's) answers TalkBack's _Valider_ through
@@ -328,10 +331,18 @@ export function Ticket({
       >
         {date ? (
           <>
-            <Text style={[styles.number, { color: colors.onSurface }]}>
-              {date.number}
-            </Text>
-            <Text style={[styles.small, { color: colors.onSurface }]}>
+            {date.number === null ? null : (
+              <Text style={[styles.number, { color: colors.onSurface }]}>
+                {date.number}
+              </Text>
+            )}
+            <Text
+              style={[
+                styles.small,
+                date.number === null && styles.alone,
+                { color: colors.onSurface },
+              ]}
+            >
               {date.small}
             </Text>
           </>
@@ -455,6 +466,8 @@ const styles = StyleSheet.create({
     marginBottom: lock.space.ticketGap,
     lineHeight: lock.lineHeight.tight,
   },
+  // No day beside it: a long month wraps before the icon.
+  alone: { flexShrink: 1 },
   icon: { marginLeft: "auto", opacity: lock.opacity.ticketIcon },
   body: {
     flexGrow: 1,

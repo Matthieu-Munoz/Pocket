@@ -773,9 +773,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         month: budgetMonthOf(now, ctx.rules),
         today: now,
         ctx: data,
-      }).some(
-        (c) => c.due && !isUndated(c.line) && c.line.id === saved.lineId,
-      );
+      }).some((c) => c.due && !isUndated(c.line) && c.line.id === saved.lineId);
     const message = savedMessage({
       tx: saved,
       lineName:

@@ -304,7 +304,9 @@ function Year({
                     >
                       {/* Right in the strip, which stretches each to the tallest. */}
                       {changes.map((t) => {
-                        const [, month, day] = parseIsoDate(t.date);
+                        // With no date, its month in the day's place.
+                        const at = t.date && parseIsoDate(t.date);
+                        const long = formatMonth(t.month, "long");
                         return (
                           <Ticket
                             key={t.line.id + t.month}
@@ -318,14 +320,25 @@ function Year({
                                 spokenMoney(t.amount as Cents, {
                                   planned: true,
                                 }),
-                                `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
+                                at
+                                  ? `le ${dayOrdinal(at[2])} ${long}`
+                                  : OUTLOOK_COPY.inMonth(long),
                                 t.reason,
                               ].join(", "),
                             }}
-                            date={{
-                              number: dayOrdinal(day),
-                              small: monthName(month, "short"),
-                            }}
+                            date={
+                              at
+                                ? {
+                                    number: dayOrdinal(at[2]),
+                                    small: monthName(at[1], "short"),
+                                  }
+                                : {
+                                    number: null,
+                                    small: OUTLOOK_COPY.inMonth(
+                                      monthWord(t.month),
+                                    ),
+                                  }
+                            }
                             reason={t.reason}
                             onPress={() => reveal(t.month)}
                           />

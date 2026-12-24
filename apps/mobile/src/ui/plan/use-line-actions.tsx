@@ -16,8 +16,8 @@ import {
   monthActions,
   movedMessage,
   type PlanBoard,
-  UNDATED_COPY,
   planBoard,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -147,9 +147,7 @@ export function useLineActions({
   const postpone = async (line: Line, to: MonthKey) =>
     done(
       UNDATED_COPY.moved(to),
-      asking(
-        await api.undoably({ type: "line.postpone", id: line.id, month }),
-      ),
+      asking(await api.undoably({ type: "line.postpone", id: line.id, month })),
     );
   const reorder = async (
     drawn: readonly Line[],

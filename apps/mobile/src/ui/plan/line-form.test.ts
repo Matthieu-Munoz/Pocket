@@ -270,8 +270,7 @@ describe("lineFormFromLine", () => {
     const copy = duplicateLineForm({ ...saved, undated: true }, DEC);
     expect(lineBody(copy).undated).toBe(true);
     expect(
-      "undated" in
-        lineBody(formWithType(copy, "bill", null, { isNew: true })),
+      "undated" in lineBody(formWithType(copy, "bill", null, { isNew: true })),
     ).toBe(false);
   });
 

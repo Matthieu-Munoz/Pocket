@@ -180,12 +180,16 @@ it("a purchase with no date moves to January or skips the month, until it is mad
   const { id } = made.result;
   const root = await mount(<Host month={DEC} />);
   const l = labels(id);
-  expect(l.indexOf("Pas ce mois-ci")).toBe(l.indexOf("Déplacer en janvier") + 1);
+  expect(l.indexOf("Pas ce mois-ci")).toBe(
+    l.indexOf("Déplacer en janvier") + 1,
+  );
   await press(id, "Pas ce mois-ci");
   await said();
   expect(at.said[0]?.message).toBe("Retiré de ce mois-ci");
   await undo();
-  await live(() => vi.waitFor(() => expect(labels(id)).toContain("Déplacer en janvier")));
+  await live(() =>
+    vi.waitFor(() => expect(labels(id)).toContain("Déplacer en janvier")),
+  );
   await press(id, "Déplacer en janvier");
   await said(2);
   expect(at.said[1]?.message).toBe("Déplacé en janvier");
