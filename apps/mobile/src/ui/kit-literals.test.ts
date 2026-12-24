@@ -144,6 +144,7 @@ const ALLOWED: Record<string, string> = {
     "the least size it shrinks to",
   "add/EmojiSheet.tsx: const EMOJI_COLUMNS = 6": "columns",
   "add/EmojiSheet.tsx: const RECENT_MAX = 12": "emojis",
+  "add/deep-link.ts: const SHARED_TEXT_MAX = 1000": "characters",
   "add/keypad-input.ts: const MAX_INTEGER_DIGITS = 5": "digits",
   "add/keypad-input.ts: const MAX_DECIMALS = 2": "digits",
   "add/keypad-size.ts: const TALL_WINDOW = 800": "a window's height",
@@ -182,6 +183,7 @@ const OUTSIDE_UI: Record<string, string> = {
   "src/data/local-store/sqlite-adapter.ts: const STORE_SCHEMA_VERSION = 2":
     "a schema version",
   "src/data/local-store/sqlite-adapter.ts: const CHUNK = 100": "rows a write",
+  "src/data/local-store/controller.ts: const MAX_ADOPT_PASSES = 5": "passes",
   "src/data/local-store/sync-runner.ts: const MAX_PUSH_ROUNDS = 50": "rounds",
   "src/data/sqlite-storage.ts: const CACHE_VERSION = 1": "a cache version",
   "src/data/sqlite-storage.ts: const LOCAL_SCHEMA_VERSION = 1":

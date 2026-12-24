@@ -22,6 +22,12 @@ export function phraseHref(then: PhraseAfter | null) {
     : "/phrase";
 }
 
+/** The 12 words typed for a backup, when this phone keeps none it can trust. */
+export const wordsHref = (then: PhraseAfter) => ({
+  pathname: "/pair/words" as const,
+  params: { after: then },
+});
+
 export function afterNoted(
   then: PhraseAfter | null,
   noted: boolean,

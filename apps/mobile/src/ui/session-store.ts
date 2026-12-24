@@ -37,6 +37,7 @@ export type SessionSet<T> = {
   get: () => ReadonlySet<T>;
   add: (item: T) => void;
   remove: (item: T) => void;
+  clear: () => void;
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -49,6 +50,9 @@ export function sessionSet<T>(): SessionSet<T> {
     add: (item) => {
       if (store.get().has(item)) return;
       store.set(new Set(store.get()).add(item));
+    },
+    clear: () => {
+      if (store.get().size > 0) store.set(new Set());
     },
     remove: (item) => {
       if (!store.get().has(item)) return;

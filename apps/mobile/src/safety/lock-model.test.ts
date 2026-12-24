@@ -224,6 +224,31 @@ describe("the app lock", () => {
     expect(t.lock.getState()).toBe("open");
   });
 
+  it("opened while Pocket is away (the PIN screen answers first): back at once it is open, the window secured meanwhile", async () => {
+    const t = setup();
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(true);
+    t.later(500);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("opened while Pocket is away, and back after 5 minutes: locked again", async () => {
+    const t = setup();
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+  });
+
   it("at launch the prompt opens by itself once Pocket is in front, even when it wasn't yet at first", async () => {
     const t = setup();
     // The first look: not in front yet (`AppState` not "active").

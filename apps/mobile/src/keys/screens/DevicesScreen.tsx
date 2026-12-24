@@ -40,6 +40,7 @@ import { RotationRefusedError } from "../rotation-refused";
 import {
   ensureClaimed,
   keysApi,
+  phoneKeyIsStale,
   rotateFromPhone,
   settleRotation,
 } from "../services";
@@ -151,11 +152,18 @@ export function DevicesScreen() {
     setOpen(null);
     try {
       if (lost) {
-        // This phone's key must be the Pocket's: another one couldn't read
-        // what it would seal again. The lost device leaves all the same.
-        if ((await ensureClaimed({ again: true })) === "other") {
+        // Only the Pocket's own key can be changed: without it, this phone
+        // couldn't read what it would seal again. The lost device leaves
+        // all the same.
+        const claim = await ensureClaimed({ again: true });
+        if (claim === "other" || claim === "none") {
           await keysApi.devicesRevoke({ params: { id: row.id } });
-          router.replace("/pair");
+          haptic("confirm");
+          snackbar.show({ message: deviceRevoked(row.label, false) });
+          // The server behind this phone: nothing to pair with.
+          if (claim === "none" || (await phoneKeyIsStale()))
+            router.replace("/pair");
+          else load();
           return;
         }
         // Caught up first: everything goes under the new key.

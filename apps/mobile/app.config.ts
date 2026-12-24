@@ -31,6 +31,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.REQUEST_INSTALL_PACKAGES",
       "android.permission.CAMERA",
       "android.permission.USE_BIOMETRIC",
+      // No other app over the dialog that adds a device (pocket-secure).
+      "android.permission.HIDE_OVERLAY_WINDOWS",
+    ],
+    // Declared by the template or a library, used by nothing here: files go
+    // through the system's pickers, and Pocket draws over no other app (a
+    // debug build keeps its own).
+    blockedPermissions: [
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
     ],
   },
   plugins: [
@@ -43,6 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: "#3A47E7",
       },
     ],
+    "./plugins/own-task",
     "./plugins/release-signing",
     "expo-secure-store",
     "react-native-quick-crypto",

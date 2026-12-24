@@ -9,7 +9,13 @@ import {
 } from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
@@ -28,11 +34,13 @@ import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
 import {
+  behind,
   changePhoneWords,
   keysApi,
   resumePhoneWords,
   takeWordsNotice,
 } from "./services";
+import { syncNotice, WORDS_TO_CHECK } from "./sync-notice";
 import { WordsChangedElsewhereError } from "./words-change";
 import { wordsToNote } from "./words-to-note";
 
@@ -149,12 +157,16 @@ export function SyncSection(): ReactNode {
   useEffect(() => {
     if (!said) setOpen(false);
   }, [said]);
+  const aside =
+    status.quarantine > 0 ? quarantineLine(status.quarantine) : null;
+  const paused = useSyncExternalStore(behind.subscribe, behind.get);
+  const notice = syncNotice({ paused, relayDate: status.relayDate ?? null });
   // This phone is the data home (sync off): the switch, off, and the
   // backup file (device-safety's row); no devices, no words to show.
   if (status.state === "local") {
     return (
       <SettingsSection title={C.syncTitle}>
-        <SyncSwitchRow on={false} meta="" />
+        <SyncSwitchRow on={false} meta="" note={aside} />
         <BackupRows />
       </SettingsSection>
     );
@@ -165,9 +177,8 @@ export function SyncSection(): ReactNode {
         <SyncSwitchRow
           on
           meta={syncStatusMeta(status.state, status.outbox)}
-          note={
-            status.quarantine > 0 ? quarantineLine(status.quarantine) : null
-          }
+          note={aside}
+          notice={notice}
         />
         {/* What waits, and _Réessayer_ (SY-06): there only then. */}
         {relaySheetOpens(status) ? (
@@ -186,7 +197,13 @@ export function SyncSection(): ReactNode {
               <View key="words">
                 <SettingsRow
                   label={C.wordsRow}
-                  value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
+                  value={
+                    kept.doubted
+                      ? WORDS_TO_CHECK
+                      : kept.noted
+                        ? C.wordsNoted
+                        : C.wordsNotNoted
+                  }
                   onPress={() => router.push("/phrase")}
                 />
                 <SettingsDivider />

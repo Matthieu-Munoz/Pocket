@@ -4,9 +4,14 @@
 // or a backup when the key went missing, or _Se déconnecter_.
 // Once the key came: _Récupération de tes données…_ with the first pull's
 // progress, then Home (`first-sync.ts`).
-import { KEYS_COPY as C, CryptoError, type OpenPairing } from "@pocket/shared";
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ApiError,
+  KEYS_COPY as C,
+  CryptoError,
+  type OpenPairing,
+} from "@pocket/shared";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { SAFETY_COPY } from "@/safety/copy";
@@ -42,21 +47,25 @@ type CodeState =
   | { kind: "expired" }
   | { kind: "offline" }
   | { kind: "failed" }
+  /** The Pocket takes no more devices: one leaves first (its own list). */
+  | { kind: "full"; text: string }
   | { kind: "confirming" }
   | { kind: "syncing" };
 
 /** What the page says in place of the code, and the button under it. */
-function saidOf(kind: CodeState["kind"]): {
+function saidOf(state: CodeState): {
   text: string;
   action: string | null;
 } | null {
-  switch (kind) {
+  switch (state.kind) {
     case "confirming":
       return { text: C.firstSync, action: null };
     case "expired":
       return { text: C.expired, action: C.newCode };
     case "failed":
       return { text: C.pairingFailed, action: C.newCode };
+    case "full":
+      return { text: state.text, action: C.devicesTitle };
     case "offline":
       return { text: C.online, action: C.retry };
     default:
@@ -80,11 +89,25 @@ export function PairScreen() {
     setState({ kind: "loading" });
     openPhonePairing().then(
       (pairing) => setState({ kind: "valid", pairing }),
-      () => setState({ kind: "offline" }),
+      (error: unknown) =>
+        setState(
+          error instanceof ApiError && error.code === "conflict"
+            ? { kind: "full", text: error.message }
+            : { kind: "offline" },
+        ),
     );
   }, []);
 
   useEffect(fresh, [fresh]);
+  // Back from the devices, where one may have been removed.
+  const full = state.kind === "full";
+  const left = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current && full) fresh();
+      left.current = false;
+    }, [fresh, full]),
+  );
 
   useEffect(() => {
     if (state.kind !== "valid") return;
@@ -126,6 +149,11 @@ export function PairScreen() {
     };
   }, [state]);
 
+  const openDevices = () => {
+    left.current = true;
+    router.push("/devices");
+  };
+
   if (syncing) {
     return (
       <Page>
@@ -136,7 +164,7 @@ export function PairScreen() {
     );
   }
 
-  const said = saidOf(state.kind);
+  const said = saidOf(state);
 
   return (
     <Page
@@ -181,7 +209,11 @@ export function PairScreen() {
           <View style={styles.state}>
             <Para live>{said?.text}</Para>
             {said?.action ? (
-              <Button variant="tonal" label={said.action} onPress={fresh} />
+              <Button
+                variant="tonal"
+                label={said.action}
+                onPress={full ? openDevices : fresh}
+              />
             ) : null}
           </View>
         </CrossFade>

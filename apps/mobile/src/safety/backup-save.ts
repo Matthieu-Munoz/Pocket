@@ -82,8 +82,9 @@ async function envelopeOf(
 ): Promise<{ envelope: Uint8Array; words: string[] }> {
   const kept = await d.words(key.pocketId);
   if (kept) {
-    // To check: the person may have others written down.
-    if (kept.doubted) throw new NeedWordsError(false);
+    // To check: the person may have others written down. Sync off, nothing
+    // can check them: new ones are made for this key.
+    if (kept.doubted) return newWords(d, key);
     if (!kept.noted) throw new NeedWordsError(true);
     return {
       envelope: await envelopeForWords(
@@ -97,11 +98,14 @@ async function envelopeOf(
   }
   // Sync off, a Pocket made on this phone only has no words yet: they are
   // made now, for this key, and noted first (backup.md § Saving, step 1).
-  if ((await d.syncMode()) === "local") {
-    await d.keepNewWords(key);
-    throw new NeedWordsError(true);
-  }
-  throw new NeedWordsError(false);
+  return newWords(d, key);
+}
+
+/** The words come first: new ones to note (sync off), else the Pocket's typed here. */
+async function newWords(d: BuildDeps, key: DataKeyEntry): Promise<never> {
+  const local = (await d.syncMode()) === "local";
+  if (local) await d.keepNewWords(key);
+  throw new NeedWordsError(local);
 }
 
 /** The file of the open store, under the phone's key. */

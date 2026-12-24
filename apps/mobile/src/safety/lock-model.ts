@@ -23,6 +23,9 @@
 // a cancel away counts as the system's only when Pocket stayed away
 // `PROMPT_AWAY_MS` after it.
 //
+// A success that comes while Pocket is away opens it, and the 5 minutes count
+// from then: a longer stay away locks again.
+//
 // The switch asks before it changes, both ways, with a title of its own: only
 // a success changes it (off also goes through on a phone with no screen lock
 // any more). Its prompt's trips away lock nothing while it waits for an
@@ -80,6 +83,8 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   let inFront = false;
   /** The lock screen shows and its prompt hasn't opened yet. */
   let owed = state === "locked";
+  /** Pocket left the front while a prompt was open, and isn't back. */
+  let leftDuringPrompt = false;
   /** When a prompt was cancelled with Pocket away. */
   let cancelledAwayAt: number | null = null;
   const listeners = new Set<() => void>();
@@ -139,13 +144,21 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       prompting ??= deps
         .authenticate(C.prompt)
         .then((answer) => {
-          if (answer !== "cancel") set("open");
-          else cancelled();
+          if (answer === "cancel") {
+            cancelled();
+            return;
+          }
+          set("open");
+          // Still away: the 5 minutes start here, and the window stays
+          // secured until Pocket is back.
+          if (!leftDuringPrompt) return;
+          awaySince = deps.now();
+          deps.setSecure(true);
         }, cancelled)
         .finally(() => {
           prompting = null;
-          awaySince = null;
         });
+      awaySince = null;
       return prompting;
     },
     promptIfOwed() {
@@ -156,12 +169,14 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     },
     background() {
       inFront = false;
+      if (prompting) leftDuringPrompt = true;
       if (!on || prompting) return;
       awaySince = deps.now();
       if (state === "open") deps.setSecure(true);
     },
     foreground() {
       inFront = true;
+      leftDuringPrompt = false;
       if (cancelledAwayAt !== null) {
         if (deps.now() - cancelledAwayAt >= PROMPT_AWAY_MS) owed = true;
         cancelledAwayAt = null;

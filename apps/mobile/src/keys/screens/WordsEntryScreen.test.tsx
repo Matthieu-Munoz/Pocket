@@ -4,8 +4,14 @@
 import { describe, expect, it, vi } from "vitest";
 import type { RelaySyncStatus } from "@/data/local-store";
 
+vi.mock("@/safety/BackupParts", () => ({ saveBackupNow: async () => {} }));
+vi.mock("@/ui/system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("expo-router", () => ({
   router: {},
+  useLocalSearchParams: () => ({}),
   usePreventRemove: () => () => {},
 }));
 vi.mock("@/data/local-store", () => ({ useRelaySync: () => null }));

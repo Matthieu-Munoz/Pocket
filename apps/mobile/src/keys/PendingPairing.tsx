@@ -94,11 +94,13 @@ export function PendingPairing({
   if (!ready) return null;
   // From the code's arrival to its answer no other dialog shows: this one would
   // take its place, _Ajouter_ under a finger aimed at _Installer_.
-  if (!asking) return busy || code !== null ? null : otherwise;
+  // Under the lock none shows: each is a window of its own, above it.
   if (!open) return null;
+  if (!asking) return busy || code !== null ? null : otherwise;
   return (
     <ApproveDialog
       label={asking.label}
+      fromLink
       onApprove={() => void approval.approve()}
       onClose={approval.close}
     />

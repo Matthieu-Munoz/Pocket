@@ -3,6 +3,7 @@
 // and the confirmation (`PendingPairing`): in memory only, never in a route
 // or a log, for the code holds the secret that opens the key.
 import { PAIRING_PATH, parsePairingQr } from "@pocket/shared";
+import { onBudgetRemoved } from "@/data/signed-out";
 
 /** A code is valid 5 minutes: past that it asks nothing. */
 export const PENDING_CODE_MS = 5 * 60_000;
@@ -56,6 +57,8 @@ export function createPendingCode(now: () => number = Date.now): PendingCode {
 }
 
 export const pendingCode = createPendingCode();
+// A code waits for the budget it was read with, no other.
+onBudgetRemoved(() => void pendingCode.take());
 
 const PAGE = PAIRING_PATH.slice(1);
 const LINK = new RegExp(

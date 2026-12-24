@@ -9,6 +9,7 @@ vi.mock("react-native", () =>
 const params = vi.hoisted(() => ({ etat: undefined as string | undefined }));
 const pushed = vi.hoisted(() => [] as string[]);
 vi.mock("expo-router", () => ({
+  useFocusEffect: () => {},
   router: { push: (to: string) => pushed.push(to) },
   useLocalSearchParams: () => params,
 }));

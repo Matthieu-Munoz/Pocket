@@ -968,7 +968,9 @@ it("copies the balance as a bank's field takes it, and says why the main account
   view = await mount(<AccountRoute />);
   await live(() => press("Plus d’actions"));
   await live(() => press("Copier le solde"));
-  expect(ui.copy).toHaveBeenCalledWith("1482,35");
+  expect(ui.copy).toHaveBeenCalledWith("1482,35", {
+    android: { isSensitive: true },
+  });
   expect(ui.haptic).toHaveBeenLastCalledWith("confirm");
   expect(ui.show).not.toHaveBeenCalled();
   // The main account holds operations: its item is off, with why under it.

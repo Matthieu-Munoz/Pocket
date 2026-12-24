@@ -157,6 +157,7 @@ vi.mock("../services", () => ({
   },
   rotateFromPhone: () => world.rotate(),
   settleRotation: async () => world.halfway,
+  phoneKeyIsStale: async () => world.claim === "other",
   ensureClaimed: async () => world.claim,
 }));
 

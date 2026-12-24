@@ -23,7 +23,11 @@ function readEnabled(): boolean {
   }
 }
 
-/** Whether the phone has a screen lock (a PIN, pattern, password or fingerprint). */
+/**
+ * Whether the phone has a screen lock (a PIN, pattern, password or
+ * fingerprint). Only Android saying there is none counts as none: when it
+ * can't answer, the prompt decides.
+ */
 export async function phoneHasScreenLock(): Promise<boolean> {
   try {
     return (
@@ -31,7 +35,7 @@ export async function phoneHasScreenLock(): Promise<boolean> {
       LocalAuthentication.SecurityLevel.NONE
     );
   } catch {
-    return false;
+    return true;
   }
 }
 

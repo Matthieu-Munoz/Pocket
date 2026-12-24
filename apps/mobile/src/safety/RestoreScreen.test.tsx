@@ -12,6 +12,9 @@ const seen = vi.hoisted(() => ({
   onPrevent: null as null | ((o: { repeat: () => void }) => void),
   repeated: 0,
 }));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,

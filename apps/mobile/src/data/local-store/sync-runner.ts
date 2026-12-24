@@ -88,6 +88,7 @@ export type SyncStore = Pick<
   | "wipeTombstoneData"
   | "cursor"
   | "quarantineCount"
+  | "doubtedDate"
   | "toSend"
   | "meta"
   | "firstPullDone"
@@ -118,6 +119,8 @@ export type RelaySyncStatus = {
   outbox: number;
   /** Rows kept but not readable by this version of Pocket. */
   quarantine: number;
+  /** The relay's day, when it is too far from this phone's to be used (`LocalStore.doubtedDate`). */
+  relayDate?: IsoDate | null;
   /** The last complete pull (_Synchronisé à [heure]_), or null. */
   lastSyncedAt: IsoDateTime | null;
   /** The relay's refusal while `failed` (its code), else null. */
@@ -269,10 +272,12 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
               : failure
                 ? "failed"
                 : "idle";
+    const doubted = mode === "local" ? null : store.doubtedDate;
     return {
       state,
       outbox,
       quarantine: store.quarantineCount,
+      relayDate: doubted === null ? null : todayAt(doubted),
       lastSyncedAt: mode === "local" ? null : store.meta.lastPulledAt,
       error: state === "failed" ? (failure?.code ?? null) : null,
       pulled: store.firstPullDone,
@@ -287,6 +292,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       next.state === status.state &&
       next.outbox === status.outbox &&
       next.quarantine === status.quarantine &&
+      next.relayDate === status.relayDate &&
       next.lastSyncedAt === status.lastSyncedAt &&
       next.error === status.error &&
       next.pulled === status.pulled &&

@@ -24,6 +24,7 @@ import {
   rotateKey,
   settingsResponseOf,
   startRotation,
+  WrongWordsError,
 } from "@pocket/shared";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
@@ -59,7 +60,12 @@ import {
 } from "./approval";
 import { createClaim } from "./claim";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
-import { heldKeyOf, keyReadsPocket, takeHandover } from "./handover";
+import {
+  heldKeyOf,
+  keyReadsPocket,
+  opensSameKey,
+  takeHandover,
+} from "./handover";
 import { keyFromWords, openThisPhonePairing } from "./join";
 import { type KeyJob, startKeyJob } from "./key-job";
 import { keyWork } from "./key-work";
@@ -336,7 +342,7 @@ export async function phoneKeyIsStale(): Promise<boolean> {
   return me.pocket.keyEpoch >= kept.epoch;
 }
 
-/** The server went back to before this phone's key: nothing is sent or changed until it catches up. */
+/** The server went back to before this phone's key: nothing is sent or changed until it catches up (`syncNotice`). */
 export const behind = sessionStore(false);
 
 /** _J’ai mes 12 mots_ (registered first): the envelope opened with them (WrongWordsError, PhraseError). */
@@ -353,6 +359,31 @@ export async function unlockWithWords(words: string[]): Promise<void> {
     words,
   );
   await startWithHandover(key, words, job);
+}
+
+/**
+ * The Pocket's 12 words typed on a phone that has its key but not them: kept
+ * as noted once they open the relay's envelope onto this very key
+ * (WrongWordsError otherwise).
+ */
+export async function keepTypedWords(words: string[]): Promise<void> {
+  const job = newKeyJob();
+  const key = await currentKey();
+  if (!key) throw new Error("keys: no key on this phone");
+  const opened = await keyFromWords(
+    {
+      api: job.api,
+      provider,
+      label: phoneLabel(),
+      deviceKeys: createDeviceKeyVault(job.secure),
+    },
+    words,
+  );
+  if (!opensSameKey(opened, key)) throw new WrongWordsError();
+  await createPhraseVault(job.secure).keep(key.pocketId, words, {
+    noted: true,
+  });
+  for (const listener of keptWordsListeners) listener();
 }
 
 /** _Ajouter_ on the scanned code: the key, sealed with the code's secret. */
@@ -466,8 +497,11 @@ async function runRotation(
   // starts a new one.
   if (!saved && options.resume) return { newWords: null };
   // This phone's key goes first, before the one a rotation makes.
-  if (!saved && (await ensureClaimed()) === "other")
-    throw new RotationRefusedError();
+  if (!saved && (await ensureClaimed()) === "other") {
+    if (await phoneKeyIsStale()) throw new RotationRefusedError();
+    // Behind this phone's key: a new one would take the place of the next.
+    throw new Error("keys: the server is behind this phone's key");
+  }
   const key = await currentKey();
   let pocketId: Id;
   let deviceId: Id;

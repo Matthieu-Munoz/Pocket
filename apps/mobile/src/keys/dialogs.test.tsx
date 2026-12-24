@@ -10,6 +10,10 @@ const seen = vi.hoisted(() => ({
   dialog: {} as Record<string, unknown>,
   field: {} as Record<string, unknown>,
   texts: [] as unknown[],
+  covers: [] as boolean[],
+}));
+vi.mock("../../modules/pocket-secure", () => ({
+  setCoversRefused: async (on: boolean) => void seen.covers.push(on),
 }));
 vi.mock("react-native", () => ({
   AccessibilityInfo: { announceForAccessibility() {} },
@@ -45,7 +49,9 @@ vi.mock("@/ui/system/ConfirmDialog", () => ({
   },
 }));
 
-const { RenameDialog } = await import("./dialogs");
+const { APPROVE_AFTER_MS, ApproveDialog, RenameDialog } = await import(
+  "./dialogs"
+);
 
 beforeEach(() => {
   seen.texts = [];
@@ -98,4 +104,29 @@ it("no name, or one too long: nothing to save", async () => {
   }
   expect(onSave).not.toHaveBeenCalled();
   await root.unmount();
+});
+
+it("_Ajouter_ from a link waits a moment, from the scanner it doesn't; no other app covers it meanwhile", async () => {
+  vi.useFakeTimers();
+  try {
+    const props = { label: "Pixel 8", onApprove() {}, onClose() {} };
+    const byHand = await mount(createElement(ApproveDialog, props));
+    expect(seen.dialog.confirmEnabled).toBe(true);
+    await byHand.unmount();
+    seen.covers = [];
+    const root = await mount(
+      createElement(ApproveDialog, { ...props, fromLink: true }),
+    );
+    expect(seen.dialog.confirmEnabled).toBe(false);
+    expect(seen.covers).toEqual([true]);
+    await live(() => vi.advanceTimersByTimeAsync(APPROVE_AFTER_MS - 1));
+    expect(seen.dialog.confirmEnabled).toBe(false);
+    await live(() => vi.advanceTimersByTimeAsync(1));
+    expect(seen.dialog.confirmEnabled).toBe(true);
+    expect(seen.covers.at(-1)).toBe(true);
+    await root.unmount();
+    expect(seen.covers.at(-1)).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

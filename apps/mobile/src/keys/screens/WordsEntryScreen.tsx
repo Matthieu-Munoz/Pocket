@@ -4,13 +4,17 @@
 // first sync's progress (_Récupération de tes données…_) until the store has
 // pulled to the end, then Home (ledger Y4, as pairing's PairScreen).
 import { KEYS_COPY as C, wordsEntryNote } from "@pocket/shared";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { type RelaySyncStatus, useRelaySync } from "@/data/local-store";
+import { saveBackupNow } from "@/safety/BackupParts";
+import { SAFETY_COPY as S } from "@/safety/copy";
 import { Button } from "@/ui/system/Button";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { firstSyncShows } from "../first-sync";
 import { Appear, FirstSyncProgress, Note, Page, Para } from "../parts";
-import { unlockWithWords } from "../services";
+import { afterNoted, phraseAfter } from "../phrase-return";
+import { keepTypedWords, unlockWithWords } from "../services";
 import { useDiscardWords, useWordEntry, WordFields } from "../WordFields";
 
 /** What the screen shows: the form, the first sync once the key opened, or Home. */
@@ -23,16 +27,29 @@ export function wordsStage(
 }
 
 export function WordsEntryScreen() {
+  // A backup asks for them (phrase-return.ts): this phone has its key already.
+  const after = phraseAfter(useLocalSearchParams<{ after?: string }>().after);
+  const snackbar = useSnackbar();
   const entry = useWordEntry();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
+  /** Kept for the backup that asked: back to it. */
+  const [kept, setKept] = useState(false);
   const sync = useRelaySync();
   const stage = wordsStage(opened, sync);
   useEffect(() => {
     if (stage === "home") router.replace("/");
   }, [stage]);
-  const discard = useDiscardWords(entry.any && !opened);
+  const discard = useDiscardWords(entry.any && !opened && !kept);
+  useEffect(() => {
+    if (!kept) return;
+    afterNoted(after, true, {
+      home: () => router.dismissTo("/"),
+      back: (count) => router.dismiss(count),
+      save: () => void saveBackupNow(snackbar),
+    });
+  }, [kept, after, snackbar]);
 
   const open = () => {
     if (busy) return;
@@ -40,8 +57,8 @@ export function WordsEntryScreen() {
     const words = entry.check();
     if (!words) return;
     setBusy(true);
-    unlockWithWords(words).then(
-      () => setOpened(true),
+    (after ? keepTypedWords(words) : unlockWithWords(words)).then(
+      () => (after ? setKept(true) : setOpened(true)),
       (error: unknown) => {
         setBusy(false);
         // Wrong words, the envelope not up yet, offline (and anything else).
@@ -68,13 +85,14 @@ export function WordsEntryScreen() {
       footer={
         <Button
           variant="primary"
-          label={C.openBudget}
+          label={after ? C.continue : C.openBudget}
           onPress={open}
           loading={busy}
           fullWidth
         />
       }
     >
+      {after ? <Para>{S.wordsTyped}</Para> : null}
       <Para small>{C.entryHint}</Para>
       <WordFields entry={entry} />
       <Note text={note} />

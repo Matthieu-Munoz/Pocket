@@ -88,6 +88,12 @@ export class WrongKeyError extends Error {
   }
 }
 
+/** Whether two entries are one key at one epoch. */
+export const opensSameKey = (
+  a: { dataKey: Uint8Array; epoch: number },
+  b: { dataKey: Uint8Array; epoch: number },
+): boolean => a.epoch === b.epoch && sameBytes(a.dataKey, b.dataKey);
+
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
 

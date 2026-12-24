@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { keysErrorNote } from "@/keys/error-note";
 import { Page, Para } from "@/keys/parts";
-import { phraseHref } from "@/keys/phrase-return";
+import { phraseHref, wordsHref } from "@/keys/phrase-return";
 import { phoneLabel } from "@/keys/services";
 import { NeedWordsError } from "@/safety/backup-save";
 import { SetupProgress } from "@/ui/setup/SetupProgress";
@@ -208,8 +208,10 @@ function StepTwo({ home }: { home: string }) {
       }
       // The words first, as _Sauvegarder maintenant_ asks; noted, back here,
       // where _Continuer_ saves and then asks.
-      snackbar.show({ message: C.wordsFirst });
-      if (error.kept) router.push(phraseHref("back"));
+      if (error.kept) {
+        snackbar.show({ message: C.wordsFirst });
+        router.push(phraseHref("back"));
+      } else router.push(wordsHref("back"));
     } finally {
       setBusy(false);
     }
