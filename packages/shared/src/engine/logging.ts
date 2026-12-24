@@ -33,6 +33,8 @@ export type LikelyLine = {
   due: boolean;
   /** A purchase with no date not made yet: its planned amount waits in pencil. */
   undone?: true;
+  /** One already made: after every other line. */
+  made?: true;
   /** `plannedAmount` for the month (overrides included, rollover carry not). */
   planned: Cents;
 };
@@ -121,11 +123,11 @@ export function likelyLines(input: {
           line,
           due,
           ...(undone && { undone }),
+          ...(undated && made.has(line.id) && { made: true as const }),
           planned: p.planned,
         },
         rank,
         dueDate: p.dueDate,
-        last: undated && made.has(line.id),
         weight: use.get(line.id) ?? NO_USE,
       },
     ];
@@ -140,7 +142,7 @@ export function likelyLines(input: {
       }
       return a.rank - b.rank;
     }
-    if (a.last !== b.last) return a.last ? 1 : -1;
+    if (a.likely.made !== b.likely.made) return a.likely.made ? 1 : -1;
     if (a.weight !== b.weight) return a.weight < b.weight ? 1 : -1;
     return a.rank - b.rank;
   });

@@ -774,12 +774,11 @@ export function AddScreen({ params }: { params: AddParams }) {
         today: now,
         ctx: data,
       }).some((c) => c.due && !isUndated(c.line) && c.line.id === saved.lineId);
+    const line = data?.lines.find((l) => l.id === saved.lineId);
     const message = savedMessage({
       tx: saved,
-      lineName:
-        saved.lineId === null
-          ? null
-          : (data?.lines.find((l) => l.id === saved.lineId)?.name ?? null),
+      lineName: line?.name ?? null,
+      made: line !== undefined && isUndated(line) && saved.type === "expense",
       left: data ? savedLineLeft(data, saved, now, fromPot) : null,
       due,
     });

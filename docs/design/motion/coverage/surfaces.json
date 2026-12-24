@@ -216,10 +216,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes, and the month can come from the address",
-    "evidence": "LineEditorScreen.test.tsx, line-route.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "plan",
-    "digest": "9cfb139d9d45090cb875e086ba84320da4f6a39947dc4beece44072e3d58d736"
+    "digest": "4493d21755a87557f1d2cafd5a9571b276857db029d0dfd8288d84565c3ad342"
   },
   "apps/mobile/src/app/plan/set-aside/new.tsx": {
     "area": "plan",
@@ -1214,7 +1214,7 @@
     "digest": "d19ad13afef913ed89ff1d2f5b0acabb321594b6ea4437434072f55bc11413bd"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "activity.transaction.edit",
       "activity.select.choose-a-different-line-during-editing",
@@ -1232,10 +1232,10 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "Pot amounts are words in the same native menu; the amount's keyboard goes on to the name. No new motion. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "TransactionEditor.test: labels in the menu, the row's own words unchanged, focus moves to the name. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "activity",
-    "digest": "3cc7ccc3acd856386f7b5575dc72d91f0c71e914e5d6ae3f904efb69158a242f"
+    "digest": "144bf6c26c52eb7cac2f6fe7721b9ef5bec7fddfbaffe62cf0b9364ffb410e5e"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "decision": "extend",
@@ -1291,7 +1291,7 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji",
@@ -1308,10 +1308,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Add opens from a share or a shortcut with its existing arrival; only its starting values change. A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "vitest mobile src/ui/add, plugins: passing. No device: the emulator was not this lane's. Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "add",
-    "digest": "618dc83a4db38480b36bbf5b36eb679f1b5389dfa790daa98d43a8a805b95be1"
+    "digest": "1992b5587b6a27dd3912efe6401157a90e0a2a9d8d71e83845b07b8f0ae886ae"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "extend",
@@ -1384,7 +1384,7 @@
     "digest": "22f69daf47a5a514c95f5c8144f1948d8dc089525d5db2c0534993368d45b04b"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.months.choose-a-form-month",
       "add.select.choose-compte-pour",
@@ -1396,13 +1396,13 @@
       "controls.dependent.open",
       "controls.row.receive"
     ],
-    "reason": "The creation row is a keyed child of the list's RowMotion; the line list is sent to the chosen line as it is laid out, unanimated, and the native sheet opens whole when its half can't show that line; the sheet hides before the new form. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "add",
-    "digest": "df20433dd3518d3aa9c447ee436720625bda10eea7a5ed6f8c5c8be502f6b647"
+    "digest": "8635684d47b0aa88c3c6ed8cfff2d0e1d442c4b36b86acf8f0fd16a30d31215a"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -1421,10 +1421,10 @@
       "controls.row.remove",
       "controls.value.update"
     ],
-    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "ahead",
-    "digest": "7ea38730dfbcf53a0e3db4c3299f71ee2870e46bb7194806f3c4f9982af6202e"
+    "digest": "46d06e8263a98add06b7c2a2f6c0bd05dadb3c5ed02b29bead637c5c88cc8ef5"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1644,7 +1644,7 @@
     "digest": "ba975c0893147b3dde30c11a2b324e3e5875b90c88948c1b20b27234f4a3f4d2"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
@@ -1661,15 +1661,16 @@
       "controls.row.add",
       "controls.row.receive",
       "controls.row.remove",
-      "controls.value.update"
+      "controls.value.update",
+      "controls.button.press"
     ],
-    "reason": "The share and purchases are pressable; Creer une poche is in Reveal; levels and rows move as before. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The two answers stack when a label is too long; same buttons and press",
+    "evidence": "mobile unit tests; stacked slip to be captured on the emulator",
     "area": "close",
-    "digest": "ee48b9fbcb186fc3a18799b92f44db168bfd6344a70c469e0e067ff782b766e1"
+    "digest": "7391876e029ededa0dc66fe9e17a27ab308e37f8b536c8b12de38c07f6826e34"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
@@ -1693,10 +1694,10 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "Answers write through the page's own save path; the pot and the menu item inherit their feedback. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "close",
-    "digest": "3b7b8e4fba52039a9cdb4df049c22c152dc205ce72286cc416b83e2fd76daaa9"
+    "digest": "fe3779808e945ae719be869f667c4a7be31fc954bad6d868b5822639d1702f86"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "reuse",
@@ -1764,7 +1765,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "ahead.subscription.slip",
       "home.slips.bring-forward",
@@ -1776,10 +1777,10 @@
       "controls.arrival.open-a-new-destination",
       "controls.save.refused"
     ],
-    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "accounts",
-    "digest": "32b2d0865b5cd3e7d2099c1bafb2025402b7724a0c64ba16906f10db654ebf15"
+    "digest": "f14cbf62ebf2465648ad15a8faf97577e432bf9be07e1050d1211c887042d5ee"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "extend",
@@ -1852,7 +1853,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/use-home-writes.ts": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
@@ -1865,10 +1866,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "home",
-    "digest": "f853b9a6bd38313d11a31c5d60fe3188ec7a4a81150b2ec94e28c6a54df3cc50"
+    "digest": "5833865c527a4799688e406dc4f07c791d1a6353a0ce21fc7f5a551ba662337f"
   },
   "apps/mobile/src/ui/motion.ts": {
     "decision": "extend",
@@ -2131,7 +2132,7 @@
     "digest": "3ac0b70c10c1b6629c4a621eedd34e14fd3aef233ad7ec1b0ff57b8f7458eaf9"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.objects.press",
       "controls.amount.change",
@@ -2140,10 +2141,10 @@
       "controls.row.remove",
       "controls.value.update"
     ],
-    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
-    "evidence": "tickets-motion.test.tsx (7), Unfold.test.tsx and RowMotion.test.tsx; mobile suite 4357 pass. Filmed on the emulator, optimised bundle: a ticket leaving and coming back, the only ticket, reduced motion; resting captures match. No physical phone, no TalkBack.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "controls",
-    "digest": "3bda46b0a1e9b87463fca6925af23c6e23d73a8f5041ac4440b6f30475401f41"
+    "digest": "0a231fb13a6c5611341271f2b11252e314bfb011095e729f3c3d1a18de9bdf05"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
@@ -2374,7 +2375,7 @@
     "digest": "fd4d69563fcc274080bff7ed5ec085f80dd4045c4ea281bcbf459b563969ac1a"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "plan.save.save-a-line-or-group",
       "plan.tray.reveal",
@@ -2399,13 +2400,13 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes, and the month can come from the address. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "LineEditorScreen.test.tsx, line-route.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "plan",
-    "digest": "59939efc13e21f201c974bce1761b12dca76f562dc979313d5e2ed18c79795d5"
+    "digest": "2bec9780c10293159381c50f4efaa14261e002ab71073fc239cbf0271eb9dbc7"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -2422,10 +2423,10 @@
       "controls.row.receive",
       "controls.value.update"
     ],
-    "reason": "The amount joins the keyboard chain; the fields' own focus motion is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "LineFields.test.tsx, line-fields-motion.test.tsx, line-fields-anchors.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "plan",
-    "digest": "1f999338a35c0837aa9f6482a1922cfb9a518b7b930b2e13f0f1ed6977f823c6"
+    "digest": "b822c86ca27ceb967743e3317a2792f57515c1720d8d789d0a8f11a0a25d5193"
   },
   "apps/mobile/src/ui/plan/LineIconField.tsx": {
     "decision": "extend",
@@ -2560,7 +2561,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "plan.months.choose",
       "plan.detail.open-abonnements",
@@ -2572,10 +2573,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "use-line-actions.test.tsx, PlanScreen.test.tsx, plan-actions.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "plan",
-    "digest": "8e88486b66d8a17d997913c2ff2b99bb2663b1d11a4ec2086a5a38a8899f27f8"
+    "digest": "03bf663258c132d9250dfd1b8c261de22da525286e3ff3e76ae0ef3ea8c64e6a"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
@@ -3024,7 +3025,7 @@
     "digest": "a487d2ac69ebe0dfa5da21ae89410c08de7328e127446d7eefabf7d865cad094"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "setup.sheet.edit-an-existing-setup-row",
       "controls.snack.undo-a-recent-change",
@@ -3040,10 +3041,10 @@
       "controls.value.update",
       "setup.item.save"
     ],
-    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "setup",
-    "digest": "30787084933a5d8c5f23a593ebba34fd1974433d9f034a0eaedf6b2ad3aef135"
+    "digest": "f7ff83b569de1e6569c29531c399bd29c5c40c270101ef54cbe1019c2431c50f"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "extend",
@@ -3944,7 +3945,7 @@
     "digest": "9fb8e9b292f70abee783d97237c35c467f16bfeec7e4685294d648dd13ecf14d"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.menu.open-group-or-line-actions",
@@ -3957,10 +3958,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.lines.show-not-started"
     ],
-    "reason": "Annuler puts the archived row back through the folder's own save path, so RowFades plays as for any own write; the menus lose their red, nothing moves. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "plan",
-    "digest": "24847d2401a952b1bc8134507a05868976663d98633a37e675d67534a0fdaea0"
+    "digest": "886ee2e7c94619578379c5d914c3b8093a14c750be75ca860ff13365d5d026f7"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4936,7 +4937,7 @@
     "digest": "dcc84ebf20e0222a2fd8da11c6bbab7f5c46dbbcc36bb4c7b45f87128b968966"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.field.focus-type-in-or-clear-a-text-field",
@@ -4952,10 +4953,10 @@
       "controls.dependent.open",
       "controls.details.open"
     ],
-    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched. Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged. A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check. Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "activity",
-    "digest": "3a48757539cc8d6929286d94cbd8275507967a396342c00eb4fca41bc325b627"
+    "digest": "3186d170b0fee66a994d3e7c9e4b6211313948f00cde30b5e2a9e06c538b64fb"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -5024,7 +5025,7 @@
     "digest": "009c411417925b26b52395fc3984c3812b436e4fede7f489067454ffb7363fdc"
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
@@ -5043,10 +5044,10 @@
       "controls.dependent.open",
       "controls.details.open"
     ],
-    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged. A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check. Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "add",
-    "digest": "134f7c031e6ee32172ced7ccae463cfaaa556ec2d7c34d61697903efe806f645"
+    "digest": "1cc2890e9baa49d9dddcf8915a53eedd59db2cab121baa955ce5f59d4dd749d3"
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
@@ -5162,7 +5163,7 @@
     "digest": "abb493ecb552da49fd023ed1c34571be186564f799b4cbb72781a784e0dd1f02"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -5177,10 +5178,10 @@
       "ahead.slip.leave",
       "controls.message.open"
     ],
-    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "ahead",
-    "digest": "a87aa3254b56ce005c606316bece06c5c63ec34cc36f6c26f627a20dd61b9ed0"
+    "digest": "6391460bb87d30a6e52e4aeabdaa1b27c92481282eeba1f5cb8b68e8bd86a819"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -5396,7 +5397,7 @@
     "digest": "d0e685a3071b27b792cc6f5cdb4b61581f64d8b40876ba2f96429c1478b4513e"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "controls.button.press",
@@ -5409,10 +5410,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "close",
-    "digest": "2b0dba8d6bde849df2d691197021b21ceb3a3c1e8101e30f021bff0d965b36a2"
+    "digest": "b2ca44dca80ff0d190ef09075d5482eb139c3ef8431dc825bd541f6468cbf44f"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -5445,7 +5446,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
@@ -5457,10 +5458,10 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "controls.dependent.open"
     ],
-    "reason": "Answers write through the page's own save path; one undo for all the bills; links and menu item inherit their feedback. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "close",
-    "digest": "68031ed492709c8816a22b9eaf60f29a65fa7b8ce0ac2e5da3c4a48a7d79376b"
+    "digest": "5f195f96ce1a3ecf50f0f9572e57a1771c1bf77768326096c021f94ee61b2c50"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -5635,10 +5636,10 @@
       "ahead.subscription.slip",
       "home.slips.put-away"
     ],
-    "reason": "The slip of a failed sync uses the deck's own movement; Réessayer syncs in place. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "home-sheets.wiring, home unit tests, e2e home and shell. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "home",
-    "digest": "ccbe67a5a6c4e3aca4fd57f62d1374e09328d9e3861e89544eef0678f82dc1a1"
+    "digest": "26ed9024068abd0f45cfd4b07a342db54a5a4b70c8ad46345148b7595ad1fabd"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -5674,10 +5675,10 @@
       "controls.result.update",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Tester un achat hosts Plan's locked line editor and instalment pane in its existing form dialogs; their tray and result strip keep their approved motions",
-    "evidence": "e2e home.spec.ts Tester un achat (5 passed)",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "home",
-    "digest": "f8cfbeea197139ca0307d3d072041b3db3830222b34906ac2d18f4906c1c8ea6"
+    "digest": "4538480f43fbf1265f906005ad6ada312fb6f4b63b2022bbf9b368cedde30463"
   },
   "apps/web/src/ui/objects/account-path.tsx": {
     "decision": "extend",
@@ -6087,7 +6088,7 @@
     "digest": "3c06463fc54a5df40a6d9d529f7d76d4032175f27972bc71a97347c0c67ce7c9"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color",
@@ -6103,10 +6104,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "plan",
-    "digest": "d5bc36ce683a15d0b6698e3e14e95b24dabbcb210bcefbd3b3cc8d7a724ed093"
+    "digest": "d529a138ec996cde99713a24912c6a3a7ca39da9dc5423822d194d6b9c491a55"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "extend",
@@ -6202,7 +6203,7 @@
     "digest": "4a8e50b13f8657eacda16ec1be7bf347ec6561b46f313073b7e988e1b0f733af"
   },
   "apps/web/src/ui/plan/plan-detail.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color",
@@ -6214,10 +6215,10 @@
       "controls.row.remove",
       "controls.row.receive"
     ],
-    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "plan",
-    "digest": "bab01bea97fa7b11e4cfbf818669db40dff3d73b2e032bef72e9787505cb5e9b"
+    "digest": "51bedc76318841f87d68350b736ec363a0a09adf794ad51f406354f8892f7d81"
   },
   "apps/web/src/ui/plan/plan-dialogs.tsx": {
     "decision": "extend",
@@ -7320,10 +7321,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.select.choose-an-item-from-a-picker"
     ],
-    "reason": "Plan's own line editor in the system Dialog, over the form; the chosen line then changes the row as a pick does",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "add",
-    "digest": "799ed5e2b147a90fc017096b7ab17bb496d86a0e619e5aaacc41613cb5d3710f"
+    "digest": "e68bf883d91de556f1735789640fb0d25f8fbc5d641178214eff7ba2c6ebb87f"
   },
   "apps/web/src/ui/add/use-new-line.tsx": {
     "decision": "reuse",
@@ -7331,10 +7332,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.select.choose-an-item-from-a-picker"
     ],
-    "reason": "Plan's own line editor in the system Dialog, over the form; the chosen line then changes the row as a pick does",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
     "area": "add",
-    "digest": "b52aa615f448bdc974c66e1009235bf0172fbdf6d08a36bdc47c707bb9204ce5"
+    "digest": "48e3f06c4926b4af6a2e7355bb1e4b5629ad93bdc74fa9bf5d4be6c4d105bc95"
   },
   "apps/mobile/src/ui/add/NewLineSheet.tsx": {
     "decision": "unchanged",
@@ -7642,10 +7643,10 @@
       "plan.dialog.confirm-archive-or-delete",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion; a copy opens on the month shown",
-    "evidence": "use-line-actions.test.tsx, PlanScreen.test.tsx, plan-actions.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
+    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
     "area": "plan",
-    "digest": "f06df13225fb46d64068ae2230800b83bc46d14fc6af4626b150fe5ca9c7bd2e"
+    "digest": "f36ce0bfb897302538b3488bff102f289604ca2541d15b280033fc6b385ac742"
   },
   "apps/mobile/src/ui/plan/use-plan-undo.ts": {
     "decision": "reuse",

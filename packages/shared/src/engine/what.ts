@@ -82,6 +82,8 @@ type Ranked = {
   rank: number | null;
   /** `searchKey` of the title. */
   sortKey: string;
+  /** A purchase with no date, already made. */
+  made?: true;
   /** Due lines: their place in `likelyLines` (by due date, then plan order); else null. */
   dueOrder: number | null;
   /** Searching: the title is the query itself (folded), so it comes first. */
@@ -102,8 +104,8 @@ type Ranked = {
  * and "Courses" don't count the same row twice.
  *
  * Order: searching, the name or line titled exactly as typed first; then due
- * lines (as in `likelyLines`), then weight, then the most
- * recent use, then plan order between lines, then alphabetical. At most
+ * lines (as in `likelyLines`), then the rest, a purchase with no date already
+ * made after all of it: by weight, then the most recent use, then plan order between lines, then alphabetical. At most
  * `WHAT_MAX`, with or without a query. A query (trimmed, `searchKey`) keeps
  * the names and lines whose folded title contains it; a query of spaces is
  * no query.
@@ -192,7 +194,7 @@ export function whatSuggestions(input: {
       exact: query !== "" && key === query,
     });
   }
-  for (const [i, { line, due, planned }] of likely.entries()) {
+  for (const [i, { line, due, planned, made }] of likely.entries()) {
     const sortKey = searchKey(line.name);
     if (query === "") {
       if (due && line.kind === "bill") continue;
@@ -205,6 +207,7 @@ export function whatSuggestions(input: {
       rank: planRank.get(line.id) ?? null,
       sortKey,
       dueOrder: due ? i : null,
+      made,
       exact: query !== "" && sortKey === query,
     });
   }
@@ -227,6 +230,7 @@ function compare(a: Ranked, b: Ranked): number {
     if (b.dueOrder === null) return -1;
     return a.dueOrder - b.dueOrder;
   }
+  if (a.made !== b.made) return a.made ? 1 : -1;
   if (a.weight !== b.weight) return a.weight < b.weight ? 1 : -1;
   if (a.lastUsed !== b.lastUsed) {
     if (a.lastUsed === null) return 1;

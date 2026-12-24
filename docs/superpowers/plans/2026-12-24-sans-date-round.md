@@ -22,6 +22,8 @@ Named round `sans-date`, on `claude/sans-date-round-7d781c`, cut from `actions-r
 12. **Saved _Une seule fois_ lines** aren't converted. One choice in their editor switches them.
 13. **_Projet_ stays a bill with a day.** A pot can only pay a bill, so removing its made-up day means a bill without a date: due items, tickets, account paths and renewals on both apps would all need the case. Reported, not built.
 14. **Motion.** No new interaction. Rows, menus, slips, snackbars and reveals reuse their approved IDs. The base for `motion:impact` is `actions-round`.
+15. **Clôture asks with three answers**, like its other slips: _Noter l'achat_, _Déplacer en …_, _Pas ce mois-ci_. No _Plus tard_: closing with the question left open does what _Pas ce mois-ci_ does. Until answered, the purchase counts at its plan in _Il devrait rester_.
+16. **From Add to the new line**, web keeps Add underneath, so cancelling returns to what was typed. Android replaces Add with the line editor, and cancelling returns Home. Left for the owner.
 
 ## Copy
 

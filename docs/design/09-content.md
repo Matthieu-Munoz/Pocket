@@ -316,12 +316,12 @@ A slip's button names its object aloud: _Valider Électricité_, _C’est fait, 
 A purchase planned for a month without its day ([concepts](../spec/02-concepts.md#purchases-with-no-date)). The words are `UNDATED_COPY`'s, for both apps. Never _ponctuel_: Rapports says _Achats ponctuels_ for what wasn't planned.
 
 - The type: _Sans date fixe_ under _Quand ?_, _Dépense sans date fixe_ in full; _Nouvelle dépense sans date fixe_ over a new one.
-- Beside its amount: _sans date fixe_, then _fait_. In place of a day: _en janvier_.
+- Beside its amount: _sans date fixe_, then _fait_, also in Add's rows, Activité's editor and Point. In place of a day: _en janvier_.
 - Its sentence: _Pas encore fait, 25 € prévus_; _C’est fait, 22 € sur 25 €_; a month that is over, _Pas fait_.
 - Actions: _Noter l’achat_ (_Noter_ on a slip), _Déplacer en janvier_, _Pas ce mois-ci_.
 - Clôture's slip: its name, _25 € prévus, pas encore fait_.
 - Among Add's dates: _Pas encore acheté, à prévoir…_
-- Snackbars: _Coiffeur : c’est fait, 22 €_; _Déplacé en janvier_ with _Annuler_.
+- Snackbars: _Coiffeur : c’est fait, 22 €_; _Déplacé en janvier_ and _Retiré de ce mois-ci_, both with _Annuler_.
 - _D’où vient ton reste_: _Moins cher que prévu_.
 
 ### Comptes

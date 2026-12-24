@@ -860,3 +860,14 @@ describe("a purchase with no date", () => {
     expect(leftAfterSave(undated, bought(3000), TODAY)).toBe(-500);
   });
 });
+
+it("the snackbar of a purchase with no date says it is done", () => {
+  const tx = { type: "expense" as const, name: null, amount: 2200 };
+  const say = (left: number | null) =>
+    savedMessage({ tx, lineName: "Barbier", left, made: true }).replace(
+      /[\u00a0\u202f]/g,
+      " ",
+    );
+  expect(say(null)).toBe("Barbier : c’est fait, 22 €");
+  expect(say(-500)).toBe("Barbier : 5,00 € de dépassement");
+});

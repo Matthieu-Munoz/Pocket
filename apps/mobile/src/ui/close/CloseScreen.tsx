@@ -841,6 +841,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
                 : skip
             }
             third={to ? skip : undefined}
+            stacked
           />
         </>
       );

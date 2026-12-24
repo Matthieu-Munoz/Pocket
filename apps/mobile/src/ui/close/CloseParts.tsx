@@ -275,15 +275,18 @@ export function SlipAnswers({
   primary,
   second,
   third,
+  stacked = false,
 }: {
   primary: { label: string; spoken?: string; onPress: () => void };
   second?: { label: string; onPress: () => void };
   third?: { label: string; onPress: () => void };
+  /** One under the other, for labels too long for half the slip. */
+  stacked?: boolean;
 }) {
   return (
     <View style={styles.answers}>
       <View style={styles.pair}>
-        <View style={styles.half}>
+        <View style={[styles.half, stacked && styles.whole]}>
           <Button
             object
             variant="primary"
@@ -295,7 +298,7 @@ export function SlipAnswers({
           />
         </View>
         {second ? (
-          <View style={styles.half}>
+          <View style={[styles.half, stacked && styles.whole]}>
             <Button
               object
               variant="tonal"
@@ -808,6 +811,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   half: { flexGrow: 1, flexBasis: lock.size.kitPage / 2 },
+  whole: { flexBasis: "100%" },
   billAmount: {
     minHeight: size.touchTarget,
     minWidth: size.touchTarget + space[6],

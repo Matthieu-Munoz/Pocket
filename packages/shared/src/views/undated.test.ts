@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { whatSuggestions } from "../engine/what";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { lineProgressView } from "../ui/home";
 import { slipsView } from "../ui/objects";
@@ -215,5 +216,25 @@ describe("the other screens", () => {
       undated: true,
       startMonth: JAN,
     });
+  });
+});
+
+describe("Add's rows", () => {
+  it("one not made comes first, one made after every other line", () => {
+    const { id } = create();
+    const at = () => {
+      const rows = whatSuggestions({
+        mode: "expense",
+        month: DEC,
+        today: TODAY,
+        ctx: monthInputFor(s.state, DEC),
+        query: "",
+      }).filter((r) => r.kind === "line");
+      return { i: rows.findIndex((r) => r.line.id === id), n: rows.length };
+    };
+    expect(at().i).toBe(0);
+    pay(id);
+    const after = at();
+    expect(after.i).toBeOneOf([-1, after.n - 1]);
   });
 });

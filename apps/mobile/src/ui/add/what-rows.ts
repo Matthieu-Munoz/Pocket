@@ -531,9 +531,13 @@ export function savedMessage(i: {
   left: Cents | null;
   /** The line was due and unsettled before the save, which confirms it. */
   due?: boolean;
+  /** The purchase of a line with no date: _Coiffeur : c’est fait, 22 €_. */
+  made?: boolean;
 }): string {
   if (i.due && i.lineName !== null)
     return ADD_COPY.savedDue(i.lineName, formatMoney(i.tx.amount, ALWAYS));
+  if (i.made && i.lineName !== null && i.left === null)
+    return UNDATED_COPY.noted(i.lineName, i.tx.amount);
   if (i.lineName !== null && i.left !== null)
     return i.left >= 0
       ? ADD_COPY.savedLeft(i.lineName, formatMoney(i.left, ALWAYS))
