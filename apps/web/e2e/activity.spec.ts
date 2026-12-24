@@ -554,7 +554,8 @@ test.describe("named rows", () => {
     const image = row.locator('[data-emoji="1f950"]');
     await expect(image).toBeVisible();
     await expect(image).toHaveAttribute("aria-hidden", "true");
-    // From the one image that holds them all, which has loaded.
+    // From the one image that holds them all, asked for once the page is idle.
+    await expect(page.locator("html[data-emoji-ready]")).toBeAttached();
     expect(
       await image.evaluate(async (el) => {
         const url = /url\("(.+)"\)/.exec(getComputedStyle(el).backgroundImage);
