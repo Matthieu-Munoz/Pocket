@@ -143,6 +143,7 @@ vi.mock("../system/ConfirmDialog", () => ({
     return null;
   },
 }));
+vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");

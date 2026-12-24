@@ -18,6 +18,8 @@ export const openGroup = (id: string) =>
 export function useGroupActions(
   lines: Line[],
   move?: (g: Group) => MenuItem[],
+  /** Around an archive: the editor of one of its lines leaves with it. */
+  leaving: (work: () => Promise<void>) => Promise<void> = (work) => work(),
 ) {
   const snackbar = useSnackbar();
   const [archiveAsk, setArchiveAsk] = useState<{
@@ -32,7 +34,9 @@ export function useGroupActions(
   const archiveGroup = async (group: Group, asked: boolean) => {
     const params = { id: group.id };
     try {
-      await api.groupsArchive({ params });
+      await leaving(async () => {
+        await api.groupsArchive({ params });
+      });
       if (asked) {
         haptic("confirm");
         return;

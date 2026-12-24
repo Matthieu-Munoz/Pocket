@@ -249,6 +249,19 @@ describe("lineMenu (the editor's more_vert and a one-line group's long-press, P4
     expect(open).toHaveBeenCalledOnce();
   });
 
+  it("an archived line comes back instead (B7)", () => {
+    expect(
+      labels(
+        lineMenu({
+          archiveLine: null,
+          unarchiveLine: noop,
+          deleteLine: noop,
+          group: null,
+        }),
+      )[0]?.items,
+    ).toEqual(["Désarchiver"]);
+  });
+
   it("no Déplacer for the only group of its band", () => {
     const sections = lineMenu({
       archiveLine: noop,

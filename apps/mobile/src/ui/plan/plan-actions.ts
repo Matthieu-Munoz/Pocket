@@ -11,6 +11,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import type { MenuSection } from "../system/OverflowMenu";
+import { ARCHIVED_LINES_COPY } from "./archived-lines";
 import { PLAN_COPY as C } from "./copy";
 import { type GroupLook, nextGroupColor } from "./group-style";
 import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
@@ -105,8 +106,9 @@ type Action = (() => void) | null;
 
 /**
  * The line's `more_vert` menu (plan.md § Line editor): what the line does
- * this month, then the line itself, _Archiver la ligne_ last; when the line
- * is its group's only row, the group's actions in a section headed _Groupe_;
+ * this month, then the line itself, _Archiver la ligne_ last (_Désarchiver_
+ * once it is); when its group has no header, whose menu would be nowhere
+ * else, the group's actions in a section headed _Groupe_;
  * then after a divider _Supprimer la ligne_, last, in `error`. The editor's
  * `more_vert` and the row's long-press on Plan open this same menu (audit
  * P4). An action the screen doesn't give, or that can't be used now (null),
@@ -131,9 +133,11 @@ export function lineMenu({
   /** Null at the edge of the lines drawn beside it. */
   moveUp?: Action;
   moveDown?: Action;
-  archiveLine: () => void;
+  /** Null for a line already archived, which has the next one instead. */
+  archiveLine: Action;
+  unarchiveLine?: Action;
   deleteLine: () => void;
-  /** The line is its group's only row in the month: the group has no header. */
+  /** The group has no header of its own in the month: too few rows to fold. */
   group: {
     edit: () => void;
     addLine?: Action;
@@ -160,6 +164,7 @@ export function lineMenu({
         ...item(C.moveUp, a.moveUp),
         ...item(C.moveDown, a.moveDown),
         ...item(C.archiveLine, archiveLine),
+        ...item(ARCHIVED_LINES_COPY.unarchive, a.unarchiveLine),
       ],
     },
     ...(group
