@@ -335,6 +335,29 @@ describe("taking a budget back", () => {
     expect(ok("pocketSyncMode", await off(w.a, w.a, K.a)).keyEpoch).toBe(4);
   });
 
+  it("turning sync off stops the copies of that budget, not the former homes of others", async () => {
+    const w = await firstHome();
+    ok("pocketHome", await makeHome(w.b, K.b));
+    ok("pocketSyncMode", await on(w.b, K.b));
+    // C has B's budget. An older home, D, hasn't shown its key yet.
+    ok("devicesKey", await showKey(w.c, K.b, 2));
+    const d = await w.phone("Pixel 3");
+    await t.db
+      .update(schema.devices)
+      .set({ homeKeyEpoch: 1 })
+      .where(sql`${schema.devices.id} = ${d.deviceId}`);
+    ok("pocketSyncMode", await off(w.b, w.b, K.b));
+    const rows = await t.db
+      .select()
+      .from(schema.devices)
+      .where(sql`${schema.devices.pocketId} = ${w.pocketId}`);
+    const stopped = [w.a, w.b, w.c, d].map(
+      (phone) =>
+        rows.find((row) => row.id === phone.deviceId)?.stoppedAt !== null,
+    );
+    expect(stopped).toEqual([false, false, true, false]);
+  });
+
   it("ends for a phone that joins the budget in place", async () => {
     const w = await firstHome();
     ok("pocketHome", await makeHome(w.b, K.b));

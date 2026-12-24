@@ -17,6 +17,11 @@
 // signs in again and opens the app, which shows its key. All but a `set` of
 // the envelope writer's claim ask to type the claim. Nothing printed is a
 // secret: a verifier opens nothing.
+//
+// Also `way-back`: a replaced phone that showed another key before its old
+// one, or the first home when it never showed its key and another phone
+// brought the same budget back. A second phone refused with 413 while the
+// envelope writer's app is older: update the writer's app, or `set`.
 import { registerHooks } from "node:module";
 import { createInterface } from "node:readline";
 

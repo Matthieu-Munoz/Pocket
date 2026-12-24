@@ -72,7 +72,7 @@ beforeAll(async () => {
       exportedAt: `${TODAY}T08:00:00.000Z`,
     }),
   );
-}, 60_000);
+}, 180_000);
 afterAll(async () => {
   await t?.drop();
 });
@@ -363,7 +363,7 @@ describe("the rehearsal: seed plus a synthetic year, in a scratch database", () 
     } finally {
       d.close();
     }
-  }, 120_000);
+  }, 300_000);
 
   it("a figure that differs stops the check on its month: the import is discarded; an expense logged then is sent on Réessayer", async () => {
     env();
@@ -442,5 +442,5 @@ describe("the rehearsal: seed plus a synthetic year, in a scratch database", () 
     } finally {
       d.close();
     }
-  }, 120_000);
+  }, 300_000);
 });

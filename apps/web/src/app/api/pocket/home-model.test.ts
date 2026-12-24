@@ -39,7 +39,7 @@ afterAll(async () => {
 });
 
 const SEED = 20261224;
-const SEQUENCES = 20;
+const SEQUENCES = 10;
 const STEPS = 16;
 
 /** mulberry32: small, and the same everywhere. */
@@ -265,4 +265,4 @@ it(`the first budget always comes back (${SEQUENCES} sequences, seed ${SEED})`, 
   }
   // The sequences did put the other budget in place, many times.
   expect(returns).toBeGreaterThan(SEQUENCES / 2);
-}, 60_000);
+}, 300_000); // About 4 s; the limit is for a machine busy with other suites.

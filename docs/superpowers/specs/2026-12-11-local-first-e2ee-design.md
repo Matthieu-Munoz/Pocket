@@ -462,6 +462,12 @@ The server lets a former home do this with the key it had as the home (`home_key
 
 Two cases the server can't settle by itself: a home that came between the first and the newest, once an earlier one has taken its budget back, and a former home that was removed. The operator helps those with `confirm-key.ts way-back`, after asking the owner: the Pocket stays as it is, and _Garder les données de cet appareil_ then works on that phone, with sync on or off. A removed phone first signs in again, and its app shows its key (`POST devices/key`, refused but noted).
 
+The operator's steps for less common cases:
+
+- A phone replaced before it had shown a key, that then shows another key before its old one: `way-back`.
+- The first home, when it never showed its key and another phone brought the same budget back meanwhile: `way-back`.
+- A second phone, updated, refused with 413 while the envelope writer's app is still the older one: update the writer's app, or run `set`.
+
 With sync off and no live home, `GET me` answers `homeDevice: null` and any Android device may become the home with `POST pocket/home`.
 
 **Why no automatic merge** of two local datasets: they would both hold a plan, accounts and starting balances, so the union would double every line and balance. Picking one, with an export of the other, is honest and simple.

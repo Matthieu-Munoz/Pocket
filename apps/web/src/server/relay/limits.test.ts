@@ -30,6 +30,7 @@ import {
   PROOF,
   randomB64,
   type TestDevice,
+  verifier,
 } from "./testing";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -376,6 +377,19 @@ describe("a Pocket whose key isn't confirmed yet", () => {
     ] as const) {
       expect(failure(await pushAs(device, proof))).toBe("413 too_large");
     }
+    // Refused, and still on record for the operator: the last key each showed.
+    const claimOf = async (device: TestDevice) => {
+      const [row] = await t.db
+        .select({ key: schema.devices.keyVerifier })
+        .from(schema.devices)
+        .where(sql`${schema.devices.id} = ${device.deviceId}`);
+      return row?.key && Buffer.from(row.key).toString("base64url");
+    };
+    const last = randomB64(32);
+    const before = await rowsOf(second);
+    expect(failure(await pushAs(second, last))).toBe("413 too_large");
+    expect(await claimOf(second)).toBe(verifier(last));
+    expect(await rowsOf(second)).toBe(before);
     ok("syncPush", await pushAs(w.phone, PROOF));
     ok("syncPush", await pushAs(w.tablet, PROOF));
     // Once the key is confirmed, the Pocket's quota is the only limit.
