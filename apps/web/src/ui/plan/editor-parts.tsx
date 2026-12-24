@@ -19,7 +19,13 @@ import {
   runCommand,
   withDe,
 } from "@pocket/shared";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -77,6 +83,28 @@ export function EditorHeader({
     </div>
   );
 }
+
+/**
+ * An editor form's keys: Escape leaves; Enter in a field saves, and while
+ * the button is greyed for want of an amount (`missing`), which stops the
+ * browser's own submit, still asks for it, so the form says what is wrong.
+ */
+export const editorKeys =
+  (onEscape: () => void, missing: boolean) =>
+  (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onEscape();
+    } else if (
+      missing &&
+      event.key === "Enter" &&
+      event.target instanceof HTMLInputElement
+    ) {
+      event.preventDefault();
+      event.currentTarget.requestSubmit();
+    }
+  };
 
 /** Snap to the next tick, preserving cents between deliberate steps. */
 export function steppedAmount(value: Cents, sign: 1 | -1): Cents {

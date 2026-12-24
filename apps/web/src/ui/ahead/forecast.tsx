@@ -44,6 +44,7 @@ export function useFutureSave() {
       undo: (() => Promise<unknown>) | null;
     }>,
     done?: () => void,
+    undone?: () => void,
   ) {
     if (locked.current) return;
     locked.current = true;
@@ -56,7 +57,9 @@ export function useFutureSave() {
         snackbar.show(message, {
           label: AHEAD_WEB_COPY.undo,
           onAction: () => {
-            void undo().catch((e) => snackbar.show(apiErrorMessage(e)));
+            void undo()
+              .then(undone)
+              .catch((e) => snackbar.show(apiErrorMessage(e)));
           },
         });
     } catch (e) {
@@ -66,19 +69,24 @@ export function useFutureSave() {
       setBusy(false);
     }
   }
-  const save = (action: FutureAction, done?: () => void) =>
-    attempt(async () => {
-      const { message, undo } = await run<"future.save">({
-        type: "future.save",
-        action,
-      });
-      return {
-        message,
-        undo:
-          undo &&
-          (() => run<"future.save">({ type: "future.save", action: undo })),
-      };
-    }, done);
+  /** `done` once it is written, `undone` once its _Annuler_ is. */
+  const save = (action: FutureAction, done?: () => void, undone?: () => void) =>
+    attempt(
+      async () => {
+        const { message, undo } = await run<"future.save">({
+          type: "future.save",
+          action,
+        });
+        return {
+          message,
+          undo:
+            undo &&
+            (() => run<"future.save">({ type: "future.save", action: undo })),
+        };
+      },
+      done,
+      undone,
+    );
   /** _Juste cette fois_: the month takes what was paid, the price stays. */
   const keepPrice = ({ lineId, month, amount, was }: PaidOnce) =>
     attempt(async () => {

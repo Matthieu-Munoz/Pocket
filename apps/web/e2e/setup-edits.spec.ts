@@ -30,6 +30,17 @@ const button = (at: Page | Locator, name: string | RegExp) =>
 const said = (page: Page, message: string) =>
   page.getByRole("status").filter({ hasText: message });
 
+/** The message is above the pinned margin, which changes meanwhile. */
+async function expectAboveMargin(page: Page) {
+  await expect
+    .poll(async () => {
+      const snack = await page.locator(".pocket-snackbar").boundingBox();
+      const bar = await page.locator("[data-pinned]").boundingBox();
+      return snack && bar ? bar.y - snack.y - snack.height : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+}
+
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("act-setup");
   if (!dir) return skipShots(page);
@@ -126,9 +137,49 @@ test("a line removed from its sheet comes back with Annuler", async ({
   await expect(sheet).toBeHidden();
   await expect(line).toHaveCount(0);
   await expect(said(page, "Ligne supprimée")).toBeVisible();
+  await expectAboveMargin(page);
   await shoot(page, "line-removed");
   await button(page, "Annuler").click();
   await expect(line).toBeVisible();
+});
+
+test.describe("with few groups, the step shorter than the window", () => {
+  const lines = world.lines.filter((l) =>
+    ["Salaire", "Loyer", "Téléphone"].includes(l.name),
+  );
+  test.use({
+    seed: {
+      ...world,
+      lines,
+      groups: world.groups.filter((g) => lines.some((l) => l.groupId === g.id)),
+    },
+  });
+
+  for (const [width, height] of [
+    [1280, 900],
+    [820, 1180],
+  ] as const)
+    test(`a removed line's message leaves the margin readable at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/setup/lines");
+      const line = button(main(page), /^Téléphone/);
+      await line.click();
+      const foot = () =>
+        page
+          .locator("[data-pinned]")
+          .evaluate((el) => innerHeight - el.getBoundingClientRect().bottom);
+      // The bar is at the end of the content, not at the window's foot.
+      expect(await foot()).toBeGreaterThan(0);
+      await button(page.getByRole("dialog"), "Supprimer").click();
+      await expect(said(page, "Ligne supprimée")).toBeVisible();
+      await expect(line).toHaveCount(0);
+      await expectAboveMargin(page);
+      await shoot(page, `short-line-removed-from-${width}`);
+      await button(page, "Annuler").click();
+      await expect(line).toBeVisible();
+    });
 });
 
 test("the groups' ticks and step 6's corrections are still there after Retour", async ({

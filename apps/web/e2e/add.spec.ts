@@ -1140,9 +1140,22 @@ test.describe("Add on a phone: an invalid save shows its error at the field (WT3
     // Leaving the sheet drops the refused day: the kept one saves.
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
+    const chip = dialog.getByRole("button", { name: "Date : Aujourd’hui" });
+    await expect(chip).toBeVisible();
+    await expect(chip).toBeFocused();
+    // _OK_ gives the focus back to it too (WB-47).
+    await chip.click();
+    await sheet.getByRole("button", { name: "Autre date…" }).click();
+    await field.fill("2026-12-08");
+    await sheet.getByRole("button", { name: "OK" }).click();
+    await expect(sheet).toBeHidden();
     await expect(
-      dialog.getByRole("button", { name: "Date : Aujourd’hui" }),
-    ).toBeVisible();
+      dialog.getByRole("button", { name: /^Date : / }),
+    ).toBeFocused();
+    await dialog.getByRole("button", { name: /^Date : / }).click();
+    await sheet.getByRole("button", { name: "Aujourd’hui" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(chip).toBeFocused();
     await row(dialog, NONE).click();
     await expect(page.getByText("Dépense enregistrée")).toBeVisible();
   });

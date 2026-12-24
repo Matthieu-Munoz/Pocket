@@ -406,6 +406,18 @@ const FORM_BUTTONS_PINNED = [
 const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
 
 /**
+ * A dialog too tall for its window gives the focus to what scrolls in it: it
+ * goes to the first control there that takes it instead (a form's first
+ * field). One with nothing to press keeps it, so its keys scroll.
+ */
+function focusInside() {
+  for (const el of document.querySelectorAll<HTMLElement>(
+    "[data-scroller]:focus :is(input,select,textarea,a,button:not([tabindex='-1']))",
+  ))
+    if (el.closest("[data-scroller]:focus")) el.focus({ preventScroll: true });
+}
+
+/**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
  * top layer, backdrop, focus return (system-components § Dialogs).
  *
@@ -437,7 +449,7 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useModalDialog(ref, open, { onClose, dismissible });
+  useModalDialog(ref, open, { onClose, dismissible, onOpen: focusInside });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls

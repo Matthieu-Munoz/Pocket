@@ -23,7 +23,7 @@ import {
   SCHEMA_MESSAGES,
   withDe,
 } from "@pocket/shared";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
@@ -203,7 +203,6 @@ export function OverridesSection({
     rules: rules ?? [],
     accounts: state?.all("account") ?? [],
   };
-  const [open, setOpen] = useState(false);
   const list = useRef<HTMLElement>(null);
   // The month shown in Plan, unless it is closed or past and not open (P16).
   const opensOn =
@@ -253,6 +252,16 @@ export function OverridesSection({
           calendar,
         );
 
+  /** The sheet, and the month it opens on, kept while it leaves. */
+  const [asked, setAsked] = useState({ open: false, month: opensOn });
+  // It opens on a month, and can't ask over itself.
+  const ask = (m: MonthKey) =>
+    leaving(() => setAsked({ open: true, month: m }));
+  const closeSheet = () => setAsked((now) => ({ ...now, open: false }));
+  /** A month listed that the sheet can change: open, and planned in. */
+  const changes = (m: MonthKey) =>
+    !closedMonths.includes(m) && dueMonths(line, [m], m, calendar) !== null;
+
   const put = async (
     m: MonthKey,
     amount: Cents,
@@ -271,7 +280,7 @@ export function OverridesSection({
   const remove = async (o: LineOverride) => {
     const focusNext = focusAfterRow(
       list.current?.querySelector<HTMLElement>(
-        `[data-month="${o.month}"] button`,
+        `[data-month="${o.month}"] > button:last-child`,
       ),
     );
     try {
@@ -312,14 +321,18 @@ export function OverridesSection({
                 data-month={o.month}
                 className="flex min-h-12 items-center gap-2 text-body-large text-on-surface"
               >
-                <span className="flex-1">
-                  {capitalize(monthWords(o.month, current))}
-                </span>
-                <MoneyText
-                  cents={o.amount}
-                  style="pencil"
-                  sign={line.frequency === "weekly" ? "ledger" : "negativeOnly"}
-                />
+                <MonthAmount
+                  month={capitalize(monthWords(o.month, current))}
+                  onPress={changes(o.month) ? () => ask(o.month) : undefined}
+                >
+                  <MoneyText
+                    cents={o.amount}
+                    style="pencil"
+                    sign={
+                      line.frequency === "weekly" ? "ledger" : "negativeOnly"
+                    }
+                  />
+                </MonthAmount>
                 {closedMonths.includes(o.month) ? (
                   <span className="flex min-h-12 min-w-12 items-center justify-end pe-1 text-label-medium text-on-surface-variant">
                     Clôturé
@@ -339,35 +352,69 @@ export function OverridesSection({
         ) : null}
       </RowFades>
       {sheet ? (
-        <>
-          <Button
-            variant="text"
-            icon="edit_calendar"
-            className="self-start"
-            aria-haspopup="dialog"
-            // It opens on the month shown, and can't ask over itself.
-            onClick={() => leaving(() => setOpen(true))}
-          >
-            Changer pour un mois
-          </Button>
-          <OverrideDialog
-            open={open}
-            line={line}
-            month={opensOn}
-            current={current}
-            rules={rules}
-            plannedIn={plannedIn}
-            carriedIn={plannedIn ? carriedIn : undefined}
-            months={today && rules ? sheet.months : undefined}
-            onClose={() => setOpen(false)}
-            onSave={async (m, amount) => {
-              await put(m, amount, mine.find((o) => o.month === m) ?? null);
-              setOpen(false);
-            }}
-          />
-        </>
+        <Button
+          variant="text"
+          icon="edit_calendar"
+          className="self-start"
+          aria-haspopup="dialog"
+          onClick={() => ask(opensOn)}
+        >
+          Changer pour un mois
+        </Button>
+      ) : null}
+      {sheet || mine.some((o) => changes(o.month)) ? (
+        <OverrideDialog
+          open={asked.open}
+          line={line}
+          month={asked.month}
+          current={current}
+          rules={rules}
+          plannedIn={plannedIn}
+          carriedIn={plannedIn ? carriedIn : undefined}
+          months={
+            today && rules
+              ? [...new Set([...(sheet?.months ?? []), asked.month])].sort()
+              : undefined
+          }
+          onClose={closeSheet}
+          onSave={async (m, amount) => {
+            await put(m, amount, mine.find((o) => o.month === m) ?? null);
+            closeSheet();
+          }}
+        />
       ) : null}
     </section>
+  );
+}
+
+/** A listed month and its amount: a press opens the sheet on it (PL-53). */
+function MonthAmount({
+  month,
+  onPress,
+  children,
+}: {
+  month: string;
+  onPress?: () => void;
+  children: ReactNode;
+}) {
+  const content = (
+    <>
+      <span className="flex-1">{month}</span>
+      {children}
+    </>
+  );
+  const row = "flex min-h-12 min-w-0 flex-1 items-center gap-2 text-start";
+  return onPress ? (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className={`state-layer rounded-small ${row}`}
+      onClick={onPress}
+    >
+      {content}
+    </button>
+  ) : (
+    <div className={row}>{content}</div>
   );
 }
 

@@ -909,6 +909,11 @@ dialog::backdrop {
   }
 }
 
+/* Above setup's pinned bar, whose margin changes meanwhile (`usePinnedBar`). */
+:root:has([data-pinned]) .pocket-snacks {
+  bottom: calc(var(--pinned-bar) + 0.5rem);
+}
+
 /* It rides over the back-to-now accessory while that shows. */
 @variant max-medium {
   :root:has([data-back-to-now]) .pocket-snacks {
@@ -1590,6 +1595,8 @@ dialog::backdrop {
 :root {
   --dock-lift: 0px;
   --snack-height: 0px;
+  /* From the window's foot to the top of setup's pinned bar. */
+  --pinned-bar: 0px;
 }
 @media (width < 284px) {
   :root {

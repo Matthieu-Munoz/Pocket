@@ -89,7 +89,8 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           the end of the page. The leaving snackbar and the new one share one
           grid cell: the new one replaces it while it fades out. Below
           600px it sits space.2 above the dock, or above the back-to-now
-          accessory while it shows (bars spec § Back-to-now accessory). */}
+          accessory while it shows (bars spec § Back-to-now accessory); at
+          every width above setup's pinned bar (globals.css). */}
       <div
         ref={slot}
         role="status"
@@ -130,6 +131,8 @@ function Snackbar({
   onDone: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  /** Where the focus was before it came to the action. */
+  const from = useRef<HTMLElement>(null);
   const [paused, setPaused] = useState(false);
   // The current snackbar keeps its instance (same key) when it becomes the
   // leaving one, so its fade can run: the clock then restarts at the exit
@@ -168,7 +171,16 @@ function Snackbar({
         <button
           type="button"
           className={snackbarActionClasses}
+          onFocus={(event) => {
+            from.current = event.relatedTarget as HTMLElement | null;
+          }}
           onClick={() => {
+            // The button goes: the focus is back where it was, else on the
+            // page's content, so the next Tab doesn't start from the top.
+            (from.current?.isConnected
+              ? from.current
+              : document.querySelector("main")
+            )?.focus({ preventScroll: true });
             item.action?.onAction();
             onDone();
           }}

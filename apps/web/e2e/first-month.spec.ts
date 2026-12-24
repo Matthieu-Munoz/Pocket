@@ -263,10 +263,8 @@ test.describe("setup's last step", () => {
     // On a phone the date is behind its chip, in a sheet (WT3).
     await page.getByRole("button", { name: "Date : Aujourd’hui" }).click();
     const sheet = page.getByRole("dialog", { name: "Date" });
-    await sheet
-      .getByLabel("Date", { exact: true })
-      .selectOption({ label: "Hier" });
-    await sheet.getByRole("button", { name: "OK" }).click();
+    // One press is the answer (WB-58).
+    await sheet.getByRole("button", { name: "Hier" }).click();
     await expect(sheet).toBeHidden();
     await note.scrollIntoViewIfNeeded();
     await expect(note).toBeInViewport({ ratio: 1 });

@@ -464,35 +464,43 @@ test("an archived line comes back from its page, or goes for good; a row of Grou
   await restore.click();
   await expect(restore).toBeHidden();
   await expect(page.getByText("Ligne désarchivée")).toBeVisible();
-  // Archiving again would date it today: no Annuler for it.
-  await expect(
-    page.getByRole("button", { name: "Annuler", exact: true }),
-  ).toBeHidden();
-  await page.goto("/plan");
-  await rowOf(page, "Netflix").click({ button: "right" });
-  await pick(page, "Archiver la ligne");
-  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
-  await page.goto("/plan?archived=1");
+  // Annuler puts it back as it was, on the day it was archived.
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
   await expect(restore).toBeVisible();
   await expectAccessible(page, "Lignes archivées");
   await shoot(page, "archived");
-  await page
-    .getByRole("button", { name: "Plus d’actions pour Netflix" })
-    .click();
-  await pick(page, "Supprimer");
-  // Asked, with no undo after it.
-  const ask = page.getByRole("alertdialog", { name: /Supprimer «.Netflix.»/ });
+  // Nothing was logged on it: it goes at once, and Annuler brings it back.
+  const remove = async (name: string) => {
+    await page
+      .getByRole("button", { name: `Plus d’actions pour ${name}` })
+      .click();
+    await pick(page, "Supprimer");
+  };
+  const undo = page.getByRole("button", { name: "Annuler", exact: true });
+  await remove("Netflix");
+  await expect(page.getByText("Ligne supprimée")).toBeVisible();
+  await expect(restore).toBeHidden();
+  await undo.click();
+  await expect(restore).toBeVisible();
+
+  // A line with operations asks, with no undo after it.
+  await page.goto("/plan");
+  await rowOf(page, "Courses").click({ button: "right" });
+  await pick(page, "Archiver la ligne");
+  await expect(page.getByText("Ligne archivée", { exact: true })).toBeVisible();
+  await page.goto("/plan?archived=1");
+  await remove("Courses");
+  const ask = page.getByRole("alertdialog", { name: /Supprimer «.Courses.»/ });
   await expect(ask.getByRole("button", { name: "Archiver" })).toBeHidden();
   await expectAccessible(page, "Supprimer une ligne archivée");
   await shoot(page, "archived-delete");
+  const courses = page.getByRole("button", { name: "Désarchiver Courses" });
   await ask.getByRole("button", { name: "Annuler" }).click();
-  await expect(restore).toBeVisible();
-  await page
-    .getByRole("button", { name: "Plus d’actions pour Netflix" })
-    .click();
-  await pick(page, "Supprimer");
+  await expect(courses).toBeVisible();
+  await remove("Courses");
   await ask.getByRole("button", { name: "Supprimer" }).click();
-  await expect(restore).toBeHidden();
+  await expect(courses).toBeHidden();
+  await expect(undo).toBeHidden();
 
   await page.goto("/plan?panel=groups");
   await pane.getByRole("button", { name: "Abonnements", exact: true }).click();

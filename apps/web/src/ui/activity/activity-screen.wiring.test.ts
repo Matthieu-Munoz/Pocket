@@ -48,6 +48,41 @@ const ids = (p: Page) =>
     .getByRole("option")
     .evaluateAll((rows) => rows.map((r) => r.id.replace("operation-", "")));
 
+describe("Séparer une partie", () => {
+  it("asks before its typed amount is lost, from a row and from the open one", async () => {
+    const p = await open("/activity", 1280);
+    const [first = ""] = await ids(p);
+    const sheet = p.getByRole("dialog", { name: "Séparer une partie" });
+    const ask = p.getByRole("alertdialog");
+    const split = () =>
+      p.getByRole("menuitem", { name: "Séparer une partie" }).click();
+    for (const from of ["row", "page"]) {
+      if (from === "row") await op(p, first).click({ button: "right" });
+      else {
+        await op(p, first).click();
+        await openMenu(p);
+      }
+      await split();
+      // Nothing typed: it just closes.
+      await sheet.waitFor();
+      await p.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      expect(await ask.count()).toBe(0);
+      if (from === "row") await op(p, first).click({ button: "right" });
+      else await openMenu(p);
+      await split();
+      const typed = sheet.getByRole("textbox", { name: /^Montant/ });
+      await typed.fill("1,5");
+      await p.keyboard.press("Escape");
+      await ask.getByRole("button", { name: "Continuer" }).click();
+      expect(await typed.inputValue()).toBe("1,5");
+      await p.keyboard.press("Escape");
+      await ask.getByRole("button", { name: "Abandonner" }).click();
+      await sheet.waitFor({ state: "hidden" });
+    }
+  }, 60_000);
+});
+
 describe("a refused delete (phone)", () => {
   it("reopens nothing the person has left, with two on their way", async () => {
     const p = await open("/activity");
