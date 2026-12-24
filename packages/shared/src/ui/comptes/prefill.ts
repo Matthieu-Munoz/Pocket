@@ -1,7 +1,7 @@
 import type { Account } from "../../domain/accounts";
 import type { Group } from "../../domain/groups";
 import type { Pot } from "../../domain/pots";
-import { startingKind } from "../line-kind";
+import { startingKind } from "../line-kind-form";
 
 /** Resolve the link from Mettre de côté against the current Plan. The normal
  * editor supplies its month and source account. Only the owner sets an amount. */

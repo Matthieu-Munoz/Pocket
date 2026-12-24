@@ -1,20 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   EXPENSE_TIMINGS,
-  formWithKind,
-  formWithType,
   genreOfKind,
   LINE_GENRES,
   LINE_KIND_LABELS,
   LINE_TYPES,
   lineTypeLabel,
   lineTypeOf,
-  startingKind,
   TIMING_LEGEND,
   timingOfType,
-  typeOfGenre,
   typeOfTiming,
 } from "./line-kind";
+import {
+  formWithKind,
+  formWithType,
+  startingKind,
+  typeOfGenre,
+} from "./line-kind-form";
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 

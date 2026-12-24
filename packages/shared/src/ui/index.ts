@@ -31,13 +31,9 @@ export {
   restOpens,
 } from "./home-forecast";
 export {
-  defaultAutomatic,
   EXPENSE_TIMINGS,
   type ExpenseTiming,
-  formWithKind,
-  formWithType,
   genreOfKind,
-  type KeptByKind,
   LINE_GENRES,
   LINE_KIND_LABELS,
   LINE_TYPES,
@@ -46,13 +42,19 @@ export {
   lineTypeFrom,
   lineTypeLabel,
   lineTypeOf,
-  startingKind,
   TIMING_LEGEND,
   timingOfType,
   typeFields,
-  typeOfGenre,
   typeOfTiming,
 } from "./line-kind";
+export {
+  defaultAutomatic,
+  formWithKind,
+  formWithType,
+  type KeptByKind,
+  startingKind,
+  typeOfGenre,
+} from "./line-kind-form";
 export {
   backToNowLabel,
   balancesAsOf,
