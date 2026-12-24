@@ -17,7 +17,6 @@ import { conflict, notFound } from "@/server/api";
 import { hashToken, revokeDeviceSessions } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
 import { setDeadlines } from "@/server/deadlines";
-import { claimsAnotherKey } from "@/server/keys/claims";
 import { deletePendingCopy, NO_ROTATION } from "@/server/keys/proof";
 import {
   type DeviceRow,
@@ -231,8 +230,8 @@ export async function renameDevice(
  * the Pocket locked: a device that has just become the home stays. Revoking
  * twice changes nothing.
  *
- * In a Pocket whose key isn't confirmed yet, the rows it wrote last go too
- * when it claims another key than the envelope's writer (`claimsAnotherKey`).
+ * The rows it wrote stay, whatever the Pocket's state: they may be the only
+ * copy of the budget's newest version.
  *
  * A session with no device yet may do it only while the Pocket is full: it
  * can't register before one leaves. It takes no slot of the relay's, so a
@@ -262,13 +261,6 @@ export async function revokeDevice(
           .where(
             sql`${sessions.userId} = ${row.userId} and ${sessions.deviceId} is null and ${sessions.id} <> ${viewer.sessionId}`,
           );
-        if (await claimsAnotherKey(tx, pocket, row)) {
-          await tx
-            .delete(syncRecords)
-            .where(
-              sql`${syncRecords.pocketId} = ${pocket.id} and ${syncRecords.deviceId} = ${id}`,
-            );
-        }
       }
       // Its sessions go, their hashes kept: its next request says it was
       // removed (401 device_revoked).

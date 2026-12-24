@@ -20,15 +20,9 @@ import {
   type UploadPart,
 } from "@pocket/shared";
 import { setDeadlines } from "@/server/deadlines";
-import { writesWithEnvelope } from "@/server/keys/claims";
+import { devicesOffSide } from "@/server/keys/claims";
 import { checkProof, isNew, recordKey, verifierOf } from "@/server/keys/proof";
-import {
-  checkSession,
-  type DeviceRow,
-  type PocketRow,
-  pocketWrite,
-  type Tx,
-} from "@/server/pocket/guard";
+import { checkSession, pocketWrite, type Tx } from "@/server/pocket/guard";
 import {
   clockSkew,
   type DeviceViewer,
@@ -59,11 +53,11 @@ export const PULL_PAGE_BYTES = 1024 * 1024;
 export const POCKET_QUOTA_BYTES = 256 * 1024 * 1024;
 const ROW_BYTES = 256;
 /**
- * What one device may keep there while the Pocket's key isn't confirmed,
- * unless it is on the envelope writer's side (keys/claims.ts): no other
- * device fills the Pocket alone.
+ * What the devices that aren't on the envelope writer's side may keep there
+ * together while the Pocket's key isn't confirmed (keys/claims.ts), so they
+ * never fill it for those that are.
  */
-export const DEVICE_SHARE_BYTES = 32 * 1024 * 1024;
+export const SIDE_SHARE_BYTES = 32 * 1024 * 1024;
 
 /** Refuses (too_large) a write that leaves the Pocket over its quota. */
 async function checkQuota(tx: Tx, pocketId: Id): Promise<void> {
@@ -74,19 +68,21 @@ async function checkQuota(tx: Tx, pocketId: Id): Promise<void> {
   if (Number(row?.bytes ?? 0) > POCKET_QUOTA_BYTES) throw tooLarge();
 }
 
-/** Refuses (too_large) a write that leaves `device` over its share of an unconfirmed Pocket. */
+/** Refuses (too_large) a write that leaves the devices `off` the writer's side over their share. */
 async function checkShare(
   tx: Tx,
-  pocket: PocketRow,
-  device: { id: Id; claim: DeviceRow["keyVerifier"] },
+  pocketId: Id,
+  off: ReadonlySet<Id>,
 ): Promise<void> {
-  if (pocket.keyVerifier !== null) return;
-  if (await writesWithEnvelope(tx, pocket, device)) return;
-  const [row] = await tx.execute<{ bytes: string }>(
-    sql`select (select coalesce(sum(size + ${ROW_BYTES}::int), 0) from sync_records where pocket_id = ${pocket.id} and device_id = ${device.id})
-      + (select coalesce(sum(octet_length(blob) + ${ROW_BYTES}::int), 0) from sync_parts where device_id = ${device.id}) as bytes`,
+  const ids = sql.join(
+    [...off].map((id) => sql`${id}::uuid`),
+    sql`, `,
   );
-  if (Number(row?.bytes ?? 0) > DEVICE_SHARE_BYTES) throw tooLarge();
+  const [row] = await tx.execute<{ bytes: string }>(
+    sql`select (select coalesce(sum(size + ${ROW_BYTES}::int), 0) from sync_records where pocket_id = ${pocketId} and device_id in (${ids}))
+      + (select coalesce(sum(octet_length(blob) + ${ROW_BYTES}::int), 0) from sync_parts where pocket_id = ${pocketId} and device_id in (${ids})) as bytes`,
+  );
+  if (Number(row?.bytes ?? 0) > SIDE_SHARE_BYTES) throw tooLarge();
 }
 
 /**
@@ -173,17 +169,18 @@ export async function pushChanges(
         // A new Pocket's envelope comes before its first row: it is what
         // puts the Pocket's key on record.
         if (await isNew(tx, pocket)) throw keyUnconfirmed();
-        let claim = device.keyVerifier;
         const epochs = new Set(pushed.map((record) => record.epoch));
         if (part) epochs.add(part.epoch);
         for (const epoch of epochs) {
           const verifier = checkProof(pocket, epoch, proof);
           const shown = verifier ?? (proof ? verifierOf(proof) : null);
-          if (shown) {
-            await recordKey(tx, pocket, device, shown);
-            claim = shown;
-          }
+          if (shown) await recordKey(tx, pocket, device, shown);
         }
+
+        // Read once the claim above is recorded. Null: no share to keep to.
+        const others =
+          pocket.keyVerifier === null ? await devicesOffSide(tx, pocket) : null;
+        const off = others?.has(device.id) ? others : null;
 
         // Staging is scoped to the authenticated device. The Pocket lock
         // serializes restarts, mode changes, rotation and final publication.
@@ -215,7 +212,7 @@ export async function pushChanges(
             });
           if (!last) {
             await checkQuota(tx, pocket.id);
-            await checkShare(tx, pocket, { id: device.id, claim });
+            if (off) await checkShare(tx, pocket.id, off);
             return {
               response: { seq: pocket.lastSeq, superseded: [], staged: index },
               kept: 0,
@@ -276,9 +273,9 @@ export async function pushChanges(
         const storedSize = new Map(
           stored.map((row) => [toBase64url(row.slot), row.size]),
         );
-        const ownSize = new Map(
+        const offSize = new Map(
           stored
-            .filter((row) => row.deviceId === device.id)
+            .filter((row) => row.deviceId !== null && off?.has(row.deviceId))
             .map((row) => [toBase64url(row.slot), row.size]),
         );
 
@@ -342,9 +339,7 @@ export async function pushChanges(
             0,
           );
         if (growth(storedSize) > 0) await checkQuota(tx, pocket.id);
-        if (growth(ownSize) > 0) {
-          await checkShare(tx, pocket, { id: device.id, claim });
-        }
+        if (off && growth(offSize) > 0) await checkShare(tx, pocket.id, off);
         // A restore can also land between this acknowledgement and its
         // echo on the next pull. Extend only the chain this sender knows.
         // A mismatched receipt must still force replay after the push.
@@ -560,6 +555,16 @@ async function readPage(
   };
 }
 
+/** The row or the caller's session changed while the row was being sent. */
+export class PullCutError extends Error {
+  constructor() {
+    super("the row or session changed");
+    // Next closes the connection without a log for this name; the route
+    // writes its own line.
+    this.name = "AbortError";
+  }
+}
+
 /** A multiple of 3, so the slices' base64url joins into the whole's. */
 export const PULL_SLICE_BYTES = 3 * 256 * 1024;
 
@@ -587,8 +592,7 @@ export async function* largeRowSlices(
             and exists (select 1 from sessions where id = ${viewer.sessionId} and expires_at > now())`,
         ),
     );
-    if (!part)
-      throw new Error("[relay] pull ended: the row or session changed");
+    if (!part) throw new PullCutError();
     if (part.bytes.byteLength > 0) yield toBase64url(part.bytes);
     if (part.bytes.byteLength < PULL_SLICE_BYTES) return;
   }

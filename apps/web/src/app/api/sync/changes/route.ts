@@ -20,6 +20,7 @@ import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
 import {
   largeRowSlices,
+  PullCutError,
   pullForDevice,
   pushChanges,
 } from "@/server/relay/relay";
@@ -80,6 +81,7 @@ async function count(event: "push" | "pull", failed: boolean, ms: number) {
 function streamedPage(
   page: SyncPullResponse,
   slices: AsyncGenerator<string>,
+  viewer: DeviceViewer,
 ): Response {
   const MARK = "AA";
   const checked = syncPull.response.parse({
@@ -99,9 +101,20 @@ function streamedPage(
   return new Response(
     new ReadableStream<Uint8Array>({
       async pull(controller) {
-        const { done, value } = await text.next();
-        if (done) controller.close();
-        else controller.enqueue(encoder.encode(value));
+        try {
+          const { done, value } = await text.next();
+          if (done) controller.close();
+          else controller.enqueue(encoder.encode(value));
+        } catch (error) {
+          if (error instanceof PullCutError) {
+            relayLog("pull cut", {
+              pocket: viewer.pocketId,
+              device: viewer.deviceId,
+              reason: error.message,
+            });
+          }
+          throw error;
+        }
       },
       async cancel() {
         await text.return(undefined);
@@ -130,7 +143,7 @@ export const GET = deviceRoute(async (request, viewer) =>
       more: page.more,
     });
     return large
-      ? streamedPage(page, largeRowSlices(getDb(), viewer, large))
+      ? streamedPage(page, largeRowSlices(getDb(), viewer, large), viewer)
       : json(page, syncPull.response);
   }),
 );

@@ -16,8 +16,9 @@ import {
 import { deleteUserSessions } from "@/server/auth/sessions";
 import { createTestAccount } from "@/server/auth/testing";
 import { resetUserBuckets } from "@/server/rate/user-bucket";
+import type { DeviceViewer } from "./http";
 import { resetRelayRate } from "./rate";
-import { DEVICE_SHARE_BYTES, PULL_SLICE_BYTES } from "./relay";
+import { PULL_SLICE_BYTES, pullForDevice, SIDE_SHARE_BYTES } from "./relay";
 import { RELAY_SLOTS, withRelaySlot } from "./slots";
 import {
   addDevice,
@@ -206,6 +207,28 @@ it("counts a push's records before it reads them", async () => {
   expect(performance.now() - started).toBeLessThan(1_000);
 });
 
+it("a pull whose session ended before it runs reads nothing", async () => {
+  const w = await world();
+  const viewer = {
+    userId: w.owner.userId,
+    pocketId: w.pocketId,
+    deviceId: w.phone.deviceId,
+    sessionId: w.phone.sessionId,
+  } as DeviceViewer;
+  await expect(pullForDevice(t.db, viewer, 0)).resolves.toMatchObject({
+    page: { seq: 0 },
+  });
+  await deleteUserSessions(t.db, w.owner.userId);
+  await expect(pullForDevice(t.db, viewer, 0, "initial")).rejects.toMatchObject(
+    { code: "unauthorized" },
+  );
+  const [device] = await t.db
+    .select()
+    .from(schema.devices)
+    .where(sql`${schema.devices.id} = ${w.phone.deviceId}`);
+  expect(device?.pullReceipt).toBeNull();
+});
+
 describe("a row larger than a page", () => {
   /** A row of `bytes` in the Pocket, as an upload in parts leaves it. */
   async function largeRow(w: Awaited<ReturnType<typeof world>>, bytes: number) {
@@ -259,7 +282,8 @@ describe("a row larger than a page", () => {
     }
   });
 
-  it("is cut short when the row or the session changes meanwhile", async () => {
+  it("is cut short when the row or the session changes meanwhile, with one line in the log", async () => {
+    const logged = vi.mocked(console.info);
     const changes = [
       (w: Awaited<ReturnType<typeof world>>) =>
         t.db
@@ -278,7 +302,14 @@ describe("a row larger than a page", () => {
       const rest = async () => {
         while (!(await reader?.read())?.done);
       };
-      await expect(rest()).rejects.toThrow(/row or session changed/);
+      logged.mockClear();
+      // The name Next closes the connection for without a log of its own.
+      await expect(rest()).rejects.toMatchObject({ name: "AbortError" });
+      expect(logged.mock.calls).toEqual([
+        [
+          `[relay] pull cut pocket=${w.pocketId} device=${w.phone.deviceId} reason=the row or session changed`,
+        ],
+      ]);
     }
   });
 });
@@ -321,66 +352,97 @@ describe("a Pocket whose key isn't confirmed yet", () => {
     return row?.n;
   };
 
-  it("a device keeps a small share there, the envelope's writer and those with its key the whole", async () => {
+  const share = SIDE_SHARE_BYTES / 1024 / 1024;
+  const setWriter = (pocketId: Id, writtenBy: Id | null) =>
+    t.db
+      .update(schema.keyEnvelopes)
+      .set({ writtenBy })
+      .where(sql`${schema.keyEnvelopes.pocketId} = ${pocketId}`);
+
+  it("the devices off the envelope writer's side share one allowance; its own side keeps the whole", async () => {
     const w = await older();
-    for (const device of [w.phone, w.tablet, w.browser]) {
-      await fillAs(w.pocketId, device, DEVICE_SHARE_BYTES / 1024 / 1024);
+    const second = await addDevice(t.db, w.owner, "web", "Chrome");
+    // The tablet shows the writer's key; the two browsers show another, or none.
+    ok("syncPush", await pushAs(w.tablet, PROOF));
+    await fillAs(w.pocketId, w.phone, share);
+    await fillAs(w.pocketId, w.tablet, share);
+    await fillAs(w.pocketId, w.browser, share / 2);
+    ok("syncPush", await pushAs(w.browser, OTHER));
+    await fillAs(w.pocketId, second, share / 2);
+    for (const [device, proof] of [
+      [w.browser, OTHER],
+      [second, randomB64(32)],
+      [second, undefined],
+    ] as const) {
+      expect(failure(await pushAs(device, proof))).toBe("413 too_large");
     }
     ok("syncPush", await pushAs(w.phone, PROOF));
     ok("syncPush", await pushAs(w.tablet, PROOF));
-    for (const proof of [OTHER, undefined]) {
-      expect(failure(await pushAs(w.browser, proof))).toBe("413 too_large");
-    }
     // Once the key is confirmed, the Pocket's quota is the only limit.
     await confirmKey(t.db, w.pocketId);
     ok("syncPush", await pushAs(w.browser, PROOF));
-  });
+  }, 30_000);
 
-  it("removing a device that claims another key removes its rows; one that claims none keeps them", async () => {
+  it("a Pocket already over it still takes edits that don't grow, and everything from the writer, whose app may be older", async () => {
     const w = await older();
-    ok("syncPush", await pushAs(w.phone, PROOF));
-    ok("syncPush", await pushAs(w.browser, OTHER));
-    // An app from before proofs.
-    ok("syncPush", await pushAs(w.tablet));
     await t.db
       .update(schema.devices)
       .set({ keyVerifier: null })
-      .where(sql`${schema.devices.id} = ${w.tablet.deviceId}`);
-    for (const device of [w.browser, w.tablet]) {
+      .where(sql`${schema.devices.pocketId} = ${w.pocketId}`);
+    await fillAs(w.pocketId, w.phone, 2);
+    await fillAs(w.pocketId, w.tablet, share + 2);
+    const edit = async (by: TestDevice, of: TestDevice, bytes: number) => {
+      const [row] = await t.db
+        .select({ slot: schema.syncRecords.slot })
+        .from(schema.syncRecords)
+        .where(
+          sql`${schema.syncRecords.deviceId} = ${of.deviceId} and ${schema.syncRecords.size} > 1000`,
+        )
+        .limit(1);
+      if (!row) throw new Error("no row");
+      const slot = Buffer.from(row.slot).toString("base64url");
+      return call("syncPush", {
+        headers: by.bearer,
+        body: { records: [{ ...record(by, bytes), slot }] },
+      });
+    };
+    ok("syncPush", await edit(w.tablet, w.tablet, 60_000));
+    // Another device's row on the same side of it: the total shrinks too.
+    ok("syncPush", await edit(w.browser, w.tablet, 60_000));
+    expect(failure(await pushAs(w.tablet))).toBe("413 too_large");
+    ok("syncPush", await pushAs(w.phone));
+    // Both apps updated: the tablet shows the writer's key and is on its side.
+    ok("syncPush", await pushAs(w.phone, PROOF));
+    ok("syncPush", await pushAs(w.tablet, PROOF));
+  }, 30_000);
+
+  it("an envelope whose writer isn't on record sets no one apart: the Pocket's quota alone counts", async () => {
+    const w = await older();
+    await setWriter(w.pocketId, null);
+    await fillAs(w.pocketId, w.browser, share);
+    ok("syncPush", await pushAs(w.browser));
+    ok("syncPush", await pushAs(w.tablet, PROOF));
+  }, 30_000);
+
+  it("removing a device keeps every row it wrote, whatever key it claims", async () => {
+    const w = await older();
+    const confirmed = await older();
+    await confirmKey(t.db, confirmed.pocketId);
+    const cases: [typeof w, TestDevice, string | undefined][] = [
+      [w, w.browser, OTHER],
+      [w, w.tablet, undefined],
+      [confirmed, confirmed.browser, PROOF],
+    ];
+    for (const [in_, device, proof] of cases) {
+      ok("syncPush", await pushAs(device, proof));
       ok(
         "devicesRevoke",
         await call("devicesRevoke", {
-          headers: w.phone.bearer,
+          headers: in_.phone.bearer,
           id: device.deviceId,
         }),
       );
-    }
-    expect(await rowsOf(w.browser)).toBe(0);
-    expect(await rowsOf(w.tablet)).toBe(1);
-    expect(await rowsOf(w.phone)).toBe(1);
-  });
-
-  it("removes no row while the envelope's writer claims nothing, nor in a confirmed Pocket", async () => {
-    const [silent, confirmed] = [await older(), await older()];
-    for (const w of [silent, confirmed]) {
-      ok("syncPush", await pushAs(w.browser, OTHER));
-    }
-    await t.db
-      .update(schema.devices)
-      .set({ keyVerifier: null })
-      .where(sql`${schema.devices.id} = ${silent.phone.deviceId}`);
-    await t.db.execute(
-      sql`update pockets set key_verifier = (select key_verifier from devices where id = ${confirmed.phone.deviceId}) where id = ${confirmed.pocketId}`,
-    );
-    for (const w of [silent, confirmed]) {
-      ok(
-        "devicesRevoke",
-        await call("devicesRevoke", {
-          headers: w.phone.bearer,
-          id: w.browser.deviceId,
-        }),
-      );
-      expect(await rowsOf(w.browser)).toBe(1);
+      expect(await rowsOf(device)).toBe(1);
     }
   });
 });

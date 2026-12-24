@@ -623,7 +623,8 @@ export const devices = pgTable(
     /**
      * Set when sync was turned off with another device as the data home:
      * this device's copy froze then. Its pushes are refused and it can't be
-     * picked as the home; a pull from the start (a new copy) clears it.
+     * picked as the home; only a restart (`POST devices/key`), a new budget
+     * on it or taking its own budget back clears it, never a pull.
      */
     stoppedAt: at("stopped_at"),
     /** Of the key this device last showed it holds (`POST devices/key`, a push). */
