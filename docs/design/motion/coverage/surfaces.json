@@ -3743,10 +3743,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "accounts",
-    "digest": "65af0f03c9ac8a4585923901516f74c14f7385becb2a2265eaba8c8442561491"
+    "digest": "e06f7f67eed2ff5bd46bca535cadad1db9f12b47e7693110d7bb8cc612c322fa"
   },
   "apps/web/src/app/(app)/accounts/loans/[id]/page.tsx": {
     "decision": "unchanged",
@@ -3782,10 +3782,10 @@
       "controls.state.layer",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "activity",
-    "digest": "a117f23ed6df17da534e035e9297218f1b8d04523bafac9e3bc01c33ca9a7edb"
+    "digest": "f8e1a26b1fb85bf8e99ce6b3ef0c87e797916a21315e499a195c55850a7d57f7"
   },
   "apps/web/src/app/(app)/activity/activity-screen.tsx": {
     "decision": "unchanged",
@@ -3803,10 +3803,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "activity",
-    "digest": "9de451b9862359011aceb9500cdd2efa08681767327cc2484880b0c9740e6f9b"
+    "digest": "3900af24e5b2ef468315f38d5b22ede0774daf13b810d14e7a30131ba3e3844c"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -5189,7 +5189,7 @@
     "digest": "abb493ecb552da49fd023ed1c34571be186564f799b4cbb72781a784e0dd1f02"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -5204,10 +5204,10 @@
       "ahead.slip.leave",
       "controls.message.open"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "ahead",
-    "digest": "6391460bb87d30a6e52e4aeabdaa1b27c92481282eeba1f5cb8b68e8bd86a819"
+    "digest": "ed2c116eb53443a545fdecca817c50490626d379c5a4a4faea1ee45a33a2f1ce"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -6734,10 +6734,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "ahead",
-    "digest": "77a490a610376a9473b56c7a579bfb107483c97151300c7e83e154144edf794c"
+    "digest": "cf66bac4d9906255c0ed4f0bcfbc4efb9cc63ba4d6753c82a3a25cb6c50d64e1"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -8165,10 +8165,10 @@
   "apps/web/src/app/(app)/plan/plan-from-address.tsx": {
     "decision": "unchanged",
     "ids": ["plan.detail.select-a-line-or-single-line-group"],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "plan",
-    "digest": "347d840842c87ab97f0f66b858bf865244295d2dc768236db3c07e67ec1e36fa"
+    "digest": "ef06a67ca135c629cc7212204519a6714989b25da83eabf42db6eb45d4812cda"
   },
   "apps/web/src/ui/settings/sign-out-dialog.tsx": {
     "decision": "reuse",
@@ -8190,18 +8190,18 @@
   "apps/web/src/ui/emoji/emoji-ready.tsx": {
     "decision": "unchanged",
     "ids": ["add.picker.search-set-or-remove-an-emoji"],
-    "reason": "A still image, asked for once the page is idle: its place is kept, so nothing moves as it shows.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A still image, asked for once the page is idle, and again if it did not come: its place is kept, so nothing moves as it shows.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
-    "digest": "b650da6789244bd405c308c51d65cd56753a47bacb987c5be0d1ded199375604"
+    "digest": "320f1b41827a75419553d29a88cf02b63bbe382a9f6220d748486e3ef483bc97"
   },
   "apps/web/src/ui/emoji/emoji.module.css": {
     "decision": "unchanged",
     "ids": ["add.picker.search-set-or-remove-an-emoji"],
-    "reason": "A still image, asked for once the page is idle: its place is kept, so nothing moves as it shows.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "A still image, asked for once the page is idle, and again if it did not come: its place is kept, so nothing moves as it shows.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
-    "digest": "1b825650cf915552c996465df91e3ad041c5d9d6690b4c9497f18a009055a954"
+    "digest": "f27b916e6919e82d41bbf46499543c0b50324574c4349b5eb71af9e9a817cbe2"
   },
   "apps/web/src/app/(app)/plan/line-said.tsx": {
     "decision": "unchanged",
@@ -8215,8 +8215,8 @@
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
     "reason": "Renders nothing.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
-    "digest": "49fdef5dd2d4d8e29ea80f71b10c6f61a9543a41b9d3787ecc0405d8a7e7b7fa"
+    "digest": "e0f9638f078650e40bc31153df8eb17bdd0dddf39266757e8911cce99a5afe42"
   }
 }
