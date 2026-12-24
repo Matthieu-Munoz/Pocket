@@ -21,9 +21,11 @@ import {
   listPotsOf,
   type MonthBegin,
   type MonthKey,
+  planRestoreOf,
   type ResultOf,
 } from "@pocket/shared";
 import { noteOwnChange } from "../own-change";
+import { planCopyOf } from "./state-copy";
 
 /** What the local API needs of the store (`LocalStore`; tests pass a fake). */
 export type CommandRunner = {
@@ -31,6 +33,8 @@ export type CommandRunner = {
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
     options?: {
+      /** In its turn, before the command reads the store. */
+      beforeRun?: () => undefined;
       /** Just before the screens are told of the write; never when refused. */
       beforeEmit?: () => void;
     },
@@ -44,6 +48,31 @@ const STATUS: Record<CommandErrorCode, number> = {
   conflict: 409,
 };
 
+/** What a write answers for its snackbar's _Annuler_. */
+export type Undo = () => Promise<void>;
+
+/** Runs the command, or throws its refusal as the route's `ApiError`. */
+async function outcomeOn<T extends CommandType>(
+  runner: CommandRunner | null,
+  command: Extract<CommandInput, { type: T }>,
+  beforeRun?: (state: LocalState) => void,
+) {
+  // The screens that write show only once the store is open.
+  if (!runner) throw new ApiError(400, "invalid", ERROR_MESSAGES.invalid);
+  const outcome = await runner.run<T>(command, {
+    ...(beforeRun && {
+      beforeRun: () => {
+        beforeRun(runner.state);
+        return undefined;
+      },
+    }),
+    beforeEmit: noteOwnChange,
+  });
+  if ("error" in outcome)
+    throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
+  return outcome;
+}
+
 /**
  * Runs a command the person asked for (its change is their own, so the
  * screens may move it); its result, or the refusal as the route's `ApiError`.
@@ -52,14 +81,7 @@ export async function runOn<T extends CommandType>(
   runner: CommandRunner | null,
   command: Extract<CommandInput, { type: T }>,
 ): Promise<ResultOf<T>> {
-  // The screens that write show only once the store is open.
-  if (!runner) throw new ApiError(400, "invalid", ERROR_MESSAGES.invalid);
-  const outcome = await runner.run<T>(command, {
-    beforeEmit: noteOwnChange,
-  });
-  if ("error" in outcome)
-    throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
-  return outcome.result;
+  return (await outcomeOn<T>(runner, command)).result;
 }
 
 type OverrideGuard = Pick<
@@ -80,6 +102,23 @@ export function createLocalApi(source: () => CommandRunner | null) {
     return runner.state;
   };
   return {
+    /**
+     * Runs a plan write; its _Annuler_ puts back all it wrote as it was, dates
+     * included, or is refused once any of it has changed (`plan.restore`).
+     */
+    undoably: async <T extends CommandType>(
+      command: Extract<CommandInput, { type: T }>,
+    ): Promise<Undo> => {
+      let before: LocalState | undefined;
+      const { writes } = await outcomeOn<T>(source(), command, (now) => {
+        before = planCopyOf(now);
+      });
+      const restore = before && planRestoreOf(before, writes);
+      return async () => {
+        if (restore) await run<"plan.restore">(restore);
+      };
+    },
+
     // settings and setup
     settingsPatch: (a: Args<"settingsPatch">) =>
       run<"settings.patch">({ type: "settings.patch", body: a.body }),

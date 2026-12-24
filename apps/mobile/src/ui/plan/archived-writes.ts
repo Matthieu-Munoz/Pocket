@@ -1,21 +1,14 @@
-// What _Lignes archivées_ writes: the web's order of commands
-// (`ui/plan/plan-writes.ts`). No _Annuler_: archiving again dates the line
-// today, and the month of that date plans it again.
+// _Désarchiver_ from _Lignes archivées_ and from an archived line's own menu,
+// as on the web (`ui/plan/plan-writes.ts`). Run with `undoably`: its
+// _Annuler_ gives back the day the line was archived on, where archiving it
+// again would say today.
 import type { Group, Line } from "@pocket/shared";
-import type { createLocalApi } from "./local-api";
 
-type Api = Pick<
-  ReturnType<typeof createLocalApi>,
-  "groupsUnarchive" | "linesUnarchive"
->;
-
-/** _Désarchiver_: the line back, its group first when that is archived too. */
-export async function restoreLine(
-  api: Api,
+/** An archived line back, alone; its group too when that was archived. */
+export const unarchiveCommand = (
   line: Line,
-  group: Group | null,
-): Promise<void> {
-  if (group?.archivedAt)
-    await api.groupsUnarchive({ params: { id: group.id } });
-  await api.linesUnarchive({ params: { id: line.id } });
-}
+  group: Group | null | undefined,
+) =>
+  group?.archivedAt
+    ? ({ type: "group.unarchive", id: group.id, only: line.id } as const)
+    : ({ type: "line.unarchive", id: line.id } as const);
