@@ -186,6 +186,8 @@ async function at(mode: string, { width = 390, reduced = false } = {}) {
 }
 
 type Shot = {
+  /** Where what follows the list (`#under`) is. */
+  under: number | null;
   /** The properties playing on it or in it, by element id or tag. */
   plays: string[];
   top: number | null;
@@ -222,6 +224,8 @@ function act(p: Page, code: string, selector: string): Promise<Shot> {
       return {
         plays: [...new Set(plays)].sort(),
         top: box?.top ?? null,
+        under:
+          document.querySelector("#under")?.getBoundingClientRect().top ?? null,
         height: box?.height ?? null,
         opacity: el ? getComputedStyle(el).opacity : null,
       };
@@ -310,7 +314,8 @@ describe("rows in setup's lists (WB16, WR32)", () => {
     const was = await top(p, "#under");
     const added = await act(p, "save(2)", "#app");
     expect(added.plays).toContain("height");
-    expect(await top(p, "#under")).toBeLessThan(was + 10);
+    // Read as it starts: a later look finds it further on when the Mac is slow.
+    expect(added.under).toBeLessThan(was + 10);
     await rest(p);
     expect(await top(p, "#under")).toBeGreaterThan(was + 60);
   });
