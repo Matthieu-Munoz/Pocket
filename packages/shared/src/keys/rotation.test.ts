@@ -27,6 +27,7 @@ import {
   newRecoveryWords,
 } from "./first-key";
 import {
+  type HeldKey,
   moveToNewKey,
   type RotationApi,
   type RotationDeps,
@@ -41,6 +42,7 @@ import {
   rotationPocket,
   savedRotationAction,
   setRotationAside,
+  showSavedKey,
   startRotation,
 } from "./rotation";
 import { OlderKeyError } from "./route";
@@ -111,8 +113,10 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
   let pending: { epoch: number; verifier: string } | null = null;
   let confirmed = true;
   let pushes = 0;
-  const no = (code: "epoch_stale" | "key_refused") =>
-    new ApiError(code === "epoch_stale" ? 409 : 403, code, code);
+  /** The keys it was shown, in order: the last is this device's claim. */
+  const shown: string[] = [];
+  const no = (code: "epoch_stale" | "key_refused" | "key_unconfirmed") =>
+    new ApiError(code === "key_refused" ? 403 : 409, code, code);
   const check = async (epoch: number, proof: string | undefined) => {
     const verifier =
       epoch === keyEpoch
@@ -129,9 +133,11 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
       calls.push(`${body.phase} ${body.epoch}`);
       if (body.phase === "begin") {
         if (body.epoch !== keyEpoch + 1) throw no("epoch_stale");
+        if (!confirmed) throw no("key_unconfirmed");
         await check(keyEpoch, body.proof);
         pending = { epoch: body.epoch, verifier: body.next as string };
       } else {
+        if (!confirmed && body.epoch === keyEpoch) throw no("key_unconfirmed");
         await check(body.epoch, body.proof);
         if (pending?.epoch === body.epoch) {
           keyEpoch = body.epoch;
@@ -147,7 +153,9 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
       calls.push(`push ${body.records.length}`);
       const superseded: { slot: string; hlc: string }[] = [];
       for (const row of body.records) {
-        await check(row.epoch, body.proof);
+        if (confirmed || row.epoch !== keyEpoch)
+          await check(row.epoch, body.proof);
+        shown.push(body.proof as string);
         const stored = rows.get(row.slot);
         if (stored && stored.hlc > row.hlc)
           superseded.push({ slot: row.slot, hlc: stored.hlc });
@@ -161,7 +169,9 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
       return { records: [...rows.values()], seq: pushed.length, more: false };
     },
     async devicesKey({ body }) {
-      if (confirmed) await check(body.epoch, body.proof);
+      shown.push(body.proof);
+      if (confirmed || body.epoch !== keyEpoch)
+        await check(body.epoch, body.proof);
       return { confirmed, allUpdated: true };
     },
     async keysEnvelopePut({ body }) {
@@ -195,6 +205,7 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
     calls,
     pushed,
     rows,
+    shown,
     envelope: () => envelope,
     epoch: () => keyEpoch,
     /** The Pocket as another device left it: `epoch`'s key, and its envelope. */
@@ -1549,6 +1560,183 @@ describe("a saved rotation at launch", () => {
       expect(shown).toEqual([]);
     },
   );
+
+  /**
+   * The server took the commit, this device never heard: the Pocket is at the
+   * saved rotation's epoch, holds `row`, and its key isn't confirmed.
+   */
+  const committed = async (
+    saved: RotationState,
+    row: "opens" | "doesn't open" | "none",
+  ) => {
+    const server = fakeServer();
+    await server.seed(2, saved.dataKey);
+    server.confirm(false);
+    const [first] = records(1) as [LocalRecord];
+    const keys = await deriveKeys(node, saved.dataKey, 2);
+    const slot = await slotOf(node, keys, first.kind, first.id);
+    const { hlc } = first;
+    const blob =
+      row === "opens"
+        ? await sealRecord(node, keys, { pocketId: POCKET, slot, hlc }, first)
+        : new Uint8Array(320).fill(3);
+    const wire = bytesToBase64url(slot);
+    if (row !== "none")
+      server.rows.set(wire, {
+        slot: wire,
+        epoch: 2,
+        hlc,
+        blob: bytesToBase64url(blob),
+      });
+    return server;
+  };
+  const oldHeld = async () => ({ epoch: 1, proof: await proofOf(OLD_KEY) });
+
+  describe.each(["commit", "switch"] as const)(
+    "at %s, the Pocket at its epoch and its key not confirmed",
+    (step) => {
+      it.each([null, POCKET])(
+        "is resumed, its key shown last, once it opens a row (Pocket named: %s)",
+        async (pocketId) => {
+          const saved = state(step, pocketId);
+          const server = await committed(saved, "opens");
+          expect(await action(server, saved)).toBe("resume");
+          expect(server.shown).toEqual([
+            await proofOf(OLD_KEY),
+            await proofOf(saved.dataKey),
+          ]);
+        },
+      );
+
+      it.each(["doesn't open", "none"] as const)(
+        "keeps everything, the held key last, when a row %s",
+        async (row) => {
+          const saved = state(step);
+          const server = await committed(saved, row);
+          expect(await action(server, saved)).toBe("setAside");
+          expect(server.shown.at(-1)).toBe(await proofOf(OLD_KEY));
+          const named = state(step, POCKET);
+          const other = await committed(named, row);
+          expect(await action(other, named)).toBe("resume");
+          expect(other.shown).toEqual([]);
+        },
+      );
+
+      it("goes on to the new key, which is then the one shown", async () => {
+        const saved = state(step, POCKET);
+        const server = await committed(saved, "opens");
+        let key: Uint8Array | null = null;
+        const states: (RotationState | null)[] = [];
+        await rotateKey(
+          {
+            ...quiet(server),
+            save: async (s) => {
+              states.push(s);
+            },
+            switchKey: async (k) => {
+              key = k.dataKey;
+            },
+          },
+          saved,
+        );
+        expect(key).toEqual(saved.dataKey);
+        expect(states.at(-1)).toBeNull();
+        expect(server.shown.at(-1)).toBe(await proofOf(saved.dataKey));
+      });
+
+      it.each(["doesn't open", "none"] as const)(
+        "waits, still saved, when a row %s",
+        async (row) => {
+          const saved = state(step, POCKET);
+          const server = await committed(saved, row);
+          const states: (RotationState | null)[] = [];
+          let switched = false;
+          await expect(
+            rotateKey(
+              {
+                ...quiet(server),
+                save: async (s) => {
+                  states.push(s);
+                },
+                switchKey: async () => {
+                  switched = true;
+                },
+              },
+              saved,
+            ),
+          ).rejects.toThrow();
+          expect(states).not.toContain(null);
+          expect(switched).toBe(false);
+          expect(server.pushed).toEqual([]);
+        },
+      );
+    },
+  );
+
+  it("says why a saved key can't be told from the relay's rows", async () => {
+    const saved = state("commit", POCKET);
+    const ask = async (
+      server: ReturnType<typeof fakeServer>,
+      provider = node,
+      s = saved,
+      held: HeldKey | null = null,
+    ) => showSavedKey({ provider, api: server.api, pocketId: POCKET }, s, held);
+    expect(await ask(await committed(saved, "opens"))).toBe("shown");
+    expect(await ask(await committed(saved, "none"))).toBe("noRows");
+    expect(await ask(await committed(saved, "doesn't open"))).toBe("cantTell");
+    expect(await ask(fakeServer())).toBe("notAtEpoch");
+    // Before its commit, its key is nobody's.
+    const early = { ...saved, step: "envelope" as const };
+    expect(await ask(await committed(saved, "opens"), node, early)).toBe(
+      "notAtEpoch",
+    );
+    // This device can't open anything just now, whatever the way it fails.
+    const broken = {
+      ...node,
+      aesGcmOpen: () => Promise.reject(new Error("fault")),
+    };
+    const server = await committed(saved, "opens");
+    expect(await ask(server, broken)).toBe("cantTell");
+    expect(server.shown).toEqual([]);
+    // It was given another key of that epoch since: nothing is claimed.
+    const paired = { epoch: 2, proof: await proofOf(THEIRS) };
+    expect(await ask(server, node, saved, paired)).toBe("cantTell");
+    expect(server.shown).toEqual([]);
+  });
+
+  it("a row it opens counts for nothing once the relay knows another key", async () => {
+    const saved = state("commit");
+    const server = await committed(saved, "opens");
+    await server.seed(2, THEIRS);
+    server.confirm(true);
+    const deps = { provider: node, api: server.api, pocketId: POCKET };
+    const held = await oldHeld();
+    expect(await showSavedKey(deps, saved, held)).toBe("refused");
+    expect(server.shown.at(-1)).toBe(held.proof);
+    expect(await action(server, saved)).toBe("setAside");
+  });
+
+  it("set aside, comes back once its key opens a row, before the Pocket's is confirmed", async () => {
+    const saved = state("switch");
+    const server = await committed(saved, "opens");
+    const deps = { provider: node, api: server.api, pocketId: POCKET };
+    const early = state("envelope");
+    expect(
+      await recognisedRotation(deps, [early, saved], await oldHeld()),
+    ).toEqual({ state: { ...saved, pocketId: POCKET }, aside: [early] });
+    expect(server.shown.at(-1)).toBe(await proofOf(saved.dataKey));
+  });
+
+  it("a rotation that names its Pocket is resumed with no relay to ask", async () => {
+    const server = fakeServer();
+    const down = async () => {
+      throw new ApiError(0, "network", "down");
+    };
+    const api: RotationApi = { ...server.api, me: down, syncPull: down };
+    expect(await action({ ...server, api }, state("commit", POCKET))).toBe(
+      "resume",
+    );
+  });
 
   it("a saved key of an epoch the Pocket isn't at is never shown", async () => {
     const { server, shown } = showing(fakeServer());
