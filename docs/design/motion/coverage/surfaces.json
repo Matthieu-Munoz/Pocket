@@ -205,11 +205,18 @@
   },
   "apps/mobile/src/app/plan/line/[id].tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
-    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.detail.select-a-line-or-single-line-group (Électricité): /private/tmp/pocket-shots/x-android-misc/plan-detail-select.mp4, plan-detail.png, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked.",
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.radio.change-this-month-or-all-months",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.menu.open-group-or-line-actions",
+      "controls.snack.undo-a-recent-change",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes",
+    "evidence": "LineEditorScreen.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "2c85c43173fbff4decdd25c6280d2e561f99f9ea254a0c0f044f4d2f22534004"
+    "digest": "eda2215f8e600b32c67746c6c205f775b04e29e4fe867d9e0850b55db6f04893"
   },
   "apps/mobile/src/app/plan/set-aside/new.tsx": {
     "area": "plan",
@@ -1838,12 +1845,13 @@
       "plan.dialog.confirm-archive-or-delete",
       "plan.menu.open-group-or-line-actions",
       "plan.detail.view-archived-lines",
-      "plan.insert.restore-an-archived-line"
+      "plan.insert.restore-an-archived-line",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Only which lines have ended changed (the account's own month); rows and dialog as before",
-    "evidence": "src/ui/plan tests pass. No capture or device check for this change.",
+    "reason": "The restored row leaves in the list's RowMotion as before; the shared snackbar offers Annuler",
+    "evidence": "ArchivedLinesScreen.test.tsx, undoably.test.ts, archived-writes.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "fc6eff44c24de8a5d6c22b6256766c47c9c6e432a3307d4f40f9c362596f6fee"
+    "digest": "9fd4f00a3ddb0e989130a1dd91ce9ea3e07ac02359254aef34e6e158347f2aa4"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -1908,10 +1916,10 @@
       "plan.menu.open-group-or-line-actions",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Same native menu; archiving now says so in the snackbar",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Archiving a group may first let the open editor go; nothing drawn changes",
+    "evidence": "GroupActions.test.tsx, use-line-actions.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "6cc2fc056654559a6634b490ee149db5b358cb81fd68db54daf8b44a0734e734"
+    "digest": "64decd5f38d65ee1f6ced5a51c4a2af4d02a72097e31b612532c514e7d248b0e"
   },
   "apps/mobile/src/ui/plan/GroupAvatar.tsx": {
     "decision": "unchanged",
@@ -1922,7 +1930,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "plan.picker.choose-an-icon-or-group-color",
@@ -1930,10 +1938,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The keyboard's Terminé runs the sheet's own save and close",
+    "evidence": "editor-presses.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "2f5ce6de242e103155b1eddbc12c44057cfa083f85032d6b91713549806056d5"
+    "digest": "b0fe1ebd0c416ad957bb0ae91552d2e398a8d8aad7afdcd82e84792eafeb3c5e"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
@@ -1981,26 +1989,27 @@
     "digest": "6f723aeed7b166158e794dcef27ac3f98dc2ca194185a43252e68cc758cf8ed8"
   },
   "apps/mobile/src/ui/plan/InstalmentProgress.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["plan.instalment.check-a-multi-payment-purchase"],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "The bar is drawn as before; each payment can be pressed",
+    "evidence": "editor-presses.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "c0a317de845ad245bc0db1456559dfa65150211fc95aac3c15f429d10f70dbfa"
+    "digest": "69d45f683d28a336c3008abb056696dc6ee929a2473880e0e09b25e0c454047a"
   },
   "apps/mobile/src/ui/plan/InstalmentScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.instalment.check-a-multi-payment-purchase",
       "plan.segment.split-the-total-or-enter-each-installment",
       "controls.result.update",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "plan.tray.reveal"
+      "plan.tray.reveal",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The shared snackbar after a save; the pickers' new option opens an existing page",
+    "evidence": "InstalmentScreen.test.tsx, creations.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "ca002f3f4396e1b91ef7b4fc01cefaaa687cd49eca180151e76e8d5740d01033"
+    "digest": "fd4d69563fcc274080bff7ed5ec085f80dd4045c4ea281bcbf459b563969ac1a"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "reuse",
@@ -2016,15 +2025,17 @@
       "plan.insert.add-a-month-specific-amount",
       "plan.remove.remove-an-override",
       "controls.snack.undo-a-recent-change",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "plan.menu.open-group-or-line-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
-    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
+    "reason": "The scope, the options and the exceptions keep their movements; only what starts chosen, focused or pressed changes",
+    "evidence": "LineEditorScreen.test.tsx, editor-scope.test.ts, line-form.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "86459ed0ca29cfb3bf1dde7143f80e0f4c4e7d67730f1f2afdb05c7cb20443e0"
+    "digest": "bdd787a9eaa47293c319ec41df464b377f4d6d5f77df126ac401dcf6217eddc0"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -2037,10 +2048,10 @@
       "plan.select.assign-a-saving-or-payment-pocket",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The amount joins the keyboard chain; the fields' own focus motion is unchanged",
+    "evidence": "LineFields.test.tsx, line-fields-motion.test.tsx, line-fields-anchors.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "dc1a9ac01a4347abee4ad1c7495fd461b713bc542ce7d2b56023daaf11f940b9"
+    "digest": "1f999338a35c0837aa9f6482a1922cfb9a518b7b930b2e13f0f1ed6977f823c6"
   },
   "apps/mobile/src/ui/plan/LineIconField.tsx": {
     "decision": "unchanged",
@@ -2094,12 +2105,15 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.detail.open-abonnements",
       "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group"
+      "plan.save.save-a-line-or-group",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.expand.open-or-collapse-a-group",
+      "controls.result.update"
     ],
-    "reason": "Open Mois après mois as a direct link. It is not a switch of the Lignes segment. Leave no forward animation queued to replay on Back.",
-    "evidence": "Keel K08. sweep5/match.log and compare.png show the stray +48px slide on Back. planedge.jpg and plandetail.jpg offline previews in both modes. Keep all existing line, group and field behavior. Device retest pending.",
+    "reason": "The later changes and the lines that start later open in the existing Unfold; the button that opened the lines leaves in Reveal; no transition of its own",
+    "evidence": "PlanBoardActions.test.tsx, PlanBoard.test.tsx, later-lines.test.ts. The catalogue still says Android n/a for plan.changes.show-all and plan.lines.show-not-started. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "c1b78abe68768e973f32fc2a13576d228ee08524fd4958b5ac7aaeba3cc7a0ed"
+    "digest": "7e22c99bf9115e416b4eb0e33757ccdc06b6f6423f4ea21a36175834bbc4916c"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
@@ -2115,12 +2129,14 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.instalment.check-a-multi-payment-purchase",
       "controls.value.update",
-      "controls.message.open"
+      "controls.message.open",
+      "plan.history.read",
+      "controls.button.press"
     ],
-    "reason": "One line under the figure: the form's error now takes the field's own line and its Reveal, in place of a second one.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
+    "reason": "Held − and + step at the pot's 150 ms beat with its haptic, a rate of input and not a transition; history columns are pressed with the ring and otherwise still",
+    "evidence": "editor-presses.test.tsx, PlanEditorParts.test.tsx. The hold's contract is accounts.pot.hold-to-step, which the plan area can't cite: a catalogue change to ask for. No device or emulator in this lane.",
     "area": "plan",
-    "digest": "5262738b0756974e04ad9c8f99d57755264410bbe615bc1a171f168cb8ebf9c9"
+    "digest": "fc9e31253477868231a69a0d391ce7e058f5c379f781fcadbcbf28c12ceb6999"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
     "decision": "reuse",
@@ -2156,12 +2172,15 @@
       "plan.months.choose",
       "plan.detail.open-abonnements",
       "controls.arrival.open-a-new-destination",
-      "plan.segment.switch-lignes-and-a-venir"
+      "plan.segment.switch-lignes-and-a-venir",
+      "plan.menu.open-group-or-line-actions",
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Match Plan header to the saved list offset on the first frame and preserve the existing return treatment.",
-    "evidence": "Keel K08. sweep4 confirmed repeated Back restores position but initial header shifted by 21px. Offline plan-header.jpg, header-month.jpg and plandetail.jpg both modes. header-green.log, 445 cases. Device timing pending.",
+    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion",
+    "evidence": "use-line-actions.test.tsx, PlanScreen.test.tsx, plan-actions.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "da00cb5921a832e58337d04280e86b49e2ac4bdb1a2f418ae644539636dc7368"
+    "digest": "8e88486b66d8a17d997913c2ff2b99bb2663b1d11a4ec2086a5a38a8899f27f8"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
@@ -2191,16 +2210,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/SetAsideScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.amount.change-provision-amount-or-due-month",
       "controls.result.update",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The shared snackbar after a save; the pickers' new option opens an existing page",
+    "evidence": "InstalmentScreen.test.tsx, creations.test.tsx. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
     "area": "plan",
-    "digest": "9e147800605d7b7ee322b96c8cca3d2d9f204201b7baf0953bf003a743e92d4b"
+    "digest": "7ae440d31894158f9a4fb0a05a4e85305847f630fc149ff03517c23969cc848f"
   },
   "apps/mobile/src/ui/plan/SplitCaptions.tsx": {
     "decision": "unchanged",
@@ -6733,5 +6753,36 @@
     "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "controls",
     "digest": "1917290027d22b10f0571c530fea0d88998052e2a61aef8ef38332c12851e9d5"
+  },
+  "apps/mobile/src/ui/plan/use-line-actions.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.menu.open-group-or-line-actions",
+      "plan.dialog.confirm-archive-or-delete",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The line's native menu, dialog and snackbar gain actions; rows still move through the board's own RowMotion",
+    "evidence": "use-line-actions.test.tsx, PlanScreen.test.tsx, plan-actions.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "area": "plan",
+    "digest": "91c9e5a661090f7757f6286555977a803e87c8e85ffcdd7504caa0d09412d2b7"
+  },
+  "apps/mobile/src/ui/plan/use-plan-undo.ts": {
+    "decision": "reuse",
+    "ids": [
+      "plan.insert.restore-an-archived-line",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The restored row leaves in the list's RowMotion as before; the shared snackbar offers Annuler",
+    "evidence": "ArchivedLinesScreen.test.tsx, undoably.test.ts, archived-writes.test.ts. No device or emulator in this lane: motion on a phone, TalkBack and reduced motion not observed.",
+    "area": "plan",
+    "digest": "d0cd4b42132a5c9524f393e5a5427d6964dccd659efe6158ba927d466300b3cc"
+  },
+  "apps/mobile/src/ui/plan/held-steps.ts": {
+    "decision": "reuse",
+    "ids": ["controls.value.update", "controls.button.press"],
+    "reason": "The same beat, haptic and stops as the pot's hold; it draws nothing",
+    "evidence": "editor-presses.test.tsx. The hold's contract is accounts.pot.hold-to-step, which the plan area can't cite: a catalogue change to ask for. No device or emulator in this lane.",
+    "area": "plan",
+    "digest": "3e30518d17539beebbff587b777b53e77356315616c30897f3eb1f06ff15082c"
   }
 }
