@@ -9,8 +9,19 @@
 // Runs under plain Node in the purge script: no `server-only`, no `@/` paths.
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id } from "@pocket/shared";
+import { deleteLegacyRows } from "../legacy/tables";
 
-const { users, pockets, pocketMembers, deletionJournal } = schema;
+const {
+  authAttempts,
+  deletionJournal,
+  identities,
+  pairings,
+  pocketMembers,
+  pockets,
+  syncOps,
+  syncParts,
+  users,
+} = schema;
 
 /** A deletion is purged once it is more than this old. */
 export const DELETION_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -32,42 +43,99 @@ async function deleteOrphanPockets(tx: Tx): Promise<number> {
   return deleted.length;
 }
 
+type Doomed = { id: Id; addresses: string[] };
+
 /**
- * A purged person's invitation goes too (`admin.approvals`, docs/admin): it
- * holds their address and has no link to the user.
+ * The users `where` selects, locked, with every address their account is
+ * known by: the current one and the one each identity was linked with (a
+ * returning sign-in replaces the current one with Google's). A row that no
+ * longer matches once its lock is granted isn't returned.
  */
-async function deleteApprovals(tx: Tx, deleted: readonly { email: string }[]) {
-  for (const { email } of deleted) {
-    await tx.execute(
-      sql`delete from admin.approvals where email = ${email.trim().toLowerCase()}`,
-    );
-  }
+async function lockUsers(
+  tx: Tx,
+  where: ReturnType<typeof sql>,
+): Promise<Doomed[]> {
+  const rows = await tx
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(where)
+    .for("update");
+  if (rows.length === 0) return [];
+  const links = await tx
+    .select({ userId: identities.userId, email: identities.emailAtLink })
+    .from(identities)
+    .where(sql`${identities.userId} in ${rows.map((u) => u.id)}`);
+  return rows.map(({ id, email }) => ({
+    id,
+    addresses: [
+      ...new Set(
+        [
+          email,
+          ...links.filter((l) => l.userId === id).map((l) => l.email),
+        ].map((address) => address.trim().toLowerCase()),
+      ),
+    ],
+  }));
 }
 
 /**
+ * Deletes locked users and what has no link to them: their invitations
+ * (`admin.approvals`, docs/admin), kept by address, and, when the legacy
+ * tables' owner is among them, the budget in clear those tables hold. The
+ * legacy rows stay while another account has the owner's address.
+ */
+async function deleteUsers(
+  tx: Tx,
+  doomed: readonly Doomed[],
+  legacyOwner: string | null,
+): Promise<void> {
+  if (doomed.length === 0) return;
+  await tx.delete(users).where(sql`${users.id} in ${doomed.map((u) => u.id)}`);
+  const addresses = [...new Set(doomed.flatMap((u) => u.addresses))];
+  await tx.execute(
+    sql`delete from admin.approvals where email in ${addresses}`,
+  );
+  if (legacyOwner === null || !addresses.includes(legacyOwner)) return;
+  const [other] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(trim(${users.email})) = ${legacyOwner}`)
+    .limit(1);
+  if (other) return;
+  await deleteLegacyRows(tx);
+  await tx.delete(syncOps);
+}
+
+export type PurgeOptions = {
+  /** The legacy tables' owner (`legacyOwnerEmail`): their purge clears the tables. */
+  legacyOwner?: string | null;
+};
+
+/**
  * Deletes users who asked more than 30 days before `now`, journals them, then
- * their Pockets. Only the ids the delete returned are journaled: a sign-in
- * that clears the request while the purge runs keeps its row (the delete
- * re-checks it), and must not be deleted later by `applyDeletionJournal`.
+ * their Pockets. The rows are locked first and only those are deleted and
+ * journaled: a sign-in that clears the request while the purge runs keeps its
+ * row, and must not be deleted later by `applyDeletionJournal`.
  */
 export async function purgeDeletedUsers(
   db: Db,
   now: Date = new Date(),
+  opts: PurgeOptions = {},
 ): Promise<PurgeCounts> {
   const cutoff = new Date(now.getTime() - DELETION_GRACE_MS);
   return db.transaction(async (tx) => {
-    const deleted = await tx
-      .delete(users)
-      .where(sql`${users.deletionRequestedAt} < ${at(cutoff)}`)
-      .returning({ id: users.id, email: users.email });
-    if (deleted.length > 0) {
-      await deleteApprovals(tx, deleted);
+    const doomed = await lockUsers(
+      tx,
+      sql`${users.deletionRequestedAt} < ${at(cutoff)}`,
+    );
+    await deleteUsers(tx, doomed, opts.legacyOwner ?? null);
+    if (doomed.length > 0) {
       await tx
         .insert(deletionJournal)
-        .values(deleted.map((u) => ({ userId: u.id, purgedAt: now })))
+        .values(doomed.map((u) => ({ userId: u.id, purgedAt: now })))
         .onConflictDoNothing();
     }
-    return { users: deleted.length, pockets: await deleteOrphanPockets(tx) };
+    return { users: doomed.length, pockets: await deleteOrphanPockets(tx) };
   });
 }
 
@@ -124,15 +192,45 @@ export function parseJournal(text: string): JournalEntry[] {
 }
 
 /** After a restore: deletes again every user the journal lists, then their Pockets. */
-export async function applyDeletionJournal(db: Db): Promise<PurgeCounts> {
+export async function applyDeletionJournal(
+  db: Db,
+  opts: PurgeOptions = {},
+): Promise<PurgeCounts> {
   return db.transaction(async (tx) => {
-    const deleted = await tx
-      .delete(users)
-      .where(
-        sql`${users.id} in (select ${deletionJournal.userId} from ${deletionJournal})`,
-      )
-      .returning({ id: users.id, email: users.email });
-    await deleteApprovals(tx, deleted);
-    return { users: deleted.length, pockets: await deleteOrphanPockets(tx) };
+    const doomed = await lockUsers(
+      tx,
+      sql`${users.id} in (select ${deletionJournal.userId} from ${deletionJournal})`,
+    );
+    await deleteUsers(tx, doomed, opts.legacyOwner ?? null);
+    return { users: doomed.length, pockets: await deleteOrphanPockets(tx) };
   });
+}
+
+export type SweepCounts = { attempts: number; pairings: number; parts: number };
+
+/**
+ * What is kept for a short time only, deleted without waiting for the next
+ * request to do it: sign-in attempts and unfinished uploads after 24 hours,
+ * pairings once expired.
+ */
+export async function sweepExpired(
+  db: Db,
+  now: Date = new Date(),
+): Promise<SweepCounts> {
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const deleted = async (query: ReturnType<typeof sql>) =>
+    (await db.execute(query)).count;
+  return {
+    attempts: await deleted(
+      sql`delete from ${authAttempts} where ${authAttempts.at} < ${at(dayAgo)}`,
+    ),
+    pairings: await deleted(
+      sql`delete from ${pairings} where ${pairings.expiresAt} < ${at(now)}`,
+    ),
+    // Read through the row: before migration 0016 (a rollback) the table has
+    // no `created_at`, and none of its rows is old.
+    parts: await deleted(
+      sql`delete from ${syncParts} where (to_jsonb(${syncParts}) - 'blob' ->> 'created_at')::timestamptz < ${at(dayAgo)}`,
+    ),
+  };
 }

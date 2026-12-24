@@ -7,7 +7,12 @@
 //    restored dump may predate some purges),
 // 2. deletes again every journaled user a restore brought back,
 // 3. purges users who asked for deletion more than 30 days ago,
-// 4. writes the journal back to its copy.
+// 4. deletes sign-in attempts and unfinished uploads older than a day, and
+//    expired pairings,
+// 5. writes the journal back to its copy.
+//
+// When the legacy tables' owner (`POCKET_LEGACY_OWNER`, else the first address
+// of `POCKET_SIGNUP_ALLOWLIST`) is purged, those tables are emptied too.
 //
 // The copy is `POCKET_DELETION_JOURNAL` (a file path, kept outside the
 // database and its backups; ids and dates only). Without it the script says
@@ -50,7 +55,9 @@ const {
   parseJournal,
   purgeDeletedUsers,
   readJournal,
+  sweepExpired,
 } = await import("../src/server/services/purge-users");
+const { legacyOwnerEmail } = await import("../src/server/legacy/owner-email");
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -72,8 +79,11 @@ try {
       parseJournal(readFileSync(journalFile, "utf8")),
     );
   }
-  const again = await applyDeletionJournal(db);
-  const purged = await purgeDeletedUsers(db, new Date());
+  const now = new Date();
+  const legacyOwner = legacyOwnerEmail();
+  const again = await applyDeletionJournal(db, { legacyOwner });
+  const purged = await purgeDeletedUsers(db, now, { legacyOwner });
+  const swept = await sweepExpired(db, now);
 
   if (journalFile !== null) {
     const temp = `${journalFile}.tmp`;
@@ -81,7 +91,7 @@ try {
     renameSync(temp, journalFile);
   }
   console.log(
-    `accounts:purge journal restored ${restored}, re-deleted ${again.users} users and ${again.pockets} Pockets, purged ${purged.users} users and ${purged.pockets} Pockets`,
+    `accounts:purge journal restored ${restored}, re-deleted ${again.users} users and ${again.pockets} Pockets, purged ${purged.users} users and ${purged.pockets} Pockets, swept ${swept.attempts} attempts, ${swept.pairings} pairings and ${swept.parts} upload parts`,
   );
 } finally {
   await db.$client.end();
