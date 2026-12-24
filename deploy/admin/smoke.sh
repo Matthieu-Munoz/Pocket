@@ -22,7 +22,7 @@ cat > "$work/compose.prod.yml" <<YAML
 name: $project
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     environment:
       POSTGRES_USER: pocket
       POSTGRES_PASSWORD: local

@@ -160,6 +160,14 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
     await page.getByRole("button", { name: "Rétablir l’accès" }).click();
     await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(page.getByRole("button", { name: "Suspendre" })).toBeVisible();
+    await page.locator("nav").getByRole("button", { name: "Journal" }).click();
+    for (const entry of [
+      "Suspendre",
+      "Recherche d’utilisateurs",
+      "Consultation de la vue d’ensemble",
+    ])
+      await expect(page.getByText(entry).first()).toBeVisible();
+    await page.screenshot({ path: "test-results/journal.png", fullPage: true });
     await page
       .locator("nav")
       .getByRole("button", { name: "Inscriptions" })

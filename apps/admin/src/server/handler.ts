@@ -8,6 +8,7 @@ import {
   Rejected,
   session,
 } from "./access";
+import { noteListing, noteRefusal } from "./journal";
 import { begin, finish } from "./passkeys";
 import { list, metrics, overview, profile, system } from "./reports";
 
@@ -16,6 +17,26 @@ const answer = (value: unknown, status = 200) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
+const MAX_BODY = 65536;
+/** The body as text; stops reading as soon as it passes the limit. */
+async function readBody(req: Request) {
+  if (Number(req.headers.get("content-length")) > MAX_BODY)
+    throw new Rejected(413);
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return Buffer.concat(chunks).toString("utf8");
+    size += value.byteLength;
+    if (size > MAX_BODY) {
+      await reader.cancel().catch(() => {});
+      throw new Rejected(413);
+    }
+    chunks.push(value);
+  }
+}
 function signedIn(secret: string) {
   const response = answer({ ok: true });
   response.headers.set(
@@ -59,10 +80,12 @@ export async function dispatch(
     const input = Object.fromEntries(url.searchParams);
     switch (path) {
       case "overview":
+        await noteListing(db, actor, "overview");
         return answer(await overview(db, input));
       case "metrics":
         return answer(await metrics(db, input));
       case "users":
+        await noteListing(db, actor, "search");
         return answer(await list(db, input));
       case "system":
         return answer(await system(db));
@@ -97,10 +120,7 @@ export async function dispatch(
     req.headers.get("content-type")?.split(";")[0] !== "application/json"
   )
     throw new Rejected();
-  if (Number(req.headers.get("content-length")) > 65536)
-    throw new Rejected(413);
-  const raw = await req.text();
-  if (raw.length > 65536) throw new Rejected(413);
+  const raw = await readBody(req);
   const body = z
     .object({
       code: z.string().min(20).max(128).optional(),
@@ -110,7 +130,10 @@ export async function dispatch(
       search: z.unknown().optional(),
     })
     .parse(JSON.parse(raw));
-  if (path === "users" && active) return answer(await list(db, body.search));
+  if (path === "users" && active) {
+    await noteListing(db, actor, "search");
+    return answer(await list(db, body.search));
+  }
   if (path === "auth/logout") {
     await db`delete from admin.sessions where digest=${digest} and subject=${subject}`;
     return signedIn("");
@@ -129,7 +152,7 @@ export async function dispatch(
     }
     throw new Rejected(400);
   } catch (e) {
-    await db`insert into admin.audit(actor,action,outcome) values(${actor},${body.command?.type ?? "authentication"},'refused')`;
+    await noteRefusal(db, actor, active, body.command);
     throw e;
   }
 }

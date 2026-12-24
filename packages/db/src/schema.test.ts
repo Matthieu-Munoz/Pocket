@@ -651,6 +651,7 @@ describe("local-first tables: keys and foreign keys", () => {
         ["sessions.user_id", "users.id", "cascade"],
         ["sessions.device_id", "devices.id", "cascade"],
         ["pockets.home_device_id", "devices.id", "set null"],
+        ["pockets.pending_key_device_id", "devices.id", "set null"],
         ["pocket_members.pocket_id", "pockets.id", "cascade"],
         ["pocket_members.user_id", "users.id", "cascade"],
         ["devices.pocket_id", "pockets.id", "cascade"],
