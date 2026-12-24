@@ -37,6 +37,20 @@ const list = (...names: string[]) => (
     ))}
   </RowMotion>
 );
+const mounted: string[] = [];
+const Row = ({ name }: { name: string }) => {
+  useEffect(() => void mounted.push(name), [name]);
+  return <Text>{name}</Text>;
+};
+/** A list that keeps its rows from one scope to another, but for `head`. */
+const List = ({ of, names }: { of: string; names: string[] }) => {
+  const rows: ReactElement[] = useRowMotion({
+    scope: of,
+    stays: (key) => key !== ".$head",
+    children: names.map((name) => <Row key={name} name={name} />),
+  });
+  return rows;
+};
 const frames = () => drawn.filter((d) => d.type === "Animated.View");
 /** Longer than anything a row plays. */
 const later = () => live(() => vi.advanceTimersByTime(1000));
@@ -78,19 +92,6 @@ describe("RowMotion", () => {
 
   // Mounting a month's 200 rows again for a filter blanks the list for seconds.
   it("another scope mounts its rows anew, but for those that stay", async () => {
-    const mounted: string[] = [];
-    const Row = ({ name }: { name: string }) => {
-      useEffect(() => void mounted.push(name), [name]);
-      return <Text>{name}</Text>;
-    };
-    const List = ({ of, names }: { of: string; names: string[] }) => {
-      const rows: ReactElement[] = useRowMotion({
-        scope: of,
-        stays: (key) => key !== ".$head",
-        children: names.map((name) => <Row key={name} name={name} />),
-      });
-      return rows;
-    };
     const root = await mount(<List of="" names={["head", "a", "b"]} />);
     mounted.length = 0;
     await root.rerender(<List of="outings" names={["head", "b", "c"]} />);
