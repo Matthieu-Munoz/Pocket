@@ -11,9 +11,9 @@
 // serviceRoute answers a thrown ServiceError with `{ error: { code, message } }`.
 // Next's own control-flow errors are rethrown; anything else is a bug, answered
 // with the generic 500 (`serverError`) and logged without its message.
-// With POCKET_LEGACY_READ_ONLY on (local-first, design §11.2), every write
-// answers 410 `migrated` first and every read needs the legacy owner's
-// session (server/legacy/read-only.ts).
+// Unless the legacy routes are opened (`POCKET_LEGACY_READ_ONLY=0`,
+// local-first design §11.2), every write answers 410 `migrated` first and
+// every read needs the legacy owner's session (server/legacy/read-only.ts).
 import "server-only";
 import { type Db, type schema, sql } from "@pocket/db";
 import {
@@ -29,6 +29,7 @@ import {
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { z } from "zod";
+import { bodyExceeds, tooLarge } from "@/server/auth/request";
 import { refusedLegacyRequest } from "@/server/legacy/read-only";
 
 type SQL = ReturnType<typeof sql>;
@@ -181,26 +182,35 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * are read-only, a write is refused with 410 `migrated` and a read needs the
  * legacy owner's session (`refusedLegacyRequest`), unless `legacyReadOnly:
  * "own"` says the route applies its own rule (POST sync) or `"public"` says
- * it isn't a legacy route (health, app/release).
+ * it isn't a legacy route (health, app/release). A body over 1 MB gets 413
+ * `too_large` (as withViewer), and no answer is stored by a cache.
  */
 export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (request: Req, context: Ctx) => Response | Promise<Response>,
   opts: { legacyReadOnly?: "refuse" | "own" | "public" } = {},
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
-  return async (request, ...context) => {
-    await connection();
+  const answer = async (request: Req, context: Ctx): Promise<Response> => {
     if (opts.legacyReadOnly !== "own" && opts.legacyReadOnly !== "public") {
       const refused = await refusedLegacyRequest(request);
       if (refused) return refused;
     }
+    if (await bodyExceeds(request)) return tooLarge();
     try {
-      return await handler(request, context[0] as Ctx);
+      return await handler(request, context);
     } catch (error) {
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
       return serverError(error);
     }
+  };
+  return async (request, ...context) => {
+    await connection();
+    const response = await answer(request, context[0] as Ctx);
+    if (!response.headers.has("Cache-Control")) {
+      response.headers.set("Cache-Control", "no-store");
+    }
+    return response;
   };
 }
 

@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
@@ -67,6 +70,45 @@ describe("proxy matcher", () => {
   });
 });
 
+describe("proxy matcher: files", () => {
+  const matches = (url: string) =>
+    unstable_doesMiddlewareMatch({ config, url });
+  const dir = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+  it("skips every file of public/ and every metadata file of app/", () => {
+    const files = readdirSync(dir("../public"), {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((e) => e.isFile() && e.name !== ".DS_Store")
+      .map(
+        (e) =>
+          `/${relative(dir("../public"), join(e.parentPath, e.name)).split(sep).join("/")}`,
+      );
+    expect(files.length).toBeGreaterThan(10);
+    const metadata = readdirSync(dir("./app"))
+      .filter((name) => /\.(png|ico|svg)$/.test(name))
+      .map((name) => `/${name}`);
+    expect(metadata.length).toBeGreaterThanOrEqual(3);
+    for (const path of [...files, ...metadata, "/manifest.webmanifest"]) {
+      expect(matches(path), path).toBe(false);
+    }
+  });
+
+  it("runs on any other path with a dot: a page, with the policy", () => {
+    for (const path of [
+      "/plan.html",
+      "/nimporte.quoi",
+      "/months/2026-12.x",
+      "/pocket.apk.old",
+      "/x/pocket.apk",
+      "/emoji/x/y.webp",
+    ]) {
+      expect(matches(path), path).toBe(true);
+    }
+  });
+});
+
 describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
   it("sends a page without a session cookie to /connexion?next=<path>", async () => {
     const res = await run("/plan?month=2026-12");
@@ -75,6 +117,23 @@ describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
       `${ORIGIN}/connexion?next=%2Fplan%3Fmonth%3D2026-12`,
     );
     expect(getRedirectUrl(await run("/"))).toBe(`${ORIGIN}/connexion?next=%2F`);
+  });
+
+  it("keeps the search and the records' ids out of next", async () => {
+    expect(
+      getRedirectUrl(await run("/activity?q=loyer&line=abc&month=2026-12")),
+    ).toBe(`${ORIGIN}/connexion?next=%2Factivity%3Fmonth%3D2026-12`);
+  });
+
+  it("sends a signed-in visitor of /connexion to a page only, never to a file or the API", async () => {
+    const { token } = await createTestAccount(t.db);
+    for (const next of ["/pocket.apk", "/pocket.apk/", "/api/export.zip"]) {
+      const res = await run(
+        `/connexion?next=${encodeURIComponent(next)}`,
+        token,
+      );
+      expect(getRedirectUrl(res), next).toBe(`${ORIGIN}/`);
+    }
   });
 
   it("lets a live session through", async () => {
@@ -228,7 +287,7 @@ describe("proxy: /add?edit= (add.md § Routes)", () => {
 
   it("asks for a session first", async () => {
     expect(getRedirectUrl(await run("/add?edit=not-an-id"))).toBe(
-      `${ORIGIN}/connexion?next=%2Fadd%3Fedit%3Dnot-an-id`,
+      `${ORIGIN}/connexion?next=%2Fadd`,
     );
   });
 });

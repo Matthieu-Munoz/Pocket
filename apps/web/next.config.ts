@@ -12,9 +12,9 @@ const SECURITY_HEADERS = [
     value: "max-age=63072000; includeSubDomains",
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  // Other sites get the origin, never the address: Google refuses its
+  // Every request gets the origin, never the address: Google refuses its
   // sign-in button to a page whose origin it can't see.
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Referrer-Policy", value: "strict-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Permissions-Policy",
@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
   // pruned tree leaves out. `pnpm typecheck` still checks the tests.
   typescript: { tsconfigPath: "tsconfig.build.json" },
   cacheComponents: true,
+  // Every picture is served as it is (ui/emoji): the optimizer's route,
+  // /_next/image, answers 404.
+  images: { unoptimized: true },
   // Subresource Integrity on the scripts Next renders (Phase 7, S2: the
   // spike of 15 December found it works with Turbopack in 16.5).
   experimental: { sri: { algorithm: "sha256" } },

@@ -1,6 +1,6 @@
-// Add's data from the local state: what `load-add.ts` reads, the same
-// shapes (last month's and this month's rows, the recent ones for the
-// suggestions, the month's input, the row being edited). Pure.
+// Add's data from the local state (last month's and this month's
+// rows, the recent ones for the suggestions, the month's input, the row being
+// edited). Pure.
 import type { AccountWithBalance } from "../api/accounts";
 import type { PotWithBalance } from "../api/pots";
 import type { Group } from "../domain/groups";
@@ -30,7 +30,7 @@ import {
   transactionsForMonthsOf,
 } from "./services";
 
-/** How far back Add's suggestions look (`WINDOW_DAYS` in load-add.ts). */
+/** How far back Add's suggestions look. */
 export const ADD_WINDOW_DAYS = 180;
 
 export type AddBundle = {

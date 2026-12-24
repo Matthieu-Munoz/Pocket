@@ -6,7 +6,7 @@ services:
   db:
     # The tag's digest on 24 December 2026. To update: `docker pull
     # postgres:18-alpine`, then the digest it prints, here, in
-    # scripts/swarm/test-db.sh and in deploy/admin/smoke.sh.
+    # compose.prod.yml, scripts/swarm/test-db.sh and deploy/admin/smoke.sh.
     image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     environment:
       POSTGRES_USER: pocket

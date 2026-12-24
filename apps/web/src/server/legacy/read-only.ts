@@ -3,9 +3,9 @@
 // write answers 410 `migrated` (_Nouvelle version disponible_), so an old
 // app's write fails loudly instead of landing where nothing reads it.
 //
-// Behind one switch, `POCKET_LEGACY_READ_ONLY=1`, off by default: the web and
-// Android apps write through these routes until wave LC moves them onto the
-// local store, and the deploy that ships the move turns it on. Reads are the
+// Always, unless `POCKET_LEGACY_READ_ONLY=0` opens them (the rollback of
+// design §11.5, and the services' tests): no value, or any other, keeps them
+// closed. Reads are the
 // legacy owner's only (Phase 7 plan, Task K3): 401 with no session, 403 to
 // anyone else; the phone's migration check signs in before it reads the
 // legacy summary and balances. `POST sync` has its own rule (`./sync.ts`).
@@ -20,14 +20,14 @@ import {
 import { serverError } from "@/server/api";
 import { requireViewer } from "@/server/auth/request";
 import { getDb } from "@/server/db";
+import { legacyRoutesOpen } from "@/server/env";
 import { isLegacyOwner, notLegacyOwner } from "./owner";
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** On unless unset, empty, `0` or `false` (as `env.ts`'s flags). Read per request. */
+/** On unless `POCKET_LEGACY_READ_ONLY` is exactly `0`. Read per request. */
 export function legacyReadOnly(): boolean {
-  const v = (process.env.POCKET_LEGACY_READ_ONLY ?? "").trim().toLowerCase();
-  return v !== "" && v !== "0" && v !== "false";
+  return !legacyRoutesOpen(process.env);
 }
 
 /** 410 `migrated`, _Nouvelle version disponible_. */
@@ -38,14 +38,14 @@ export function migrated(): Response {
   return Response.json(body, { status: ERROR_STATUS.migrated });
 }
 
-/** The 410 for a write to a legacy domain route while the switch is on; null otherwise. */
+/** The 410 for a write to a legacy domain route ; null once they are opened. */
 export function refusedLegacyWrite(request: Request): Response | null {
   if (READS.has(request.method.toUpperCase())) return null;
   return legacyReadOnly() ? migrated() : null;
 }
 
 /**
- * While the switch is on: a write's 410, or for a read, 401 with no session
+ * Unless the routes are opened: a write's 410, or for a read, 401 with no session
  * and 403 to a viewer who isn't the legacy owner; null when the request may
  * run.
  */

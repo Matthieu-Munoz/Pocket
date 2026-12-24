@@ -3,10 +3,26 @@
 # Web listens on 127.0.0.1 only; the Cloudflare Tunnel routes the domain to it (see deploy/README.md).
 name: pocket
 
+# Each container's log: 5 files of 10 MB, then the oldest goes.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+# As the admin service (compose.admin.yml): no capability, no way to gain one,
+# and a read-only file system but for /tmp.
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: *logging
+
 services:
   db:
-    image: postgres:18-alpine
+    # The digest of docker-compose.yml, where its update is explained.
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: pocket
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
@@ -20,18 +36,30 @@ services:
       retries: 20
 
   migrate:
+    <<: *locked
+    tmpfs: [/tmp]
     build:
       context: .
       target: migrate
     image: pocket-migrate:latest
     environment:
-      DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/pocket
+      # POCKET_DB: a restored database beside the live one (deploy/README.md § 5).
+      DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/${POCKET_DB:-pocket}
+      # Read by the daily purge, which takes its settings from here
+      # (deploy/admin/lib.sh): whose account the legacy tables belong to.
+      POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
 
   web:
+    <<: *locked
+    tmpfs:
+      - /tmp
+      # What Next writes while it serves (the pages it renders and keeps).
+      - /app/apps/web/.next/cache:uid=1001,gid=1001,mode=700,size=64m
+      - /app/apps/web/.next/server/route-cache:uid=1001,gid=1001,mode=700,size=64m
     build:
       context: .
       target: web
@@ -54,7 +82,7 @@ services:
       POCKET_MAX_USERS: ${POCKET_MAX_USERS:-}
       # The move to the local store (local-first design §11).
       POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}
-      POCKET_LEGACY_READ_ONLY: ${POCKET_LEGACY_READ_ONLY:-}
+      POCKET_LEGACY_READ_ONLY: ${POCKET_LEGACY_READ_ONLY:-1}
     volumes:
       - ./downloads:/downloads:ro
     ports:

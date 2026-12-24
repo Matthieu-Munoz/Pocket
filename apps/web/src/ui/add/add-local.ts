@@ -1,6 +1,5 @@
 // Add's data from the browser's store (local-first plan, Task WT1): the
-// shared `addBundle` in the shape `AddScreen` reads (what load-add.ts built
-// from the services). Pure.
+// shared `addBundle` in the shape `AddScreen` reads. Pure.
 import {
   type AddBundle,
   progressToday,

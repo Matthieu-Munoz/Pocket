@@ -8,7 +8,9 @@ if ! crontab -l >"$existing" 2>"$existing.err"; then
  grep -qi 'no crontab' "$existing.err" || { cat "$existing.err" >&2; exit 1; }
 fi
 {
- sed '/# pocket-admin-maintenance$/d' "$existing"
+ sed -e '/# pocket-admin-maintenance$/d' -e '/# pocket-account-state$/d' "$existing"
  printf '24 4 * * * "%s/deploy/admin/jobs.sh" --purge >> "%s/jobs.log" 2>&1 # pocket-admin-maintenance\n' "$root" "$state"
+ printf '*/15 * * * * "%s/deploy/admin/account-state.sh" export 2>&1 >/dev/null | tail -n 5 >> "%s/account-state.log" # pocket-account-state\n' "$root" "$state"
 } | crontab -
+"$root/deploy/admin/account-state.sh" export
 "$root/deploy/admin/jobs.sh"

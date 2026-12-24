@@ -1,4 +1,4 @@
-// Runs before every page (not the API, Next's assets or files):
+// Runs before every page (not the API, Next's assets or the site's own files):
 //
 // 1. The signed-out state (screens/sign-in.md § Entry points; accounts design
 //    § Web: the signed-out state). A page without a live session goes to
@@ -47,9 +47,11 @@ import { sessionPool } from "./server/pools";
 
 export const config = {
   matcher: [
-    // Everything but the API, Next's own assets and files with an extension
-    // (public/, the metadata icons, the APK).
-    "/((?!api/|_next/static/|_next/image|.*\\.[^/]+$).*)",
+    // Everything but the API, Next's own assets and the files the site
+    // serves, by name: public/, the metadata icons, the APK. Any other path
+    // with a dot is a page (the not-found one at least) and gets the policy.
+    // proxy.test.ts checks this list against the files on disk.
+    "/((?!api/|_next/static/|_next/image$|emoji/[^/]+\\.(?:webp|txt)$|\\.well-known/assetlinks\\.json$|icon-(?:192|512|maskable-512)\\.png$|robots\\.txt$|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|manifest\\.webmanifest$|pocket\\.apk$).*)",
   ],
 };
 

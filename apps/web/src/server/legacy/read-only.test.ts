@@ -1,7 +1,7 @@
-// The 410 guard (local-first plan, Task B1): with `POCKET_LEGACY_READ_ONLY`
-// on, every write handler of every legacy domain route answers 410
-// `migrated` before it reads its body or the database; reads stay open, and
-// off (the default) nothing changes. The routes are found on disk, so a
+// The 410 guard (local-first plan, Task B1): unless
+// `POCKET_LEGACY_READ_ONLY=0` opens them, every write handler of every legacy
+// domain route answers 410 `migrated` before it reads its body or the
+// database. The routes are found on disk, so a
 // route added later is covered without editing this test.
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -104,18 +104,28 @@ describe("POCKET_LEGACY_READ_ONLY=1", () => {
   });
 });
 
-describe("off (unset, empty, 0 or false)", () => {
-  it("a domain write route runs as before: its body is read and checked", async () => {
-    for (const value of [undefined, "", "0", "false"]) {
-      if (value === undefined) vi.unstubAllEnvs();
-      else vi.stubEnv("POCKET_LEGACY_READ_ONLY", value);
-      expect(refusedLegacyWrite(request("POST")), String(value)).toBeNull();
-      const { POST } = (await import("../../app/api/accounts/route")) as {
-        POST: (r: Request) => Promise<Response>;
-      };
-      // `{}` fails the account's schema: a 400 from the handler, not a 410.
-      const res = await POST(request("POST", "/api/accounts"));
-      expect(res.status, String(value)).toBe(400);
+describe("the switch", () => {
+  const post = async () => {
+    const { POST } = (await import("../../app/api/accounts/route")) as {
+      POST: (r: Request) => Promise<Response>;
+    };
+    return POST(request("POST", "/api/accounts"));
+  };
+
+  it("keeps the routes closed when unset, empty or anything but 0", async () => {
+    for (const value of [undefined, "", "1", "false", "off", "00"]) {
+      vi.stubEnv("POCKET_LEGACY_READ_ONLY", value);
+      expect(refusedLegacyWrite(request("POST"))?.status, String(value)).toBe(
+        410,
+      );
+      expect((await post()).status, String(value)).toBe(410);
     }
+  });
+
+  it("0 opens them: a write's body is read and checked", async () => {
+    vi.stubEnv("POCKET_LEGACY_READ_ONLY", "0");
+    expect(refusedLegacyWrite(request("POST"))).toBeNull();
+    // `{}` fails the account's schema: a 400 from the handler, not a 410.
+    expect((await post()).status).toBe(400);
   });
 });

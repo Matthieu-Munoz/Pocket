@@ -53,8 +53,9 @@ COPY --from=pruner /out/db/full/ .
 # Maintenance runs on the migration network, independently of dashboard access.
 FROM migrate-build AS admin-jobs
 WORKDIR /app/packages/db
-COPY apps/web/scripts/purge-accounts.ts scripts/purge-accounts.ts
-COPY apps/web/src/server/services/purge-users.ts src/server/services/purge-users.ts
+COPY apps/web/scripts/purge-accounts.ts apps/web/scripts/account-state.ts scripts/
+COPY apps/web/src/server/services/purge-users.ts apps/web/src/server/services/account-state.ts src/server/services/
+COPY apps/web/src/server/legacy/tables.ts src/server/legacy/
 COPY apps/web/scripts/confirm-key.ts scripts/confirm-key.ts
 COPY apps/web/src/server/keys/confirm-key.ts src/server/keys/confirm-key.ts
 CMD ["node", "scripts/purge-accounts.ts"]
