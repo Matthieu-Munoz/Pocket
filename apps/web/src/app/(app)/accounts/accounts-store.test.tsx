@@ -20,6 +20,7 @@ vi.mock("@/ui/pocket/use-address", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/accounts",
+  useSelectedLayoutSegments: () => ["accounts"],
   useRouter: () => ({ push() {}, replace() {} }),
 }));
 vi.mock("@/ui/plan/local-data", async (original) => ({

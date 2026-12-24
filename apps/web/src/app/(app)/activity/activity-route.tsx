@@ -11,6 +11,7 @@ import { type ActivityQuery, activityHref, queryOf } from "@/ui/activity/query";
 import { useAddress } from "@/ui/pocket/use-address";
 import { useTidyAddress } from "@/ui/pocket/use-tidy-address";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
+import { TitleKept } from "@/ui/system/use-object-title";
 import { ActivityScreen } from "./activity-screen";
 
 export function ActivityRoute() {
@@ -19,9 +20,12 @@ export function ActivityRoute() {
   if (!address) return <ActivitySkeleton />;
   const query = queryOf(address);
   return (
-    <StoreGated fallback={<ActivitySkeleton />}>
-      {() => <ActivityOnStore query={query} tx={address.params.get("tx")} />}
-    </StoreGated>
+    <>
+      <TitleKept of="Activité" path="/activity" />
+      <StoreGated fallback={<ActivitySkeleton />}>
+        {() => <ActivityOnStore query={query} tx={address.params.get("tx")} />}
+      </StoreGated>
+    </>
   );
 }
 

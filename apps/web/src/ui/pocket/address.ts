@@ -9,13 +9,12 @@ const SCREENS = /^\/(accounts|activity|add|plan|subscriptions)$/;
 /** Kept in the query. */
 const QUERY = /^(month|all|archived|period|unplanned|afterClose)$/;
 
-/** The history entry's key for Activité's search. */
-export const SEARCH_STATE = "pocketSearch";
-/** And for the Pocket it was searched in. */
-export const OWNER_STATE = "pocketOwner";
-
 /** Whether a fragment names records, rather than a place on the page. */
 export const namesRecords = (hash: string): boolean => hash.includes("=");
+
+/** Whether a fragment names a record in any way, À venir's `#pot-<id>` included. */
+export const holdsRecord = (hash: string): boolean =>
+  namesRecords(hash) || /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(hash);
 
 /** An address and the search that goes with it. */
 export type Place = { href: string; q: string };
@@ -86,19 +85,5 @@ export function placeOfLink(href: string): Place | null {
   return { href: hrefOf(path, query, records), q };
 }
 
-// ---- on screen ----
-
-/** The search kept with the history entry on screen. */
-export function searchOfEntry(): string {
-  const q: unknown = window.history.state?.[SEARCH_STATE];
-  return typeof q === "string" ? q : "";
-}
-
 /** An address and its search, as one text to compare. */
 export const placeKey = ({ href, q }: Place): string => `${href}\n${q}`;
-
-/** The address on screen and its search. */
-export function placeOnScreen(): Place {
-  const { pathname, search, hash } = window.location;
-  return { href: pathname + search + hash, q: searchOfEntry() };
-}

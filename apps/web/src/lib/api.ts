@@ -7,7 +7,7 @@ import {
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
 import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
-import { placeOnScreen } from "@/ui/pocket/address";
+import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { rememberPlace } from "@/ui/pocket/return-place";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";

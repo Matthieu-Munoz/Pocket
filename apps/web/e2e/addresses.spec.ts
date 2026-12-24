@@ -501,6 +501,147 @@ for (const same of [true, false])
     if (same) await expect(detail).toContainText("Courses");
   });
 
+/** Goes Back to the first page of Activité; what each address and entry says. */
+async function stepsBack(page: Page, steps: number) {
+  const seen: string[] = [];
+  for (let n = 0; n < steps; n++) {
+    await browserBack(page);
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(800);
+    seen.push(
+      await page.evaluate(
+        () =>
+          `${location.pathname}${location.hash} ${history.state?.pocketSearch ?? ""}`,
+      ),
+    );
+  }
+  return seen;
+}
+
+for (const how of ["the session ends", "signing out from Réglages"] as const)
+  test(`${how}, another account signs in: Back shows the pages alone`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const lou = await another(page);
+    await signsInAs(context, baseURL ?? "", () => lou);
+    await searchAndOpen(page);
+    if (how === "the session ends") await sessionEnds(page);
+    else {
+      await openSettings(page);
+      await page
+        .getByRole("button", { name: "Se déconnecter", exact: true })
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Se déconnecter" })
+        .click();
+      await expect(page).toHaveURL(/\/connexion$/);
+      const tab = await context.newPage();
+      await unlockStore(tab, lou.pocketId);
+      await tab.close();
+    }
+    await signIn(page);
+    await expect(page).toHaveURL(
+      how === "the session ends" ? /\/activity$/ : `${baseURL}/`,
+    );
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("pocket.return.of")))
+      .toBe(lou.pocketId);
+    const seen = await stepsBack(page, how === "the session ends" ? 2 : 3);
+    expect(seen.filter((at) => at.startsWith("/activity"))).toEqual([
+      "/activity ",
+      "/activity ",
+    ]);
+    await expect(searchbox(page)).toHaveValue("");
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await expect(
+      page.getByRole("option").filter({ visible: true }).first(),
+    ).toBeVisible();
+  });
+
+test("the session ends, the same account signs in: Back shows its operation and its search", async ({
+  page,
+  context,
+  account,
+  baseURL,
+}) => {
+  await signsInAs(context, baseURL ?? "", () => account);
+  const place = new URL(await searchAndOpen(page));
+  await sessionEnds(page);
+  await signIn(page);
+  await expect(page).toHaveURL(place.href);
+  await expect(page.getByRole("article")).toBeVisible();
+  expect(await stepsBack(page, 2)).toEqual([
+    `/activity${place.hash} resto`,
+    "/activity resto",
+  ]);
+  await expect(searchbox(page)).toHaveValue("resto");
+});
+
+test("the part of a page an address names is there after a reload once the session is over", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const lou = await another(page);
+  await signsInAs(context, baseURL ?? "", () => lou);
+  await page.goto("/");
+  for (const [href, after] of [
+    ["/settings#appareils", "/settings#appareils"],
+    ["/accounts#virements", "/accounts#virements"],
+    [`/ahead#pot-${X.pots.voyage}`, "/ahead"],
+  ] as const) {
+    await page.goto(href);
+    await page.waitForLoadState("networkidle");
+    // The page before was this account's: a record named since is another's.
+    await page.evaluate(() =>
+      localStorage.setItem("pocket.return.of", "someone else"),
+    );
+    await context.clearCookies();
+    await page.reload();
+    await expect(page).toHaveURL(/\/connexion\?/);
+    await signIn(page);
+    await expect(page).toHaveURL(`${baseURL}${after}`);
+  }
+});
+
+test("the sign-in page opened while signed in: its fragment is for the Pocket that was here", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("pocket.return.of")))
+    .not.toBeNull();
+  const link = `/connexion?next=%2Fplan#line=${X.lines.courses}`;
+  await page.goto(link);
+  await expect(page).toHaveURL(`/plan#line=${X.lines.courses}`);
+  await expect(page.getByRole("region", { name: "Détail" })).toContainText(
+    "Courses",
+  );
+  await page.evaluate(() =>
+    localStorage.setItem("pocket.return.of", "someone else"),
+  );
+  await page.goto("about:blank");
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/plan$/);
+});
+
+test("the account can't be read: the sign-in opens the page alone in a few seconds", async ({
+  page,
+  context,
+  account,
+  baseURL,
+}) => {
+  await signsInAs(context, baseURL ?? "", () => account);
+  await searchAndOpen(page);
+  await sessionEnds(page);
+  await page.route("**/api/me", () => {});
+  await signIn(page);
+  await expect(page).toHaveURL(/\/activity$/, { timeout: 8000 });
+});
+
 /** Opened with no session: the page alone in `next`, what it names in the fragment. */
 const SIGNED_OUT_LINKS: [link: string, asks: string, opens: string][] = [
   [
@@ -697,6 +838,49 @@ for (const width of [1280, 390])
     await says(back, ["Activité – Pocket"]);
   });
 
+/** A page's first press, twice: what is said of the page it opens, then of Back. */
+const TWICE: [
+  path: string,
+  press: RegExp | null,
+  opens: string[],
+  back: string[],
+][] = [
+  [
+    "/accounts",
+    /^Compte courant,/,
+    ["Compte courant – Pocket"],
+    ["Comptes – Pocket"],
+  ],
+  ["/plan", null, ["Plan"], ["Plan – Pocket"]],
+  ["/activity", null, [], []],
+  ["/subscriptions", /^Netflix/, [], []],
+];
+for (const width of [1280, 390])
+  for (const [path, press, opens, back] of TWICE)
+    test(`${path}: a double press as the first move is said once, and Back too (${width})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const says = await hear(page);
+      await page.goto("/confidentialite");
+      await page.goto(path);
+      const target = press
+        ? page
+            .getByRole(path === "/accounts" ? "link" : "button", {
+              name: press,
+            })
+            .filter({ visible: true })
+        : page.getByRole("option").filter({ visible: true });
+      await expect(target.first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await says(() => target.first().dblclick(), opens);
+      // Netflix opens and closes in its place: no step to go back through.
+      if (path !== "/subscriptions") {
+        await says(() => browserBack(page), back);
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+      }
+    });
+
 const plain: ExampleWorld = {
   ...exampleWorld,
   lines: exampleWorld.lines.map((l) => ({ ...l, emoji: null })),
@@ -724,3 +908,40 @@ for (const [name, seed] of [
       ]);
     });
   });
+
+test("an emoji image that didn't come is asked for again on the next page", async ({
+  page,
+}) => {
+  let asked = 0;
+  await page.route(/\/sprite\.[\w-]+\.webp$/, (route) =>
+    ++asked === 1 ? route.abort() : route.continue(),
+  );
+  await page.goto("/");
+  await expect.poll(() => asked).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(asked).toBe(1);
+  await expect(page.locator("html[data-emoji-ready]")).toHaveCount(0);
+  await visible(page, "Plan").click();
+  await expect(page.locator("html[data-emoji-ready]")).toBeAttached();
+  await visible(page, "Activité").click();
+  await expect(page).toHaveURL(/\/activity$/);
+  expect(asked).toBe(2);
+});
+
+test("the emoji image comes though another file of the page hangs", async ({
+  page,
+}) => {
+  await page.route("**/hangs.png", () => {});
+  await page.addInitScript(() =>
+    document.addEventListener("DOMContentLoaded", () => {
+      const image = new Image();
+      image.src = "/hangs.png";
+      document.body.append(image);
+    }),
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html[data-emoji-ready]")).toBeAttached({
+    timeout: 20_000,
+  });
+  expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
+});

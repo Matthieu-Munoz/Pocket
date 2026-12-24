@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { isPublicPath, safeNextPath, signInHref } from "./next-path";
+import { isPublicPath, SCREENS, safeNextPath, signInHref } from "./next-path";
 
 const ID = "01939a00-0000-7000-8000-0000000000aa";
 
@@ -31,13 +31,19 @@ describe("safeNextPath", () => {
       .filter((file) => /(^|\/)page\.tsx$/.test(file) && !/@|\(\./.test(file))
       .map((file) => `/${file.replace(/\(app\)\/|\/?page\.tsx$/g, "")}`)
       .filter((path) => !isPublicPath(path) && path !== "/kit");
-    expect(pages).toContain("/plan");
-    for (const page of pages) {
-      const path = page.replace("[month]", "2026-11").replace("[id]", ID);
-      expect(safeNextPath(path), page).toBe(
-        page.startsWith("/accounts/") ? "/accounts" : path,
-      );
+    // An account, a pot and a loan had pages of their own.
+    const [old, now] = [
+      pages.filter((path) => path.startsWith("/accounts/")),
+      pages.filter((path) => !path.startsWith("/accounts/")),
+    ];
+    expect(SCREENS.map((path) => `/${path}`).sort()).toEqual(now.sort());
+    for (const path of now) {
+      const next = path.replace("[month]", "2026-11");
+      expect(safeNextPath(next), path).toBe(next);
     }
+    expect(old).toHaveLength(3);
+    for (const path of old)
+      expect(safeNextPath(path.replace("[id]", ID)), path).toBe("/accounts");
   });
 
   it("leaves out everything else a link says, whatever its form", () => {
@@ -59,6 +65,8 @@ describe("safeNextPath", () => {
       [`/plan/line/${ID}`, "/"],
       [`/transaction/${ID}`, "/"],
       ["/constructor", "/"],
+      ["/close/[month]", "/"],
+      ["/phrase/verify", "/"],
       ["/%70lan?line=a", "/"],
     ])
       expect(safeNextPath(next), next).toBe(screen);

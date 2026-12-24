@@ -1,6 +1,6 @@
 "use client";
 
-import { SEARCH_STATE, searchOfEntry } from "@/ui/pocket/address";
+import { searchOfEntry, writeEntry } from "@/ui/pocket/entry";
 import { reducedMotion } from "@/ui/system/web-motion";
 import { reselectAction } from "./bars-logic";
 
@@ -29,7 +29,7 @@ export function useReselect(
       // The router would open the list without its search, where it was. As
       // `goTo` does, without its weight on every page: the page on screen,
       // which has it, follows the history.
-      window.history.pushState(q ? { [SEARCH_STATE]: q } : null, "", next.to);
+      writeEntry({ href: next.to, q });
       window.scrollTo(0, 0);
     } else if (next.action === "scroll")
       window.scrollTo({

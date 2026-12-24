@@ -38,6 +38,7 @@ import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { addressParams } from "@/ui/pocket/address";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { hashOfEntry } from "@/ui/pocket/entry";
 import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -95,7 +96,7 @@ function focusLine(id: Id) {
 const askedLine = () =>
   typeof location === "undefined"
     ? null
-    : (addressParams("", location.hash).get("open") as Id | null);
+    : (addressParams("", hashOfEntry()).get("open") as Id | null);
 
 function dropAskedLine(): void {
   if (askedLine())

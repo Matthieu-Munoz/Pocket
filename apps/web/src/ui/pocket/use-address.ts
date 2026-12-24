@@ -3,16 +3,8 @@
 // Next's own hooks say neither. A page reads it here, and writes it with
 // `goTo` when only what it shows of itself changes.
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  addressParams,
-  namesRecords,
-  OWNER_STATE,
-  placeKey,
-  placeOnScreen,
-  SEARCH_STATE,
-  searchOfEntry,
-} from "./address";
-import { placesOwner } from "./return-place";
+import { addressParams, namesRecords, placeKey } from "./address";
+import { hashOfEntry, placeOnScreen, searchOfEntry, writeEntry } from "./entry";
 
 export type Address = {
   /** The query, and the records the fragment names. */
@@ -66,8 +58,9 @@ export function goTo(
   href: string,
   { replace = false, q = "" }: { replace?: boolean; q?: string } = {},
 ): void {
-  const state = q ? { [SEARCH_STATE]: q, [OWNER_STATE]: placesOwner() } : null;
-  window.history[replace ? "replaceState" : "pushState"](state, "", href);
+  // A second press on what is open already adds no step to go back through.
+  const same = placeKey(placeOnScreen()) === placeKey({ href, q });
+  writeEntry({ href, q }, { replace: replace || same });
   tell();
 }
 
@@ -89,7 +82,8 @@ export function useAddress(
   moving.current = moved;
   useLayoutEffect(() => {
     const here = (arrival: boolean): Address | null => {
-      const { pathname, search, hash } = window.location;
+      const { pathname, search } = window.location;
+      const hash = hashOfEntry();
       if (pathname !== path) return null;
       return {
         params: addressParams(search, hash),

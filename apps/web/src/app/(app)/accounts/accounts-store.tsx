@@ -13,7 +13,7 @@ import { type Address, useAddress } from "@/ui/pocket/use-address";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
 import { RowFades } from "@/ui/system/row-fades";
 import { cameBack } from "@/ui/system/screen-arrival-logic";
-import { titleNow } from "@/ui/system/use-object-title";
+import { TitleKept, titleNow } from "@/ui/system/use-object-title";
 import { AccountsSkeleton } from "./accounts-skeleton";
 import { readComptes } from "./comptes-request";
 
@@ -101,7 +101,7 @@ export function AccountsFromAddress() {
   }, [key]);
   if (kept.length === 0) return <AccountsSkeleton />;
   // One order whatever is shown: an element that moves would start again.
-  return [...kept]
+  const pages = [...kept]
     .sort((a, b) => (a.key < b.key ? -1 : 1))
     .map(({ key, ...shown }) => (
       <Activity key={key} mode={key === kept[0]?.key ? "visible" : "hidden"}>
@@ -112,6 +112,12 @@ export function AccountsFromAddress() {
         )}
       </Activity>
     ));
+  return (
+    <>
+      <TitleKept of="Comptes" path="/accounts" />
+      {pages}
+    </>
+  );
 }
 
 /** One store snapshot drives the list and the detail at every width. */

@@ -72,7 +72,11 @@ const ENTRY = `
   import { addDataFrom } from "@/ui/add/add-local";
   import { AddScreen } from "@/ui/add/add-screen";
   import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
+  import { settleAddress } from "@/ui/pocket/return-place";
   import { useAddress } from "@/ui/pocket/use-address";
+
+  // As instrumentation-client.ts does.
+  settleAddress();
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
   function Activity() {
