@@ -1,0 +1,267 @@
+"use client";
+// _Se déconnecter_'s dialog. Fetched as what asks for it shows
+// (account-section.tsx).
+
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
+import { useOptionalStoreSelect } from "@/local";
+import { signOutAndWipe, UnsentChangesError } from "@/local/leave";
+import {
+  useLocalPocketId,
+  useLocalUnsent,
+  useLocalUnsentKnown,
+  useLocalWipe,
+  useToday,
+} from "@/local/react";
+import { outboxRevision } from "@/local/wipe";
+import { downloadPlainExport } from "@/sync-mode/export-plain";
+import { SYNC_MODE_COPY } from "@/sync-mode/logic";
+import { useOnline } from "@/ui/pocket/use-online";
+import { Button } from "@/ui/system/button";
+import { Dialog } from "@/ui/system/dialog";
+import { Reveal } from "@/ui/system/reveal";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { TextField } from "@/ui/system/text-field";
+import {
+  ACCOUNT_COPY as C,
+  deleteConfirmed,
+  signOutUnsentLine,
+} from "./account-copy";
+import { toSignIn } from "./account-section";
+import { forgetLastRows } from "./last-rows-item";
+
+/**
+ * _Se déconnecter ?_ (sync on: the web always syncs). With `everywhere`,
+ * every session of the account ends (`POST auth/logout-all`); otherwise this
+ * one (`POST auth/logout`). Either way this browser lands on /connexion.
+ * Changes not sent yet are sent first when online (design §8.5: "pushed
+ * first or listed"): on opening, the leader tab is asked to send them and
+ * _Se déconnecter_ waits meanwhile; again on _Se déconnecter_. What is
+ * left adds its warning and _Écris SUPPRIMER pour confirmer_ (plan, wave
+ * LB: decided at the merge): they go only once it is typed. `unsent` is
+ * the count before the first one comes back (static renders).
+ */
+/**
+ * The sign-out dialog's count of unsent changes: the store's live count
+ * (`live`, null when this tab has no store) or the one read from this
+ * browser's store since (`counted`), whichever says more.
+ */
+export function signOutUnsent(live: number | null, counted: number): number {
+  return Math.max(live ?? 0, counted);
+}
+
+export function SignOutDialog({
+  open,
+  everywhere,
+  unsent: initialUnsent = 0,
+  onClose,
+}: {
+  open: boolean;
+  everywhere: boolean;
+  unsent?: number;
+  onClose: () => void;
+}) {
+  const snackbar = useSnackbar();
+  const wipe = useLocalWipe();
+  const pocketId = useLocalPocketId();
+  const countUnsent = useLocalUnsent();
+  // Until the session's Pocket is known here, no count holds (it reads 0):
+  // _Se déconnecter_ waits as while sending.
+  const known = useLocalUnsentKnown();
+  // A tab waiting for the leader lock has no count or sender yet. Its
+  // first snapshot can still reveal changes left by the preceding tab.
+  const opening = useOptionalStoreSelect((s) => s?.phase === "opening");
+  const online = useOnline();
+  // The leader keeps the count in every tab's sync status (a change written
+  // while the dialog is open brings the question back); `counted` is a
+  // count read from this browser's store: at open when this tab has no
+  // store, or the refusal's at confirm.
+  // One value each: a sync's progress renders no dialog (Y3).
+  const live = useOptionalStoreSelect((s) => s?.sync?.unsent ?? null);
+  const state = useOptionalStoreSelect((s) =>
+    s?.phase === "ready" ? s.state : null,
+  );
+  const today = useToday();
+  const fieldId = useId();
+  const [busy, setBusy] = useState(false);
+  // Arm the wait while closed, before the next dialog can be painted.
+  // An initially open static render uses its supplied count.
+  const [sending, setSending] = useState(!open);
+  const [counted, setCounted] = useState(initialUnsent);
+  const [typed, setTyped] = useState("");
+  const unsent = signOutUnsent(live, counted);
+  const unsentLine = signOutUnsentLine(unsent);
+  const ready = known && !opening && (unsent === 0 || deleteConfirmed(typed));
+  const hasLive = live !== null;
+  const cancelId = useId();
+  const warning = useRef<HTMLFormElement>(null);
+  const hadWarning = useRef(false);
+  useLayoutEffect(() => {
+    // When the upload removes the focused field or export button, return
+    // to the safe choice. Leave focus alone if the user moved elsewhere.
+    if (
+      hadWarning.current &&
+      open &&
+      !busy &&
+      !unsentLine &&
+      // It is still there, fading: about to take the focus away with it.
+      (document.activeElement === document.body ||
+        warning.current?.contains(document.activeElement)) &&
+      document.hasFocus()
+    ) {
+      const cancel = document.getElementById(cancelId);
+      if (cancel?.closest("dialog:modal")) cancel.focus();
+    }
+    hadWarning.current = open && !!unsentLine;
+  }, [open, busy, unsentLine, cancelId]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
+  useEffect(() => {
+    if (!open || !known || opening) {
+      setSending(true);
+      return;
+    }
+    let alive = true;
+    setTyped("");
+    setCounted(initialUnsent);
+    // Online, unsent changes go first; the live count follows them out.
+    const push = online && (live === null || live > 0);
+    if (hasLive && !push) {
+      setSending(false);
+      return;
+    }
+    setSending(true);
+    countUnsent({ push }).then(
+      (n) => {
+        if (!alive) return;
+        if (!hasLive) setCounted(n);
+        setSending(false);
+      },
+      () => {
+        if (alive) setSending(false);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [open, known, opening, countUnsent, hasLive, initialUnsent]);
+
+  // A new live count replaces a refusal's older one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the live count moves
+  useEffect(() => {
+    if (hasLive) setCounted(0);
+  }, [live, hasLive]);
+
+  const confirm = async () => {
+    if (!ready || busy || sending) return;
+    setBusy(true);
+    try {
+      // Already signed out (the session ended elsewhere) counts as done.
+      // Either way this browser's copy of the budget goes, unsent changes
+      // only once SUPPRIMER is typed.
+      const lossConfirmed = unsent > 0 && deleteConfirmed(typed);
+      const through =
+        lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
+      await signOutAndWipe({
+        unsent: () => countUnsent({ push: online }),
+        logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
+        wipe: () => wipe({ through }).finally(forgetLastRows),
+        lossConfirmed,
+        holdRedirect: holdSignInRedirect,
+      });
+      toSignIn();
+    } catch (error) {
+      setBusy(false);
+      if (error instanceof UnsentChangesError) {
+        // Written since the dialog opened: say so, and ask for SUPPRIMER.
+        setCounted(error.unsent);
+        return;
+      }
+      onClose();
+      snackbar.show(apiErrorMessage(error));
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      alert
+      dismissible={!busy}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      title={C.signOutTitle}
+      actions={
+        <>
+          <Button
+            variant="text"
+            id={cancelId}
+            autoFocus
+            onClick={onClose}
+            disabled={busy}
+          >
+            {C.cancel}
+          </Button>
+          <Button
+            variant="text"
+            destructive={unsentLine !== null}
+            type="submit"
+            form={fieldId}
+            disabled={!ready}
+            loading={busy || (open && (sending || !known || opening))}
+          >
+            {C.signOut}
+          </Button>
+        </>
+      }
+    >
+      <p>{C.signOutBody}</p>
+      <form
+        ref={warning}
+        id={fieldId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void confirm();
+        }}
+      >
+        {/* Each opening starts at rest. */}
+        <Reveal key={String(open)} show={unsentLine !== null}>
+          <p className="mt-2">{unsentLine}</p>
+          {state ? (
+            // The plain export first (local-only, LO2): what this browser
+            // holds, its unsent changes included.
+            <div className="mt-3">
+              <Button
+                variant="secondary"
+                icon="download"
+                disabled={busy}
+                onClick={() => {
+                  try {
+                    downloadPlainExport(state, today);
+                    snackbar.show(SYNC_MODE_COPY.exportReady);
+                  } catch {
+                    snackbar.show(SYNC_MODE_COPY.exportFailed);
+                  }
+                }}
+              >
+                {SYNC_MODE_COPY.exportData}
+              </Button>
+            </div>
+          ) : null}
+          <TextField
+            className="mt-4"
+            label={C.deleteField}
+            name="confirm"
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            value={typed}
+            readOnly={busy}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        </Reveal>
+      </form>
+    </Dialog>
+  );
+}
