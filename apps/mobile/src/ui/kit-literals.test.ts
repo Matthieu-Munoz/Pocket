@@ -104,6 +104,8 @@ const ALLOWED: Record<string, string> = {
   "activity/ActivityChoices.tsx: borderWidth: 3": "the chosen tile's border",
   "activity/ActivityPocketView.tsx: const DIMMED = 0.32":
     "the lock's bar parts beside the one read",
+  "system/fold.tsx: minWidth: 0.01":
+    "not a size: Yoga measures nothing in a frame exactly 0 wide",
   "system/list-fade.tsx: zIndex: 11":
     "over a scroll view's pinned headers, at 10",
   "activity/ActivitySkeleton.tsx: width={120}": "a skeleton's text bar",
@@ -129,8 +131,6 @@ const ALLOWED: Record<string, string> = {
     "Material's widest sheet, set by Compose",
   "system/keyboard.ts: const SAME = 0.5":
     "two measures this close are one place: under a pixel",
-  "system/fold.tsx: minWidth: 0.01":
-    "never exactly 0, which Yoga gives a row's content too: draws nothing",
   "add/sheets.tsx: width: 1": "the native sheet's invisible anchor",
   "add/sheets.tsx: height: 1": "the native sheet's invisible anchor",
   // Counts, ratios, scales and times: not style values.
