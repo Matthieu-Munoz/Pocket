@@ -54,7 +54,7 @@ services:
       POCKET_MAX_USERS: ${POCKET_MAX_USERS:-}
       # The move to the local store (local-first design §11).
       POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}
-      POCKET_LEGACY_READ_ONLY: ${POCKET_LEGACY_READ_ONLY:-}
+      POCKET_LEGACY_READ_ONLY: ${POCKET_LEGACY_READ_ONLY:-1}
     volumes:
       - ./downloads:/downloads:ro
     ports:

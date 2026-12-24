@@ -21,7 +21,7 @@ describe("safeNextPath", () => {
     expect(safeNextPath("plan")).toBe("/");
     expect(safeNextPath("javascript:alert(1)")).toBe("/");
     expect(safeNextPath("/\t/evil.example")).toBe("/");
-    expect(safeNextPath("/%2F%2Fevil.example")).toBe("/%2F%2Fevil.example");
+    expect(safeNextPath("/%2F%2Fevil.example")).toBe("/");
     expect(safeNextPath(["/plan", "/x"])).toBe("/plan");
   });
 
@@ -39,7 +39,63 @@ describe("safeNextPath", () => {
   });
 });
 
+describe("safeNextPath: the app's pages only", () => {
+  it("sends the API, Next's assets and files to /", () => {
+    for (const path of [
+      "/api/export.zip",
+      "/api/me",
+      "/api",
+      "/%61pi/export.zip",
+      "/_next/static/chunks/app.js",
+      "/_next/image?url=%2Ficon.svg",
+      "/pocket.apk",
+      "/pocket.apk/",
+      "/pocket.apk//",
+      "/pocket%2Eapk",
+      "/pocket.apk?x=1#y",
+      "/emoji/1f17f.webp",
+      "/plan/%E0%A4%A",
+    ]) {
+      expect(safeNextPath(path), path).toBe("/");
+    }
+  });
+
+  it("keeps pages with parameters, a dot in the query included", () => {
+    for (const path of [
+      "/months/2026-12",
+      "/setup/start-day",
+      "/apiculture",
+      "/activity?q=1.50",
+    ]) {
+      expect(safeNextPath(path), path).toBe(path);
+    }
+  });
+});
+
 describe("signInHref", () => {
+  it("leaves the search and the records' ids out of the way back", () => {
+    expect(signInHref("/activity?q=loyer&month=2026-12")).toBe(
+      "/connexion?next=%2Factivity%3Fmonth%3D2026-12",
+    );
+    for (const key of [
+      "q",
+      "line",
+      "tx",
+      "focus",
+      "account",
+      "pot",
+      "tag",
+      "pending",
+      "from",
+      "refund",
+      "edit",
+    ]) {
+      expect(signInHref(`/plan?${key}=a&${key}=b`), key).toBe(
+        "/connexion?next=%2Fplan",
+      );
+    }
+  });
+
   it("carries the page to come back to, and the expired note when asked", () => {
     expect(signInHref("/plan")).toBe("/connexion?next=%2Fplan");
     expect(signInHref("/plan?month=2026-12", { expired: true })).toBe(

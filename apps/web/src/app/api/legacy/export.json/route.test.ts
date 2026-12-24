@@ -1,7 +1,7 @@
 // GET /api/legacy/export.json (local-first plan, Task B1): the legacy owner's
 // only (no session 401, anyone else 403), and Phase 6's export of the same
 // tables.
-import type { Db } from "@pocket/db";
+import { type Db, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import { apiErrorBodySchema, apiRoutes } from "@pocket/shared";
 import {
@@ -95,6 +95,41 @@ describe("GET legacy/export.json", () => {
     expect(body.transactions.length).toBeGreaterThan(0);
     const phase6 = await getPhase6();
     expect(withoutStamp(body)).toEqual(withoutStamp(await phase6.json()));
+  });
+
+  it("holds the automatic entries due by today, and writes nothing", async () => {
+    vi.stubEnv("POCKET_SIGNUP_ALLOWLIST", OWNER);
+    const fresh = await createTestDb();
+    const shared = state.db;
+    state.db = fresh.db;
+    try {
+      await insertBaselineWorld(fresh.db);
+      const owner = await createTestAccount(fresh.db, {
+        email: OWNER,
+        client: "mobile",
+      });
+      const rows = async () => {
+        const [row] = await fresh.db.execute<{ all: string }>(
+          sql`select md5(coalesce(string_agg(t::text, '|' order by t.id), '')) as all from transactions t`,
+        );
+        return row?.all;
+      };
+      const before = await rows();
+      const count = async (today: string) => {
+        vi.stubEnv("POCKET_TODAY", today);
+        const res = await getLegacy(owner.bearer);
+        expect(res.status).toBe(200);
+        const body = apiRoutes.legacyExport.response.parse(await res.json());
+        return body.transactions.length;
+      };
+      const now = await count("2026-12-10");
+      // Two months later, more entries are due.
+      expect(await count("2027-02-10")).toBeGreaterThan(now);
+      expect(await rows()).toBe(before);
+    } finally {
+      state.db = shared;
+      await fresh.drop();
+    }
   });
 
   it("POCKET_LEGACY_OWNER names the owner over the allowlist", async () => {
