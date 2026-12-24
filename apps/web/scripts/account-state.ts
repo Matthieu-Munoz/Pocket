@@ -99,6 +99,9 @@ if (
 const url = process.env.DATABASE_URL;
 if (!url) fail("DATABASE_URL is not set");
 
+// The name alone: the address holds the password.
+console.log(`Database: ${new URL(url).pathname.slice(1)}`);
+
 /** The whole file at once, on disk before it takes the name. */
 function writeWhole(path: string, text: string): void {
   const temp = `${path}.tmp`;
@@ -241,12 +244,10 @@ async function exportTo(path: string): Promise<void> {
         );
       }
       if (previous) {
-        const reason = replace ? null : mismatch(previous, state, purged);
-        if (reason) {
-          fail(
-            `${path}: ${reason}. Not exported. After a restore, run account-state.sh begin-restore, then apply (deploy/README.md, section 5).`,
-          );
-        }
+        const reason = replace
+          ? null
+          : await mismatch(db, previous, state, purged);
+        if (reason) fail(`Not exported. ${path}: ${reason}`);
         await fillCarried(tx, previous, state);
         carryOver(previous, state);
       } else if (replace) {

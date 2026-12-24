@@ -13,6 +13,9 @@ db() { web exec -T db psql -X -v ON_ERROR_STOP=1 -U pocket -d pocket "$@"; }
 # What outlives a restore (README § 5): the purged accounts and the account state.
 journal="$state/journal"
 account_state="$journal/account-state.json"
+# The live database's own file, kept from `begin-restore` until it is exported
+# again under the live name: what giving a restore up goes back to.
+live_state="$account_state.live"
 # Present from `account-state.sh begin-restore` until `apply`: nothing is
 # exported or purged meanwhile. In the folder the purge itself reads.
 restoring="$journal/restoring"
@@ -51,5 +54,23 @@ export_account_state() {
     return 1
   fi
   run_job node scripts/account-state.ts export /journal/account-state.json "$@"
+}
+# The live database's export with a restore given up or begun again: `apply` may
+# have moved the file on to the restored database. The kept copy goes back only
+# if the live database is the one it was written from.
+export_live_state() {
+  local said
+  if said=$(export_account_state 2>&1); then echo "$said"; return 0; fi
+  if [[ -s "$live_state" ]]; then
+    [[ ! -e "$account_state" ]] || cp -p "$account_state" "$account_state.given-up"
+    cp -p "$live_state" "$account_state"
+    if export_account_state; then
+      rm -f "$account_state.given-up"
+      return 0
+    fi
+    [[ ! -e "$account_state.given-up" ]] || mv "$account_state.given-up" "$account_state"
+  fi
+  echo "$said" >&2
+  return 1
 }
 dashboard() { docker compose --env-file "$ADMIN_ENV_FILE" -f "$root/compose.admin.yml" "$@"; }

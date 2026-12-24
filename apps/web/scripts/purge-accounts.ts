@@ -104,7 +104,7 @@ async function refusal(): Promise<string | null> {
   }
   const held = await readAccountState(db);
   if (!held) return "the database has no accounts";
-  const reason = mismatch(known, held, await readPurgedIds(db));
+  const reason = await mismatch(db, known, held, await readPurgedIds(db));
   return reason && `${stateFile}: ${reason}`;
 }
 
@@ -112,9 +112,7 @@ const db = createDb(url);
 try {
   const refused = await refusal();
   if (refused) {
-    console.error(
-      `Nothing purged: ${refused}. See deploy/README.md, section 5.`,
-    );
+    console.error(`Nothing purged: ${refused} (deploy/README.md, section 5)`);
     process.exit(1);
   }
   let restored = 0;

@@ -9,7 +9,18 @@ if ! maintenance_lock 60; then
 fi
 # A restore's second copy holds everyone's rows: said each day until it goes.
 leftover=$(db -Atc "select string_agg(datname, ', ') from pg_database where datname in ('pocket_before_restore','pocket_restored')")
-[[ -z "$leftover" ]] || echo "Still there from a restore: $leftover. Drop it once the app is checked (deploy/README.md, section 5)."
+# `apply` wrote the file last: the number of the database it moved forward.
+applied=
+if grep -q '"applied":true' "$account_state" 2>/dev/null; then
+ applied=$(sed -n 's#.*"source":"[0-9]*/\([0-9]*\)/.*#\1#p' "$account_state")
+fi
+waiting=
+[[ -z "$applied" ]] || waiting=$(db -Atc "select datname from pg_database where datname='pocket_restored' and oid::text='$applied'")
+if [[ -n "$waiting" ]]; then
+ echo "$waiting is ready and waiting to take the live database's name: swap the names (deploy/README.md, section 5), don't drop it."
+elif [[ -n "$leftover" ]]; then
+ echo "Still there from a restore: $leftover. Drop it once the app is checked (deploy/README.md, section 5)."
+fi
 mark(){
  db -q -c "insert into admin.jobs(name,completed_at,ok,value) values('$1',now(),$2,$3)
  on conflict(name) do update set completed_at=excluded.completed_at,ok=excluded.ok,value=excluded.value;"
