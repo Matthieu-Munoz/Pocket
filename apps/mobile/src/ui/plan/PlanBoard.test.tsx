@@ -119,6 +119,7 @@ const shown = (
     month={DEC}
     current={DEC}
     groups={[]}
+    lines={[]}
     saved={save && { id: save.id }}
     saves={save?.saves ?? 0}
     own={own}

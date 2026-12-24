@@ -368,6 +368,7 @@ function PlanContent({
                 saves={saves}
                 own={own}
                 groups={ctx.groups}
+                lines={ctx.lines}
                 pots={input?.pots}
                 scroll={scroll.ref}
                 choose={setMonth}
