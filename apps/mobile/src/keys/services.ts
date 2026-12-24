@@ -734,7 +734,9 @@ let wordsNotice = false;
  * the previous words back.
  */
 export const changePhoneWords = (): Promise<string[]> =>
-  changeWords(wordsDeps());
+  changeWords(wordsDeps()).finally(() => {
+    for (const listener of keptWordsListeners) listener();
+  });
 
 const keptWordsListeners = new Set<() => void>();
 

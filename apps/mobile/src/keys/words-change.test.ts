@@ -183,6 +183,27 @@ describe("Changer mes mots de récupération (the phone)", () => {
     expect(w.puts).toHaveLength(1);
   });
 
+  for (const [status, code] of [
+    [409, "key_unconfirmed"],
+    [403, "key_refused"],
+  ] as const)
+    it(`refused for now (${code}): the words before are back as they were, and it says why`, async () => {
+      const w = await world();
+      const put = w.deps.api.keysEnvelopePut;
+      w.deps.api.keysEnvelopePut = async () => {
+        throw new ApiError(status, code, "Réessaie plus tard.");
+      };
+      await expect(changeWords(w.deps)).rejects.toMatchObject({ code });
+      expect(await w.deps.vault.read(POCKET)).toEqual({
+        words: w.old,
+        noted: true,
+      });
+      expect(await w.deps.pending.read(POCKET)).toBeNull();
+      // Nothing goes up by itself later.
+      w.deps.api.keysEnvelopePut = put;
+      expect(await uploadPendingWords(w.deps)).toBe("none");
+    });
+
   it("a retry after an upload that landed but lost its answer: done, the new words stay", async () => {
     const w = await world();
     w.loseAnswer();

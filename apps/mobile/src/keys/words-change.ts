@@ -108,6 +108,11 @@ const refused = (error: unknown) =>
   error.status === 409 &&
   (error.code === "conflict" || error.code === "epoch_stale");
 
+/** The server answered that the key can't change anything (now, or with this one): nothing was stored. */
+const keyRefused = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.code === "key_unconfirmed" || error.code === "key_refused");
+
 /** Whether the relay holds an envelope of `epoch` that these words open. */
 async function wordsOpenStored(
   d: WordsChangeDeps,
@@ -135,7 +140,8 @@ async function wordsOpenStored(
 /**
  * The pending upload, if any: the kept words' envelope with the pending
  * tag. `none` when nothing was pending, `sent` once it landed; a refusal
- * puts the previous words back and throws `WordsChangedElsewhereError`;
+ * puts the previous words back and throws `WordsChangedElsewhereError`, or
+ * the server's own answer when it is about the key (`key_unconfirmed`);
  * offline, it stays pending and the error goes up.
  */
 export async function uploadPendingWords(
@@ -167,7 +173,7 @@ export async function uploadPendingWords(
       },
     });
   } catch (error) {
-    if (!refused(error)) throw error;
+    if (!refused(error) && !keyRefused(error)) throw error;
     // An earlier try that landed (its answer lost): the new words are it.
     if (await wordsOpenStored(d, kept.words, key.epoch)) {
       await d.pending.clear();
@@ -184,7 +190,7 @@ export async function uploadPendingWords(
       await d.vault.doubt(key.pocketId, true);
     }
     await d.pending.clear();
-    throw new WordsChangedElsewhereError();
+    throw keyRefused(error) ? error : new WordsChangedElsewhereError();
   }
   await d.pending.clear();
   return "sent";
