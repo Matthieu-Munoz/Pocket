@@ -84,6 +84,20 @@ describe("the slips", () => {
     );
     expect(over[0]?.left).toBe("dépassé");
   });
+
+  it("a purchase with no date, made: fait, not dépassé", () => {
+    const [chip] = chipViews(
+      [{ lineId: X.lines.sorties as Id, left: 0 as Cents, delta: 0 as Cents }],
+      {
+        ...data,
+        lines: data.lines.map((l) =>
+          l.id === X.lines.sorties ? { ...l, undated: true } : l,
+        ),
+      },
+    );
+    expect(chip?.left).toBe("fait");
+    expect(chip?.spoken).toMatch(/, fait$/);
+  });
 });
 
 describe("the pocket", () => {

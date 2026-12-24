@@ -550,3 +550,30 @@ describe("whatRows: edit mode's choice now (add.md § Edit mode)", () => {
     expect(searched.map((r) => r.key)).not.toContain(`line:${L.cadeaux}`);
   });
 });
+
+it("a purchase with no date: its plan in pencil, then fait", () => {
+  const data = dataWith();
+  const with_ = (done: boolean, spent: number) => ({
+    ...data,
+    lines: data.lines.map((l) =>
+      l.id === L.sorties ? { ...l, undated: true } : l,
+    ),
+    progress: data.progress.map((p) =>
+      p.lineId === L.sorties
+        ? { ...p, planned: 2500, spent, remaining: 0, done }
+        : p,
+    ),
+  });
+  const trailing = (of: AddData) =>
+    whatRows({
+      data: of,
+      draft: newDraft(of),
+      mode: "expense",
+      query: "",
+      suggestions: [],
+      action: "save",
+      first: [{ kind: "line", lineId: L.sorties, due: false, planned: 2500 }],
+    })[0]?.trailing;
+  expect(trailing(with_(false, 0))).toMatchObject({ pencil: true });
+  expect(trailing(with_(true, 2200))).toEqual({ text: "fait", pencil: false });
+});
