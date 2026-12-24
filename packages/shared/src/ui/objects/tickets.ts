@@ -156,9 +156,8 @@ function ticketOf(item: DueItem, line: Line, input: TicketsInput): TicketView {
 /**
  * What a payment's sheet offers, in order. An automatic one has no _Valider_
  * to type another amount in: _Changer pour ce mois seulement_ comes first,
- * before _Modifier_, whose change is for every month. Kept out of
- * `sheet.choices`: Android takes a choice it doesn't know for _Pas ce
- * mois-ci_.
+ * before _Modifier_, whose change is for every month. It is
+ * kept out of `sheet.choices`, which has only what every payment offers.
  */
 export function ticketChoices(ticket: TicketView): TicketAction[] {
   const { choices } = ticket.sheet;

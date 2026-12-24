@@ -147,6 +147,35 @@ export function lineFormFromLine(line: Line): LineForm {
   };
 }
 
+const EVERY: Partial<Record<Frequency, number>> = {
+  every2: 2,
+  every3: 3,
+  every6: 6,
+};
+
+/**
+ * _Dupliquer_: a new line filled from this one, from `from` on. Its rhythm is
+ * kept; an end already past isn't, nor the loan or the purchase it pays,
+ * which have one line.
+ */
+export function duplicateLineForm(line: Line, from: MonthKey): LineForm {
+  const form = lineFormFromLine(line);
+  const every = EVERY[line.frequency] ?? 0;
+  let firstMonth = form.firstMonth;
+  while (every > 0 && firstMonth < from)
+    firstMonth = addMonths(firstMonth, every);
+  return {
+    ...form,
+    startMonth: from,
+    firstMonth: every > 0 ? firstMonth : from,
+    onceMonth: form.onceMonth < from ? from : form.onceMonth,
+    endMonth: form.endMonth && form.endMonth >= from ? form.endMonth : null,
+    loanAccountId: null,
+    instalmentTotal: null,
+    instalmentCount: null,
+  };
+}
+
 /** The first month from `start` on that is the given month of the year. */
 export function yearlyAnchor(start: MonthKey, monthOfYear: number): MonthKey {
   const [year, month] = parseMonthKey(start);

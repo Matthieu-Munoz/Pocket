@@ -222,6 +222,18 @@ describe("an account", () => {
     }
   });
 
+  it("a second tap while its sheet leaves removes nothing more", async () => {
+    const { tree, id } = await open("Livret A");
+    const remove = seen.buttons.get("Supprimer");
+    await live(() => {
+      remove?.();
+      remove?.();
+    });
+    expect(seen.calls).toEqual([`remove ${id}`]);
+    expect(seen.said.map((s) => s.message)).toEqual(["Compte supprimé"]);
+    await tree.unmount();
+  });
+
   it("one that can't go says why in its sheet, and what was typed stays", async () => {
     const used = stateFromWorld(W);
     const alone = stateFromWorld({
@@ -252,6 +264,9 @@ describe("an account", () => {
       expect(seen.haptics).toEqual(["reject"]);
       expect(seen.calls).toEqual([]);
       expect(seen.said).toEqual([]);
+      // Refused, it can be asked again.
+      await press(seen.buttons, "Supprimer");
+      expect(seen.haptics).toEqual(["reject", "reject"]);
       await tree.unmount();
     }
   });

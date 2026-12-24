@@ -25,7 +25,6 @@ import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Pressable } from "../system/Pressable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
@@ -36,7 +35,7 @@ import {
   endedLineItems,
   lastOperationMonth,
 } from "./archived-lines";
-import { restoreLine } from "./archived-writes";
+import { unarchiveCommand } from "./archived-writes";
 import { PLAN_COPY } from "./copy";
 import { endedLines } from "./ended-lines";
 import { countLineOperations } from "./plan-actions";
@@ -44,7 +43,7 @@ import { deleteLineTitle } from "./plan-copy";
 import { rulesOrDefault } from "./plan-data";
 import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
 import { localApi as api, usePocketData } from "./pocket-store";
-import { writeErrorMessage } from "./useOnline";
+import { usePlanUndo } from "./use-plan-undo";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -263,7 +262,7 @@ function RowFace({
 export function ArchivedLinesScreen() {
   const today = deviceToday();
   const { data } = usePocketData(today);
-  const snackbar = useSnackbar();
+  const { done, failed } = usePlanUndo();
   const [busy, setBusy] = useState<Id | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
@@ -284,13 +283,20 @@ export function ArchivedLinesScreen() {
     );
   }, [data, today]);
 
-  const failed = (e: unknown) => {
-    haptic("reject");
-    snackbar.show({ message: writeErrorMessage(e) });
-  };
-  const write = (id: Id, work: () => Promise<void>, done?: () => void) => {
+  const write = (id: Id, work: () => Promise<void>) => {
     setBusy(id);
-    settle(work(), { done, failed, always: () => setBusy(null) });
+    settle(work(), { failed, always: () => setBusy(null) });
+  };
+  /** Without operations: deleted with Annuler. With: asked first, no Annuler. */
+  const askDelete = (line: Line) => {
+    const count = countLineOperations(data?.transactions ?? [], line.id);
+    if (count > 0) return setDeleteAsk({ line, count });
+    write(line.id, async () =>
+      done(
+        PLAN_COPY.lineDeleted,
+        await api.undoably({ type: "line.delete", id: line.id }),
+      ),
+    );
   };
 
   const menuFor = (line: Line): MenuItem[] => [
@@ -307,13 +313,7 @@ export function ArchivedLinesScreen() {
     {
       label: PLAN_COPY.remove,
       danger: true,
-      // Always asked, with no operation too: an _Annuler_ couldn't give back
-      // the date it was archived on (patterns § Confirmations).
-      onPress: () =>
-        setDeleteAsk({
-          line,
-          count: countLineOperations(data?.transactions ?? [], line.id),
-        }),
+      onPress: () => askDelete(line),
     },
   ];
   return (
@@ -328,15 +328,20 @@ export function ArchivedLinesScreen() {
               archivedGroups={(data?.groups ?? []).filter((g) => g.archivedAt)}
               busy={busy}
               onUnarchive={({ line, group }) =>
-                write(line.id, async () => {
-                  await restoreLine(api, line, group);
-                  snackbar.show({ message: M.lineUnarchived });
-                })
+                write(line.id, async () =>
+                  done(
+                    M.lineUnarchived,
+                    await api.undoably(unarchiveCommand(line, group)),
+                  ),
+                )
               }
               onUnarchiveGroup={({ id }) =>
-                write(id, async () => {
-                  await api.groupsUnarchive({ params: { id } });
-                })
+                write(id, async () =>
+                  done(
+                    M.saved,
+                    await api.undoably({ type: "group.unarchive", id }),
+                  ),
+                )
               }
               menuFor={menuFor}
               onOpen={({ id }) =>
@@ -356,13 +361,10 @@ export function ArchivedLinesScreen() {
           onConfirm={() => {
             const { id } = deleteAsk.line;
             setDeleteAsk(null);
-            write(
-              id,
-              async () => {
-                await api.linesDelete({ params: { id } });
-              },
-              () => haptic("confirm"),
-            );
+            write(id, async () => {
+              await api.linesDelete({ params: { id } });
+              haptic("confirm");
+            });
           }}
           onClose={() => setDeleteAsk(null)}
         />

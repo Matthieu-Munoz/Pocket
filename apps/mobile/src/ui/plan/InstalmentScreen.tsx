@@ -32,10 +32,11 @@ import { Reveal } from "../system/Reveal";
 import { Screen } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
-import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
+import { pickOrCreate, withNew } from "./create-option";
+import { useCreations } from "./creations";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { onceDrawn } from "./field-anchors";
 import { invalidAnnouncement } from "./form-errors";
@@ -53,6 +54,7 @@ import {
   validateInstalment,
 } from "./instalment-form";
 import { monthOptionsKeeping } from "./line-form";
+import type { Undo } from "./local-api";
 import {
   DayPicker,
   EditorAmount,
@@ -64,7 +66,7 @@ import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
 import { purchasePrefill, threeForm } from "./purchase-prefill";
-import { writeErrorMessage } from "./useOnline";
+import { usePlanUndo } from "./use-plan-undo";
 
 const MODES = [
   { value: "count", label: C.countMode },
@@ -82,7 +84,8 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
   const [picked] = useSharedMonth();
   const [more, setMore] = useState(false);
-  const snackbar = useSnackbar();
+  const { done } = usePlanUndo();
+  const creations = useCreations();
   // A purchase tested from Home (_En 3 fois_): its price, from this month.
   const [bought] = useState(() => purchasePrefill.get("three"));
   useEffect(() => purchasePrefill.done, []);
@@ -144,22 +147,17 @@ function InstalmentEditor({ data }: { data: LocalData }) {
       return;
     }
     setErrors({});
-    void save.run(async () => {
-      await api.linesInstalment({ body: { ...result.body, id: lineId } });
+    let undo: Undo | undefined;
+    const write = async () => {
+      undo = await api.undoably({
+        type: "instalment.create",
+        body: { ...result.body, id: lineId },
+      });
       noteSaved(lineId);
       haptic("confirm");
-      if (bought)
-        snackbar.show({
-          message: addedToPlanMessage(form.firstMonth, current),
-          action: {
-            label: C.undo,
-            onPress: () => {
-              api
-                .linesDelete({ params: { id: lineId } })
-                .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
-            },
-          },
-        });
+    };
+    void save.run(write).then(() => {
+      if (undo) done(addedToPlanMessage(form.firstMonth, current), undo);
     });
   };
 
@@ -300,18 +298,26 @@ function InstalmentEditor({ data }: { data: LocalData }) {
               />
             </FieldAnchor>
             <FieldAnchor name="groupId">
-              <SelectField<Id>
+              <SelectField<string>
                 label={C.group}
                 value={form.groupId}
-                options={groups.map((g) => ({
-                  value: g.id,
-                  label: groupTotals.has(g.id)
-                    ? `${g.name}, ${euros(groupTotals.get(g.id) ?? 0)}`
-                    : g.name,
-                }))}
+                options={withNew(
+                  groups.map((g) => ({
+                    value: g.id,
+                    label: groupTotals.has(g.id)
+                      ? `${g.name}, ${euros(groupTotals.get(g.id) ?? 0)}`
+                      : g.name,
+                  })),
+                  C.newGroup,
+                  creations.group,
+                )}
                 errorText={errors.groupId ?? null}
                 disabled={readOnly}
-                onChange={(groupId) => update({ ...form, groupId })}
+                onChange={(value) =>
+                  pickOrCreate(value, creations.group, (groupId) =>
+                    update({ ...form, groupId: groupId as Id }),
+                  )
+                }
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />

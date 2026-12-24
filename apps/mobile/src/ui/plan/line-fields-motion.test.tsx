@@ -68,7 +68,7 @@ const line = (patch: Partial<LineForm>): LineForm => ({
 });
 type Props = Parameters<typeof LineFields>[0];
 const editor: Props["editor"] = {
-  amount: null,
+  amount: () => null,
   day: null,
   more: null,
   groupLabel: (g) => g.name,

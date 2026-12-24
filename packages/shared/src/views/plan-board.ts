@@ -76,6 +76,8 @@ export type PlanChange = {
   hint: string;
   amountLabel: string;
 };
+/** How many of _Ce qui change_ show before _Tout voir_, on both apps. */
+export const PLAN_CHANGES_SHOWN = 8;
 export type PlanBoard = {
   sections: PlanSection[];
   pocket: PlanPocket;

@@ -3,11 +3,19 @@
 // the group's accent and to come on `surfaceContainerHigh`, the next one
 // outlined in dashed `pencilLine` when it is due this month; _Déjà payé_ in
 // ink, _Reste à payer_ in pencil, the last month under them. One stop for
-// TalkBack: the view's sentence.
-import type { InstalmentView } from "@pocket/shared";
+// TalkBack, the view's sentence; then each payment, which opens its month.
+import {
+  type Cents,
+  capitalize,
+  type InstalmentView,
+  type MonthKey,
+  monthWords,
+  spokenMoney,
+} from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 
 const BAR = size.progressBar;
@@ -16,35 +24,54 @@ const GAP = space.half;
 export function InstalmentProgress({
   view,
   accent,
+  current,
+  onPayment,
 }: {
   view: InstalmentView;
   /** The line's group accent (paid segments). */
   accent: string;
+  /** The current month: a payment's month is said without its year. */
+  current: MonthKey;
+  /** A payment of the bar pressed. */
+  onPayment: (month: MonthKey) => void;
 }) {
   const { colors, pocket } = useTheme();
   const track = colors.surfaceContainerHigh;
   return (
-    <View accessible accessibilityLabel={view.spoken} style={styles.box}>
-      <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-        {view.title}
-      </Text>
+    <View style={styles.box}>
+      <View accessible accessibilityLabel={view.spoken}>
+        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+          {view.title}
+        </Text>
+      </View>
       {view.bar?.kind === "segments" ? (
-        <View style={styles.bar}>
+        <View style={[styles.bar, styles.payments]}>
           {view.bar.segments.map((s) => (
-            <View
+            <RingPressable
               key={s.month}
-              style={[
-                styles.segment,
-                { backgroundColor: s.state === "paid" ? accent : track },
-                s.due
-                  ? {
-                      borderWidth: size.strokeObject,
-                      borderStyle: "dashed",
-                      borderColor: pocket.pencilLine,
-                    }
-                  : null,
-              ]}
-            />
+              accessibilityRole="button"
+              accessibilityLabel={`${capitalize(monthWords(s.month, current))}, ${spokenMoney(
+                s.amount as Cents,
+                { planned: s.state === "toPay" },
+              )}`}
+              ring={{ radius: corner.small }}
+              onPress={() => onPayment(s.month)}
+              style={styles.payment}
+            >
+              <View
+                style={[
+                  styles.segment,
+                  { backgroundColor: s.state === "paid" ? accent : track },
+                  s.due
+                    ? {
+                        borderWidth: size.strokeObject,
+                        borderStyle: "dashed",
+                        borderColor: pocket.pencilLine,
+                      }
+                    : null,
+                ]}
+              />
+            </RingPressable>
           ))}
         </View>
       ) : view.bar?.kind === "continuous" ? (
@@ -60,7 +87,11 @@ export function InstalmentProgress({
           />
         </View>
       ) : null}
-      <View style={styles.figures}>
+      {/* Said with the title. */}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={styles.figures}
+      >
         <Text style={[textStyle("bodyMedium"), { color: pocket.ink }]}>
           {view.paid}
         </Text>
@@ -71,6 +102,7 @@ export function InstalmentProgress({
         ) : null}
       </View>
       <Text
+        importantForAccessibility="no"
         style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
       >
         {view.last}
@@ -82,6 +114,12 @@ export function InstalmentProgress({
 const styles = StyleSheet.create({
   box: { gap: space[2] },
   bar: { flexDirection: "row", gap: GAP, height: BAR },
+  // A finger's height around the bar, which keeps its place.
+  payments: {
+    height: size.touchTarget,
+    marginVertical: (BAR - size.touchTarget) / 2,
+  },
+  payment: { flex: 1, flexDirection: "row", alignItems: "center" },
   segment: { flex: 1, height: BAR, borderRadius: corner.full },
   fill: { height: BAR, borderRadius: corner.full },
   figures: {

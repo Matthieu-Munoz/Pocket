@@ -8,7 +8,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 382 approved interactions across 18 areas. 73 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 281 unverified.
-- android — 0 verified, 53 partial, 6 missing, 296 unverified.
+- android — 0 verified, 53 partial, 6 missing, 298 unverified.
 
 ## Outside the backlog
 
@@ -979,16 +979,16 @@ Turn the chevron through 180° while the rows open from the top.
 
 The rest of the changes open under the first ones
 
-Android lists up to eight changes and has no such button.
+Past eight changes, on both apps. Android opens the rest in Unfold, as Plan's folded groups.
 
 - web — custom · partial · [plan-months.tsx](<../../../apps/web/src/ui/plan/plan-months.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — not applicable
+- android — custom · unverified · [PlanBoard.tsx](<../../../apps/mobile/src/ui/plan/PlanBoard.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Nothing here has been seen on a phone.
+- Gap — Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Android: built and unit tested, not seen on a phone.
 
 <a id="interaction-plan.lines.show-not-started"></a>
 
@@ -998,16 +998,16 @@ Android lists up to eight changes and has no such button.
 
 The button leaves and the lines open in its place
 
-Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.
+Focus goes to the first of them. Browser back shows them, or not, at rest. Android: the button leaves in Reveal and the lines open in Unfold; TalkBack goes to the first once they are open.
 
 - web — custom · partial · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
-- android — not applicable
+- android — custom · unverified · [PlanBoard.tsx](<../../../apps/mobile/src/ui/plan/PlanBoard.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
-- Gap — Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Nothing here has been seen on a phone.
+- Gap — Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Android: built and unit tested, not seen on a phone.
 
 <a id="interaction-ahead.lines.expand"></a>
 

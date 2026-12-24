@@ -266,6 +266,7 @@ function NewPotSheet({
               onPress={() => {
                 close();
                 onRemove(pot.id);
+                return true;
               }}
             />
           ) : null}

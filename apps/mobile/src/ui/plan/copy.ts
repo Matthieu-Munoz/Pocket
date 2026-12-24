@@ -124,6 +124,8 @@ export const PLAN_COPY = {
   /** _Mars est trop juste_. */
   tooTight: (Month: string) => `${Month} est trop juste`,
   takeFromAnother: "Prends sur une autre ligne",
+  /** No line can cover it. */
+  adjustPlan: "Ajuste les montants de ton plan",
   /** _Il manque 120 €_. */
   missing: (amount: string) => `Il manque ${amount}`,
   choose: "Choisir",
@@ -133,11 +135,12 @@ export const PLAN_COPY = {
   monthByMonth: "Mois après mois",
   openAhead: "Mois après mois. Ouvrir À venir",
   changes: "Ce qui change",
+  seeAll: "Tout voir",
+  seeLess: "Voir moins",
   archivedLines: "Lignes archivées",
   /** _Trouver 120 €_: the sheet that covers a short month. */
   find: (amount: string) => `Trouver ${amount}`,
   whichLine: `Sur quelle ligne les prendre, chaque mois${NARROW_NBSP}?`,
-  noLineEnough: "Aucune ligne ne suffit. Ajuste ton plan ligne par ligne.",
 } as const;
 
 /** The line editor's own words (plan.md § Line editor). */

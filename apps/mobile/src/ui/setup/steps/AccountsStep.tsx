@@ -374,9 +374,13 @@ function NewAccountSheet({
   const remove = (id: Id, close: () => void) => {
     const why = stays(id);
     setRefused(why);
-    if (why !== null) return haptic("reject");
+    if (why !== null) {
+      haptic("reject");
+      return false;
+    }
     close();
     onRemove(id);
+    return true;
   };
 
   return (

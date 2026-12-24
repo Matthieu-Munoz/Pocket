@@ -201,12 +201,16 @@ export function buildPlanView({
             ? (line.anchorMonth ?? line.startMonth)
             : line.startMonth) > month;
         if (startsLater) {
-          notStartedCount += 1;
           const start =
             line.frequency === "once"
               ? (line.anchorMonth ?? line.startMonth)
               : line.startMonth;
-          if (firstStart === null || start < firstStart) firstStart = start;
+          // _2 lignes ne commencent qu’en mars_: those of that month alone.
+          if (firstStart === null || start < firstStart) {
+            firstStart = start;
+            notStartedCount = 0;
+          }
+          if (start === firstStart) notStartedCount += 1;
           if (!showNotStarted) continue;
         }
         // A yearly line not due this month stays listed with the month it

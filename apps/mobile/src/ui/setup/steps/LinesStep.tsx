@@ -366,6 +366,7 @@ function QuickLineSheet({
               onPress={() => {
                 close();
                 onRemove(line);
+                return true;
               }}
             />
           ) : (

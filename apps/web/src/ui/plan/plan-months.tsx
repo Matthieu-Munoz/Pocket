@@ -6,6 +6,7 @@ import {
   type Id,
   type MonthKey,
   monthName,
+  PLAN_CHANGES_SHOWN,
   type PlanBoard,
   parseMonthKey,
 } from "@pocket/shared";
@@ -14,9 +15,6 @@ import { useId, useState } from "react";
 import { BarFill } from "@/ui/system/bar-fill";
 import { DisclosurePanel } from "@/ui/system/disclosure";
 import { Icon } from "@/ui/system/icon";
-
-/** The changes shown before _Tout voir_. */
-const FIRST = 8;
 
 export function PlanMonths({
   month,
@@ -136,18 +134,20 @@ export function PlanMonths({
                   Ce qui change
                 </h3>
                 <ul className="divide-y divide-rule">
-                  {changes.slice(0, FIRST).map(row)}
+                  {changes.slice(0, PLAN_CHANGES_SHOWN).map(row)}
                 </ul>
-                {changes.length > FIRST ? (
+                {changes.length > PLAN_CHANGES_SHOWN ? (
                   <DisclosurePanel id={rest} open={all}>
                     <ul className="divide-y divide-rule border-t border-rule">
                       {changes
-                        .slice(FIRST)
-                        .map((change, i) => row(change, FIRST + i))}
+                        .slice(PLAN_CHANGES_SHOWN)
+                        .map((change, i) =>
+                          row(change, PLAN_CHANGES_SHOWN + i),
+                        )}
                     </ul>
                   </DisclosurePanel>
                 ) : null}
-                {changes.length > FIRST ? (
+                {changes.length > PLAN_CHANGES_SHOWN ? (
                   <button
                     type="button"
                     aria-expanded={all}

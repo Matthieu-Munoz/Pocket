@@ -113,7 +113,7 @@ const form = (kind: LineForm["kind"]) => (
       moreOpen
       onMoreOpen={() => {}}
       editor={{
-        amount: null,
+        amount: () => null,
         day: null,
         more: null,
         groupLabel: (g) => g.name,

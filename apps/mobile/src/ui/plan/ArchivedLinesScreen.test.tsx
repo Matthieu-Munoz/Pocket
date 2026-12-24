@@ -9,8 +9,8 @@ import { PLAN_MENU_COPY } from "./plan-menu-copy";
 /** The store the screen reads, what it wrote and what it said. */
 const fake = vi.hoisted(() => ({
   data: null as unknown,
-  wrote: [] as string[],
-  said: [] as { message: string; action?: unknown }[],
+  wrote: [] as unknown[],
+  said: [] as { message: string; action?: { onPress: () => void } }[],
   menus: [] as { label: string; onPress: () => void }[][][],
   felt: [] as string[],
   fails: false,
@@ -23,9 +23,10 @@ vi.mock("react-native", () =>
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("./pocket-store", () => ({
   localApi: {
-    linesUnarchive: async () => {
+    undoably: async (command: unknown) => {
       if (fake.fails) throw new Error("no");
-      fake.wrote.push("unarchive");
+      fake.wrote.push(command);
+      return async () => void fake.wrote.push("undone");
     },
     linesDelete: async () => void fake.wrote.push("delete"),
   },
@@ -41,7 +42,7 @@ vi.mock("../system/Screen", () => ({
 }));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({
-    show: (m: { message: string; action?: unknown }) => fake.said.push(m),
+    show: (m: (typeof fake.said)[number]) => fake.said.push(m),
   }),
 }));
 vi.mock("../theme", async () => {
@@ -230,8 +231,8 @@ describe("ArchivedLinesList", () => {
   });
 });
 
-describe("ArchivedLinesScreen's writes: none offers an Annuler that would date the archive today", () => {
-  const open = () => {
+describe("ArchivedLinesScreen's writes", () => {
+  const open = (transactions: unknown[] = []) => {
     fake.wrote.length = fake.said.length = fake.menus.length = 0;
     fake.felt.length = 0;
     fake.fails = false;
@@ -240,23 +241,46 @@ describe("ArchivedLinesScreen's writes: none offers an Annuler that would date t
       groups,
       rules: [],
       accounts: [],
-      transactions: [],
+      transactions,
       overrides: [],
     };
     return render(<ArchivedLinesScreen />);
   };
   const settle = () => new Promise((done) => setTimeout(done, 0));
 
-  it("_Désarchiver_ says it, without Annuler", async () => {
+  const press = (label: string) => {
     const button = open().nodes.find(
-      (n) => n.props.accessibilityLabel === "Désarchiver Cinéma",
+      (n) => n.props.accessibilityLabel === label,
     );
-    if (!button) throw new Error("no Désarchiver Cinéma");
+    if (!button) throw new Error(`no ${label}`);
     (button.props.onPress as () => void)();
-    await settle();
-    expect(fake.wrote).toEqual(["unarchive"]);
-    expect(fake.said).toEqual([{ message: "Ligne désarchivée" }]);
+    return settle();
+  };
+
+  it("_Désarchiver_ says it, with an Annuler that gives the day back", async () => {
+    await press("Désarchiver Cinéma");
+    expect(fake.wrote).toEqual([{ type: "line.unarchive", id: "l1" }]);
+    expect(fake.said).toMatchObject([
+      { message: "Ligne désarchivée", action: { label: "Annuler" } },
+    ]);
     expect(fake.felt).toEqual([]);
+    fake.said[0]?.action?.onPress();
+    await settle();
+    expect(fake.wrote.at(-1)).toBe("undone");
+  });
+
+  it("a group's _Désarchiver_ says it too, as on the web", async () => {
+    const live = groups[0] as Group;
+    groups[0] = { ...live, archivedAt: ARCHIVED } as Group;
+    try {
+      await press("Désarchiver Sorties");
+    } finally {
+      groups[0] = live;
+    }
+    expect(fake.wrote).toEqual([{ type: "group.unarchive", id: "g1" }]);
+    expect(fake.said).toMatchObject([
+      { message: "Modification enregistrée", action: { label: "Annuler" } },
+    ]);
   });
 
   it("a refused _Désarchiver_ rejects, once", async () => {
@@ -272,8 +296,10 @@ describe("ArchivedLinesScreen's writes: none offers an Annuler that would date t
     log.mockRestore();
   });
 
-  it("_Supprimer_ confirmed in its dialog is felt once it is done", async () => {
-    open();
+  const operation = { lineId: "l1", deletedAt: null, countsFor: "2026-11" };
+
+  it("_Supprimer_ confirmed in its dialog is felt once it is done, with no Annuler", async () => {
+    open([operation]);
     const { mount, live } = await import("@/test/live-render");
     const root = await mount(<ArchivedLinesScreen />);
     await live(() =>
@@ -288,6 +314,7 @@ describe("ArchivedLinesScreen's writes: none offers an Annuler that would date t
     await live(settle);
     expect(fake.wrote).toEqual(["delete"]);
     expect(fake.felt).toEqual(["confirm"]);
+    expect(fake.said).toEqual([]);
     await root.unmount();
   });
 
@@ -300,18 +327,33 @@ describe("ArchivedLinesScreen's writes: none offers an Annuler that would date t
     );
   });
 
-  it("_Supprimer_ asks, with no operation on the line too", async () => {
-    open();
-    const remove = fake.menus.flat(2).find((i) => i.label === "Supprimer");
-    if (!remove) throw new Error("no Supprimer");
-    remove.onPress();
+  const remove = async () => {
+    const item = fake.menus.flat(2).find((i) => i.label === "Supprimer");
+    if (!item) throw new Error("no Supprimer");
+    item.onPress();
     await settle();
+  };
+
+  it("_Supprimer_ on a line with no operation goes at once, with Annuler", async () => {
+    open();
+    await remove();
+    expect(fake.wrote).toEqual([{ type: "line.delete", id: "l1" }]);
+    expect(fake.said).toMatchObject([
+      { message: "Ligne supprimée", action: { label: "Annuler" } },
+    ]);
+  });
+
+  it("_Supprimer_ on a line with operations asks first", async () => {
+    open([operation]);
+    await remove();
     expect(fake.wrote).toEqual([]);
     expect(fake.said).toEqual([]);
   });
 
-  it("the question's body counts the operations, and is left out with none", () => {
-    expect(PLAN_MENU_COPY.deleteArchived(0)).toBeUndefined();
+  it("the question's body counts the operations", () => {
+    expect(PLAN_MENU_COPY.deleteArchived(1)).toBe(
+      "Son opération passera hors plan.",
+    );
     expect(PLAN_MENU_COPY.deleteArchived(2)).toBe(
       "Ses 2 opérations passeront hors plan.",
     );

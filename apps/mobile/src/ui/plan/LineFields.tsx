@@ -40,8 +40,8 @@ import {
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useContext, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { type ReactNode, type Ref, useContext, useMemo, useState } from "react";
+import { StyleSheet, Text, type TextInputInstance, View } from "react-native";
 import { fieldValueStyle, textStyle } from "../fonts";
 import { Unfold } from "../objects/Unfold";
 import { AmountField } from "../system/AmountField";
@@ -59,6 +59,7 @@ import { useScrollToOptions } from "../system/screen-scroll";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
+import { type Create, pickOrCreate, withNew } from "./create-option";
 import { FieldAnchor } from "./FieldAnchor";
 import { LineIconField } from "./LineIconField";
 import {
@@ -116,7 +117,10 @@ export type LineFieldsProps = {
   /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
   afterAmount?: ReactNode;
   editor?: {
-    amount: ReactNode;
+    /** Outside this block, but first of its chain and maybe the one to focus. */
+    amount: (field: { onNext?: () => void; autoFocus: boolean }) => ReactNode;
+    /** The name's input, for _Renommer_. */
+    nameRef?: Ref<TextInputInstance>;
     day: ReactNode;
     more: ReactNode;
     groupLabel: (group: Group) => string;
@@ -135,23 +139,8 @@ export type LineFieldsProps = {
   onNewAccount?: Create;
 };
 
-export type Create = (then: (id: string) => void) => void;
-
-/** The option that makes another, and the account that follows the budget's: no id. */
-const NEW = "new-item";
+/** The account that follows the budget's: no id. */
 const DEFAULT = "default";
-
-type Option = { value: string; label: string };
-const withNew = (
-  options: Option[],
-  label: string,
-  create: Create | undefined,
-): Option[] => (create ? [...options, { value: NEW, label }] : options);
-const pickOrCreate = (
-  value: string,
-  create: Create | undefined,
-  choose: (id: string) => void,
-) => (value === NEW ? create?.(choose) : choose(value));
 
 export function LineFields({
   order,
@@ -221,17 +210,25 @@ export function LineFields({
   // A line's own icon falls back on its group's (D14.6, `lineIcon`).
   const group = groups.find((g) => g.id === form.groupId);
 
-  // The editor has its amount and its day outside this block.
-  const field = useFieldChain<"name" | "amount" | "dueDay">([
-    "name",
-    !editor && "amount",
-    !editor && dated && "dueDay",
-  ]);
+  // The editor's amount comes first, and its day is a pick; an existing
+  // line's name is far under it, in the options.
+  const field = useFieldChain<"name" | "amount" | "dueDay">(
+    editor
+      ? [order === "new" && "amount", "name"]
+      : ["name", "amount", dated && "dueDay"],
+  );
+  const name = field("name");
+  const nameRef = editor?.nameRef;
 
   const nameField = (
     <FieldAnchor name="name">
       <TextField
-        {...field("name")}
+        {...name}
+        ref={(input) => {
+          name.ref(input);
+          if (typeof nameRef === "function") nameRef(input);
+          else if (nameRef) nameRef.current = input;
+        }}
         autoFocus={focusFirst === "name"}
         label={C.name}
         value={form.name}
@@ -516,7 +513,10 @@ export function LineFields({
   if (editor)
     return (
       <>
-        {editor.amount}
+        {editor.amount({
+          onNext: field("amount").onNext,
+          autoFocus: focusFirst === "amount",
+        })}
         {afterAmount}
         {/* The lock's `.picks`: rows on each other, so each is centred
             between its two hairlines (FX-05). */}

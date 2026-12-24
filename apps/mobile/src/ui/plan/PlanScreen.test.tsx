@@ -78,6 +78,7 @@ vi.mock("./PlanBoard", () => ({
     return null;
   },
 }));
+vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 vi.mock("./PlanSkeleton", () => ({ PlanSkeleton: nothing }));
 

@@ -444,7 +444,7 @@ describe("LineFields as the line editor's inline rows", () => {
 // on the line's group's icon; not in setup's quick sheet.
 describe("LineFields: _Icône_", () => {
   const editor = {
-    amount: null,
+    amount: () => null,
     day: null,
     more: null,
     groupLabel: (g: { name: string }) => g.name,

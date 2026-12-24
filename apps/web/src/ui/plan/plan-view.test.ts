@@ -147,6 +147,24 @@ describe("buildPlanView", () => {
     ]);
   });
 
+  it("the footer counts the lines of the first month to come alone", () => {
+    const starts: Record<string, string> = {
+      Sorties: "2027-05",
+      Coiffeur: "2027-03",
+    };
+    const view = buildPlanView({
+      month: "2027-01" as MonthKey,
+      current: DEC,
+      ctx: ctx(
+        exampleWorld.lines.map((l) => ({
+          ...l,
+          startMonth: (starts[l.name] ?? l.startMonth) as MonthKey,
+        })),
+      ),
+    });
+    expect(view.notStarted).toEqual({ count: 1, month: "2027-03" });
+  });
+
   it("hides lines that start later and counts them for the footer", () => {
     const later = exampleWorld.lines.map((l) =>
       l.name === "Sorties" || l.name === "Coiffeur"

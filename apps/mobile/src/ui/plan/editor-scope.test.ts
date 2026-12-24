@@ -2,6 +2,7 @@ import type { Cents, Id, Line, LineOverride, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   amountScopeDefault,
+  changesSeveralMonths,
   dropsOverrides,
   lineOverridesOf,
   monthScopeSummary,
@@ -265,5 +266,38 @@ describe("monthScopeSummary (after wave 3a: _ce mois seulement_)", () => {
         m("2026-12"),
       ),
     ).toBe("13,49 € d’habitude, 15,99 € en juillet 2027");
+  });
+});
+
+describe("changesSeveralMonths (PL-49)", () => {
+  const more = { ...base, amount: 80000 as Cents };
+  it("the regular amount, a schedule or an end change several", () => {
+    expect(changesSeveralMonths(base, more, false)).toBe(true);
+    expect(
+      changesSeveralMonths(base, { ...base, frequency: "yearly" }, false),
+    ).toBe(true);
+    expect(
+      changesSeveralMonths(base, { ...base, endMonth: m("2027-06") }, false),
+    ).toBe(true);
+  });
+
+  it("this month alone, a name or an account change none or one", () => {
+    expect(changesSeveralMonths(base, more, true)).toBe(false);
+    expect(changesSeveralMonths(base, { ...base, name: "Toit" }, false)).toBe(
+      false,
+    );
+    expect(
+      changesSeveralMonths(base, { ...base, defaultAccountId: G }, false),
+    ).toBe(false);
+  });
+
+  it("a one-off's amount is one month's; moved, it is two", () => {
+    const once = { ...base, frequency: "once" as const };
+    expect(
+      changesSeveralMonths(once, { ...once, amount: 90000 as Cents }, false),
+    ).toBe(false);
+    expect(
+      changesSeveralMonths(once, { ...once, onceMonth: m("2027-02") }, false),
+    ).toBe(true);
   });
 });

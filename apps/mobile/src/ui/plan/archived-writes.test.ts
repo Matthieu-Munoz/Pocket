@@ -1,43 +1,48 @@
-import type { IsoDate } from "@pocket/shared";
-import { exampleWorld } from "@pocket/shared/fixtures/example-world";
-import { TestStore } from "@pocket/shared/views/testing";
+import type { Id, Line } from "@pocket/shared";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { restoreLine } from "./archived-writes";
-import { type CommandRunner, createLocalApi } from "./local-api";
+import { worldStore } from "../home/test-store";
+import { unarchiveCommand } from "./archived-writes";
+import { createLocalApi } from "./local-api";
 
-function example() {
-  const store = new TestStore(exampleWorld, "2026-12-10" as IsoDate);
-  const api = createLocalApi(
-    () =>
-      ({
-        state: store.state,
-        run: async (command: Parameters<typeof store.run>[0]) =>
-          store.run(command),
-      }) as unknown as CommandRunner,
-  );
-  const line = () => {
-    const found = store.all("line").find((l) => l.name === "Loyer");
-    if (!found) throw new Error("no Loyer");
-    return found;
-  };
-  const group = () =>
-    store.all("group").find((g) => g.id === line().groupId) ?? null;
-  return { store, api, line, group };
+async function example() {
+  const { store, wait } = await worldStore();
+  const line = (id: string) => store.state.get("line", id as Id) as Line;
+  const group = (id: Id) => store.state.get("group", id);
+  return { line, group, wait, api: createLocalApi(() => store) };
 }
 
-describe("restoreLine", () => {
-  it("brings the line back", async () => {
-    const { api, line, group } = example();
-    await api.linesArchive({ params: { id: line().id } });
-    await restoreLine(api, line(), group());
-    expect(line().archivedAt).toBeNull();
+describe("unarchiveCommand", () => {
+  it("brings the line back; its Annuler, the day it was archived on too", async () => {
+    const { api, line, group, wait } = await example();
+    const id = X.lines.sorties;
+    await api.linesArchive({ params: { id } });
+    const { archivedAt } = line(id);
+    wait();
+    const undo = await api.undoably(
+      unarchiveCommand(line(id), group(line(id).groupId)),
+    );
+    expect(line(id).archivedAt).toBeNull();
+    await undo();
+    expect(line(id).archivedAt).toBe(archivedAt);
   });
 
-  it("brings an archived group back too", async () => {
-    const { api, line, group } = example();
-    await api.groupsArchive({ params: { id: line().groupId } });
-    await restoreLine(api, line(), group());
-    expect(line().archivedAt).toBeNull();
-    expect(group()?.archivedAt).toBeNull();
+  it("an archived group comes back with that line alone (B2)", async () => {
+    const { api, line, group } = await example();
+    const { groupId } = line(X.lines.sorties);
+    await api.linesPatch({
+      params: { id: X.lines.cadeaux },
+      body: { groupId },
+    });
+    await api.groupsArchive({ params: { id: groupId } });
+    const undo = await api.undoably(
+      unarchiveCommand(line(X.lines.sorties), group(groupId)),
+    );
+    expect(line(X.lines.sorties).archivedAt).toBeNull();
+    expect(group(groupId)?.archivedAt).toBeNull();
+    expect(line(X.lines.cadeaux).archivedAt).not.toBeNull();
+    await undo();
+    expect(line(X.lines.sorties).archivedAt).not.toBeNull();
+    expect(group(groupId)?.archivedAt).not.toBeNull();
   });
 });

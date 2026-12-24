@@ -1,19 +1,26 @@
 // _Supprimer_ in a setup row's sheet (setup.md § Interactions): the button,
 // right above _Enregistrer_, and the snackbar that offers _Annuler_ once the
 // row is gone (patterns § Undo).
+import { useState } from "react";
 import { PLAN_COPY } from "../plan/copy";
 import { writeErrorMessage } from "../plan/useOnline";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
+import { pressOnce } from "../system/press-once";
 import { useSnackbar } from "../system/snackbar";
 
+/**
+ * Acts once: a second tap lands while the sheet leaves, and would find the
+ * row gone. `onPress` answers false when it removed nothing: it may come again.
+ */
 export function RemoveButton({
   disabled,
   onPress,
 }: {
   disabled: boolean;
-  onPress: () => void;
+  onPress: () => boolean;
 }) {
+  const [guard] = useState(pressOnce);
   return (
     <Button
       variant="text"
@@ -21,7 +28,11 @@ export function RemoveButton({
       fullWidth
       label={PLAN_COPY.remove}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() =>
+        guard.press(() => {
+          if (!onPress()) guard.rendered();
+        })
+      }
     />
   );
 }

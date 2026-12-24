@@ -3,7 +3,6 @@ import {
   backToNowLabel,
   budgetMonthRange,
   type Group,
-  type Line,
   type LineKind,
   type MonthKey,
   monthSwitcherText,
@@ -29,8 +28,6 @@ import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Arrival } from "../system/Arrive";
 import { Button } from "../system/Button";
-import { ConfirmDialog } from "../system/ConfirmDialog";
-import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
@@ -38,22 +35,15 @@ import { Screen, ScreenScrollView, useScreenScrollY } from "../system/Screen";
 import { SharedAxis } from "../system/SharedAxis";
 import { StoreGate } from "../system/StoreGate";
 import { useScreenShown } from "../system/screen-shown";
-import { useSnackbar } from "../system/snackbar";
 import { planAddMenu } from "./add-menu";
 import { usePlanInput } from "./board-data";
 import { firstArrival, monthDirection } from "./choreography";
 import { PLAN_COPY, PLAN_SCREENS_COPY as PS } from "./copy";
-import { openGroup, useGroupActions } from "./GroupActions";
+import { useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
 import { planMonth } from "./month-axis";
 import { Board } from "./PlanBoard";
 import { PlanSkeleton } from "./PlanSkeleton";
-import {
-  countLineOperations,
-  lineMenu,
-  recreateLineBody,
-} from "./plan-actions";
-import { deleteLineBody, deleteLineTitle } from "./plan-copy";
 import {
   buildPlanContext,
   type MonthBounds,
@@ -62,9 +52,9 @@ import {
   rulesOrDefault,
 } from "./plan-data";
 import { type PlanPosition, usePlanScroll } from "./plan-scroll";
-import { localApi as api, usePocketData } from "./pocket-store";
+import { usePocketData } from "./pocket-store";
 import { useShownBoard } from "./shown-board";
-import { writeErrorMessage } from "./useOnline";
+import { useLineActions } from "./use-line-actions";
 import { usePlan } from "./usePlan";
 
 function newLine(group?: string, kind?: LineKind) {
@@ -219,7 +209,6 @@ function PlanContent({
     saves,
     own,
   } = useShownBoard(board, month, shown);
-  const snackbar = useSnackbar();
   const scroll = usePlanScroll(month, position, useScreenScrollY());
   const [, setMonth] = useSharedMonth();
   const resume = useMemo(() => {
@@ -227,92 +216,19 @@ function PlanContent({
     const state = setupStateOf(data.settings);
     return resumeTarget(state, SETUP_PHASE_STEPS);
   }, [data]);
-  const [deleteAsk, setDeleteAsk] = useState<{
-    line: Line;
-    count: number;
-  } | null>(null);
-  // A one-line group's long-press: the editor's menu, run from the list.
-  const archiveLine = async (line: Line, asked = false) => {
-    try {
-      await api.linesArchive({ params: { id: line.id } });
-      if (asked) haptic("confirm");
-      snackbar.show({
-        message: PLAN_COPY.lineArchived,
-        action: {
-          label: PLAN_COPY.undo,
-          onPress: () => {
-            api
-              .linesUnarchive({ params: { id: line.id } })
-              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
-          },
-        },
-      });
-    } catch (error) {
-      haptic("reject");
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-  /** Without history: deleted with undo. With: only after the dialog, no undo. */
-  const deleteLine = async (line: Line, withUndo: boolean) => {
-    const saved = ctx.overrides.filter((o) => o.lineId === line.id);
-    try {
-      await api.linesDelete({ params: { id: line.id } });
-      if (!withUndo) {
-        haptic("confirm");
-        return;
-      }
-      snackbar.show({
-        message: PLAN_COPY.lineDeleted,
-        action: {
-          label: PLAN_COPY.undo,
-          onPress: () => {
-            api
-              .linesCreate({ body: recreateLineBody(line) })
-              .then(() =>
-                Promise.all(
-                  saved.map((o) =>
-                    api.lineOverridesPut({
-                      params: { id: line.id, month: o.month },
-                      body: { amount: o.amount },
-                    }),
-                  ),
-                ),
-              )
-              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
-          },
-        },
-      });
-    } catch (error) {
-      haptic("reject");
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-  const askDelete = async (line: Line) => {
-    try {
-      const count = countLineOperations(data?.transactions ?? [], line.id);
-      if (count === 0) await deleteLine(line, true);
-      else setDeleteAsk({ line, count });
-    } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
   const orderable = groupBands(ctx);
   const canMove = (group: Group) => movable(orderable, group.id);
-  const { dialog, groupMenu, archiveGroupAsking } = useGroupActions(
-    ctx.lines,
-    (g) =>
-      canMove(g) ? [{ label: PLAN_COPY.move, onPress: openGroupOrder }] : [],
+  const { dialog, groupMenu } = useGroupActions(ctx.lines, (g) =>
+    canMove(g) ? [{ label: PLAN_COPY.move, onPress: openGroupOrder }] : [],
   );
-  const rowMenuOf = (group: Group, line: Line) =>
-    lineMenu({
-      archiveLine: () => void archiveLine(line),
-      deleteLine: () => void askDelete(line),
-      group: {
-        edit: () => openGroup(group.id),
-        move: canMove(group) ? openGroupOrder : null,
-        archive: () => archiveGroupAsking(group),
-      },
-    });
+  // A row's hold: the editor's menu, run from the list.
+  const lineActions = useLineActions({
+    data,
+    today,
+    month,
+    input,
+    board: display,
+  });
 
   const note = monthSwitcherText(
     month,
@@ -334,29 +250,7 @@ function PlanContent({
         contentContainerStyle={{ paddingHorizontal: space[4] }}
       >
         {dialog}
-        {deleteAsk ? (
-          <ConfirmDialog
-            title={deleteLineTitle(deleteAsk.line.name)}
-            body={deleteLineBody(deleteAsk.count)}
-            alternative={{
-              label: PLAN_COPY.archive,
-              onPress: () => {
-                const { line } = deleteAsk;
-                setDeleteAsk(null);
-                void archiveLine(line, true);
-              },
-            }}
-            confirm={PLAN_COPY.remove}
-            destructive
-            cancel={PLAN_COPY.cancel}
-            onClose={() => setDeleteAsk(null)}
-            onConfirm={() => {
-              const { line } = deleteAsk;
-              setDeleteAsk(null);
-              void deleteLine(line, false);
-            }}
-          />
-        ) : null}
+        {lineActions.dialogs}
         <Arrival ready={!!display && !still}>
           <SharedAxis at={month} direction={monthDirection} enters={switched}>
             {display ? (
@@ -368,11 +262,14 @@ function PlanContent({
                 saves={saves}
                 own={own}
                 groups={ctx.groups}
+                lines={ctx.lines}
                 pots={input?.pots}
                 scroll={scroll.ref}
                 choose={setMonth}
                 add={(kind) => newLine(undefined, kind)}
-                menu={(g, line) => (line ? rowMenuOf(g, line) : groupMenu(g))}
+                menu={(g, line) =>
+                  line ? lineActions.menu(line) : groupMenu(g)
+                }
               >
                 {note && display.closed ? (
                   <Button

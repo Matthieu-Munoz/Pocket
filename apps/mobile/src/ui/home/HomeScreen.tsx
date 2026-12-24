@@ -311,12 +311,12 @@ function HomeShown({
     month: MonthKey;
   }> | null>(null);
 
-  // _Autre montant_ on a transfer to make, as it was when it was asked.
   /** _Changer pour ce mois seulement_, on an automatic payment. */
   const [monthOnly, setMonthOnly] = useState<{
     line: Line;
     month: MonthKey;
   } | null>(null);
+  /** _Autre montant_ on a transfer to make, as it was when it was asked. */
   const [correcting, setCorrecting] = useState<{
     id: Id;
     amount: Cents;

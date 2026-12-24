@@ -510,17 +510,19 @@
     "action": "Press Tout voir or Voir moins under Ce qui change",
     "outcome": "The rest of the changes open under the first ones",
     "web": "custom",
-    "android": "n/a",
+    "android": "custom",
     "origin": "own",
     "components": ["Lists"],
     "owners": {
-      "web": "apps/web/src/ui/plan/plan-months.tsx"
+      "web": "apps/web/src/ui/plan/plan-months.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanBoard.tsx"
     },
-    "context": "Android lists up to eight changes and has no such button.",
+    "context": "Past eight changes, on both apps. Android opens the rest in Unfold, as Plan's folded groups.",
     "implementation": {
-      "web": "partial"
+      "web": "partial",
+      "android": "unverified"
     },
-    "gap": "Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Nothing here has been seen on a phone."
+    "gap": "Web: built and tested in Chromium (ui/plan/plan-motion.wiring.test.ts); no capture of its motion yet. Android: built and unit tested, not seen on a phone."
   },
   {
     "id": "plan.lines.show-not-started",
@@ -528,15 +530,19 @@
     "action": "Show the lines that start later",
     "outcome": "The button leaves and the lines open in its place",
     "web": "custom",
-    "android": "n/a",
+    "android": "custom",
     "origin": "own",
     "components": ["Lists"],
-    "owners": { "web": "apps/web/src/app/(app)/plan/plan-screen.tsx" },
-    "context": "Focus goes to the first of them. Browser back shows them, or not, at rest. Android has no such list.",
-    "implementation": {
-      "web": "partial"
+    "owners": {
+      "web": "apps/web/src/app/(app)/plan/plan-screen.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanBoard.tsx"
     },
-    "gap": "Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Nothing here has been seen on a phone."
+    "context": "Focus goes to the first of them. Browser back shows them, or not, at rest. Android: the button leaves in Reveal and the lines open in Unfold; TalkBack goes to the first once they are open.",
+    "implementation": {
+      "web": "partial",
+      "android": "unverified"
+    },
+    "gap": "Web: built and tested in Chromium (ui/plan/plan-drafts.wiring.test.ts), a sync's change fading; no capture of its motion yet. Android: built and unit tested, not seen on a phone."
   },
   {
     "id": "plan.place.continue-to-the-pot",

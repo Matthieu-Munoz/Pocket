@@ -6,7 +6,10 @@ import {
   type LineKind,
   lineIcon,
   type MonthKey,
+  monthWords,
+  PLAN_CHANGES_SHOWN,
   type PlanBoard,
+  type PlanChange,
   type PlanCluster,
   REPORTS_COPY,
   spokenMoney,
@@ -53,6 +56,7 @@ import {
   type MenuSection,
   OverflowMenu,
 } from "../system/OverflowMenu";
+import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { screenTransitions } from "../system/snackbar/transition";
@@ -64,7 +68,8 @@ import { euros, monthLabel } from "./board-data";
 import { bandSpoken, changeSpoken } from "./board-spoken";
 import { boardStyle, boardRing as ring } from "./board-style";
 import { bandPlaces } from "./choreography";
-import { PLAN_COPY } from "./copy";
+import { notStartedYet, PLAN_COPY } from "./copy";
+import { laterLines } from "./later-lines";
 import { PlanBar } from "./PlanBar";
 import { limitWords, PlanSplit } from "./PlanSplit";
 import type { Saved } from "./shown-board";
@@ -79,12 +84,20 @@ type Menu = (group: Group, line?: Line) => (MenuSection | MenuItem[])[];
 /** The pots at hand, for a savings line's icon (FY-04). */
 type Pots = readonly { id: string; icon: string }[];
 
-function openLine(id: string, proposed?: number) {
+/**
+ * A line's editor, on the month Plan shows unless `month` names another:
+ * that one goes in the address, so Back finds Plan as it was left.
+ */
+function openLine(
+  id: string,
+  { proposed, month }: { proposed?: number; month?: MonthKey } = {},
+) {
   router.push({
     pathname: "/plan/line/[id]",
     params: {
       id,
       ...(proposed === undefined ? {} : { proposed: String(proposed) }),
+      ...(month && { month }),
     },
   });
 }
@@ -153,6 +166,7 @@ function Overview({
   } = board;
   const future = month > current;
   const now = short?.month === month;
+  const canCover = board.cover.length > 0;
   const slip =
     short && month >= current ? (
       <View
@@ -167,16 +181,25 @@ function Overview({
           <MoneyInText
             style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
           >
-            {now
-              ? PLAN_COPY.takeFromAnother
-              : PLAN_COPY.missing(euros(-short.margin))}
+            {!now
+              ? PLAN_COPY.missing(euros(-short.margin))
+              : canCover
+                ? PLAN_COPY.takeFromAnother
+                : PLAN_COPY.adjustPlan}
           </MoneyInText>
         </View>
         <Button
           variant="tonal"
           object
-          label={now ? PLAN_COPY.choose : PLAN_COPY.see}
-          onPress={now ? cover : () => go(short.month)}
+          label={now && canCover ? PLAN_COPY.choose : PLAN_COPY.see}
+          // With no line to take it from, only the money in can grow.
+          onPress={
+            !now
+              ? () => go(short.month)
+              : canCover
+                ? cover
+                : () => jump("income")
+          }
         />
       </View>
     ) : null;
@@ -432,6 +455,51 @@ function Projection({
   go: (m: MonthKey) => void;
 }) {
   const { pocket } = useTheme();
+  const [all, setAll] = useState(false);
+  const rest = board.changes.slice(PLAN_CHANGES_SHOWN);
+  const changeRow = (change: PlanChange, i: number) => {
+    const again = board.changes[i - 1]?.month === change.month;
+    return (
+      <RingPressable
+        key={change.line.id + change.month + change.hint}
+        ring={ring}
+        accessibilityRole="button"
+        accessibilityLabel={changeSpoken(change)}
+        style={[
+          styles.row,
+          {
+            borderTopWidth: !i || again ? 0 : StyleSheet.hairlineWidth,
+            borderColor: pocket.divider,
+          },
+        ]}
+        onPress={() => openLine(change.line.id, { month: change.month })}
+      >
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            { width: monthColumn, color: pocket.pencil },
+          ]}
+        >
+          {again ? "" : monthLabel(change.month, true)}
+        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+            {change.line.name}
+          </Text>
+          {change.hint ? (
+            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+              {change.hint}
+            </Text>
+          ) : null}
+        </View>
+        <CrossFade value={change.amountLabel} align="end" own={own}>
+          <MoneyInText style={[boardStyle.money, { color: pocket.pencil }]}>
+            {change.amountLabel}
+          </MoneyInText>
+        </CrossFade>
+      </RingPressable>
+    );
+  };
   return (
     <View style={{ marginTop: space[4] + space.half }}>
       <RingPressable
@@ -512,54 +580,26 @@ function Projection({
             {PLAN_COPY.changes}
           </Text>
         ) : null}
-        {board.changes.slice(0, 8).map((change, i) => {
-          const again = board.changes[i - 1]?.month === change.month;
-          return (
-            <RingPressable
-              key={change.line.id + change.month + change.hint}
-              ring={ring}
-              accessibilityRole="button"
-              accessibilityLabel={changeSpoken(change)}
-              style={[
-                styles.row,
-                {
-                  borderTopWidth: !i || again ? 0 : StyleSheet.hairlineWidth,
-                  borderColor: pocket.divider,
-                },
-              ]}
-              onPress={() => openLine(change.line.id)}
-            >
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  { width: monthColumn, color: pocket.pencil },
-                ]}
-              >
-                {again ? "" : monthLabel(change.month, true)}
-              </Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
-                  {change.line.name}
-                </Text>
-                {change.hint ? (
-                  <Text
-                    style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
-                  >
-                    {change.hint}
-                  </Text>
-                ) : null}
-              </View>
-              <CrossFade value={change.amountLabel} align="end" own={own}>
-                <MoneyInText
-                  style={[boardStyle.money, { color: pocket.pencil }]}
-                >
-                  {change.amountLabel}
-                </MoneyInText>
-              </CrossFade>
-            </RingPressable>
-          );
-        })}
+        {board.changes.slice(0, PLAN_CHANGES_SHOWN).map(changeRow)}
       </RowMotion>
+      {rest.length ? (
+        <>
+          <Unfold open={all}>
+            <RowMotion scope={month} own={own}>
+              {rest.map((change, i) =>
+                changeRow(change, PLAN_CHANGES_SHOWN + i),
+              )}
+            </RowMotion>
+          </Unfold>
+          <Button
+            variant="text"
+            flush="start"
+            label={all ? PLAN_COPY.seeLess : PLAN_COPY.seeAll}
+            expanded={all}
+            onPress={() => setAll(!all)}
+          />
+        </>
+      ) : null}
       <View
         style={{
           marginTop: space[3] + space.half,
@@ -607,11 +647,79 @@ function Projection({
   );
 }
 
+/**
+ * _2 lignes ne commencent qu’en mars_: pressed, it leaves and they open in
+ * its place, TalkBack on the first. Another month says it again.
+ */
+function LaterLines({
+  lines,
+  month,
+  current,
+  own,
+}: {
+  lines: readonly Line[];
+  month: MonthKey;
+  current: MonthKey;
+  own: boolean;
+}) {
+  const { pocket } = useTheme();
+  const [openIn, setOpenIn] = useState<MonthKey | null>(null);
+  const first = useRef<HostInstance>(null);
+  const later = laterLines(lines, month);
+  const open = openIn === month;
+  return (
+    <View>
+      <Reveal open={!!later && !open}>
+        {later ? (
+          <Button
+            variant="text"
+            flush="start"
+            label={notStartedYet(later.count, monthWords(later.from, current))}
+            onPress={() => setOpenIn(month)}
+            style={styles.later}
+          />
+        ) : null}
+      </Reveal>
+      <Unfold
+        open={!!later && open}
+        onOpened={() => {
+          if (first.current)
+            AccessibilityInfo.sendAccessibilityEvent(first.current, "focus");
+        }}
+      >
+        <View style={styles.later}>
+          <RowMotion scope={month} own={own}>
+            {later?.lines.map(({ line, from }, i) => {
+              const says = `${line.name} · ${monthWords(from, current)}`;
+              return (
+                <RingPressable
+                  key={line.id}
+                  ref={i === 0 ? first : undefined}
+                  ring={ring}
+                  accessibilityRole="button"
+                  accessibilityLabel={says}
+                  style={styles.row}
+                  onPress={() => openLine(line.id, { month: from })}
+                >
+                  <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+                    {says}
+                  </Text>
+                </RingPressable>
+              );
+            })}
+          </RowMotion>
+        </View>
+      </Unfold>
+    </View>
+  );
+}
+
 export function Board({
   board,
   month,
   current,
   groups,
+  lines,
   saved,
   saves,
   own,
@@ -626,6 +734,8 @@ export function Board({
   month: MonthKey;
   current: MonthKey;
   groups: Group[];
+  /** Every line of the plan: those that start later are told apart here. */
+  lines: readonly Line[];
   saved: Saved;
   /** How many saves the board has shown (`useShownBoard`). */
   saves: number;
@@ -788,10 +898,18 @@ export function Board({
       })}
       {board.sections.some((s) => s.clusters.length) || board.changes.length ? (
         <Arrive index={places.at(-1) ?? 0}>
+          {board.closed ? null : (
+            <LaterLines
+              lines={lines}
+              month={month}
+              current={current}
+              own={own}
+            />
+          )}
           <Projection board={board} month={month} own={own} go={go} />
         </Arrive>
       ) : null}
-      {cover && need > 0 ? (
+      {cover && need > 0 && board.cover.length > 0 ? (
         <FormSheet
           title={PLAN_COPY.find(euros(need))}
           cross
@@ -805,7 +923,7 @@ export function Board({
               { color: pocket.pencil, marginBottom: space[3] },
             ]}
           >
-            {board.cover.length ? PLAN_COPY.whichLine : PLAN_COPY.noLineEnough}
+            {PLAN_COPY.whichLine}
           </Text>
           {board.cover.map((row) => {
             const group = groups.find((g) => g.id === row.line.groupId);
@@ -820,10 +938,9 @@ export function Board({
                 spoken={row.spoken}
                 onPress={() => {
                   setCover(false);
-                  openLine(
-                    row.line.id,
-                    Math.max(0, row.amount - row.carried - need),
-                  );
+                  openLine(row.line.id, {
+                    proposed: Math.max(0, row.amount - row.carried - need),
+                  });
                 }}
               />
             ) : null;
@@ -868,6 +985,7 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderWidth: size.strokeObject,
   },
+  later: { marginTop: space[6] },
   row: {
     minHeight: size.touchTarget,
     flexDirection: "row",

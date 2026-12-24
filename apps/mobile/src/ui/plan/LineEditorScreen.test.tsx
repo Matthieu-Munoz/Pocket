@@ -31,6 +31,12 @@ const at = vi.hoisted(() => ({
   onBack: () => {},
   prompt: vi.fn(),
   haptic: vi.fn(),
+  went: [] as unknown[],
+  menu: [] as { items: { label: string; onPress: () => void }[] }[],
+  menus: null as null | (() => void),
+  sheet: null as Props | null,
+  rings: new Map<string, Props>(),
+  amount: {} as Props,
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -39,7 +45,12 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
 vi.mock("expo-router", () => ({
-  router: { push() {}, back: at.back, canGoBack: () => true },
+  router: {
+    push: (to: unknown) => at.went.push(to),
+    back: at.back,
+    canGoBack: () => true,
+  },
+  useIsFocused: () => true,
   usePreventRemove: () => () => {},
 }));
 vi.mock("@/data/local-store/device", () => ({
@@ -78,6 +89,7 @@ vi.mock("../system/IconButton", () => ({
   IconButton: (p: Props) => {
     if (p.icon === "delete" && !p.disabled)
       at.remove.push(p.onPress as () => void);
+    if (p.icon === "more_vert") at.menus = p.onPress as () => void;
     return null;
   },
 }));
@@ -86,7 +98,10 @@ vi.mock("../system/FieldFrame", () => ({
 }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("./PlanEditorParts", () => ({
-  EditorAmount: nothing,
+  EditorAmount: (p: Props) => {
+    at.amount = p;
+    return null;
+  },
   DayPicker: nothing,
   MoreOptions: nothing,
   LineMeaning: nothing,
@@ -98,9 +113,18 @@ vi.mock("./PlanEditorParts", () => ({
 vi.mock("../system/Screen", () => {
   const Pass = (p: { children?: ReactNode }) => p.children;
   return {
-    Screen: (p: { onBack: () => void; children: ReactNode }) => {
+    Screen: (p: {
+      onBack: () => void;
+      actions?: ReactNode;
+      children: ReactNode;
+    }) => {
       at.onBack = p.onBack;
-      return p.children;
+      return (
+        <>
+          {p.actions}
+          {p.children}
+        </>
+      );
     },
     ScreenScrollView: Pass,
   };
@@ -133,9 +157,23 @@ vi.mock("./LineFields", () => ({
 }));
 vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
-  OverflowMenu: nothing,
+  OverflowMenu: (p: { groups: typeof at.menu }) => {
+    at.menu = p.groups;
+    return null;
+  },
 }));
-vi.mock("./OverrideSheet", () => ({ OverrideSheet: nothing }));
+vi.mock("../system/RingPressable", () => ({
+  RingPressable: (p: Props) => {
+    at.rings.set(p.accessibilityLabel as string, p);
+    return null;
+  },
+}));
+vi.mock("./OverrideSheet", () => ({
+  OverrideSheet: (p: Props) => {
+    at.sheet = p;
+    return null;
+  },
+}));
 vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: nothing,
   DiscardDialog: (p: { onDiscard: () => void }) => {
@@ -143,6 +181,7 @@ vi.mock("../system/ConfirmDialog", () => ({
     return null;
   },
 }));
+vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");
@@ -568,4 +607,238 @@ it("keeps a closed override read-only beside an open one", async () => {
   } finally {
     await root.unmount();
   }
+});
+
+// The line's menu, and what a save says (PL-30, PL-49, PL-53, WB-66).
+const lineOf = (world: WorldStore, name: string) => {
+  const line = world.store.state.all("line").find((l) => l.name === name);
+  if (!line) throw new Error(`Missing ${name}`);
+  return line;
+};
+const open = async (
+  name: string,
+  props: Partial<Parameters<typeof LineEditorScreen>[0]> = {},
+) => {
+  const world = await worldStore("2026-12-10" as IsoDate);
+  at.world = world;
+  at.said = [];
+  at.went = [];
+  at.undo = undefined;
+  at.back.mockClear();
+  at.prompt.mockClear();
+  at.rings.clear();
+  const line = lineOf(world, name);
+  const root = await mount(<LineEditorScreen id={line.id} {...props} />);
+  const patch = (p: Partial<LineForm>) =>
+    live(() => (at.fields.update as (p: Partial<LineForm>) => void)(p));
+  return {
+    world,
+    line,
+    root,
+    patch,
+    form: () => at.fields.form as LineForm,
+    save: () => live(() => (at.save.onSave as () => void)()),
+    /** Menu open, then this item. */
+    choose: async (label: string) => {
+      await live(() => at.menus?.());
+      const item = at.menu
+        .flatMap((g) => g.items)
+        .find((i) => i.label === label);
+      if (!item) throw new Error(`No ${label} in the menu`);
+      await live(item.onPress);
+    },
+  };
+};
+const gone = () =>
+  live(() => vi.waitFor(() => expect(at.back).toHaveBeenCalledOnce()));
+
+it("says a change of several months with an Annuler, and a new name in silence", async () => {
+  const e = await open("Carburant");
+  const saved = () => lineOf(e.world, "Carburant").amount;
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  await e.save();
+  await gone();
+  await live(() => vi.waitFor(() => expect(at.said).toEqual(["Plan modifié"])));
+  expect(saved()).toBe(e.line.amount + 500);
+  await e.root.unmount();
+  await live(() => at.undo?.());
+  await live(() => vi.waitFor(() => expect(saved()).toBe(e.line.amount)));
+
+  const named = await open("Carburant");
+  await named.patch({ name: "Essence" });
+  await named.save();
+  await gone();
+  expect(at.said).toEqual([]);
+  await named.root.unmount();
+});
+
+it("asked for a month alone, a changed amount starts and stays there (WB-66)", async () => {
+  const e = await open("Carburant", { scope: "month" });
+  const value = () =>
+    (at.save.scope as ReactElement<{ value: string }>).props.value;
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  expect(value()).toBe("month");
+  await live(() => (at.save.onCancel as () => void)());
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  expect(value()).toBe("month");
+  await e.save();
+  await gone();
+  expect(lineOf(e.world, "Carburant").amount).toBe(e.line.amount);
+  // One month is seen on its row, and edited again there.
+  expect(at.said).toEqual([]);
+  await e.root.unmount();
+});
+
+it("archives from the menu: the editor goes, and Annuler brings the line back", async () => {
+  const e = await open("Carburant");
+  await e.choose("Archiver la ligne");
+  await gone();
+  const archived = () => lineOf(e.world, "Carburant").archivedAt;
+  await live(() => vi.waitFor(() => expect(archived()).not.toBeNull()));
+  await live(() => vi.waitFor(() => expect(at.undo).toBeDefined()));
+  await e.root.unmount();
+  await live(() => at.undo?.());
+  await live(() => vi.waitFor(() => expect(archived()).toBeNull()));
+});
+
+it("a month skipped from the menu asks about a changed draft first, then shows in the form", async () => {
+  sharedMonth.set("2027-01" as MonthKey);
+  const e = await open("Loyer");
+  const planned = () =>
+    e.world.store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === e.line.id && o.month === "2027-01")
+      .map((o) => o.amount as number);
+  await e.patch({ name: "Toit" });
+  await e.choose("Pas ce mois-ci");
+  expect(planned()).toEqual([]);
+  await live(() => at.prompt.mock.lastCall?.[0]());
+  await live(() => vi.waitFor(() => expect(planned()).toEqual([0])));
+  // The draft was given up; the editor stays, on the line as it is now.
+  expect(at.back).not.toHaveBeenCalled();
+  expect(e.form().name).toBe("Loyer");
+  expect(at.said).toHaveLength(1);
+  await live(() => at.undo?.());
+  await live(() => vi.waitFor(() => expect(planned()).toEqual([])));
+  await e.root.unmount();
+  sharedMonth.set(null);
+});
+
+it("a month in its address is the one it edits, whichever Plan shows", async () => {
+  const jan = "2027-01" as MonthKey;
+  sharedMonth.set(jan);
+  const e = await open("Carburant", { month: mar, scope: "month" });
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  await e.save();
+  await gone();
+  expect(
+    e.world.store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === e.line.id)
+      .map((o) => [o.month, o.amount]),
+  ).toEqual([[mar, e.line.amount + 500]]);
+  expect(sharedMonth.get()).toBe(jan);
+  await e.root.unmount();
+  sharedMonth.set(null);
+});
+
+it("offers no single month to a line that starts later: its amount is the line's", async () => {
+  const e = await open("Carburant");
+  await live(() =>
+    localApi.linesPatch({
+      params: { id: e.line.id },
+      body: { startMonth: mar },
+    }),
+  );
+  await e.patch({ amount: (e.line.amount + 500) as Cents });
+  expect(at.save.scope).toBeFalsy();
+  await e.save();
+  await gone();
+  expect(lineOf(e.world, "Carburant")).toMatchObject({
+    amount: e.line.amount + 500,
+    startMonth: mar,
+  });
+  expect(
+    e.world.store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === e.line.id),
+  ).toEqual([]);
+  await e.root.unmount();
+});
+
+it("a copy made from there starts in that month", async () => {
+  const e = await open("Carburant", { month: mar });
+  await e.choose("Dupliquer");
+  expect(at.went).toEqual([
+    {
+      pathname: "/plan/line/[id]",
+      params: { id: "new", from: e.line.id, group: e.line.groupId, month: mar },
+    },
+  ]);
+  await e.root.unmount();
+});
+
+it("an untouched line follows the store; a changed one keeps the draft", async () => {
+  const e = await open("Carburant");
+  const put = (amount: number) =>
+    live(() =>
+      localApi.linesPatch({
+        params: { id: e.line.id },
+        body: { amount: amount as Cents },
+      }),
+    );
+  await put(e.line.amount + 700);
+  expect(e.form().amount).toBe(e.line.amount + 700);
+  await e.patch({ amount: 12300 as Cents });
+  await put(e.line.amount + 900);
+  expect(e.form().amount).toBe(12300);
+  await e.root.unmount();
+});
+
+it("_Renommer_ opens the options on the name, by its address or its menu", async () => {
+  const byAddress = await open("Carburant", { rename: true });
+  expect(at.fields).toMatchObject({ moreOpen: true, focusFirst: "name" });
+  await byAddress.root.unmount();
+  const byMenu = await open("Carburant");
+  expect(at.fields).toMatchObject({ moreOpen: false, focusFirst: undefined });
+  await byMenu.choose("Renommer");
+  expect(at.fields).toMatchObject({ moreOpen: true, focusFirst: "name" });
+  await byMenu.root.unmount();
+});
+
+it("a new line opens on its first empty field; one copied has none (SY-85)", async () => {
+  const e = await open("Carburant", { id: "new" });
+  expect(at.fields.focusFirst).toBe("amount");
+  await e.root.unmount();
+  const root = await mount(<LineEditorScreen id="new" from={e.line.id} />);
+  expect(at.fields.focusFirst).toBeUndefined();
+  expect(at.fields.form).toMatchObject({
+    name: "Carburant",
+    amount: e.line.amount,
+    startMonth: "2026-12",
+  });
+  await root.unmount();
+});
+
+it("a month's own amount opens on its month, unless it is closed (PL-53)", async () => {
+  const world = await worldStore();
+  at.world = world;
+  at.rings.clear();
+  const line = lineOf(world, "Loyer");
+  for (const month of ["2026-11", mar] as MonthKey[])
+    await localApi.lineOverridesPut({
+      params: { id: line.id, month },
+      body: { amount: 30000 },
+    });
+  const root = await mount(<LineEditorScreen id={line.id} />);
+  await expandOverrides();
+  const rows = [...at.rings].filter(([label]) => label.includes("300 euros"));
+  expect(rows.map(([label, p]) => [label, p.disabled])).toEqual([
+    ["Novembre, 300 euros prévus", true],
+    ["Mars 2027, 300 euros prévus", false],
+  ]);
+  const press = rows[1]?.[1].onPress as undefined | (() => void);
+  await live(() => press?.());
+  expect(at.sheet?.month).toBe(mar);
+  await root.unmount();
 });

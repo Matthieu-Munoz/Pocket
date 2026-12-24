@@ -5,6 +5,7 @@
 // lost answer gets the same set-aside back; until it lands, the fields are
 // locked so the retry sends the same body.
 import {
+  addedToPlanMessage,
   budgetMonthOf,
   type Id,
   type MonthKey,
@@ -37,10 +38,13 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
+import { NEW, pickOrCreate, withNew } from "./create-option";
+import { useCreations } from "./creations";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { onceDrawn } from "./field-anchors";
 import { invalidAnnouncement } from "./form-errors";
 import { groupBands } from "./group-order";
+import type { Undo } from "./local-api";
 import {
   DayPicker,
   EditorAmount,
@@ -50,6 +54,7 @@ import {
 } from "./PlanEditorParts";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
+import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
 import { localApi as api, usePocketData } from "./pocket-store";
 import {
   billMonthOptions,
@@ -70,6 +75,7 @@ import {
   summaryOf,
   validateSetAside,
 } from "./set-aside-form";
+import { usePlanUndo } from "./use-plan-undo";
 
 export function SetAsideScreen({ billId }: { billId?: string }) {
   const { data } = usePocketData(deviceToday());
@@ -89,6 +95,8 @@ function SetAsideEditor({
   const rules = rulesOrDefault(data.rules, today);
   const [picked] = useSharedMonth();
   const [more, setMore] = useState(false);
+  const { done } = usePlanUndo();
+  const creations = useCreations();
   const current = budgetMonthOf(today, rules);
   const [start] = useState<SetAsideForm>(() => {
     const bill = billId ? data.lines.find((l) => l.id === billId) : undefined;
@@ -164,16 +172,27 @@ function SetAsideEditor({
       return;
     }
     setErrors({});
-    void save.run(async () => {
+    let undo: Undo | undefined;
+    const write = async () => {
       try {
-        await saveSetAside(result.body, saved.current, (body) =>
-          api.linesSetAside({ body }),
-        );
+        await saveSetAside(result.body, saved.current, async (body) => {
+          undo = await api.undoably({ type: "setAside.create", body });
+        });
       } finally {
         setLocked(saved.current.sent !== null);
       }
       noteSaved(ids.savingsLineId);
       haptic("confirm");
+    };
+    void save.run(write).then(() => {
+      // One made from a bill takes its place.
+      if (undo)
+        done(
+          form.fromBill
+            ? M.planEdited
+            : addedToPlanMessage(form.fromMonth, current),
+          undo,
+        );
     });
   };
 
@@ -271,23 +290,41 @@ function SetAsideEditor({
               />
             </FieldAnchor>
             <FieldAnchor name="groupId">
-              <SelectField<Id>
+              <SelectField<string>
                 label={C.group}
                 value={form.groupId}
-                options={groups.map((g) => ({ value: g.id, label: g.name }))}
+                options={withNew(
+                  groups.map((g) => ({ value: g.id, label: g.name })),
+                  C.newGroup,
+                  creations.group,
+                )}
                 errorText={errors.groupId ?? null}
                 disabled={readOnly}
-                onChange={(groupId) => update({ ...form, groupId })}
+                onChange={(value) =>
+                  pickOrCreate(value, creations.group, (groupId) =>
+                    update({ ...form, groupId: groupId as Id }),
+                  )
+                }
               />
             </FieldAnchor>
             <FieldAnchor name="pot">
               <SelectField<string>
                 label={C.pot}
                 value={form.pot}
-                options={potOptions(data.pots, data.accounts)}
+                options={withNew(
+                  potOptions(data.pots, data.accounts),
+                  M.newAccount,
+                  creations.savings,
+                )}
                 errorText={errors.pot ?? null}
                 disabled={readOnly}
-                onChange={(pot) => update({ ...form, pot })}
+                onChange={(value) =>
+                  value === NEW
+                    ? creations.savings((id) =>
+                        update({ ...form, pot: `new:${id}` }),
+                      )
+                    : update({ ...form, pot: value })
+                }
               />
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />

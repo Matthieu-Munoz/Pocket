@@ -20,6 +20,7 @@ export * from "./operation-menu";
 export * from "./outlook";
 export * from "./plan";
 export * from "./plan-board";
+export * from "./plan-line-menu";
 export * from "./point";
 export * from "./rapports";
 export { inReadScope } from "./read-scope";
