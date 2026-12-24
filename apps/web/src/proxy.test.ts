@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { schema, sql } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   getRedirectUrl,
@@ -20,7 +20,7 @@ import { config, contentSecurityPolicy, proxy, proxyDb } from "./proxy";
 import { createTestAccount } from "./server/auth/testing";
 
 const ORIGIN = "http://localhost:3000";
-const global = globalThis as unknown as { db?: unknown };
+const global = globalThis as unknown as { db?: unknown; sessionDb?: unknown };
 const saved = process.env.DATABASE_URL;
 
 let t: TestDb;
@@ -29,6 +29,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   delete global.db;
+  delete global.sessionDb;
   await t?.drop();
 });
 
@@ -42,6 +43,7 @@ function page(path: string, token?: string): NextRequest {
 
 async function run(path: string, token?: string) {
   global.db = t.db;
+  global.sessionDb = t.db;
   return proxy(page(path, token));
 }
 
@@ -181,7 +183,8 @@ describe("proxy: a database error in the session lookup (security, reviewer nit)
       where: () => chain,
       limit: () => Promise.reject(failure),
     };
-    global.db = { select: () => chain };
+    global.db = {};
+    global.sessionDb = { select: () => chain };
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const thrown = await proxy(page("/plan", token)).then(
@@ -201,6 +204,7 @@ describe("proxy: a database error in the session lookup (security, reviewer nit)
     } finally {
       logged.mockRestore();
       delete global.db;
+      delete global.sessionDb;
     }
   });
 });
@@ -226,6 +230,31 @@ describe("proxy: /add?edit= (add.md § Routes)", () => {
     expect(getRedirectUrl(await run("/add?edit=not-an-id"))).toBe(
       `${ORIGIN}/connexion?next=%2Fadd%3Fedit%3Dnot-an-id`,
     );
+  });
+});
+
+describe("the pools, when a page comes before any API call", () => {
+  it("reads its session on the reserved pool, the one the API then uses", async () => {
+    const { token } = await createTestAccount(t.db);
+    delete global.db;
+    delete global.sessionDb;
+    process.env.DATABASE_URL = t.url;
+    try {
+      expect(getRedirectUrl(await proxy(page("/plan", token)))).toBeNull();
+      const pools = global as { db: Db; sessionDb: Db };
+      const { db, sessionDb } = pools;
+      expect(sessionDb).not.toBe(db);
+      expect(sessionDb.$client.options.max).toBe(3);
+      const { sessionPool } = await import("./server/pools");
+      const { getDb } = await import("./server/db");
+      expect(getDb()).toBe(db);
+      expect(sessionPool(getDb())).toBe(sessionDb);
+      await Promise.all([db.$client.end(), sessionDb.$client.end()]);
+    } finally {
+      process.env.DATABASE_URL = saved;
+      delete global.db;
+      delete global.sessionDb;
+    }
   });
 });
 

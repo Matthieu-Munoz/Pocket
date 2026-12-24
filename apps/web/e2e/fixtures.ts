@@ -26,6 +26,7 @@ import {
   E2E_DATA_KEY,
   type FileServer,
   fileServer,
+  putFirstEnvelope,
   seedEncrypted,
   stopFileServer,
   type WorldName,
@@ -105,6 +106,8 @@ export const test = base.extend<
         : { ...(await createE2eAccount()), created: true };
     if (seed && account.created) {
       await seedEncrypted(account.pocketId, E2E_DATA_KEY, seed);
+    } else if (pocket === "world" && account.created) {
+      await putFirstEnvelope(account.pocketId);
     }
     await use(account);
   },

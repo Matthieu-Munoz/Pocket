@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { exportJsonSchema } from "./export";
 import {
+  deviceKeyResponseSchema,
   keyEnvelopePutRequestSchema,
   keyEnvelopeResponseSchema,
   keyRotateRequestSchema,
@@ -114,6 +115,16 @@ describe("pairing", () => {
     expect(
       pairingPollResponseSchema.safeParse({ status: "expired" }).success,
     ).toBe(false);
+  });
+});
+
+describe("devices/key", () => {
+  it("answers both facts, each required", () => {
+    const answer = { confirmed: true, allUpdated: false };
+    expect(deviceKeyResponseSchema.parse(answer)).toEqual(answer);
+    expect(deviceKeyResponseSchema.safeParse({ confirmed: true }).success).toBe(
+      false,
+    );
   });
 });
 

@@ -3,6 +3,7 @@
 // The IP is kept only as a salted sha-256, and for 24 hours (design §9.1).
 // Restored in shape from 8b5fddf's `rate-limit.ts`.
 import { createHash } from "node:crypto";
+import { isIPv6 } from "node:net";
 import { type Db, schema, sql } from "@pocket/db";
 import { ts } from "@/server/auth/sessions";
 
@@ -21,15 +22,48 @@ export function hashIp(ip: string, salt: string): string {
 }
 
 /**
- * The caller's IP: `CF-Connecting-IP` (the Cloudflare tunnel sets it), else
+ * What the limit counts an address as: an IPv4 address itself (also when it
+ * comes mapped into IPv6), an IPv6 one by its /64, the block one subscriber
+ * holds. Anything else as it came.
+ */
+export function addressBlock(ip: string): string {
+  const bare = ip.replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  if (!isIPv6(bare)) return ip;
+  // The URL parser writes every spelling the same way, dotted tails included.
+  const [head = "", tail] = new URL(`http://[${bare}]`).hostname
+    .slice(1, -1)
+    .split("::");
+  const groups = (part: string | undefined) => (part ? part.split(":") : []);
+  const left = groups(head);
+  const right = groups(tail);
+  const all = [
+    ...left,
+    ...Array<string>(8 - left.length - right.length).fill("0"),
+    ...right,
+  ].map((group) => Number.parseInt(group, 16));
+  if (all.slice(0, 5).every((n) => n === 0) && all[5] === 0xffff) {
+    return all
+      .slice(6)
+      .flatMap((n) => [n >> 8, n & 255])
+      .join(".");
+  }
+  return `${all
+    .slice(0, 4)
+    .map((n) => n.toString(16))
+    .join(":")}::/64`;
+}
+
+/**
+ * The caller's address, as the limit counts it (`addressBlock`): `CF-Connecting-IP` (the Cloudflare tunnel sets it), else
  * the first `X-Forwarded-For`; `unknown` when neither says (one shared
  * bucket, which only a direct local call hits).
  */
 export function clientIp(request: Request): string {
   const cf = request.headers.get("cf-connecting-ip")?.trim();
-  if (cf) return cf;
+  if (cf) return addressBlock(cf);
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0];
-  return forwarded?.trim() || "unknown";
+  const first = forwarded?.trim();
+  return first ? addressBlock(first) : "unknown";
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

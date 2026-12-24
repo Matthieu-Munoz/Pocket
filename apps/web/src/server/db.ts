@@ -6,6 +6,8 @@ import { env } from "./env";
 const globalForDb = globalThis as unknown as { db?: Db };
 
 export function getDb(): Db {
-  globalForDb.db ??= createDb(env.DATABASE_URL);
+  if (!globalForDb.db) {
+    globalForDb.db = createDb(env.DATABASE_URL);
+  }
   return globalForDb.db;
 }

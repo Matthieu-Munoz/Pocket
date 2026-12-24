@@ -32,8 +32,9 @@ export type HomeDevice = z.infer<typeof homeDeviceSchema>;
 /**
  * The Pocket as its devices see it. `id` is part of every record's AAD.
  * `pendingKeyEpoch`: a rotation began (keys/rotate `begin`) and isn't
- * committed yet; both epochs are kept meanwhile. `homeDevice` is set exactly
- * when `syncMode` is `local`.
+ * committed yet; both epochs are kept meanwhile. `homeDevice` is always null
+ * with `cloud`; with `local`, null means no live device is the home: any
+ * Android device may become it (`POST pocket/home`).
  */
 export const pocketInfoSchema = z
   .object({
@@ -43,7 +44,7 @@ export const pocketInfoSchema = z
     keyEpoch: epochSchema,
     pendingKeyEpoch: epochSchema.nullable(),
   })
-  .refine((p) => (p.syncMode === "local") === (p.homeDevice !== null));
+  .refine((p) => p.syncMode === "local" || p.homeDevice === null);
 export type PocketInfo = z.infer<typeof pocketInfoSchema>;
 
 /**

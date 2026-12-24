@@ -284,6 +284,19 @@ The 14 domain tables and `sync_ops` are dropped once the migration is confirmed 
 
 **What the relay checks:** the session, the Pocket, `sync_mode = cloud` (pushes are refused with sync off), sizes (a blob ≤ 64 KB, a push ≤ 500 records and 1 MB), an HLC not more than 5 minutes ahead of the server's clock (`clock_skew`, and the client corrects its offset from the `Date` header), and the epoch. It never parses a blob.
 
+**Key proofs** (security round, 24 December 2026). Every device that holds the data key derives a relay proof from it (HKDF `pocket/relay-proof/v1`); the server keeps only the proof's SHA-256 (`pockets.key_verifier`, `pending_key_verifier` during a rotation, and per device `key_verifier` and `home_key_verifier`), which opens nothing. A push, an envelope, a rotation step and a change of data home carry the proof of the key they are about.
+
+- A missing or wrong proof is 403 `key_refused`: the device gets the key by pairing or with the words.
+- A new Pocket's first envelope sets the key on record, and comes before its first row (a push before it answers `key_unconfirmed`). A first phone that keeps its budget to itself (`sync-mode` `local`, naming itself) sets it too. A Pocket from before proofs has none: it goes on syncing, and replacing the words, rotating and turning sync off answer 409 `key_unconfirmed` until the operator runs `apps/web/scripts/confirm-key.ts` (`list`, then `set`; `replace` corrects a wrong `set`, with sync on). Meanwhile the devices that don't share the key claimed by the envelope's writer keep at most 32 MB there together; an edit that doesn't grow their total always goes through, and with no writer on record only the Pocket's own limit counts. Removing a device never deletes a row. `POST devices/key` is how a device says which key it holds.
+- `POST devices/key` answers `{ confirmed, allUpdated }`: the Pocket's key is on record, and every device not removed has shown a key. Clients repair unreadable rows only when both are true; a device that never comes back keeps `allUpdated` false until its owner removes it, and meanwhile an unreadable row only waits.
+- `POST devices/key { restart: true }` puts a stopped device back to work once its old copy is deleted. A pull changes no such mark: a stopped device's pulls answer `sync_off`.
+
+**Every write checks its caller again** in its own transaction, with the Pocket's row locked (`server/pocket/guard.ts`): a device removed or a session ended meanwhile writes nothing. Locks are taken in the order users, pockets, devices, sessions.
+
+**Calls name their Pocket and device** (`X-Pocket-Id`, `X-Pocket-Device`); a session of another one answers 409 `wrong_pocket`. A cookie request that another site started is refused (403) whatever its method.
+
+**Limits:** 500 records and 1 MB a push, 64 KB a blob sent whole, 240 relay calls a minute per device, 2 at once per Pocket (a few more wait, then 429), 256 MB stored per Pocket (unfinished uploads included and dropped after a day), 50 live devices per Pocket (a session with no device yet may remove one of a full Pocket, then register). A row larger than a page is sent in slices, read from the database as the client takes them; if it changes meanwhile the answer is cut short and the client pulls again.
+
 ## 6. Keys
 
 ### 6.1 The key hierarchy
@@ -342,7 +355,7 @@ The key exists only on devices and in the recovery envelope. If every device is 
 
 ### 6.6 Revoking a device and rotating the key
 
-- **Revoke** (_Retirer cet appareil_): the server deletes the device's sessions at once, so it can no longer fetch anything.
+- **Revoke** (_Retirer cet appareil_): the server deletes the device's sessions at once, and the account's sessions that have no device yet, so it can no longer fetch anything and comes back only with a new sign-in. A rotation it had begun ends, with what it stored under the next key.
 - **Rotate** the key when a device is revoked because it was lost or stolen. The device that revokes:
   1. makes `DK[e+1]`;
   2. re-encrypts every record under the new epoch and new slots (a few MB);
@@ -350,6 +363,9 @@ The key exists only on devices and in the recovery envelope. If every device is 
   4. wraps `DK[e+1]` to each remaining device's public key, taken from the **encrypted roster record**, not from the server's `devices` table, which the server could forge;
   5. rewraps the recovery envelope;
   6. commits. The server deletes epoch `e`.
+
+     `begin` proves the current key and names the next one by its verifier: the same next key again goes on, another one starts over in place of a rotation that didn't finish. `commit` proves the next key and needs its recovery envelope stored; sent again, it answers "done" only to the key that became current. While the next envelope is stored, the current words don't change.
+
      A device that was offline gets the new key from its roster entry. A revoked device keeps what it already decrypted, which no rotation can take back.
 - **A new recovery phrase** (_Changer mes mots de récupération_) only rewraps. The old phrase stops opening the server copy, but still opens any backup file made before the change. The screen says so.
 
@@ -410,9 +426,11 @@ Only possible from the data home, online, from _Réglages › Synchronisation_.
 2. `POST pocket/sync-mode { mode: "cloud" }` first (in `local` the server accepts no envelope and no push from any device, the data home's included), then upload the envelope, then every record (an upload with progress: _Envoi chiffré de tes données… 42 %_). While the home uploads, another device may pull a partial copy; it gets the rest on its next pulls. (Corrected by cleanup-docs on 14 December 2026, as wave LA built the relay: this step first listed the mode switch last.)
 3. The other devices can now pair. The popup they showed now offers _Ajouter cet appareil_.
 
+The home's proof goes with the mode: its key becomes the Pocket's. Whenever another key becomes the Pocket's outside a rotation (here, in §8.3 or §8.4), `key_epoch` goes up by one and the device uses the epoch the server answers, so two keys never share a number.
+
 ### 8.3 Turning Cloud Sync off
 
-From any device, online.
+From any device that holds the Pocket's key, online. The chosen home has shown the same key (`POST devices/key`, or a push) and pulled the newest row, else `home_not_caught_up`.
 
 1. _Quel appareil garde tes données ?_ The default is this device if it is Android. The chosen device must be online and caught up.
 1. _Sauvegarde chiffrée_: the flow saves a backup file first, preselected, because after this step the home device is the only copy. Skipping it takes a deliberate tap.
@@ -440,6 +458,18 @@ This is the owner's point 5. After Google sign-in, the server says `local`, with
   - _Recommencer à zéro sur cet appareil_. It explains that the other phone's data won't come here, asks to type `RECOMMENCER`, then `POST pocket/home` makes this device the home and setup starts.
 
 If the old phone ever comes back online, it learns it is no longer the home: _Cet appareil n’est plus celui de ton Pocket. Tes données y restent tant que tu ne les supprimes pas._ It offers the plain export and the backup file, and blocks writes. It never merges into the new dataset. The person can make the old data the account's again only by deciding to: turn sync on from the old phone, choose _Garder les données de cet appareil_, and the new phone's dataset is deleted after confirmation.
+
+The server lets a former home do this with the key it had as the home (`home_key_verifier`), and with that key only, whatever the later homes did or stored. `home_key_epoch` is the epoch at which that key first became the Pocket's, on whichever phone: the homes with a higher one then lose their own way back, the earlier ones keep theirs. A home replaced while its app was too old to show a key keeps its epoch, and the first key it then shows becomes its home key. A home key also goes when its budget's key is rotated, and when the device shows it holds another current budget.
+
+Two cases the server can't settle by itself: a home that came between the first and the newest, once an earlier one has taken its budget back, and a former home that was removed. The operator helps those with `confirm-key.ts way-back`, after asking the owner: the Pocket stays as it is, and _Garder les données de cet appareil_ then works on that phone, with sync on or off. A removed phone first signs in again, and its app shows its key (`POST devices/key`, refused but noted).
+
+The operator's steps for less common cases:
+
+- A phone replaced before it had shown a key, that then shows another key before its old one: `way-back`.
+- The first home, when it never showed its key and another phone brought the same budget back meanwhile: `way-back`.
+- A second phone, updated, refused with 413 while the envelope writer's app is still the older one: update the writer's app, or run `set`.
+
+With sync off and no live home, `GET me` answers `homeDevice: null` and any Android device may become the home with `POST pocket/home`.
 
 **Why no automatic merge** of two local datasets: they would both hold a plan, accounts and starting balances, so the union would double every line and balance. Picking one, with an export of the other, is honest and simple.
 
@@ -488,6 +518,8 @@ Kept in the backend database, readable by the owner's scripts:
 | Whether sync is on, and which device is home                                            | the server                       | needed for the popup (point 5)                                                                                                                      |
 | Lengths and timing of requests                                                          | Cloudflare, which terminates TLS | bodies are ciphertext                                                                                                                               |
 | Logs                                                                                    | Docker                           | the data routes are gone; the relay logs ids, sizes and codes only, never a blob; a test asserts that no log line contains a blob or a `data` field |
+
+The key verifiers ([§5.4](#54-the-server-after-the-move)) say which devices hold the same key, not what it is.
 
 ### 9.4 Compliance
 

@@ -22,6 +22,7 @@ import {
   vi,
 } from "vitest";
 import { createTestAccount, type TestAccount } from "@/server/auth/testing";
+import { confirmKey, PROOF } from "@/server/relay/testing";
 import { insertBaselineWorld } from "@/server/services/baseline.fixture";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -216,13 +217,14 @@ describe("POST sync, legacy routes read-only", () => {
     });
     isMigrated(await post({ ops: [expenseOp()] }, phone.bearer));
 
+    await confirmKey(t.db, phone.pocketId);
     const { POST: syncMode } = await import("@/app/api/pocket/sync-mode/route");
     const turn = (body: unknown) =>
       syncMode(
         new Request("http://localhost:3000/api/pocket/sync-mode", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...phone.bearer },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...(body as object), proof: PROOF }),
         }),
       );
     expect(

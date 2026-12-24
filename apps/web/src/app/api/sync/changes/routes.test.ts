@@ -43,11 +43,14 @@ import { pullChanges } from "@/server/relay/relay";
 import {
   addDevice,
   call,
+  confirmKey,
   failure,
   hlcAt,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
+  verifier,
 } from "@/server/relay/testing";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -80,11 +83,13 @@ async function world(): Promise<World> {
   });
   const phone: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const browser = await addDevice(t.db, owner, "web", "Firefox sur Mac");
+  await confirmKey(t.db, owner.pocketId);
   return { owner, phone, browser };
 }
 
@@ -114,7 +119,7 @@ async function storedRecords(pocketId: Id): Promise<number> {
 }
 
 const push = (device: TestDevice, records: SealedRecordWire[]) =>
-  call("syncPush", { headers: device.bearer, body: { records } });
+  call("syncPush", { headers: device.bearer, body: { records, proof: PROOF } });
 const pull = (device: TestDevice, after: number) =>
   call("syncPull", { headers: device.bearer, query: { after: String(after) } });
 
@@ -202,34 +207,47 @@ describe("POST sync/changes", () => {
     expect(ok("syncPush", await push(w.phone, [slightlyAhead])).seq).toBe(1);
   });
 
-  it("accepts the current and the pending epoch only (epoch_stale otherwise)", async () => {
+  it("accepts the current and the pending epoch only (epoch_stale otherwise), each with its own key's proof", async () => {
     const w = await world();
-    expect(failure(await push(w.phone, [sealed(w.phone, { epoch: 2 })]))).toBe(
-      "409 epoch_stale",
+    const next = randomB64(32);
+    const pushed = (epoch: number, proof: string) =>
+      call("syncPush", {
+        headers: w.phone.bearer,
+        body: { records: [sealed(w.phone, { epoch })], proof },
+      });
+    expect(failure(await pushed(2, next))).toBe("409 epoch_stale");
+    ok(
+      "keysRotate",
+      await call("keysRotate", {
+        headers: w.phone.bearer,
+        body: {
+          phase: "begin",
+          epoch: 2,
+          proof: PROOF,
+          next: verifier(next),
+        },
+      }),
     );
-    await t.db
-      .update(schema.pockets)
-      .set({ pendingKeyEpoch: 2 })
-      .where(sql`${schema.pockets.id} = ${w.owner.pocketId}`);
-    const both = [sealed(w.phone, { epoch: 1 }), sealed(w.phone, { epoch: 2 })];
-    expect(ok("syncPush", await push(w.phone, both)).seq).toBe(2);
+    ok("syncPush", await pushed(1, PROOF));
+    ok("syncPush", await pushed(2, next));
+    expect(failure(await pushed(2, PROOF))).toBe("403 key_refused");
+    expect(failure(await pushed(1, next))).toBe("403 key_refused");
     await t.db
       .update(schema.pockets)
       .set({ keyEpoch: 2, pendingKeyEpoch: null })
       .where(sql`${schema.pockets.id} = ${w.owner.pocketId}`);
-    expect(failure(await push(w.phone, [sealed(w.phone, { epoch: 1 })]))).toBe(
-      "409 epoch_stale",
-    );
+    expect(failure(await pushed(1, PROOF))).toBe("409 epoch_stale");
   });
 
   it("while Cloud Sync is off, refuses every device's push, the data home's included, and every pull (sync_off)", async () => {
     const w = await world();
-    ok("syncPush", await push(w.phone, [sealed(w.phone)]));
+    const { seq } = ok("syncPush", await push(w.phone, [sealed(w.phone)]));
+    ok("syncPull", await pull(w.phone, seq));
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
     expect(failure(await push(w.browser, [sealed(w.browser)]))).toBe(
@@ -257,7 +275,7 @@ describe("POST sync/changes", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.browser.cookie,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
     expect(await storedRecords(w.owner.pocketId)).toBe(0);
@@ -271,7 +289,7 @@ describe("POST sync/changes", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
     const records = [sealed(w.phone), sealed(w.phone)];
@@ -281,14 +299,14 @@ describe("POST sync/changes", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     ok(
       "keysEnvelopePut",
       await call("keysEnvelopePut", {
         headers: w.phone.bearer,
-        body: { kind: "recovery", epoch: 1, blob: randomB64(72) },
+        body: { kind: "recovery", epoch: 1, blob: randomB64(72), proof: PROOF },
       }),
     );
     // Turning sync off kept `last_seq` at 1 at least (the legacy sync's
@@ -297,6 +315,13 @@ describe("POST sync/changes", () => {
       seq: 3,
       superseded: [],
     });
+    ok(
+      "devicesKey",
+      await call("devicesKey", {
+        headers: w.browser.bearer,
+        body: { epoch: 1, proof: PROOF, restart: true },
+      }),
+    );
     expect(ok("syncPull", await pull(w.browser, 0))).toEqual({
       records,
       seq: 3,
@@ -482,7 +507,10 @@ describe("lossless recovery", () => {
     const proof = randomB64(32);
     const requests: SyncPushRequest[] = [];
     const send = (body: SyncPushRequest) =>
-      call("syncPush", { headers: w.phone.bearer, body });
+      call("syncPush", {
+        headers: w.phone.bearer,
+        body: { ...body, proof: PROOF },
+      });
     const api = {
       syncPush: async ({ body }: { body: SyncPushRequest }) => {
         requests.push(body);
@@ -504,7 +532,7 @@ describe("lossless recovery", () => {
       failure(
         await call("syncPush", {
           headers: w.browser.bearer,
-          body: { records: [], part: last },
+          body: { records: [], part: last, proof: PROOF },
         }),
       ),
     ).toBe("403 forbidden");
@@ -588,7 +616,7 @@ it("detects a restore between push and pull, including another push before detec
       "syncPush",
       await call("syncPush", {
         headers: w.phone.bearer,
-        body: { records: [record], receipt },
+        body: { records: [record], receipt, proof: PROOF },
       }),
     );
   const ack = await send(start, sealed(w.phone));
@@ -635,7 +663,13 @@ it("re-seals a legacy transaction over 1 MiB and a fresh reader opens all fields
   expect(parseRecord(record).ok).toBe(true);
   const api = {
     syncPush: async ({ body }: { body: SyncPushRequest }) =>
-      ok("syncPush", await call("syncPush", { headers: w.phone.bearer, body })),
+      ok(
+        "syncPush",
+        await call("syncPush", {
+          headers: w.phone.bearer,
+          body: { ...body, proof: PROOF },
+        }),
+      ),
   };
   const offered = [first, record, last];
   await offerRecords({ api, provider, pocketId }, keys, offered);
@@ -666,7 +700,10 @@ it("clears incomplete ciphertext on sync-off and rejects any continuation", asyn
     index: 0,
   };
   const send = () =>
-    call("syncPush", { headers: w.phone.bearer, body: { records: [], part } });
+    call("syncPush", {
+      headers: w.phone.bearer,
+      body: { records: [], part, proof: PROOF },
+    });
   expect(ok("syncPush", await send()).staged).toBe(0);
   const parts = () =>
     t.db
@@ -678,7 +715,7 @@ it("clears incomplete ciphertext on sync-off and rejects any continuation", asyn
     "pocketSyncMode",
     await call("pocketSyncMode", {
       headers: w.phone.bearer,
-      body: { mode: "local", homeDeviceId: w.phone.deviceId },
+      body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
     }),
   );
   expect(await parts()).toHaveLength(0);

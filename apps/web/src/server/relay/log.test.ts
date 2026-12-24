@@ -21,8 +21,10 @@ import { resetRelayRate } from "@/server/relay/rate";
 import {
   addDevice,
   call,
+  confirmKey,
   hlcAt,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
 } from "@/server/relay/testing";
@@ -105,18 +107,21 @@ describe("the relay and auth suites' log", () => {
     });
     const phone: TestDevice = {
       deviceId: owner.deviceId as Id,
+      sessionId: owner.sessionId as Id,
       token: owner.token,
       bearer: owner.bearer,
       cookie: owner.cookie,
     };
     const browser = await addDevice(t.db, owner, "web", "Firefox");
 
+    await confirmKey(t.db, owner.pocketId);
+
     const envelope = randomB64(72);
     ok(
       "keysEnvelopePut",
       await call("keysEnvelopePut", {
         headers: phone.bearer,
-        body: { kind: "recovery", epoch: 1, blob: envelope },
+        body: { kind: "recovery", epoch: 1, blob: envelope, proof: PROOF },
       }),
     );
     ok(
@@ -133,13 +138,24 @@ describe("the relay and auth suites' log", () => {
     }));
     ok(
       "syncPush",
-      await call("syncPush", { headers: phone.bearer, body: { records } }),
+      await call("syncPush", {
+        headers: phone.bearer,
+        body: { records, proof: PROOF },
+      }),
     );
     ok(
       "syncPull",
       await call("syncPull", {
         headers: browser.cookie,
         query: { after: "0" },
+      }),
+    );
+    // The phone is up to date, so it can be the home below.
+    ok(
+      "syncPull",
+      await call("syncPull", {
+        headers: phone.bearer,
+        query: { after: String(records.length) },
       }),
     );
 
@@ -165,14 +181,14 @@ describe("the relay and auth suites' log", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: phone.bearer,
-        body: { mode: "local", homeDeviceId: phone.deviceId },
+        body: { mode: "local", homeDeviceId: phone.deviceId, proof: PROOF },
       }),
     );
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: phone.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     ok("me", await call("me", { headers: phone.bearer }));
@@ -195,6 +211,7 @@ describe("the relay and auth suites' log", () => {
       ["a record's blob", blobs[0] ?? ""],
       ["a record's blob", blobs[1] ?? ""],
       ["the handover", handover],
+      ["the key proof", PROOF],
     ] as const) {
       expectAbsent(log, secret, what);
     }

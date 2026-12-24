@@ -21,6 +21,20 @@ export const deviceLabelSchema = z
   .min(1)
   .max(DEVICE_LABEL_MAX, { message: tooLong(DEVICE_LABEL_MAX) });
 
+/**
+ * A label a device or a person sends now: one line of visible text. Control
+ * characters, line separators and the marks that reorder text are refused,
+ * so a name can't pass for another where devices are listed. Answers keep
+ * `deviceLabelSchema`: a name stored earlier still reads.
+ */
+export const newDeviceLabelSchema = deviceLabelSchema.refine(
+  (label) => !/[\p{Cc}\u2028-\u202e\u2066-\u2069]/u.test(label),
+);
+
+/** 409 `conflict` of `POST devices` at the Pocket's limit (09-content, proposed). */
+export const tooManyDevicesMessage = (max: number): string =>
+  `Ton Pocket a déjà ${max} appareils. Retires-en un pour ajouter celui-ci.`;
+
 /** The app's version string (`1.0.0 (1119)`), or null when unknown. */
 export const appVersionSchema = z.string().trim().min(1).max(40).nullable();
 
@@ -54,12 +68,14 @@ export type Device = z.infer<typeof deviceSchema>;
 /** `POST devices`: registers this device and ties the session to it (201). */
 export const deviceRegisterRequestSchema = z.object({
   platform: devicePlatformSchema,
-  label: deviceLabelSchema,
+  label: newDeviceLabelSchema,
   publicKey: publicKeySchema,
   appVersion: appVersionSchema.default(null),
 });
 export type DeviceRegisterRequest = z.input<typeof deviceRegisterRequestSchema>;
 
 /** `PATCH devices/[id]`: _Renommer_. */
-export const deviceUpdateRequestSchema = z.object({ label: deviceLabelSchema });
+export const deviceUpdateRequestSchema = z.object({
+  label: newDeviceLabelSchema,
+});
 export type DeviceUpdateRequest = z.infer<typeof deviceUpdateRequestSchema>;
