@@ -570,7 +570,7 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
   await live(() => press("Virement"));
   expect(control("sheet").request).toMatchObject({
     kind: "transfer",
-    draft: { potId: voyage, accountId: bank },
+    draft: { potId: null, toPotId: voyage, toAccountId: bank },
   });
   await live(() => press("Plus d’actions"));
   await live(() => press("Archiver"));

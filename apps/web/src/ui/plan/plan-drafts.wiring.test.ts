@@ -95,6 +95,9 @@ describe("Abandonner les modifications ?", () => {
       leave.click();
     })()`);
     await rest();
+    // The draft is gone with the editor: open again, it has the sync's.
+    expect(await page.locator("[data-plan-detail]").count()).toBe(0);
+    await open("Courses");
     expect(await amount().inputValue()).toBe("456");
     expect(await save().count()).toBe(0);
   });
@@ -184,10 +187,7 @@ describe("Abandonner les modifications ?", () => {
       expect(inside).toBe(false);
       await abandon();
       await rest();
-      // A line's stays, at what is stored: its row takes the focus.
-      if (query)
-        expect(await page.locator("[data-plan-detail]").count()).toBe(0);
-      else expect(await amount().inputValue()).toBe("35");
+      expect(await page.locator("[data-plan-detail]").count()).toBe(0);
       await page.close();
     }
   });

@@ -156,6 +156,7 @@ vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("./PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("./EmojiSheet", () => ({ EmojiSheet: record("emoji") }));
+vi.mock("../plan/useOnline", () => ({ writeErrorMessage: String }));
 vi.mock("./NewLineSheet", () => ({ NewLineSheet: record("newLine") }));
 vi.mock("./kept-draft-device", () => ({
   openPocketId: () => "pocket",
@@ -192,7 +193,6 @@ vi.mock("./sheets", () => ({
 }));
 
 const { AddScreen } = await import("./AddScreen");
-const { purchasePrefill } = await import("../plan/purchase-prefill");
 const { addIntentPath } = await import("./deep-link");
 const { snackbarPanels } = await import("../system/snackbar/panel");
 const { keypadHeight } = await import("./keypad-size");
@@ -1045,14 +1045,29 @@ describe("a purchase with no date (_Sans date fixe_)", () => {
     };
     await date();
     await call("date", "onPlanAhead");
-    expect(seen.saved).toEqual([]);
-    expect(seen.left).toEqual(["replace"]);
-    expect(purchasePrefill.get("once")).toMatchObject({
+    expect(props("newLine").start).toMatchObject({
+      undated: true,
       name: "Coiffeur",
       amount: 2500,
-      month: "2027-01",
+      startMonth: "2027-01",
     });
-    purchasePrefill.done();
+    // Cancelled, Add is as it was.
+    await call("newLine", "onClose");
+    expect(seen.left).toEqual([]);
+    expect(props("what").query).toBe("Coiffeur ");
+    expect(props("what").amount).toMatch(/^25/);
+    // Made, Add leaves with nothing spent.
+    await date();
+    await call("date", "onPlanAhead");
+    const made = await barber();
+    const sheet = props("newLine");
+    await live(() => {
+      (sheet.onClose as () => void)();
+      (sheet.onMade as (id: Id) => void)(made);
+    });
+    await live(() => vi.waitFor(() => expect(seen.left).toEqual(["back"])));
+    expect(seen.saved).toEqual([]);
+    expect(seen.props.snackbar).toMatchObject({ action: { label: "Annuler" } });
     await root.unmount();
   });
 

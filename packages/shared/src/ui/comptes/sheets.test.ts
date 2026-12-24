@@ -23,6 +23,7 @@ import {
   transferPlaces,
   transferStart,
   transferStarts,
+  turnTransfer,
 } from "./sheets";
 
 const id = "01939a00-0000-7000-8000-00000000fffa" as Id;
@@ -371,4 +372,39 @@ it("starts an account's transfer both ways", () => {
   expect(transfer).toEqual(takeOut);
   expect(takeOut).toMatchObject({ accountId: cash, toAccountId: main });
   expect(putIn).toMatchObject({ accountId: main, toAccountId: cash });
+});
+
+it("a pot's transfer puts money in it (WB-61)", () => {
+  const { voyage } = X.pots;
+  const { transfer, putIn, takeOut } = transferStarts(b, {
+    kind: "pot",
+    id: voyage,
+  });
+  expect(transfer).toEqual(putIn);
+  expect(putIn).toMatchObject({
+    accountId: main,
+    potId: null,
+    toAccountId: bank,
+    toPotId: voyage,
+  });
+  expect(takeOut).toMatchObject({ potId: voyage, toAccountId: main });
+});
+
+it("turns the two ends round, the amount kept, and back (AC-71)", () => {
+  const draft = transferStart(b, { kind: "account", id: main });
+  if (!draft) throw Error("no start");
+  const typed = { ...draft, amount: 5000 };
+  const turned = turnTransfer(typed);
+  expect(turned).toEqual({
+    origin: "ordinary",
+    accountId: bank,
+    potId: X.pots.voyage,
+    toAccountId: main,
+    toPotId: null,
+    amount: 5000,
+  });
+  expect(turnTransfer(turned)).toEqual(typed);
+  // Nowhere to come from yet: it stays.
+  const open = { ...typed, toAccountId: null, toPotId: null };
+  expect(turnTransfer(open)).toEqual(open);
 });

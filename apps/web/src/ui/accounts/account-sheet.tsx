@@ -8,6 +8,7 @@ import {
   pressLook,
   SCHEMA_MESSAGES,
   type TransferDraft,
+  turnTransfer,
 } from "@pocket/shared";
 import Link from "next/link";
 import {
@@ -40,6 +41,7 @@ import {
 import { SumUnder, useSumTotal } from "@/ui/system/money-field-total";
 import { pressClasses } from "@/ui/system/press";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { useCompact } from "@/ui/system/use-compact";
 import { settled } from "@/ui/system/web-motion";
 import styles from "./account-sheet.module.css";
@@ -515,10 +517,19 @@ function Places({
     );
   };
   return (
-    <PickRows>
-      {picker("from")}
-      {picker("to")}
-    </PickRows>
+    <div className="flex items-center gap-1">
+      <PickRows className="min-w-0 flex-1">
+        {picker("from")}
+        {picker("to")}
+      </PickRows>
+      <IconButton
+        icon="swap_vert"
+        label={copy.turn}
+        className={TOOLTIPS_END}
+        disabled={disabled}
+        onClick={() => onChange(turnTransfer(draft))}
+      />
+    </div>
   );
 }
 

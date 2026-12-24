@@ -249,7 +249,6 @@ export function planDetail(p: PlanDetailInput): ReactNode {
         operationsHref={(m) => lineActivityHref(line.id, m)}
         menu={line.archivedAt ? undefined : p.lineMenu(line, transactionCount)}
         onClose={() => p.closeDetail(line.id)}
-        // From large, Escape goes back to the row and keeps the selection.
         onEscape={() => p.onEscape(line.id)}
       >
         <OwnReveal show={p.closedMonths.includes(month)}>

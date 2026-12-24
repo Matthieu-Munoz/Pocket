@@ -75,7 +75,8 @@ export function useLineActions({
   /** That month as Plan draws it; built as the menu opens without it. */
   board?: PlanBoard | null;
   leaving?: RunWrite;
-  /** Before a write that an open draft would hide: asks about the draft. */
+  /** Before a write that an open draft would hide, or that takes the draft
+   * away with its line: asks about the draft. */
   unlessDirty?: (work: () => void) => void;
   /** The editor's own name field; Plan's row opens the editor on it. */
   rename?: () => void;
@@ -242,16 +243,18 @@ export function useLineActions({
       duplicate: () => openNew({ from: line.id, group: line.groupId, month }),
       moveUp: step(-1),
       moveDown: step(1),
-      archiveLine: archived ? null : () => run(archive(line)),
+      archiveLine: archived
+        ? null
+        : () => unlessDirty(() => run(archive(line))),
       unarchiveLine: archived ? () => run(unarchive(line, group)) : null,
-      deleteLine: () => askDelete(line),
+      deleteLine: () => unlessDirty(() => askDelete(line)),
       group: headless && {
         edit: () => openGroup(headless.id),
         addLine: () => openNew({ group: headless.id, month }),
         move: movable(groupBands(data), headless.id)
           ? () => router.push("/plan/groups")
           : null,
-        archive: () => groups.archiveGroupAsking(headless),
+        archive: () => unlessDirty(() => groups.archiveGroupAsking(headless)),
       },
     });
   };

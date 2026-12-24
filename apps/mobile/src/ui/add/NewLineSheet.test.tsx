@@ -1,7 +1,12 @@
 // The line made over an operation (LG-17, LG-60): the plan's fields filled
 // from the operation, one `line.create` whatever is pressed, and the line
 // handed back once the sheet is gone.
-import type { MonthKey, NewLineStart } from "@pocket/shared";
+import {
+  type Cents,
+  type MonthKey,
+  type NewLineStart,
+  UNDATED_COPY,
+} from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids } from "@/data/test-fixtures";
@@ -20,6 +25,7 @@ const seen = vi.hoisted(() => ({
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("../home/writes", () => ({
   writes: {
     run: async (c: (typeof seen.runs)[number]) => {
@@ -74,11 +80,11 @@ const start: NewLineStart = {
 };
 const press = () => live(() => (seen.button.onPress as () => void)());
 
-async function open() {
+async function open(from: Parameters<typeof NewLineSheet>[0]["start"] = start) {
   const order: unknown[] = [];
   const root = await mount(
     <NewLineSheet
-      start={start}
+      start={from}
       data={data}
       current={"2026-12" as MonthKey}
       onMade={(id) => order.push(id)}
@@ -132,6 +138,35 @@ describe("NewLineSheet", () => {
     await press();
     expect(seen.runs[0]?.body.id).toBe(seen.runs[1]?.body.id);
     expect(order[0]).toBe("closed");
+    await root.unmount();
+  });
+
+  it("a purchase planned from Add: once, with no date, all it knew filled in", async () => {
+    const { root } = await open({
+      ...start,
+      name: "Coiffeur",
+      startMonth: "2027-01" as MonthKey,
+      undated: true,
+      amount: 2500 as Cents,
+      accountId: ids.accounts.especes,
+    });
+    expect(seen.sheet).toMatchObject({
+      dirty: false,
+      title: UNDATED_COPY.newTitle,
+    });
+    await press();
+    expect(seen.runs[0]).toMatchObject({
+      type: "line.create",
+      body: {
+        name: "Coiffeur",
+        amount: 2500,
+        frequency: "once",
+        undated: true,
+        startMonth: "2027-01",
+        groupId: start.groupId,
+        defaultAccountId: ids.accounts.especes,
+      },
+    });
     await root.unmount();
   });
 

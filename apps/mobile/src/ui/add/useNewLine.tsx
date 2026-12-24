@@ -5,19 +5,20 @@
 import type { Id, MonthKey, NewLineStart } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { LocalData } from "@/data/view";
-import { NewLineSheet } from "./NewLineSheet";
+import { NewLineSheet, type PlanAhead } from "./NewLineSheet";
 
 export function useNewLine<T>(
   data: LocalData | null,
   current: MonthKey,
   answer: (asked: T, lineId: Id) => void,
 ): {
-  show: (what: { asked: T; start: NewLineStart }) => void;
+  show: (what: { asked: T; start: NewLineStart | PlanAhead }) => void;
   sheet: ReactNode;
 } {
-  const [open, setOpen] = useState<{ asked: T; start: NewLineStart } | null>(
-    null,
-  );
+  const [open, setOpen] = useState<{
+    asked: T;
+    start: NewLineStart | PlanAhead;
+  } | null>(null);
   const [made, setMade] = useState<{ asked: T; lineId: Id } | null>(null);
   const latest = useRef(answer);
   latest.current = answer;

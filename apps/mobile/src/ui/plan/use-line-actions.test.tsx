@@ -210,6 +210,24 @@ it("asks first when the line's editor has changes", async () => {
   await root.unmount();
 });
 
+it("asks first before archiving or deleting it with changes", async () => {
+  const root = await mount(<Host month={DEC} dirty />);
+  const id = X.lines.sorties;
+  await press(id, "Archiver la ligne");
+  await press(id, "Supprimer la ligne");
+  expect(waits).toHaveLength(2);
+  expect(at.confirm).toBeNull();
+  expect(line(id).archivedAt).toBeNull();
+  // Given up: the delete still asks its own question.
+  await live(() => waits[1]?.());
+  expect(at.confirm).toBeTruthy();
+  await answer("onClose");
+  await live(() => waits[0]?.());
+  await said();
+  expect(line(id).archivedAt).not.toBeNull();
+  await root.unmount();
+});
+
 it("_Prendre sur une autre ligne_ opens the move sheet with what is missing", async () => {
   const root = await mount(<Host month={DEC} />);
   await press(X.lines.sorties, "Prendre sur une autre ligne");

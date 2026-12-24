@@ -166,9 +166,8 @@ export type LineEditorProps = Omit<EditorPreviewProps, "input" | "today"> & {
   children?: ReactNode;
   onClose: () => void;
   /**
-   * Escape in the pane, after the unsaved-changes check. From large Plan
-   * keeps the selection and focuses the row (patterns § Keyboard); defaults
-   * to `onClose`.
+   * Escape in the pane, after the unsaved-changes check: Plan closes it and,
+   * from large, focuses the row (patterns § Keyboard); defaults to `onClose`.
    */
   onEscape?: () => void;
   onSaved: (line: Line, again: boolean) => void;

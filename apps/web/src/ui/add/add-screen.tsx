@@ -6,6 +6,7 @@ import {
   addedToPlanMessage,
   budgetMonthOf,
   type Cents,
+  COMPTES_COPY,
   capitalize,
   countsForMonths,
   formatMoney,
@@ -68,6 +69,7 @@ import { sharedAxis } from "@/ui/system/shared-axis";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { useKept } from "@/ui/system/use-kept";
 import { useSheet } from "@/ui/system/use-sheet";
 import { leaveCopy } from "../system/leave-copy";
@@ -142,6 +144,7 @@ import {
   setTo,
   setType,
   toSide,
+  turnSides,
   usableAccounts,
   validateDraft,
   type WhatPick,
@@ -159,6 +162,7 @@ import {
   emojiKeyOf,
   fitFirst,
   keyOf,
+  linesForNewNameFor,
   type WhatRow,
   whatRows,
   whatSuggestionsFor,
@@ -460,6 +464,10 @@ function AddForm({
     () => (mode === "transfer" ? [] : whatSuggestionsFor(data, mode, query)),
     [data, mode, query],
   );
+  const others = useMemo(
+    () => (mode === "transfer" ? [] : linesForNewNameFor(data, mode, query)),
+    [data, mode, query],
+  );
   // Rows are drawn against the draft as it stands before a pick (the
   // account the options show); a pick that would save on another account
   // says so in its subtitle.
@@ -472,6 +480,7 @@ function AddForm({
           mode,
           query,
           suggestions,
+          others,
           action: selecting ? "select" : "save",
           first: firstPicks.flatMap((p) => fitFirst(p, mode, data.lines) ?? []),
           current: selecting ? editRowFor(draft) : undefined,
@@ -996,6 +1005,8 @@ function AddForm({
       />
     ) : null;
 
+  const settlesLine = (potId: Id) =>
+    savingsLineFor(data, potId)?.line.id ?? null;
   // What the type changes under the switch: one part closes as the other opens.
   const transferFields = (
     <Reveal
@@ -1003,36 +1014,39 @@ function AddForm({
       className="[--reveal-gap:--spacing(4)]"
     >
       <div className="flex flex-col gap-2">
-        <Select
-          label="De"
-          options={sides}
-          value={sideValue(fromSide(draft))}
-          readOnly={saving}
-          onChange={(event) => {
-            const side = parseSide(event.target.value);
-            if (side) update(setFrom(draft, side, ctx));
-          }}
-        />
-        <Select
-          id={fieldId("to")}
-          label="Vers"
-          options={[{ value: "", label: "", disabled: true }, ...sides]}
-          value={sideValue(toSide(draft))}
-          errorText={errors.to}
-          readOnly={saving}
-          onChange={(event) => {
-            const side = parseSide(event.target.value);
-            if (side)
-              update(
-                setTo(
-                  draft,
-                  side,
-                  ctx,
-                  (potId) => savingsLineFor(data, potId)?.line.id ?? null,
-                ),
-              );
-          }}
-        />
+        <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Select
+              label="De"
+              options={sides}
+              value={sideValue(fromSide(draft))}
+              readOnly={saving}
+              onChange={(event) => {
+                const side = parseSide(event.target.value);
+                if (side) update(setFrom(draft, side, ctx));
+              }}
+            />
+            <Select
+              id={fieldId("to")}
+              label="Vers"
+              options={[{ value: "", label: "", disabled: true }, ...sides]}
+              value={sideValue(toSide(draft))}
+              errorText={errors.to}
+              readOnly={saving}
+              onChange={(event) => {
+                const side = parseSide(event.target.value);
+                if (side) update(setTo(draft, side, ctx, settlesLine));
+              }}
+            />
+          </div>
+          <IconButton
+            icon="swap_vert"
+            label={COMPTES_COPY.turn}
+            className={TOOLTIPS_END}
+            disabled={saving || toSide(draft) === null}
+            onClick={() => update(turnSides(draft, ctx, settlesLine))}
+          />
+        </div>
         <Reveal
           show={transferLine !== null}
           className="[--reveal-gap:--spacing(2)]"
@@ -1077,7 +1091,8 @@ function AddForm({
         active={active}
         onActive={setActive}
         selectedKey={selecting ? selectedKey : null}
-        onPick={(row) => choose(row.pick, row.key)}
+        // A line under _Créer_ answers for it, as its _Ligne…_ does.
+        onPick={(row) => choose(row.pick, keyOf(row.pick))}
         onEmoji={onEmoji}
         recentEmojis={recent}
         onLine={(row) => picker.show({ kind: "row", row })}

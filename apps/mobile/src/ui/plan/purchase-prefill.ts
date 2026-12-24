@@ -9,7 +9,6 @@ import {
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
-  type PlanAheadStart,
   parseIsoDate,
 } from "@pocket/shared";
 import { router } from "expo-router";
@@ -72,13 +71,6 @@ export function openPrefilled(fill: PurchasePrefill): void {
   waiting.set(fill);
   if (fill.kind === "three") router.push("/plan/instalment/new");
   else router.push(NEW_LINE);
-}
-
-/** _Pas encore acheté, à prévoir…_: the form takes Add's place. */
-export function planAhead(start: PlanAheadStart, accountId: Id | null): void {
-  const { amount, name, groupId, startMonth: month } = start;
-  waiting.set({ kind: "once", amount, month, accountId, name, groupId });
-  router.replace(NEW_LINE);
 }
 
 /** The prefill of the form that opens; read as it mounts, then let go. */

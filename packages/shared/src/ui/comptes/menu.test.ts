@@ -83,7 +83,7 @@ describe("comptesMenu", () => {
     expect(labels(store, subject)?.[0]).toContain("Créer une poche");
   });
 
-  it("fills a pot's two transfers the right way round, and leaves the plain one out of it", () => {
+  it("fills a pot's two transfers the right way round, the plain one into it", () => {
     const store = new TestStore(W, W.today);
     const pot = { kind: "pot", id: voyage } as const;
     expect(labels(store, pot)).toEqual([
@@ -97,13 +97,13 @@ describe("comptesMenu", () => {
       ["Modifier la ligne", "Les mois à venir"],
       ["Copier le solde", "Modifier", "Descendre", "Archiver", "Supprimer"],
     ]);
-    expect(find(store, pot, "putIn")?.action).toMatchObject({
-      draft: { accountId: main, toAccountId: bank, toPotId: voyage },
-    });
-    for (const kind of ["takeOut", "transfer"])
+    for (const kind of ["putIn", "transfer"])
       expect(find(store, pot, kind)?.action).toMatchObject({
-        draft: { accountId: bank, potId: voyage, toAccountId: main },
+        draft: { accountId: main, toAccountId: bank, toPotId: voyage },
       });
+    expect(find(store, pot, "takeOut")?.action).toMatchObject({
+      draft: { accountId: bank, potId: voyage, toAccountId: main },
+    });
     expect(find(store, pot, "pending")?.action).toEqual({
       kind: "pending",
       id: X.pendingTransfers.voyageBilletsDeTrain,

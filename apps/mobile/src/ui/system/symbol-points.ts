@@ -170,6 +170,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   style: 0xe41d,
   subscriptions: 0xe064,
   swap_horiz: 0xe8d4,
+  swap_vert: 0xe8d5,
   swipe: 0xe9ec,
   switch: 0xe1f4,
   sync: 0xe627,

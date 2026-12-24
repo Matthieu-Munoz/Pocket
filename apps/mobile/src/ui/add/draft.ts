@@ -325,6 +325,17 @@ export function setTransferEnd(
     : { ...draft, toAccountId: value.accountId, toPotId: value.potId };
 }
 
+/** _De_ and _Vers_ turned round (LG-28); as it was while an end is empty. */
+export function turnTransferEnds(draft: Draft): Draft {
+  const { accountId, fromPotId, toAccountId, toPotId } = draft;
+  if (!accountId || !toAccountId) return draft;
+  const from = setTransferEnd({ ...draft, lineId: null }, "from", {
+    accountId: toAccountId,
+    potId: toPotId,
+  });
+  return setTransferEnd(from, "to", { accountId, potId: fromPotId });
+}
+
 /**
  * A future date is refused (_La date ne peut pas être dans le futur_). A
  * _Compte pour_ picked by hand that the new date no longer offers goes back

@@ -166,13 +166,20 @@ export function chooseTransferEnd(
     : draft;
 }
 
+/** _De_ and _Vers_ turned round, the amount kept (AC-71). */
+export const turnTransfer = (draft: TransferDraft): TransferDraft =>
+  chooseTransferEnd(draft, "to", draft);
+
 /** The three ways a transfer starts from an account or a pot. _Virement_
- * goes from it, or towards it when it has nothing to send (a savings account
- * at zero, or with every euro in its pots). */
+ * goes from an account, or towards it when it has nothing to send (a savings
+ * account at zero, or with every euro in its pots). On a pot it puts money
+ * in (WB-61). */
 export function transferStarts(b: AccountsBundle, choice: Selection) {
   const takeOut = transferStart(b, choice, "from");
   const putIn = transferStart(b, choice, "to");
-  return { transfer: takeOut ?? putIn, putIn, takeOut };
+  const transfer =
+    choice.kind === "pot" ? (putIn ?? takeOut) : (takeOut ?? putIn);
+  return { transfer, putIn, takeOut };
 }
 
 /** Start on the chosen account's loose money or on the chosen pot.
@@ -210,8 +217,7 @@ export function transferStart(
       others[0]
     );
   };
-  // Nowhere with money to send it: a savings account at zero will do. From a
-  // pot nothing changes (an open owner question).
+  // Nowhere with money to send it: a savings account at zero will do.
   const other =
     otherEnd(places) ??
     (side === "from" && choice.kind === "account"

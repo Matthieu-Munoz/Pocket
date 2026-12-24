@@ -691,7 +691,7 @@ test.describe
       await expectNoSidewaysScroll(page, "Plan");
 
       // The list is a listbox (R32): ↑/↓ move between rows, Enter opens the
-      // editor with focus in it; from large, Escape comes back to the row.
+      // editor with focus in it; Escape comes back to the row.
       await page.setViewportSize({ width: 1440, height: 900 });
       await rowOf(page, "Loyer").focus();
       await page.keyboard.press("ArrowDown");
@@ -708,12 +708,12 @@ test.describe
       // An existing line opens on its amount (P11).
       await expect(detail.getByLabel("Montant", { exact: true })).toBeFocused();
       await expectAccessible(page, "Plan, line selected");
+      // Nothing changed: Escape closes it, as in Activité (WB-49).
       await page.keyboard.press("Escape");
       await expect(rowOf(page, "Électricité")).toBeFocused();
-      await expect(rowOf(page, "Électricité")).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
+      await expect(page).not.toHaveURL(/line=/);
+      await expect(detail.getByLabel("Montant", { exact: true })).toBeHidden();
+      await expect(rowOf(page, "Électricité")).toBeFocused();
       await page.goto(`/plan?month=${MONTH}`);
       await expect(rowOf(page, "Loyer")).toBeVisible();
       await shoot(page, "plan");

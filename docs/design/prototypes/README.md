@@ -332,7 +332,7 @@ The same eight pages are published privately in the owner's Claude account: [Hom
 
 ## Actions added after the locks
 
-The owner approved these on 23 December 2026. None changes a screen at rest, apart from the tile and the button named here.
+The owner approved these on 23 December 2026. None changes a screen at rest, apart from the tile and the buttons named here.
 
 | Screen | What was added |
 | --- | --- |
@@ -343,5 +343,7 @@ The owner approved these on 23 December 2026. None changes a screen at rest, apa
 | Home | _Opérations_ on the bars of a past month not closed yet |
 | Abonnements | _Juste cette fois_ when a price went up |
 | Android launcher | _Revenu_ and _Virement_ beside _Dépense_ |
+| Comptes and Add, a transfer | _Inverser le sens_, a button beside _De_ and _Vers_ (24 December) |
+| Add | The lines stay under _Créer « … »_ when the name typed is new (24 December) |
 
 Not added: a `+` key on the keypad, and editing several operations at once (later).

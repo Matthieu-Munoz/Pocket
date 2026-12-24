@@ -6,6 +6,7 @@
 import type { MonthKey } from "../domain/primitives";
 import { addMonths } from "../engine/calendar";
 import { capitalize } from "../format/dates";
+import { NARROW_NBSP } from "../format/money";
 import { monthWords } from "./schedule";
 
 /** Add's information line follows the budget month that will receive the row.
@@ -33,6 +34,10 @@ export function addClosedNote(
     "."
   );
 }
+
+/** Under a line offered for a new name (WB-59): the name its tap keeps. */
+export const addKeepsName = (name: string) =>
+  `«${NARROW_NBSP}${name}${NARROW_NBSP}»`;
 
 export const ADD_NONAME_COPY = {
   title: "Sans nom, hors plan",

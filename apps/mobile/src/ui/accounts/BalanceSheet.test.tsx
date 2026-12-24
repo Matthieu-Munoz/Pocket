@@ -963,6 +963,21 @@ it("turns the transfer round when Vers takes the pot it leaves from (AN-47)", as
   await view.unmount();
 });
 
+it("turns the two ends round with one press, the typed amount kept (AC-71)", async () => {
+  const view = await mount(sheet({ kind: "transfer", draft }));
+  const [from, to] = [control("De").value, control("Vers").value];
+  await live(() => press("5"));
+  await live(() => press(copy.turn));
+  expect([control("De").value, control("Vers").value]).toEqual([to, from]);
+  await live(() => press("Noter le virement"));
+  expect(ui.run.mock.calls[0]?.[0].body).toMatchObject({
+    amount: 500,
+    accountId: main,
+    toPotId: X.pots.voyage,
+  });
+  await view.unmount();
+});
+
 it("opens the purchase a transfer repays, once the sheet has left (AC-04)", async () => {
   const view = await mount(sheet({ kind: "pending", id }));
   const source = ledger.get("pendingTransfer", id)?.sourceTransactionId;

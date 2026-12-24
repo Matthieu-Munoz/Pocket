@@ -15,6 +15,7 @@ import {
   ADD_NONAME_COPY,
   addClosedNote,
   addDays,
+  addedToPlanMessage,
   budgetMonthOf,
   createLineLabel,
   formatMoney,
@@ -22,8 +23,10 @@ import {
   type IsoDate,
   isUndated,
   type LikelyLine,
+  type Line,
   likelyLines,
   lineIcon,
+  linesForNewName,
   newId,
   newLineOffer,
   newLineStart,
@@ -66,11 +69,12 @@ import { accountsFrom } from "@/data/accounts-data";
 import { useRelaySync } from "@/data/local-store";
 import { correctedNow, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { TransferEnds } from "../accounts/TransferEnds";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import type { AmountEdit } from "../objects/MovingSuffix";
-import { planAhead } from "../plan/purchase-prefill";
+import { writeErrorMessage } from "../plan/useOnline";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
@@ -132,6 +136,7 @@ import {
   setType,
   showCountsForChip,
   tallKey,
+  turnTransferEnds,
   type WhatPick,
   withSaveDay,
   withShared,
@@ -626,8 +631,26 @@ export function AddScreen({ params }: { params: AddParams }) {
     const accountId = typed.accountByHand
       ? typed.accountId
       : data.settings.defaultAccountId;
-    setLeaving(() => () => planAhead(start, accountId));
+    planned.show({ asked: null, start: { ...start, accountId } });
   };
+  // Over Add, as on the web: cancelled, what was typed is still there; made,
+  // Add leaves and Plan's own words say it.
+  const planned = useNewLine<null>(data, month, (_, id) => {
+    const line = data?.lines.find((l) => l.id === id);
+    setLeaving(() => back);
+    if (line)
+      snackbar.show({
+        message: addedToPlanMessage(line.startMonth, month),
+        action: {
+          label: ADD_COPY.undo,
+          onPress: () => {
+            writes
+              .run<"line.delete">({ type: "line.delete", id })
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+          },
+        },
+      });
+  });
   const leave = () => {
     if (closeAsks(latestDraft(), start, editing)) setDiscard(() => back);
     else close();
@@ -951,14 +974,23 @@ export function AddScreen({ params }: { params: AddParams }) {
   // The tap that saves moves the draft to its line's account: the rows name
   // theirs against the draft it was tapped on.
   const mode = likelyMode(draft.type, draft.refund);
-  const frozen = useRef(new Map<string, WhatSuggestion[]>());
+  const frozen = useRef(
+    new Map<string, { suggestions: WhatSuggestion[]; others: Line[] }>(),
+  );
   let suggestions: WhatSuggestion[] = [];
+  // The other lines, under _Créer_ (WB-59).
+  let others: Line[] = [];
   if (data && draft.type !== "transfer") {
     const k = `${mode}\n${query.trim()}`;
-    suggestions =
-      frozen.current.get(k) ??
-      whatSuggestions({ mode, month, today, ctx: data, query });
-    frozen.current.set(k, suggestions);
+    let read = frozen.current.get(k);
+    if (!read) {
+      const input = { mode, month, today, ctx: data, query };
+      const found = whatSuggestions(input);
+      const rest = linesForNewName(input).map((s) => s.line);
+      read = { suggestions: found, others: rest };
+      frozen.current.set(k, read);
+    }
+    ({ suggestions, others } = read);
   }
   if (beforePocket) suggestions = suggestions.filter((s) => s.kind === "line");
   const progress = useMemo(() => progressNow(data, today), [data, today]);
@@ -975,6 +1007,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   const asked = saving && tapped ? tapped : draft;
   const rows = screenRows({
     suggestions,
+    others,
     query: beforePocket ? "" : query,
     progress,
     groups: data?.groups ?? [],
@@ -1006,7 +1039,11 @@ export function AddScreen({ params }: { params: AddParams }) {
         })
       : null,
   }).map((row) => {
-    const k = emojiKeyOf(row.key, query);
+    // A line under _Créer_ saves the new name, so its emoji too.
+    const k = emojiKeyOf(
+      row.pick.kind === "create" ? "create" : row.key,
+      query,
+    );
     return k in emojis ? withEmoji(row, emojis[k] ?? null) : row;
   });
 
@@ -1168,32 +1205,43 @@ export function AddScreen({ params }: { params: AddParams }) {
   const transferEndsView =
     draft.type === "transfer" && !beforePocket ? (
       <>
-        <SelectField
-          label={ADD_COPY.from}
-          value={
-            draft.accountId ? endValue(draft.accountId, draft.fromPotId) : null
-          }
-          options={ends.map((e) => ({ value: e.value, label: e.label }))}
-          onChange={(v) =>
-            setDraft((d) => setTransferEnd(d, "from", readEndValue(v)))
-          }
-        />
-        <SelectField
-          label={ADD_COPY.to}
-          value={
-            draft.toAccountId
-              ? endValue(draft.toAccountId, draft.toPotId)
-              : null
-          }
-          options={ends.map((e) => ({ value: e.value, label: e.label }))}
-          errorText={toError}
-          onChange={(v) => {
+        <TransferEnds
+          gap={space[2]}
+          disabled={saving || !draft.accountId || !draft.toAccountId}
+          onTurn={() => {
             setToError(null);
-            setDraft((d) =>
-              setTransferEnd({ ...d, lineId: null }, "to", readEndValue(v)),
-            );
+            setDraft(turnTransferEnds);
           }}
-        />
+        >
+          <SelectField
+            label={ADD_COPY.from}
+            value={
+              draft.accountId
+                ? endValue(draft.accountId, draft.fromPotId)
+                : null
+            }
+            options={ends.map((e) => ({ value: e.value, label: e.label }))}
+            onChange={(v) =>
+              setDraft((d) => setTransferEnd(d, "from", readEndValue(v)))
+            }
+          />
+          <SelectField
+            label={ADD_COPY.to}
+            value={
+              draft.toAccountId
+                ? endValue(draft.toAccountId, draft.toPotId)
+                : null
+            }
+            options={ends.map((e) => ({ value: e.value, label: e.label }))}
+            errorText={toError}
+            onChange={(v) => {
+              setToError(null);
+              setDraft((d) =>
+                setTransferEnd({ ...d, lineId: null }, "to", readEndValue(v)),
+              );
+            }}
+          />
+        </TransferEnds>
         <Reveal open={transferChip !== undefined} gap={space[2]}>
           {transferChip ? (
             <TransferLineChip
@@ -1509,6 +1557,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         />
       ) : null}
       {newLine.sheet}
+      {planned.sheet}
       {discard ? (
         <DiscardDialog
           onKeep={() => setDiscard(null)}

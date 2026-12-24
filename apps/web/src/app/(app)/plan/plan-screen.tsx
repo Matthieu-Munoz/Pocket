@@ -901,8 +901,9 @@ export function PlanScreen(props: PlanScreenProps) {
     onSaved,
     closeDetail,
     onEscape: (id) => {
+      // The pane is gone with the focus in it: the row takes it back.
       if (isLarge()) focusRow(id);
-      else closeDetail(id);
+      closeDetail(id);
     },
     onSetAside: (id) => navigate(href({ panel: "provision", line: id })),
     newGroup,

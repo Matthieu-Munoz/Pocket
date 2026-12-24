@@ -4,6 +4,7 @@
 // Pure: the list component only draws them.
 import {
   ADD_NONAME_COPY,
+  addKeepsName,
   budgetMonthOf,
   EXPENSE_NAME_MAX,
   formatMoney,
@@ -13,6 +14,7 @@ import {
   type Line,
   lineIcon,
   lineLeft,
+  linesForNewName,
   NARROW_NBSP,
   overChoice,
   searchKey,
@@ -45,7 +47,7 @@ function subtitleOf(
 }
 
 export type WhatRow = {
-  /** Stable while the list is open: `name:<searchKey>`, `line:<id>`, `create`, `none`. */
+  /** Stable while the list is open: `name:<searchKey>`, `line:<id>`, `create`, `on:<line id>`, `none`. */
   key: string;
   /** What a tap (or Enter) gives the draft. */
   pick: WhatPick;
@@ -71,20 +73,27 @@ export type WhatRow = {
   emoji: string | null;
 };
 
+const whatInput = (data: AddData, mode: LikelyMode, query: string) => ({
+  mode,
+  month: budgetMonthOf(data.today, data.rules),
+  today: data.today,
+  ctx: planContextOf(data),
+  query,
+});
+
 /** The suggestions for a mode and a query, as of `data.today` (frozen by the caller). */
-export function whatSuggestionsFor(
+export const whatSuggestionsFor = (
   data: AddData,
   mode: LikelyMode,
   query: string,
-): WhatSuggestion[] {
-  return whatSuggestions({
-    mode,
-    month: budgetMonthOf(data.today, data.rules),
-    today: data.today,
-    ctx: planContextOf(data),
-    query,
-  });
-}
+): WhatSuggestion[] => whatSuggestions(whatInput(data, mode, query));
+
+/** The lines that stay under _Créer « … »_ (WB-59). */
+export const linesForNewNameFor = (
+  data: AddData,
+  mode: LikelyMode,
+  query: string,
+) => linesForNewName(whatInput(data, mode, query));
 
 /** A suggestion as a pick. */
 export function pickOf(s: WhatSuggestion): WhatPick {
@@ -213,7 +222,8 @@ export function createRow(
 /**
  * The rows, in order: `first` (edit mode's own choice, and a line picked
  * in _Toutes les lignes_ while selecting) when given; the suggestions (at most eight, already ranked); _Créer « … »_
- * while a query is typed that no remembered name already is; _Sans nom,
+ * while a query is typed that no remembered name already is, then the other
+ * lines (`others`), which save that name on them; _Sans nom,
  * hors plan_ last. `emojis` holds manual choices by row key until save.
  */
 export function whatRows(input: {
@@ -223,6 +233,8 @@ export function whatRows(input: {
   mode: LikelyMode;
   query: string;
   suggestions: readonly WhatSuggestion[];
+  /** The other lines, under _Créer_: a tap saves the typed name on one. */
+  others?: readonly (WhatSuggestion & { kind: "line" })[];
   action: WhatAction;
   first?: readonly WhatPick[];
   /**
@@ -250,7 +262,11 @@ export function whatRows(input: {
     return pick;
   };
 
-  const rowOf = (raw: WhatPick): WhatRow => {
+  /** `keeps`: a line's row that saves the new name on it, said under it. */
+  const rowOf = (
+    raw: WhatPick,
+    keeps?: WhatPick & { kind: "create" },
+  ): WhatRow => {
     const pick = withEmoji(raw);
     if (pick.kind === "create") {
       const base = createRow(pick.name, action, pick.emoji, refund) as WhatRow;
@@ -294,7 +310,9 @@ export function whatRows(input: {
         ? ADD_NONAME_COPY.withEmoji(emoji)
         : named
           ? (line?.name ?? UNPLANNED)
-          : null;
+          : keeps
+            ? addKeepsName(keeps.name)
+            : null;
     const subtitle = subtitleOf([lead, account], refund);
 
     let trailing: WhatRow["trailing"] = null;
@@ -336,8 +354,8 @@ export function whatRows(input: {
       : { kind: "unplanned", emoji };
 
     return {
-      key: keyOf(pick),
-      pick,
+      key: keeps ? `on:${keeps.lineId}` : keyOf(pick),
+      pick: keeps ?? pick,
       title,
       subtitle,
       trailing,
@@ -378,6 +396,16 @@ export function whatRows(input: {
         refund,
       ),
     );
+    const made = rows.find((r) => r.key === "create")?.pick;
+    if (made?.kind === "create")
+      for (const { line } of input.others ?? [])
+        if (line.id !== made.lineId)
+          push(
+            rowOf(
+              { kind: "line", lineId: line.id, due: false, planned: 0 },
+              { ...made, lineId: line.id },
+            ),
+          );
   }
   push(rowOf({ kind: "none" }));
   return rows;

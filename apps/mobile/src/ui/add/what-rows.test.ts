@@ -19,6 +19,7 @@ import {
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it, vi } from "vitest";
+import { ADD_COPY } from "./copy";
 import {
   applyWhat,
   type Draft,
@@ -36,6 +37,7 @@ import {
   type RowsOptions,
   savedMessage,
   screenRows,
+  type WhatRow,
   whatRows,
   withEmoji,
 } from "./what-rows";
@@ -463,6 +465,77 @@ describe("screenRows: the list (add.md § Screen 2, § Edit mode)", () => {
       avatar: { kind: "unplanned", emoji: "👔" },
       named: true,
       pick: { kind: "create", name: "Pressing", emoji: "👔", lineId: null },
+    });
+  });
+
+  it("a new name keeps the lines under Créer, each saving that name on it (WB-59)", () => {
+    const base = { query: "Pressing", progress, groups: W.groups, opts };
+    const others = [line(L.courses), line(L.sorties)];
+    const rows = screenRows({ ...base, suggestions: [], others });
+    expect(rows.map((r) => r.key)).toEqual([
+      "create",
+      `on:${L.courses}`,
+      `on:${L.sorties}`,
+      "none",
+    ]);
+    const said = ADD_COPY.create("Pressing").replace("Créer ", "");
+    expect(rows[1]).toMatchObject({
+      title: "Courses",
+      subtitle: `${said} · Carte titres-restaurant`,
+      trailing: { over: false },
+      named: false,
+      pick: {
+        kind: "create",
+        name: "Pressing",
+        emoji: "👔",
+        lineId: L.courses,
+      },
+    });
+    expect(rows[1]?.spoken).toMatch(
+      new RegExp(
+        `^Courses, ${said}, Carte titres-restaurant, reste .*, enregistrer$`,
+      ),
+    );
+    // Créer's own emoji goes with the name; the line keeps its avatar.
+    const picked = withEmoji(rows[1] as WhatRow, "🧺");
+    expect(picked.pick).toMatchObject({ emoji: "🧺", lineId: L.courses });
+    expect(picked.avatar).toEqual(rows[1]?.avatar);
+    // A remembered name typed in full makes nothing new.
+    expect(
+      screenRows({
+        ...base,
+        query: "boulangerie",
+        suggestions: [boulangerie],
+        others,
+      }).map((r) => r.key),
+    ).toEqual(["name:boulangerie", "none"]);
+  });
+
+  it("edit mode: put on a line, the new name shows it, selected, and that line isn't repeated", () => {
+    const now = {
+      name: "Pressing",
+      emoji: "👔",
+      lineId: L.courses,
+      accountId: null,
+    };
+    const rows = screenRows({
+      suggestions: [],
+      others: [line(L.courses), line(L.sorties)],
+      query: "Pressing",
+      progress,
+      groups: W.groups,
+      opts: { ...opts, editing: true },
+      current: now,
+      selectedKey: choiceKey(now),
+    });
+    expect(rows.map((r) => [r.key, r.selected])).toEqual([
+      ["create", true],
+      [`on:${L.sorties}`, false],
+      ["none", false],
+    ]);
+    expect(rows[0]).toMatchObject({
+      subtitle: "Courses · Carte titres-restaurant",
+      pick: { lineId: L.courses },
     });
   });
 

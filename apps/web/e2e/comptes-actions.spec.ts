@@ -391,7 +391,7 @@ test("a typed amount asks before it goes: Escape, × and Back", async ({
   await expect(region(page, "Compte courant")).toContainText("1 482,35 €");
 });
 
-test("a transfer turns round when the other side's place is chosen", async ({
+test("a pot's transfer puts money in, and turns round by its button or a place", async ({
   page,
 }) => {
   await page.goto(`/accounts/pots/${voyage}`);
@@ -400,8 +400,14 @@ test("a transfer turns round when the other side's place is chosen", async ({
   const sheet = page.getByRole("dialog", { name: "Virement" });
   const from = sheet.locator("select").first();
   const to = sheet.locator("select").last();
+  await expect(from).toHaveValue(compteCourant);
+  await expect(to).toHaveValue(voyage);
+  await amount(page).fill("50");
+  await sheet.getByRole("button", { name: "Inverser le sens" }).click();
   await expect(from).toHaveValue(voyage);
   await expect(to).toHaveValue(compteCourant);
+  await expect(amount(page)).toHaveValue("50");
+  await expectAccessible(page, "Comptes, a transfer turned round");
   await to.selectOption(voyage);
   await expect(from).toHaveValue(compteCourant);
   await expect(to).toHaveValue(voyage);

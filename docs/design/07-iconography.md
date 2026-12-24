@@ -45,6 +45,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Revenu (income)                    | `south_west` (money arriving) |
 | Remboursement (refund)             | `undo`                        |
 | Virement (transfer)                | `swap_horiz`                  |
+| Inverser le sens (_De_ and _Vers_) | `swap_vert`                   |
 | Ajustement (balance adjustment)    | `tune`                        |
 | Avant Pocket (before-Pocket entry) | `history`                     |
 

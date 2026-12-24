@@ -197,8 +197,8 @@ An account, a pot and a loan have one menu each, the same everywhere: ⋮ on its
 | Pot     | _Virement_, _Mettre de l’argent_, _Reprendre de l’argent_, _Payer avec cette poche_, _Voir le virement à faire_; _Modifier la ligne_, _Les mois à venir_; _Copier le solde_, _Modifier_, _Monter_, _Descendre_, _Archiver_, _Supprimer_                       |
 | Loan    | _Corriger le reste_, _Paiements_; _Les mois à venir_, _Modifier la mensualité_ or _Ajouter la mensualité_, _Modifier_, _Monter_, _Descendre_, _Supprimer_                                                                                                     |
 
-- _Mettre de l’argent_ and _Reprendre de l’argent_ open the transfer filled in, each its way round. _Virement_ leaves from the object, or goes to it when it has nothing to send.
-- In the transfer, choosing for _De_ or _Vers_ the place the other one holds turns the transfer round.
+- _Mettre de l’argent_ and _Reprendre de l’argent_ open the transfer filled in, each its way round. _Virement_ leaves from an account, or goes to it when it has nothing to send. On a pot it puts money in (owner, 24 December).
+- In the transfer, choosing for _De_ or _Vers_ the place the other one holds turns the transfer round. So does _Inverser le sens_ (`swap_vert`), the button beside the two fields; the amount stays.
 - _Monter_ and _Descendre_ move it among the rows of its own section, and are absent at its ends. The leading account doesn’t move.
 - _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it stays in the menu, disabled, with why under it. A loan that was used is archived, as before.
 - _Copier le solde_ copies _1482,35_.
