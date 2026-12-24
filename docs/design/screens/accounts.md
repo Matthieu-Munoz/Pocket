@@ -199,7 +199,7 @@ An account, a pot and a loan have one menu each, the same everywhere: ⋮ on its
 - _Mettre de l’argent_ and _Reprendre de l’argent_ open the transfer filled in, each its way round. _Virement_ leaves from the object, or goes to it when it has nothing to send.
 - In the transfer, choosing for _De_ or _Vers_ the place the other one holds turns the transfer round.
 - _Monter_ and _Descendre_ move it among the rows of its own section, and are absent at its ends. The leading account doesn’t move.
-- _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it says why. A loan that was used is archived, as before.
+- _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it stays in the menu, disabled, with why under it. A loan that was used is archived, as before.
 - _Copier le solde_ copies _1482,35_.
 - _Ajouter une dépense_ and _Ajouter un revenu_ open Add on this account.
 

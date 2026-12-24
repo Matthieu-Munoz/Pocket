@@ -64,7 +64,7 @@ Buttons, icon buttons, the Add button (the old FAB), segmented buttons, chips, t
 
 ### States
 
-Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple on Android. Open: expands from its anchor, height from `scale-menu-enter` (0.8) + fade, `spring.spatial.default`, items fading in `stagger-menu` apart; close: exit 150ms ([Menu](../06-motion-haptics.md#containers)). A menu hides an action that can't be used instead of disabling it. Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
+Hover 8% on items (web), focus 10% (keyboard focus on items, no ring inside menus: the state layer is the focus indicator, plus `secondaryContainer` for the selected value), pressed 10% + ripple on Android. Open: expands from its anchor, height from `scale-menu-enter` (0.8) + fade, `spring.spatial.default`, items fading in `stagger-menu` apart; close: exit 150ms ([Menu](../06-motion-haptics.md#containers)). A menu hides an action the object can never take. One it can take, but not now, stays in its place, disabled (`onSurface` 38%, never `error`), with why under it in `bodySmall` `onSurfaceVariant`: _Supprimer_, _Vide la poche d’abord._ Listboxes are different: the [month list](#date-and-time-pickers) shows months that can't be chosen as disabled rows, so the timeline has no gaps.
 
 ### Accessibility
 

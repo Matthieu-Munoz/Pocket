@@ -525,11 +525,15 @@ it("deletes an empty pot at once from its row, and says why a full one stays (AC
   });
   state = ledger.state;
   await render();
-  await live(() => choose("pot", X.pots.voyage, "Supprimer"));
-  expect(host.show).toHaveBeenLastCalledWith({
-    message: "Vide la poche d’abord.",
+  // Off in its menu, with why under it.
+  const full = host
+    .items?.({ kind: "pot", id: X.pots.voyage })
+    .flat()
+    .find((i) => i.label === "Supprimer");
+  expect(full).toMatchObject({
+    danger: true,
+    blocked: "Vide la poche d’abord.",
   });
-  expect(host.saved).not.toHaveBeenCalled();
   await live(() => choose("pot", id, "Supprimer"));
   expect(host.confirm).not.toHaveBeenCalled();
   expect(state.get("pot", id)).toBeFalsy();

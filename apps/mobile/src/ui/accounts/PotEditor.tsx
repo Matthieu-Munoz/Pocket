@@ -193,27 +193,25 @@ function StepButton({
   const can = !busy && !!step;
   const held = useHeldSteps(() => onStep(direction), can, onHold);
   return (
-    // A press down has no "up" of its own to stop on (`PressBase`).
-    <View onTouchEnd={held.stop} onTouchCancel={held.stop}>
-      <PressBase
-        // The neutral key base, as web, the lock and Plan's stepper (FC-09).
-        variant="key"
-        radius={corner.medium}
-        minTarget={size.touchTarget}
-        objectStyle={[styles.step, { backgroundColor: pocket.object }]}
-        stateLayer={pocket.ink}
-        accessibilityLabel={step?.spoken ?? copy[direction]}
-        disabled={!can}
-        onPress={() => onStep(direction)}
-        onLongPress={held.start}
-        testID={`pot-${direction}`}
-      >
-        <Icon
-          name={direction === "increase" ? "add" : "remove"}
-          color={step ? pocket.ink : colors.onSurfaceVariant}
-        />
-      </PressBase>
-    </View>
+    <PressBase
+      // The neutral key base, as web, the lock and Plan's stepper (FC-09).
+      variant="key"
+      radius={corner.medium}
+      minTarget={size.touchTarget}
+      objectStyle={[styles.step, { backgroundColor: pocket.object }]}
+      stateLayer={pocket.ink}
+      accessibilityLabel={step?.spoken ?? copy[direction]}
+      disabled={!can}
+      onPress={() => onStep(direction)}
+      onLongPress={held.start}
+      onPressOut={held.stop}
+      testID={`pot-${direction}`}
+    >
+      <Icon
+        name={direction === "increase" ? "add" : "remove"}
+        color={step ? pocket.ink : colors.onSurfaceVariant}
+      />
+    </PressBase>
   );
 }
 

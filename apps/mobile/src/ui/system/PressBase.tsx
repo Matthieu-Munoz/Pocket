@@ -62,6 +62,11 @@ export type PressBaseProps = {
    */
   haptic?: Haptic | null;
   onLongPress?: () => void;
+  /**
+   * The finger let go: lifted, slid off, or taken by a list. What a hold
+   * repeats stops here (06-motion-haptics § Touch reactions).
+   */
+  onPressOut?: () => void;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
@@ -101,6 +106,7 @@ export function PressBase({
   onPress,
   haptic,
   onLongPress,
+  onPressOut,
   accessibilityLabel,
   accessibilityRole = "button",
   accessibilityState,
@@ -176,6 +182,7 @@ export function PressBase({
       onPressOut={() => {
         setPressed(false);
         if (held === undefined) go(pressedLook({ ...at, pressed: false }));
+        onPressOut?.();
       }}
       disabled={disabled}
       accessibilityRole={accessibilityRole}

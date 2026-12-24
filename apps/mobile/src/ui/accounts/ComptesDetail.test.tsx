@@ -30,7 +30,7 @@ import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { newDraft } from "../add/draft";
-import { drawn, last, motionOff, reactNative } from "../objects/testing";
+import { drawn, motionOff, reactNative } from "../objects/testing";
 import { noteOwnChange } from "../own-change";
 import { sharedMonth } from "../shared-month";
 import type { AccountSheetRequest } from "./BalanceSheet";
@@ -54,6 +54,7 @@ type Control = {
   children?: ReactNode;
   request?: AccountSheetRequest;
   onLongPress: () => void;
+  onPressOut: () => void;
   onKept: () => void;
   onClose: () => void;
   onCorrected: (result: AccountCorrectResponse) => void;
@@ -970,11 +971,8 @@ it("copies the balance as a bank's field takes it, and says why the main account
   expect(ui.copy).toHaveBeenCalledWith("1482,35");
   expect(ui.haptic).toHaveBeenLastCalledWith("confirm");
   expect(ui.show).not.toHaveBeenCalled();
-  // The main account holds operations: the press says why it stays.
-  await live(() => press("Supprimer"));
-  expect(words()).toBe(ACCOUNT_IN_USE);
-  expect(ui.controls.has("confirm")).toBe(false);
-  expect(ui.run).not.toHaveBeenCalled();
+  // The main account holds operations: its item is off, with why under it.
+  expect(control("Supprimer")).toMatchObject({ blocked: ACCOUNT_IN_USE });
 });
 
 // Fails the day Add opens on `from`: take the filter out of subject-menu.tsx.
@@ -1114,7 +1112,7 @@ it("goes on stepping while − or + is held, and stops with the finger (AC-58)",
   await live(() => vi.advanceTimersByTime(HOLD_REPEAT_MS * 3));
   expect(amount()).toBe(24000);
   await live(() => {
-    (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)();
+    control("pot-increase").onPressOut();
     vi.advanceTimersByTime(HOLD_REPEAT_MS * 5);
   });
   expect(amount()).toBe(24000);
@@ -1150,7 +1148,7 @@ it("a press fades the amount; held, its digits change at once (AC-58)", async ()
   await live(hold);
   expect(await leaving(beat, "210 €")).toBe(false);
   expect(await leaving(beat, "220 €")).toBe(false);
-  await live(() => (last((p) => !!p.onTouchEnd).onTouchEnd as () => void)());
+  await live(() => control("pot-increase").onPressOut());
   expect(required(ui.pot).editor?.amount).toBe(23000);
   expect(await leaving(() => press("pot-increase"), "230 €")).toBe(true);
 });
