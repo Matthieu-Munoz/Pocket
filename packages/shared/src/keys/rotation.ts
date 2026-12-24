@@ -28,8 +28,10 @@
 // stopped; a resumed upload seals everything again (the relay keeps the
 // newest version per slot, the same one twice changes nothing). A begin or
 // commit sent again with the same key changes nothing. Refused, the rotation
-// reads `GET me`: ended by the server, it begins again; overtaken by another
-// key, its saved state goes (`RotationOvertakenError`) and the device pairs.
+// reads `GET me` and shows its key: ended by the server, or begun before keys
+// were proven, it begins again; overtaken by another key, its saved state
+// goes (`RotationOvertakenError`) and the device pairs; when nothing proves
+// either, the state is kept for later (`RotationUnsureError`).
 // Other devices get the new key by pairing again, and then
 // offer every record they hold under it (`offerRecords`): a write another
 // device pushed under epoch e after this device's last pass comes back that
@@ -54,6 +56,7 @@ import {
 } from "../crypto/types";
 import type { Id } from "../domain/primitives";
 import { compareHlc, hlcNow } from "../local/hlc";
+import { compareAge, compareVersions, repaired } from "../local/merge";
 import { type StoreSeed, sealSeed } from "../local/seed";
 import type {
   CarriedRows,
@@ -68,11 +71,11 @@ import { envelopeForWords } from "./first-key";
 import {
   forgetWordsThatDontOpen,
   type HeldKey,
-  isOvertaken,
-  isRotationOf,
   ownsEpoch,
+  ownsKey,
   type RotationState,
   type RotationStep,
+  rotationPocket,
   wordsOpenEnvelope,
 } from "./rotation-state";
 import { refuseOlderKey } from "./route";
@@ -91,7 +94,20 @@ export class RotationOvertakenError extends Error {
   }
 }
 
-/** A saved rotation of another Pocket: never resumed here, and left as saved for the caller to drop. */
+/**
+ * Nothing says yet whether this rotation still stands, or whose Pocket it is
+ * (the Pocket's key isn't confirmed, the relay is at an epoch that doesn't
+ * fit). KEEP the saved state as it is and try again later: it may hold the
+ * only copy of the Pocket's key. Never delete it for this error.
+ */
+export class RotationUnsureError extends Error {
+  constructor() {
+    super("rotation: can't tell yet, kept for later");
+    this.name = "RotationUnsureError";
+  }
+}
+
+/** A saved rotation of another Pocket, by the id it names: never resumed here, and left as saved for the caller to drop. */
 export class RotationOfAnotherPocketError extends Error {
   constructor() {
     super("rotation: another Pocket's");
@@ -261,45 +277,107 @@ type ReadBackDeps = OfferDeps & {
   api: Pick<ApiClient, "syncPush" | "syncPull">;
 };
 
-/** The offered records whose winning row on the relay doesn't open under `keys`, with its clock. */
-async function unreadWinners(
+/** Every row of the relay, page after page, until `each` answers false. */
+async function eachRow(
+  api: Pick<ApiClient, "syncPull">,
+  each: (row: SealedRecordWire) => Promise<boolean>,
+): Promise<void> {
+  let after = 0;
+  for (;;) {
+    const page = await api.syncPull({ query: { after } });
+    for (const row of page.records) if (!(await each(row))) return;
+    if (!page.more || page.seq <= after) return;
+    after = page.seq;
+  }
+}
+
+/** A relay row opened under `keys`, or null. */
+async function openWire(
+  deps: Pick<OfferDeps, "provider" | "pocketId">,
+  keys: PocketKeys,
+  row: SealedRecordWire,
+): Promise<unknown> {
+  if (row.epoch !== keys.epoch) return null;
+  const slot = base64urlToBytes(row.slot);
+  const ctx = { pocketId: deps.pocketId, slot, hlc: row.hlc };
+  try {
+    return await openRecord(
+      deps.provider,
+      keys,
+      ctx,
+      base64urlToBytes(row.blob),
+    );
+  } catch (error) {
+    if (error instanceof CryptoError) return null;
+    throw error;
+  }
+}
+
+/** What stands over an offered record: a row that holds an earlier edit, or one that doesn't open. */
+type Winner = Superseded<RawRecord> & { unread: boolean };
+
+/** One read of the relay: the offered records whose winning row can't stay, with its clock. */
+async function wrongWinners(
   deps: ReadBackDeps,
   keys: PocketKeys,
   superseded: readonly Superseded<RawRecord>[],
-): Promise<Superseded<RawRecord>[]> {
+): Promise<Winner[]> {
   if (superseded.length === 0) return [];
-  const waiting = new Map(superseded.map((s) => [s.slot, s]));
-  let after = 0;
-  for (;;) {
-    const page = await deps.api.syncPull({ query: { after } });
-    for (const row of page.records) {
-      const lost = waiting.get(row.slot);
-      if (!lost) continue;
-      const slot = base64urlToBytes(row.slot);
-      const ctx = { pocketId: deps.pocketId, slot, hlc: row.hlc };
-      const opens =
-        row.epoch === keys.epoch &&
-        (await openRecord(
-          deps.provider,
-          keys,
-          ctx,
-          base64urlToBytes(row.blob),
-        ).then(
-          () => true,
-          (error) => {
-            if (error instanceof CryptoError) return false;
-            throw error;
-          },
-        ));
-      if (opens) waiting.delete(row.slot);
-      else if (compareHlc(row.hlc, lost.hlc) > 0)
-        waiting.set(row.slot, { ...lost, hlc: row.hlc });
+  const waiting = new Map<string, Winner>(
+    superseded.map((s) => [s.slot, { ...s, unread: true }]),
+  );
+  await eachRow(deps.api, async (row) => {
+    const lost = waiting.get(row.slot);
+    if (!lost) return true;
+    const { record } = lost;
+    const won = (await openWire(deps, keys, row)) as RawRecord | null;
+    const same =
+      won?.kind === record.kind && won.id === record.id && won.hlc === row.hlc;
+    if (won && same && compareRaw(won, record) >= 0) waiting.delete(row.slot);
+    else {
+      const hlc = compareHlc(row.hlc, lost.hlc) > 0 ? row.hlc : lost.hlc;
+      waiting.set(row.slot, { ...lost, hlc, unread: !same });
     }
-    if (!page.more || page.seq <= after || waiting.size === 0) break;
-    after = page.seq;
-  }
+    return waiting.size > 0;
+  });
   return [...waiting.values()];
 }
+
+/** `compareVersions` reads only the fields every record has. */
+const compareRaw = (a: RawRecord, b: RawRecord) =>
+  compareVersions(a as unknown as LocalRecord, b as unknown as LocalRecord);
+
+/** Reads of a row that keeps changing before giving up. */
+const MAX_READS = 4;
+
+/**
+ * The offered records to send again: a row that holds an earlier edit won,
+ * or one that doesn't open, the same on two separate reads (one failed open
+ * says nothing about the row).
+ */
+async function wonWrongly(
+  deps: ReadBackDeps,
+  keys: PocketKeys,
+  superseded: readonly Superseded<RawRecord>[],
+): Promise<Winner[]> {
+  const settled: Winner[] = [];
+  let doubted = new Map<string, Hlc>();
+  let left = superseded;
+  for (let read = 0; left.length > 0; read++) {
+    if (read === MAX_READS) throw unreadableCopy();
+    const again: Winner[] = [];
+    for (const won of await wrongWinners(deps, keys, left)) {
+      const sure = !won.unread || doubted.get(won.slot) === won.hlc;
+      (sure ? settled : again).push(won);
+    }
+    doubted = new Map(again.map((w) => [w.slot, w.hlc]));
+    left = again;
+  }
+  return settled;
+}
+
+const unreadableCopy = () =>
+  new Error("rotation: the relay's copy can't be read");
 
 /**
  * A store's records on their way to the relay under a new key, pass after
@@ -316,9 +394,9 @@ function newKeyUpload(
   const asideSent = new Map<string, Hlc>();
   const closed = () => new Error("rotation: the store isn't open");
 
-  /** Offers `records`; each is on the relay, or a newer row that opens is, when it resolves. */
+  /** Offers `records`; each is on the relay, or a later edit that opens is, when it resolves. */
   const offer = async (records: readonly RawRecord[]) => {
-    const lost = await unreadWinners(
+    const lost = await wonWrongly(
       deps,
       keys,
       await offerRecords(deps, keys, records, (batch) =>
@@ -326,29 +404,27 @@ function newKeyUpload(
       ),
     );
     if (lost.length === 0) return;
-    // An unreadable row won: the same record again, just above its clock.
-    const again = lost.map(({ record, hlc }) => ({
-      ...record,
-      hlc: hlcNow(hlc, 0, record.hlc.slice(19) as Id),
-    }));
-    const still = await unreadWinners(
+    // The same edit again, just above the row's clock, with its own.
+    const again = lost.map(({ record, hlc }) =>
+      repaired(record, hlcNow(hlc, 0, record.hlc.slice(19) as Id)),
+    );
+    const still = await wonWrongly(
       deps,
       keys,
       await offerRecords(deps, keys, again),
     );
-    if (still.length > 0)
-      throw new Error("rotation: the relay's copy can't be read");
+    if (still.length > 0) throw unreadableCopy();
   };
 
   /** Sends what of `all` and of the rows kept aside isn't sent yet; how many. */
   const sendNew = async (all: readonly LocalRecord[], carried: CarriedRows) => {
     const raw = new Map(carried.records.map((r) => [recordKey(r), r]));
-    const clocks = new Map(all.map((r) => [recordKey(r), r.hlc]));
+    const read = new Map(all.map((r) => [recordKey(r), r]));
     const aside = carried.aside
       .map(({ record }) => record)
       .filter((r) => {
-        const own = clocks.get(recordKey(r));
-        return own === undefined || compareHlc(r.hlc, own) > 0;
+        const own = read.get(recordKey(r));
+        return own === undefined || compareAge(r, own) > 0;
       });
     const newer = new Set(aside.map(recordKey));
     const todo = all.filter((r) => sent.get(recordKey(r)) !== r.hlc);
@@ -448,7 +524,8 @@ export async function moveToNewKey(
 /**
  * Runs the rotation from `state.step` to the end; resolves with the new words
  * when it made some. Throws `RotationOvertakenError` (saved state dropped),
- * `RotationOfAnotherPocketError` or `RotationStoppedError` (nothing changed),
+ * `RotationOfAnotherPocketError`, `RotationUnsureError` (the caller keeps the
+ * state and tries later) or `RotationStoppedError` (nothing changed),
  * or the failure of a step, which stays saved for a resume.
  */
 export async function rotateKey(
@@ -459,8 +536,9 @@ export async function rotateKey(
     if (deps.active?.() === false) throw new RotationStoppedError();
   };
   check();
-  if (!(await isRotationOf(deps, from, await deps.held())))
-    throw new RotationOfAnotherPocketError();
+  const whose = await rotationPocket(deps, from, await deps.held());
+  if (whose === "other") throw new RotationOfAnotherPocketError();
+  if (whose === "unsure") throw new RotationUnsureError();
   let state: RotationState = { ...from, pocketId: deps.pocketId };
   const save = async (next: RotationState) => {
     check();
@@ -472,40 +550,82 @@ export async function rotateKey(
     throw new RotationOvertakenError();
   };
 
+  // Saved at the switch: what this device holds goes up under the new key, so
+  // that key must still be the Pocket's. With no store left, the key is all
+  // there is, and nothing goes up.
+  let standing: Standing =
+    state.step === "switch" &&
+    deps.records() !== null &&
+    (await ownsEpoch(deps.provider, deps.api, state)) !== true
+      ? await standingOf(deps, state)
+      : "ours";
   for (let restarts = 0; ; restarts++) {
+    if (standing === "overtaken") return overtaken();
+    if (standing === "unsure") throw new RotationUnsureError();
+    if (standing === "again")
+      await save({ ...state, step: "begin", uploaded: 0 });
     try {
       await runSteps(deps, () => state, save, check, overtaken);
       await deps.save(null);
       return { newWords: state.newWords };
     } catch (error) {
-      if (error instanceof ApiError && error.code === "key_unconfirmed") {
-        // Nothing can begin until the Pocket's key is confirmed.
-        if (state.step === "begin") await deps.save(null);
-        throw error;
-      }
+      // `key_unconfirmed` too: the state waits for the Pocket's key.
       if (!refused(error)) throw error;
-      const { pocket } = await deps.api.me();
-      const before = pocket.keyEpoch === state.epoch - 1;
-      if (before && state.step === "begin") {
-        // This device's own key was refused.
-        if (error.code === "key_refused") return overtaken();
-        throw error;
-      }
-      if (before && pocket.pendingKeyEpoch === null) {
-        // The server ended it (sync went off and on): the current key still
-        // stands, so it begins again.
-        await save({ ...state, step: "begin", uploaded: 0 });
-        if (restarts > 0) throw error;
-        continue;
-      }
-      const ours =
-        pocket.keyEpoch === state.epoch
-          ? await ownsEpoch(deps.provider, deps.api, state)
-          : false;
-      if (isOvertaken(state, pocket, ours)) return overtaken();
-      throw error;
+      const beginning = state.step === "begin";
+      // The Pocket's current key isn't this device's.
+      if (beginning && error.code === "key_refused") return overtaken();
+      standing = await standingOf(deps, state);
+      const tried = beginning || restarts > 0;
+      if (standing === "ours" || (standing === "again" && tried)) throw error;
     }
   }
+}
+
+/**
+ * Where a rotation past its begin stands, by what the relay answers to its
+ * key: `again`, the current key still stands and it begins again; `unsure`,
+ * nothing proves anything and it is kept.
+ */
+type Standing = "ours" | "again" | "overtaken" | "unsure";
+
+async function standingOf(
+  deps: Pick<RotationDeps, "provider" | "api" | "pocketId">,
+  state: RotationState,
+): Promise<Standing> {
+  const { keyEpoch, pendingKeyEpoch } = (await deps.api.me()).pocket;
+  const before = keyEpoch === state.epoch - 1;
+  // The server ended it: sync went off and on.
+  if (before && pendingKeyEpoch === null) return "again";
+  if (keyEpoch < state.epoch && !(before && pendingKeyEpoch === state.epoch))
+    return "unsure";
+  const epoch = Math.max(keyEpoch, state.epoch);
+  const ours = await ownsEpoch(deps.provider, deps.api, { ...state, epoch });
+  if (ours === null) return "unsure";
+  if (ours) return "ours";
+  if (!before) return "overtaken";
+  return (await beganUnproven(deps, state)) ? "again" : "overtaken";
+}
+
+/**
+ * Whether the pending rotation that refuses this one's key may be this very
+ * one, begun before a begin named its key (the relay refuses every key for
+ * it). Its rows tell: one that opens under this key, or none when this one
+ * sent none. A rotation begun over this one deleted its rows.
+ */
+async function beganUnproven(
+  deps: Pick<RotationDeps, "provider" | "api" | "pocketId">,
+  state: RotationState,
+): Promise<boolean> {
+  const keys = await deriveKeys(deps.provider, state.dataKey, state.epoch);
+  let rows = 0;
+  let opened = false;
+  await eachRow(deps.api, async (row) => {
+    if (row.epoch !== state.epoch) return true;
+    rows++;
+    opened = (await openWire(deps, keys, row)) !== null;
+    return !opened;
+  });
+  return opened || (rows === 0 && state.uploaded === 0);
 }
 
 async function runSteps(
@@ -532,7 +652,14 @@ async function runSteps(
     const held = await deps.held();
     if (held === null) throw new Error("rotation: no key on this device");
     // Begun with an older key, the commit would delete rows it can't read.
-    if (held.epoch !== epoch - 1) return overtaken();
+    if (held.epoch !== epoch - 1) {
+      const passed =
+        held.epoch >= epoch
+          ? held.proof !== keys.proof
+          : (await ownsKey(deps.api, { ...held, epoch: epoch - 1 })) === false;
+      if (passed) return overtaken();
+      throw new RotationUnsureError();
+    }
     await deps.api.keysRotate({
       body: {
         phase: "begin",

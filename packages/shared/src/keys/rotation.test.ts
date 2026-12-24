@@ -10,8 +10,10 @@ import {
   slotOf,
 } from "../crypto/envelope";
 import { node } from "../crypto/test-helpers";
-import type { Id } from "../domain/primitives";
+import type { Id, IsoDate } from "../domain/primitives";
 import type { StoreSeed } from "../local/seed";
+import { LocalStore } from "../local/store";
+import { MemoryAdapter } from "../local/test-support";
 import type {
   CarriedRows,
   LocalRecord,
@@ -25,8 +27,6 @@ import {
   newRecoveryWords,
 } from "./first-key";
 import {
-  isOvertaken,
-  isRotationOf,
   moveToNewKey,
   type RotationApi,
   type RotationDeps,
@@ -34,7 +34,9 @@ import {
   RotationOvertakenError,
   type RotationState,
   RotationStoppedError,
+  RotationUnsureError,
   rotateKey,
+  rotationPocket,
   startRotation,
 } from "./rotation";
 import { OlderKeyError } from "./route";
@@ -102,6 +104,7 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
   let keyEpoch = 1;
   let current = proofOf(OLD_KEY).then(keyVerifier);
   let pending: { epoch: number; verifier: string } | null = null;
+  let confirmed = true;
   let pushes = 0;
   const no = (code: "epoch_stale" | "key_refused") =>
     new ApiError(code === "epoch_stale" ? 409 : 403, code, code);
@@ -153,8 +156,8 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
       return { records: [...rows.values()], seq: pushed.length, more: false };
     },
     async devicesKey({ body }) {
-      await check(body.epoch, body.proof);
-      return { confirmed: true };
+      if (confirmed) await check(body.epoch, body.proof);
+      return { confirmed };
     },
     async keysEnvelopePut({ body }) {
       calls.push(`envelope ${body.epoch}`);
@@ -195,6 +198,14 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
       current = Promise.resolve(keyVerifier(await proofOf(dataKey)));
       pending = null;
       if (blob) envelopes.set(epoch, bytesToBase64url(blob));
+    },
+    /** Whether the Pocket's key is on record. */
+    confirm(is: boolean) {
+      confirmed = is;
+    },
+    /** A rotation begun before a begin named its key: every key is refused for it. */
+    pendUnnamed(epoch: number) {
+      pending = { epoch, verifier: "" };
     },
     /** Another device's rotation, begun and not finished; null: ended by the server. */
     async pend(epoch: number, dataKey: Uint8Array | null) {
@@ -842,7 +853,7 @@ describe("a record the relay holds a newer row for", () => {
         },
         base64urlToBytes(kept.blob),
       ),
-    ).toEqual({ ...first, hlc: kept.hlc });
+    ).toEqual({ ...first, hlc: kept.hlc, origin: first.hlc });
   });
 
   it("stops before the commit, the store untouched, when the relay's row can't be read at all", async () => {
@@ -873,6 +884,79 @@ describe("a record the relay holds a newer row for", () => {
     ).rejects.toThrow(/can't be read/);
     expect(switched).toBe(false);
     expect(server.epoch()).toBe(1);
+  });
+});
+
+describe("a row of the relay that holds an earlier edit", () => {
+  it("is sent over again, whatever its clock", async () => {
+    const server = fakeServer();
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
+    const first = records(1)[0] as LocalRecord;
+    const keys = await deriveKeys(node, state.dataKey, 2);
+    const slot = await slotOf(node, keys, first.kind, first.id);
+    const hlc = `1765620005000-0000-${DEVICE}`;
+    const early = { ...first, hlc, origin: `1765610000000-0000-${DEVICE}` };
+    const blob = await sealRecord(
+      node,
+      keys,
+      { pocketId: POCKET, slot, hlc },
+      early,
+    );
+    const wire = bytesToBase64url(slot);
+    server.rows.set(wire, {
+      slot: wire,
+      epoch: 2,
+      hlc,
+      blob: bytesToBase64url(blob),
+    });
+    await rotateKey(quiet(server), state);
+    const kept = server.rows.get(wire) as SealedRecordWire;
+    expect(kept.hlc > hlc).toBe(true);
+    expect(
+      await openRecord(
+        node,
+        keys,
+        { pocketId: POCKET, slot, hlc: kept.hlc },
+        base64urlToBytes(kept.blob),
+      ),
+    ).toMatchObject({ data: first.data, origin: first.hlc });
+  });
+
+  it("isn't answered when only one read of it failed", async () => {
+    const server = fakeServer();
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
+    const first = records(1)[0] as LocalRecord;
+    const keys = await deriveKeys(node, state.dataKey, 2);
+    const slot = await slotOf(node, keys, first.kind, first.id);
+    const hlc = `1765620005000-0000-${DEVICE}`;
+    const blob = await sealRecord(
+      node,
+      keys,
+      { pocketId: POCKET, slot, hlc },
+      { ...first, hlc },
+    );
+    const row: SealedRecordWire = {
+      slot: bytesToBase64url(slot),
+      epoch: 2,
+      hlc,
+      blob: bytesToBase64url(blob),
+    };
+    server.rows.set(row.slot, row);
+    let pulls = 0;
+    const api: RotationApi = {
+      ...server.api,
+      syncPull: async (input) => {
+        const page = await server.api.syncPull(input);
+        if (++pulls > 1) return page;
+        const garbled = bytesToBase64url(new Uint8Array(320).fill(3));
+        return {
+          ...page,
+          records: page.records.map((r) => ({ ...r, blob: garbled })),
+        };
+      },
+    };
+    await rotateKey({ ...quiet(server), api }, state);
+    expect(server.rows.get(row.slot)).toEqual(row);
   });
 });
 
@@ -910,7 +994,10 @@ describe("a rotation that can't go on as saved", () => {
     await server.pend(2, THEIRS);
     const { saved, save } = saving();
     await expect(
-      rotateKey({ ...quiet(server), save }, state("upload")),
+      rotateKey(
+        { ...quiet(server), save },
+        { ...state("upload"), uploaded: 2 },
+      ),
     ).rejects.toBeInstanceOf(RotationOvertakenError);
     expect(saved.at(-1)).toBeNull();
     expect(server.pushed).toEqual([]);
@@ -953,23 +1040,121 @@ describe("a rotation that can't go on as saved", () => {
     expect(server.calls).toEqual([]);
   });
 
-  it("saved without its Pocket, is resumed only with a key that fits it", async () => {
+  it("saved without its Pocket, is this one's only by proof", async () => {
     const legacy = { ...state("commit"), pocketId: null };
     const server = fakeServer();
-    const deps = { provider: node, api: server.api, pocketId: POCKET };
-    const proof = await proofOf(THEIRS);
-    expect(await isRotationOf(deps, legacy, { epoch: 1, proof })).toBe(true);
-    expect(await isRotationOf(deps, legacy, { epoch: 2, proof })).toBe(false);
-    expect(
-      await isRotationOf(deps, legacy, {
-        epoch: 2,
-        proof: await proofOf(legacy.dataKey),
-      }),
-    ).toBe(true);
+    const whose = async (dataKey: Uint8Array | null, epoch = 1) =>
+      rotationPocket(
+        { provider: node, api: server.api, pocketId: POCKET },
+        legacy,
+        dataKey && { epoch, proof: await proofOf(dataKey) },
+      );
+    // A fitting epoch says nothing: every Pocket counts from 1.
+    expect(await whose(OLD_KEY)).toBe("unsure");
+    expect(await whose(THEIRS, 2)).toBe("unsure");
+    expect(await whose(null)).toBe("unsure");
+    expect(await whose(legacy.dataKey, 2)).toBe("this");
     await server.seed(2, legacy.dataKey);
-    expect(await isRotationOf(deps, legacy, null)).toBe(true);
+    expect(await whose(null)).toBe("this");
+    server.confirm(false);
+    expect(await whose(null)).toBe("unsure");
+    server.confirm(true);
     await server.seed(2, THEIRS);
-    expect(await isRotationOf(deps, legacy, null)).toBe(false);
+    expect(await whose(null)).toBe("unsure");
+  });
+
+  it("saved without its Pocket and unproven, is left as it was and starts nothing", async () => {
+    const server = fakeServer();
+    const { saved, save } = saving();
+    let switched = false;
+    await expect(
+      rotateKey(
+        {
+          ...quiet(server),
+          save,
+          switchKey: async () => {
+            switched = true;
+          },
+        },
+        { ...state("commit"), pocketId: null },
+      ),
+    ).rejects.toBeInstanceOf(RotationUnsureError);
+    expect([saved, server.calls, switched]).toEqual([[], [], false]);
+  });
+
+  it.each(["upload", "envelope", "commit", "switch"] as const)(
+    "saved at %s, is kept while the Pocket's key isn't confirmed",
+    async (step) => {
+      const server = fakeServer();
+      await server.seed(2, THEIRS);
+      server.confirm(false);
+      const api: RotationApi = {
+        ...server.api,
+        syncPush: async () => {
+          throw new ApiError(409, "epoch_stale", "epoch_stale");
+        },
+        keysEnvelopePut: async () => {
+          throw new ApiError(409, "epoch_stale", "epoch_stale");
+        },
+        keysRotate: async () => {
+          throw new ApiError(409, "epoch_stale", "epoch_stale");
+        },
+      };
+      const { saved, save } = saving();
+      await expect(
+        rotateKey({ ...quiet(server), api, save }, state(step)),
+      ).rejects.toBeInstanceOf(RotationUnsureError);
+      expect(saved).not.toContain(null);
+    },
+  );
+
+  it("waits, still saved, when the Pocket's key must be confirmed before it begins", async () => {
+    const server = fakeServer();
+    const api: RotationApi = {
+      ...server.api,
+      keysRotate: async () => {
+        throw new ApiError(409, "key_unconfirmed", "key_unconfirmed");
+      },
+    };
+    const { saved, save } = saving();
+    await expect(
+      rotateKey({ ...quiet(server), api, save }, state("begin")),
+    ).rejects.toMatchObject({ code: "key_unconfirmed" });
+    expect(saved).not.toContain(null);
+  });
+
+  it("saved at the switch, uploads nothing once another key took over", async () => {
+    const server = fakeServer();
+    await server.seed(3, THEIRS);
+    await expect(
+      rotateKey(quiet(server), state("switch")),
+    ).rejects.toBeInstanceOf(RotationOvertakenError);
+    expect(server.calls).toEqual([]);
+  });
+
+  it("begun before a begin named its key, begins again", async () => {
+    const server = fakeServer();
+    const from = { ...state("upload"), uploaded: 1 };
+    const keys = await deriveKeys(node, from.dataKey, 2);
+    const [first] = records(1) as [LocalRecord];
+    const slot = await slotOf(node, keys, first.kind, first.id);
+    const { hlc } = first;
+    const blob = await sealRecord(
+      node,
+      keys,
+      { pocketId: POCKET, slot, hlc },
+      first,
+    );
+    server.rows.set(bytesToBase64url(slot), {
+      slot: bytesToBase64url(slot),
+      epoch: 2,
+      hlc,
+      blob: bytesToBase64url(blob),
+    });
+    server.pendUnnamed(2);
+    await rotateKey(quiet(server), from);
+    expect(server.calls.filter((c) => c === "begin 2")).toHaveLength(1);
+    expect(server.epoch()).toBe(2);
   });
 
   it("stops at once when told to, and saves nothing after", async () => {
@@ -993,24 +1178,6 @@ describe("a rotation that can't go on as saved", () => {
     ).rejects.toBeInstanceOf(RotationStoppedError);
     expect(saved).toEqual([]);
     expect(server.epoch()).toBe(1);
-  });
-});
-
-describe("isOvertaken", () => {
-  const pocket = (keyEpoch: number, pendingKeyEpoch: number | null = null) => ({
-    keyEpoch,
-    pendingKeyEpoch,
-  });
-  it("reads the Pocket's epochs and whose key they are", () => {
-    const at2 = { epoch: 2 };
-    expect(isOvertaken(at2, pocket(3), null)).toBe(true);
-    expect(isOvertaken(at2, pocket(2), false)).toBe(true);
-    expect(isOvertaken(at2, pocket(2), true)).toBe(false);
-    // Nothing says whose: it may hold the only copy of the key.
-    expect(isOvertaken(at2, pocket(2), null)).toBe(false);
-    expect(isOvertaken(at2, pocket(1, 2), false)).toBe(true);
-    expect(isOvertaken(at2, pocket(1, 2), true)).toBe(false);
-    expect(isOvertaken(at2, pocket(1), null)).toBe(false);
   });
 });
 
@@ -1082,4 +1249,71 @@ describe("what the new store starts from", () => {
       pulledOnce: true,
     });
   });
+});
+
+it("a pass goes on after a sync brought back the rows it sent under the next key", async () => {
+  const server = fakeServer();
+  const keys = await deriveKeys(node, OLD_KEY, 1);
+  const store = await LocalStore.open(new MemoryAdapter(), node, keys, {
+    pocketId: POCKET,
+    deviceId: DEVICE,
+    wallMs: () => 1765620100000,
+    today: () => "2026-12-12" as IsoDate,
+    newId: () => DEVICE,
+  });
+  const at = "2026-12-13T09:00:00.000Z";
+  const tags = records(3).map((r) => ({
+    ...r,
+    data: { ...r.data, createdAt: at, updatedAt: at },
+  })) as unknown as LocalRecord[];
+  for (const record of tags) {
+    const slot = await slotOf(node, keys, record.kind, record.id);
+    const { hlc } = record;
+    const ctx = { pocketId: POCKET, slot, hlc };
+    server.rows.set(bytesToBase64url(slot), {
+      slot: bytesToBase64url(slot),
+      epoch: 1,
+      hlc,
+      blob: bytesToBase64url(await sealRecord(node, keys, ctx, record)),
+    });
+  }
+  // The relay answers both epochs' rows while the rotation is under way.
+  const catchUp = async () => {
+    const { records: rows, seq } = await server.api.syncPull({
+      query: { after: 0 },
+    });
+    await store.applyPulled(
+      rows.map((r) => ({
+        ...r,
+        slot: base64urlToBytes(r.slot),
+        blob: base64urlToBytes(r.blob),
+      })),
+      seq,
+      { complete: true },
+    );
+  };
+  await catchUp();
+  expect(store.state.records("tag")).toHaveLength(3);
+  let seed: StoreSeed | null = null;
+  await rotateKey(
+    {
+      ...quiet(server),
+      records: () => store.state.records("tag"),
+      carried: async () => {
+        const carried = await store.carried();
+        expect(carried.unread).toEqual([]);
+        expect(store.quarantineCount).toBe(0);
+        return carried;
+      },
+      catchUp,
+      switchKey: async (_key, s) => {
+        seed = s;
+      },
+    },
+    startRotation(node, { pocketId: POCKET, epoch: 1 }),
+  );
+  expect(server.epoch()).toBe(2);
+  const got = seed as unknown as StoreSeed;
+  expect([got.rows.length, got.quarantine.length]).toEqual([3, 0]);
+  store.close();
 });

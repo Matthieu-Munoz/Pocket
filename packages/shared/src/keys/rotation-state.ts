@@ -123,50 +123,45 @@ export function canResumeRotation(
 export type HeldKey = Pick<PocketKeys, "epoch" | "proof">;
 
 /**
- * Whether a saved rotation is over, another key having passed it: the device
- * drops it and pairs. `ours`: whether the Pocket's key (or the pending one)
- * at the rotation's epoch is this rotation's own (`ownsEpoch`); null when
- * nothing says so, and the state is then kept, as it may hold the only copy
- * of the Pocket's key.
+ * Whether `key` is the Pocket's key at `epoch`, the current or the pending
+ * one. Null when the relay can't say: the Pocket's key isn't confirmed yet,
+ * or it is at another epoch.
  */
-export function isOvertaken(
-  state: Pick<RotationState, "epoch">,
-  pocket: { keyEpoch: number; pendingKeyEpoch: number | null },
-  ours: boolean | null,
-): boolean {
-  const { keyEpoch, pendingKeyEpoch } = pocket;
-  if (keyEpoch === state.epoch) return ours === false;
-  if (keyEpoch === state.epoch - 1)
-    return pendingKeyEpoch !== null && ours === false;
-  // Epochs only go up, one at a time.
-  return true;
+export async function ownsKey(
+  api: Pick<ApiClient, "devicesKey">,
+  key: HeldKey,
+): Promise<boolean | null> {
+  const { epoch, proof } = key;
+  try {
+    const { confirmed } = await api.devicesKey({ body: { epoch, proof } });
+    return confirmed ? true : null;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.code === "key_refused") return false;
+    if (error.code === "epoch_stale" || error.code === "key_unconfirmed")
+      return null;
+    throw error;
+  }
 }
 
-/** Whether the Pocket's key at `state.epoch` is this rotation's; null when the relay can't say yet. */
+/** `ownsKey` for a rotation's own key, at its epoch. */
 export async function ownsEpoch(
   p: CryptoProvider,
   api: Pick<ApiClient, "devicesKey">,
   state: Pick<RotationState, "epoch" | "dataKey">,
 ): Promise<boolean | null> {
   const proof = await keyProofOf(p, state.dataKey);
-  try {
-    const { confirmed } = await api.devicesKey({
-      body: { epoch: state.epoch, proof },
-    });
-    return confirmed ? true : null;
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "key_refused") return false;
-    throw error;
-  }
+  return ownsKey(api, { epoch: state.epoch, proof });
 }
 
 /**
- * Whether a saved rotation is `pocketId`'s, to resume here. One saved before
- * states named their Pocket is only when the key this device holds for the
- * Pocket fits it (the epoch before, or the very same key) or, with no key
- * left, when the relay knows its key as the Pocket's.
+ * Whose Pocket a saved rotation is: `pocketId`'s, another's, or unsure. One
+ * saved before states named their Pocket is this one's only by proof: its key
+ * is the one this device holds for the Pocket, or the relay knows it as the
+ * Pocket's. An epoch number says nothing, every Pocket counts from 1. Unsure,
+ * the state is kept as it is, and nothing is started from it.
  */
-export async function isRotationOf(
+export async function rotationPocket(
   deps: {
     provider: CryptoProvider;
     api: Pick<ApiClient, "devicesKey">;
@@ -174,13 +169,11 @@ export async function isRotationOf(
   },
   state: RotationState,
   held: HeldKey | null,
-): Promise<boolean> {
-  if (state.pocketId !== null) return state.pocketId === deps.pocketId;
-  if (held?.epoch === state.epoch - 1) return true;
-  if (held !== null)
-    return (
-      held.epoch === state.epoch &&
-      held.proof === (await keyProofOf(deps.provider, state.dataKey))
-    );
-  return (await ownsEpoch(deps.provider, deps.api, state)) === true;
+): Promise<"this" | "other" | "unsure"> {
+  if (state.pocketId !== null)
+    return state.pocketId === deps.pocketId ? "this" : "other";
+  const proof = await keyProofOf(deps.provider, state.dataKey);
+  if (held?.proof === proof) return "this";
+  const known = await ownsKey(deps.api, { epoch: state.epoch, proof });
+  return known === true ? "this" : "unsure";
 }

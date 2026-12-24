@@ -23,6 +23,7 @@ vi.mock("../../../../../packages/shared/src/crypto/envelope", () => {
     deriveKeys: async (_: unknown, _label: unknown, epoch: number) => ({
       epoch,
     }),
+    keyProofOf: async () => "next proof",
     slotOf: async (_: unknown, _k: unknown, kind: string, id: Id) => {
       const key = kind + id;
       if (!labels.has(key)) labels.set(key, labels.size + 1);
@@ -203,7 +204,8 @@ function phone() {
           keysEnvelopeGet: unexpected,
           keysEnvelopePut: unexpected,
           syncPull: unexpected,
-          devicesKey: unexpected,
+          // A resumed switch asks first that its key is still the Pocket's.
+          devicesKey: async () => ({ confirmed: true }),
           syncPush: async ({ body }) => {
             fail("upload");
             uploaded.push(...body.records.map((r) => r.epoch));
