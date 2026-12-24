@@ -333,6 +333,14 @@ for (const [name, until] of [
     await first.close();
 
     const next = await (contexts[0] as BrowserContext).newPage();
+    // What shows a key, in order.
+    const shown: { path: string; epoch?: number }[] = [];
+    next.on("request", (request) => {
+      const body = request.method() === "POST" ? request.postData() : null;
+      if (!body?.includes('"proof"')) return;
+      const { epoch } = JSON.parse(body) as { epoch?: number };
+      shown.push({ path: new URL(request.url()).pathname, epoch });
+    });
     await next.goto("/plan");
     await expect
       .poll(() => epochsOf(pocketId), { timeout: 60_000 })
@@ -340,6 +348,8 @@ for (const [name, until] of [
     await open(next);
     await waitForPush(next, pocketId);
     expect(await epochBegun(pocketId)).toBeNull();
+    // The key this browser holds comes before the new one.
+    expect(shown[0]).toEqual({ path: "/api/devices/key", epoch: 1 });
     // The words this browser keeps still open the budget elsewhere.
     expect(words).toHaveLength(12);
     for (const c of contexts) await c.close();

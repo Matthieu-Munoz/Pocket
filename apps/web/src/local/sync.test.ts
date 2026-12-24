@@ -418,6 +418,44 @@ describe("SyncRunner", () => {
     expect(clock.pending()).toEqual([]);
   });
 
+  it("an edit that waited for a row goes in the sync that pulled it; one still waiting asks for no other", async () => {
+    const { clock, relay, a, runner } = await setup();
+    const ra = runner(a);
+    await ra.syncNow();
+    let waits = true;
+    const real = Object.getOwnPropertyDescriptor(
+      LocalStore.prototype,
+      "toSend",
+    )?.get;
+    Object.defineProperty(a, "toSend", {
+      get: () => (waits ? 0 : real?.call(a)),
+    });
+    const pending = a.pending.bind(a);
+    a.pending = (limit) => (waits ? [] : pending(limit));
+    const answer = relay.syncPull.bind(relay);
+    const push = vi.spyOn(relay, "syncPush");
+    const pull = vi.spyOn(relay, "syncPull");
+    await a.run(expense(nextId(), 444));
+    const unsent = a.outboxCount;
+    expect(unsent).toBeGreaterThan(0);
+
+    // Still waiting at the end: counted, not sent, and nothing loops.
+    expect(await ra.syncNow()).toMatchObject({ state: "idle", unsent });
+    expect(push).not.toHaveBeenCalled();
+    expect(pull).toHaveBeenCalledTimes(1);
+    expect(clock.pending().filter((ms) => ms < 60_000)).toEqual([]);
+
+    // The pull brings what it waited for.
+    pull.mockImplementation(async (...args) => {
+      const page = await answer(...args);
+      waits = false;
+      return page;
+    });
+    expect(await ra.syncNow()).toMatchObject({ state: "idle", unsent: 0 });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(a.outboxCount).toBe(0);
+  });
+
   it("a signed-out session stops syncing without a retry", async () => {
     const { clock, relay, b, runner } = await setup();
     relay.failPull = [new ApiError(401, "unauthorized", "")];

@@ -404,7 +404,8 @@ export class SyncRunner {
         lastPulledAt: this.store.meta.lastPulledAt,
         pulled: this.store.firstPullDone,
         quarantine: this.store.quarantineCount,
-        unsent: 0,
+        // An edit that waits for a row stays counted.
+        unsent: this.store.outboxCount,
         progress: null,
         error: null,
       });
