@@ -3,6 +3,7 @@
 import type { ApiClient } from "../api/client";
 import { base64urlToBytes } from "../crypto/bytes";
 import { type CryptoProvider, PhraseError } from "../crypto/types";
+import type { Id } from "../domain/primitives";
 import { dataKeyFromWords, newDataKey, WrongWordsError } from "./first-key";
 export const ROTATION_STEPS = [
   "begin",
@@ -14,6 +15,11 @@ export const ROTATION_STEPS = [
 export type RotationStep = (typeof ROTATION_STEPS)[number];
 
 export type RotationState = {
+  /**
+   * The Pocket it rotates: never resumed for another one. Null only in a
+   * state saved before this field existed.
+   */
+  pocketId: Id | null;
   /** The new epoch (the current one + 1). */
   epoch: number;
   /** The new data key (32 bytes): kept by the platform like the data key. */
@@ -28,9 +34,10 @@ export type RotationState = {
 /** A new rotation from the current epoch. */
 export function startRotation(
   p: CryptoProvider,
-  current: { epoch: number },
+  current: { pocketId: Id; epoch: number },
 ): RotationState {
   return {
+    pocketId: current.pocketId,
     epoch: current.epoch + 1,
     dataKey: newDataKey(p),
     step: "begin",

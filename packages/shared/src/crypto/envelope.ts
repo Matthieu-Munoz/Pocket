@@ -10,7 +10,13 @@
 // records, replay one into another slot, or relabel an old version.
 import type { Id } from "../domain/primitives";
 import type { LocalRecord, RecordKind } from "../local/types";
-import { bytesToHex, concatBytes, utf8Decode, utf8Encode } from "./bytes";
+import {
+  bytesToBase64url,
+  bytesToHex,
+  concatBytes,
+  utf8Decode,
+  utf8Encode,
+} from "./bytes";
 import {
   CryptoError,
   type CryptoProvider,
@@ -20,6 +26,7 @@ import {
 
 const RECORD_INFO = "pocket/record/v1";
 const SLOT_INFO = "pocket/slot/v1";
+const PROOF_INFO = "pocket/relay-proof/v1";
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 const PAD_BLOCK = 64;
@@ -33,7 +40,7 @@ export function checkEpoch(epoch: number): void {
   if (!Number.isSafeInteger(epoch) || epoch < 1) throw format("epoch");
 }
 
-/** The record and slot keys of one epoch's data key (HKDF `pocket/record/v1`, `pocket/slot/v1`). */
+/** The record and slot keys of one epoch's data key (HKDF `pocket/record/v1`, `pocket/slot/v1`), and its relay proof. */
 export async function deriveKeys(
   p: CryptoProvider,
   dataKey: Uint8Array,
@@ -43,16 +50,27 @@ export async function deriveKeys(
   checkEpoch(epoch);
   const recordRaw = await p.hkdfSha256(dataKey, RECORD_INFO, 32);
   const slotRaw = await p.hkdfSha256(dataKey, SLOT_INFO, 32);
+  const proof = await keyProofOf(p, dataKey);
   try {
     return {
       epoch,
       record: await p.importKey(recordRaw, "aes-gcm"),
       slot: await p.importKey(slotRaw, "hmac"),
+      proof,
     };
   } finally {
     recordRaw.fill(0);
     slotRaw.fill(0);
   }
+}
+
+/** The data key's relay proof (HKDF `pocket/relay-proof/v1`), base64url. */
+export async function keyProofOf(
+  p: CryptoProvider,
+  dataKey: Uint8Array,
+): Promise<string> {
+  if (dataKey.length !== 32) throw format("data key length");
+  return bytesToBase64url(await p.hkdfSha256(dataKey, PROOF_INFO, 32));
 }
 
 /** `HMAC-SHA-256(slotKey, kind ‖ ":" ‖ id)`, first 16 bytes. */

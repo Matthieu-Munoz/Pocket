@@ -145,7 +145,10 @@ export function DevicesSection() {
       const epoch = me?.pocket.keyEpoch ?? 1;
       const switched = await runWebRotation({
         pocketId: device.pocketId,
-        from: startRotation(provider, { epoch }),
+        from: startRotation(provider, {
+          pocketId: device.pocketId,
+          epoch,
+        }),
         read: latest,
         store: latest,
         doneNote: deviceRevoked(row.label, true),

@@ -89,6 +89,7 @@ const expected: [string, string, string][] = [
   ["devicesRegister", "POST", "/api/devices"],
   ["devicesUpdate", "PATCH", "/api/devices/:id"],
   ["devicesRevoke", "DELETE", "/api/devices/:id"],
+  ["devicesKey", "POST", "/api/devices/key"],
   // the data home
   ["pocketSyncMode", "POST", "/api/pocket/sync-mode"],
   ["pocketHome", "POST", "/api/pocket/home"],

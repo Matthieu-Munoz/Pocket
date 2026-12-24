@@ -27,6 +27,7 @@ export function createRotationStore(secure: SecureStoreLike) {
           return null;
         }
         return {
+          pocketId: v.pocketId ?? null,
           epoch: v.epoch,
           dataKey,
           step: v.step,

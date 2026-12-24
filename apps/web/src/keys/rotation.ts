@@ -103,6 +103,7 @@ export async function savedRotation(
       ? ((await phraseVault().read(pocketId))?.words ?? null)
       : null;
     return {
+      pocketId,
       epoch: saved.epoch,
       dataKey: key.dataKey,
       step: saved.step,
@@ -196,7 +197,10 @@ async function fromCurrentEpoch(from: RotationState): Promise<RotationState> {
   const { pocket } = await api.me();
   return pocket.keyEpoch + 1 === from.epoch
     ? from
-    : startRotation(provider, { epoch: pocket.keyEpoch });
+    : startRotation(provider, {
+        pocketId: pocket.id,
+        epoch: pocket.keyEpoch,
+      });
 }
 
 /** One tab at a time per Pocket (a Web Lock), so two tabs never run the same rotation. */

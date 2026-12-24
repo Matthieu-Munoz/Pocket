@@ -68,7 +68,7 @@ function relay(
       calls.push("home");
       if (state.mode !== "local") throw new ApiError(409, "conflict", "no");
       state.home = ME;
-      return {} as never;
+      return { keyEpoch: 4 } as never;
     },
     async keysEnvelopeGet() {
       calls.push("envelope get");
@@ -354,7 +354,6 @@ describe("startFresh (design §8.4, RECOMMENCER)", () => {
       provider,
       pocketId: POCKET,
       deviceId: ME,
-      epoch: 3,
       startWithKey: async (entry, mode) => {
         marks.push(`start ${mode}`);
         started = entry;
@@ -363,7 +362,7 @@ describe("startFresh (design §8.4, RECOMMENCER)", () => {
     expect(r.calls).toEqual(["home"]);
     expect(r.state.home).toBe(ME);
     expect(marks).toEqual(["start local"]);
-    expect(started).toMatchObject({ epoch: 3 });
+    expect(started).toMatchObject({ epoch: 4 });
     expect(
       (started as unknown as { dataKey: Uint8Array }).dataKey,
     ).toHaveLength(32);

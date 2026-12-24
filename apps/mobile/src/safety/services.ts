@@ -4,6 +4,7 @@
 // the export) and document picker. The logic is in backup-save.ts and
 // restore.ts, tested there.
 import {
+  keyProofOf,
   type LocalRecord,
   newRecoveryWords,
   RECORD_KINDS,
@@ -145,9 +146,10 @@ export function restoreFromFile(
       startWithKey: (entry, initialMode) =>
         localController().startWithKey(entry, initialMode),
       // Only with the account's sync off (restore.ts).
-      makeHome: async () => {
-        await keysApi.pocketHome();
-      },
+      makeHome: async (dataKey) =>
+        keysApi.pocketHome({
+          body: { proof: await keyProofOf(provider, dataKey) },
+        }),
       work: (fn) => keyWork.run(fn),
     },
     bytes,

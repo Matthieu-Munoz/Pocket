@@ -176,6 +176,7 @@ describe("a saved rotation", () => {
     const made = newPhrase(provider);
     await vaultNow().keep(POCKET, made, { remember: true });
     const state: RotationState = {
+      pocketId: POCKET,
       epoch: 2,
       dataKey: new Uint8Array(32).fill(9),
       step: "envelope",
@@ -193,6 +194,7 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
   it("keeps the rotation's key for the tab only", async () => {
     noteRemember(POCKET, false);
     await saveRotation(POCKET, {
+      pocketId: POCKET,
       epoch: 5,
       dataKey: new Uint8Array(32).fill(6),
       step: "upload",
@@ -212,6 +214,7 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
     await runWebRotation({
       pocketId: POCKET,
       from: {
+        pocketId: POCKET,
         epoch: 6,
         dataKey: new Uint8Array(32).fill(8),
         step: "envelope",
@@ -309,6 +312,7 @@ describe("a rotation started while another tab ran one (review nit: no stale epo
     await runWebRotation({
       pocketId: POCKET,
       from: {
+        pocketId: POCKET,
         epoch: 2,
         dataKey: new Uint8Array(32).fill(1),
         step: "begin",
@@ -339,6 +343,7 @@ describe("two tabs resuming the same rotation", () => {
     await saveRotation(
       POCKET,
       {
+        pocketId: POCKET,
         epoch: 2,
         dataKey: new Uint8Array(32).fill(4),
         step: "commit",

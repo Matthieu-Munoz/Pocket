@@ -108,6 +108,12 @@ export type PocketKeys = {
   record: KeyHandle;
   /** HMAC-SHA-256, HKDF info `pocket/slot/v1`: slot ids. */
   slot: KeyHandle;
+  /**
+   * What shows the relay that this device holds the data key, HKDF info
+   * `pocket/relay-proof/v1`, base64url. Sent with every write; the relay
+   * keeps only its SHA-256 (`keyVerifier`). It opens nothing.
+   */
+  proof: string;
 };
 
 /** What binds a sealed record to its place (the AAD, with the epoch). */

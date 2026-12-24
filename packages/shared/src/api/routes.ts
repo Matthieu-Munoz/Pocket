@@ -67,6 +67,8 @@ import { exportJsonSchema } from "./export";
 import { groupsListQuerySchema, groupsListResponseSchema } from "./groups";
 import { healthSchema } from "./health";
 import {
+  deviceKeyRequestSchema,
+  deviceKeyResponseSchema,
   keyEnvelopePutRequestSchema,
   keyEnvelopeResponseSchema,
   keyEnvelopeSchema,
@@ -99,7 +101,11 @@ import {
   pairingCreatedSchema,
   pairingPollResponseSchema,
 } from "./pairing";
-import { pocketInfoSchema, syncModeRequestSchema } from "./pocket";
+import {
+  pocketHomeRequestSchema,
+  pocketInfoSchema,
+  syncModeRequestSchema,
+} from "./pocket";
 import { potsListQuerySchema, potsListResponseSchema } from "./pots";
 import {
   syncPullQuerySchema,
@@ -589,6 +595,13 @@ export const apiRoutes = {
     response: okSchema,
   }),
 
+  devicesKey: route({
+    method: "POST",
+    path: "/api/devices/key",
+    request: deviceKeyRequestSchema,
+    response: deviceKeyResponseSchema,
+  }),
+
   // the data home
   pocketSyncMode: route({
     method: "POST",
@@ -599,6 +612,7 @@ export const apiRoutes = {
   pocketHome: route({
     method: "POST",
     path: "/api/pocket/home",
+    request: pocketHomeRequestSchema,
     response: pocketInfoSchema,
   }),
 

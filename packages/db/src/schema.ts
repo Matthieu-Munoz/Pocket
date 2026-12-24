@@ -555,6 +555,18 @@ export const pockets = pgTable("pockets", {
   ),
   keyEpoch: integer("key_epoch").notNull().default(1),
   pendingKeyEpoch: integer("pending_key_epoch"),
+  /**
+   * SHA-256 of the current key's relay proof: a write shows the proof. Null
+   * in a Pocket from before proofs until `scripts/confirm-key.ts` sets it.
+   */
+  keyVerifier: bytes("key_verifier"),
+  /** The next key's, from the rotation's `begin` to its commit. */
+  pendingKeyVerifier: bytes("pending_key_verifier"),
+  /** The device that began the rotation: removing it ends the rotation. */
+  pendingKeyDeviceId: ref("pending_key_device_id").references(
+    (): AnyPgColumn => devices.id,
+    { onDelete: "set null" },
+  ),
   lastSeq: bigint("last_seq", { mode: "number" }).notNull().default(0),
 });
 
@@ -614,6 +626,10 @@ export const devices = pgTable(
      * picked as the home; a pull from the start (a new copy) clears it.
      */
     stoppedAt: at("stopped_at"),
+    /** Of the key this device last showed it holds (`POST devices/key`, a push). */
+    keyVerifier: bytes("key_verifier"),
+    /** Of the key it had when it was last the data home: it may take its budget back. */
+    homeKeyVerifier: bytes("home_key_verifier"),
   },
   (t) => [index("devices_pocket_id_idx").on(t.pocketId)],
 );
@@ -727,6 +743,8 @@ export const syncParts = pgTable(
     upload: text("upload").notNull(),
     part: integer("part").notNull(),
     blob: bytes("blob").notNull(),
+    /** An upload left unfinished is dropped after a day. */
+    createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.deviceId, t.part] })],
 );

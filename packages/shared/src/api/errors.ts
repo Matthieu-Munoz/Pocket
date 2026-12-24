@@ -56,6 +56,21 @@ export const ERROR_CODES = [
    * was turned off with another home (`stoppedAt`); it pairs anew first (409).
    */
   "home_stopped",
+  /**
+   * The call's key proof is missing or isn't the Pocket's key's (403): this
+   * device doesn't hold the current key and gets it by pairing or the words.
+   */
+  "key_refused",
+  /**
+   * A change of key, words or data home in a Pocket from before key proofs,
+   * whose key the operator hasn't confirmed yet (409). Syncing goes on.
+   */
+  "key_unconfirmed",
+  /**
+   * The call names another Pocket or device than its session's (409): the
+   * account changed under this page. It stops and keeps its unsent changes.
+   */
+  "wrong_pocket",
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
@@ -97,12 +112,17 @@ export const ERROR_MESSAGES = {
   sync_off: "Synchronisation désactivée",
   /** A legacy write from an old app: the version row's wording (09-content). */
   migrated: "Nouvelle version disponible",
-  // The clients handle these three themselves and never show the message: like
+  /** Rare and short: only until the operator confirms the key of an older Pocket (09-content, proposed). */
+  key_unconfirmed:
+    "Pocket doit d’abord vérifier la clé de ton budget. Réessaie plus tard.",
+  // The clients handle these themselves and never show the message: like
   // any check only an out-of-date or broken client trips, they say
   // _La requête est invalide._
   clock_skew: SCHEMA_MESSAGES.invalidRequest,
   epoch_stale: SCHEMA_MESSAGES.invalidRequest,
   too_large: SCHEMA_MESSAGES.invalidRequest,
+  key_refused: SCHEMA_MESSAGES.invalidRequest,
+  wrong_pocket: SCHEMA_MESSAGES.invalidRequest,
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
 /** The HTTP status each code the server sends answers with. */
@@ -125,6 +145,9 @@ export const ERROR_STATUS = {
   account_closed: 403,
   home_not_caught_up: 409,
   home_stopped: 409,
+  key_refused: 403,
+  key_unconfirmed: 409,
+  wrong_pocket: 409,
 } as const satisfies Partial<Record<ErrorCode, number>>;
 
 /** The largest request body the API reads (1 MB); past it, 413 `too_large`. */

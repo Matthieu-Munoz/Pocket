@@ -9,3 +9,8 @@ import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 export function envelopeTag(blob: string): string {
   return bytesToBase64url(sha256(base64urlToBytes(blob)));
 }
+
+/** What the server keeps of a relay proof (`PocketKeys.proof`): its SHA-256, base64url. */
+export function keyVerifier(proof: string): string {
+  return bytesToBase64url(sha256(base64urlToBytes(proof)));
+}

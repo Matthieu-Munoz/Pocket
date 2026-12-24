@@ -429,7 +429,6 @@ export async function startFreshHere(): Promise<void> {
       provider,
       pocketId: me.pocket.id,
       deviceId: me.deviceId,
-      epoch: me.pocket.keyEpoch,
       startWithKey: (entry, mode) => {
         check();
         return startLocalWithKey(entry, mode);

@@ -114,7 +114,7 @@ describe("rotateKey", () => {
     let saved: RotationState | null = null;
     const switched: number[] = [];
     const progress: number[] = [];
-    const state = startRotation(node, { epoch: 1 });
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
     expect(state.epoch).toBe(2);
     const result = await rotateKey(
       {
@@ -187,7 +187,7 @@ describe("rotateKey", () => {
         keepWords: async () => {},
         switchKey: async () => {},
       },
-      startRotation(node, { epoch: 1 }),
+      startRotation(node, { pocketId: POCKET, epoch: 1 }),
     );
     expect(result.newWords).toHaveLength(12);
     const env = server.envelope();
@@ -218,7 +218,7 @@ describe("rotateKey", () => {
       batchSize: 2,
     };
     await expect(
-      rotateKey(deps, startRotation(node, { epoch: 1 })),
+      rotateKey(deps, startRotation(node, { pocketId: POCKET, epoch: 1 })),
     ).rejects.toMatchObject({ code: "network" });
     const resumed = saved as unknown as RotationState;
     expect(resumed.step).toBe("upload");
@@ -240,7 +240,7 @@ describe("rotateKey", () => {
 
   it("goes on when a resumed begin or commit already reached the server", async () => {
     const server = fakeServer();
-    const state = startRotation(node, { epoch: 1 });
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
     await server.api.keysRotate({ body: { phase: "begin", epoch: 2 } });
     await rotateKey(
       {
@@ -303,7 +303,7 @@ describe("rotateKey", () => {
         switchKey: async () => {},
         batchSize: 2,
       },
-      startRotation(node, { epoch: 1 }),
+      startRotation(node, { pocketId: POCKET, epoch: 1 }),
     );
     expect(server.calls).toEqual([
       "begin 2",
@@ -343,7 +343,7 @@ describe("rotateKey", () => {
           order.push(`switch after ${server.pushed.length}`);
         },
       },
-      startRotation(node, { epoch: 1 }),
+      startRotation(node, { pocketId: POCKET, epoch: 1 }),
     );
     expect(server.calls.slice(-2)).toEqual(["commit 2", "push 1"]);
     expect(server.pushed.at(-1)?.epoch).toBe(2);
@@ -383,7 +383,7 @@ describe("rotateKey", () => {
       switchKey: async () => {},
     };
     await expect(
-      rotateKey(deps, startRotation(node, { epoch: 1 })),
+      rotateKey(deps, startRotation(node, { pocketId: POCKET, epoch: 1 })),
     ).rejects.toMatchObject({ code: "network" });
     expect(order).toEqual(["keep", "put"]);
     const resumed = saved as unknown as RotationState;
@@ -422,7 +422,7 @@ describe("rotateKey", () => {
         },
         switchKey: async () => {},
       },
-      startRotation(node, { epoch: 1 }),
+      startRotation(node, { pocketId: POCKET, epoch: 1 }),
     );
     expect(result.newWords).toHaveLength(12);
     expect(result.newWords).not.toEqual(stale);
@@ -439,7 +439,7 @@ describe("rotateKey", () => {
     const oldKey = new Uint8Array(32).fill(1);
     const { words, envelope } = await newRecoveryWords(node, oldKey, 1);
     server.seed(1, envelope);
-    const state = startRotation(node, { epoch: 1 });
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
     const result = await rotateKey(
       {
         provider: node,
@@ -477,7 +477,7 @@ describe("rotateKey", () => {
       keepWords: async () => {},
       switchKey: async () => {},
     };
-    const state = startRotation(node, { epoch: 1 });
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
     await expect(rotateKey(deps, state)).rejects.toThrow(/isn't open/);
     expect(server.calls).toEqual(["begin 2"]);
     let switched = 0;
@@ -597,7 +597,7 @@ describe("writes during the final upload", () => {
           atSwitch = server.pushed.length;
         },
       };
-      const state = startRotation(node, { epoch: 1 });
+      const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
       if (path === "handover") await moveToNewKey(deps, state);
       else await rotateKey(deps, { ...state, step: "switch" });
       expect(atSwitch).toBe(2);

@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Id } from "../domain/primitives";
-import { bytesToHex, concatBytes, hexToBytes, utf8Encode } from "./bytes";
+import {
+  bytesToBase64url,
+  bytesToHex,
+  concatBytes,
+  hexToBytes,
+  utf8Encode,
+} from "./bytes";
 import {
   deriveKeys,
+  keyProofOf,
   openRecord,
   padPlaintext,
   recordAad,
@@ -198,5 +205,20 @@ describe("sealed records, keys and slots", () => {
     expect(await reason(deriveKeys(p, hexToBytes(V.dataKey), 1.5))).toBe(
       "format",
     );
+  });
+});
+
+describe("keyProofOf (what the relay checks a writer by)", () => {
+  it("is 32 bytes of the data key's own HKDF label: the same for one key at any epoch, another for another key, and none of the other keys", async () => {
+    const key = new Uint8Array(32).fill(7);
+    const proof = await keyProofOf(p, key);
+    expect(proof).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect((await deriveKeys(p, key, 1)).proof).toBe(proof);
+    expect((await deriveKeys(p, key, 9)).proof).toBe(proof);
+    expect(await keyProofOf(p, new Uint8Array(32).fill(8))).not.toBe(proof);
+    for (const info of ["pocket/record/v1", "pocket/slot/v1"]) {
+      const other = await p.hkdfSha256(key, info, 32);
+      expect(bytesToBase64url(other)).not.toBe(proof);
+    }
   });
 });

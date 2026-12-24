@@ -56,7 +56,7 @@ export type RestoreDeps = {
    * plus ce téléphone_), and a phone that isn't the home is told so at
    * launch. With sync on it isn't called.
    */
-  makeHome: () => Promise<void>;
+  makeHome: (dataKey: Uint8Array) => Promise<{ keyEpoch: number }>;
   /** Runs the restore as key work (`keyWork.run`). */
   work: <T>(fn: () => Promise<T>) => Promise<T>;
 };
@@ -128,16 +128,29 @@ export async function restoreBackup(
       }
       // Sync off: the home first, before anything is saved here, as
       // _Recommencer à zéro_ does (a retry finds no key kept, so asks again).
-      if (device.syncMode === "local") await d.makeHome();
+      // The home's key takes a new epoch: its rows are sealed again under it.
+      let epoch = opened.epoch;
+      if (device.syncMode === "local") {
+        epoch = (await d.makeHome(opened.dataKey)).keyEpoch;
+      }
       store = await d.startWithKey(
         {
           pocketId: opened.pocketId,
           deviceId: device.deviceId,
-          epoch: opened.epoch,
+          epoch,
           dataKey: opened.dataKey,
         },
         device.syncMode === "local" ? "local" : undefined,
       );
+      if (epoch !== opened.epoch) {
+        const key = { ...opened, epoch };
+        await takeRows(
+          store,
+          await resealRows(d.provider, opened, key, opened.rows),
+          onProgress,
+        );
+        return;
+      }
     }
     await takeRows(store, opened.rows, onProgress);
   });

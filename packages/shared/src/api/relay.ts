@@ -51,6 +51,16 @@ export const publicKeySchema = base64urlSchema({
 /** A sealed value (`nonce ‖ ciphertext ‖ tag`): opaque to the server. */
 export const blobSchema = base64urlSchema();
 
+/**
+ * Shows the caller holds a data key without telling the server the key
+ * (`PocketKeys.proof`). Optional on the wire: a Pocket from before proofs
+ * has none on record until its key is confirmed, and an older client sends
+ * none. The server decides (403 `key_refused`, 409 `key_unconfirmed`).
+ */
+export const keyProofSchema = base64urlSchema({ bytes: 32 });
+/** SHA-256 of a proof, base64url: what the server keeps. */
+export const keyVerifierSchema = base64urlSchema({ bytes: 32 });
+
 /** The data key's epoch: 1 for a new Pocket, +1 at each rotation. */
 export const epochSchema = z.int().min(1).max(2_147_483_647);
 
@@ -129,6 +139,8 @@ export const syncPushRequestSchema = z
     records: z.array(sealedRecordWireSchema),
     part: uploadPartSchema.optional(),
     receipt: receiptSchema,
+    /** Of the key that sealed these rows: one push, one epoch. */
+    proof: keyProofSchema.optional(),
   })
   .refine(({ records, part }) =>
     part ? !records.length && part.index < part.count : records.length > 0,

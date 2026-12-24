@@ -31,7 +31,17 @@ export type ApiClientOptions = {
    * uses the `pocket_session` cookie and passes none). Null: no header.
    */
   getToken?: () => string | null | Promise<string | null>;
+  /**
+   * The Pocket and device of the store these calls are for. The server
+   * refuses (409 `wrong_pocket`) when the session is another's: a page
+   * whose cookie changed under it never writes into the new account.
+   */
+  getIdentity?: () => { pocketId: string; deviceId: string } | null;
 };
+
+/** Which Pocket and device a call is for (`getIdentity`). */
+export const POCKET_ID_HEADER = "X-Pocket-Id";
+export const DEVICE_ID_HEADER = "X-Pocket-Device";
 
 type ParamKeys<P extends string> =
   P extends `${string}:${infer K}/${infer Rest}`
@@ -165,6 +175,11 @@ async function call(
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = options.getToken ? await options.getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
+  const identity = options.getIdentity?.();
+  if (identity) {
+    headers[POCKET_ID_HEADER] = identity.pocketId;
+    headers[DEVICE_ID_HEADER] = identity.deviceId;
+  }
   let body: string | undefined;
   if (route.request) {
     headers["Content-Type"] = "application/json";

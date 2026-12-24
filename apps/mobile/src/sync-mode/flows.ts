@@ -40,6 +40,7 @@ import {
   envelopeForWords,
   type Id,
   type KeyEnvelope,
+  keyProofOf,
   type LocalRecord,
   newDataKey,
   newPhrase,
@@ -249,8 +250,6 @@ export async function startFresh(deps: {
   provider: CryptoProvider;
   pocketId: Id;
   deviceId: Id;
-  /** The Pocket's key epoch (`GET me`). */
-  epoch: number;
   startWithKey(
     entry: {
       pocketId: Id;
@@ -261,14 +260,18 @@ export async function startFresh(deps: {
     initialMode: "local",
   ): Promise<unknown>;
 }): Promise<void> {
-  await deps.api.pocketHome();
+  const dataKey = newDataKey(deps.provider);
+  // Another key for the Pocket: the server raises the epoch and answers it.
+  const info = await deps.api.pocketHome({
+    body: { proof: await keyProofOf(deps.provider, dataKey) },
+  });
   // Persist local-only mode before the first open can launch a relay pull.
   await deps.startWithKey(
     {
       pocketId: deps.pocketId,
       deviceId: deps.deviceId,
-      dataKey: newDataKey(deps.provider),
-      epoch: deps.epoch,
+      dataKey,
+      epoch: info.keyEpoch,
     },
     "local",
   );
@@ -284,10 +287,11 @@ export async function keepThisPhone(
   // `POST pocket/home` only takes a Pocket with sync off; with sync back on
   // (the other phone turned it on with its budget), turning it off with
   // this phone as the home deletes that budget's copy the same way.
-  if (deps.mode === "local") await deps.api.pocketHome();
+  const proof = await keyProofOf(deps.provider, deps.key.dataKey);
+  if (deps.mode === "local") await deps.api.pocketHome({ body: { proof } });
   else {
     await deps.api.pocketSyncMode({
-      body: { mode: "local", homeDeviceId: deps.deviceId },
+      body: { mode: "local", homeDeviceId: deps.deviceId, proof },
     });
   }
   return turnSyncOn(deps);

@@ -1,4 +1,4 @@
-import type { RotationState } from "@pocket/shared";
+import type { Id, RotationState } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import type { SecureStoreLike } from "@/data/local-store/key-store";
 import { createRotationStore, ROTATION_ITEM } from "./rotation-store";
@@ -18,6 +18,7 @@ function memory(): SecureStoreLike & { items: Map<string, string> } {
 }
 
 const STATE: RotationState = {
+  pocketId: "0193c7a2-5a1b-7c3d-8e4f-123456789abc" as Id,
   epoch: 2,
   dataKey: new Uint8Array(32).fill(5),
   step: "upload",

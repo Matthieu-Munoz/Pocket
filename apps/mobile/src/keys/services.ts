@@ -350,7 +350,7 @@ async function runRotation(
     throw new Error("keys: the store is not open");
   }
   const from: RotationState =
-    saved ?? startRotation(provider, { epoch: key?.epoch ?? 1 });
+    saved ?? startRotation(provider, { pocketId, epoch: key?.epoch ?? 1 });
   // Its envelope refused: another device holds the new key; this phone
   // pairs (`RotationRefusedError`), the saved rotation gone.
   return rotateUnlessRefused(

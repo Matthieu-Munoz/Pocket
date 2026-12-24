@@ -143,7 +143,7 @@ function depsFor(
       syncMode: "local",
     }),
     startWithKey: (e, mode) => p.c.startWithKey(e, mode),
-    makeHome: async () => {},
+    makeHome: async () => ({ keyEpoch: 1 }),
     work: (fn) => fn(),
     ...over,
   };
@@ -420,6 +420,7 @@ describe("restoring a backup", () => {
       depsFor(p, {
         makeHome: async () => {
           order.push("home");
+          return { keyEpoch: 2 };
         },
         startWithKey: async (e, mode) => {
           order.push("key");

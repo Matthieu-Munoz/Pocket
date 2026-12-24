@@ -6,7 +6,7 @@ import { z } from "zod";
 import { timestampSchema } from "../domain/common";
 import { idSchema } from "../domain/primitives";
 import { deviceLabelSchema, devicePlatformSchema } from "./devices";
-import { epochSchema } from "./relay";
+import { epochSchema, keyProofSchema } from "./relay";
 
 /** `cloud`: every paired device and the server's ciphertext; `local`: the home device only. */
 export const SYNC_MODES = ["cloud", "local"] as const;
@@ -52,7 +52,28 @@ export type PocketInfo = z.infer<typeof pocketInfoSchema>;
  * (§8.2).
  */
 export const syncModeRequestSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("cloud") }),
-  z.object({ mode: z.literal("local"), homeDeviceId: idSchema }),
+  z.object({
+    mode: z.literal("cloud"),
+    /** Of the home's key: it becomes the Pocket's. */
+    proof: keyProofSchema.optional(),
+  }),
+  z.object({
+    mode: z.literal("local"),
+    homeDeviceId: idSchema,
+    /**
+     * Of the Pocket's key; or, from a former home that names itself, of the
+     * key it had as the home (_Garder les données de cet appareil_).
+     */
+    proof: keyProofSchema.optional(),
+  }),
 ]);
 export type SyncModeRequest = z.infer<typeof syncModeRequestSchema>;
+
+/**
+ * `POST pocket/home`: `proof` is of the key this device keeps its budget
+ * with. Whenever another key becomes the Pocket's this way (or through
+ * `sync-mode`), the server raises `keyEpoch`: the answer's epoch is the
+ * one to use, so two keys never share a number.
+ */
+export const pocketHomeRequestSchema = z.object({ proof: keyProofSchema });
+export type PocketHomeRequest = z.infer<typeof pocketHomeRequestSchema>;

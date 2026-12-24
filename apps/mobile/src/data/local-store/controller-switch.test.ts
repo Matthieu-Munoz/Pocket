@@ -103,6 +103,7 @@ function phone() {
   };
   let saved: DataKeyEntry | null = previous;
   let step: RotationState | null = {
+    pocketId: next.pocketId,
     step: "switch",
     epoch: next.epoch,
     dataKey: next.dataKey,
