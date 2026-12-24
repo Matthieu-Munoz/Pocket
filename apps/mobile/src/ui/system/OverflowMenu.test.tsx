@@ -19,7 +19,7 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
   const { View, Text, Pressable } = await import("@/test/native-host");
   return {
     Box: View,
-    DropdownMenuPopup: View,
+    DropdownMenuPopup: (p: object) => <View testID="popup" {...p} />,
     DropdownMenuGroup: (p: object) => <View testID="card" {...p} />,
     HorizontalDivider: (p: object) => <View testID="divider" {...p} />,
     Text,
@@ -35,6 +35,7 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
 });
 vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => null,
+  verticalScroll: () => ({ fn: "verticalScroll" }),
   padding: () => null,
   toggleable: (checked: boolean, action: () => void, props: object) => ({
     checked,
@@ -104,6 +105,9 @@ it("draws one card, the danger item in error", () => {
     />,
   );
   expect(tree.nodes.filter((n) => n.props.testID === "card")).toHaveLength(1);
+  // Compose clips a menu taller than the screen, its last items with it.
+  const popup = tree.nodes.find((n) => n.props.testID === "popup");
+  expect(popup?.props.modifiers).toEqual([{ fn: "verticalScroll" }]);
   expect(tree.nodes.filter((n) => n.props.testID === "divider")).toHaveLength(
     1,
   );

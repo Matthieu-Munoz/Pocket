@@ -129,6 +129,8 @@ const ALLOWED: Record<string, string> = {
     "Material's widest sheet, set by Compose",
   "system/keyboard.ts: const SAME = 0.5":
     "two measures this close are one place: under a pixel",
+  "system/fold.tsx: minWidth: 0.01":
+    "never exactly 0, which Yoga gives a row's content too: draws nothing",
   "add/sheets.tsx: width: 1": "the native sheet's invisible anchor",
   "add/sheets.tsx: height: 1": "the native sheet's invisible anchor",
   // Counts, ratios, scales and times: not style values.

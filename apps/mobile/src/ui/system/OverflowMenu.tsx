@@ -23,6 +23,7 @@ import {
   fillMaxSize,
   padding,
   toggleable,
+  verticalScroll,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { elevation, motion, size, space } from "@pocket/tokens";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -106,7 +107,13 @@ export function OverflowMenu({
   return (
     <PocketHost style={[styles.anchor, anchor]} pointerEvents="none">
       <Box modifiers={[fillMaxSize()]}>
-        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
+        {/* As SelectMenu's: a menu taller than the screen (many actions,
+            large text) scrolls to its last items. */}
+        <DropdownMenuPopup
+          expanded={open}
+          onDismissRequest={onClose}
+          modifiers={[verticalScroll()]}
+        >
           <DropdownMenuGroup
             containerColor={colors.surfaceContainer}
             // The standard menu elevation, said, not left to the default (FP-11).
