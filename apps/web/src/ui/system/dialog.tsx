@@ -113,6 +113,8 @@ type ModalElement = EventTarget &
     | "close"
     | "contains"
     | "isConnected"
+    | "getBoundingClientRect"
+    | "querySelectorAll"
     | "addEventListener"
     | "removeEventListener"
   > & {
@@ -156,6 +158,27 @@ const closeOwners = new WeakMap<
   { readonly current: DialogCallbacks }
 >();
 
+/** What a dialog may give its first focus to. */
+const CONTROLS =
+  ":is(a[href], button, input, select, textarea, [tabindex]):not([tabindex='-1'])";
+
+/**
+ * `showModal()` gives the focus to the first control. Safari, while something
+ * moves on the page (a row that comes in as its sheet has just closed), may
+ * leave it on the dialog itself: that control takes it then. Measured first:
+ * until its styles are up to date, Safari still takes it for hidden.
+ */
+function focusFirst(dialog: ModalElement): void {
+  const page = dialog.ownerDocument;
+  const left = () => (page.activeElement as unknown) === dialog;
+  if (!left()) return;
+  dialog.getBoundingClientRect();
+  for (const control of dialog.querySelectorAll<HTMLElement>(CONTROLS)) {
+    control.focus();
+    if (!left()) return;
+  }
+}
+
 /**
  * Shows `dialog` as a modal while its owner's `open` is true (the hook's
  * second effect); the returned cleanup closes it.
@@ -170,6 +193,7 @@ export function showWhileOpen(
   const page = dialog.ownerDocument;
   if (!dialog.open) {
     dialog.showModal();
+    focusFirst(dialog);
     latest.current.onOpen?.(dialog as HTMLDialogElement);
   }
   const cancel = (event: Event) => {

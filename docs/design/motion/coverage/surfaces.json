@@ -5834,7 +5834,7 @@
     "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
     "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
     "area": "controls",
-    "digest": "729be990dd8dcdceac9ee822ac6437d29cb5e67dcbba70725fa207ce4c9badea"
+    "digest": "a0f76f5c010833deab7ef9ca172b8872b8b6f40855bee0f40a12900431c0252a"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -6076,7 +6076,7 @@
     "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "f88cac55088919690ea3eaacd6747aa873f8597cc7a205795eafdf6a160534a4"
+    "digest": "7cbc43ea3677f41ada844a92046019b81a3304bcb82bafb655164510edfa246f"
   },
   "apps/web/src/ui/system/wordmark.tsx": {
     "area": "controls",
