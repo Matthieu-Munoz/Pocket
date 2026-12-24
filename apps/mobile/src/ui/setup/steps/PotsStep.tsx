@@ -32,6 +32,7 @@ import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { useFieldChain } from "../../system/field-chain";
 import { haptic } from "../../system/haptics";
 import { Reveal } from "../../system/Reveal";
 import { RowMotion } from "../../system/RowMotion";
@@ -184,6 +185,7 @@ function NewPotSheet({
   );
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [target, setTarget] = useState<Cents | null>(pot?.targetAmount ?? null);
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [targetMonth, setTargetMonth] = useState<MonthKey | null>(
     pot?.targetMonth ?? null,
   );
@@ -192,11 +194,13 @@ function NewPotSheet({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const lastClose = useRef<() => void>(() => {});
+  const field = useFieldChain(["name", "balance", "target"]);
   const [newPotId] = useState(newId);
   const dirty =
     name !== (pot?.name ?? "") ||
     balance !== (pot?.startingBalance ?? null) ||
     target !== (pot?.targetAmount ?? null) ||
+    targetError !== null ||
     targetMonth !== (pot?.targetMonth ?? null) ||
     icon !== (pot?.icon ?? "savings") ||
     accountId !== (pot?.accountId ?? savings[0]?.id);
@@ -206,6 +210,8 @@ function NewPotSheet({
       submitted && balance === null
         ? (balanceError ?? SCHEMA_MESSAGES.amountMissing)
         : null,
+    // Typed and not read: no goal would be saved in its place (KD3).
+    target: submitted ? targetError : null,
   };
 
   const save = async (close: () => void) => {
@@ -213,7 +219,7 @@ function NewPotSheet({
     lastClose.current = close;
     setSubmitted(true);
     setFormError(null);
-    if (name.trim() === "" || balance === null) {
+    if (name.trim() === "" || balance === null || targetError) {
       haptic("reject");
       return;
     }
@@ -278,6 +284,8 @@ function NewPotSheet({
         onRetry={() => void save(lastClose.current)}
       />
       <TextField
+        {...field("name")}
+        autoFocus={!pot}
         label={C.name}
         value={name}
         readOnly={saving}
@@ -297,6 +305,7 @@ function NewPotSheet({
         />
       ) : null}
       <AmountField
+        {...field("balance")}
         label={C.balanceToday}
         value={balance}
         allowZero
@@ -308,11 +317,16 @@ function NewPotSheet({
         }}
       />
       <AmountField
+        {...field("target")}
         label={C.target}
         optional
         value={target}
         disabled={saving}
-        onChange={(cents) => setTarget(cents)}
+        errorText={errors.target}
+        onChange={(cents, error) => {
+          setTarget(cents);
+          setTargetError(error);
+        }}
       />
       <Reveal open={target !== null} gap={space[4]}>
         <SelectField<MonthKey>

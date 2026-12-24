@@ -1,6 +1,6 @@
-// _Supprimer_ in a pot's and a line's sheet during setup (setup.md §
-// Interactions; SY-33, SY-34): gone at once with _Annuler_; a line that
-// already has operations asks first.
+// _Supprimer_ in an account's, a pot's and a line's sheet during setup
+// (setup.md § Interactions; SY-32, SY-33, SY-34): gone at once with
+// _Annuler_; a line that already has operations asks first.
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyQueue } from "@/data/storage";
@@ -37,6 +37,18 @@ vi.mock("../../plan/pocket-store", () => ({
       },
     },
   ),
+}));
+vi.mock("../../home/writes", () => ({ writes: { run: vi.fn() } }));
+vi.mock("@/data/local-store", () => ({
+  useLocalStore: () => ({ state: {} }),
+}));
+vi.mock("../writes", async (real) => ({
+  ...(await real<typeof import("../writes")>()),
+  removeAccount: async (_: unknown, id: string) => {
+    seen.calls.push(`remove ${id}`);
+    if (seen.refused === "account") throw new Error("no");
+    return async () => void seen.calls.push(`restore ${id}`);
+  },
 }));
 vi.mock("../frame", () => ({
   useSetup: () => seen.setup,
@@ -103,6 +115,21 @@ vi.mock("../../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+vi.mock("../../system/IconButton", () => ({
+  IconButton: (p: { label: string; onPress: () => void }) => {
+    seen.rows.set(p.label, p.onPress);
+    return null;
+  },
+}));
+vi.mock("../../system/Chip", () => ({
+  Chip: (p: { label: string; onPress: () => void }) => {
+    seen.buttons.set(p.label, p.onPress);
+    return null;
+  },
+}));
+vi.mock("../../system/Switch", () => ({ Switch: nothing }));
+
+const { AccountsStep } = await import("./AccountsStep");
 const { PotsStep } = await import("./PotsStep");
 const { LinesStep } = await import("./LinesStep");
 
@@ -134,6 +161,49 @@ beforeEach(() => {
   seen.haptics = [];
   seen.refused = "";
   seen.said = [];
+});
+
+describe("an account", () => {
+  const open = async (name: string) => {
+    const data = world();
+    const tree = await mount(<AccountsStep />);
+    const row = [...seen.rows.keys()].find((l) => l.includes(name));
+    await press(seen.rows, row ?? name);
+    return { tree, id: data.accounts.find((a) => a.name === name)?.id };
+  };
+
+  it("goes from its sheet, a loan too, and Annuler brings it back", async () => {
+    for (const name of ["Livret A", "Prêt auto"]) {
+      seen.calls = [];
+      seen.said = [];
+      const { tree, id } = await open(name);
+      await press(seen.buttons, "Supprimer");
+      expect(seen.calls).toEqual([`remove ${id}`]);
+      expect(seen.said[0]?.message).toBe("Compte supprimé");
+      await live(() => seen.said[0]?.action?.onPress());
+      expect(seen.calls).toEqual([`remove ${id}`, `restore ${id}`]);
+      await tree.unmount();
+    }
+  });
+
+  it("refused: why, and no Annuler", async () => {
+    seen.refused = "account";
+    const { tree } = await open("Livret A");
+    await press(seen.buttons, "Supprimer");
+    expect(seen.said).toEqual([{ message: "Erreur" }]);
+    expect(seen.haptics).toEqual(["reject"]);
+    await tree.unmount();
+  });
+
+  it("a new one has nothing to remove", async () => {
+    world();
+    const tree = await mount(<AccountsStep />);
+    const chip = [...seen.buttons.keys()][0] ?? "";
+    await press(seen.buttons, chip);
+    expect(seen.sheet).toBe(true);
+    expect(seen.buttons.has("Supprimer")).toBe(false);
+    await tree.unmount();
+  });
 });
 
 describe("a pot", () => {

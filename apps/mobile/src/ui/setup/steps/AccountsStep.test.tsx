@@ -15,6 +15,12 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("../../plan/pocket-store", () => ({ localApi: {} }));
+vi.mock("../removal", () => ({
+  RemoveButton: () => null,
+  useRemoval: () => async () => {},
+}));
+vi.mock("@/data/local-store", () => ({ useLocalStore: () => null }));
+vi.mock("../../home/writes", () => ({ writes: {} }));
 vi.mock("../frame", async () => {
   const { View } = await import("@/test/native-host");
   return {

@@ -415,6 +415,7 @@ function QuickLineSheet({
         current={current}
         moreOpen={moreOpen}
         onMoreOpen={setMoreOpen}
+        focusFirst={line ? undefined : "name"}
       />
     </FormSheet>
   );

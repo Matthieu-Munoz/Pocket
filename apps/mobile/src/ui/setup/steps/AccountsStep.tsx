@@ -11,6 +11,8 @@ import {
   type AccountWithBalance,
   accountRowView,
   type Cents,
+  COMPTES_COPY,
+  type Id,
   type MonthKey,
   newId,
   SCHEMA_MESSAGES,
@@ -19,8 +21,10 @@ import {
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useLocalStore } from "@/data/local-store";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
+import { writes } from "../../home/writes";
 import {
   emptyLineForm,
   loanEndMonthOptions,
@@ -34,6 +38,7 @@ import { Chip } from "../../system/Chip";
 import { CrossFade } from "../../system/CrossFade";
 import { FormError } from "../../system/FormError";
 import { FormSheet, SheetButton } from "../../system/FormSheet";
+import { useFieldChain } from "../../system/field-chain";
 import { haptic } from "../../system/haptics";
 import { Icon, type SymbolName } from "../../system/Icon";
 import { IconButton } from "../../system/IconButton";
@@ -52,7 +57,8 @@ import {
   editBalanceOf,
 } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
-import { saveAccount } from "../writes";
+import { RemoveButton, useRemoval } from "../removal";
+import { removeAccount, saveAccount } from "../writes";
 
 type Sheet =
   | { mode: "new"; kind: AccountKind }
@@ -63,6 +69,13 @@ export function AccountsStep() {
   const { data } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const store = useLocalStore();
+  const removal = useRemoval();
+  const remove = (id: Id) => {
+    if (!store) return;
+    const on = { run: writes.run, state: () => store.state };
+    void removal(COMPTES_COPY.accountDeleted, () => removeAccount(on, id));
+  };
   const accounts = data.accounts.filter((a) => a.archivedAt === null);
   const ordered = [...accounts].sort((a, b) => a.sortOrder - b.sortOrder);
   const own = ordered.filter((a) => a.kind !== "loan");
@@ -126,6 +139,7 @@ export function AccountsStep() {
           key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
           sheet={sheet}
           onClose={() => setSheet(null)}
+          onRemove={remove}
         />
       ) : null}
     </StepLayout>
@@ -229,9 +243,11 @@ const NO_END = "none";
 function NewAccountSheet({
   sheet,
   onClose,
+  onRemove,
 }: {
   sheet: Sheet;
   onClose: () => void;
+  onRemove: (id: Id) => void;
 }) {
   const { data, today, current } = useSetup();
   const account = sheet.mode === "edit" ? sheet.account : null;
@@ -244,11 +260,17 @@ function NewAccountSheet({
       ? account.id === defaultAccountId
       : defaultAccountId === null && !loan;
   const [name, setName] = useState(startName);
+  const field = useFieldChain<"name" | "balance" | "monthly">([
+    "name",
+    "balance",
+    loan && !account && "monthly",
+  ]);
   const [balance, setBalance] = useState<Cents | null>(
     account?.balance ?? null,
   );
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [monthly, setMonthly] = useState<Cents | null>(null);
+  const [monthlyError, setMonthlyError] = useState<string | null>(null);
   const [dueDay, setDueDay] = useState<string>("");
   const [endMonth, setEndMonth] = useState<MonthKey | null>(null);
   const [isDefault, setIsDefault] = useState(startDefault);
@@ -266,6 +288,7 @@ function NewAccountSheet({
     name !== startName ||
     balance !== (account?.balance ?? null) ||
     monthly !== null ||
+    monthlyError !== null ||
     dueDay !== "" ||
     endMonth !== null ||
     isDefault !== startDefault;
@@ -293,6 +316,8 @@ function NewAccountSheet({
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
     if (balance === null)
       next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
+    // Typed and not read: the loan would be saved without its payment (KD3).
+    if (monthlyError) next.monthly = monthlyError;
     if (loan && monthly !== null) {
       const check = loanLine(data.groups[0]?.id ?? ids.group);
       if (!check.ok) {
@@ -341,11 +366,22 @@ function NewAccountSheet({
       dirty={dirty && !saving}
       onClose={onClose}
       action={(close) => (
-        <SheetButton
-          label={C.save}
-          loading={saving}
-          onPress={() => void save(close)}
-        />
+        <>
+          {account ? (
+            <RemoveButton
+              disabled={saving}
+              onPress={() => {
+                close();
+                onRemove(account.id);
+              }}
+            />
+          ) : null}
+          <SheetButton
+            label={C.save}
+            loading={saving}
+            onPress={() => void save(close)}
+          />
+        </>
       )}
     >
       <FormError
@@ -355,6 +391,7 @@ function NewAccountSheet({
         onRetry={() => void save(lastClose.current)}
       />
       <TextField
+        {...field("name")}
         label={C.name}
         value={name}
         readOnly={saving}
@@ -362,6 +399,9 @@ function NewAccountSheet({
         onChangeText={setName}
       />
       <AmountField
+        {...field("balance")}
+        // A new one has its name already: this is its first empty field.
+        autoFocus={!account}
         label={loan ? C.leftToPay : C.balanceToday}
         value={balance}
         allowZero
@@ -376,10 +416,16 @@ function NewAccountSheet({
       {loan && !account ? (
         <>
           <AmountField
+            {...field("monthly")}
             label={C.monthly}
             value={monthly}
+            optional
             disabled={saving}
-            onChange={(cents) => setMonthly(cents)}
+            errorText={errors.monthly ? monthlyError : null}
+            onChange={(cents, error) => {
+              setMonthly(cents);
+              setMonthlyError(error);
+            }}
           />
           <SelectField
             label={C.debitedOn}

@@ -12,13 +12,16 @@ import {
   type Pot,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { emptyStore } from "@/ui/home/test-store";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
+import { runOn } from "@/ui/plan/local-api";
 import { initialGroupItems } from "./steps";
 import {
   type AccountSave,
   type AccountsApi,
   type GroupsApi,
+  removeAccount,
   removeLine,
   removePot,
   saveAccount,
@@ -578,5 +581,99 @@ describe("a line or a pot removed in setup", () => {
       ["potsArchive", { params: { id } }],
       ["potsUnarchive", { params: { id } }],
     ]);
+  });
+});
+
+// SY-32: _Supprimer_ in step 2's sheet, on the real store.
+describe("an account or a loan removed at step 2", () => {
+  const ID = {
+    current: newId(),
+    cash: newId(),
+    loan: newId(),
+    group: newId(),
+    line: newId(),
+  };
+  async function world() {
+    const { store } = await emptyStore("2026-12-10" as IsoDate);
+    const run: Parameters<typeof removeAccount>[0]["run"] = (command) =>
+      runOn(store, command);
+    const account = (id: Id, name: string, kind: "current" | "cash" | "loan") =>
+      run({
+        type: "account.create",
+        body: {
+          id,
+          name,
+          kind,
+          startingBalance: 100_00,
+          startingDate: "2026-12-10" as IsoDate,
+        },
+      });
+    await account(ID.current, "Compte courant", "current");
+    await account(ID.cash, "Espèces", "cash");
+    await run({
+      type: "settings.patch",
+      body: { defaultAccountId: ID.current },
+    });
+    await account(ID.loan, "Prêt auto", "loan");
+    await run({
+      type: "group.create",
+      body: {
+        id: ID.group,
+        name: "Prêts",
+        icon: "request_quote",
+        color: "ardoise",
+      },
+    });
+    const line = validateLineForm({
+      ...emptyLineForm({
+        groupId: ID.group,
+        kind: "bill",
+        startMonth: "2026-12" as MonthKey,
+        defaultAccountId: null,
+      }),
+      name: "Prêt auto",
+      amount: 216_00,
+      dueDay: "10",
+    });
+    if (!line.ok) throw new Error("no line");
+    await run({
+      type: "line.create",
+      body: { ...line.body, id: ID.line, loanAccountId: ID.loan },
+    });
+    return { store, on: { run, state: () => store.state } };
+  }
+
+  it("a loan goes with its payment's line, and Annuler brings both back", async () => {
+    const { store, on } = await world();
+    const undo = await removeAccount(on, ID.loan);
+    expect(store.state.get("account", ID.loan)).toBeNull();
+    expect(store.state.get("line", ID.line)).toBeNull();
+    await undo();
+    expect(store.state.get("account", ID.loan)?.name).toBe("Prêt auto");
+    expect(store.state.get("line", ID.line)).toMatchObject({
+      amount: 216_00,
+      loanAccountId: ID.loan,
+    });
+  });
+
+  it("the default account passes it on, and takes it back", async () => {
+    const { store, on } = await world();
+    const settings = () => store.state.all("settings")[0]?.defaultAccountId;
+    const undo = await removeAccount(on, ID.current);
+    expect(settings()).toBe(ID.cash);
+    await undo();
+    expect(settings()).toBe(ID.current);
+  });
+
+  it("one that can't go says why, and nothing is written", async () => {
+    const { store, on } = await world();
+    await removeAccount(on, ID.cash);
+    await expect(removeAccount(on, ID.current)).rejects.toThrow(
+      /compte par défaut/i,
+    );
+    expect(store.state.get("account", ID.current)?.name).toBe("Compte courant");
+    await expect(removeAccount(on, ID.cash)).rejects.toThrow(
+      "Ce compte n’existe plus",
+    );
   });
 });
