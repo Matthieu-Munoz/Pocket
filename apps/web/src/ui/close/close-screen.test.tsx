@@ -59,6 +59,7 @@ const voyageLook: ObjectPot = {
 const extras: CloseExtras = {
   pots: [voyageLook],
   archived: [],
+  undone: [],
   unplanned: [{ id: "t1" as Id, name: "Lunettes", amount: 26400 as Cents }],
   late: null,
 };

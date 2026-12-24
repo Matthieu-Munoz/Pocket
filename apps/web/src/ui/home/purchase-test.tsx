@@ -60,11 +60,11 @@ export function purchaseLine(
     ...emptyLineForm({
       groupId: group?.id ?? "",
       kind: "spending",
+      undated: true,
       startMonth: month,
       defaultAccountId: data.defaultAccountId,
     }),
     amount,
-    frequency: "once",
   };
 }
 

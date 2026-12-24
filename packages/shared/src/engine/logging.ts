@@ -31,6 +31,8 @@ export type LikelyLine = {
   line: Line;
   /** Due for one tap: shown first, with its planned amount in pencil. */
   due: boolean;
+  /** A purchase with no date not made yet: its planned amount waits in pencil. */
+  undone?: true;
   /** `plannedAmount` for the month (overrides included, rollover carry not). */
   planned: Cents;
 };
@@ -103,8 +105,9 @@ export function likelyLines(input: {
     const { line } = p;
     if (line.archivedAt !== null) return [];
     const undated = mode === "expense" && isUndated(line);
+    const undone = undated && p.planned > 0 && !made.has(line.id);
     const due = undated
-      ? p.planned > 0 && !made.has(line.id) && first++ < UNDATED_FIRST
+      ? undone && first++ < UNDATED_FIRST
       : line.kind === dueKind &&
         !line.automatic &&
         p.planned > 0 &&
@@ -114,7 +117,12 @@ export function likelyLines(input: {
     if (!offered(line, mode, due, settled, toPotId)) return [];
     return [
       {
-        likely: { line, due, planned: p.planned },
+        likely: {
+          line,
+          due,
+          ...(undone && { undone }),
+          planned: p.planned,
+        },
         rank,
         dueDate: p.dueDate,
         last: undated && made.has(line.id),

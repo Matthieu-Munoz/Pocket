@@ -7,7 +7,7 @@ import {
   type IsoDate,
   idSchema,
   type LocalState,
-  lineKindSchema,
+  lineTypeFrom,
   type MonthKey,
   type MonthStartRule,
   monthInputWithRules,
@@ -107,7 +107,7 @@ export function planScreenData(
     input: board.closed
       ? monthInputWithRules(state, data.rules, data.current)
       : input,
-    newKind: lineKindSchema.safeParse(params.kind).data,
+    newKind: lineTypeFrom(params.kind),
     panel: params.panel,
     source: params.source,
     showNotStarted,

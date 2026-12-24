@@ -43,11 +43,13 @@ export {
   LINE_TYPES,
   type LineGenre,
   type LineType,
+  lineTypeFrom,
   lineTypeLabel,
   lineTypeOf,
   startingKind,
   TIMING_LEGEND,
   timingOfType,
+  typeFields,
   typeOfGenre,
   typeOfTiming,
 } from "./line-kind";
@@ -117,6 +119,8 @@ export {
   syncSheetOpens,
 } from "./sync-waits";
 export {
+  closePending,
+  inMonth,
   madeIn,
   postponeTo,
   UNDATED_ASK_DAYS,
@@ -124,6 +128,7 @@ export {
   type UndatedWaiting,
   undatedAsked,
   undatedWaiting,
+  undoneAtClose,
 } from "./undated";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);

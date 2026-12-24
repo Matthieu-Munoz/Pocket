@@ -100,6 +100,7 @@ describe("planScreenData", () => {
 
   it("keeps the explicit kind selected in Ligne, when adding a line", () => {
     expect(read({ line: "new", kind: "savings" }).newKind).toBe("savings");
+    expect(read({ line: "new", kind: "undated" }).newKind).toBe("undated");
     expect(read({ line: "new", kind: "other" }).newKind).toBeUndefined();
   });
 

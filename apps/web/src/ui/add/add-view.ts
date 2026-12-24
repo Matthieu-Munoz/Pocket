@@ -10,6 +10,7 @@ import {
   type Group,
   type Id,
   type IsoDate,
+  isUndated,
   type LikelyLine,
   type LikelyMode,
   type Line,
@@ -31,6 +32,7 @@ import {
   searchKey,
   type Tag,
   type Transaction,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { type AddContext, type AddDraft, lineFits, modeOf } from "./draft";
 
@@ -128,16 +130,20 @@ export function savedMessage(
   } | null = null,
 ): string {
   if (draft.type === "transfer") return "Virement enregistré";
-  if (where?.line && where.due && where.amount !== undefined) {
+  const always = { centsMode: "always" } as const;
+  const undated = where?.line ? isUndated(where.line) : false;
+  if (where?.line && where.due && !undated && where.amount !== undefined) {
     // add.md § States: _Électricité validée : 71,20 €_.
-    const always = { centsMode: "always" } as const;
     return `${where.line.name} validée${NBSP}: ${formatMoney(where.amount, always)}`;
   }
   if (where?.line && where.left !== null) {
-    const always = { centsMode: "always" } as const;
-    return where.left >= 0
-      ? `${where.line.name}${NBSP}: reste ${formatMoney(where.left, always)}`
-      : `${where.line.name}${NBSP}: ${formatMoney(-where.left, always)} de dépassement`;
+    if (where.left < 0)
+      return `${where.line.name}${NBSP}: ${formatMoney(-where.left, always)} de dépassement`;
+    if (!undated)
+      return `${where.line.name}${NBSP}: reste ${formatMoney(where.left, always)}`;
+    // Made: nothing is left of a purchase with no date.
+    if (!draft.refund && where.amount !== undefined)
+      return UNDATED_COPY.noted(where.line.name, where.amount);
   }
   const name = draft.name?.trim() ?? "";
   if (name !== "") {
@@ -166,7 +172,11 @@ export function leftAfterSave(
 ): Cents | null {
   // Another month's figure isn't the one shown: say what was saved instead.
   if (saved.countsFor !== progress.month) return null;
-  const left = lineLeft(progress);
+  // With no date, nothing is reserved once made: only what goes over is said.
+  const left =
+    progress.done === undefined
+      ? lineLeft(progress)
+      : progress.planned - progress.spent;
   const week = progress.week;
   if (week && (saved.date < week.start || saved.date > week.end)) return left;
   if (saved.type === "expense") return left - (saved.amount - fromPot);
@@ -263,7 +273,8 @@ export function pickerGroups(
 
 /**
  * The planned amount waiting in pencil for the selected line, if any: a due
- * line (among `likely`, the mode's likely lines), an income or a savings line.
+ * line or a purchase with no date not made yet (among `likely`, the mode's
+ * likely lines), an income or a savings line.
  */
 export function prefillFor(
   draft: AddDraft,
@@ -272,7 +283,9 @@ export function prefillFor(
 ): Cents | null {
   if (draft.amountText !== "" || draft.lineId === null) return null;
   const mode = modeOf(draft);
-  const due = likely.some((l) => l.line.id === draft.lineId && l.due);
+  const due = likely.some(
+    (l) => l.line.id === draft.lineId && (l.due || l.undone),
+  );
   if (!due && mode !== "income" && mode !== "transfer") return null;
   const amount = planned.get(draft.lineId) ?? 0;
   return amount > 0 ? amount : null;

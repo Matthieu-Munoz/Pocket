@@ -2,6 +2,7 @@
 
 import {
   accountUndoCheck,
+  addMonths,
   type Cents,
   type DueItem,
   dueSkippedMessage,
@@ -10,16 +11,20 @@ import {
   HOME_COPY,
   type Id,
   type IsoDate,
+  type MonthKey,
   mayHaveLanded,
   movedMessage,
   type PendingTransfer,
   pendingGuard,
   transferDoneMessage,
+  UNDATED_COPY,
   undoSkipCommand,
 } from "@pocket/shared";
 import { useRef } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreWriter } from "@/ui/plan/local-data";
+import { skipMonth, undoably } from "@/ui/plan/plan-writes";
+import { useSend } from "@/ui/plan/use-send";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { restoreOverrides } from "@/ui/pocket/undo";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -49,6 +54,7 @@ export function useHomeWrites(
   // Into the browser's store; the data above is read again from it.
   const api = useOwnApi();
   const { run, state } = useStoreWriter();
+  const send = useSend();
   const snackbar = useSnackbar();
   const running = useRef(new Map<string, Promise<void>>());
 
@@ -96,6 +102,26 @@ export function useHomeWrites(
         done(dueSkippedMessage(nameOf(lineId)), () =>
           run(undoSkipCommand(receipt)),
         );
+      }),
+
+    /** _Déplacer en janvier_: a purchase with no date, to the next month. */
+    postpone: (lineId: Id, month: MonthKey) =>
+      write(`line:${lineId}:${month}`, async () => {
+        const undo = await undoably(
+          { run, state, send },
+          { type: "line.postpone", id: lineId, month },
+        );
+        done(UNDATED_COPY.moved(addMonths(month, 1)), undo);
+      }),
+
+    /** _Pas ce mois-ci_ on one: its month plans nothing. */
+    leaveOut: (lineId: Id, month: MonthKey) =>
+      write(`line:${lineId}:${month}`, async () => {
+        const undo = await skipMonth(
+          { run, state },
+          { lineId, month, amount: 0 },
+        );
+        done(dueSkippedMessage(nameOf(lineId)), undo);
       }),
 
     /** `moveId`: one per opened sheet, so the store moves nothing twice. */

@@ -1,5 +1,5 @@
 "use client";
-import type { Id, NewLineStart } from "@pocket/shared";
+import type { Id, Line, NewLineStart, PlanAheadStart } from "@pocket/shared";
 import {
   lazy,
   type ReactNode,
@@ -14,6 +14,8 @@ import { useSheet } from "@/ui/system/use-sheet";
 const loadNewLine = () => import("./new-line");
 const NewLineDialog = lazy(loadNewLine);
 
+type Shown<T> = { asked: T; start: NewLineStart | PlanAheadStart };
+
 /**
  * _Créer la ligne « … »_ over a form: `show` opens Plan's editor, and the
  * line it makes comes back as `answer`'s, once the form's own lines hold it
@@ -21,24 +23,24 @@ const NewLineDialog = lazy(loadNewLine);
  */
 export function useNewLine<T>(
   lines: readonly { id: Id }[],
-  answer: (asked: T, lineId: Id) => void,
+  answer: (asked: T, lineId: Id, line: Line) => void,
 ): {
-  show: (what: { asked: T; start: NewLineStart }) => void;
+  show: (what: Shown<T>) => void;
   dialog: ReactNode;
 } {
-  const sheet = useSheet<{ asked: T; start: NewLineStart }>();
-  const [made, setMade] = useState<{ asked: T; lineId: Id } | null>(null);
+  const sheet = useSheet<Shown<T>>();
+  const [made, setMade] = useState<{ asked: T; line: Line } | null>(null);
   const latest = useRef(answer);
   latest.current = answer;
   // After the page has painted, so it opens without the network too.
   useEffect(() => {
     void loadNewLine().catch(() => {});
   }, []);
-  const there = made !== null && lines.some((l) => l.id === made.lineId);
+  const there = made !== null && lines.some((l) => l.id === made.line.id);
   useEffect(() => {
     if (!there || made === null) return;
     setMade(null);
-    latest.current(made.asked, made.lineId);
+    latest.current(made.asked, made.line.id, made.line);
   }, [there, made]);
   const shown = sheet.shown;
   return {
@@ -52,7 +54,7 @@ export function useNewLine<T>(
           onClose={sheet.close}
           onSaved={(line) => {
             sheet.close();
-            setMade({ asked: shown.asked, lineId: line.id });
+            setMade({ asked: shown.asked, line });
           }}
         />
       </Suspense>

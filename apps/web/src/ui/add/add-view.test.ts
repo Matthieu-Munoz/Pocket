@@ -312,3 +312,95 @@ describe("the picker's live count (WT11, RC15)", () => {
     expect(linesFound(2)).toBe("2 lignes");
   });
 });
+
+describe("a purchase with no date", () => {
+  const made = (count: number, paid: readonly string[] = []) => {
+    const lines = [
+      ...exampleWorld.lines,
+      ...Array.from({ length: count }, (_, i) => ({
+        ...line(L.courses),
+        id: `0193a5b2-7c00-7000-8000-00000000dd0${i}` as Line["id"],
+        name: `Barbier ${i}`,
+        amount: 2500,
+        frequency: "once" as const,
+        anchorMonth: "2026-12" as MonthKey,
+        startMonth: "2026-12" as MonthKey,
+        rollover: false,
+        undated: true,
+        sortOrder: 90 + i,
+      })),
+    ] as Line[];
+    const transactions = [
+      ...exampleWorld.transactions,
+      ...paid.map((lineId, i) => ({
+        ...(exampleWorld.transactions.find(
+          (t) => t.lineId === L.courses && t.date >= "2026-12-05",
+        ) as (typeof exampleWorld.transactions)[number]),
+        id: `0193a5b2-7c00-7000-8000-00000000ee0${i}`,
+        lineId,
+        amount: 2200,
+      })),
+    ] as AddData["transactions"];
+    const world = { ...exampleWorld, lines, transactions };
+    return {
+      ...data,
+      lines,
+      transactions,
+      progress: lineProgress(
+        buildMonthInput(world, "2026-12" as MonthKey),
+        data.today,
+      ),
+    };
+  };
+  const idOf = (i: number) =>
+    `0193a5b2-7c00-7000-8000-00000000dd0${i}` as Line["id"];
+  const prefilled = (from: AddData, i: number) =>
+    prefillFor(
+      selectLine(newDraft({ ...ctx, lines: from.lines }), idOf(i), {
+        ...ctx,
+        lines: from.lines,
+      }),
+      likelyByMode(from).expense,
+      plannedByLine(from),
+    );
+
+  it("its planned amount waits in pencil, the third one's too", () => {
+    const from = made(3);
+    expect([0, 1, 2].map((i) => prefilled(from, i))).toEqual([
+      2500, 2500, 2500,
+    ]);
+    // Two at most go first, so the daily lines stay in sight.
+    expect(
+      likelyByMode(from).expense.filter((l) => l.due && l.undone),
+    ).toHaveLength(2);
+  });
+
+  it("made, it has no prefill", () => {
+    expect(prefilled(made(1, [idOf(0)]), 0)).toBeNull();
+  });
+
+  it("the snackbar says it is done, or what went over", () => {
+    const from = made(1);
+    const barbier = from.lines.find((l) => l.id === idOf(0)) as Line;
+    const progress = from.progress.find(
+      (p) => p.lineId === barbier.id,
+    ) as LineProgress;
+    const saved = {
+      type: "expense" as const,
+      date: data.today,
+      countsFor: "2026-12" as MonthKey,
+    };
+    const say = (amount: number) =>
+      savedMessage(
+        { type: "expense", refund: false },
+        {
+          line: barbier,
+          left: leftAfterSave(progress, { ...saved, amount }),
+          due: true,
+          amount,
+        },
+      ).replace(/[\u00a0\u202f]/g, " ");
+    expect(say(2200)).toBe("Barbier 0 : c’est fait, 22 €");
+    expect(say(3000)).toBe("Barbier 0 : 5,00 € de dépassement");
+  });
+});

@@ -14,6 +14,8 @@ export type LineMenuActions = {
   /** Add with the line set; null for a line no purchase goes on. */
   addExpense: string | null;
   takeFrom: Action;
+  /** A purchase with no date, to the next month: _Déplacer en janvier_. */
+  postpone: { label: string; onSelect: () => void } | null;
   skip: Action;
   /** The pot or the loan the line pays, in Comptes. */
   places: { name: string; href: string; icon: IconName }[];
@@ -55,6 +57,9 @@ export function lineMenuSections(a: LineMenuActions): MenuSection[] {
             ]
           : []),
         ...item("Prendre sur une autre ligne", "swap_vert", a.takeFrom),
+        ...(a.postpone
+          ? item(a.postpone.label, "redo", a.postpone.onSelect)
+          : []),
         ...item("Pas ce mois-ci", "event_busy", a.skip),
         ...a.places.map(
           ({ name, href, icon }): MenuItem => ({

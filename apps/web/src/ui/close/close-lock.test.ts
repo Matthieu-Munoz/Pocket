@@ -6,6 +6,7 @@
 import {
   type Cents,
   carriedOf,
+  closePending,
   closePreview,
   closeSnapshot,
   type Id,
@@ -562,4 +563,67 @@ it("an October purchase recorded after November closed counts in December", () =
   expect(
     s(closedLateText(extras.late, carry?.amount ?? null, close.month)),
   ).toBe("Musée, 7,50 €, ajoutée le 11 décembre : comptée en décembre.");
+});
+
+describe("a purchase with no date not made", () => {
+  const id = "0193a5b2-7c00-7000-8000-00000000dd01" as Id;
+  const base = worldWithNovembre({ reopened: true });
+  const world = {
+    ...base,
+    lines: [
+      ...base.lines,
+      {
+        ...(base.lines.find((l) => l.id === L.courses) as never as object),
+        id,
+        name: "Barbier",
+        amount: 2500,
+        frequency: "once",
+        anchorMonth: NOV,
+        startMonth: NOV,
+        endMonth: null,
+        rollover: false,
+        undated: true,
+      },
+    ],
+  } as typeof base;
+  const preview = closePreview(inputOf(world, NOV), []);
+
+  it("asks on its own slip, after the bills", () => {
+    const { undone } = closeExtrasOf(stateFromWorld(world), {
+      month: NOV,
+      closedAt: null,
+    });
+    expect(undone).toEqual([
+      { lineId: id, month: NOV, planned: 2500, moveTo: "2026-12" },
+    ]);
+    expect(
+      closeSlips({
+        unresolved: preview.unresolved,
+        undone,
+        nameOf: (x) => (x === id ? "Barbier" : nameOf(x)),
+        leftover: 0 as Cents,
+      }).map((x) => x.id),
+    ).toEqual([`due:${L.electricite}`, `undone:${id}`, "left"]);
+  });
+
+  it("the month should leave its planned amount out until it is answered", () => {
+    expect(preview.leftover).toBe(open.leftover);
+    expect(expectedLeftover(preview)).toBe(expectedLeftover(open) - 2500);
+  });
+
+  it("the detail keeps it at its plan, pas encore fait, and still adds up", () => {
+    const view = closeDetailView({
+      snapshot: preview,
+      lines: world.lines,
+      month: NOV,
+      unresolved: closePending(preview),
+      skipped: [],
+      unplanned: [],
+    });
+    const row = view.groups
+      .flatMap((g) => g.rows)
+      .find((r) => r.name === "Barbier");
+    expect(s(row)).toMatchObject({ amount: "25 €", note: "pas encore fait" });
+    expect(s(view.total.amount)).toBe("104,60 €");
+  });
 });

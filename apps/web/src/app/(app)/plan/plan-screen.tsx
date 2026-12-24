@@ -9,8 +9,8 @@ import {
   type IsoDate,
   inputOfMonth,
   type Line,
-  type LineKind,
   type LineOverride,
+  type LineType,
   lineIcon,
   type MonthInput,
   type MonthKey,
@@ -24,6 +24,7 @@ import {
   type SetupStep,
   startingKind,
   type Transaction,
+  typeFields,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
@@ -107,7 +108,7 @@ export type PlanScreenProps = {
   input: MonthInput;
   panel?: string;
   source?: string;
-  newKind?: LineKind;
+  newKind?: LineType;
 
   showNotStarted: boolean;
   archivedView: boolean;
@@ -563,9 +564,10 @@ export function PlanScreen(props: PlanScreenProps) {
     return () => window.removeEventListener("scroll", keep);
   }, [hasDetail]);
 
-  const newLine = (kind: LineKind) => {
+  const newLine = (kind: LineType) => {
+    const stored = typeFields(kind).kind;
     const group =
-      groups.find((g) => startingKind(g).kind === kind) ?? groups[0];
+      groups.find((g) => startingKind(g).kind === stored) ?? groups[0];
     if (group) navigate(href({ line: "new", kind, group: group.id }));
     // No group at all: made first, then the line goes in it.
     else newGroup((id) => go(href({ line: "new", kind, group: id })));
@@ -576,6 +578,11 @@ export function PlanScreen(props: PlanScreenProps) {
       label: "Dépense à date fixe",
       icon: "event_repeat",
       onSelect: () => newLine("bill"),
+    },
+    {
+      label: "Dépense sans date fixe",
+      icon: "event_available",
+      onSelect: () => newLine("undated"),
     },
     {
       label: "Dépense au fil du mois",

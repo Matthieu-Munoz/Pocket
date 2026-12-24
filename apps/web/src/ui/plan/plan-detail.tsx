@@ -8,8 +8,9 @@ import {
   type Id,
   type IsoDate,
   type Line,
-  type LineKind,
   type LineOverride,
+  type LineType,
+  lineTypeOf,
   type MonthInput,
   type MonthKey,
   type MonthStartRule,
@@ -19,6 +20,7 @@ import {
   type PotWithBalance,
   type savingsLinePrefill,
   startingKind,
+  typeFields,
 } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { lineActivityHref } from "@/ui/activity/links";
@@ -65,7 +67,7 @@ export type PlanDetailInput = {
   current: MonthKey;
   today: IsoDate;
   panel?: string;
-  newKind?: LineKind;
+  newKind?: LineType;
   selection: PlanSelection;
   /** Asks before the open draft is given up, over what stays mounted. */
   ask: (leave: () => void) => void;
@@ -300,7 +302,9 @@ export function planDetail(p: PlanDetailInput): ReactNode {
     const group = groups.find((g) => g.id === selection.groupId) ?? groups[0];
     if (!group) return null;
     const startMonth = [month, current].sort()[1] ?? current;
-    const kind = selection.from?.kind ?? p.newKind ?? startingKind(group).kind;
+    const type = selection.from
+      ? lineTypeOf(selection.from)
+      : (p.newKind ?? startingKind(group).kind);
     return (
       <LineEditor
         key={newKey}
@@ -314,7 +318,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
             : {
                 ...emptyLineForm({
                   groupId: group.id,
-                  ...(p.newKind ? { kind: p.newKind } : startingKind(group)),
+                  ...(p.newKind ? typeFields(p.newKind) : startingKind(group)),
                   startMonth,
                   defaultAccountId: p.defaultAccountId,
                 }),
@@ -325,9 +329,10 @@ export function planDetail(p: PlanDetailInput): ReactNode {
           {
             income: "Nouveau revenu",
             bill: "Nouvelle dépense à date fixe",
+            undated: "Nouvelle dépense sans date fixe",
             spending: "Nouvelle dépense au fil du mois",
             savings: "Nouvelle épargne",
-          }[kind]
+          }[type]
         }
         autoFocus
         onClose={() => p.closeDetail(null)}

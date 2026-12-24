@@ -14,6 +14,8 @@ import {
   monthName,
   OBJECTS_COPY,
   parseIsoDate,
+  UNDATED_COPY,
+  type UndatedWaiting,
 } from "@pocket/shared";
 import { type ReactNode, useState } from "react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
@@ -104,6 +106,52 @@ export function DueSlip({
       <div className="mt-2 flex justify-center">
         <Button variant="text" onClick={onNotPaid}>
           {C.notPaidIn(month)}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * A purchase with no date the month leaves undone: _Coiffeur_, _25 € prévus,
+ * pas encore fait_; _Noter l’achat_, _Déplacer en janvier_ (only _Pas ce
+ * mois-ci_ when it is already planned there), _Pas ce mois-ci_.
+ */
+export function UndoneSlip({
+  titleId,
+  name,
+  item,
+  onNote,
+  onMove,
+  onSkip,
+}: {
+  titleId: string;
+  name: string;
+  item: UndatedWaiting;
+  onNote: () => void;
+  onMove: () => void;
+  onSkip: () => void;
+}) {
+  return (
+    <>
+      <SlipTitle id={titleId}>{name}</SlipTitle>
+      <p className="mt-0.5 text-body-large text-on-surface-variant">
+        {UNDATED_COPY.undone(item.planned)}
+      </p>
+      <SlipFigure cents={item.planned} pencil />
+      <div className="mt-4 flex flex-wrap gap-2 [&>*]:min-w-36 [&>*]:flex-1">
+        <Button variant="primary" aria-haspopup="dialog" onClick={onNote}>
+          {UNDATED_COPY.note}
+        </Button>
+        {item.moveTo ? (
+          <Button variant="tonal" onClick={onMove}>
+            {UNDATED_COPY.move(item.moveTo)}
+          </Button>
+        ) : null}
+      </div>
+      <div className="mt-2 flex justify-center">
+        <Button variant="text" onClick={onSkip}>
+          {UNDATED_COPY.skip}
         </Button>
       </div>
     </>

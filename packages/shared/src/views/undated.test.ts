@@ -199,7 +199,7 @@ describe("the other screens", () => {
     expect(JSON.stringify(bundle)).not.toContain("il reste 3");
   });
 
-  it("Add's _Prévois-le_ takes what was typed to next month", () => {
+  it("Add's _à prévoir…_ takes what was typed to next month", () => {
     expect(
       planAheadStart({
         name: " Barbier ",

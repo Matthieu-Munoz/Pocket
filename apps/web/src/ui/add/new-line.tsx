@@ -10,6 +10,7 @@ import {
   listPotsOf,
   monthInputFor,
   type NewLineStart,
+  type PlanAheadStart,
   settingsResponseOf,
 } from "@pocket/shared";
 import type { HTMLAttributes, SyntheticEvent } from "react";
@@ -33,7 +34,7 @@ export default function NewLineDialog({
   onSaved,
 }: {
   open: boolean;
-  start: NewLineStart;
+  start: NewLineStart | PlanAheadStart;
   /** New at each opening: the form starts again. */
   round: number;
   onClose: () => void;
@@ -68,10 +69,14 @@ export default function NewLineDialog({
               ...emptyLineForm({
                 groupId: start.groupId ?? "",
                 kind: start.kind,
+                undated: "undated" in start,
                 startMonth: start.startMonth,
                 defaultAccountId: data.defaultAccountId,
               }),
               name: start.name,
+              ...("amount" in start && start.amount > 0
+                ? { amount: start.amount }
+                : {}),
               dueDay: start.dueDay === null ? "" : String(start.dueDay),
             }}
             groups={data.groups}

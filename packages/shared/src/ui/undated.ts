@@ -1,5 +1,7 @@
 // A purchase with no date (_Sans date fixe_, `isUndated`): its words, and
 // where it can be moved. Once for both apps (09-content § Sans date fixe).
+import type { ClosePreview } from "../api/close";
+import type { DueItem } from "../api/months";
 import { isUndated, type Line } from "../domain/lines";
 import {
   type Cents,
@@ -15,9 +17,10 @@ import { lineProgress } from "../engine/month";
 import { plannedIn } from "../engine/schedule";
 import type { LineProgress, MonthInput, PlanContext } from "../engine/types";
 import { monthName } from "../format/dates";
-import { formatMoney } from "../format/money";
+import { formatMoney, NBSP } from "../format/money";
 
-const inMonth = (month: MonthKey) =>
+/** _en janvier_: where a day would be. */
+export const inMonth = (month: MonthKey) =>
   `en ${monthName(parseMonthKey(month)[1], "long")}`;
 
 export const UNDATED_COPY = {
@@ -38,16 +41,17 @@ export const UNDATED_COPY = {
   /** The snackbar, with _Annuler_: _Déplacé en janvier_. */
   moved: (to: MonthKey) => `Déplacé ${inMonth(to)}`,
   skip: "Pas ce mois-ci",
-  /** The snackbar, with _Annuler_. */
-  skipped: "Retiré de ce mois-ci",
   later: "Plus tard",
   /** _25 € prévus en décembre_. */
   planned: (amount: Cents, month: MonthKey) =>
     `${formatMoney(amount)} prévus ${inMonth(month)}`,
   /** Clôture: _25 € prévus, pas encore fait_. */
   undone: (amount: Cents) => `${formatMoney(amount)} prévus, pas encore fait`,
-  /** Under Add's date, where a day to come can't be chosen. */
-  planAhead: "Pas encore acheté ? Prévois-le",
+  /** Among Add's dates, where a day to come can't be chosen. */
+  planAhead: "Pas encore acheté, à prévoir…",
+  /** The snackbar once its purchase is noted: _Coiffeur : c’est fait, 22 €_. */
+  noted: (name: string, amount: Cents) =>
+    `${name}${NBSP}: c’est fait, ${formatMoney(amount)}`,
 } as const;
 
 /** Home asks about it for the last days of its month, today included. */
@@ -104,6 +108,36 @@ export function undatedAsked(
       today >= start && today <= end && diffDays(today, end) < UNDATED_ASK_DAYS
     );
   });
+}
+
+/**
+ * Clôture: each purchase with no date the month leaves undone, with where it
+ * can go. `input` is the month's.
+ */
+export function undoneAtClose(
+  input: MonthInput,
+  preview: Pick<ClosePreview, "month" | "undone">,
+): UndatedWaiting[] {
+  return (preview.undone ?? []).flatMap(({ lineId, planned }) => {
+    const line = input.lines.find((l) => l.id === lineId);
+    const { month } = preview;
+    return line
+      ? [{ lineId, month, planned, moveTo: postponeTo(line, month, input) }]
+      : [];
+  });
+}
+
+/**
+ * What Clôture still waits for an answer on, at its planned amount: the due
+ * items, then the purchases with no date. The preview counts them all 0.
+ */
+export function closePending(
+  preview: Pick<ClosePreview, "unresolved" | "undone">,
+): Pick<DueItem, "lineId" | "kind" | "planned">[] {
+  return [
+    ...preview.unresolved,
+    ...(preview.undone ?? []).map((u) => ({ ...u, kind: "spending" as const })),
+  ];
 }
 
 /** Whether the line's purchase is made in the month; null for any other line. */

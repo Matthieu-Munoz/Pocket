@@ -11,6 +11,7 @@ import {
   closeBundle,
   closeFirstText,
   closeMenuLabel,
+  closePending,
   closeShareChoose,
   closeShareSet,
   closeShareStep,
@@ -19,9 +20,13 @@ import {
   formatMoney,
   HOME_COPY,
   type Id,
+  type IsoDate,
   ignoredCloseTransferText,
   type MonthKey,
+  newId,
   reopenFirstText,
+  UNDATED_COPY,
+  type UndatedWaiting,
   undoSkipCommand,
 } from "@pocket/shared";
 import Link from "next/link";
@@ -38,6 +43,9 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
+import { useStoreWriter } from "@/ui/plan/local-data";
+import { skipMonth, type Undo, undoably } from "@/ui/plan/plan-writes";
+import { useSend } from "@/ui/plan/use-send";
 import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -54,6 +62,7 @@ import {
   type Paid,
   PaidSheet,
   ShareSheet,
+  UndoneSlip,
 } from "./bills-slip";
 import {
   CLOSE_SYNC_TEXT,
@@ -245,6 +254,8 @@ export function CloseScreen({
   const { month, preview } = data;
   const snackbar = useSnackbar();
   const run = useRun();
+  const writer = useStoreWriter();
+  const send = useSend();
   const gate = useCaughtUp();
   const leave = useLeave();
   const drop = useSlipDrop(carry);
@@ -253,6 +264,7 @@ export function CloseScreen({
   const [closing, setClosing] = useState(false);
   const [choices, setChoices] = useState<Map<string, BillChoice>>(new Map());
   const [paying, setPaying] = useState<DueItem | null>(null);
+  const [noting, setNoting] = useState<UndatedWaiting | null>(null);
   const [sharing, setSharing] = useState<{ put: Cents; max: Cents } | null>(
     null,
   );
@@ -276,12 +288,19 @@ export function CloseScreen({
   }, [month]);
 
   const unresolved = preview.unresolved;
+  // The bills and the purchases with no date not made: both at their plan.
+  const pending = closePending(preview);
   const expected = expectedLeftover(preview);
+  // No day is known for a purchase with no date: the month's last, at most today.
+  const lastDay = (
+    data.today < preview.range.end ? data.today : preview.range.end
+  ) as IsoDate;
   const header = closeHeader(month, preview.range, null);
   // The leftover's slip is named as the pocket reads it: with the bills
   // still to confirm at their planned amounts, less what already went.
   const slips = closeSlips({
     unresolved,
+    undone: extras.undone,
     nameOf,
     leftover: (expected - (preview.alreadySent?.amount ?? 0)) as Cents,
   });
@@ -311,7 +330,7 @@ export function CloseScreen({
   // an archived default is passed over, as on Android.
   const payable = (id: string | null | undefined) =>
     data.accounts.some((a) => a.id === id) ? (id as Id) : null;
-  const accountOf = (item: DueItem) =>
+  const accountOf = (item: { lineId: string }) =>
     payable(lineOf(item.lineId)?.defaultAccountId) ??
     payable(data.defaultAccountId) ??
     ((data.accounts[0]?.id ?? null) as Id | null);
@@ -369,6 +388,62 @@ export function CloseScreen({
     let undo: (() => Promise<unknown>) | null = null;
     if (await answer(async () => (undo = await skip(item))))
       if (undo) undoable(C.notPaidSnack(nameOf(item.lineId), word), undo);
+  };
+  // A purchase with no date: noted in the month being closed, moved to the
+  // next one, or left out of this one.
+  const noted = async (item: UndatedWaiting, paid: Paid) => {
+    const id = newId();
+    const date = paid.date ?? lastDay;
+    const written = await answer(async () => {
+      const accountId = paid.accountId ?? accountOf(item);
+      if (!accountId) throw new Error(CLOSE_TEXT.noPots);
+      await run({
+        type: "transaction.upsert",
+        id,
+        body: {
+          type: "expense",
+          amount: paid.amount,
+          date,
+          accountId,
+          countsFor: item.month,
+          lineId: item.lineId,
+          potId: null,
+          toAccountId: null,
+          toPotId: null,
+          description: null,
+          name: null,
+          emoji: null,
+          paidFromPotId: null,
+          tags: [],
+        },
+      });
+    });
+    if (written)
+      undoable(UNDATED_COPY.noted(nameOf(item.lineId), paid.amount), () =>
+        run({ type: "transaction.delete", id }),
+      );
+  };
+  const postpone = async ({ lineId, month: from, moveTo }: UndatedWaiting) => {
+    if (!moveTo) return;
+    let undo: Undo | null = null;
+    const written = await answer(async () => {
+      undo = await undoably(
+        { ...writer, send },
+        { type: "line.postpone", id: lineId, month: from },
+      );
+    });
+    if (written && undo) undoable(UNDATED_COPY.moved(moveTo), undo);
+  };
+  const leaveOut = async ({ lineId, month: from }: UndatedWaiting) => {
+    let undo: Undo | null = null;
+    const written = await answer(async () => {
+      undo = await skipMonth(writer, {
+        lineId,
+        month: from,
+        amount: 0 as Cents,
+      });
+    });
+    if (written && undo) undoable(C.notPaidSnack(nameOf(lineId), word), undo);
   };
   // One button for all of them: the unticked ones weren't paid this month.
   // A failure partway undoes the ones written and is said (D14 XV); when
@@ -451,6 +526,7 @@ export function CloseScreen({
   };
 
   const dueItem = unresolved.find((u) => `due:${u.lineId}` === front);
+  const undone = extras.undone.find((u) => `undone:${u.lineId}` === front);
   const frontBody =
     front === "bills" ? (
       <BillsSlip
@@ -481,6 +557,15 @@ export function CloseScreen({
         onPaid={() => void pay(dueItem, { amount: dueItem.planned as Cents })}
         onOther={() => setPaying(dueItem)}
         onNotPaid={() => void notPaid(dueItem)}
+      />
+    ) : undone ? (
+      <UndoneSlip
+        titleId={SLIP_TITLE}
+        name={nameOf(undone.lineId)}
+        item={undone}
+        onNote={() => setNoting(undone)}
+        onMove={() => void postpone(undone)}
+        onSkip={() => void leaveOut(undone)}
       />
     ) : (
       <LeftoverChoice
@@ -516,7 +601,7 @@ export function CloseScreen({
     snapshot: preview,
     month,
     expected,
-    unresolved,
+    unresolved: pending,
   });
   const choice = paying ? choices.get(paying.lineId) : undefined;
   return (
@@ -547,7 +632,7 @@ export function CloseScreen({
             snapshot: preview,
             lines: data.lines,
             month,
-            unresolved,
+            unresolved: pending,
             skipped,
             unplanned: extras.unplanned,
             rules: data.rules,
@@ -585,6 +670,31 @@ export function CloseScreen({
               new Map(map).set(item.lineId, { ticked: true, ...paid }),
             );
           else void pay(item, paid);
+        }}
+      />
+      <PaidSheet
+        target={
+          noting
+            ? {
+                name: nameOf(noting.lineId),
+                month: noting.month,
+                planned: noting.planned,
+                amount: noting.planned,
+                date: lastDay,
+                accountId: accountOf(noting),
+              }
+            : null
+        }
+        from={{
+          today: data.today,
+          rules: data.rules,
+          accounts: data.accounts,
+        }}
+        onClose={() => setNoting(null)}
+        onPaid={(paid) => {
+          const item = noting;
+          setNoting(null);
+          if (item) void noted(item, paid);
         }}
       />
       <ShareSheet

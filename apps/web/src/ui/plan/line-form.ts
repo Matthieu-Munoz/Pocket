@@ -11,6 +11,7 @@ import {
   type Frequency,
   formatMonth,
   type Id,
+  isUndated,
   type KeptByKind,
   type Line,
   type LineKind,
@@ -50,6 +51,8 @@ export type LineForm = {
   automatic: boolean;
   subscription: boolean;
   rollover: boolean;
+  /** _Sans date fixe_ (`isUndated`). */
+  undated: boolean;
   defaultAccountId: string | null;
   potId: string | null;
   paidFromPotId: string | null;
@@ -80,6 +83,7 @@ export function emptyLineForm({
   groupId,
   kind,
   subscription = false,
+  undated = false,
   startMonth,
   defaultAccountId = null,
 }: {
@@ -87,6 +91,8 @@ export function emptyLineForm({
   kind: LineKind;
   /** _Abonnement_ on from the start (`startingKind`). */
   subscription?: boolean;
+  /** _Sans date fixe_: _Une seule fois_ from the start. */
+  undated?: boolean;
   startMonth: MonthKey;
   defaultAccountId?: string | null;
 }): LineForm {
@@ -98,7 +104,7 @@ export function emptyLineForm({
     icon: null,
     amount: null,
     amountError: null,
-    frequency: "monthly",
+    frequency: undated ? "once" : "monthly",
     weekDay: null,
     yearMonth: m,
     firstMonth: startMonth,
@@ -109,6 +115,7 @@ export function emptyLineForm({
     automatic: defaultAutomatic(kind),
     subscription,
     rollover: false,
+    undated,
     defaultAccountId,
     potId: null,
     paidFromPotId: null,
@@ -154,6 +161,7 @@ export function lineFormFromLine(line: Line): LineForm {
     automatic: line.automatic,
     subscription: line.subscription,
     rollover: line.rollover,
+    undated: isUndated(line),
     defaultAccountId: line.defaultAccountId,
     potId: line.potId,
     paidFromPotId: line.paidFromPotId,
@@ -238,6 +246,7 @@ export function lineBody(form: LineForm): LineBody {
     automatic: dated ? form.automatic : false,
     subscription: form.kind === "bill" ? form.subscription : false,
     rollover: form.kind === "spending" ? form.rollover : false,
+    undated: form.kind === "spending" && form.undated,
     defaultAccountId: (form.defaultAccountId as Id | null) ?? null,
     potId: form.kind === "savings" ? ((form.potId as Id | null) ?? null) : null,
     paidFromPotId:

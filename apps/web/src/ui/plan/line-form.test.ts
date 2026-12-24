@@ -1,7 +1,9 @@
 import {
   formWithKind,
+  formWithType,
   type Id,
   type Line,
+  lineTypeOf,
   type MonthKey,
   startingKind,
 } from "@pocket/shared";
@@ -208,6 +210,8 @@ describe("lineFormFromLine", () => {
         anchorMonth: anchored ? line.anchorMonth : null,
         // No icon stored reads as the group's (D14.6).
         icon: line.icon ?? null,
+        // Not one: the command leaves the flag out.
+        undated: line.undated ?? false,
       };
       expect(body, line.name).toEqual(
         Object.fromEntries(Object.keys(body).map((k) => [k, stored[k]])),
@@ -471,5 +475,65 @@ describe("duplicateLineForm (Dupliquer)", () => {
       instalmentTotal: null,
       instalmentCount: null,
     });
+  });
+});
+
+describe("sans date fixe", () => {
+  const JAN = "2027-01" as MonthKey;
+  const barbier = (patch: Partial<LineForm> = {}): LineForm => ({
+    ...emptyLineForm({
+      groupId: G.logement,
+      kind: "spending",
+      undated: true,
+      startMonth: JAN,
+    }),
+    name: "Barbier",
+    amount: 2500,
+    ...patch,
+  });
+
+  it("a new one is Une seule fois, in the month shown", () => {
+    const form = barbier();
+    expect(lineTypeOf(form)).toBe("undated");
+    expect(form.frequency).toBe("once");
+    const result = validateLineForm(form);
+    expect(result.ok && result.body).toMatchObject({
+      kind: "spending",
+      undated: true,
+      frequency: "once",
+      startMonth: JAN,
+      amount: 2500,
+      dueDay: null,
+      rollover: false,
+      automatic: false,
+    });
+  });
+
+  it("a saved Une seule fois envelope becomes one in one choice", () => {
+    const saved = {
+      ...byName("Courses"),
+      frequency: "once",
+      anchorMonth: DEC,
+    } as Line;
+    const start = lineFormFromLine(saved);
+    expect(lineTypeOf(start)).toBe("spending");
+    const next = formWithType(start, "undated", null, { isNew: false });
+    expect(formChanged(start, next)).toBe(true);
+    expect(lineBody(next)).toMatchObject({ undated: true, frequency: "once" });
+  });
+
+  it("changed back, it no longer is one", () => {
+    const saved = {
+      ...byName("Courses"),
+      frequency: "once",
+      anchorMonth: DEC,
+      undated: true,
+    } as Line;
+    const start = lineFormFromLine(saved);
+    expect(start.undated).toBe(true);
+    const back = formWithType(start, "spending", null, { isNew: false });
+    expect(lineBody(back).undated).toBe(false);
+    const bill = formWithType(start, "bill", null, { isNew: false });
+    expect(lineBody(bill)).toMatchObject({ kind: "bill", undated: false });
   });
 });

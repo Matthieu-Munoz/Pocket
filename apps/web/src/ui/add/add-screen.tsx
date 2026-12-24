@@ -3,6 +3,7 @@
 import {
   addClosedNote,
   addDays,
+  addedToPlanMessage,
   budgetMonthOf,
   type Cents,
   capitalize,
@@ -16,10 +17,12 @@ import {
   NBSP,
   newId,
   newLineStart,
+  planAheadStart,
   recentEmojis,
   spendFromPot,
   type Transaction,
   type TransactionUpsert,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
@@ -40,6 +43,7 @@ import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { ObjectSheet } from "@/ui/objects/sheet";
+import { useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -259,6 +263,7 @@ function AddForm({
 }: AddScreenProps & { onStale: () => void }) {
   const router = useRouter();
   const local = useOwnApi();
+  const run = useRun();
   const snackbar = useSnackbar();
   const online = useOnline();
   const keypad = useMedia(KEYPAD_QUERY);
@@ -1103,8 +1108,13 @@ function AddForm({
     // as its chip says.
     setDateRefused(false);
   };
+  const planAhead = useRef(() => {});
+  const currentMonth = budgetMonthOf(data.today, data.rules);
+  const canPlan =
+    edit === null && draft.type === "expense" && !draft.refund && !known;
   const pickDate = (value: string) => {
-    if (value === "other") {
+    if (value === "ahead") planAhead.current();
+    else if (value === "other") {
       setCustomDate(true);
       requestAnimationFrame(() =>
         document.getElementById(fieldId("date"))?.focus(),
@@ -1115,7 +1125,24 @@ function AddForm({
     { value: data.today, label: "Aujourd’hui" },
     { value: addDays(data.today, -1), label: "Hier" },
     { value: "other", label: "Autre date…" },
+    ...(canPlan ? [{ value: "ahead", label: UNDATED_COPY.planAhead }] : []),
   ];
+  // The day's own field is open: no list to find it in.
+  const aheadButton = (
+    <Reveal
+      show={canPlan && customDate}
+      className="[--reveal-gap:--spacing(2)]"
+    >
+      <Button
+        variant="text"
+        flush="start"
+        disabled={saving}
+        onClick={() => planAhead.current()}
+      >
+        {UNDATED_COPY.planAhead}
+      </Button>
+    </Reveal>
+  );
   const dateField = customDate ? (
     <DateField
       id={fieldId("date")}
@@ -1156,6 +1183,11 @@ function AddForm({
             onClick={() => {
               if (o.value === "other") {
                 pickDate("other");
+                return;
+              }
+              if (o.value === "ahead") {
+                closeSheet();
+                pickDate("ahead");
                 return;
               }
               setCustomDate(false);
@@ -1327,6 +1359,7 @@ function AddForm({
         />
       </PickRows>
       {rowError("date", errors.date ?? (customDate ? dateError : null))}
+      {aheadButton}
       {rowError("description", errors.description)}
       {startLine}
       {countsForReveal(countsForShown(draft, ctx))}
@@ -1645,13 +1678,41 @@ function AddForm({
         : {
             kind: "line",
             lineId,
-            due: likely.some((l) => l.line.id === lineId && l.due),
+            due: likely.some(
+              (l) => l.line.id === lineId && (l.due || l.undone),
+            ),
             planned: frozen.planned.get(lineId) ?? 0,
           };
     choose(pick, keyOf(pick));
   };
   // The line just made answers as a pick would.
   const newLine = useNewLine<LineAsk>(data.lines, answerLine);
+
+  // Add takes no day to come: _Pas encore acheté, à prévoir…_ makes a line
+  // with no date of what was typed, and Add leaves once it is in the plan.
+  const planned = useNewLine<null>(data.lines, (_, id, line) =>
+    leave(() =>
+      snackbar.show(addedToPlanMessage(line.startMonth, currentMonth), {
+        label: "Annuler",
+        onAction: () => {
+          void run({ type: "line.delete", id }).catch((error) =>
+            snackbar.show(apiErrorMessage(error)),
+          );
+        },
+      }),
+    ),
+  );
+  planAhead.current = () =>
+    planned.show({
+      asked: null,
+      start: planAheadStart({
+        name: draft.name || query,
+        amount: rawCents(settledAmount(draft.amountText)) ?? 0,
+        month: currentMonth,
+        groups: data.groups,
+        lines: data.lines,
+      }),
+    });
 
   const asked = picker.shown;
   const askedPick = asked?.kind === "row" ? asked.row.pick : null;
@@ -1750,6 +1811,7 @@ function AddForm({
       )}
       {lineSheet}
       {newLine.dialog}
+      {planned.dialog}
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}

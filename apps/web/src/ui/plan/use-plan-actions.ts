@@ -11,12 +11,14 @@ import {
   type Line,
   type LineKind,
   type LineOverride,
+  lineTypeOf,
   type MonthInput,
   type MonthKey,
   movedMessage,
   newId,
   type PlanBoard,
   type Pot,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
@@ -372,6 +374,19 @@ export function usePlanActions(ctx: {
     }
   };
 
+  /** _Déplacer en janvier_: a purchase with no date, not made this month. */
+  const postponeLine = async (line: Line, to: MonthKey) => {
+    try {
+      const undo = await undoably(
+        { ...writer, send },
+        { type: "line.postpone", id: line.id, month },
+      );
+      done(UNDATED_COPY.moved(to), undo, [line.id]);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
   /** Throws on a refusal: the sheet shows the message (R13). */
   const takeFrom = async (to: Line, { id, from, amount }: Move) => {
     const { previous } = await run<"plan.move">({
@@ -495,6 +510,7 @@ export function usePlanActions(ctx: {
     const move = (by: -1 | 1) =>
       lineNeighbour(drawn, line, by) ? () => moveLine(line, by) : null;
     const skipped = inMonth.skip(line);
+    const later = inMonth.postpone(line);
     return lineMenuSections({
       operations: lineActivityHref(line.id, month),
       // Add logs a purchase today: only the month under way counts it.
@@ -507,13 +523,21 @@ export function usePlanActions(ctx: {
         skipped === null
           ? null
           : () => onLines([line.id], () => void skipLine(line, skipped)),
+      postpone:
+        later === null
+          ? null
+          : {
+              label: UNDATED_COPY.move(later),
+              onSelect: () =>
+                onLines([line.id], () => void postponeLine(line, later)),
+            },
       places: placesOf(line),
       rename: () => navigate(href({ line: line.id, panel: "rename" })),
       duplicate: () =>
         navigate(
           href({
             line: "new",
-            kind: line.kind,
+            kind: lineTypeOf(line),
             group: line.groupId,
             from: line.id,
           }),

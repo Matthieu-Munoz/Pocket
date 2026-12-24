@@ -10,6 +10,7 @@ import {
   type ClosePreview,
   type CloseShareInput,
   closeEquation,
+  closePreview,
   closeSpendingRows,
   type DueItem,
   dayOrdinal,
@@ -39,6 +40,9 @@ import {
   settingsResponseOf,
   spokenMoney,
   todayIn,
+  UNDATED_COPY,
+  type UndatedWaiting,
+  undoneAtClose,
 } from "@pocket/shared";
 import { monthWord } from "./close-copy";
 
@@ -83,15 +87,19 @@ const leftoverSlip = (leftover: number): LeftoverSlip =>
 
 /**
  * What is left to answer, the front one first: one bill (its own slip, by
- * its line's name) or several (_5 à confirmer_), then the leftover. No
+ * its line's name) or several (_5 à confirmer_), each purchase with no date
+ * not made, then the leftover. No
  * count: the stack says what is left.
  */
 export function closeSlips({
   unresolved,
+  undone = [],
   nameOf,
   leftover,
 }: {
   unresolved: readonly DueItem[];
+  /** Purchases with no date not made: one slip each, after the bills. */
+  undone?: readonly Pick<UndatedWaiting, "lineId">[];
   nameOf: (lineId: string) => string;
   leftover: Cents;
 }): CloseSlip[] {
@@ -104,6 +112,10 @@ export function closeSlips({
         }));
   return [
     ...bills,
+    ...undone.map(({ lineId }) => ({
+      id: `undone:${lineId}`,
+      name: nameOf(lineId),
+    })),
     { id: "left", name: C.slipLeftover(leftoverSlip(leftover)) },
   ];
 }
@@ -113,16 +125,24 @@ const plannedEffect = (item: Pick<DueItem, "kind" | "planned">) =>
   item.kind === "income" ? item.planned : -item.planned;
 
 /**
- * _Il devrait rester_: the leftover with the bills still to confirm at their
+ * _Il devrait rester_: the leftover with what still waits for an answer (the
+ * bills, the purchases with no date: `closePending`) at their
  * planned amount (the preview counts them as 0 until they are answered).
  */
 export function expectedLeftover(
-  preview: Pick<ClosePreview, "leftover"> & {
+  preview: Pick<ClosePreview, "leftover" | "undone"> & {
     unresolved: readonly Pick<DueItem, "kind" | "planned">[];
   },
 ): Cents {
+  const undone = (preview.undone ?? []).map((u) => ({
+    kind: "spending" as const,
+    planned: u.planned,
+  }));
   return (preview.leftover +
-    preview.unresolved.reduce((a, i) => a + plannedEffect(i), 0)) as Cents;
+    [...preview.unresolved, ...undone].reduce(
+      (a, i) => a + plannedEffect(i),
+      0,
+    )) as Cents;
 }
 
 // ---- the pocket ----
@@ -345,7 +365,10 @@ export function closeDetailView({
           name: nameOf(row.lineId),
           amount: formatMoney(due.planned),
           plan: null,
-          note: C.toConfirm,
+          note:
+            due.kind === "spending"
+              ? UNDATED_COPY.notYet.toLowerCase()
+              : C.toConfirm,
         });
         continue;
       }
@@ -518,6 +541,8 @@ export type CloseExtras = {
   archived: readonly Id[];
   /** The month's purchases outside the plan, the largest first. */
   unplanned: { id: Id; name: string; amount: Cents }[];
+  /** An open month's purchases with no date not made, and where each can go. */
+  undone: UndatedWaiting[];
   /** A purchase added after the close and the month that absorbed it. */
   late: {
     id: Id;
@@ -557,7 +582,8 @@ export function closeExtrasOf(
       goal: p.targetAmount,
     }),
   );
-  if (!rules.length) return { pots, archived, unplanned: [], late: null };
+  if (!rules.length)
+    return { pots, archived, unplanned: [], undone: [], late: null };
   const input = monthInputWithRules(state, rules, month);
   const { unplanned, late } = closeSpendingRows(input, closedAt);
   const intoMonth = lateCarryDestination(input, late);
@@ -567,6 +593,8 @@ export function closeExtrasOf(
   return {
     pots,
     archived,
+    undone:
+      closedAt === null ? undoneAtClose(input, closePreview(input, [])) : [],
     unplanned: unplanned
       .map(({ tx, amount }) => ({ id: tx.id, name: named(tx), amount }))
       .sort((a, b) => b.amount - a.amount),

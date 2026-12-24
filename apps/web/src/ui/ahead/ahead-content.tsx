@@ -5,6 +5,7 @@ import {
   formatDayMonth,
   formatMoney,
   formatMonth,
+  inMonth,
   lookout,
   type MonthKey,
   monthWord,
@@ -310,7 +311,10 @@ function Year({
               className={cx(TICKET_STRIP, "expanded:grid expanded:grid-cols-2")}
             >
               {changes.map((t) => {
-                const [day, word] = formatDayMonth(t.date).split(" ");
+                // No date: its month alone, never a day made up.
+                const [day, word] = t.date
+                  ? formatDayMonth(t.date).split(" ")
+                  : [null, inMonth(t.month)];
                 return (
                   <button
                     type="button"
@@ -322,7 +326,9 @@ function Year({
                     {/* Home's stub (ticket.tsx): the month on the day's baseline. */}
                     <span className="obj-stub flex w-full items-center gap-1.75 px-3">
                       <span className="flex min-w-0 items-baseline gap-1.75">
-                        <strong className={TICKET_DATE}>{day}</strong>
+                        {day ? (
+                          <strong className={TICKET_DATE}>{day}</strong>
+                        ) : null}
                         <span className="text-object-detail/4.5 font-medium">
                           {word}
                         </span>

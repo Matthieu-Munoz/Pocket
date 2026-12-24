@@ -315,7 +315,7 @@ export function newLineStart(i: {
   };
 }
 
-/** _Pas encore acheté ? Prévois-le_: a purchase with no date, next month. */
+/** _Pas encore acheté, à prévoir…_: a purchase with no date, next month. */
 export type PlanAheadStart = NewLineStart & { undated: true; amount: Cents };
 
 /**

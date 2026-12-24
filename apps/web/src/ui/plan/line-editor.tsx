@@ -7,14 +7,16 @@ import {
   FREQUENCIES,
   FREQUENCY_LABELS,
   formatMoney,
-  formWithKind,
+  formWithType,
   type Group,
   groupIconLabel,
   type Id,
   type IsoDate,
-  LINE_KIND_LABELS,
+  LINE_TYPES,
   type Line,
   type LineKind,
+  type LineType,
+  lineTypeOf,
   liveClose,
   type MonthInput,
   type MonthKey,
@@ -91,8 +93,8 @@ const DAY_LABELS: Partial<Record<LineKind, string>> = {
 };
 
 /** _Chaque semaine_ is for _Au fil du mois_ only (plan.md § Fields by kind). */
-const frequencyOptions = (kind: LineKind): SelectOption[] =>
-  FREQUENCIES.filter((f) => f !== "weekly" || kind === "spending").map((f) => ({
+const frequencyOptions = (type: LineType): SelectOption[] =>
+  FREQUENCIES.filter((f) => f !== "weekly" || type === "spending").map((f) => ({
     value: f,
     label: FREQUENCY_LABELS[f],
   }));
@@ -566,8 +568,10 @@ export function LineEditor({
     />
   );
 
-  const setKind = (kind: LineKind) =>
-    update(formWithKind(form, kind, usablePots[0]?.id ?? null));
+  const setType = (type: LineType) =>
+    update(
+      formWithType(form, type, usablePots[0]?.id ?? null, { isNew: !lineId }),
+    );
   const groupField = (
     <Select
       id={fieldId("groupId")}
@@ -653,7 +657,7 @@ export function LineEditor({
       <Select
         id={fieldId("frequency")}
         label="Quand"
-        options={frequencyOptions(form.kind)}
+        options={frequencyOptions(lineTypeOf(form))}
         value={form.frequency}
         readOnly={saving}
         errorText={errors.frequency}
@@ -957,7 +961,7 @@ export function LineEditor({
                   }
                 />
               </Reveal>
-              <Reveal show={form.kind === "spending"}>
+              <Reveal show={form.kind === "spending" && !form.undated}>
                 <Select
                   label="Reporter le reste au mois suivant"
                   value={form.rollover ? "yes" : "no"}
@@ -972,11 +976,9 @@ export function LineEditor({
               </Reveal>
               <Select
                 label="Genre"
-                options={Object.entries(LINE_KIND_LABELS).map(
-                  ([value, label]) => ({ value, label }),
-                )}
-                value={form.kind}
-                onChange={(e) => setKind(e.target.value as LineKind)}
+                options={LINE_TYPES}
+                value={lineTypeOf(form)}
+                onChange={(e) => setType(e.target.value as LineType)}
               />
             </div>
           </EditorMore>

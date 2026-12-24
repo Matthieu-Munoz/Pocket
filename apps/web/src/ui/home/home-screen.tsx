@@ -253,6 +253,9 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       case "close":
         leave(closeHref(action.month));
         break;
+      case "note":
+        leave(`/add?line=${action.lineId}`);
+        break;
       case "renewal":
         leave(`/subscriptions?open=${action.lineId}`);
         break;
@@ -321,6 +324,13 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       if (choice.kind === "edit")
         router.push(planLineHref(lineId, of, current));
       else quietly(writes.skip({ lineId, month: of }));
+    } else if (action.kind === "note") {
+      const { lineId, month: of } = action;
+      quietly(
+        choice.kind === "move"
+          ? writes.postpone(lineId, of)
+          : writes.leaveOut(lineId, of),
+      );
     } else if (action.kind === "transfer") {
       const transfer = transferOf(action.id);
       if (!transfer) return;
@@ -337,7 +347,9 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     else if (action.kind === "add") router.push(`/add?line=${id}`);
     else {
       const of = summary.lines.find((p) => p.lineId === id)?.month ?? month;
-      router.push(lineActivityHref(id, of));
+      if (action.kind === "postpone") quietly(writes.postpone(id, of));
+      else if (action.kind === "skip") quietly(writes.leaveOut(id, of));
+      else router.push(lineActivityHref(id, of));
     }
   };
   const openAccount = (id: Id) => {

@@ -82,6 +82,18 @@ export const lineTypeLabel = (
   line: Pick<Line, "kind"> & { undated?: boolean },
 ): string => LINE_TYPE_LABELS[lineTypeOf(line)];
 
+/** The stored fields of a type. */
+export const typeFields = (
+  type: LineType,
+): { kind: LineKind; undated: boolean } =>
+  type === "undated"
+    ? { kind: "spending", undated: true }
+    : { kind: type, undated: false };
+
+/** A type named in an address or a form; undefined for anything else. */
+export const lineTypeFrom = (value: unknown): LineType | undefined =>
+  LINE_TYPES.find((t) => t.value === value)?.value;
+
 export const typeOfTiming = (timing: ExpenseTiming): LineType =>
   timing === "fixed" ? "bill" : timing === "undated" ? "undated" : "spending";
 
