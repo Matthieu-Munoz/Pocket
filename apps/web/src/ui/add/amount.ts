@@ -276,8 +276,11 @@ export function wasLeft(field: HTMLInputElement): boolean {
 /** Whether Enter leaves the amount on screen: where it saves, what is typed
  * goes with the form as it stands. */
 export function enterSettles(field: HTMLInputElement): boolean {
-  const button = field.form?.querySelector<HTMLButtonElement>(
-    "button[type=submit], button:not([type])",
+  // Its own elements, not what is inside it: Plan's editors have their
+  // button outside, tied by `form`.
+  const button = [...(field.form?.elements ?? [])].find(
+    (el): el is HTMLButtonElement =>
+      el instanceof HTMLButtonElement && el.type === "submit",
   );
   return !button || button.disabled;
 }

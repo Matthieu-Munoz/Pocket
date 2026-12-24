@@ -21,15 +21,25 @@ export type MoneyFieldProps = Omit<
   MoneyInputOptions & {
     /** The amount in cents, or null when empty. */
     value: Cents | null;
-    /** Called on every keystroke with the cents read so far (null while unreadable) and the message to show on save. */
-    onValueChange: (cents: Cents | null, error: string | null) => void;
+    /**
+     * Called on every keystroke with the cents read so far (null while
+     * unreadable) and the message to show on save. `field`: what stands in
+     * it, and whether a refused paste keeps that from being saved.
+     */
+    onValueChange: (
+      cents: Cents | null,
+      error: string | null,
+      field: { text: string; refused: boolean },
+    ) => void;
     /** The form's main amount: `headlineSmall` size instead of `titleLarge` (rebrand § Typography). */
     main?: boolean;
   };
 
 /** A text field for an amount: decimal keyboard, `€` suffix in pencil, value
  * in integer cents. A sum shows as typed with its total in the line below,
- * and gives way to it once the field is left. */
+ * and gives way to it once the field is left. A paste that is no amount
+ * leaves the text there, worth nothing until the next edit (KD3): what was
+ * to be replaced is not what the person asks to save. */
 export function MoneyField({
   value,
   onValueChange,
@@ -45,7 +55,8 @@ export function MoneyField({
   const [text, setText] = useState(() => formatMoneyInput(value));
   const [lastValue, setLastValue] = useState(value);
   const [blurError, setBlurError] = useState<string | null>(null);
-  // What was pasted wasn't an amount: said until the next key.
+  // What was pasted wasn't an amount: said until the next edit, or until the
+  // amount is changed from outside.
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   // The window lost the focus, not the field: it comes back as it was.
@@ -54,6 +65,7 @@ export function MoneyField({
   // A new value from outside (a reset, an undo) replaces the text.
   if (value !== lastValue) {
     setLastValue(value);
+    setPasteError(null);
     const current = readMoneyInput(text, { allowZero, allowNegative });
     if (!("cents" in current) || current.cents !== value) {
       setText(formatMoneyInput(value));
@@ -65,6 +77,23 @@ export function MoneyField({
   // Over the maximum there is no total to give, only the message on save.
   const total = sum !== null && sum <= MAX_CENTS ? sum : null;
   const settle = () => setText(settledMoneyText);
+  const refuse = (message: string) => {
+    setPasteError(message);
+    setLastValue(null);
+    onValueChange(null, message, { text, refused: true });
+  };
+  const accept = (next: string) => {
+    setPasteError(null);
+    setText(next);
+    const result = readMoneyInput(next, { allowZero, allowNegative });
+    const cents = "cents" in result ? result.cents : null;
+    setLastValue(cents);
+    if (blurError && "cents" in result) setBlurError(null);
+    onValueChange(cents, "error" in result ? result.error : null, {
+      text: next,
+      refused: false,
+    });
+  };
 
   return (
     <TextField
@@ -79,26 +108,22 @@ export function MoneyField({
       supportingText={
         total === null ? supportingText : <SumTotal cents={total} />
       }
-      {...preventJoinedAmounts(
-        () => setPasteError("Indique un montant"),
-        field,
-      )}
+      {...preventJoinedAmounts(() => refuse("Indique un montant"), field)}
       onInput={(event) => {
-        // The amount still there put back over itself: nothing refused now.
-        if (event.currentTarget.value === text) setPasteError(null);
+        // The amount still there, put back over itself: no change to React,
+        // and it counts again.
+        if (
+          pasteError !== null &&
+          event.currentTarget.value === text.replace("-", MINUS)
+        )
+          accept(text);
       }}
       onChange={(event) => {
         const next = event.target.value;
         const { inputType = "" } = event.nativeEvent as InputEvent;
         const refused = pasteRefusal(next, inputType);
-        setPasteError(refused);
-        if (refused) return;
-        setText(next);
-        const result = readMoneyInput(next, { allowZero, allowNegative });
-        const cents = "cents" in result ? result.cents : null;
-        setLastValue(cents);
-        if (blurError && "cents" in result) setBlurError(null);
-        onValueChange(cents, "error" in result ? result.error : null);
+        if (refused) refuse(refused);
+        else accept(next);
       }}
       onFocus={(event) => {
         const input = event.currentTarget;
@@ -116,6 +141,13 @@ export function MoneyField({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
+        // Nothing left to erase, so no edit would say so.
+        if (
+          pasteError !== null &&
+          text === "" &&
+          (event.key === "Backspace" || event.key === "Delete")
+        )
+          accept("");
         if (
           event.key === "Enter" &&
           !event.nativeEvent.isComposing &&

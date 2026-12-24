@@ -2,7 +2,8 @@
 // `AmountEntry`): what is typed stays as typed, and each keystroke gives the
 // cents read so far with the message to show on save. A sum is worth its
 // total, and gives way to it when the field is left. A paste that is no
-// amount changes nothing: `refused` says why until the next key.
+// amount leaves the text, and `refused` says why: it is worth nothing until
+// the next edit, or until the form gives another (KD3).
 import type { Cents } from "@pocket/shared";
 import { useState } from "react";
 import { type AmountInputOptions, amountInputText } from "./amount";
@@ -20,7 +21,12 @@ export function useAmountText(
 ): [
   text: string,
   type: (next: string) => void,
-  field: { refused: string | null; settle: () => void },
+  field: {
+    refused: string | null;
+    /** The big figure's own refusal (`EntryAmountField`). */
+    refuse: (message: string) => void;
+    settle: () => void;
+  },
 ] {
   const [text, setText] = useState(() => amountInputText(value));
   const [lastValue, setLastValue] = useState(value);
@@ -28,17 +34,21 @@ export function useAmountText(
   // A new value from outside (a reset, an undo) replaces the text.
   if (value !== lastValue) {
     setLastValue(value);
+    setRefused(null);
     const read = readTypedAmount(text, options);
     if (!("cents" in read) || read.cents !== value)
       setText(amountInputText(value));
   }
+  const refuse = (message: string) => {
+    haptic("reject");
+    setRefused(message);
+    setLastValue(null);
+    onChange(null, message);
+  };
   const type = (next: string) => {
     const refusal = refusedPaste(text, next);
-    setRefused(refusal);
-    if (refusal) {
-      haptic("reject");
-      return;
-    }
+    if (refusal) return refuse(refusal);
+    setRefused(null);
     setText(next);
     const read = readTypedAmount(next, options);
     const cents = "cents" in read ? read.cents : null;
@@ -48,5 +58,6 @@ export function useAmountText(
     const cleared = options.optional && next.trim() === "";
     onChange(cents, !cleared && "error" in read ? read.error : null);
   };
-  return [text, type, { refused, settle: () => setText(settledAmountText) }];
+  const settle = () => setText(settledAmountText);
+  return [text, type, { refused, refuse, settle }];
 }

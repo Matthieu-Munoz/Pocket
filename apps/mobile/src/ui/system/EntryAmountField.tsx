@@ -7,7 +7,8 @@
 // large text (`entryFigure`). Focused, a 3 dp action line under it. The
 // input is the one TalkBack stop, named by `label`; the € is not. A sum
 // shows as typed, its total under it until the field is left; a paste that is
-// no amount changes nothing, and the same line says why until the next key.
+// no amount leaves the figure, and the same line says why until the next edit.
+// One line only: a refused paste, else the form's error, else the total.
 import { formatMoney, MAX_CENTS } from "@pocket/shared";
 import { size, space, type } from "@pocket/tokens";
 import { type ReactNode, useRef, useState } from "react";
@@ -27,7 +28,6 @@ import { ENTRY_ROW, entryFigure } from "./entry-amount";
 import { FocusLine } from "./FocusLine";
 import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
-import { haptic } from "./haptics";
 import { Reveal } from "./Reveal";
 import { refusedPaste, settledAmountText, typedEntry } from "./typed-amount";
 import { useSaidTotal, useSumTotal } from "./useSumTotal";
@@ -39,7 +39,11 @@ export type EntryAmountFieldProps = {
   text: string;
   /** Every keystroke, a point read as the comma, no grouping space. */
   onChangeText: (text: string) => void;
-  /** Said as the hint (the field's message). */
+  /** Why what was pasted can't be the amount: said until `onChangeText`. */
+  refused?: string | null;
+  /** A paste that is no amount: the text stays, and is not to be saved. */
+  onRefused: (message: string) => void;
+  /** The form's message, in the line under it. */
   error?: string | null;
   disabled?: boolean;
   placeholder?: string;
@@ -63,6 +67,8 @@ export function EntryAmountField({
   label,
   text,
   onChangeText,
+  refused = null,
+  onRefused,
   error,
   disabled = false,
   placeholder = "0",
@@ -77,7 +83,6 @@ export function EntryAmountField({
   const control = useFieldFocus();
   const { fontScale, width: screen } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
   /** The comma there was typed as a point: more digits may make it a group. */
   const dot = useRef(false);
   const sum = useSumTotal(focused ? text : "");
@@ -85,15 +90,15 @@ export function EntryAmountField({
   const total =
     refused || error || sum === null || sum > MAX_CENTS ? null : sum;
   useSaidTotal(total);
-  const below = refused ?? (total === null ? null : formatMoney(total));
+  const wrong = refused ?? error ?? null;
+  const below = wrong ?? (total === null ? null : formatMoney(total));
   const shown = focused ? text : groupedAmountText(text);
   const figure = entryFigure(shown || placeholder, { fontScale, screen });
   const onType = (next: string) => {
     const typed = typedEntry(text, next, dot.current);
     const refusal = refusedPaste(text, typed.text);
-    setRefused(refusal);
     if (refusal) {
-      haptic("reject");
+      onRefused(refusal);
       return;
     }
     dot.current = typed.dot;
@@ -113,7 +118,7 @@ export function EntryAmountField({
       <TextInput
         ref={control}
         accessibilityLabel={label}
-        accessibilityHint={below ?? error ?? undefined}
+        accessibilityHint={below ?? undefined}
         accessibilityState={{ disabled }}
         value={shown}
         keyboardType="decimal-pad"
@@ -125,11 +130,11 @@ export function EntryAmountField({
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false);
-          setRefused(null);
           dot.current = false;
-          // Saving, what is typed leaves with the page as it stands.
+          // Saving, what is typed leaves with the page as it stands. After a
+          // refused paste too: it isn't edited.
           const settled = settledAmountText(text);
-          if (!disabled && settled !== text) onChangeText(settled);
+          if (!disabled && !refused && settled !== text) onChangeText(settled);
         }}
         onChangeText={onType}
         // Android also selects on the next layout: armed only until the
@@ -180,15 +185,15 @@ export function EntryAmountField({
       )}
       <Reveal open={below !== null}>
         <View
-          accessibilityLiveRegion={refused ? "polite" : "none"}
-          importantForAccessibility={refused ? "auto" : "no-hide-descendants"}
-          style={styles.below}
+          accessibilityLiveRegion={wrong ? "polite" : "none"}
+          importantForAccessibility={wrong ? "auto" : "no-hide-descendants"}
+          style={error && !refused ? undefined : styles.below}
         >
           <CrossFade quiet value={below ?? ""}>
             <Text
               style={[
                 textStyle("bodyMedium"),
-                { color: refused ? pocket.ink : pocket.pencil },
+                { color: wrong ? pocket.ink : pocket.pencil },
               ]}
             >
               {below}

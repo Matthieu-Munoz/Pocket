@@ -360,6 +360,32 @@ describe("Add under fast keys (G-6)", () => {
     await root.unmount();
   });
 
+  it("a refused paste saves nothing and goes no further until the next key (KD3)", async () => {
+    // A known line: the tall key saves. No line: it goes on.
+    for (const params of [{ line: ids.lines.courses }, {}]) {
+      seen.saved = [];
+      seen.props = {};
+      const root = await mount(<AddScreen params={params} />);
+      await live(() => press(["4", "2"]));
+      await call("amount", "onPaste", "bonjour");
+      expect(props("amount")).toMatchObject({
+        text: "42",
+        error: "Indique un montant",
+      });
+      await call("keypad", "onSave");
+      await call("amount", "onEnter");
+      expect(seen.saved).toEqual([]);
+      expect(seen.props.what).toBeUndefined();
+      expect(props("amount").error).toBe("Indique un montant");
+      await call("keypad", "onKey", "5");
+      expect(props("amount")).toMatchObject({ text: "425", error: null });
+      await call("keypad", "onSave");
+      if (params.line) expect(seen.saved.map((b) => b.amount)).toEqual([42500]);
+      else expect(props("what").amount).toMatch(/^425,00/);
+      await root.unmount();
+    }
+  });
+
   it("takes the keyboard's action key on what was just typed", async () => {
     const root = await mount(<AddScreen params={{}} />);
     await live(() => {

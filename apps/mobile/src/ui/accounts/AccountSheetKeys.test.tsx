@@ -49,6 +49,7 @@ it.each([320, 360, 390])(
               text={text}
               signed={signed}
               onKey={() => {}}
+              onRefused={() => {}}
               disabled={false}
             />,
           );
@@ -107,6 +108,7 @@ it("keeps the same space for the amount as rapid digits make the type smaller", 
         signed
         disabled={false}
         onKey={() => {}}
+        onRefused={() => {}}
       />,
     );
     return tree.nodes.find((n) => n.type === "Text")?.style.lineHeight;
@@ -117,6 +119,7 @@ it("keeps the same space for the amount as rapid digits make the type smaller", 
 });
 
 let now = "";
+const refused = vi.fn();
 function Sheet({ signed }: { signed: boolean }) {
   const [text, setText] = useState<string | undefined>();
   const latest = useRef(text);
@@ -133,6 +136,7 @@ function Sheet({ signed }: { signed: boolean }) {
       filled={text === undefined}
       signed={signed}
       onKey={onKey}
+      onRefused={refused}
       disabled={false}
     />
   );
@@ -153,12 +157,14 @@ it("a paste gives a balance its amount, its sign and its zero (LG-02, AN-33)", a
   await root.unmount();
 });
 
-it("a paste that is no amount changes nothing (LG-06)", async () => {
+it("a paste that is no amount leaves the figure and tells the sheet (LG-06)", async () => {
   const root = await mount(<Sheet signed={false} />);
   for (const copied of ["bonjour", "-5"]) {
     felt.mockClear();
+    refused.mockClear();
     await live(() => field.type(CATCHER + copied));
     expect(now).toBe("143,50");
+    expect(refused).toHaveBeenCalledOnce();
     expect(felt.mock.calls).toEqual([["reject"]]);
   }
   await root.unmount();

@@ -47,6 +47,20 @@ async function typeSum(page: Page, field: Locator, below?: Locator) {
   expect(await below?.boundingBox()).toEqual(at);
 }
 
+/** A paste that is no amount, without the system's clipboard. */
+async function pasteWords(field: Locator) {
+  await field.selectText();
+  await field.evaluate((el) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(el, "bonjour");
+    el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+    );
+  });
+}
+
 async function fromPlanMenu(page: Page, item: string) {
   await page.goto("/plan");
   await page
@@ -144,4 +158,97 @@ test("a pot's monthly amount keeps its last total while the sum goes on", async 
   await field.press("End");
   await field.press("Backspace");
   await expect(total).toHaveText(/^250\s€$/);
+});
+
+test("Comptes: a refused paste corrects no balance until it is edited", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  const main = page.getByRole("main");
+  await main
+    .getByRole("region", { name: "Compte courant", exact: true })
+    .getByRole("button", { name: "Corriger le solde" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Solde à ta banque" });
+  const field = sheet.getByRole("textbox", { name: "Montant en euros" });
+  const save = sheet.locator("button[type=submit]");
+  await field.fill("1469,95");
+  await pasteWords(field);
+  await expect(field).toHaveValue("1469,95");
+  await expect(sheet.getByRole("alert")).toHaveText("Indique un montant");
+  await expect(save).toBeDisabled();
+  // The sheet comes up from below the screen: its button is there to press.
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await save.click({ force: true });
+  await field.press("Enter");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("alert")).toHaveText("Indique un montant");
+  // The caret at its end, on every system.
+  await field.selectText();
+  await field.press("ArrowRight");
+  await field.press("Backspace");
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await expect(field).toHaveValue("1469,9");
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("main")).toContainText(/1\s469,90\s€/);
+});
+
+test("Comptes: money to put in a pot waits for a refused paste too", async ({
+  page,
+}) => {
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: "Répartir" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Ranger dans une poche" });
+  const field = sheet.getByRole("textbox", { name: "Montant en euros" });
+  await expect(field).toHaveValue("203,32");
+  const pots = sheet.locator("[data-pots] button");
+  await expect(pots.first()).toBeEnabled();
+  await pasteWords(field);
+  await expect(field).toHaveValue("203,32");
+  await expect(pots.first()).toBeDisabled();
+  // Edited, it counts again.
+  await field.selectText();
+  await field.press("5");
+  await expect(field).toHaveValue("5");
+  await expect(pots.first()).toBeEnabled();
+});
+
+test("Activité: a refused paste saves no operation until it is edited", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/activity");
+  await page
+    .locator(`#operation-${exampleIds.transactions.sortiesResto}`)
+    .click();
+  const form = page.getByRole("article");
+  const field = form.getByRole("textbox", { name: /^Montant/ });
+  const save = form.getByRole("button", { name: "Enregistrer" });
+  const why = form.getByRole("alert").filter({ hasText: "Indique un montant" });
+  await field.fill("14,50");
+  await expect(save).toBeEnabled();
+  await pasteWords(field);
+  await expect(field).toHaveValue("14,50");
+  await expect(why).toHaveCount(1);
+  await expect(save).toBeDisabled();
+  await save.click({ force: true });
+  await field.press("Enter");
+  await expect(why).toHaveCount(1);
+  await expect(form).toBeVisible();
+  // The same amount put back over itself counts again.
+  await field.selectText();
+  await field.evaluate((el) =>
+    el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+    ),
+  );
+  await expect(why).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(
+    page.locator(`#operation-${exampleIds.transactions.sortiesResto}`),
+  ).toContainText("14,50");
 });

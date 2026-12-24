@@ -12,7 +12,8 @@ import { type ReactNode, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { AmountEntry } from "../objects/AmountEntry";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { writeErrorMessage } from "../plan/useOnline";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { FormError } from "../system/FormError";
@@ -60,7 +61,7 @@ export function AmountSheet({
 }) {
   const { colors } = useTheme();
   const any = sign === "any";
-  const entry = useKeypadAmount(start === null ? null : Math.abs(start));
+  const entry = useSheetAmount(start === null ? null : Math.abs(start));
   const [negative, setNegative] = useState(any && start !== null && start < 0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,12 +122,17 @@ export function AmountSheet({
       <AmountEntry
         ink
         label={label}
-        text={entry.text}
-        filled={entry.filled}
-        onKey={entry.press}
+        {...entry.entry}
         supportingText={entry.helper ?? hint(amount)}
         negative={negative}
-        onSign={any ? () => setNegative((was) => !was) : undefined}
+        onSign={
+          any
+            ? () => {
+                entry.edited();
+                setNegative((was) => !was);
+              }
+            : undefined
+        }
       />
       {more}
     </FormSheet>

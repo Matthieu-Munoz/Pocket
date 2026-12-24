@@ -6,8 +6,9 @@
 // Amount field): the _Changer de signe_ key before the figure, the minus
 // drawn on it, and TalkBack hears one signed amount. Holding it opens the
 // system's _Coller_, and a real keyboard types in it (`AmountCatcher`): an
-// amount or a sum's total takes its place, anything else changes nothing and
-// says why in the line under it.
+// amount or a sum's total takes its place, anything else leaves the figure and
+// says why in the line under it; the sheet saves nothing until the next edit
+// (`useSheetAmount`).
 import {
   type Cents,
   COMPTES_COPY,
@@ -87,8 +88,11 @@ export type AmountEntryProps = {
   negative?: boolean;
   /** Shows the _Changer de signe_ key (a bank balance). */
   onSign?: () => void;
-  /** The sheet's keys (`useKeypadAmount`'s `press`): a paste and a real keyboard type with them. */
+  /** The sheet's keys (`useSheetAmount`'s `entry`): a paste and a real keyboard type with them. */
   onKey?: (key: KeypadKey) => void;
+  /** Why what was pasted can't be the amount: wins the line under it. */
+  refused?: string | null;
+  onRefused?: (message: string) => void;
 };
 
 export function AmountEntry({
@@ -101,6 +105,8 @@ export function AmountEntry({
   negative = false,
   onSign,
   onKey,
+  refused = null,
+  onRefused,
 }: AmountEntryProps) {
   const theme = useTheme();
   const { colors, pocket } = theme;
@@ -109,27 +115,32 @@ export function AmountEntry({
   const [room, setRoom] = useState(window - 2 * space[4]);
   const reduced = useReducedMotion();
   const [typedEdit, settled] = useTypedEdit(text, filled);
-  // What a paste left: an amount put there whole, so no digit of it rises,
-  // or why it was refused. Both are over at the next key.
-  const [paste, setPaste] = useState<{ text: string; error?: string }>();
-  const pasted = paste?.text === text ? paste : undefined;
-  if (paste && !pasted) setPaste(undefined);
-  const edit = pasted ? null : typedEdit;
+  // Put there whole by a paste, an amount rises by no digit.
+  const [pasted, setPasted] = useState<string | null>(null);
+  if (pasted !== null && pasted !== text) setPasted(null);
+  const edit = pasted === text ? null : typedEdit;
   const onPaste = (copied: string) => {
     if (!onKey) return;
-    const read = readPaste(copied);
+    const read = readPaste(copied, { signed: onSign !== undefined });
     if ("error" in read) {
       haptic("reject");
-      setPaste({ text, error: read.error });
+      onRefused?.(read.error);
       return;
     }
-    const total = amountInputText(keypadCents(read.text));
-    setPaste({ text: total });
+    const cents = keypadCents(read.text) ?? 0;
+    const total = amountInputText(Math.abs(cents));
+    setPasted(total);
+    // Its sign is the pasted one's, whatever the key said before.
+    if (onSign && cents < 0 !== negative) onSign();
     // An amount filled in goes with one _Effacer_.
     const erased = filled ? Math.min(1, text.length) : text.length;
     for (let i = 0; i < erased; i++) onKey("back");
-    // The comma alone writes the zero before it.
-    for (const key of total.replace(/^0(?=,)/, "")) onKey(key as KeypadKey);
+    // The comma alone writes the zero before it, and a zero alone.
+    if (total === "0") {
+      onKey(",");
+      onKey("back");
+    } else
+      for (const key of total.replace(/^0(?=,)/, "")) onKey(key as KeypadKey);
   };
   const leaving = edit !== null && edit.from.length > edit.to.length;
   const count = edit
@@ -168,7 +179,7 @@ export function AmountEntry({
       </>
     );
   };
-  const error = pasted?.error ?? errorText;
+  const error = refused ?? errorText;
   const below = error ?? supportingText ?? null;
   const typed = keypadCents(text);
   const spoken = spokenEntry(

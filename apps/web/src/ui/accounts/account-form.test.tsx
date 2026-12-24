@@ -42,23 +42,29 @@ const edit = (id: string, monthStart: AccountMonthStart[] = []) => {
 const CARD = X.accounts.carteTitresRestaurant;
 const DEC = "2026-12" as MonthKey;
 
-// Replay MoneyField's capture and parsed change in the same render.
+// Replay MoneyField's parsed changes, or its refused paste, in one render.
 function AmountDraft({
   initial,
   changes,
 }: {
   initial: number | null;
-  changes: string[];
+  changes: (string | { refused: string })[];
 }) {
   const field = useOptionalAmount(initial);
   const [index, setIndex] = useState(0);
-  const text = changes[index];
-  if (text !== undefined) {
-    const parsed = readMoneyInput(text);
-    field.input.onChangeCapture({ currentTarget: { value: text } });
+  const change = changes[index];
+  if (typeof change === "object") {
+    field.input.onValueChange(null, "Indique un montant", {
+      text: change.refused,
+      refused: true,
+    });
+    setIndex(index + 1);
+  } else if (change !== undefined) {
+    const parsed = readMoneyInput(change);
     field.input.onValueChange(
       "cents" in parsed ? parsed.cents : null,
       "error" in parsed ? parsed.error : null,
+      { text: change, refused: false },
     );
     setIndex(index + 1);
   }
@@ -68,7 +74,10 @@ function AmountDraft({
 }
 
 describe("optional loan payments and pot goals", () => {
-  function draft(initial: number | null, ...changes: string[]) {
+  function draft(
+    initial: number | null,
+    ...changes: (string | { refused: string })[]
+  ) {
     return renderToStaticMarkup(
       <AmountDraft initial={initial} changes={changes} />,
     );
@@ -86,6 +95,12 @@ describe("optional loan payments and pot goals", () => {
     expect(draft(1000, "12,345")).toContain("Deux chiffres après la virgule");
     expect(draft(1000, "12,345", "")).toContain('data-dirty="true"></output>');
     expect(draft(null, "abc", "")).toContain('data-dirty="false"></output>');
+  });
+
+  it("an optional amount a refused paste holds back is not one left out", () => {
+    expect(draft(1000, { refused: "10" })).toContain("Indique un montant");
+    expect(draft(null, { refused: "" })).toContain("Indique un montant");
+    expect(draft(null, { refused: "" }, "")).toContain("></output>");
   });
 });
 

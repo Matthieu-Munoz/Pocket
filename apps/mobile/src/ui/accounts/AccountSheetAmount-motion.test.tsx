@@ -37,6 +37,7 @@ const sheet = (text: string, filled = false) => (
     filled={filled}
     signed
     onKey={() => {}}
+    onRefused={() => {}}
     disabled={false}
   />
 );

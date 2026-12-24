@@ -65,6 +65,25 @@ function Held({
   );
 }
 
+/** An optional amount the form can change itself (`put`). */
+let put = (_: number | null) => {};
+const given = vi.fn();
+function Form() {
+  const [value, setValue] = useState<number | null>(6800);
+  put = setValue;
+  return (
+    <AmountField
+      label="Montant"
+      optional
+      value={value}
+      onChange={(cents, error) => {
+        given(cents, error);
+        setValue(cents);
+      }}
+    />
+  );
+}
+
 const draw = () =>
   render(
     <AmountField
@@ -346,20 +365,52 @@ describe("a sum in the field (PL-41, AC-69)", () => {
     await root.unmount();
   });
 
-  it("refuses a paste that is no amount: said, felt, nothing changed", async () => {
+  it("refuses a paste that is no amount: said, felt, its text left, worth nothing", async () => {
     const onChange = vi.fn();
     const root = await mount(
       <Held label="Montant" value={6800} onChange={onChange} />,
     );
     await focus();
     await type("bonjour");
-    expect(onChange).not.toHaveBeenCalled();
+    // The amount there can't be saved until it is edited (KD3).
+    expect(onChange.mock.calls).toEqual([[null, "Indique un montant"]]);
     expect(latest.props.value).toBe("68");
+    await blur();
+    expect(latest.props.accessibilityHint).toBe("Indique un montant");
+    await focus();
     expect(latest.props.accessibilityHint).toBe("Indique un montant");
     expect(felt.mock.calls).toEqual([["reject"]]);
     await type("685");
     expect(latest.props.accessibilityHint).toBeUndefined();
     expect(onChange).toHaveBeenLastCalledWith(68500, null);
+    // The same amount pasted over itself is an edit too.
+    await type("bonjour");
+    await type("685");
+    expect(onChange).toHaveBeenLastCalledWith(68500, null);
+    expect(latest.props.accessibilityHint).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("an amount from outside ends the refusal; so does ⌫ in an empty field", async () => {
+    const root = await mount(<Form />);
+    for (const cents of [4200, 4200]) {
+      await focus();
+      await type("bonjour");
+      expect(latest.props.accessibilityHint).toBe("Indique un montant");
+      await live(() => put(cents));
+      expect(latest.props.value).toBe("42");
+      expect(latest.props.accessibilityHint).toBeUndefined();
+    }
+    await type("");
+    await type("bonjour");
+    expect(given).toHaveBeenLastCalledWith(null, "Indique un montant");
+    await live(() =>
+      (latest.props.onKeyPress as (e: object) => void)({
+        nativeEvent: { key: "Backspace" },
+      }),
+    );
+    expect(given).toHaveBeenLastCalledWith(null, null);
+    expect(latest.props.accessibilityHint).toBeUndefined();
     await root.unmount();
   });
 });

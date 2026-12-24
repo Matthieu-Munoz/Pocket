@@ -106,6 +106,12 @@ function OpenSheet({
   const [sheet, setSheet] = useState(initial);
   const [tx] = useState(newId);
   const [text, setText] = useState<string>();
+  // What was pasted wasn't an amount. The one on screen (`raw`) stays, and
+  // counts for nothing until it is edited or changes (KD3).
+  const [refused, setRefused] = useState<{
+    raw: string;
+    message: string;
+  } | null>(null);
   const [ink, setInk] = useState<ReturnType<typeof amountEdit>>(null);
   const [failure, setFailure] = useState<{
     action: SheetAction | null;
@@ -125,8 +131,17 @@ function OpenSheet({
   const [asking, setAsking] = useState(false);
   const { today } = writer;
   const live = useLoadedBundle(
-    (state) => readSheet(state, today, tx, sheet, text),
-    [today, tx, sheet, text],
+    (state) => {
+      const view = readSheet(state, today, tx, sheet, text);
+      if (!refused || view.kind === "pending" || view.kind === "gone")
+        return view;
+      if (view.raw !== refused.raw) return view;
+      const none = readSheet(state, today, tx, sheet, "");
+      return none.kind === "pending" || none.kind === "gone"
+        ? none
+        : { ...none, raw: view.raw, error: refused.message };
+    },
+    [today, tx, sheet, text, refused],
   );
   // The local subscription may notify before the write resolves. Hold
   // whatever was submitted on screen until the writer answers.
@@ -214,6 +229,7 @@ function OpenSheet({
         : null,
     );
     setText(value);
+    setRefused(null);
     setFailure(null);
   };
   const submit = (action: SheetAction) => {
@@ -333,8 +349,12 @@ function OpenSheet({
               ink={ink}
               clearInk={() => setInk(null)}
               onText={edit}
-              onRefused={(message) => setFailure({ action: null, message })}
+              onRefused={(message) => {
+                setFailure(null);
+                setRefused({ raw: view.raw, message });
+              }}
               onSettled={(left) => {
+                if (refused) return;
                 const total = settledMoneyText(view.raw);
                 if (total !== view.raw) {
                   setInk(null);
@@ -519,7 +539,7 @@ function Amount({
   disabled: boolean;
   compact: boolean;
   onText: (raw: string, inputType?: string) => void;
-  /** What was pasted isn't an amount: the one there stays. */
+  /** What was pasted isn't an amount. */
   onRefused: (message: string) => void;
   /** The field is left, or Enter keeps it on screen. */
   onSettled: (left: boolean) => void;
@@ -530,7 +550,7 @@ function Amount({
   const value = raw.replace("-", MINUS);
   const total = useSumTotal(raw);
   return (
-    <>
+    <SumUnder cents={errorId ? null : total}>
       <div
         className={styles.entry}
         style={
@@ -568,6 +588,11 @@ function Amount({
             "num-ink",
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
           )}
+          onInput={(event) => {
+            // The amount still there, put back over itself after a refused
+            // paste: no change to React, and it counts again.
+            if (errorId && event.currentTarget.value === value) onText(raw, "");
+          }}
           onChange={(event) => {
             const next = event.currentTarget.value;
             const native = event.nativeEvent as InputEvent;
@@ -593,8 +618,7 @@ function Amount({
         </span>
         {ink ? <AmountLayer key={value} edit={ink} finish={clearInk} /> : null}
       </div>
-      <SumUnder cents={errorId ? null : total} />
-    </>
+    </SumUnder>
   );
 }
 

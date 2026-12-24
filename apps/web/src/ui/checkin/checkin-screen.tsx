@@ -602,9 +602,10 @@ export function FixForm({
       : Math.abs(gap) > MAX_CENTS
         ? "Montant trop élevé"
         : null;
-  const typed = refusal ? null : amount;
-  // What was pasted wasn't a balance: said until the next key.
+  // What was pasted wasn't a balance: said until the next edit, and the one
+  // still there corrects nothing until then (KD3).
   const [pasted, setPasted] = useState<string | null>(null);
+  const typed = refusal || pasted ? null : amount;
   const total = useSumTotal(refusal ? "" : raw);
   useSheetDraft(raw !== "");
   return (
@@ -622,7 +623,10 @@ export function FixForm({
           type="button"
           variant="text"
           aria-label={COMPTES_COPY.sign}
-          onClick={() => setDraft(amountKey(raw, "sign", false))}
+          onClick={() => {
+            setPasted(null);
+            setDraft(amountKey(raw, "sign", false));
+          }}
         >
           ±
         </Button>
@@ -635,6 +639,11 @@ export function FixForm({
             unfinished={leftUnfinished(raw)}
             onSettled={() => setDraft(settledMoneyText)}
             onJoined={() => setPasted("Indique un montant")}
+            onInput={(event) => {
+              // The balance still there, put back over itself: it counts again.
+              if (event.currentTarget.value === raw.replace("-", MINUS))
+                setPasted(null);
+            }}
             onChange={(event) => {
               const next = event.currentTarget.value;
               const { inputType = "" } = event.nativeEvent as InputEvent;
@@ -646,7 +655,7 @@ export function FixForm({
         </div>
       </div>
       <SumLine
-        total={total}
+        total={pasted ? null : total}
         note={
           typed === null
             ? P.inPocket(formatMoney(balance))

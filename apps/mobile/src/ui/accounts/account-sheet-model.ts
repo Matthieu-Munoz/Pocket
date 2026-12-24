@@ -30,6 +30,9 @@ export type SheetDraft = {
   /** Undefined follows the live prefill. Empty means the user cleared it. */
   text?: string;
   endpointEdited?: boolean;
+  /** A refused paste, over the amount `text`: until it is edited or changes,
+   * that amount stays on screen and is worth nothing (KD3). */
+  refused?: { text: string; message: string };
 };
 export type SheetKey = Digit | "," | "back" | "clear" | "sign";
 
@@ -60,6 +63,26 @@ export function placeKey({ accountId, potId }: Endpoints) {
 }
 
 export function sheetRead(
+  state: LocalState,
+  today: IsoDate,
+  transactionId: Id,
+  draft: SheetDraft,
+) {
+  const view = readTyped(state, today, transactionId, draft);
+  if (!refusal(view, draft) || !view || view.kind === "pending") return view;
+  const none = readTyped(state, today, transactionId, { ...draft, text: "" });
+  return none && none.kind !== "pending" ? { ...none, text: view.text } : none;
+}
+
+/** Why the last paste over the amount shown can't be one, or null. */
+export function refusal(
+  view: { kind: string; text?: string } | null,
+  { refused }: SheetDraft,
+): string | null {
+  return refused && view?.text === refused.text ? refused.message : null;
+}
+
+function readTyped(
   state: LocalState,
   today: IsoDate,
   transactionId: Id,

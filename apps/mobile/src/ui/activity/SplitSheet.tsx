@@ -9,7 +9,8 @@ import {
 } from "@pocket/shared";
 import { useRef } from "react";
 import { AmountEntry } from "../objects/AmountEntry";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { FormSheet } from "../system/FormSheet";
 import { type Choice, Choices } from "./ActivityChoices";
 import { ACTIVITY_COPY as C, splitOf, staysIn } from "./copy";
@@ -29,7 +30,7 @@ export function SplitSheet({
   /** Once the sheet has slid out. */
   onSplit: (amount: Cents, to: string) => void;
 }) {
-  const key = useKeypadAmount(null);
+  const key = useSheetAmount(null);
   const amount = key.cents ?? 0;
   const valid = amount > 0 && amount < tx.amount;
   const hide = useRef<() => void>(() => {});
@@ -37,7 +38,7 @@ export function SplitSheet({
   return (
     <FormSheet
       title={C.editor.split}
-      dirty={amount > 0}
+      dirty={amount > 0 || key.refused !== null}
       cross
       onClose={() => {
         if (chosen.current === null) onClose();
@@ -53,8 +54,7 @@ export function SplitSheet({
     >
       <AmountEntry
         label={C.editor.amount}
-        text={key.text}
-        onKey={key.press}
+        {...key.entry}
         ink
         errorText={key.helper}
         supportingText={

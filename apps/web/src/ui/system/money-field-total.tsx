@@ -55,39 +55,47 @@ export function SumTotal({
   );
 }
 
-/** The same under a big figure with no line of its own: in the room between
- * its baseline and what follows, so that nothing moves. Why the amount is
- * refused (`refused`) wins over the total. Wider than the figure's box, it
- * takes the room the figure may (`--entry-width`); past that it wraps, and
- * only its second line makes room for itself. */
+/** The same under a big figure (`children`) with no line of its own: in the
+ * room between its baseline and what follows, so that nothing moves. The two
+ * are one box: in a form with a gap, the line is no row to put one before.
+ * Why the amount is refused (`refused`) wins over the total. Wider than the
+ * figure's box, it takes the room the figure may (`--entry-width`); past that
+ * it wraps, and only its second line makes room for itself. */
 export function SumUnder({
   cents,
   refused = null,
   align = "center",
+  children,
 }: {
   cents: Cents | null;
   refused?: ReactNode;
   align?: "start" | "center";
+  children: ReactNode;
 }) {
   return (
-    <div className="flex w-0 min-w-full">
-      <p
-        aria-live="polite"
-        className={cx(
-          "pointer-events-none relative -mt-1.5 mb-[calc(var(--spacing)*1.5-1lh)] min-h-[1lh] w-max max-w-[max(100%,var(--entry-width,0px))] shrink-0 text-body-small text-pencil",
-          align === "center" && "mx-auto text-center",
-        )}
-      >
-        <Reveal
-          as="span"
-          fade
-          show={refused !== null || cents !== null}
-          swap={refused ? "refused" : "total"}
+    <div>
+      {children}
+      <div className="flex w-0 min-w-full">
+        <p
+          aria-live="polite"
+          className={cx(
+            "pointer-events-none relative -mt-1.5 mb-[calc(var(--spacing)*1.5-1lh)] min-h-[1lh] w-max max-w-[max(100%,var(--entry-width,0px))] shrink-0 text-body-small text-pencil",
+            align === "center" && "mx-auto text-center",
+          )}
         >
-          {refused ??
-            (cents === null ? null : <SumTotal cents={cents} align={align} />)}
-        </Reveal>
-      </p>
+          <Reveal
+            as="span"
+            fade
+            show={refused !== null || cents !== null}
+            swap={refused ? "refused" : "total"}
+          >
+            {refused ??
+              (cents === null ? null : (
+                <SumTotal cents={cents} align={align} />
+              ))}
+          </Reveal>
+        </p>
+      </div>
     </div>
   );
 }

@@ -31,6 +31,7 @@ import { AccountSheetAmount, AccountSheetKeys } from "./AccountSheetKeys";
 import {
   type AccountSheetRequest,
   editAmount,
+  refusal,
   type SheetDraft,
   type SheetKey,
   type SheetView,
@@ -235,10 +236,16 @@ function Editor({
     );
     if (text === null) {
       haptic("reject");
+      setDraft((before) => ({ ...before, refused: undefined }));
       return;
     }
     save.clearError();
-    setDraft((before) => ({ ...before, text, prefilled: false }));
+    setDraft((before) => ({
+      ...before,
+      text,
+      prefilled: false,
+      refused: undefined,
+    }));
   };
 
   const select = (source: boolean, value: string) => {
@@ -363,6 +370,14 @@ function Editor({
                 filled={draft.text === undefined || draft.prefilled === true}
                 signed={view.kind === "correct" && view.signed}
                 onKey={onKey}
+                refused={refusal(view, draft)}
+                onRefused={(message) => {
+                  const { text } = view;
+                  setDraft((before) => ({
+                    ...before,
+                    refused: { text, message },
+                  }));
+                }}
                 disabled={busy}
               />
               {view.kind === "transfer" ? (

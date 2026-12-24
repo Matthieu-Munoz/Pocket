@@ -114,7 +114,14 @@ export function AmountField({
       // Typing replaces the amount, as in the editors' big figure. Android
       // also selects on the next layout: armed only until the field has the
       // focus, so the first digit isn't reselected.
-      inputProps={{ selectTextOnFocus: !focused }}
+      inputProps={{
+        selectTextOnFocus: !focused,
+        // Nothing left to erase, so no change of text would say so.
+        onKeyPress: (event) => {
+          if (refused && text === "" && event.nativeEvent.key === "Backspace")
+            onType("");
+        },
+      }}
       errorText={error}
       supportingText={total === null ? supportingText : formatMoney(total)}
       placeholder={placeholder}

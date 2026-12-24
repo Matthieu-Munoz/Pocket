@@ -79,9 +79,11 @@ export function keypadCents(text: string): Cents | null {
   return readSum(text).cents;
 }
 
-/** What was copied as the amount's text, or why it can't be one. */
+/** What was copied as the amount's text, or why it can't be one. `signed`: a
+ * bank balance, which can be 0 € or below. */
 export function readPaste(
   copied: string,
+  { signed = false }: { signed?: boolean } = {},
 ): { text: string } | { error: string } {
   const { cents } = readSum(copied);
   if (cents === null)
@@ -90,8 +92,9 @@ export function readPaste(
         ? COPY.field.amountDecimals
         : COPY.field.amountMissing,
     };
-  if (cents > MAX_TRANSACTION_CENTS)
+  if (Math.abs(cents) > MAX_TRANSACTION_CENTS)
     return { error: COPY.field.amountTooLarge };
+  if (signed) return { text: amountInputText(cents) };
   if (cents <= 0) return { error: COPY.field.amountZero };
   // A sum keeps its terms, without the signs and spaces they came with.
   const sum = copied.replace(/[\s€]/g, "");

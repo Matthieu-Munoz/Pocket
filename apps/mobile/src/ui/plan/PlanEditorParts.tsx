@@ -28,9 +28,9 @@ import { Chevron } from "../system/Chevron";
 import { EntryAmountField } from "../system/EntryAmountField";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
-import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
+import { readTypedAmount } from "../system/typed-amount";
 import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
@@ -127,7 +127,13 @@ function Entry({
   autoFocus,
 }: Parameters<typeof EditorAmount>[0]) {
   const { pocket } = useTheme();
-  const [typed, type] = useAmountText(value, onChange, { allowZero });
+  const [typed, type, { refused, refuse }] = useAmountText(value, onChange, {
+    allowZero,
+  });
+  // A refused paste leaves the amount on screen, worth nothing to the form: a
+  // step goes on from it.
+  const kept = refused ? readTypedAmount(typed, { allowZero }) : null;
+  const from = value ?? (kept && "cents" in kept ? kept.cents : null) ?? 0;
   const stack = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={{ marginBottom: space[2] + space.half }}>
@@ -135,6 +141,8 @@ function Entry({
         label={label ?? EDITOR_COPY.amountInEuros}
         text={typed}
         onChangeText={type}
+        refused={refused}
+        onRefused={refuse}
         error={error}
         disabled={disabled}
         onNext={onNext}
@@ -144,7 +152,7 @@ function Entry({
           steps ? (
             <View style={{ flexDirection: "row", gap: space[1] }}>
               {([-1, 1] as const).map((dir) => {
-                const next = stepAmount(value ?? 0, dir);
+                const next = stepAmount(from, dir);
                 return (
                   <PressBase
                     key={dir}
@@ -157,7 +165,7 @@ function Entry({
                     disabled={
                       disabled ||
                       next > MAX_CENTS ||
-                      next === (value ?? 0) ||
+                      next === from ||
                       (!allowZero && next === 0)
                     }
                     onPress={() => onChange(next, null)}
@@ -178,14 +186,6 @@ function Entry({
           ) : null
         }
       />
-      <Reveal open={Boolean(error)}>
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[textStyle("bodyMedium"), { color: pocket.ink }]}
-        >
-          {error}
-        </Text>
-      </Reveal>
     </View>
   );
 }

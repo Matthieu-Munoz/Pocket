@@ -540,6 +540,7 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Content description, refund | _Nouveau remboursement_                                                         |
 | Paid from a pot option, set | _Payé avec la poche [nom]_                                                      |
 | Keypad long-press action    | _Tout effacer_ (custom action; key labels: _Virgule_, _Double zéro_, _Effacer_) |
+| Paste over the amount       | _Coller_ (TalkBack’s action on the amount, as in the system’s menu)             |
 | Income saved                | _Revenu enregistré_                                                             |
 | Transfer saved              | _Virement enregistré_                                                           |
 | Refund saved                | _Remboursement enregistré_                                                      |
@@ -1083,6 +1084,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | _Montant maximum : 99 999,99 €_                     | keypad helper                                                                                                              |
 | _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_ | keypad spoken labels                                                                                                       |
+| _Coller_                                            | TalkBack’s action on a typed amount (Android), the word of the system’s own menu                                           |
 | _Montant : {montant}_, _Montant : aucun_            | amount entry spoken label                                                                                                  |
 | _Rechercher une ligne_                              | line picker search placeholder                                                                                             |
 | _Aucune ligne pour « {recherche} »_                 | line picker empty search                                                                                                   |

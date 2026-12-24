@@ -55,13 +55,16 @@ function amountEm(figure: string) {
  * The sheet's amount. What a key types or erases moves, as on Add
  * (`controls.amount.type`); the sign alone changes in place. Holding it opens
  * the system's _Coller_ and a real keyboard types in it (`AmountCatcher`): an
- * amount or a sum's total takes its place; anything else changes nothing, and
- * the line under it says why until the next key.
+ * amount or a sum's total takes its place; anything else leaves the figure,
+ * and the line under it says why until the next edit (`refused`, the sheet's:
+ * it saves nothing meanwhile).
  */
 export function AccountSheetAmount({
   text,
   filled,
   signed,
+  refused = null,
+  onRefused,
   onKey,
   disabled,
 }: Controls & {
@@ -69,16 +72,18 @@ export function AccountSheetAmount({
   /** Still the amount filled in: a key replaces it. */
   filled?: boolean;
   signed: boolean;
+  /** Why what was pasted can't be the amount. */
+  refused?: string | null;
+  onRefused: (message: string) => void;
 }) {
   const theme = useTheme();
   const { pocket } = theme;
   const reduced = useReducedMotion();
   const [typedEdit, settled] = useTypedEdit(text.replace(/^-/, ""), filled);
   // Put there whole, an amount rises by no digit.
-  const [paste, setPaste] = useState<{ text: string; error?: string }>();
-  const pasted = paste?.text === text ? paste : undefined;
-  if (paste && !pasted) setPaste(undefined);
-  const edit = pasted ? null : typedEdit;
+  const [pasted, setPasted] = useState<string | null>(null);
+  if (pasted !== null && pasted !== text) setPasted(null);
+  const edit = pasted === text ? null : typedEdit;
   const onPaste = (copied: string) => {
     if (disabled) return;
     const read = readTypedAmount(copied, {
@@ -87,11 +92,11 @@ export function AccountSheetAmount({
     });
     if ("error" in read) {
       haptic("reject");
-      setPaste({ text, error: read.error });
+      onRefused(read.error);
       return;
     }
     const total = amountInputText(read.cents);
-    setPaste({ text: total });
+    setPasted(total);
     onKey("clear");
     for (const key of total.replace(/^-/, "")) onKey(key as SheetKey);
     if (total.startsWith("-")) onKey("sign");
@@ -221,7 +226,7 @@ export function AccountSheetAmount({
   return (
     <View>
       {row}
-      <Reveal open={Boolean(pasted?.error)}>
+      <Reveal open={refused !== null}>
         <Text
           accessibilityLiveRegion="polite"
           style={[
@@ -230,7 +235,7 @@ export function AccountSheetAmount({
             { color: pocket.ink },
           ]}
         >
-          {pasted?.error}
+          {refused}
         </Text>
       </Reveal>
     </View>

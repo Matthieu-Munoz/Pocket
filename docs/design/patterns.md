@@ -108,7 +108,7 @@ One parser in `packages/shared` (next to the money helpers), used by every amoun
 - It shows as typed. Its total comes in the field's one supporting line once there is something to add (`12+3`, not `12+`) and stays while the sum is incomplete again; an error or the maximum takes that line instead. The total cross-fades ([controls.value.update](motion-library.html#interaction-controls.value.update)) and is said after the typing pauses.
 - Leaving the field, or Enter where it goes on, turns the text into its total. Saving sends the total and leaves the text as it stands.
 - A key never joins what is around it into another amount: `15-2,5` and `1,234,56` are refused whole, not read 152,5 or 1,23.
-- A **paste** that is no amount changes nothing: the same line says why, with `REJECT` on Android, until the next key.
+- A **paste** that is no amount leaves the text on screen and the same line says why, with `REJECT` on Android. The amount behind it can’t be saved until the field is edited (a key, _Effacer_, a cut, a good paste, the sign) or its amount is changed from outside (the − / + steps, a suggestion): it was about to be replaced, so it isn’t what the person asks to save ([KD3](../../AUDIT/keel/decisions.md)).
 - A field left blank, or on a sign alone, says nothing. Left on what is worth nothing yet (`12+`, `1.234`), it says why.
 - Android's keypads have no `+`: a sum comes from a paste or a real keyboard. Add shows a pasted sum as it stands; the sheets' big amount takes its total at once.
 

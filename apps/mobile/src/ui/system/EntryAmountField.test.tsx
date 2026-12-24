@@ -56,9 +56,6 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const felt = vi.hoisted(() => vi.fn());
-vi.mock("./haptics", () => ({ haptic: felt }));
-
 const { EntryAmountField } = await import("./EntryAmountField");
 const { themeFor } = await import("../theme-map");
 const { pocket } = themeFor("light");
@@ -83,18 +80,33 @@ function Typed({
   onText?: (t: string) => void;
 }) {
   const [text, setText] = useState(start);
+  const [refused, setRefused] = useState<string | null>(null);
   useEffect(() => {
     onText?.(text);
   }, [text, onText]);
   return (
-    <EntryAmountField label="Montant" text={text} onChangeText={setText} />
+    <EntryAmountField
+      label="Montant"
+      text={text}
+      onChangeText={(next) => {
+        setRefused(null);
+        setText(next);
+      }}
+      refused={refused}
+      onRefused={setRefused}
+    />
   );
 }
 
 describe("EntryAmountField", () => {
   it("groups the thousands at rest, in the lock's figure, its € hidden from TalkBack", () => {
     const tree = render(
-      <EntryAmountField label="Montant" text="2400" onChangeText={() => {}} />,
+      <EntryAmountField
+        label="Montant"
+        text="2400"
+        onChangeText={() => {}}
+        onRefused={() => {}}
+      />,
     );
     const field = input(tree);
     expect(field.props.value).toBe("2 400");
@@ -148,6 +160,7 @@ describe("EntryAmountField", () => {
             label="Montant"
             text={text}
             onChangeText={() => {}}
+            onRefused={() => {}}
           />,
         ),
       ).style.fontSize;
@@ -162,7 +175,12 @@ describe("EntryAmountField", () => {
   it("shows a pencil-line 0 while empty", () => {
     const field = input(
       render(
-        <EntryAmountField label="Montant" text="" onChangeText={() => {}} />,
+        <EntryAmountField
+          label="Montant"
+          text=""
+          onChangeText={() => {}}
+          onRefused={() => {}}
+        />,
       ),
     );
     expect(field.props.placeholder).toBe("0");
@@ -204,8 +222,7 @@ describe("a sum in the editors' amount (LG-06)", () => {
     await root.unmount();
   });
 
-  it("refuses a paste that is no amount: said, felt, nothing changed", async () => {
-    felt.mockClear();
+  it("refuses a paste that is no amount: said, its text left, a sum too", async () => {
     const seen = vi.fn();
     const root = await mount(<Typed start="68" onText={seen} />);
     await focus();
@@ -213,9 +230,14 @@ describe("a sum in the editors' amount (LG-06)", () => {
     expect(seen.mock.calls).toEqual([["68"]]);
     expect(latest.props.value).toBe("68");
     expect(latest.props.accessibilityHint).toBe("Indique un montant");
-    expect(felt.mock.calls).toEqual([["reject"]]);
     await type("685");
     expect(latest.props.accessibilityHint).toBeUndefined();
+    // Left, a sum under a refusal isn't edited: it stays, and why with it.
+    await type("12+3");
+    await type("12+3 et bonjour");
+    await blur();
+    expect(seen).toHaveBeenLastCalledWith("12+3");
+    expect(latest.props.accessibilityHint).toBe("Indique un montant");
     await root.unmount();
   });
 });

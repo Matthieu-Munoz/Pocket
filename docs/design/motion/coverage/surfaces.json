@@ -126,10 +126,10 @@
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Token only: the keypad digit's family from KEY_FAMILY (RA-03), same font; no motion change",
-    "evidence": "kit-literals.test (now over all of src) passes; tsc clean",
+    "reason": "Gives the field its new required handler; nothing moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "e954ad426b2fdfa5e09d4ba5781b7392e0f2e8f317208e380960dcfceddc0e31"
+    "digest": "30656347682b82932b9d564aaad243ad41155713af47e6b6502535c8044445a6"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -640,10 +640,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "accounts",
-    "digest": "2c1ae7f9179ec18bfe8668f585acf8bd0051328f2d2bb142a09b7386d535c8fe"
+    "digest": "91de47fbfc5365b5dec4175726010282bc1a08c627709058f6ff3c202372d088"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "decision": "reuse",
@@ -684,10 +684,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Swapping De and Vers changes the two fields at once; the purchase's name is a link. The sheet's motion is unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "accounts",
-    "digest": "004188cb04362c2e7e2de73a64936e0d480436cd32c29ad33aa9571adc6b8493"
+    "digest": "6fac1d0cee3d558cd066bfc37b8689fb12e8e95c48e9b76c66bb32f2437fcfdb"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "reuse",
@@ -1054,10 +1054,10 @@
       "activity.menu.open-the-transaction-overflow",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "activity",
-    "digest": "72cd01963731adc8d8593b3d45698562cbddd0e9a17d7f80a6aa4d5bf7fe7de1"
+    "digest": "5eb8a1e42840b6c81c709ec41c0298ff01ee9873aea208a327403e268b2fa2d8"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "decision": "reuse",
@@ -1119,10 +1119,10 @@
       "add.paste.accept",
       "add.paste.reject"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "add",
-    "digest": "7c61939ee00ebc5c41e1a2607a1d76645ab4cd0f66a0c1ce825aa69a6d435422"
+    "digest": "d78ef4eb84556aeb98b077f08e4c02802cd257c26dc6f0a6a31932d62fece20a"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -1223,10 +1223,10 @@
       "ahead.pocket.read",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "ahead",
-    "digest": "3743149033d95ee9ffd0c6639fbd953c8f00e08aaba5bf3efaa386e8f43df32c"
+    "digest": "7ea38730dfbcf53a0e3db4c3299f71ee2870e46bb7194806f3c4f9982af6202e"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1396,10 +1396,10 @@
       "controls.details.open",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "close",
-    "digest": "44ceca11778e5c9203d7e43417d27daf153882bf13e1c7927f35be9ef85c94c0"
+    "digest": "ba975c0893147b3dde30c11a2b324e3e5875b90c88948c1b20b27234f4a3f4d2"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "reuse",
@@ -1609,10 +1609,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The refusal comes from the sheet, in the same Reveal; a pasted balance brings its own sign, at once, with no digit rising.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "bb7faa86fc8f89132a001639f8f298014142357cb4c4fdbdebb97b958a1204e6"
+    "digest": "c02c35d6ceb3f265aaf5a1acdfd9219bc4a60e4bb2549d45c3e5b717f9edec40"
   },
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
@@ -2106,10 +2106,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "One line under the figure: the form's error now takes the field's own line and its Reveal, in place of a second one.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "plan",
-    "digest": "863c2ad66dde06e0409937f9d381f106c2af01fff3adb06abc328d046ac9ddce"
+    "digest": "5262738b0756974e04ad9c8f99d57755264410bbe615bc1a171f168cb8ebf9c9"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
     "decision": "reuse",
@@ -2329,10 +2329,10 @@
       "controls.date.open",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "ff781398532be46b9b01945b4ad2e4c528ef6b590faf942ef46391a7c7991b39"
+    "digest": "abe16ea9ea0a9acc2a8861e81f13889821b4052e2f7134fb5f3664197a237926"
   },
   "apps/mobile/src/ui/reports/ReportsBars.tsx": {
     "decision": "reuse",
@@ -2382,10 +2382,10 @@
       "controls.result.update",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "reports",
-    "digest": "2c26d5839fbbceb6c91b5cd60a91ba38c9c7417b013faa30299f395b932adabe"
+    "digest": "f25dee641b492f317369064797f4e2bf5f51da42dd9421d99b015de4e0ca4b7d"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",
@@ -2607,10 +2607,10 @@
       "ahead.pocket.read",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "ahead",
-    "digest": "93e7fcd21a27c41a1b4226204d69bd0bcfc7ab83e9b436ab8ef59b687259cb70"
+    "digest": "b9702ea79c0479969c38387e48f34ffa919d36cb013cfc27bb9e7e04be107fe5"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -2662,10 +2662,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "919a6700921394ad16a1ae9d857036664718a03924acd7c80c02a26e0e18e250"
+    "digest": "dd3c16a4f6c33fec84031e74e8459f289ead51af1fee1c1bcd268c817dd99803"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "decision": "reuse",
@@ -2740,10 +2740,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "The form's error joins the total and the refusal in the one line, with the same Reveal and quiet cross-fade.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "3fd643be03228254d818f89df1c6d8347e2dc90ce56476da5a920a0d01066665"
+    "digest": "8c3b2954bd7b4aae2a5a48215cc68d60a5c0e05059388e09785fc8d6a65f705e"
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
     "decision": "unchanged",
@@ -3968,10 +3968,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "When a message shows and when the last total stays are corrected; how they fade is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "accounts",
-    "digest": "b4657b6b4131de65dba228e3b242fad119793fd8bc59041d491892a84ad91f86"
+    "digest": "58823fe4aa6d5553bacd263049010fc312987b4e0107c8503c4a9114e87a90c4"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -4111,10 +4111,10 @@
       "controls.save.accepted",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
-    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
+    "reason": "Only tells an emptied amount from one a refused paste holds back; no motion here changes.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "accounts",
-    "digest": "10f37a56298dcec4e5a990a6cec87e4d8a8b004d3d55e04156c263374ef3546c"
+    "digest": "89b18778a7642ae5d8e0f81df7c6748d6589f15de73c99439f37642f257475dc"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -4209,10 +4209,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "activity",
-    "digest": "353d81f19310e19c0d62946f601916904df649202d60a2a24da7165a3b49faa0"
+    "digest": "7cdcc52e57f19ca649a04bb9f6a1638f90b516e6b83d1bdbbd785afe852acfde"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4614,10 +4614,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "When a message shows and when the last total stays are corrected; how they fade is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "check-in",
-    "digest": "4be5b8da2c1924e88bc8afab1c4e5edb017d30403454261a64389059c9a173d0"
+    "digest": "d0e685a3071b27b792cc6f5cdb4b61581f64d8b40876ba2f96429c1478b4513e"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "reuse",
@@ -4909,10 +4909,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "controls",
-    "digest": "9c356ec49812a0bbcefe725c86c56fdf873109df11eb565787b39e66f0e236b9"
+    "digest": "4abeaeec2d09945c34ea73273e0ae9cad2067aa152eb0d43ae5449546e85be17"
   },
   "apps/web/src/ui/objects/figure-motion-logic.ts": {
     "decision": "extend",
@@ -5183,10 +5183,10 @@
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "unchanged",
     "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The − / + steps go on from the amount a refused paste left; what moves is unchanged.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "plan",
-    "digest": "41637a8b246ed9196c647b6d26c18485063fbd16e4d9beff0f5688c3a155e5a9"
+    "digest": "af0e6183bf51f9fc1d2073070c2355c3c872be733ada4b7646f11aab72884f09"
   },
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "unchanged",
@@ -5958,10 +5958,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
-    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "controls",
-    "digest": "3152e89651db31f5c1e58a205da68e8355f82044fc4de842c975fd304cf622d1"
+    "digest": "17543f1c9f9083d0b2132114fbcd1281201f283e021790325ec086bd7cfb14be"
   },
   "apps/web/src/ui/system/motion-clock.ts": {
     "decision": "reuse",
@@ -6206,10 +6206,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.amount.type"
     ],
-    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "activity",
-    "digest": "2a99e36e9975c15374d407b692109d7d33f44c3a80462ac16a4220e86a695ac1"
+    "digest": "095f7b04b3eb6524f5e4e69fb490e04a01a7b41eff68229b7ce9c6e4eda29c8e"
   },
   "apps/mobile/src/ui/activity/TagMenu.tsx": {
     "decision": "reuse",
@@ -6582,10 +6582,10 @@
   "apps/mobile/src/ui/system/useAmountText.ts": {
     "decision": "reuse",
     "ids": ["controls.value.update", "controls.message.open"],
-    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
-    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before.",
+    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified.",
     "area": "controls",
-    "digest": "c7abc0e59fd83745e70975e1fcb6c5f851d37a250edc904f392976b5d09eb4c1"
+    "digest": "5eb9b7d58b8800b855412265304af4029d61ebfff94149512cc65bba987bffb0"
   },
   "apps/web/src/ui/system/money-field-total.tsx": {
     "decision": "reuse",
@@ -6594,9 +6594,9 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "The refusal and the total keep Reveal's fade; the message now sits in the flow, so only a second line makes room for itself, at once and without a new transition.",
-    "evidence": "Chromium wiring tests (typed-sums, 390 and 320 px) and e2e (typed-amounts, reports, check-in, comptes-actions, add, home, ahead) passed; screenshots of Prévoir at 320 to 1440, light and dark. No motion recording, no screen reader.",
+    "reason": "The figure and the line under it are one box, so a form's gap puts no row between them; the line opens and closes by the same Reveal.",
+    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader.",
     "area": "controls",
-    "digest": "2e92ae95f6a611b93a5a4e472ece28677acdc59f40a485f136bb087613f4e76e"
+    "digest": "1917290027d22b10f0571c530fea0d88998052e2a61aef8ef38332c12851e9d5"
   }
 }
