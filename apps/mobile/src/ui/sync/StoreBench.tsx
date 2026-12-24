@@ -207,8 +207,8 @@ async function relayController(log: Log) {
     provider: cryptoProvider(),
     relay: {
       pull: relay.pull,
-      async push(rows) {
-        const answer = await relay.push(rows);
+      async push(rows, proof) {
+        const answer = await relay.push(rows, proof);
         log(`POCKET_PUSH ${++pushes} rows=${rows.length} seq=${answer.seq}`);
         return answer;
       },

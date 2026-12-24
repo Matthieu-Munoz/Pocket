@@ -213,4 +213,23 @@ it("a store started from the seed reads all the old one did, before any pull", a
   const twice = await fresh.carried();
   expect(twice.records).toEqual(carried.records);
   expect(twice.aside).toEqual(carried.aside);
+
+  // Rows on the relay that nobody can open never take its records away.
+  const [mineAgain] = seed.rows;
+  await fresh.applyPulled([closed(mineAgain as SealedRow, at(2000))], 1);
+  expect(fresh.state.all("account")).toHaveLength(1);
+  expect(fresh.outboxCount).toBe(1);
+});
+
+it("an edit the relay refused for a row nobody can open goes up again above it", async () => {
+  const { keys, store } = await setup();
+  const row = await sealedRow(env, p, keys, account(at(0)));
+  await store.applyPulled([row], 1);
+  await store.keepOwnUnsent({ pulledSeq: 0 });
+  const over = closed(row, at(1000));
+  await store.acknowledge([row.slot], [{ slot: row.slot, hlc: over.hlc }], 2);
+  await store.applyPulled([over], 2);
+  const [mine] = store.pending(10);
+  expect(mine && mine.hlc > over.hlc).toBe(true);
+  expect(store.quarantineCount).toBe(0);
 });

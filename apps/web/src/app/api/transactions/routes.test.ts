@@ -119,7 +119,7 @@ describe("transactions", () => {
   it("PUT refuses a future date and an unknown account", async () => {
     const future = await call("transactionsUpsert", {
       id: newId(),
-      body: expense({ date: "2999-01-01" }),
+      body: expense({ date: "2199-01-01" }),
     });
     expect(future.status).toBe(400);
     expect(future.json).toEqual({

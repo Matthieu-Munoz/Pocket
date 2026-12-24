@@ -199,6 +199,7 @@ describe("two phones make the Pocket's key at the same moment (first envelope, 4
           throw new ApiError(403, "forbidden", "not the owner");
         },
         pocketSyncMode: async () => ({}),
+        syncPull: async () => ({ records: [], seq: 0, more: false }),
         syncPush: async ({
           body,
         }: {
