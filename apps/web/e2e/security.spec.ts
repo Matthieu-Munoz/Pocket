@@ -25,7 +25,9 @@ function expectBaseHeaders(headers: Record<string, string>, what: string) {
     "max-age=63072000; includeSubDomains",
   );
   expect(headers["x-content-type-options"], what).toBe("nosniff");
-  expect(headers["referrer-policy"], what).toBe("same-origin");
+  expect(headers["referrer-policy"], what).toBe(
+    "strict-origin-when-cross-origin",
+  );
   expect(headers["x-frame-options"], what).toBe("DENY");
   expect(headers["x-powered-by"], what).toBeUndefined();
   expect(headers["access-control-allow-origin"], what).toBeUndefined();
@@ -119,6 +121,26 @@ test.describe("signed out", () => {
       await checkPublicPage(page, request, new URL(baseURL ?? "").origin, path);
     });
   }
+
+  // Google refuses its button to a page whose origin it can't see, and the
+  // address (here a search) is nobody else's.
+  test("/connexion: Google is told the site's origin, never the address", async ({
+    page,
+    baseURL,
+  }) => {
+    const sent: (string | null)[] = [];
+    await page.route(`${GSI}/gsi/client`, async (route) => {
+      sent.push(await route.request().headerValue("referer"));
+      await route.fulfill({ contentType: "text/javascript", body: "" });
+    });
+    await page.goto(
+      `/connexion?next=${encodeURIComponent("/activity?q=loyer")}`,
+    );
+    await expect.poll(() => sent.length).toBeGreaterThan(0);
+    expect(new Set(sent)).toEqual(
+      new Set([`${new URL(baseURL ?? "").origin}/`]),
+    );
+  });
 
   test("the API: headers, a closed CORS, a policy that runs nothing", async ({
     request,
