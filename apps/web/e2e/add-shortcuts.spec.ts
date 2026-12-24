@@ -43,6 +43,8 @@ async function holdAndSlide(page: Page, name: string | null, shot?: string) {
     if (!box) throw new Error("not on screen");
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  // Those of the hold before, still leaving, would end this one as it starts.
+  await expect(pill(page, "Virement")).toBeHidden();
   const from = await centre(add(page));
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchStart",
@@ -79,6 +81,7 @@ test("a finger holds Add, slides onto Virement or Revenu, and Add opens on it", 
   await holdAndSlide(page, "Revenu");
   await expect(addDialog(page, "Nouveau revenu")).toBeVisible();
   await page.goBack();
+  await expect(addDialog(page, "Nouveau revenu")).toBeHidden();
 
   // Lifted where it held: they wait for a tap, and Add itself did not open.
   await holdAndSlide(page, null);
