@@ -212,7 +212,7 @@ export function SlipQuestion({
 
 /**
  * What moved between the review and _Clôturer_, over the front slip's
- * question (`controls.dependent.open`): the snackbar said the month wasn't
+ * question (`controls.message.open`): the snackbar said the month wasn't
  * closed, TalkBack lands here. Gone with the next answer.
  */
 export function CloseChanges({

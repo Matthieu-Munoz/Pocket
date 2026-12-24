@@ -1102,16 +1102,16 @@
     "digest": "c61694e666ada4c7cd65685abde95e0eabf7ddb1ce5f8625bdfd56819c32970a"
   },
   "apps/mobile/src/ui/activity/DuplicateSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.duplicate.compare",
       "activity.duplicate.keep",
       "activity.detail.inspect-a-transaction"
     ],
-    "reason": "Each entry opens its operation once the sheet has slid out",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
+    "reason": "Only the words under each row differ for a bill confirmed twice",
+    "evidence": "due-twice.test.ts, DuplicateSheet.test.tsx, activity-pocket.test.tsx",
     "area": "activity",
-    "digest": "29776788d4adfe128f651384b37b2ca6d78efb59fcce372b32eba0c0dbb35904"
+    "digest": "b99cb85b3b5ac4cde4e125722731c4b33cc98b55b970d4432f3f84214493fa76"
   },
   "apps/mobile/src/ui/activity/EmptyMonth.tsx": {
     "decision": "reuse",
@@ -1694,21 +1694,23 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
+    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
     "area": "close",
-    "digest": "fe3779808e945ae719be869f667c4a7be31fc954bad6d868b5822639d1702f86"
+    "digest": "b41efb3e7a0f45634f45a9378900f1af0625add2c27186cac931cd8a033975fd"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "close.close.cloturer-the-budget-month"
+      "close.close.cloturer-the-budget-month",
+      "controls.message.open",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
+    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
     "area": "close",
-    "digest": "575ab8a69039c912dfae3b2fdaaa93b4af728daceefbcba9b40882b6b17acc97"
+    "digest": "57eeea2efba145ca7854fb08c8f2571d789e31a8de14f2e89dc9f4c49cfa9518"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -2800,7 +2802,7 @@
     "digest": "6e7f611df95afe75188d81369b5b3557ba8bb6c62f826f1e5d01f6ca536a55ea"
   },
   "apps/mobile/src/ui/reports/ReportsScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
@@ -2811,10 +2813,10 @@
       "controls.state.layer",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "A second request for the same month opens the page afresh, as the first one did; reading months is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "reports-asked.test (live) and ui/reports, ui/close vitest, 178 passed. No device: the emulator is not this lane's; visual and device checks pending. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A second still sentence under the bars, for a late change past the next month",
+    "evidence": "rapports.test.ts, late-changes.test.ts, reports-view and reports-model tests",
     "area": "reports",
-    "digest": "e22e654f252825bf87932e0372958e70326211727d996726f15cca7782d3f6b7"
+    "digest": "76c3226d2e05b6ce35e34ceadafa34b23d21e858ff11cb4188d40ad2a9498983"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "extend",
@@ -4350,7 +4352,7 @@
     "digest": "89fda30e9514ec55ccdc5d536d472b92a1ca5ff7a768538783ccd266226533a9"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.snack.undo-a-recent-change",
       "setup.sheet.edit-an-existing-setup-row",
@@ -4361,10 +4363,10 @@
       "controls.row.remove",
       "controls.row.receive"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Only the note's words change (K12); its Reveal is as it was",
+    "evidence": "plan.spec.ts setup steps",
     "area": "setup",
-    "digest": "e3ce1271c139649d96af31df2e258cf821342c995a77b4e389ff3b01f7faddbd"
+    "digest": "14df07c17d56e19cfb1b3ecba90e70a79af348cf6d283796c53d692daf88c7a0"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
     "decision": "extend",
@@ -4884,7 +4886,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "activity.pocket.page",
@@ -4894,10 +4896,10 @@
       "activity.duplicate.compare",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "Same pocket, list and headings: menus open over them, the filter follows the month, a year heading is a keyed child of the list. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check. Recorded again on the merge with the motion round. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only the words under each row differ for a bill confirmed twice",
+    "evidence": "due-twice.test.ts, DuplicateSheet.test.tsx, activity-pocket.test.tsx",
     "area": "activity",
-    "digest": "3ea0244c3135a0d080f012b5afe1a7bdaca6112c87876f36df851acf15a59b30"
+    "digest": "eab086e8aa1bb559f87aa73681a199417f6536b7a343d1b30faf095de1ac0c9d"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "decision": "reuse",
@@ -5424,18 +5426,21 @@
     "digest": "7c55ef7903d391054b4ccb4fd7230c455bb59c0dba50dcaafd4683ad148ee449"
   },
   "apps/web/src/ui/close/close-parts.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "controls.button.press",
       "controls.state.layer",
       "close.expand.afficher-toutes-les-lignes",
-      "controls.details.open"
+      "controls.details.open",
+      "controls.message.open",
+      "controls.snack.undo-a-recent-change",
+      "close.close.cloturer-the-budget-month"
     ],
-    "reason": "A purchase row becomes a link; the detail row opens as before. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
+    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
     "area": "close",
-    "digest": "dac1db56929ef349951106cfaf6c53e56c8296b95f46402c173216f5059dfcdf"
+    "digest": "baad5738855ee13dc1336b2592a72dc5a7aa3945d97e5de9132043287bb9001d"
   },
   "apps/web/src/ui/close/close-screen.module.css": {
     "decision": "unchanged",
@@ -5456,12 +5461,13 @@
       "close.menu.skip-the-current-occurrence",
       "controls.state.layer",
       "close.radio.choose-what-happens-to-the-leftover",
-      "controls.dependent.open"
+      "controls.dependent.open",
+      "controls.message.open"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal. No new shape or timing",
+    "evidence": "close-changed.spec.ts (refusal, focus, axe, captures 320-1440 light and dark), CloseScreen.answers.test.tsx, close-changes.test.ts. Movement not watched; Android not yet seen on a device.",
     "area": "close",
-    "digest": "5f195f96ce1a3ecf50f0f9572e57a1771c1bf77768326096c021f94ee61b2c50"
+    "digest": "961ba5b2408d6050e673b146ed5f02f00bc388e20702fdfe1c50a293a1e933e3"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -6501,16 +6507,16 @@
     "digest": "removed"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month",
       "controls.state.layer"
     ],
-    "reason": "Rows of an opened bar become pressable with the inherited press feedback; the bar opens as before. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A second still sentence under the bars, for a late change past the next month",
+    "evidence": "rapports.test.ts, late-changes.test.ts, reports-view and reports-model tests",
     "area": "reports",
-    "digest": "6670335fb6a811fb9cfd2048497edbc994e21fd35581ebca952ab28ef5177b53"
+    "digest": "4b1516e62b501bcb1bd0c5d2bba496b8f06198c9495c93c5be564bad8d419fa6"
   },
   "apps/web/src/ui/reports/reports-content.tsx": {
     "decision": "reuse",
