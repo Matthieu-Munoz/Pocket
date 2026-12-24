@@ -272,6 +272,34 @@ describe("RowMotion", () => {
     await root.unmount();
   });
 
+  // A day's strip holds its tickets' own: at a width it was given it would
+  // follow them a frame late, and the next day would cover its last ticket.
+  it("across a strip, a row that has opened has its content's own width", async () => {
+    const strip = (...names: string[]) => (
+      <RowMotion scope="" across gap={8}>
+        {names.map((name) => (
+          <Text key={name}>{name}</Text>
+        ))}
+      </RowMotion>
+    );
+    const frame = () => flatten(frames().at(-1)?.props.style);
+    const root = await mount(strip("a"));
+    noteOwnChange();
+    await root.rerender(strip("a", "b"));
+    await layOut(90, 180);
+    expect(frame().width).not.toBe("auto");
+    await later();
+    expect(frame()).toMatchObject({ width: "auto", marginRight: 0 });
+    // Taken away, it closes from the width it has.
+    noteOwnChange();
+    await root.rerender(strip("a"));
+    expect(frame().width).not.toBe("auto");
+    expect(moves.filter((m) => m.how === "timing").map((m) => m.to)).toEqual([
+      0, 0,
+    ]);
+    await root.unmount();
+  });
+
   it("under another screen, an own change waits for the list to show again", async () => {
     const root = await mount(list("a"));
     screen.focused = false;

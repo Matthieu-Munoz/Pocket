@@ -11,6 +11,8 @@
 //   as what takes its place comes.
 //
 // `across`: beside others in a strip, it is the width that opens and closes.
+// Once open it has its content's own width again: a day's strip follows the
+// tickets that open and close in it without waiting for JS to measure them.
 //
 // Asked back on its way out, it turns round from where it is. The end of an
 // exit is a JS timer: an animation's callback has been seen not to reach JS
@@ -275,7 +277,10 @@ export function FoldView({
   };
 
   const folded = place.at === "fold";
+  const free = across && place.at === "fold" && place.opened === true;
   const frame = useAnimatedStyle(() => {
+    // Said, not left out: Reanimated keeps the last width it was given.
+    if (free) return { opacity: opacity.value, width: "auto", marginRight: 0 };
     if (!folded || height.value < 0) return { opacity: opacity.value };
     const size = across ? { width: height.value } : { height: height.value };
     if (gap === 0) return { opacity: opacity.value, ...size };
@@ -307,8 +312,8 @@ export function FoldView({
               place.opened ? null : styles.folded,
               across
                 ? {
-                    width: place.height,
-                    marginRight: place.height === 0 ? -gap : 0,
+                    width: free ? "auto" : place.height,
+                    marginRight: !free && place.height === 0 ? -gap : 0,
                   }
                 : {
                     height: place.height,
