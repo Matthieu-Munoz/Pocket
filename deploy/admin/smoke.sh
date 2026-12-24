@@ -68,8 +68,12 @@ docker rm -f "$project-ui" >/dev/null
 stack exec -T web node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"
 stack stop web
 mkdir "$work/journal"
-stack run --rm --no-deps -T --entrypoint node migrate -e 'console.log("DATABASE_URL="+process.env.DATABASE_URL)' | \
- docker run --rm --network "$network" --env-file /dev/stdin --user "$(id -u):$(id -g)" \
- -v "$work/journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions pocket-admin-jobs:verify
+# The purge needs the account state beside its journal.
+for job in "scripts/account-state.ts export /journal/account-state.json" scripts/purge-accounts.ts; do
+  # shellcheck disable=SC2086
+  stack run --rm --no-deps -T --entrypoint node migrate -e 'console.log("DATABASE_URL="+process.env.DATABASE_URL)' | \
+   docker run --rm -i --network "$network" --env-file /dev/stdin --user "$(id -u):$(id -g)" \
+   -v "$work/journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions pocket-admin-jobs:verify node $job
+done
 test -f "$work/journal/deletions"
 echo "Verified seed, repeat provisioning, access denial, consumer isolation and offline maintenance."

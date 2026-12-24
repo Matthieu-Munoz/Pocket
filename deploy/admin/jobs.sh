@@ -7,6 +7,9 @@ if ! maintenance_lock 60; then
  echo "Another maintenance job is still running: nothing was purged. Run it again." >&2
  exit 1
 fi
+# A restore's second copy holds everyone's rows: said each day until it goes.
+leftover=$(db -Atc "select string_agg(datname, ', ') from pg_database where datname in ('pocket_before_restore','pocket_restored')")
+[[ -z "$leftover" ]] || echo "Still there from a restore: $leftover. Drop it once the app is checked (deploy/README.md, section 5)."
 mark(){
  db -q -c "insert into admin.jobs(name,completed_at,ok,value) values('$1',now(),$2,$3)
  on conflict(name) do update set completed_at=excluded.completed_at,ok=excluded.ok,value=excluded.value;"

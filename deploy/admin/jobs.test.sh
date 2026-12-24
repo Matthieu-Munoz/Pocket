@@ -17,7 +17,9 @@ find(){
   *) exit 99 ;;
  esac
 }
-db(){ echo "$*" >>"$state/statements"; }
+db(){
+ if [[ "$*" = *pg_database* ]]; then echo "${leftover:-}"; else echo "$*" >>"$state/statements"; fi
+}
 web(){ echo DATABASE_URL=fake; }
 docker(){
  case "$1" in
@@ -87,6 +89,14 @@ lock=held mode=valid bash "$tmp/jobs.sh"
 [[ ! -s "$tmp/statements" ]]
 echo "PASS lock held"
 
+# A restore's second copy is reported, and nothing drops it.
+: >"$tmp/statements"
+out=$(leftover=pocket_before_restore mode=valid bash "$tmp/jobs.sh")
+[[ "$out" == *"pocket_before_restore"* ]]
+[[ "$(mode=valid bash "$tmp/jobs.sh")" != *"restore"* ]]
+! grep -qi 'drop' "$tmp/statements" || exit 1
+echo "PASS leftover reported"
+
 # A database older than the account state: no purge.
 code=0
 older=1 mode=valid bash "$tmp/jobs.sh" --purge || code=$?
@@ -116,9 +126,9 @@ echo "PASS restore open"
 # A dump was restored after all: giving the restore up leaves it open.
 state begin-restore >/dev/null
 ! older=1 state cancel-restore 2>/dev/null || exit 1
-[[ -e "$tmp/restoring" ]]
+[[ -e "$tmp/journal/restoring" ]]
 state cancel-restore
-[[ ! -e "$tmp/restoring" ]]
+[[ ! -e "$tmp/journal/restoring" ]]
 echo "PASS cancel-restore"
 
 # Only an export takes --replace, and passes it on.
@@ -135,7 +145,7 @@ state export
 # No account state at all: nothing opens, nothing is applied.
 rm "$tmp/journal/account-state.json"
 ! older=1 state begin-restore >/dev/null 2>&1 || exit 1
-[[ ! -e "$tmp/restoring" ]]
+[[ ! -e "$tmp/journal/restoring" ]]
 ! state apply 2>/dev/null || exit 1
 code=0
 state nothing 2>/dev/null || code=$?

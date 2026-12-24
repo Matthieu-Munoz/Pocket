@@ -14,8 +14,8 @@ db() { web exec -T db psql -X -v ON_ERROR_STOP=1 -U pocket -d pocket "$@"; }
 journal="$state/journal"
 account_state="$journal/account-state.json"
 # Present from `account-state.sh begin-restore` until `apply`: nothing is
-# exported or purged meanwhile.
-restoring="$state/restoring"
+# exported or purged meanwhile. In the folder the purge itself reads.
+restoring="$journal/restoring"
 # One maintenance script at a time. Waits up to $1 seconds.
 maintenance_lock() {
   exec 9>"$state/maintenance.lock"
@@ -28,6 +28,8 @@ jobs_image_ready() {
   docker image inspect "$jobs_image" >/dev/null 2>&1 ||
     docker build --quiet --target admin-jobs -t "$jobs_image" "$root" >/dev/null
 }
+# POCKET_DB names another database than the live one: `apply` moves the restored
+# one forward before it takes the live one's name (README, section 5).
 # Runs the jobs image ($@: its command, else the purge) on the migration
 # network. The database settings come from the migrator's configuration,
 # through a pipe: no other file holds them.
@@ -40,7 +42,6 @@ run_job() {
     docker run --rm -i --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
       --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
       -v "$journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions \
-      -e POCKET_ACCOUNT_STATE=/journal/account-state.json \
       "$jobs_image" "$@"
 }
 # Extra arguments go to the export (`--replace`).

@@ -43,7 +43,8 @@ services:
       target: migrate
     image: pocket-migrate:latest
     environment:
-      DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/pocket
+      # POCKET_DB: a restored database beside the live one (deploy/README.md § 5).
+      DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/${POCKET_DB:-pocket}
       # Read by the daily purge, which takes its settings from here
       # (deploy/admin/lib.sh): whose account the legacy tables belong to.
       POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}

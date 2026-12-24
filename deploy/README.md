@@ -154,7 +154,9 @@ run `deploy.sh` again.
 When a deploy changes the maintenance scripts (`deploy/admin/jobs.sh`,
 `account-state.sh`, `lib.sh`), run `deploy/admin/install-jobs.sh` of the same
 commit's admin release right after it: until then cron runs the older ones, and
-the account state is exported only by deploys.
+the account state is exported only by deploys. The purge refuses by itself when
+the database isn't the live one, even when an older `jobs.sh` starts it, as long
+as the deploy's `pocket-admin-jobs:current` image is there.
 
 ## 5. Backups and restore
 
@@ -179,55 +181,112 @@ deletes the sign-in attempts older than 24 hours, as the privacy page says.
 Each export gives the file and the database the same new mark (the database
 keeps it in the comment of its `users` table). A restored database has another
 mark or other tables: it is neither exported nor purged until `apply` has run,
-whether or not `begin-restore` came first. Copy the `journal` folder with the
-dumps if the server is ever replaced.
+whether or not `begin-restore` came first. The purge checks this itself, and
+refuses when it can't. Moving to another server or upgrading Postgres to a new
+major version gives other numbers too: open a restore before it, `apply` after
+it, and everyone signs in again. Copy the `journal` folder with the dumps when
+the server changes.
 
 ### Restore a dump
 
-On the VPS, from `/opt/pocket`. `A` is the scripts' folder in the admin release
-in use (`crontab -l` shows it):
+On the VPS. `A` is the scripts' folder in the admin release in use (`crontab -l`
+shows it). Until a release that has `account-state.sh` is installed, a rollback
+of the deploy that first brought it included, it is `/opt/pocket/deploy/admin`.
+
+<!-- restore.test.sh: settings -->
 
 ```bash
+cd /opt/pocket
+set -o pipefail
 C="docker compose -f compose.prod.yml --env-file .env.production"
 A="$HOME/pocket-admin-releases/<release>/src/deploy/admin"
-
-# 1. The state as it is now, and no export or purge until step 5.
-$A/account-state.sh begin-restore
-
-# 2. No writes meanwhile: web, and the admin console.
-$C stop web
-docker stop pocket-admin-admin-1
-
-# 3. The live database put aside, then the dump in a new one, all or nothing.
-$C exec -T db psql -U pocket -d postgres -v ON_ERROR_STOP=1 \
-  -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' \
-  -c 'CREATE DATABASE pocket'
+D="$C exec -T db psql -X -q -U pocket -v ON_ERROR_STOP=1"
 ls -t /opt/pocket-backups/                # newest first
-gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz | \
-  $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
-
-# 4. The migrations the dump lacks (none: it says so and changes nothing).
-$C run --rm migrate
-
-# 5. The account state.
-$A/account-state.sh apply
 ```
 
-The dump always goes into a new database, whatever its age: restored over the
-live one, a dump older than the last migration stops on what that migration
-added. If step 3 or 4 fails, drop only the new database (`DROP DATABASE pocket`,
-never `pocket_before_restore`), create it again and go on from the dump. To give
-the restore up instead, drop the new one, rename the old one back
-(`ALTER DATABASE pocket_before_restore RENAME TO pocket`), run
-`$A/account-state.sh cancel-restore` and start web and the console.
+The dump goes into a database of its own, `pocket_restored`, beside the live
+one, so the disk must hold a second copy: compare
+`$D -d pocket -c "SELECT pg_size_pretty(pg_database_size('pocket'))"` with
+`df -h /var/lib/docker`. The two swap names in the last step, together. The
+commands are one chain: the first that fails stops the rest, and the live
+database is as it was.
+
+<!-- restore.test.sh: restore -->
+
+```bash
+dump=/opt/pocket-backups/pocket-XXXX.sql.gz
+
+# The dump is whole; the state as it is now, and no export or purge until
+# `apply`; no writes meanwhile (web, the admin console); the dump, all or
+# nothing; the migrations it lacks; the account state; the names.
+gzip -t "$dump" &&
+  $A/account-state.sh begin-restore &&
+  $C stop web &&
+  docker stop pocket-admin-admin-1 &&
+  $D -d postgres -c 'CREATE DATABASE pocket_restored' &&
+  gunzip -c "$dump" | $D -d pocket_restored --single-transaction >/dev/null &&
+  POCKET_DB=pocket_restored $C run --rm -T migrate </dev/null &&
+  POCKET_DB=pocket_restored $A/account-state.sh apply &&
+  $D -d postgres --single-transaction \
+    -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' \
+    -c 'ALTER DATABASE pocket_restored RENAME TO pocket' &&
+  echo "Restored: pocket is the dump, pocket_before_restore the database it replaces."
+```
+
+**No "Restored" line:** read the error above it. Don't start web on a half-done
+restore, and don't go on to the purge.
+
+- `database "pocket" is being accessed by other users`: only the names are left
+  to swap. See who is connected, close it (a `psql` left open, a script) or end
+  it with `SELECT pg_terminate_backend(<pid>)`, then swap:
+
+  ```bash
+  $D -d postgres -c "SELECT pid, application_name, client_addr, state
+    FROM pg_stat_activity WHERE datname IN ('pocket', 'pocket_restored')"
+  ```
+
+  <!-- restore.test.sh: swap -->
+
+  ```bash
+  $D -d postgres --single-transaction \
+    -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' \
+    -c 'ALTER DATABASE pocket_restored RENAME TO pocket'
+  ```
+
+- `database "pocket_before_restore" already exists`: an earlier restore's copy.
+  Drop it only if the app was checked since, then swap as above.
+- Anything else: fix the cause, drop the new database
+  (`$D -d postgres -c 'DROP DATABASE IF EXISTS pocket_restored'`) and run the
+  chain again.
+
+**To give the restore up** before the names are swapped. Only if
+`account-state applied` was printed, put back the file `apply` used first:
+
+<!-- restore.test.sh: unapply -->
+
+```bash
+cp -p "$(ls -t ~/.pocket-admin/journal/account-state.json.applied-* | head -1)" \
+  ~/.pocket-admin/journal/account-state.json
+```
+
+Then, in both cases:
+
+<!-- restore.test.sh: give up -->
+
+```bash
+$D -d postgres -c 'DROP DATABASE IF EXISTS pocket_restored' &&
+  $A/account-state.sh cancel-restore &&
+  $C start web &&
+  docker start pocket-admin-admin-1
+```
 
 `apply` prints counts and only moves forward: devices are removed again,
 accounts suspended again, deletion requests and cancellations restored, a
 replaced key's epoch raised (the rows and envelopes of earlier epochs go), sync
 turned off again with its server copy deleted, or on again with every device
 sending its budget. Every session ends: each device signs in again. It runs only
-with a restore open, and leaves a database that wasn't restored as it is; if it
-is cut off, run it again. Read three of the counts:
+with a restore open, and refuses a database that wasn't restored; if it is cut
+off, run it again. Read three of the counts:
 
 - `epochsRaised`: the server holds nothing more of those Pockets. A device
   that has the current key sends the budget again when it is opened. Keep the
@@ -264,34 +323,44 @@ TRUNCATE accounts, settings, month_start_rules, pots, groups, lines,
   carried_entries, month_closes, check_ins, closed_month_edits, sync_ops;
 ```
 
-Then the purge, web and the console, and once the app has been checked, the
-database put aside goes: it holds everyone's rows, purged accounts included.
+Then the purge, web and the console:
+
+<!-- restore.test.sh: purge -->
 
 ```bash
-$A/jobs.sh --purge        # must end with "accounts:purge …"
-$C start web
-docker start pocket-admin-admin-1
-$C exec -T db psql -U pocket -d postgres -c 'DROP DATABASE pocket_before_restore'
+$A/jobs.sh --purge &&     # must end with "accounts:purge …"
+  $C start web &&
+  docker start pocket-admin-admin-1
+```
+
+**Check the app** (sign in, open a budget). Only then, and never in the same
+paste as the commands above, drop the database that was replaced. It holds
+everyone's rows, purged accounts included, so don't leave it: `jobs.sh` writes a
+line in `jobs.log` each day while it is there.
+
+<!-- restore.test.sh: drop -->
+
+```bash
+$D -d postgres -c 'DROP DATABASE pocket_before_restore'
 ```
 
 If the dump is from before the last change of `deploy/admin/grants.sql`, run
 `provision.sh` of the admin release in use before the console starts
-([operations](../docs/admin/07-operations.md)): the functions that step 4 made
-have no grants yet.
+([operations](../docs/admin/07-operations.md)): the functions that the
+migrations made have no grants yet.
 
 `jobs.sh --purge` deletes again the accounts purged since the dump, as the
 privacy page says. It stops with an error, and purges nothing, while a restore
 is open, when the database isn't the one the account state was written from, or
-when another maintenance job runs: don't start web before it has passed. If the
-restore is given up before step 3, `$A/account-state.sh cancel-restore` lets the
-exports go on. Review the admin passkeys afterwards
+when another maintenance job runs: don't start web before it has passed. Review the admin passkeys afterwards
 ([operations](../docs/admin/07-operations.md#restore)).
 
-`deploy/admin/restore.test.sh` runs these steps on throwaway local containers,
-with a dump made at each migration from the first to the last, and the rollback
-of section 6 from a dump made at 0015.
+`deploy/admin/restore.test.sh` runs the commands of this section and of section
+6, read from this file, on throwaway local containers: with a dump made at each
+migration from the first to the last, a rollback to a dump made at 0015, a dump
+cut short, one that fails, and a connection left open.
 
-**When the database can't be read** at step 1, or was already restored,
+**When the live database can't be read**, or was already restored,
 `begin-restore` says so and keeps the last export, at most 15 minutes old.
 
 **When the account state is damaged** or gone, the export, the purge and the
@@ -303,15 +372,15 @@ deploy stop and say so.
 - A restore is under way: put the file the last restore used in its place, if
   there is one (`journal/account-state.json.applied-<date>`, 30 days), and check
   what changed since by hand. Otherwise follow the next paragraph, then
-  `rm ~/.pocket-admin/restoring` and `export --replace`.
+  `rm ~/.pocket-admin/journal/restoring` and `export --replace`.
 - A damaged `.applied-<date>` file stops `apply` too: move it out of the folder.
 
 Never use `--replace` on a restored database before those checks: the next purge
 trusts it.
 
 **Without an account state** (it was never exported, or is lost),
-`begin-restore` stops. Before step 3, if the database still answers, write down
-what it says now:
+`begin-restore` stops the chain. If the database still answers, write down what
+it says now:
 
 ```sql
 SELECT id, revoked_at FROM devices WHERE revoked_at IS NOT NULL;
@@ -320,7 +389,7 @@ SELECT user_id FROM admin.suspensions;
 SELECT id, key_epoch, sync_mode, home_device_id FROM pockets;
 ```
 
-After step 4, end the sessions (`DELETE FROM sessions;`, a table that dumps from
+Run the chain without its two `account-state.sh` lines, end the sessions (`DELETE FROM sessions;`, a table that dumps from
 before 12 December 2026 don't have) and compare. Check each request more than 30
 days old with its owner before the purge: it may have been cancelled since the
 dump. If a Pocket's epoch went down, don't start web before it is raised. Then
@@ -329,20 +398,21 @@ dump. If a Pocket's epoch went down, don't start web before it is raised. Then
 ### Restores that need more
 
 - **On a new server, or an empty cluster:** put the old server's
-  `~/.pocket-admin/journal` in place first; there is no live database to rename.
+  `~/.pocket-admin/journal` in place first. The new cluster's empty `pocket` takes
+  the live one's part: `begin-restore` says it can't be exported, and goes on.
   A dump from 15 December 2026 or later grants rights to the role `pocket_admin`,
   which a dump doesn't hold, and stops on `role "pocket_admin" does not exist`.
-  Create it before step 3, then give it back its password (the one in
+  Create it before the chain, then give it back its password (the one in
   `ADMIN_DATABASE_URL`, `~/.pocket-admin/.env.admin`):
 
   ```bash
-  $C exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 -c 'CREATE ROLE pocket_admin'
-  # after step 3, in an interactive psql: \password pocket_admin
+  $D -d postgres -c 'CREATE ROLE pocket_admin'
+  # after the chain, in an interactive psql: \password pocket_admin
   # then: ALTER ROLE pocket_admin LOGIN NOINHERIT;
   ```
 
 - **A dump from before migration 0012** (the admin console, 15 December 2026):
-  step 4 makes the `admin` tables empty and `apply` fills the suspensions. The
+  the migrations make the `admin` tables empty and `apply` fills the suspensions. The
   console's sign-up policy and passkeys are gone: provision the console again
   before opening sign-up.
 
@@ -368,15 +438,38 @@ curl -fsS http://127.0.0.1:3500/api/health        # the old version
 to the backup the deploy took just before migrating (the newest dump written
 before the deploy, section 5). In this order:
 
-1. **Steps 1 to 3 of section 5**, with that dump. Its migration list comes with
-   it, so the next deploy runs the migration again.
-2. **Not step 4:** the old code needs the old tables.
-3. **Step 5, the two checks, then `$A/jobs.sh --purge`.** All work on the older
-   tables. The file keeps the key verifiers the older tables have no column for,
-   and the next deploy puts them back.
-4. **Start the old web:** the commands of the no-migration case above
+1. **Section 5's restore without its migration:** the old code needs the old
+   tables. The dump brings its migration list, so the next deploy runs the
+   migration again. Set `C`, `A` and `D` as there; what it says about a chain
+   that stops holds here too.
+
+   <!-- restore.test.sh: rollback -->
+
+   ```bash
+   dump=/opt/pocket-backups/pocket-XXXX.sql.gz
+
+   gzip -t "$dump" &&
+     $A/account-state.sh begin-restore &&
+     $C stop web &&
+     docker stop pocket-admin-admin-1 &&
+     $D -d postgres -c 'CREATE DATABASE pocket_restored' &&
+     gunzip -c "$dump" | $D -d pocket_restored --single-transaction >/dev/null &&
+     POCKET_DB=pocket_restored $A/account-state.sh apply &&
+     $D -d postgres --single-transaction \
+       -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' \
+       -c 'ALTER DATABASE pocket_restored RENAME TO pocket' &&
+     echo "Restored: pocket is the dump, pocket_before_restore the database it replaces."
+   ```
+
+2. **The two checks of section 5, then `$A/jobs.sh --purge`,** before the
+   `git checkout` of step 3: when `A` is `/opt/pocket/deploy/admin`, the older
+   commit may not have these scripts. Both work on the older tables. The account
+   state keeps the key verifiers the older tables have no column for, and the
+   next deploy puts them back.
+3. **Start the old web:** the commands of the no-migration case above
    (`docker tag`, `git checkout`, `$C up -d --no-build --no-deps --wait web`),
-   then the health check. Drop `pocket_before_restore` once it is checked.
+   then the health check, and the console if the older tables have it. Drop
+   `pocket_before_restore` once the app is checked (section 5).
 
 `pocket-migrate:previous`, when the deploy found one to keep, is not needed
 for either case. Keep `:previous` until the new version has been checked: the

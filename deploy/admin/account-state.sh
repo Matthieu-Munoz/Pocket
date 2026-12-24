@@ -21,6 +21,7 @@ case "$command" in
   *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
 [[ -z "${2:-}" || "$*" = "export --replace" ]] || { echo "Unknown option: $2" >&2; exit 2; }
+mkdir -p "$journal"
 maintenance_lock 300 || { echo "Another maintenance job is still running: nothing done." >&2; exit 1; }
 
 case "$command" in
@@ -50,8 +51,7 @@ case "$command" in
     rm -f "$restoring"
     ;;
   cancel-restore)
-    [[ -e "$restoring" ]] || { echo "No restore is open."; exit 0; }
-    since=$(cat "$restoring")
+    since=$(cat "$restoring" 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)
     rm -f "$restoring"
     # A dump was restored after all: the restore stays open.
     export_account_state || { echo "$since" > "$restoring"; echo "The restore stays open." >&2; exit 1; }

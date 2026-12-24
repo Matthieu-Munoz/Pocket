@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A full restore (deploy/README.md, section 5) on throwaway local containers:
-# compose.prod.yml itself, a real pg_dump, then the account state applied and
-# the purge. Never touches the deployed stack: its own project, images, volume
+# compose.prod.yml itself, a real pg_dump, and the guide's own commands (the
+# blocks it marks `restore.test.sh: <name>`). Never touches the deployed stack: its own project, images, volume
 # and folders, all removed at the end.
 #
 #   deploy/admin/restore.test.sh            builds the migrate and jobs images
@@ -63,14 +63,39 @@ pass "the migrations run in the locked container"
 sql() { "${C[@]}" exec -T db psql -X -q -v ON_ERROR_STOP=1 -At -U pocket -d pocket "$@"; }
 sql -c 'create role pocket_admin'
 newest() { ls -t "$work"/backups/pocket-*.sql.gz | head -1; }
-# README, section 5, step 3: the live database put aside, the dump in a new one.
-restore() {
-  "${C[@]}" exec -T db psql -X -q -U pocket -d postgres -v ON_ERROR_STOP=1 \
-    -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' -c 'CREATE DATABASE pocket'
-  gunzip -c "$1" | "${C[@]}" exec -T db psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction >/dev/null
+# The guide's block $1, with the dump $2 and this rehearsal's folders.
+block() {
+  awk -v mark="<!-- restore.test.sh: $1 -->" '
+    index($0, mark) { found = 1; next }
+    found && /^ *```bash$/ { inside = 1; next }
+    inside && /^ *```$/ { exit }
+    inside' deploy/README.md |
+    sed -e "s#/opt/pocket-backups/pocket-XXXX.sql.gz#${2:-}#" -e "s#~/.pocket-admin#$work/state#g"
 }
-# … and step 7.
-drop_before() { "${C[@]}" exec -T db psql -X -q -U pocket -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE pocket_before_restore'; }
+guide() {
+  local commands
+  commands=$(block "$@")
+  [[ -n "$commands" ]] || fail "deploy/README.md has no block $1"
+  {
+    block settings | grep -E '^(set|C=|D=)'
+    echo "A='$work/deploy/admin'"
+    echo "$commands"
+  } > "$work/guide.sh"
+  (cd "$work" && PATH="$work/bin:$PATH" bash guide.sh </dev/null)
+}
+[[ $(block settings | grep -cE '^(set|C=|D=)') = 3 ]] || fail "the guide's settings changed"
+# There is no console here, and no web container but at the end.
+cat > "$work/bin/docker" <<SHIM
+#!/bin/sh
+case "\$*" in
+  *" start web" | "start pocket-admin-admin-1" | "stop pocket-admin-admin-1") exit 0 ;;
+esac
+exec "$(command -v docker)" "\$@"
+SHIM
+chmod u+x "$work/bin/docker" "$work"/deploy/admin/*.sh
+postgres() { "${C[@]}" exec -T db psql -X -q -At -U pocket -d postgres -v ON_ERROR_STOP=1 "$@"; }
+databases() { postgres -c "select string_agg(datname, ' ' order by datname) from pg_database where datname like 'pocket%'"; }
+oid() { postgres -c "select oid from pg_database where datname = 'pocket'"; }
 
 # Five accounts, n = 1..5: user, Pocket, device and session share the number.
 #   1 its device is removed after the dump     2 its key is rotated
@@ -81,7 +106,7 @@ create function pg_temp.id(kind text, n int) returns uuid language sql as
   $$ select (lpad(to_hex(n), 8, '0') || '-0000-4000-8000-' || lpad(kind, 12, '0'))::uuid $$;
 insert into users(id, email, name, updated_at, deletion_requested_at)
   select pg_temp.id('a', n), 'u' || n || '@example.org', 'U', now(),
-    case when n = 3 then now() - interval '29 days 23 hours' end from generate_series(1, 5) n;
+    case when n = 3 then now() - interval '31 days' end from generate_series(1, 5) n;
 insert into pockets(id, last_seq) select pg_temp.id('b', n), 1 from generate_series(1, 5) n;
 insert into pocket_members(pocket_id, user_id) select pg_temp.id('b', n), pg_temp.id('a', n) from generate_series(1, 5) n;
 insert into devices(id, pocket_id, user_id, platform, label, public_key)
@@ -113,21 +138,17 @@ delete from sync_records where pocket_id = '$(u b 5)';
 delete from key_envelopes where pocket_id = '$(u b 5)';
 SQL
 
-# --- README, section 5 ---
 A account-state.sh begin-restore >/dev/null
-restore "$dump"
-migrate
-is "the dump is back: every session" "$(sql -c 'select count(*) from sessions')" 5
-# The third account's request, as if the restore came two days later.
-sql -c "update users set deletion_requested_at = now() - interval '32 days' where id = '$(u a 3)'"
-
 if A account-state.sh export 2>/dev/null; then fail "an export ran with the restore open"; fi
-if A jobs.sh --purge 2>/dev/null; then fail "a purge ran before the account state was applied"; fi
-is "no purge and no export before apply" "$(sql -c 'select count(*) from users')" 5
+if A jobs.sh --purge 2>/dev/null; then fail "a purge ran with the restore open"; fi
+A account-state.sh cancel-restore >/dev/null
+is "no purge and no export with a restore open" "$(sql -c 'select count(*) from users')" 5
 
-A account-state.sh apply
-A jobs.sh --purge
-drop_before
+guide restore "$dump"
+is "the restored database took the live one's name" "$(databases)" "pocket pocket_before_restore"
+guide purge
+guide drop
+is "the replaced one is dropped" "$(databases)" pocket
 
 is "no session survives" "$(sql -c 'select count(*) from sessions')" 0
 is "the removed device stays removed" "$(sql -c "select revoked_at is not null from devices where id = '$(u c 1)'")" t
@@ -149,12 +170,59 @@ pass "the exports go on"
 if A account-state.sh apply 2>/dev/null; then fail "the account state was applied with no restore open"; fi
 pass "nothing is applied with no restore open"
 
-# A restore done without begin-restore: neither exported nor purged, and
-# begin-restore after the dump still ends well.
+# A dump cut short, then one that fails halfway: the live database is untouched.
+live=$(oid)
+head -c 2000 "$dump" > "$work/backups/short.gz"
+if guide restore "$work/backups/short.gz" >/dev/null 2>&1; then fail "a dump cut short was restored"; fi
+is "a dump cut short stops before anything" "$(databases) $(oid) $(ls "$work/state/journal" | grep -c restoring || true)" "pocket $live 0"
+{ gunzip -c "$dump"; echo 'select nothing_like_this;'; } | gzip > "$work/backups/wrong.gz"
+if guide restore "$work/backups/wrong.gz" >/dev/null 2>&1; then fail "a dump that fails was restored"; fi
+is "a dump that fails leaves the live database" "$(databases) $(oid)" "pocket pocket_restored $live"
+guide "give up" >/dev/null
+is "the restore is given up" "$(databases) $(oid)" "pocket $live"
+
+# A connection left open on the live database.
+before=$(sql -c 'select id, updated_at, deletion_requested_at from users order by 1')
+left_open() {
+  "${C[@]}" exec -T db psql -X -q -U pocket -d pocket -c 'select pg_sleep(600)' >/dev/null 2>&1 </dev/null &
+  for _ in $(seq 50); do
+    [[ $(postgres -c "select count(*) from pg_stat_activity where datname = 'pocket'") = 0 ]] || return 0
+    sleep 0.2
+  done
+  fail "no connection was left open"
+}
+close_it() { postgres -c "select pg_terminate_backend(pid) from pg_stat_activity where datname = 'pocket'" >/dev/null; wait; }
+refused_swap() {
+  left_open
+  if guide restore "$dump" >"$work/chain.log" 2>&1; then fail "the names were swapped under a connection"; fi
+  grep -q 'is being accessed by other users' "$work/chain.log" || { cat "$work/chain.log" >&2; fail "it stopped elsewhere"; }
+  if grep -q '^Restored' "$work/chain.log"; then fail "it said Restored"; fi
+  is "a connection left open: the live database is untouched" \
+    "$(databases) $(oid) $(sql -c 'select id, updated_at, deletion_requested_at from users order by 1')" \
+    "pocket pocket_restored $live $before"
+  if A jobs.sh --purge >/dev/null 2>&1; then fail "a purge ran between apply and the swap"; fi
+  close_it
+}
+refused_swap
+guide unapply
+guide "give up" >/dev/null
+is "given up after apply, the live database is exported again" "$(databases) $(oid)" "pocket $live"
+refused_swap
+guide swap
+guide purge >/dev/null
+is "swapped once it is closed" "$(databases)" "pocket pocket_before_restore"
+[[ "$(oid)" != "$live" ]] || fail "the live database kept its name"
+[[ "$(A jobs.sh)" == *pocket_before_restore* ]] || fail "the copy left behind isn't reported"
+pass "the copy left behind is reported"
+guide drop
+
+# A dump loaded without begin-restore: neither exported nor purged, and
+# begin-restore after it still ends well.
 bash deploy/backup.sh >/dev/null
 sql -c "insert into admin.suspensions(user_id) values ('$(u a 1)')"
 A account-state.sh export >/dev/null
-restore "$(newest)"
+postgres -c 'ALTER DATABASE pocket RENAME TO pocket_before_restore' -c 'CREATE DATABASE pocket'
+gunzip -c "$(newest)" | sql --single-transaction >/dev/null
 if A account-state.sh export 2>/dev/null; then fail "an earlier database was exported"; fi
 if A jobs.sh --purge 2>/dev/null; then fail "an earlier database was purged"; fi
 A account-state.sh begin-restore >/dev/null 2>&1
@@ -162,7 +230,7 @@ A account-state.sh apply >/dev/null
 A jobs.sh --purge >/dev/null
 is "a restore opened after the dump keeps the later suspension" \
   "$(sql -c "select count(*) from admin.suspensions where user_id = '$(u a 1)'")" 1
-drop_before
+guide drop
 
 # One dump per migration, the first to the last. From 0008 it holds accounts,
 # n = 1..5: 1 its deletion is cancelled after the dump, 2 its device is
@@ -217,17 +285,9 @@ update pockets set sync_mode = 'local', home_device_id = '$(u c 5)' where id = '
 SQL
   fi
   live=$(state_of)
-  A account-state.sh begin-restore >/dev/null
-  restore "$(newest)"
-  if [[ "${2:-}" = rollback ]]; then
-    A account-state.sh apply >/dev/null
-    A jobs.sh --purge >/dev/null
-    migrate
-  else
-    migrate
-    A account-state.sh apply >/dev/null
-    A jobs.sh --purge >/dev/null
-  fi
+  guide "${2:-restore}" "$(newest)" >"$work/chain.log" 2>&1 || { cat "$work/chain.log" >&2; fail "the restore of a dump at $1"; }
+  guide purge >/dev/null
+  if [[ "${2:-}" = rollback ]]; then migrate; fi
   A account-state.sh export >/dev/null
   if ((n >= 8)); then
     is "a dump at $1${2:+, $2}: the account state is the live one" "$(state_of)" "$live"
@@ -235,7 +295,7 @@ SQL
   else
     is "a dump at $1, from before accounts" "$(sql -c 'select count(*) from users')" 0
   fi
-  drop_before
+  guide drop
   rm -rf "$folder" "$(newest)"
 }
 if [[ -z "${RESTORE_TEST_WEB:-}" ]]; then
