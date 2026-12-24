@@ -46,14 +46,10 @@
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import { BLOB_MAX_BYTES, type SealedRecordWire } from "../api/relay";
-import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
+import { bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import { newPhrase } from "../crypto/phrase";
-import {
-  CryptoError,
-  type CryptoProvider,
-  type PocketKeys,
-} from "../crypto/types";
+import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import type { Id } from "../domain/primitives";
 import { compareHlc, hlcNow, hlcZero } from "../local/hlc";
 import { compareAge, compareVersions, repaired } from "../local/merge";
@@ -68,6 +64,7 @@ import type {
 import { pushSealed } from "../local/upload";
 import { keyVerifier } from "./envelope-tag";
 import { envelopeForWords } from "./first-key";
+import { eachRow, openWire } from "./relay-rows";
 import {
   forgetWordsThatDontOpen,
   type HeldKey,
@@ -77,6 +74,7 @@ import {
   type RotationStep,
   restartRotation,
   rotationPocket,
+  showSavedKey,
   wordsOpenEnvelope,
 } from "./rotation-state";
 import { refuseOlderKey } from "./route";
@@ -281,42 +279,6 @@ export async function offerRecords<R extends OfferedRecord>(
 type ReadBackDeps = OfferDeps & {
   api: Pick<ApiClient, "syncPush" | "syncPull">;
 };
-
-/** Every row of the relay, page after page, until `each` answers false. */
-async function eachRow(
-  api: Pick<ApiClient, "syncPull">,
-  each: (row: SealedRecordWire) => Promise<boolean>,
-): Promise<void> {
-  let after = 0;
-  for (;;) {
-    const page = await api.syncPull({ query: { after } });
-    for (const row of page.records) if (!(await each(row))) return;
-    if (!page.more || page.seq <= after) return;
-    after = page.seq;
-  }
-}
-
-/** A relay row opened under `keys`, or null. */
-async function openWire(
-  deps: Pick<OfferDeps, "provider" | "pocketId">,
-  keys: PocketKeys,
-  row: SealedRecordWire,
-): Promise<unknown> {
-  if (row.epoch !== keys.epoch) return null;
-  const slot = base64urlToBytes(row.slot);
-  const ctx = { pocketId: deps.pocketId, slot, hlc: row.hlc };
-  try {
-    return await openRecord(
-      deps.provider,
-      keys,
-      ctx,
-      base64urlToBytes(row.blob),
-    );
-  } catch (error) {
-    if (error instanceof CryptoError) return null;
-    throw error;
-  }
-}
 
 /** What stands over an offered record: a row that holds an earlier edit, or one that doesn't open. */
 type Winner = Superseded<RawRecord> & { unread: boolean };
@@ -656,14 +618,15 @@ export async function rotateKey(
   };
 
   // Saved at the switch: what this device holds goes up under the new key, so
-  // that key must still be the Pocket's. With no store left, the key is all
+  // that key must still be the Pocket's: the relay says so or, while it has
+  // no key on record, a row that opens. With no store left, the key is all
   // there is, and nothing goes up.
-  let standing: Standing =
-    state.step === "switch" &&
-    deps.records() !== null &&
-    (await ownsEpoch(deps.provider, deps.api, state)) !== true
-      ? await standingOf(deps, state)
-      : "ours";
+  let standing: Standing = "ours";
+  if (state.step === "switch" && deps.records() !== null) {
+    const known = await ownsEpoch(deps.provider, deps.api, state);
+    if (known !== true && !(known === null && (await opensHere(deps, state))))
+      standing = await standingOf(deps, state);
+  }
   let newKey = false;
   for (let restarts = 0; ; restarts++) {
     if (standing === "overtaken") return overtaken();
@@ -707,6 +670,12 @@ type StandingDeps = {
   api: RotationApi;
   pocketId: Id;
 };
+
+/** Whether the saved key opens the relay's rows; it is the last shown then (`showSavedKey`). */
+const opensHere = async (
+  deps: StandingDeps & Pick<KeySwitchStore, "held">,
+  state: RotationState,
+) => (await showSavedKey(deps, state, await deps.held())) === "shown";
 
 async function standingOf(
   deps: StandingDeps,
@@ -854,9 +823,17 @@ async function runSteps(
   }
 
   if (now().step === "commit") {
-    await deps.api.keysRotate({
-      body: { phase: "commit", epoch, proof: keys.proof },
-    });
+    try {
+      await deps.api.keysRotate({
+        body: { phase: "commit", epoch, proof: keys.proof },
+      });
+    } catch (error) {
+      // Taken before, by a server that keeps no key on record yet: it can't
+      // say so, a row of this epoch that opens does.
+      const unsaid =
+        error instanceof ApiError && error.code === "key_unconfirmed";
+      if (!unsaid || !(await opensHere(deps, now()))) throw error;
+    }
     await advance("switch");
   }
 
