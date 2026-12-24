@@ -198,6 +198,7 @@ Month and weekday names are lowercase in running text (_en juillet_) and capital
 - At 130% and above, rows that put a label and an amount side by side stack the amount under the label instead of truncating.
 - The hero and `amount.entry` scale nonlinearly (they're already large) and shrink-to-fit applies after scaling.
 - Never set a fixed height on a text container.
+- Android scales a line height as a size of its own, so a large role loses room as it grows (at 200%, 22 over 28 becomes 35 over 37), and React Native cuts a `Text` at its lines: the foot of a _g_ is lost. The titles of the slips (Clôture, Point de la semaine) are drawn with `overflow: "visible"`: whole letters, nothing moves.
 
 ## Font files
 

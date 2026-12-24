@@ -1706,17 +1706,17 @@
     "digest": "229b109643ebe00ca14b14e23c78480e79a5e4648627363768689c5f6c117721"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
       "controls.message.open",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A close refused because the month changed: the snackbar says so and the front slip opens a note with what changed, through the existing Reveal",
-    "evidence": "close-changed.spec.ts, CloseScreen.answers.test.tsx. Android emulator 24 Dec 2026 (debug build, real sync, animations at 0): refusal and note for an undated purchase and for an amount, choice kept, then closed; Rapports November; Noté deux fois with two devices; dark at text 1.0, close and Rapports also light at 2.0. Movement, TalkBack and a phone not checked.",
+    "reason": "The slips' titles are drawn without clipping, so large text keeps the foot of a g; no motion or layout changes",
+    "evidence": "Android emulator 24 Dec 2026, before and after: pixel-identical at 100 %, at 200 % only the descenders differ. The note Ce qui a changé is whole at 200 %. Clôture and Point unit tests",
     "area": "close",
-    "digest": "57eeea2efba145ca7854fb08c8f2571d789e31a8de14f2e89dc9f4c49cfa9518"
+    "digest": "951aa5fc89581dd8cf0e94c4e41339e6250fb6aa6b948c34a477d602a8b54ed3"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",

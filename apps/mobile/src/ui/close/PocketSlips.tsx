@@ -386,7 +386,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space[3],
   },
-  title: { flexShrink: 1 },
+  // Android grows a line height less than the text it holds (22 over 28 is 35
+  // over 37 at 2.0), and React Native cuts a text at its lines unless told
+  // otherwise: the foot of a _g_ was lost.
+  title: { flexShrink: 1, overflow: "visible" },
   strokeRoom: { height: space[5], justifyContent: "flex-end" },
   stroke: {
     marginHorizontal: "3%",
