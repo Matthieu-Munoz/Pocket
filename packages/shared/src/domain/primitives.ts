@@ -8,11 +8,12 @@ export type { Cents } from "../money";
 // engine gives the same answer in every time zone.
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-// 1970 to 2199. A stored month or date outside it is no budget's: its record
-// is kept aside, and a walk over months always ends.
-const FIRST_YEAR = 1970;
+// Up to 2199. A stored month or date outside it is no budget's: its record is
+// kept aside, and a walk over months always ends.
+const FIRST_YEAR = 1;
 const LAST_YEAR = 2199;
-const MONTH_KEY = /^(19[7-9]\d|2[01]\d{2})-(0[1-9]|1[0-2])$/;
+const MONTH_KEY = /^(?!0000)([01]\d{3}|2[01]\d{2})-(0[1-9]|1[0-2])$/;
+const RULE_MONTH = /^(19[7-9]\d|2[01]\d{2})-(0[1-9]|1[0-2])$/;
 
 export function lastDayOfMonth(year: number, month: number): number {
   if (month === 2) {
@@ -30,16 +31,24 @@ function isRealDate(s: string): boolean {
   return mo >= 1 && mo <= 12 && d >= 1 && d <= lastDayOfMonth(y, mo);
 }
 
-/** A civil date, `YYYY-MM-DD`, from 1970 to 2199. */
+/**
+ * A civil date, `YYYY-MM-DD`, up to 2199. From year 1: a date field takes a
+ * year typed on two digits (`0026`), and what was typed is never changed.
+ */
 export const isoDateSchema = z
   .string()
   .refine(isRealDate, { message: SCHEMA_MESSAGES.invalidDate })
   .brand<"IsoDate">();
 export type IsoDate = z.infer<typeof isoDateSchema>;
 
-/** A budget month, named after the calendar month it starts in: `YYYY-MM`, from 1970 to 2199. */
+/** A budget month, named after the calendar month it starts in: `YYYY-MM`, up to 2199, from year 1 as a date. */
 export const monthKeySchema = z.string().regex(MONTH_KEY).brand<"MonthKey">();
 export type MonthKey = z.infer<typeof monthKeySchema>;
+/**
+ * The month a start-day rule begins in, from 1970: never typed, and where
+ * every walk over a budget's months starts.
+ */
+export const ruleMonthSchema = z.string().regex(RULE_MONTH).brand<"MonthKey">();
 /** The last month a budget can hold: where an open-ended walk stops. */
 export const LAST_MONTH = `${LAST_YEAR}-12` as MonthKey;
 

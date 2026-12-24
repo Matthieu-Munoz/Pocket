@@ -11,6 +11,7 @@ import {
   monthNumber,
   monthOf,
   newId,
+  ruleMonthSchema,
   todayIn,
 } from "./primitives";
 
@@ -31,15 +32,18 @@ describe("primitives", () => {
     expect(monthKeySchema.safeParse("2026-12-01").success).toBe(false);
   });
 
-  it("keeps dates and months to a budget's years, 1970 to 2199", () => {
-    for (const year of ["1970", "1999", "2026", "2199"]) {
+  it("takes dates and months up to 2199, a year typed on two digits as it was typed", () => {
+    for (const year of ["0001", "0026", "1970", "2026", "2199"]) {
       expect(isoDateSchema.safeParse(`${year}-06-15`).success).toBe(true);
       expect(monthKeySchema.safeParse(`${year}-06`).success).toBe(true);
     }
-    for (const year of ["0000", "0999", "1969", "2200", "9999"]) {
+    for (const year of ["0000", "2200", "9999"]) {
       expect(isoDateSchema.safeParse(`${year}-06-15`).success).toBe(false);
       expect(monthKeySchema.safeParse(`${year}-06`).success).toBe(false);
     }
+    // A start-day rule's month is never typed, and walks start from it.
+    expect(ruleMonthSchema.safeParse("1970-01").success).toBe(true);
+    expect(ruleMonthSchema.safeParse("0026-01").success).toBe(false);
     expect(monthNumber("2027-01" as MonthKey)).toBe(
       monthNumber("2026-12" as MonthKey) + 1,
     );
