@@ -504,8 +504,8 @@ Notification channels (Android settings): _Rappels_ (daily and weekly) and _Clô
 
 ### Quick-add shortcut (launcher long-press)
 
-- Shortcut label: _Dépense_ (short), _Ajouter une dépense_ (long).
-- Icon: `add` on _Encre_ in the launcher's shortcut circle.
+- Shortcut labels, in order: _Dépense_ (long: _Ajouter une dépense_), _Revenu_ (long: _Ajouter un revenu_), _Virement_ (long: _Virement_).
+- Icons: `add`, `payments` and `swap_horiz`, white on _Encre_ in the launcher's shortcut circle.
 
 ### Flow copy
 
