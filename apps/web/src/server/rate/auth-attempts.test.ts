@@ -5,6 +5,7 @@ import { createTestDb, type TestDb } from "@pocket/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   AUTH_ATTEMPTS_MAX,
+  addressBlock,
   checkAuthRate,
   claimAuthAttempt,
   clientIp,
@@ -60,6 +61,25 @@ describe("clientIp", () => {
       clientIp(req({ "x-forwarded-for": " 198.51.100.1 , 10.0.0.1" })),
     ).toBe("198.51.100.1");
     expect(clientIp(req({}))).toBe("unknown");
+  });
+});
+
+describe("addressBlock", () => {
+  it("counts an IPv6 address by its /64 and a mapped IPv4 one as itself", () => {
+    const block = "2001:db8:1:2::/64";
+    for (const ip of [
+      "2001:db8:1:2::1",
+      "2001:0DB8:1:2:aaaa:bbbb:cccc:dddd",
+      "[2001:db8:1:2::9]",
+      "2001:db8:1:2::1%en0",
+    ]) {
+      expect(addressBlock(ip), ip).toBe(block);
+    }
+    expect(addressBlock("2001:db8:1:3::1")).not.toBe(block);
+    expect(addressBlock("::1")).toBe("0:0:0:0::/64");
+    expect(addressBlock("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(addressBlock("203.0.113.7")).toBe("203.0.113.7");
+    expect(addressBlock("unknown")).toBe("unknown");
   });
 });
 

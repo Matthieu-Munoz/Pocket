@@ -22,8 +22,10 @@ import {
   addDevice,
   type CallResult,
   call,
+  confirmKey,
   hlcAt,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
 } from "@/server/relay/testing";
@@ -80,11 +82,13 @@ async function world(): Promise<World> {
   });
   const phone: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const browser = await addDevice(t.db, owner, "web", "Firefox sur Mac");
+  await confirmKey(t.db, owner.pocketId);
   return { owner, phone, browser };
 }
 
@@ -128,7 +132,7 @@ describe("a failed write never carries its blob into an error or a log", () => {
     const error = await thrown(
       call("syncPush", {
         headers: w.phone.bearer,
-        body: { records: [record] },
+        body: { records: [record], proof: PROOF },
       }),
     );
     expectNoBlob(error, blob);
@@ -143,7 +147,7 @@ describe("a failed write never carries its blob into an error or a log", () => {
     const error = await thrown(
       call("keysEnvelopePut", {
         headers: w.phone.bearer,
-        body: { kind: "recovery", epoch: 1, blob },
+        body: { kind: "recovery", epoch: 1, blob, proof: PROOF },
       }),
     );
     expectNoBlob(error, blob);

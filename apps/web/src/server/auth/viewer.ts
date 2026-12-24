@@ -10,6 +10,8 @@ import { revokeDeviceSessions, type Session } from "./sessions";
 export type Viewer = {
   userId: Id;
   pocketId: Id;
+  /** The session itself: a write reads it again in its transaction. */
+  sessionId: Id;
   /** The device the session registered (`POST devices`); null before it has. */
   deviceId: Id | null;
 };
@@ -41,7 +43,12 @@ export async function resolveViewer(
   if (!pocketId) return drop(db, session);
 
   if (session.deviceId === null) {
-    return { userId: session.userId, pocketId, deviceId: null };
+    return {
+      userId: session.userId,
+      pocketId,
+      sessionId: session.id,
+      deviceId: null,
+    };
   }
   const [device] = await db
     .select({
@@ -70,7 +77,12 @@ export async function resolveViewer(
       .set({ lastSeenAt: now, appVersion })
       .where(sql`${schema.devices.id} = ${session.deviceId}`);
   }
-  return { userId: session.userId, pocketId, deviceId: session.deviceId };
+  return {
+    userId: session.userId,
+    pocketId,
+    sessionId: session.id,
+    deviceId: session.deviceId,
+  };
 }
 
 async function drop(db: Db, session: Session): Promise<null> {

@@ -1,18 +1,29 @@
 // The encrypted relay (local-first design §7.2). Each call counts against
 // the device's relay limit; a refusal is logged with its code only.
 import { sql } from "@pocket/db";
-import { apiRoutes } from "@pocket/shared";
-import { json, parseJson, parseQuery } from "@/server/api";
+import {
+  apiRoutes,
+  PUSH_MAX_RECORDS,
+  type SyncPullResponse,
+} from "@pocket/shared";
+import { z } from "zod";
+import { json, parseJson, parseQuery, validate } from "@/server/api";
 import { getDb } from "@/server/db";
 import {
   type DeviceViewer,
   deviceRoute,
   LocalFirstError,
   rateLimited,
+  tooLarge,
 } from "@/server/relay/http";
 import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
-import { pullForDevice, pushChanges } from "@/server/relay/relay";
+import {
+  largeRowSlices,
+  PullCutError,
+  pullForDevice,
+  pushChanges,
+} from "@/server/relay/relay";
 
 const { syncPull, syncPush } = apiRoutes;
 
@@ -66,10 +77,63 @@ async function count(event: "push" | "pull", failed: boolean, ms: number) {
   }
 }
 
+/** `page` as `json` writes it, its one record's blob filled in from `slices`. */
+function streamedPage(
+  page: SyncPullResponse,
+  slices: AsyncGenerator<string>,
+  viewer: DeviceViewer,
+): Response {
+  const MARK = "AA";
+  const checked = syncPull.response.parse({
+    ...page,
+    records: page.records.map((record) => ({ ...record, blob: MARK })),
+  });
+  const [head = "", tail = ""] = JSON.stringify(checked).split(
+    `"blob":"${MARK}"`,
+  );
+  async function* body() {
+    yield `${head}"blob":"`;
+    yield* slices;
+    yield `"${tail}`;
+  }
+  const text = body();
+  const encoder = new TextEncoder();
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await text.next();
+          if (done) controller.close();
+          else controller.enqueue(encoder.encode(value));
+        } catch (error) {
+          if (error instanceof PullCutError) {
+            relayLog("pull cut", {
+              pocket: viewer.pocketId,
+              device: viewer.deviceId,
+              reason: error.message,
+            });
+          }
+          throw error;
+        }
+      },
+      async cancel() {
+        await text.return(undefined);
+      },
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+}
+
 export const GET = deviceRoute(async (request, viewer) =>
   relayed("pull", viewer, async () => {
     const { after, receipt } = await parseQuery(request, syncPull.query);
-    const page = await pullForDevice(getDb(), viewer, after, receipt);
+    const { page, large } = await pullForDevice(
+      getDb(),
+      viewer,
+      after,
+      receipt,
+      request.signal,
+    );
     relayLog("pull", {
       pocket: viewer.pocketId,
       device: viewer.deviceId,
@@ -78,18 +142,39 @@ export const GET = deviceRoute(async (request, viewer) =>
       seq: page.seq,
       more: page.more,
     });
-    return json(page, syncPull.response);
+    return large
+      ? streamedPage(page, largeRowSlices(getDb(), viewer, large), viewer)
+      : json(page, syncPull.response);
   }),
 );
 
+/**
+ * The count comes first: checking each of a million small records takes far
+ * longer than refusing them (413, as `checkPush`).
+ */
+async function pushBody(request: Request) {
+  const body = await parseJson(request, z.unknown());
+  const records = (body as { records?: unknown } | null)?.records;
+  if (Array.isArray(records) && records.length > PUSH_MAX_RECORDS) {
+    throw tooLarge();
+  }
+  return validate(syncPush.request, body);
+}
+
 export const POST = deviceRoute(async (request, viewer) =>
   relayed("push", viewer, async () => {
-    const { records, part, receipt } = await parseJson(
-      request,
-      syncPush.request,
-    );
+    const { records, part, receipt, proof } = await pushBody(request);
     return json(
-      await pushChanges(getDb(), viewer, records, new Date(), part, receipt),
+      await pushChanges(
+        getDb(),
+        viewer,
+        records,
+        new Date(),
+        part,
+        receipt,
+        proof,
+        request.signal,
+      ),
       syncPush.response,
     );
   }),

@@ -17,11 +17,14 @@ import { resetRelayRate } from "@/server/relay/rate";
 import {
   addDevice,
   call,
+  confirmKey,
   failure,
   hlcAt,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
+  verifier,
 } from "@/server/relay/testing";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -52,11 +55,13 @@ async function world(): Promise<World> {
   });
   const phone: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const browser = await addDevice(t.db, owner, "web", "Firefox sur Mac");
+  await confirmKey(t.db, owner.pocketId);
   return { owner, phone, browser };
 }
 
@@ -65,6 +70,7 @@ const putEnvelope = (
   epoch: number,
   blob = randomB64(72),
   replaces?: string,
+  proof: string = PROOF,
 ) =>
   call("keysEnvelopePut", {
     headers: device.bearer,
@@ -72,6 +78,7 @@ const putEnvelope = (
       kind: "recovery",
       epoch,
       blob,
+      proof,
       ...(replaces === undefined ? {} : { replaces }),
     },
   });
@@ -80,8 +87,23 @@ const getEnvelope = async (device: TestDevice) =>
     "keysEnvelopeGet",
     await call("keysEnvelopeGet", { headers: device.bearer }),
   ).envelope;
-const rotate = (device: TestDevice, phase: "begin" | "commit", epoch: number) =>
-  call("keysRotate", { headers: device.bearer, body: { phase, epoch } });
+const NEXT = randomB64(32);
+const begin = (
+  device: TestDevice,
+  epoch: number,
+  { proof = PROOF, next = NEXT } = {},
+) =>
+  call("keysRotate", {
+    headers: device.bearer,
+    body: { phase: "begin", epoch, proof, next: verifier(next) },
+  });
+const commit = (device: TestDevice, epoch: number, proof = NEXT) =>
+  call("keysRotate", {
+    headers: device.bearer,
+    body: { phase: "commit", epoch, proof },
+  });
+const push = (device: TestDevice, records: SealedRecordWire[], proof = PROOF) =>
+  call("syncPush", { headers: device.bearer, body: { records, proof } });
 
 const record = (device: TestDevice, epoch: number): SealedRecordWire => ({
   slot: randomB64(16),
@@ -164,7 +186,7 @@ describe("GET and PUT keys/envelope", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
     for (const device of [w.browser, w.phone]) {
@@ -178,7 +200,7 @@ describe("GET and PUT keys/envelope", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     ok("keysEnvelopePut", await putEnvelope(w.phone, 1));
@@ -194,36 +216,38 @@ describe("POST keys/rotate", () => {
       "syncPush",
       await call("syncPush", {
         headers: w.phone.bearer,
-        body: { records: [record(w.phone, 1), record(w.phone, 1)] },
+        body: {
+          records: [record(w.phone, 1), record(w.phone, 1)],
+          proof: PROOF,
+        },
       }),
     );
 
-    expect(ok("keysRotate", await rotate(w.phone, "begin", 2))).toEqual({
+    expect(ok("keysRotate", await begin(w.phone, 2))).toEqual({
       keyEpoch: 1,
       pendingKeyEpoch: 2,
     });
     // A retried begin is harmless; a jump is not.
-    expect(ok("keysRotate", await rotate(w.phone, "begin", 2))).toEqual({
+    expect(ok("keysRotate", await begin(w.phone, 2))).toEqual({
       keyEpoch: 1,
       pendingKeyEpoch: 2,
     });
-    expect(failure(await rotate(w.phone, "begin", 3))).toBe("409 epoch_stale");
+    expect(failure(await begin(w.phone, 3))).toBe("409 epoch_stale");
 
-    // Meanwhile both epochs are accepted.
+    // Meanwhile both epochs are accepted, each with its key's proof.
     ok(
       "syncPush",
-      await call("syncPush", {
-        headers: w.phone.bearer,
-        body: {
-          records: [
-            record(w.phone, 2),
-            record(w.phone, 2),
-            record(w.browser, 1),
-          ],
-        },
-      }),
+      await push(w.phone, [record(w.phone, 2), record(w.phone, 2)], NEXT),
     );
-    ok("keysEnvelopePut", await putEnvelope(w.phone, 2));
+    ok("syncPush", await push(w.browser, [record(w.browser, 1)]));
+    // The next key's envelope comes before the commit.
+    expect(failure(await commit(w.phone, 2))).toBe("409 conflict");
+    ok(
+      "keysEnvelopePut",
+      await putEnvelope(w.phone, 2, randomB64(72), undefined, NEXT),
+    );
+    // From then on the current words stay as they are.
+    expect(failure(await putEnvelope(w.phone, 1))).toBe("409 conflict");
     expect((await getEnvelope(w.browser))?.epoch).toBe(1);
     const me = ok("me", await call("me", { headers: w.browser.bearer }));
     expect(me.pocket).toMatchObject({ keyEpoch: 1, pendingKeyEpoch: 2 });
@@ -234,7 +258,7 @@ describe("POST keys/rotate", () => {
       "record@2:2",
     ]);
 
-    expect(ok("keysRotate", await rotate(w.phone, "commit", 2))).toEqual({
+    expect(ok("keysRotate", await commit(w.phone, 2))).toEqual({
       keyEpoch: 2,
       pendingKeyEpoch: null,
     });
@@ -244,25 +268,25 @@ describe("POST keys/rotate", () => {
     ]);
     expect((await getEnvelope(w.browser))?.epoch).toBe(2);
     // A retried commit answers the same; anything else is stale.
-    expect(ok("keysRotate", await rotate(w.phone, "commit", 2))).toEqual({
+    expect(ok("keysRotate", await commit(w.phone, 2))).toEqual({
       keyEpoch: 2,
       pendingKeyEpoch: null,
     });
-    expect(failure(await rotate(w.phone, "commit", 3))).toBe("409 epoch_stale");
-    expect(failure(await rotate(w.phone, "begin", 2))).toBe("409 epoch_stale");
+    expect(failure(await commit(w.phone, 3))).toBe("409 epoch_stale");
+    expect(failure(await begin(w.phone, 2))).toBe("409 epoch_stale");
     expect(failure(await putEnvelope(w.phone, 1))).toBe("409 epoch_stale");
   });
 
   it("refuses a commit without a begin, and any rotation with sync off", async () => {
     const w = await world();
-    expect(failure(await rotate(w.phone, "commit", 2))).toBe("409 epoch_stale");
+    expect(failure(await commit(w.phone, 2))).toBe("409 epoch_stale");
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
-    expect(failure(await rotate(w.phone, "begin", 2))).toBe("409 sync_off");
+    expect(failure(await begin(w.phone, 2))).toBe("409 sync_off");
   });
 });

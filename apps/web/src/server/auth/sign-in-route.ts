@@ -26,8 +26,10 @@ import {
   apiError,
   bodyExceeds,
   forbidden,
+  hasForeignOrigin,
   isCrossOriginCookieWrite,
   isSameOriginJsonRequest,
+  privateAnswer,
   sessionCookie,
   tooLarge,
   unauthorized,
@@ -39,7 +41,9 @@ export type ResolvedSignIn = { identity: IdentityInput; client: SessionClient };
 /**
  * Runs one sign-in attempt. `resolve` turns the JSON body into an identity
  * (parsing it, verifying Google's token) and may throw a ServiceError (400),
- * InvalidGoogleToken (401) or GoogleUnavailable (500). Every attempt the
+ * InvalidGoogleToken (401) or GoogleUnavailable (500). A request another
+ * site's page sends is refused first and counts for nothing: only the app's
+ * own page and the phone (no `Origin`) spend an address's attempts. Every attempt the
  * limit lets through is recorded, refused or not. The limit is checked and
  * the attempt recorded in one step, before the body is read; nothing waits
  * on another attempt, so a stalled client only holds its own request.
@@ -48,7 +52,9 @@ export async function signInRoute(
   request: Request,
   resolve: (body: unknown) => Promise<ResolvedSignIn>,
 ): Promise<Response> {
-  if (isCrossOriginCookieWrite(request)) return forbidden();
+  if (isCrossOriginCookieWrite(request) || hasForeignOrigin(request)) {
+    return forbidden();
+  }
   await connection();
   if (await bodyExceeds(request)) return tooLarge();
 
@@ -97,11 +103,13 @@ export async function signInRoute(
       user: result.user,
       deletionCancelled: result.deletionCancelled,
     });
-    return Response.json(
-      response,
-      client === "web"
-        ? { headers: { "Set-Cookie": sessionCookie(result.token) } }
-        : undefined,
+    return privateAnswer(
+      Response.json(
+        response,
+        client === "web"
+          ? { headers: { "Set-Cookie": sessionCookie(result.token) } }
+          : undefined,
+      ),
     );
   } catch (error) {
     if (error instanceof ServiceError) {

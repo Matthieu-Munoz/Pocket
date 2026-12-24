@@ -14,8 +14,10 @@ import {
 import {
   addDevice,
   call,
+  confirmKey,
   failure,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
 } from "@/server/relay/testing";
@@ -51,11 +53,13 @@ async function world(): Promise<World> {
   });
   const phone: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const browser = await addDevice(t.db, owner, "web", "Firefox sur Mac");
+  await confirmKey(t.db, owner.pocketId);
   return { owner, phone, browser };
 }
 
@@ -116,8 +120,8 @@ describe("pairings", () => {
     const t0 = new Date("2026-01-13T10:00:00.000Z");
     const later = new Date(t0.getTime() + PAIRING_TTL_MS + 1);
     const db = t.db;
-    const browser = { ...w.owner, deviceId: w.browser.deviceId };
-    const phone = { ...w.owner, deviceId: w.phone.deviceId };
+    const browser = { ...w.owner, ...w.browser };
+    const phone = { ...w.owner, ...w.phone };
 
     const { id } = await createPairing(db, browser, t0);
     await expect(
@@ -171,7 +175,7 @@ describe("pairings", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
-        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+        body: { mode: "local", homeDeviceId: w.phone.deviceId, proof: PROOF },
       }),
     );
     // Turning sync off deleted the open pairing.

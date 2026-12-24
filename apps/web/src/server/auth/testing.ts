@@ -3,9 +3,9 @@
 // first sign-in then `POST devices` leave them. Until the auth-server lane's
 // `signIn` exists, this is how tests get a viewer.
 import { randomBytes } from "node:crypto";
-import { type Db, schema } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
 import type { DevicePlatform, Id, SessionClient } from "@pocket/shared";
-import { createSession } from "./sessions";
+import { createSession, hashToken } from "./sessions";
 
 export type TestAccountOptions = {
   email?: string;
@@ -25,6 +25,8 @@ export type TestAccount = {
   pocketId: Id;
   deviceId: Id | null;
   token: string;
+  /** The session's id; null without one. */
+  sessionId: Id | null;
   /** `Authorization: Bearer <token>`, as the phone sends it. */
   bearer: { Authorization: string };
   /** `Cookie: pocket_session=<token>`, as the web sends it. */
@@ -77,12 +79,19 @@ export async function createTestAccount(
       bind,
     ));
   }
+  const [session] = token
+    ? await db
+        .select({ id: schema.sessions.id })
+        .from(schema.sessions)
+        .where(sql`${schema.sessions.tokenHash} = ${hashToken(token)}`)
+    : [];
   return {
     userId: user.id,
     email,
     pocketId: pocket.id,
     deviceId,
     token,
+    sessionId: session?.id ?? null,
     bearer: { Authorization: `Bearer ${token}` },
     cookie: { Cookie: `pocket_session=${token}` },
   };

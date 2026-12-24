@@ -14,14 +14,17 @@
 import "server-only";
 import {
   type ApiErrorBody,
+  DEVICE_ID_HEADER,
   ERROR_MESSAGES,
   ERROR_STATUS,
+  POCKET_ID_HEADER,
   REQUEST_BODY_MAX_BYTES,
   SESSION_COOKIE,
 } from "@pocket/shared";
 import { connection } from "next/server";
-import { ServiceError, serverError } from "@/server/api";
+import { pgCode, ServiceError, serverError } from "@/server/api";
 import { getDb } from "@/server/db";
+import { sessionPool } from "@/server/pools";
 import { rateLimited } from "@/server/rate/rate-limited";
 import {
   takeToken,
@@ -152,6 +155,44 @@ export function isCrossOriginCookieWrite(request: Request): boolean {
 }
 
 /**
+ * A request the session cookie would authenticate that a page of another
+ * site started, by the browser's own word (`Sec-Fetch-Site`): refused for
+ * every method, a link followed into the API included. `none` (typed, or
+ * opened from outside the browser) and browsers without the header pass, so
+ * no GET may change what a device can do.
+ */
+export function isCrossSiteCookieRequest(request: Request): boolean {
+  if (bearerToken(request) !== null || cookieToken(request) === null) {
+    return false;
+  }
+  const site = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  return site === "cross-site" || site === "same-site";
+}
+
+/** Whether the request names an `Origin` other than the app's own. */
+export function hasForeignOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return origin !== null && origin !== publicOrigin(request);
+}
+
+/**
+ * Whether the call is for another Pocket, or another device, than its
+ * session's (`ApiClientOptions.getIdentity`): the account changed under the
+ * page. A session with no device yet is only checked for its Pocket. Calls
+ * without the headers (older clients) pass.
+ */
+export function namesAnotherViewer(request: Request, viewer: Viewer): boolean {
+  const pocket = request.headers.get(POCKET_ID_HEADER)?.trim().toLowerCase();
+  const device = request.headers.get(DEVICE_ID_HEADER)?.trim().toLowerCase();
+  return (
+    (pocket !== undefined && pocket !== viewer.pocketId) ||
+    (device !== undefined &&
+      viewer.deviceId !== null &&
+      device !== viewer.deviceId)
+  );
+}
+
+/**
  * Whether a request may set the web session cookie (login CSRF): it comes
  * from the app's own page and says its body is JSON. Same-origin means an
  * `Origin` equal to the app's public origin (see publicOrigin); without one,
@@ -209,7 +250,9 @@ export async function bodyExceeds(
  * a caller of this must catch the Response and return it.
  */
 export async function requireViewer(request: Request): Promise<Viewer> {
-  const db = getDb();
+  // Its own few connections: an account that keeps the main pool busy never
+  // delays another's sign-in check.
+  const db = sessionPool(getDb());
   const token = readToken(request);
   const session = token ? await readSession(db, token) : null;
   const viewer = session
@@ -228,16 +271,40 @@ export async function requireViewer(request: Request): Promise<Viewer> {
   return viewer;
 }
 
+/**
+ * An answer for this viewer only: no cache, shared or the browser's, keeps
+ * it. Every withViewer answer gets it, errors included, unless the handler
+ * set its own.
+ */
+export function privateAnswer(response: Response): Response {
+  if (!response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  return response;
+}
+
+/** The client left before the answer (nginx's 499): nobody reads this. */
+const clientGone = () => new Response(null, { status: 499 });
+
+/**
+ * What PostgreSQL ends when a transaction waits or runs too long, or meets
+ * another's locks: lock_timeout, statement_timeout, deadlock, serialization.
+ * Nothing was written; the same request may simply be sent again.
+ */
+const RETRYABLE = new Set(["55P03", "57014", "40P01", "40001"]);
+
 /** The route context argument: optional when the handler doesn't use it (handy in tests). */
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
 /**
  * Wraps a local-first route handler so it only runs for a viewer. In order:
- * a cookie write from another origin gets 403 `forbidden`; the handler runs
+ * a cookie request from another site, or a cookie write from another origin,
+ * gets 403 `forbidden`; the handler runs
  * at request time (`connection()`, as serviceRoute); a body over 1 MB gets
  * 413 `too_large`; no session, or no viewer for it, gets 401 (`device_revoked`
  * for a session of a device since removed, `unauthorized` otherwise). A thrown
- * `Response` or `ServiceError` is answered; anything else is the generic 500
+ * `Response` or `ServiceError` is answered; a database too busy for the
+ * request is a 429 to retry; anything else is the generic 500
  * (`serverError`: Next's control-flow errors rethrown, no message logged).
  */
 export function withViewer<Req extends Request = Request, Ctx = unknown>(
@@ -247,9 +314,11 @@ export function withViewer<Req extends Request = Request, Ctx = unknown>(
     context: Ctx,
   ) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
-  return async (request, ...context) => {
+  const answer = async (request: Req, context: Ctx): Promise<Response> => {
+    if (isCrossSiteCookieRequest(request)) return forbidden();
     if (isCrossOriginCookieWrite(request)) return forbidden();
     await connection();
+    if (request.signal.aborted) return clientGone();
     if (await bodyExceeds(request)) return tooLarge();
     try {
       const viewer = await requireViewer(request);
@@ -257,15 +326,19 @@ export function withViewer<Req extends Request = Request, Ctx = unknown>(
       if (!takeToken(viewer.userId)) {
         return rateLimited(USER_BUCKET_RETRY_SECONDS);
       }
-      return await handler(request, viewer, context[0] as Ctx);
+      return await handler(request, viewer, context);
     } catch (error) {
+      if (request.signal.aborted) return clientGone();
       if (error instanceof Response) return error;
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
+      if (RETRYABLE.has(pgCode(error) ?? "")) return rateLimited(2);
       return serverError(error);
     }
   };
+  return async (request, ...context) =>
+    privateAnswer(await answer(request, context[0] as Ctx));
 }
 
 /**

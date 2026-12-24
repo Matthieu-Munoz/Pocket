@@ -43,6 +43,7 @@ import {
   safeNextPath,
   signInHref,
 } from "./app/connexion/next-path";
+import { sessionPool } from "./server/pools";
 
 export const config = {
   matcher: [
@@ -101,7 +102,7 @@ async function liveSessionRow(token: string): Promise<boolean> {
   const s = schema.sessions;
   const m = schema.pocketMembers;
   const hash = createHash("sha256").update(token).digest("hex");
-  const [row] = await proxyDb()
+  const [row] = await sessionPool(proxyDb())
     .select({ id: s.id })
     .from(s)
     .innerJoin(m, sql`${m.userId} = ${s.userId}`)
@@ -122,7 +123,7 @@ function revokedSession(token: string): Promise<boolean> {
 async function revokedSessionRow(token: string): Promise<boolean> {
   const r = schema.revokedSessions;
   const hash = createHash("sha256").update(token).digest("hex");
-  const [row] = await proxyDb()
+  const [row] = await sessionPool(proxyDb())
     .select({ deviceId: r.deviceId })
     .from(r)
     .where(sql`${r.tokenHash} = ${hash} and ${r.expiresAt} > now()`)

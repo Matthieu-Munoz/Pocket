@@ -623,13 +623,19 @@ export const devices = pgTable(
     /**
      * Set when sync was turned off with another device as the data home:
      * this device's copy froze then. Its pushes are refused and it can't be
-     * picked as the home; a pull from the start (a new copy) clears it.
+     * picked as the home; only a restart (`POST devices/key`), a new budget
+     * on it or taking its own budget back clears it, never a pull.
      */
     stoppedAt: at("stopped_at"),
     /** Of the key this device last showed it holds (`POST devices/key`, a push). */
     keyVerifier: bytes("key_verifier"),
     /** Of the key it had when it was last the data home: it may take its budget back. */
     homeKeyVerifier: bytes("home_key_verifier"),
+    /**
+     * The Pocket's epoch when that home key first became its key: orders the
+     * homes, so one that takes its budget back ends only the later ones.
+     */
+    homeKeyEpoch: integer("home_key_epoch"),
   },
   (t) => [index("devices_pocket_id_idx").on(t.pocketId)],
 );

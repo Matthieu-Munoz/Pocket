@@ -90,16 +90,15 @@ describe("the data home", () => {
     pendingKeyEpoch: null,
   };
 
-  it("a Pocket has a home device exactly when sync is off", () => {
+  it("a Pocket has a home device only with sync off, where it may have none", () => {
     expect(pocketInfoSchema.parse(cloud)).toEqual(cloud);
     const local = { ...cloud, syncMode: "local", homeDevice: home };
     expect(pocketInfoSchema.parse(local)).toEqual(local);
     expect(
       pocketInfoSchema.safeParse({ ...cloud, homeDevice: home }).success,
     ).toBe(false);
-    expect(
-      pocketInfoSchema.safeParse({ ...cloud, syncMode: "local" }).success,
-    ).toBe(false);
+    const homeless = { ...cloud, syncMode: "local" };
+    expect(pocketInfoSchema.parse(homeless)).toEqual(homeless);
     expect(pocketInfoSchema.safeParse({ ...cloud, keyEpoch: 0 }).success).toBe(
       false,
     );
