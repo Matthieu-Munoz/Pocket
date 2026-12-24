@@ -66,7 +66,8 @@ describe("the screen's own moves", () => {
 
   it("a line in the wide pane fades, the list still", async () => {
     await plan("month=2026-12", 1280);
-    const opened = await plays(click("[role=option]", "Courses"));
+    // The editor takes about 50 ms to draw; its fade lasts longer than that.
+    const opened = await plays(click("[role=option]", "Courses"), 90);
     expect(on(opened, pane).map((p) => p.props)).toEqual(["opacity"]);
     expect(on(opened, list)).toEqual([]);
   });

@@ -79,6 +79,7 @@ export function lineMenuSections(a: LineMenuActions): MenuSection[] {
         {
           label: "Supprimer la ligne",
           icon: "delete",
+          destructive: true,
           onSelect: a.remove,
         },
       ],

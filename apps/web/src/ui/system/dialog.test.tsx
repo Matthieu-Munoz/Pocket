@@ -157,14 +157,17 @@ class FakeDialog extends EventTarget {
     querySelectorAll: () => [] as unknown as NodeListOf<Element>,
   });
   controls: { focus: () => void }[] = [];
+  /** The one marked `autofocus`. */
+  chosen: { focus: () => void }[] = [];
   /** Its styles are up to date: until then no control takes the focus. */
   measured = false;
   getBoundingClientRect() {
     this.measured = true;
     return {} as DOMRect;
   }
-  querySelectorAll() {
-    return this.controls as unknown as NodeListOf<Element>;
+  querySelectorAll(selector: string) {
+    const found = selector === "[autofocus]" ? this.chosen : this.controls;
+    return found as unknown as NodeListOf<Element>;
   }
   showModal() {
     this.open = true;
@@ -222,6 +225,7 @@ describe("the focus as it opens", () => {
       return control;
     });
     dialog.controls = named;
+    dialog.chosen = named.filter((c) => c.name === "chosen");
     dialog.showModal = () => {
       dialog.open = true;
       page.activeElement = (left === "dialog"
@@ -244,6 +248,10 @@ describe("the focus as it opens", () => {
   it("left on the dialog itself (Safari, while the page moves), goes to its first control, before onOpen", () => {
     expect(opened("dialog")).toBe("amount");
     expect(opened("dialog", ["off"])).toBe("dialog");
+  });
+
+  it("left there, goes to the one it opens on before the first", () => {
+    expect(opened("dialog", ["amount", "chosen"])).toBe("chosen");
   });
 
   it("already on a control, stays there", () => {

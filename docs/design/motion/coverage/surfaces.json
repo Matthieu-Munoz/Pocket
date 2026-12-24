@@ -3298,9 +3298,9 @@
       "plan.insert.restore-an-archived-line"
     ],
     "reason": "Annuler puts the archived row back through the folder's own save path, so RowFades plays as for any own write; the menus lose their red, nothing moves",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "5c1dd42ddebae79be28a2391fb25f8859e6981d3d984182843ab877252d863a0"
+    "digest": "24847d2401a952b1bc8134507a05868976663d98633a37e675d67534a0fdaea0"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -3458,7 +3458,7 @@
       "navigation.now.return-to-the-current-month"
     ],
     "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
     "digest": "7534e8cffd32361e3776c0c56946ea6bb4c1cf27ac007be7b27249ea23344951",
     "legacy": ["transition-delay: 500ms"]
@@ -3689,7 +3689,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "setup",
     "digest": "2d2b3943a9af694621f708abe88be21d857353884d3d8d8792036bdf052e57af"
   },
@@ -4171,9 +4171,9 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "activity",
-    "digest": "9efd59ab331650f27d66dc97ff8b6894f6526443288c10d00c550beab932d202"
+    "digest": "929dbbaad1c47e73a13c4613bdbb88396f89324fc6dd4a8015b17e8ec0c3e9cb"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4421,7 +4421,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "ahead",
     "digest": "62ddd60796b42c0612d9a7fe115596716e66492ea89baf403d5bdc65631bc792"
   },
@@ -5033,7 +5033,7 @@
       "home.objects.press"
     ],
     "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
     "digest": "adbc1f48bdbd58b9c11a4f5aecc0f9df42d913113ff1ea7c7b875ab5683d507e"
   },
@@ -5133,9 +5133,9 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
-    "digest": "5988ad3a43044f02b1d07c7020c100a606545bc488438b159bd99ddf8164a81a"
+    "digest": "1dd3d43e7f1fd48f77d304c6d8ad65c9adc88cd5d350cbafd8a0fc5920d3c97b"
   },
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "unchanged",
@@ -5195,7 +5195,7 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
     "digest": "7d447b3f9b6cee0f4f7a0e7b5bcfb005cdb031db3c84e68c60b8fa556ff44a03"
   },
@@ -5220,7 +5220,7 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
     "digest": "d5bc36ce683a15d0b6698e3e14e95b24dabbcb210bcefbd3b3cc8d7a724ed093"
   },
@@ -5271,7 +5271,7 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
     "digest": "1246be4d5f5573c68de4bf9658cfbeb1f216c9ecd37aece43f4ac3728f3e0c1d"
   },
@@ -5317,7 +5317,7 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
     "digest": "bab01bea97fa7b11e4cfbf818669db40dff3d73b2e032bef72e9787505cb5e9b"
   },
@@ -5390,7 +5390,7 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "plan",
     "digest": "666b61999fc9a82aaa08bcaaddac8a6e860e1f2cc6ebe28c60106052de910201"
   },
@@ -5743,7 +5743,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "ahead",
     "digest": "08f672265355f26b3f9bdf70776434fda9e18e183a97185adcac8c7bbc2bd3e3"
   },
@@ -5795,7 +5795,7 @@
       "controls.dialog.close-an-edited-form"
     ],
     "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
     "digest": "02ba0fccc72ffd76f5c7d61f8ea457c86b40b481a2d6ae3046207e4421e62ca8"
   },
@@ -5857,7 +5857,7 @@
     "reason": "Merge of two reviewed changes: where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes, with motion-round's focus fix for Safari; entrance, exit and their data-out checks are untouched",
     "evidence": "On the merged revision: dialog-focus wiring test (6 cases, Chromium) and e2e dialogs, setup-edits, first-month and first-load on a production build pass. Safari's engine not run again after the merge. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "62704d2a72f346c45a2e7b9b37e0b27de0ff01e3cb713c591edab93a9b489b97"
+    "digest": "37bab7868475631312fe90bebada743bc0470a1ce9560a1c5074ebf68cba3657"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -6038,7 +6038,7 @@
       "navigation.now.return-to-the-current-month"
     ],
     "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
     "digest": "f9d9c11b99a91fca939c6a0d694593a0334e19f95056616dc9b4443fbfc79370"
   },
@@ -6237,9 +6237,9 @@
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
     "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "activity",
-    "digest": "527c4febf52771fa442605c7b3fdf314b927d4294a428401f99e0a4f199ae844"
+    "digest": "59fd2bfaf3084bf7b254b5eda3f758279d8354e50113eee936d4f710311845e6"
   },
   "apps/web/src/ui/activity/use-operation-menu.tsx": {
     "decision": "reuse",
@@ -6280,7 +6280,7 @@
     "reason": "No movement touched: a comment.",
     "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
     "area": "activity",
-    "digest": "781737e1646dfbd7cccf87b9c83c869ee59e2458e5d9234bf3c3a0c05ceca04e"
+    "digest": "e24c580e8d3d65c0dd0df0b4d4f5cfb539b4cc32b83442627e34a3650f3e811a"
   },
   "apps/web/src/ui/activity/pending-transfer.tsx": {
     "decision": "reuse",

@@ -418,6 +418,7 @@ export function Editor({
   menu.push({
     label: "Supprimer",
     icon: "delete",
+    destructive: true,
     onSelect: () => leave(onDelete),
   });
   const bar = (

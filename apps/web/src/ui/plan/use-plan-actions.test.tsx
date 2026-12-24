@@ -258,6 +258,19 @@ describe("Lignes archivées: each change has its Annuler, or asks first", () => 
     expect(line("Netflix").archivedAt).toBe(before.archivedAt);
   });
 
+  it("its Annuler asks first while one of its lines is open and typed in", async () => {
+    const { groupId } = line("Netflix");
+    store.run({ type: "group.archive", id: groupId });
+    const group = store.all("group").find((g) => g.id === groupId);
+    if (!group) throw new Error("No group");
+    const { actions, asked } = plan("Netflix");
+    await actions.unarchiveGroup(group);
+    said[0]?.action?.onAction();
+    await settle();
+    expect(asked).toHaveLength(1);
+    expect(line("Netflix").archivedAt).toBeNull();
+  });
+
   it("Supprimer asks when operations count for it, and offers nothing after", async () => {
     const netflix = archived();
     const { actions } = plan(null);

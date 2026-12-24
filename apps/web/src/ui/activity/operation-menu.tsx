@@ -137,7 +137,11 @@ export function useOperationActions(
   };
 
   const items = (view?.items ?? []).map((item): MenuItem => {
-    const base = { label: item.label, icon: ICONS[item.kind] };
+    const base = {
+      label: item.label,
+      icon: ICONS[item.kind],
+      destructive: item.kind === "delete",
+    };
     if (!tx || !view) return base;
     switch (item.kind) {
       case "repeat":

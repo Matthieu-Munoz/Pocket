@@ -679,6 +679,7 @@ export function PlanScreen(props: PlanScreenProps) {
             {
               label: "Supprimer",
               icon: "delete",
+              destructive: true,
               onSelect: () =>
                 void actions.askDelete(
                   line,

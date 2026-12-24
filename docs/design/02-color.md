@@ -311,7 +311,7 @@ Material 3 state layers: a translucent overlay of the content color on top of th
 - If you're picking a hex value in a component, stop: use a role or a Pocket token.
 - Blue is Pocket's color and means "you can act". A large non-pill blue area is a brand surface (one per screen); anything else blue must be tappable.
 - Yellow means "look here" or "this is now". If a yellow thing means neither, remove it.
-- Red appears only in a form field error, a failed sync, or a destructive confirmation's text button. Never on an amount.
+- Red appears only in a form field error, a failed sync, a destructive confirmation's text button, or a menu's last, destructive item. Never on an amount.
 - Never convey something with color alone: planned also slants, overspend also has the hatch, the taller plan mark, the `+20 €` tag and a sentence, selected also has a check or a filled icon.
 - In dark high contrast `error` (`#FFEBEC`) and `primary` (`#F0EEFF`) are both near-white. That's acceptable because an error never relies on color: it always carries the `error` icon and a message in words ([10-accessibility.md](10-accessibility.md)).
 

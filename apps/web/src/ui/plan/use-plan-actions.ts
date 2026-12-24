@@ -218,6 +218,10 @@ export function usePlanActions(ctx: {
           { ...writer, send },
           { type: "group.unarchive", id: group.id },
         ),
+        // One of them may be open by the time Annuler is pressed.
+        ctx.archivedLines
+          .filter((l) => l.groupId === group.id)
+          .map((l) => l.id),
       );
     } catch (error) {
       fail(error);
@@ -293,6 +297,7 @@ export function usePlanActions(ctx: {
         {
           label: "Supprimer",
           icon: "delete",
+          destructive: true,
           onSelect: () => void deleteGroup(group),
         },
       ],

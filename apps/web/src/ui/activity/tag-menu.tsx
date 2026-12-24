@@ -24,6 +24,7 @@ const items = (choose: (action: TagAction) => void) =>
   TAG_MENU.map(({ kind, label }) => ({
     label,
     icon: ICONS[kind],
+    destructive: kind === "delete",
     onSelect: () => choose(kind),
   }));
 

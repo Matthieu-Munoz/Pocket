@@ -173,7 +173,11 @@ function focusFirst(dialog: ModalElement): void {
   const left = () => (page.activeElement as unknown) === dialog;
   if (!left()) return;
   dialog.getBoundingClientRect();
-  for (const control of dialog.querySelectorAll<HTMLElement>(CONTROLS)) {
+  for (const control of [
+    // The one it opens on (a question's safe answer), else the first.
+    ...dialog.querySelectorAll<HTMLElement>("[autofocus]"),
+    ...dialog.querySelectorAll<HTMLElement>(CONTROLS),
+  ]) {
     control.focus();
     if (!left()) return;
   }

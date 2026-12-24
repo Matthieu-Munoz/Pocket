@@ -99,7 +99,9 @@ export const editorKeys =
     } else if (
       missing &&
       event.key === "Enter" &&
-      event.target instanceof HTMLInputElement
+      event.target instanceof HTMLInputElement &&
+      // A dialog opened over the form (its icon's) keeps its own Enter.
+      event.target.closest("dialog, form") === event.currentTarget
     ) {
       event.preventDefault();
       event.currentTarget.requestSubmit();

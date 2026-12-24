@@ -82,6 +82,21 @@ describe("Enter on an amount that can't be read", () => {
       ).toBe("true");
     }
   });
+
+  it("leaves the form alone from the icons opened over it", async () => {
+    await plan("month=2026-12", 1280);
+    await open("Loyer");
+    await amount().fill("");
+    const detail = page.locator("[data-plan-detail]");
+    await detail.getByRole("button", { name: "Plus d’options" }).click();
+    await rest();
+    await detail.getByLabel("Icône", { exact: true }).click();
+    const icons = page.locator("dialog[open]");
+    await icons.getByRole("radio").first().focus();
+    await page.keyboard.press("Enter");
+    await rest(300);
+    expect(await detail.locator("[aria-invalid=true]").count()).toBe(0);
+  });
 });
 
 describe("the focus after an answer", () => {
