@@ -13,6 +13,9 @@ const seen = vi.hoisted(() => ({
   kept: null as { words: string[]; noted: boolean } | null,
   /** The vault answers when this does. */
   read: null as Promise<void> | null,
+  /** The window's flag, as the screen asks for it; `secured` when it is on. */
+  secure: [] as string[],
+  secured: Promise.resolve() as Promise<void>,
   fontScale: 1,
   /** What the screen did, in order. */
   done: [] as string[],
@@ -46,6 +49,14 @@ vi.mock("expo-router", () => ({
 vi.mock("@/safety/BackupParts", () => ({
   saveBackupNow: async () => {
     seen.done.push("save");
+  },
+}));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: {
+    hold: () => {
+      seen.secure.push("on");
+      return { ready: seen.secured, release: () => seen.secure.push("off") };
+    },
   },
 }));
 vi.mock("@/ui/system/snackbar", () => ({
@@ -124,6 +135,8 @@ beforeEach(() => {
   seen.kept = { words: WORDS, noted: false };
   seen.read = null;
   seen.fontScale = 1;
+  seen.secure = [];
+  seen.secured = Promise.resolve();
   seen.done = [];
   seen.markFails = false;
   seen.grid = null;
@@ -182,6 +195,22 @@ describe("the 12 words on one screen", () => {
     ]);
     await root.unmount();
     expect(seen.grid).toBeNull();
+  });
+
+  it("no screenshot while it is there: the words wait for it, and it goes with the page", async () => {
+    let secured = () => {};
+    seen.secured = new Promise((done) => {
+      secured = done;
+    });
+    const root = await open();
+    expect(seen.secure).toEqual(["on"]);
+    expect(seen.grid?.every((word) => word.trim() === "")).toBe(true);
+    await live(() => secured());
+    expect(seen.grid).toEqual(WORDS);
+    await press("C’est noté");
+    expect(seen.secure).toEqual(["on"]);
+    await root.unmount();
+    expect(seen.secure).toEqual(["on", "off"]);
   });
 
   it("C’est noté: noted once on a double tap, then Home, with no snackbar", async () => {

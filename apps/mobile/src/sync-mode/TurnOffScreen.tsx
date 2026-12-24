@@ -10,7 +10,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
+import { phraseHref } from "@/keys/phrase-return";
 import { phoneLabel } from "@/keys/services";
+import { NeedWordsError } from "@/safety/backup-save";
 import { SetupProgress } from "@/ui/setup/SetupProgress";
 import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
@@ -153,7 +155,7 @@ function StepTwo({ home }: { home: string }) {
     }
     const saving = saveBackupNow();
     if (saving === null) {
-      // The backup file isn't on this build yet (device-safety's).
+      // No backup bound (startup.ts binds it).
       setNote(C.backupFailed);
       return;
     }
@@ -162,8 +164,15 @@ function StepTwo({ home }: { home: string }) {
       if (!(await saving)) return;
       snackbar.show({ message: C.backupSaved });
       setAsking(true);
-    } catch {
-      setNote(C.backupFailed);
+    } catch (error) {
+      if (!(error instanceof NeedWordsError)) {
+        setNote(C.backupFailed);
+        return;
+      }
+      // The words first, as _Sauvegarder maintenant_ asks; noted, the save
+      // goes on back here.
+      snackbar.show({ message: C.wordsFirst });
+      if (error.kept) router.push(phraseHref("backup"));
     } finally {
       setBusy(false);
     }

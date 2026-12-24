@@ -17,6 +17,7 @@ import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
 import { createPhraseVault } from "@/keys/phrase-vault";
 import { createPendingWords } from "@/keys/words-change";
+import { saveBackup } from "@/safety/services";
 import { onlyRecords } from "@/sync-mode/unsent-export";
 import { prepareLocalExport } from "@/ui/settings/local-export";
 import {
@@ -106,7 +107,12 @@ bindLocalData(
   localDataPortOf(
     localController,
     oldCache,
-    { exportPlain: exportPlainWithUnsent },
+    {
+      exportPlain: exportPlainWithUnsent,
+      // True once saved; false when the picker is cancelled; `NeedWordsError`
+      // when the 12 words come first.
+      saveBackup: async () => (await saveBackup()) === "saved",
+    },
     {
       forget: async () => {
         await createPhraseVault(SecureStore).forget();

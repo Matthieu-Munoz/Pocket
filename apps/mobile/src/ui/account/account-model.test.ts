@@ -2,6 +2,7 @@
 // Sign-in, § Account: signing out and deleting, § Confirmation dialogs).
 import { ApiError, type Id, type User } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { NeedWordsError } from "@/safety/backup-save";
 import {
   accountRows,
   fileActionNote,
@@ -244,6 +245,14 @@ describe("The sign-out dialog's backup and export", () => {
     expect(await fileActionNote("export", async () => true)).toBe(
       "Export prêt",
     );
+  });
+
+  it("asks for the 12 words first when the backup needs them", async () => {
+    expect(
+      await fileActionNote("backup", async () => {
+        throw new NeedWordsError(true);
+      }),
+    ).toBe("Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord.");
   });
 
   it("says so when the file couldn't be written, never an unhandled rejection", async () => {
