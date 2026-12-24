@@ -12,8 +12,16 @@ const AMOUNT = new RegExp(
   `(?:€|\\bEUR)${SPACE}(${NUMBER})|(${NUMBER})${SPACE}(?:€|EUR(?![A-Za-z])|euros?(?![A-Za-zÀ-ÿ]))`,
   "gi",
 );
-/** _le 15 120,00 €_: the day, or 15 120 €? Nobody can tell. */
-const AFTER_A_DAY = /(?:^|[^A-Za-zÀ-ÿ])(?:le|au|du|cb|carte)\s+$/i;
+/** A whole date or time, `23/12`, `23/12/26`, `14h30`: no part of an amount. */
+const DATE_OR_TIME =
+  /(?<![\d.,:/])\d{1,2}(?:\/\d{1,2}(?:\/(?:\d{4}|\d{2}))?|(?:h|:)\d{2}(?::\d{2})?)(?![\d/:]|[.,]\d)/gi;
+/**
+ * What may come before an amount with a space in it. _Facture 45 120,00 €_:
+ * the invoice's number, or 45 120 €? Nobody can tell, so only the text's
+ * start, or a word that names a sum, lets the space be a thousand's.
+ */
+const BEFORE_THOUSANDS =
+  /(?:^|(?:^|[^A-Za-zÀ-ÿ\d])(?:de|pour|montant|total|somme|prix|solde|débit|crédit|payé|réglé)\s*:?)\s*[-+−(]?$/i;
 
 export type SharedPurchase = {
   /** The one amount the text names, positive; null with none, or several. */
@@ -27,10 +35,11 @@ export function sharedPurchase(text: string): SharedPurchase {
   const alone = parseMoney(note);
   if (alone !== null) return { amount: positive(alone), note: "" };
   const found = new Set<Cents>();
-  for (const match of note.matchAll(AMOUNT)) {
+  const read = note.replace(DATE_OR_TIME, "#");
+  for (const match of read.matchAll(AMOUNT)) {
     const number = match[1] ?? match[2] ?? "";
-    const before = note.slice(0, match.index);
-    if (/\d \d/.test(number) && AFTER_A_DAY.test(before))
+    const spaced = match[2] !== undefined && /\d \d/.test(number);
+    if (spaced && !BEFORE_THOUSANDS.test(read.slice(0, match.index)))
       return { amount: null, note };
     const cents = parseMoney(number);
     if (cents) found.add(cents);

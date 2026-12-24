@@ -1102,7 +1102,7 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 - No dynamic shortcuts per line (_Courses_), which would be faster still but adds a second way to pick a line.
 - The web has no equivalent; _Ajouter_ is always in the sidebar, rail or Add button.
 
-**A text shared to Pocket** (Android's _Partager_ on a bank's message or a receipt) opens Add the same way, with the text as the description and its amount on the keypad when it names exactly one in euros. With two (the purchase and the balance left) or none, the keypad stays empty. Nothing is saved until the person saves it.
+**A text shared to Pocket** (Android's _Partager_ on a bank's message or a receipt) opens Add the same way, with the text as the description and its amount on the keypad when it names exactly one in euros. With two (the purchase and the balance left) or none, the keypad stays empty; so it does when a number just before the amount could be its thousands (_Facture 45 120,00 €_). Nothing is saved until the person saves it.
 
 ---
 
