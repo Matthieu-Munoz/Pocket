@@ -40,7 +40,7 @@ import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAccount, openPot } from "../accounts/routes";
-import { openAfterClose, openTransaction } from "../activity/routes";
+import { openAddOn, openAfterClose, openTransaction } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { openProjection, useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
@@ -373,6 +373,9 @@ function HomeShown({
         return askMove({ lineId: null, amount: action.amount }, month);
       case "validate":
         return askValidate(action.lineId, action.month);
+      case "note":
+        openAddOn({ line: action.lineId });
+        return false;
       case "tip":
         see(action.tip);
         return true;
@@ -414,6 +417,12 @@ function HomeShown({
     }
     if (choice.kind === "ignore" && action.kind === "transfer") {
       await write.transferIgnore(action.id, today);
+      return true;
+    }
+    if (action.kind === "note") {
+      if (choice.kind === "move")
+        await write.postpone(action.lineId, action.month);
+      else await write.skipUndated(action.lineId, action.month);
       return true;
     }
     if (action.kind !== "validate") return false;
@@ -464,7 +473,11 @@ function HomeShown({
       if (action.kind === "cover")
         void askMove({ lineId: bar.id, amount: action.amount }, lineMonth);
       else if (action.kind === "add")
-        router.navigate({ pathname: "/add", params: { line: bar.id } });
+        openAddOn({ line: bar.id });
+      else if (action.kind === "postpone")
+        settle(write.postpone(bar.id, lineMonth), { failed });
+      else if (action.kind === "skip")
+        settle(write.skipUndated(bar.id, lineMonth), { failed });
       else openOperations(bar.id, lineMonth);
     },
     onUnplanned: () => openOperations("unplanned", month),

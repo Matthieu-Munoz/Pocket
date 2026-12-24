@@ -350,6 +350,10 @@ describe("LineFields: one _Dépense_, then _Quand ?_ (owner round 3)", () => {
         "À date fixe",
         "Loyer, abonnements : retiré du reste à dépenser dès le début du mois.",
       ],
+      [
+        "Sans date fixe",
+        "Coiffeur, cadeau : un seul achat, le jour que tu veux.",
+      ],
       ["Au fil du mois", "Courses, essence : retiré quand tu dépenses."],
     ]);
     expect(chosenLabel(quand)).toBe("À date fixe");
@@ -385,6 +389,26 @@ describe("LineFields: one _Dépense_, then _Quand ?_ (owner round 3)", () => {
       "Chaque semaine",
     );
     expect(lineBody(flowing)).toMatchObject({ kind: "spending", dueDay: null });
+  });
+
+  it("_Sans date fixe_: a new one is _Une seule fois_, its month in sight, no week and no _Report_", () => {
+    const once = pick(loyer, QUAND, "undated");
+    const f = fields(once, vi.fn(), "new", true);
+    expect(chosenLabel(f.get(QUAND))).toBe("Sans date fixe");
+    expect(f.get("select:Mois").props.value).toBe(DEC);
+    expect(f.find("text:Prélevé le")).toBeUndefined();
+    expect(f.find("switch:Reporter le reste au mois suivant")).toBeUndefined();
+    expect(
+      optionsOf(f.get("select:Fréquence")).map((o) => o.label),
+    ).not.toContain("Chaque semaine");
+    expect(lineBody(once)).toMatchObject({
+      kind: "spending",
+      undated: true,
+      frequency: "once",
+      anchorMonth: DEC,
+      dueDay: null,
+    });
+    expect(lineBody(pick(once, QUAND, "fixed"))).toEqual(lineBody(loyer));
   });
 
   it("there and back keeps everything typed", () => {

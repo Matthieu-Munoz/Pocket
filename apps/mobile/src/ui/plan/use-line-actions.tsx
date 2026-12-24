@@ -6,6 +6,7 @@ import {
   dueSkippedMessage,
   type Group,
   type IsoDate,
+  isUndated,
   type Line,
   lineMovePatches,
   lineNeighbour,
@@ -15,6 +16,7 @@ import {
   monthActions,
   movedMessage,
   type PlanBoard,
+  UNDATED_COPY,
   planBoard,
 } from "@pocket/shared";
 import { router } from "expo-router";
@@ -131,7 +133,7 @@ export function useLineActions({
       unlessDirty(() => run(undo()));
   const skip = async (line: Line, amount: number) =>
     done(
-      dueSkippedMessage(line.name),
+      isUndated(line) ? UNDATED_COPY.skipped : dueSkippedMessage(line.name),
       asking(
         await api.undoably({
           type: "lineOverride.put",
@@ -139,6 +141,14 @@ export function useLineActions({
           month,
           body: { amount },
         }),
+      ),
+    );
+  /** _Déplacer en janvier_, on a purchase with no date. */
+  const postpone = async (line: Line, to: MonthKey) =>
+    done(
+      UNDATED_COPY.moved(to),
+      asking(
+        await api.undoably({ type: "line.postpone", id: line.id, month }),
       ),
     );
   const reorder = async (
@@ -183,6 +193,7 @@ export function useLineActions({
         })
       : null;
     const amount = can?.skip(line) ?? null;
+    const moveTo = can?.postpone(line) ?? null;
     const archived = line.archivedAt !== null;
     const step = (by: -1 | 1) =>
       !archived && lineNeighbour(drawn, line, by)
@@ -205,6 +216,13 @@ export function useLineActions({
         amount === null
           ? null
           : () => unlessDirty(() => run(skip(line, amount))),
+      postpone:
+        moveTo === null
+          ? null
+          : {
+              label: UNDATED_COPY.move(moveTo),
+              onPress: () => unlessDirty(() => run(postpone(line, moveTo))),
+            },
       places: [
         ...data.pots
           .filter((p) => p.id === line.potId || p.id === line.paidFromPotId)

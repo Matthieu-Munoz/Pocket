@@ -23,11 +23,13 @@ import {
   type Id,
   type IsoDate,
   type LeftoverChoice,
+  type LocalState,
   type LocalStore,
   type MonthKey,
   type Note,
   type PlanMoveRequest,
   type PreviousOverride,
+  planRestoreOf,
   type ResultOf,
   type SettingsPatch,
   type TransactionUpsert,
@@ -37,6 +39,7 @@ import type { RelaySyncStatus } from "@/data/local-store";
 import { upsertOf } from "@/data/store";
 import { CLOSE_ANDROID_COPY } from "../close/copy";
 import { noteOwnChange } from "../own-change";
+import { planCopyOf } from "../plan/state-copy";
 
 export type WritesDeps = {
   /** The open store, null while it opens (or has no key). */
@@ -94,13 +97,15 @@ export function createWrites(deps: WritesDeps) {
 
   async function run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
-  ): Promise<{ result: ResultOf<T>; notes: Note[] }> {
+    before?: (state: LocalState) => void,
+  ) {
     const store = deps.store();
     // The screens write only once they show the store's data.
     if (!store) throw new ApiError(503, "network", ERROR_MESSAGES.network);
     const outcome = await store.run<T>(command, {
       ...counted,
       beforeRun: () => {
+        before?.(store.state);
         if (command.type !== "month.close" && command.type !== "month.reopen")
           return;
         // A save ahead of us may have grown the outbox before the runner
@@ -118,7 +123,24 @@ export function createWrites(deps: WritesDeps) {
     if ("error" in outcome) {
       throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
     }
-    return { result: outcome.result, notes: outcome.notes };
+    return outcome;
+  }
+
+  /** A plan write; `undo` puts back all it wrote (`planRestoreOf`). */
+  async function undoably<T extends CommandType>(
+    command: Extract<CommandInput, { type: T }>,
+  ): Promise<{ result: ResultOf<T>; undo: () => Promise<void> }> {
+    let copy: LocalState | undefined;
+    const { result, writes } = await run<T>(command, (state) => {
+      copy = planCopyOf(state);
+    });
+    const restore = copy && planRestoreOf(copy, writes);
+    return {
+      result,
+      undo: async () => {
+        if (restore) await run<"plan.restore">(restore);
+      },
+    };
   }
 
   /**
@@ -143,6 +165,19 @@ export function createWrites(deps: WritesDeps) {
     ownWrites: (): number => own,
 
     run,
+
+    /** _Déplacer en janvier_, on a purchase with no date: where it went. */
+    postpone: (id: Id, month: MonthKey) =>
+      undoably<"line.postpone">({ type: "line.postpone", id, month }),
+
+    /** _Pas ce mois-ci_ on one: it has no due item for `skipDue`. */
+    skipUndated: (lineId: Id, month: MonthKey) =>
+      undoably<"lineOverride.put">({
+        type: "lineOverride.put",
+        lineId,
+        month,
+        body: { amount: 0 },
+      }),
 
     /** Create or edit (the id is the client's, `newId()` for a new one). */
     async saveTransaction(

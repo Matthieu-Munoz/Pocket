@@ -780,6 +780,97 @@ describe("what each part opens (home.md § Interactions)", () => {
   });
 });
 
+describe("a purchase with no date (_Sans date fixe_)", () => {
+  const DEC = "2026-12" as MonthKey;
+  async function barber(today: string, over = {}) {
+    at.world = await worldStore(today as IsoDate);
+    at.today = today;
+    at.now = `${today}T10:00:00.000Z`;
+    const made = await store().run<"line.create">({
+      type: "line.create",
+      body: {
+        groupId: X.groups.courses,
+        name: "Barbier",
+        kind: "spending",
+        amount: 2500,
+        frequency: "once",
+        anchorMonth: DEC,
+        startMonth: DEC,
+        undated: true,
+        ...over,
+      },
+    });
+    if ("error" in made) throw new Error(made.message);
+    return made.result.id;
+  }
+  const planned = (id: Id) =>
+    store()
+      .state.all("lineOverride")
+      .find((o) => o.lineId === id && o.month === DEC)?.amount;
+
+  it("its bar notes it or moves it to January, with _Annuler_", async () => {
+    const id = await barber("2026-12-10");
+    const home = await screen();
+    await home.press(/^Barbier, pas encore fait/);
+    await home.press("Noter l’achat, Barbier");
+    expect(at.went).toEqual([{ pathname: "/add", params: { line: id } }]);
+    await home.press("Déplacer en janvier, Barbier");
+    await live(() => store().settled());
+    expect(at.said.map((s) => s.message)).toEqual(["Déplacé en janvier"]);
+    expect(store().state.get("line", id)?.startMonth).toBe("2027-01");
+    await live(() => at.said[0]?.action?.onPress());
+    await live(() => store().settled());
+    expect(store().state.get("line", id)?.startMonth).toBe(DEC);
+    await home.unmount();
+  });
+
+  it("every month, its bar takes it out of this one", async () => {
+    const id = await barber("2026-12-10", {
+      frequency: "monthly",
+      anchorMonth: null,
+    });
+    const home = await screen();
+    await home.press(/^Barbier, pas encore fait/);
+    await home.press("Pas ce mois-ci, Barbier");
+    await live(() => store().settled());
+    expect(at.said.map((s) => s.message)).toEqual(["Retiré de ce mois-ci"]);
+    expect(planned(id)).toBe(0);
+    await live(() => at.said[0]?.action?.onPress());
+    await live(() => store().settled());
+    expect(planned(id)).toBeUndefined();
+    await home.unmount();
+  });
+
+  it("the month about to end, a slip asks: noted, moved, left out or later", async () => {
+    const id = await barber("2027-01-03");
+    await settleAll();
+    const provision = store()
+      .state.all("line")
+      .find((l) => l.name === "Provision assurance auto");
+    await store().run({
+      type: "due.skip",
+      body: { lineId: provision?.id as Id, month: DEC },
+    });
+    const home = await screen();
+    await home.press("Noter l’achat, Barbier");
+    expect(at.went).toEqual([{ pathname: "/add", params: { line: id } }]);
+    const detail = () => home.press("Barbier, 25 € prévus en décembre");
+    await detail();
+    await home.press("Pas ce mois-ci");
+    await live(() => store().settled());
+    expect(at.said.at(-1)?.message).toBe("Retiré de ce mois-ci");
+    expect(planned(id)).toBe(0);
+    await live(() => at.said.at(-1)?.action?.onPress());
+    await live(() => store().settled());
+    await detail();
+    await home.press("Déplacer en janvier");
+    await live(() => store().settled());
+    expect(at.said.at(-1)?.message).toBe("Déplacé en janvier");
+    expect(store().state.get("line", id)?.startMonth).toBe("2027-01");
+    await home.unmount();
+  });
+});
+
 describe("actions a person tries (actions round)", () => {
   /** Two more things waiting: _À faire_ is reached by _et 2 autres_. */
   const many = async () => {

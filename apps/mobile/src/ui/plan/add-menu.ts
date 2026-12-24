@@ -1,30 +1,30 @@
 // Plan's add menu (the app bar's "+"): the line kinds, the two helpers and
 // Groupes, each led by web's icon (FV-10).
-import type { LineKind } from "@pocket/shared";
+import { LINE_TYPES, type LineType } from "@pocket/shared";
 import type { MenuItem } from "../system/OverflowMenu";
-import { KINDS } from "./board-data";
 import { PLAN_SCREENS_COPY as PS } from "./copy";
 
 /** Web's icons for the add menu (plan-screen.tsx `adds`). */
 const KIND_ICONS = {
   income: "payments",
   bill: "event_repeat",
+  undated: "shopping_bag",
   spending: "shopping_cart",
   savings: "savings",
-} as const satisfies Record<LineKind, MenuItem["icon"]>;
+} as const satisfies Record<LineType, MenuItem["icon"]>;
 
 export function planAddMenu(actions: {
-  newLine: (kind: LineKind) => void;
+  newLine: (type: LineType) => void;
   instalment: () => void;
   setAside: () => void;
   groups: () => void;
 }): MenuItem[][] {
   return [
     [
-      ...(Object.keys(KINDS) as LineKind[]).map((kind) => ({
-        label: KINDS[kind].label,
-        icon: KIND_ICONS[kind],
-        onPress: () => actions.newLine(kind),
+      ...LINE_TYPES.map(({ value, label }) => ({
+        label,
+        icon: KIND_ICONS[value],
+        onPress: () => actions.newLine(value),
       })),
       {
         label: PS.instalmentPurchase,

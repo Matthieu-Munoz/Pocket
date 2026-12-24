@@ -6,7 +6,7 @@
 //   from=<id>    a new line filled from another (_Dupliquer_)
 import {
   type Cents,
-  type LineKind,
+  type LineType,
   MAX_CENTS,
   monthKeySchema,
 } from "@pocket/shared";
@@ -19,7 +19,7 @@ export default function LineRoute() {
     useLocalSearchParams<{
       id: string;
       group?: string;
-      kind?: LineKind;
+      kind?: LineType;
       pot?: string;
       proposed?: string;
       scope?: string;

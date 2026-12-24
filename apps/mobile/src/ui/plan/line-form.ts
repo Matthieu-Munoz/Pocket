@@ -11,6 +11,7 @@ import {
   type Frequency,
   formatMonth,
   type Id,
+  isUndated,
   type KeptByKind,
   type Line,
   type LineKind,
@@ -25,6 +26,10 @@ import { CHOOSE_GROUP } from "./copy";
 export type LineForm = {
   name: string;
   kind: LineKind;
+  /** _Sans date fixe_: one purchase, on any day (`isUndated`). */
+  undated: boolean;
+  /** The stored line holds the flag: turning it off is then sent. */
+  wasUndated?: boolean;
   groupId: string;
   amount: Cents | null;
   /** The amount field's own message (unreadable text), if any. */
@@ -54,7 +59,7 @@ export type LineForm = {
   instalmentCount: number | null;
   /** The line's own icon, or null for its group's (D14.6, `lineIcon`). */
   icon: string | null;
-  /** What the chosen kind can't hold, for coming back to it (`formWithKind`). */
+  /** What the chosen kind can't hold, for coming back to it (`formWithType`). */
   kept?: KeptByKind;
 };
 
@@ -93,6 +98,7 @@ export function emptyLineForm({
   return {
     name: "",
     kind,
+    undated: false,
     groupId,
     amount: null,
     amountError: null,
@@ -123,6 +129,8 @@ export function lineFormFromLine(line: Line): LineForm {
   return {
     name: line.name,
     kind: line.kind,
+    undated: isUndated(line),
+    ...(line.undated && { wasUndated: true }),
     groupId: line.groupId,
     amount: line.amount,
     amountError: null,
@@ -166,6 +174,7 @@ export function duplicateLineForm(line: Line, from: MonthKey): LineForm {
     firstMonth = addMonths(firstMonth, every);
   return {
     ...form,
+    wasUndated: false,
     startMonth: from,
     firstMonth: every > 0 ? firstMonth : from,
     onceMonth: form.onceMonth < from ? from : form.onceMonth,
@@ -226,6 +235,9 @@ export function lineBody(form: LineForm): LineBody {
     instalmentTotal: form.instalmentTotal,
     instalmentCount: form.instalmentCount,
     icon: form.icon,
+    ...(form.undated
+      ? { undated: true }
+      : form.wasUndated && { undated: false }),
   };
 }
 
