@@ -8191,17 +8191,17 @@
     "decision": "unchanged",
     "ids": ["add.picker.search-set-or-remove-an-emoji"],
     "reason": "A still image, asked for once the page is idle, and again if it did not come: its place is kept, so nothing moves as it shows.",
-    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "evidence": "security round, lane sec-pages, third review: the addresses and auth e2e specs pass, the image asked for again among them; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
-    "digest": "320f1b41827a75419553d29a88cf02b63bbe382a9f6220d748486e3ef483bc97"
+    "digest": "fb00756da9894aad1c0586817e10fc9b7612559d48ca56b054ff9e83f35707d0"
   },
   "apps/web/src/ui/emoji/emoji.module.css": {
     "decision": "unchanged",
     "ids": ["add.picker.search-set-or-remove-an-emoji"],
     "reason": "A still image, asked for once the page is idle, and again if it did not come: its place is kept, so nothing moves as it shows.",
-    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "evidence": "security round, lane sec-pages, third review: the addresses and auth e2e specs pass, the image asked for again among them; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
-    "digest": "f27b916e6919e82d41bbf46499543c0b50324574c4349b5eb71af9e9a817cbe2"
+    "digest": "771d6d804898049df3c822129a7d32112e6bb01d00a03337efc2b589566f756d"
   },
   "apps/web/src/app/(app)/plan/line-said.tsx": {
     "decision": "unchanged",
