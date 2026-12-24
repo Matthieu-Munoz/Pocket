@@ -174,7 +174,8 @@ describe("_Tester un achat_", () => {
     expect(at.actions?.view).toMatchObject({ ready: false });
     await run("onBought");
     await run("onAdd");
-    await settled();
+    // Nothing to wait for: time for a write that shouldn't come.
+    await live(() => new Promise((r) => setTimeout(r, 40)));
     expect(rows()).toHaveLength(before);
     expect(at.went).toEqual([]);
     await type("back");
