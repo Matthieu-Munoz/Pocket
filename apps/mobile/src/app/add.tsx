@@ -6,7 +6,7 @@
 // (_Rembourser_: the purchase paid back), `date` (a past month's last);
 // `from` is the account of an expense
 // or an income too. Made with `addPath` (shared);
-// `via=shortcut` marks the launcher shortcut, `share` a text shared to Pocket.
+// `via=shortcut` marks the launcher shortcut, `share=<id>` a text shared to Pocket.
 import type { Id } from "@pocket/shared";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { type AddParams, AddScreen } from "@/ui/add/AddScreen";
