@@ -152,6 +152,7 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 
 - `Tab` from the amount goes to _C’était quoi ?_; typing filters; arrow keys move the highlight; `Enter` picks and saves. A row with a name carries an emoji button (its sheet has _Ligne…_ too) and the same menu on a right click, or with the menu key on the highlighted row; _Sans nom, hors plan_ carries its avatar button, as on Android ([above](#sans-nom-hors-plan-and-its-emoji)). _Créer « … »_ and _Ligne…_ as on Android.
 - In _Toutes les lignes_ the arrows move and `Enter` picks, as in _C’était quoi ?_. In an empty _Étiquettes_ field `Backspace` takes the last tag off. Opened as a page, `Escape` leaves as _Fermer_ does.
+- **Not bought yet:** Add takes no day to come. Among the dates, _Pas encore acheté, à prévoir…_ opens the new line as a purchase with no date, with the name and amount typed, in the month after. Saved, Add closes: nothing was spent. Only for a new expense, not for a refund.
 - **Compact (< 600px):** full page, identical to Android, two screens. The date’s sheet has _Aujourd’hui_, _Hier_ and _Autre date…_ as rows: a day is one press.
 - Offline: as Android. _Ajouter_ saves the expense in this browser and it is sent later; the first save while offline shows _Enregistrée dans ce navigateur. Envoi dès que possible._ with _Annuler_ ([Offline and sync](../patterns.md#offline-and-sync)).
 

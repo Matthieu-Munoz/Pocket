@@ -49,7 +49,7 @@ Something you plan for. Each line belongs to a group and has a **kind**:
 
 A line has a **schedule**:
 
-- an amount and a **frequency**: monthly, **weekly** (spending lines only), every 2, 3 or 6 months, yearly, or **once** in a given month;
+- an amount and a **frequency**: monthly, **weekly** (spending lines only, except [purchases with no date](#purchases-with-no-date)), every 2, 3 or 6 months, yearly, or **once** in a given month;
 - for bills, income and savings, a **day** it's due;
 - an optional **start** and **end** month;
 - **month overrides**: a different amount for one specific budget month, without touching the others (for a weekly line, an extra amount for that month: see [weekly lines](#weekly-lines)).
@@ -62,6 +62,15 @@ Dated lines (bills, income, savings) have an **automatic** flag:
 Defaults: on for bills, off for income and savings. Bill lines can also be flagged **subscription**: listed in the subscriptions view with monthly and yearly totals.
 
 A line can be **archived**: it stops appearing in new months but keeps its history.
+
+### Purchases with no date
+
+Something bought once in a month, on a day not known yet: _Haircut, €25, in January_. It is a spending line marked **no fixed date**, neither a budget to spread over the month nor a bill with a day.
+
+- It is planned in full from the first day of its month, so doing it doesn't move _left to spend_.
+- The first purchase logged on it **settles** it. €22 paid for €25 planned gives €3 back; €30 is €5 over. Refunded to zero or deleted, it is planned again. A second purchase just adds.
+- Not done, it can move to the next month or be left out of this one. Home asks in the last five days of the month, and closing the month asks before it closes.
+- It can repeat (every month, 2, 3, 6 months, every year), but not each week, and never rolls over.
 
 ### Weekly lines
 
