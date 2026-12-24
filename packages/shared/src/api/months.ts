@@ -70,6 +70,11 @@ export const lineProgressSchema = z.object({
   spent: centsSchema,
   /** max(0, spent − planned). */
   over: centsSchema,
+  /**
+   * _Sans date fixe_ only (`isUndated`), absent on any other line: whether its
+   * purchase is made. Read what is left through `lineRoom`.
+   */
+  done: z.boolean().optional(),
   /** Weekly lines: this week, Monday to Sunday, across budget months. */
   week: z
     .object({

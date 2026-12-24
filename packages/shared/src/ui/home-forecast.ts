@@ -122,6 +122,8 @@ const REST_COPY = {
   margin: "Marge prévue",
   unplanned: "Hors plan",
   over: "Dépassements",
+  /** _Sans date fixe_, once made: what it cost less than planned. */
+  under: "Moins cher que prévu",
   bills: "Écart sur les factures",
   income: "Écart sur les revenus",
   savings: "Écart sur l’épargne",
@@ -165,6 +167,7 @@ export type RestRow = Omit<RestDetail, "lineId" | "transactionId"> & {
     | "carried"
     | "unplanned"
     | "over"
+    | "under"
     | "bills"
     | "income"
     | "savings";
@@ -235,7 +238,9 @@ function looseLabel(tx: Transaction): string {
  * the rows add up to `figures.forecast` whatever the month.
  *
  * An overspent line is a _Dépassement_, one the month doesn't plan too; money
- * given back on such a line is _hors plan_, as no plan will use it.
+ * given back on such a line is _hors plan_, as no plan will use it. A purchase
+ * with no date that cost less gives the difference back (_Moins cher que
+ * prévu_).
  */
 export function breakdownView(
   input: MonthInput,
@@ -266,6 +271,7 @@ export function breakdownView(
 
   const unplanned: RestDetail[] = [];
   const over: RestDetail[] = [];
+  const under: RestDetail[] = [];
   const differences: Record<"bill" | "income" | "savings", RestDetail[]> = {
     bill: [],
     income: [],
@@ -276,11 +282,13 @@ export function breakdownView(
       detail(looseLabel(tx), amount, { transactionId: tx.id }),
     );
   }
-  for (const { line, planned, counted, remaining } of lines) {
+  for (const { line, planned, counted, remaining, done } of lines) {
     const extra = { lineId: line.id };
     if (line.kind === "spending") {
       const amount = planned - counted - remaining;
-      (amount > 0 ? unplanned : over).push(detail(line.name, amount, extra));
+      (amount <= 0 ? over : done ? under : unplanned).push(
+        detail(line.name, amount, extra),
+      );
     } else {
       const amount =
         line.kind === "income" ? counted - planned : planned - counted;
@@ -317,6 +325,7 @@ export function breakdownView(
       ),
       ...row("unplanned", REST_COPY.unplanned, unplanned),
       ...row("over", REST_COPY.over, over),
+      ...row("under", REST_COPY.under, under),
       ...row("bills", REST_COPY.bills, differences.bill),
       ...row("income", REST_COPY.income, differences.income),
       ...row("savings", REST_COPY.savings, differences.savings),

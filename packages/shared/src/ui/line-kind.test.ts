@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   EXPENSE_TIMINGS,
   formWithKind,
+  formWithType,
   genreOfKind,
-  kindOfGenre,
-  kindOfTiming,
   LINE_GENRES,
   LINE_KIND_LABELS,
+  LINE_TYPES,
+  lineTypeLabel,
+  lineTypeOf,
   startingKind,
   TIMING_LEGEND,
-  timingOfKind,
+  timingOfType,
+  typeOfGenre,
+  typeOfTiming,
 } from "./line-kind";
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
@@ -50,7 +54,7 @@ describe("one _Dépense_: _Genre_, then _Quand ?_", () => {
     ]);
   });
 
-  it("_Quand ?_ offers the spec's two options with their helpers", () => {
+  it("_Quand ?_ offers the three answers with their helpers", () => {
     expect(plain(TIMING_LEGEND)).toBe("Quand ?");
     expect(
       EXPENSE_TIMINGS.map((t) => [t.value, t.label, plain(t.description)]),
@@ -61,6 +65,11 @@ describe("one _Dépense_: _Genre_, then _Quand ?_", () => {
         "Loyer, abonnements : retiré du reste à dépenser dès le début du mois.",
       ],
       [
+        "undated",
+        "Sans date fixe",
+        "Coiffeur, cadeau : un seul achat, le jour que tu veux.",
+      ],
+      [
         "flowing",
         "Au fil du mois",
         "Courses, essence : retiré quand tu dépenses.",
@@ -68,16 +77,31 @@ describe("one _Dépense_: _Genre_, then _Quand ?_", () => {
     ]);
   });
 
-  it("the stored kinds stay bill and spending", () => {
-    expect(kindOfTiming("fixed")).toBe("bill");
-    expect(kindOfTiming("flowing")).toBe("spending");
-    for (const kind of ["income", "bill", "spending", "savings"] as const) {
-      const genre = genreOfKind(kind);
-      const timing = timingOfKind(kind);
-      expect(timing ? kindOfTiming(timing) : genre).toBe(kind);
-    }
-    expect(timingOfKind("income")).toBeNull();
-    expect(timingOfKind("savings")).toBeNull();
+  it("each timing is a type, and the other way round", () => {
+    for (const t of EXPENSE_TIMINGS)
+      expect(timingOfType(typeOfTiming(t.value))).toBe(t.value);
+    expect(typeOfTiming("fixed")).toBe("bill");
+    expect(typeOfTiming("flowing")).toBe("spending");
+    expect(genreOfKind("bill")).toBe("expense");
+    expect(genreOfKind("income")).toBe("income");
+    expect(timingOfType("income")).toBeNull();
+    expect(timingOfType("savings")).toBeNull();
+  });
+
+  it("no date is a type of its own over the stored _spending_", () => {
+    expect(lineTypeOf({ kind: "spending", undated: true })).toBe("undated");
+    expect(lineTypeOf({ kind: "spending" })).toBe("spending");
+    expect(lineTypeOf({ kind: "bill", undated: true })).toBe("bill");
+    expect(lineTypeLabel({ kind: "spending", undated: true })).toBe(
+      "Dépense sans date fixe",
+    );
+    expect(LINE_TYPES.map((t) => t.label)).toEqual([
+      "Revenu",
+      "Dépense à date fixe",
+      "Dépense sans date fixe",
+      "Dépense au fil du mois",
+      "Épargne",
+    ]);
   });
 
   it("an existing line's one row names the kind in full", () => {
@@ -103,6 +127,8 @@ describe("formWithKind (compatible values stay)", () => {
     weekDay: null,
     automatic: false,
     potId: null,
+    rollover: false,
+    undated: false,
     ...patch,
   });
   const through = (start: Form, ...kinds: Form["kind"][]) =>
@@ -165,13 +191,66 @@ describe("formWithKind (compatible values stay)", () => {
 
   it("back to _Dépense_ from another genre: the timing it had, else au fil du mois", () => {
     const loyer = form({ kind: "bill" });
-    expect(kindOfGenre("expense", loyer)).toBe("bill");
-    expect(kindOfGenre("expense", through(loyer, "income"))).toBe("bill");
-    expect(kindOfGenre("expense", through(loyer, "income", "savings"))).toBe(
+    expect(typeOfGenre("expense", loyer)).toBe("bill");
+    expect(typeOfGenre("expense", through(loyer, "income"))).toBe("bill");
+    expect(typeOfGenre("expense", through(loyer, "income", "savings"))).toBe(
       "bill",
     );
-    expect(kindOfGenre("expense", form({ kind: "income" }))).toBe("spending");
-    expect(kindOfGenre("income", loyer)).toBe("income");
-    expect(kindOfGenre("savings", loyer)).toBe("savings");
+    expect(typeOfGenre("expense", form({ kind: "income" }))).toBe("spending");
+    expect(typeOfGenre("income", loyer)).toBe("income");
+    expect(typeOfGenre("savings", loyer)).toBe("savings");
+  });
+
+  describe("_Sans date fixe_", () => {
+    const go = (
+      f: Form,
+      type: Parameters<typeof formWithType>[1],
+      isNew = true,
+    ) => formWithType(f, type, null, { isNew });
+
+    it("a new line starts on _Une seule fois_; a saved one keeps its rhythm", () => {
+      expect(go(form({}), "undated")).toMatchObject({
+        kind: "spending",
+        undated: true,
+        frequency: "once",
+      });
+      expect(go(form({}), "undated", false).frequency).toBe("monthly");
+      expect(go(form({ frequency: "every3" }), "undated").frequency).toBe(
+        "every3",
+      );
+    });
+
+    it("takes no week and no carry, and gives them back", () => {
+      const week = form({ frequency: "weekly", weekDay: 3, rollover: true });
+      const undated = go(week, "undated", false);
+      expect(undated).toMatchObject({
+        frequency: "once",
+        weekDay: null,
+        rollover: false,
+      });
+      expect(go(undated, "spending", false)).toMatchObject(week);
+    });
+
+    it("a frequency chosen since stays", () => {
+      const yearly = {
+        ...go(form({}), "undated"),
+        frequency: "yearly" as const,
+      };
+      expect(go(yearly, "spending")).toMatchObject({
+        undated: false,
+        frequency: "yearly",
+      });
+    });
+
+    it("_Revenu_ and back to _Dépense_ is without a date again", () => {
+      const income = go(go(form({}), "undated"), "income");
+      expect(income).toMatchObject({ kind: "income", undated: false });
+      expect(typeOfGenre("expense", income)).toBe("undated");
+      expect(go(go(form({}), "undated"), "bill")).toMatchObject({
+        kind: "bill",
+        undated: false,
+        frequency: "monthly",
+      });
+    });
   });
 });

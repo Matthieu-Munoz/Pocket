@@ -22,7 +22,7 @@ import {
 } from "../engine/account-months";
 import { type DateRange, weekOf } from "../engine/calendar";
 import { assignDelta, type WeekDay, weekDays } from "../engine/checkin";
-import { lineProgress } from "../engine/month";
+import { lineProgress, lineRoom } from "../engine/month";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -33,7 +33,7 @@ import { rulesOf } from "./support";
 /** An everyday line offered for a purchase. */
 export type PointChip = {
   lineId: Id;
-  /** Planned − spent this month; < 0: _dépassé_. */
+  /** `lineRoom` this month; < 0: _dépassé_. */
   left: Cents;
   /** What choosing it adds to _Reste à dépenser_ (≥ 0 in practice). */
   delta: Cents;
@@ -125,16 +125,20 @@ export function pointChips(
   today: IsoDate,
   transactionId: Id,
 ): PointChip[] {
-  return lineProgress(input, today)
-    .filter((p) => {
-      const line = input.lines.find((l) => l.id === p.lineId);
-      return line && !line.catchesUnplanned && line.archivedAt === null;
-    })
-    .map((p) => ({
-      lineId: p.lineId,
-      left: p.planned - p.spent,
-      delta: assignDelta(input, today, transactionId, p.lineId),
-    }));
+  return (
+    lineProgress(input, today)
+      .filter((p) => {
+        const line = input.lines.find((l) => l.id === p.lineId);
+        return line && !line.catchesUnplanned && line.archivedAt === null;
+      })
+      // A purchase with no date, once made, rarely takes a second one: last.
+      .sort((a, b) => Number(a.done ?? false) - Number(b.done ?? false))
+      .map((p) => ({
+        lineId: p.lineId,
+        left: lineRoom(p),
+        delta: assignDelta(input, today, transactionId, p.lineId),
+      }))
+  );
 }
 
 /** The month _Opérations_ opens on, from a line of _Budget de la semaine_: its own, on the week's last day so far. */

@@ -9,6 +9,7 @@ import { type Cents, formatMoney } from "../format/money";
 import { plural } from "../format/words";
 import type { LocalState } from "../local/types";
 import { lineIcon } from "../ui/group-icons";
+import { UNDATED_COPY } from "../ui/undated";
 import { lineHeaderBundle } from "./line-header";
 import { pendingTransfersOf, transactionsOf } from "./rows";
 
@@ -273,10 +274,18 @@ export function activityPocket(
       if (header) {
         const left = header.planned - total;
         const past = header.kind === "pastOpen" || header.kind === "closed";
+        // A purchase with no date is made or not: nothing is left of it.
+        const { done } = header.progress;
         hint =
           left < 0
             ? `${formatMoney(-left)} de trop`
-            : `${past ? "il restait" : "il reste"} ${formatMoney(left)}`;
+            : done !== undefined
+              ? done
+                ? UNDATED_COPY.done
+                : past
+                  ? UNDATED_COPY.never
+                  : UNDATED_COPY.notYet
+              : `${past ? "il restait" : "il reste"} ${formatMoney(left)}`;
       }
     }
   } else if (search) {

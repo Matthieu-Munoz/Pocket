@@ -4,7 +4,8 @@
 //   [mois]._); today's month or a later one can't be closed (409); before
 //   the first month, 404. A month already closed answers its close.
 // - `month.close` writes every record of the close at once: an override 0
-//   for every due item still unresolved, the close with its snapshot, its
+//   for every due item still unresolved and every purchase with no date not
+//   made (`undone`), the close with its snapshot, its
 //   effects and `lateChangesIn` (the late changes it took in, per source
 //   month, frozen: design §5.3), one rollover carry per rollover line, the
 //   leftover (to a pot, covered from one, or kept), and the archives of a
@@ -321,10 +322,13 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
     const at = ctx.now;
     const draft = new Draft(state, at);
 
-    // 1. Due items still unresolved: skipped for real; the owner's own
+    // 1. Due items still unresolved, and purchases with no date never made:
+    // skipped for real; the owner's own
     // overrides a skip replaces are kept, so the reopen gives them back.
     const skippedLineIds = [
-      ...new Set(preview.unresolved.map((d) => d.lineId)),
+      ...new Set(
+        [...preview.unresolved, ...(preview.undone ?? [])].map((d) => d.lineId),
+      ),
     ].sort();
     // Like due.skip, a close may reuse a key occupied by a payment
     // displaced by a concurrent calendar change. Settle the affected

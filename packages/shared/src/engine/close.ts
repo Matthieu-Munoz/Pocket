@@ -1,6 +1,6 @@
 // Month close (docs/spec/02-concepts.md#month-close,
 // docs/design/screens/month-close.md). Implemented in Phase 5 (engine-close).
-import type { Line } from "../domain/lines";
+import { isUndated, type Line } from "../domain/lines";
 import type {
   CarriedEntry,
   LeftoverSplit,
@@ -11,7 +11,7 @@ import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { withOpening } from "./first-month";
-import { dueItems, planOrder, rowsOfMonth } from "./month";
+import { dueItems, planOrder, purchasedLines, rowsOfMonth } from "./month";
 import { potAvailable, potCovered } from "./pots";
 import { planFor } from "./schedule";
 import type {
@@ -87,6 +87,8 @@ export function liveClose(
  *   actual 0, as the override 0 the close writes for it. Those with no
  *   resolution are `unresolved` (step 1). A resolution for a line that isn't
  *   a due item is ignored.
+ * - A line with no date (`isUndated`) whose purchase wasn't made is `undone`:
+ *   it counts planned 0 too, as the override 0 the close writes for it.
  * - Per line (`lines`, plan order): `planned` is the month's planned amount
  *   (rollover carry in included), `actual` the real total: dated lines the
  *   net of their rows (what was paid, a pot's part included); spending lines
@@ -160,11 +162,16 @@ export function closePreview(
   const rows: (SnapshotLine & { covered: Cents; potPaid: boolean })[] = [];
   const listed = new Set<string>();
   let available: Map<string, Cents> | null = null;
+  const purchased = purchasedLines(live);
+  const undone: NonNullable<ClosePreview["undone"]> = [];
   for (const p of planFor(input.month, input)) {
     listed.add(p.line.id);
     const potPaid = isPotPaid(p.line);
     if (p.line.kind === "spending") {
-      const planned = p.planned + p.carried;
+      const waits =
+        isUndated(p.line) && p.planned > 0 && !purchased.has(p.line.id);
+      if (waits) undone.push({ lineId: p.line.id, planned: p.planned });
+      const planned = waits ? 0 : p.planned + p.carried;
       const spent = actual.get(p.line.id) ?? 0;
       rows.push({
         lineId: p.line.id,
@@ -261,6 +268,7 @@ export function closePreview(
   return {
     ...snapshot,
     unresolved,
+    ...(undone.length > 0 && { undone }),
     closeFirst: null,
     alreadySent: close ? null : alreadySent(pending, input.month),
     lateChange: close ? lateChange(close.snapshot, snapshot) : 0,
@@ -271,6 +279,7 @@ export function closePreview(
 export function closeSnapshot(preview: ClosePreview): MonthSnapshot {
   const {
     unresolved: _unresolved,
+    undone: _undone,
     closeFirst: _closeFirst,
     alreadySent: _alreadySent,
     lateChange: _lateChange,

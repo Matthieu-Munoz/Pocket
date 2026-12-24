@@ -4,7 +4,7 @@ import type { CommandContext } from "../commands/types";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction, TransactionUpsert } from "../domain/transactions";
 import { budgetMonthOf } from "../engine/calendar";
-import { leftToSpend, lineProgress } from "../engine/month";
+import { leftToSpend, lineProgress, lineRoom } from "../engine/month";
 import type { Cents } from "../format/money";
 import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
@@ -68,9 +68,7 @@ export function activityEditPreview(
       previous,
       forecast: leftToSpend(input, today).forecast,
       month,
-      line: line
-        ? { remaining: line.planned - line.spent, planned: line.planned }
-        : null,
+      line: line ? { remaining: lineRoom(line), planned: line.planned } : null,
     };
   });
 }

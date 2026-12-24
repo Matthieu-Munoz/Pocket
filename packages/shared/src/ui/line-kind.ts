@@ -1,17 +1,22 @@
 // One _Dépense_ (owner round 3): the line editor asks for a _Genre_ (Revenu,
-// Dépense, Épargne), then for an expense _Quand ?_ (à date fixe, au fil du
-// mois). The stored kinds don't change: à date fixe is `bill`, au fil du mois
-// is `spending`. Both apps' editors and setup's quick line read this file.
+// Dépense, Épargne), then for an expense _Quand ?_ (à date fixe, sans date
+// fixe, au fil du mois). The stored kinds don't change: à date fixe is `bill`,
+// the other two are `spending`, _sans date fixe_ with `undated` on. Both apps'
+// editors and setup's quick line read this file.
 import type { Group } from "../domain/groups";
 import {
   DATED_LINE_KINDS,
   type Frequency,
+  type Line,
   type LineKind,
 } from "../domain/lines";
 import { NARROW_NBSP, NBSP } from "../format/money";
 
 /** When an expense leaves _Reste à dépenser_. */
-export type ExpenseTiming = "fixed" | "flowing";
+export type ExpenseTiming = "fixed" | "undated" | "flowing";
+
+/** What the editors choose between: a kind, or _Sans date fixe_ (`isUndated`). */
+export type LineType = LineKind | "undated";
 
 /** The editor's _Genre_: `bill` and `spending` are one _Dépense_. */
 export type LineGenre = "income" | "expense" | "savings";
@@ -37,6 +42,11 @@ export const EXPENSE_TIMINGS: readonly {
     description: `Loyer, abonnements${NBSP}: retiré du reste à dépenser dès le début du mois.`,
   },
   {
+    value: "undated",
+    label: "Sans date fixe",
+    description: `Coiffeur, cadeau${NBSP}: un seul achat, le jour que tu veux.`,
+  },
+  {
     value: "flowing",
     label: "Au fil du mois",
     description: `Courses, essence${NBSP}: retiré quand tu dépenses.`,
@@ -51,12 +61,39 @@ export const LINE_KIND_LABELS: Record<LineKind, string> = {
   savings: "Épargne",
 };
 
-export const kindOfTiming = (timing: ExpenseTiming): "bill" | "spending" =>
-  timing === "fixed" ? "bill" : "spending";
+const LINE_TYPE_LABELS: Record<LineType, string> = {
+  ...LINE_KIND_LABELS,
+  undated: "Dépense sans date fixe",
+};
+
+/** Every type in one list, in the glossary's order. */
+export const LINE_TYPES: readonly { value: LineType; label: string }[] = (
+  ["income", "bill", "undated", "spending", "savings"] as const
+).map((value) => ({ value, label: LINE_TYPE_LABELS[value] }));
+
+/** The type a line or an editor's form is of. */
+export const lineTypeOf = (
+  line: Pick<Line, "kind"> & { undated?: boolean },
+): LineType =>
+  line.kind === "spending" && line.undated ? "undated" : line.kind;
+
+/** A line's type in full, as the editors and the export name it. */
+export const lineTypeLabel = (
+  line: Pick<Line, "kind"> & { undated?: boolean },
+): string => LINE_TYPE_LABELS[lineTypeOf(line)];
+
+export const typeOfTiming = (timing: ExpenseTiming): LineType =>
+  timing === "fixed" ? "bill" : timing === "undated" ? "undated" : "spending";
 
 /** null for a line that isn't an expense. */
-export const timingOfKind = (kind: LineKind): ExpenseTiming | null =>
-  kind === "bill" ? "fixed" : kind === "spending" ? "flowing" : null;
+export const timingOfType = (type: LineType): ExpenseTiming | null =>
+  type === "bill"
+    ? "fixed"
+    : type === "undated"
+      ? "undated"
+      : type === "spending"
+        ? "flowing"
+        : null;
 
 export const genreOfKind = (kind: LineKind): LineGenre =>
   kind === "bill" || kind === "spending" ? "expense" : kind;
@@ -99,6 +136,13 @@ export type KeptByKind = {
   timing?: ExpenseTiming;
   automatic?: Partial<Record<LineKind, boolean>>;
   weekly?: { weekDay: number | null };
+  /** What _Sans date fixe_ replaced; `auto`: it chose _Une seule fois_ itself. */
+  undated?: {
+    frequency: Frequency;
+    weekDay: number | null;
+    rollover: boolean;
+    auto: boolean;
+  };
 };
 
 /** The part of the editors' form a change of kind touches. */
@@ -108,18 +152,66 @@ export type KindFields = {
   weekDay: number | null;
   automatic: boolean;
   potId: string | null;
+  rollover: boolean;
+  undated: boolean;
   kept?: KeptByKind;
 };
 
-/** The kind behind a chosen _Genre_: _Dépense_ comes back to the timing it had. */
-export function kindOfGenre(
+/** The type behind a chosen _Genre_: _Dépense_ comes back to the timing it had. */
+export function typeOfGenre(
   genre: LineGenre,
-  form: Pick<KindFields, "kind" | "kept">,
-): LineKind {
+  form: Pick<KindFields, "kind" | "undated" | "kept">,
+): LineType {
   if (genre !== "expense") return genre;
-  return kindOfTiming(
-    timingOfKind(form.kind) ?? form.kept?.timing ?? "flowing",
+  return typeOfTiming(
+    timingOfType(lineTypeOf(form)) ?? form.kept?.timing ?? "flowing",
   );
+}
+
+/**
+ * The form on another type (`formWithKind` for the kind). _Sans date fixe_
+ * takes no week and no carry, and a new line starts on _Une seule fois_ there;
+ * a saved one keeps its rhythm. Leaving it gives back what it replaced, unless
+ * the frequency was changed since.
+ */
+export function formWithType<F extends KindFields>(
+  form: F,
+  type: LineType,
+  firstPotId: string | null,
+  { isNew }: { isNew: boolean },
+): F {
+  const from = lineTypeOf(form);
+  if (type === from) return form;
+  if (type === "undated") {
+    const next = formWithKind(form, "spending", firstPotId);
+    const { frequency, weekDay, rollover } = next;
+    const auto = frequency === "weekly" || (isNew && frequency === "monthly");
+    return {
+      ...next,
+      undated: true,
+      rollover: false,
+      weekDay: null,
+      frequency: auto ? "once" : frequency,
+      kept: { ...next.kept, undated: { frequency, weekDay, rollover, auto } },
+    };
+  }
+  if (from !== "undated") return formWithKind(form, type, firstPotId);
+  const { undated: was, ...kept } = form.kept ?? {};
+  const back = {
+    ...form,
+    undated: false,
+    ...(was && { rollover: was.rollover }),
+    ...(was?.auto &&
+      form.frequency === "once" && {
+        frequency: was.frequency,
+        weekDay: was.weekDay,
+      }),
+    kept,
+  };
+  const next = formWithKind(back, type, firstPotId);
+  return type === "spending"
+    ? next
+    : { ...next, kept: { ...next.kept, timing: "undated" } };
 }
 
 /**
@@ -137,7 +229,7 @@ export function formWithKind<F extends KindFields>(
   const wasDated = DATED_LINE_KINDS.includes(form.kind);
   const dated = DATED_LINE_KINDS.includes(kind);
   const kept: KeptByKind = { ...form.kept };
-  const timing = timingOfKind(form.kind);
+  const timing = timingOfType(lineTypeOf(form));
   if (timing) kept.timing = timing;
 
   let automatic = defaultAutomatic(kind);

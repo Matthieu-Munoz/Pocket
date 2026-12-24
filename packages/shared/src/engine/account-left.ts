@@ -3,7 +3,13 @@ import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { accountRules } from "./account-months";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
-import { dueItems, inputOfMonth, lineProgress, planOrder } from "./month";
+import {
+  dueItems,
+  inputOfMonth,
+  lineProgress,
+  lineRoom,
+  planOrder,
+} from "./month";
 import { potAvailable, spendFromPot } from "./pots";
 import type { DueItem, LineProgress, MonthInput } from "./types";
 
@@ -33,7 +39,7 @@ export function remainingPlan(
 ): ForecastItem[] {
   return progress.flatMap((p) => {
     const line = lines.get(p.lineId);
-    const amount = Math.max(0, p.planned - p.spent);
+    const amount = Math.max(0, lineRoom(p));
     return line && amount > 0 ? [{ line, amount, month: p.month }] : [];
   });
 }

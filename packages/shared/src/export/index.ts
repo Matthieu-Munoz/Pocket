@@ -25,7 +25,7 @@ import {
   isGroupIcon,
   lineIcon,
 } from "../ui/group-icons";
-import { LINE_KIND_LABELS } from "../ui/line-kind";
+import { lineTypeLabel } from "../ui/line-kind";
 import { FREQUENCY_LABELS } from "../ui/schedule";
 
 // ---- CSV cells ----
@@ -245,7 +245,7 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
         group(l.groupId),
         l.name,
         lineIconOf(l),
-        LINE_KIND_LABELS[l.kind],
+        lineTypeLabel(l),
         csvAmount(l.amount),
         FREQUENCY_LABELS[l.frequency],
         l.weekDay === null ? "" : capitalize(weekDayName(l.weekDay)),

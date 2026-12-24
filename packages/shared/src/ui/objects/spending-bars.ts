@@ -4,18 +4,21 @@
 // its spoken name.
 import type { LineProgress, UnplannedSummary } from "../../api/months";
 import type { Group, GroupColor } from "../../domain/groups";
-import type { Line } from "../../domain/lines";
+import { isUndated, type Line } from "../../domain/lines";
 import {
   type Cents,
   type Id,
   type IsoDate,
+  type MonthKey,
   parseMonthKey,
 } from "../../domain/primitives";
 import { type CalendarContext, ownRange } from "../../engine/account-months";
 import { type LineMonth, usualSpending } from "../../engine/line-history";
+import type { PlanContext } from "../../engine/types";
 import { monthName } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { HomeMonthKind } from "../home";
+import { postponeTo, UNDATED_COPY } from "../undated";
 import { agree, count, dayWords, lineLook, monthWord } from "./words";
 
 /** A sentence in parts: `amount` is the big one, `planned` is in pencil. */
@@ -24,6 +27,8 @@ export type BarText = { text: string; look: "text" | "amount" | "planned" }[];
 export type BarAction =
   /** _Rattraper_: what is missing, taken from another line. */
   | { kind: "cover"; label: string; amount: Cents }
+  /** _Déplacer en janvier_, _Pas ce mois-ci_: a purchase with no date, not made. */
+  | { kind: "postpone" | "skip"; label: string }
   | { kind: "add" | "operations"; label: string };
 
 export type BarHistory = {
@@ -93,6 +98,8 @@ export type SpendingBarsInput = {
   lines: readonly Line[];
   groups: readonly Group[];
   calendar: CalendarContext;
+  /** What says where a purchase with no date can move (`postponeTo`). */
+  plan?: PlanContext;
   /** `lineHistory` by line. */
   history: ReadonlyMap<Id, LineMonth[]>;
   unplanned: UnplannedSummary;
@@ -116,7 +123,16 @@ export function spendingBars(input: SpendingBarsInput): {
           id: line.id,
           name: line.name,
           ...lineLook(input.groups, line),
-          ...barOf(p, line.name, kind, end, input.history.get(line.id) ?? []),
+          ...(p.done === undefined || !isUndated(line)
+            ? barOf(p, line.name, kind, end, input.history.get(line.id) ?? [])
+            : undatedBar(
+                { ...p, done: p.done },
+                line,
+                kind,
+                end,
+                input.plan ? postponeTo(line, p.month, input.plan) : null,
+                input.history.get(line.id) ?? [],
+              )),
         },
       ];
     }),
@@ -252,6 +268,88 @@ function barOf(
     ]),
   };
 }
+
+/**
+ * A purchase with no date: full until it is made, then nothing is left,
+ * whatever it cost less than planned. Over its plan it reads as any line does.
+ */
+function undatedBar(
+  p: LineProgress & { done: boolean },
+  line: Line,
+  kind: HomeMonthKind,
+  monthEnd: IsoDate,
+  moveTo: MonthKey | null,
+  months: LineMonth[],
+): Omit<BarView, "id" | "name" | "icon" | "color"> {
+  const { name } = line;
+  const { planned, spent, done } = p;
+  const current = kind === "current";
+  // One time: no other month to compare with; else never an average, which a
+  // month without it would halve.
+  const history =
+    current && line.frequency !== "once" ? historyOf(months) : null;
+  const over = spent > planned;
+  if (planned <= 0 || (done && over)) {
+    const bar = barOf(p, name, kind, monthEnd, []);
+    return { ...bar, panel: { ...bar.panel, history: withoutUsual(history) } };
+  }
+  const base = { over: false, outline: false, planned: false, end: null };
+  const panel = (sentence: BarText, actions: BarAction[]): BarPanel => ({
+    sentence,
+    second: null,
+    history: withoutUsual(history),
+    actions,
+  });
+  const plannedText: BarText = [
+    inPencil(planned),
+    text(` ${agree(planned, "prévu")}`),
+  ];
+  if (kind === "future") {
+    return {
+      ...base,
+      level: 1,
+      planned: true,
+      spoken: `${name}, ${spokenMoney(planned, { planned: true })}, ${UNDATED_COPY.hint}`,
+      panel: panel([...plannedText, text(`, ${UNDATED_COPY.hint}`)], []),
+    };
+  }
+  if (done) {
+    return {
+      ...base,
+      level: 0,
+      end: UNDATED_COPY.made,
+      spoken: `${name}, ${UNDATED_COPY.made}, ${spokenMoney(spent)}`,
+      panel: panel(
+        [
+          text(`${UNDATED_COPY.done}, `),
+          amount(spent),
+          ...(spent === planned ? [] : [text(" sur "), inPencil(planned)]),
+        ],
+        current ? actionsOf(0) : fixable(kind),
+      ),
+    };
+  }
+  const state = current ? UNDATED_COPY.notYet : UNDATED_COPY.never;
+  return {
+    ...base,
+    level: 1,
+    spoken: `${name}, ${state.toLocaleLowerCase("fr-FR")}, ${spokenMoney(planned, { planned: true })}`,
+    panel: panel(
+      [text(`${state}, `), ...plannedText],
+      current
+        ? [
+            { kind: "add", label: UNDATED_COPY.note },
+            moveTo === null
+              ? { kind: "skip", label: UNDATED_COPY.skip }
+              : { kind: "postpone", label: UNDATED_COPY.move(moveTo) },
+          ]
+        : fixable(kind),
+    ),
+  };
+}
+
+const withoutUsual = (history: BarHistory | null) =>
+  history && { ...history, usual: null };
 
 /** An amount of the second sentence: no larger than its words. */
 const amountInLine = (cents: Cents) => text(formatMoney(cents));

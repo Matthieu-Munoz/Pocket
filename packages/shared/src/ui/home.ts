@@ -42,6 +42,7 @@ import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { dayOrdinal } from "../format/words";
 import { overTag } from "./overspend";
 import { withDe } from "./schedule";
+import { UNDATED_COPY } from "./undated";
 
 // ---- copy ----
 
@@ -324,6 +325,18 @@ export function lineProgressView(
   } else {
     const head = spentPart(progress.spent, progress.planned, true);
     spoken = `${said}, ${head}${spokenCarried}${tail(progress.spent, progress.planned, "de plus que prévu")}.`;
+  }
+
+  // With no date: made or not, never what is left of it. Over, as any line.
+  if (progress.done !== undefined && progress.planned > 0 && monthOver <= 0) {
+    const state = progress.done
+      ? UNDATED_COPY.done
+      : ctx.kind === "current"
+        ? UNDATED_COPY.notYet
+        : UNDATED_COPY.never;
+    if (current) remaining = { text: state, tone: "calm" };
+    else sentence = { text: state, tone: "calm" };
+    spoken = `${said}, ${spentPart(progress.spent, progress.planned, true)}, ${state.toLocaleLowerCase("fr-FR")}.`;
   }
 
   if (current && week && sentence) {

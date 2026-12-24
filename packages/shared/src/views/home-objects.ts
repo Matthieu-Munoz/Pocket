@@ -33,6 +33,7 @@ import {
   ticketsView,
   transferFact,
 } from "../ui/objects";
+import { undatedAsked } from "../ui/undated";
 import { checkInReviewOf } from "./checkin";
 import type { HomeBundle } from "./home";
 import { monthInputWithRules } from "./month-input";
@@ -92,6 +93,7 @@ function homeObjectsOnce(
     lines,
     groups,
     calendar: shown,
+    plan: shown,
     history: new Map(
       isCurrent
         ? summary.lines.map((p) => [
@@ -124,6 +126,7 @@ function homeObjectsOnce(
     }),
     slips: {
       ...slipFacts(state, home, forecast),
+      ...(isCurrent && { undated: undatedAsked(now, summary.lines, today) }),
       ...(isCurrent ? { renewals: renewalSlips(now, today) } : {}),
     },
     lines: bars,

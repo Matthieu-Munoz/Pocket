@@ -2,18 +2,27 @@
 // its transactions, which then read as _hors plan_ (the foreign key's `set
 // null` becomes a tolerant read, design §7.3), and tombstones its overrides
 // (the cascade). Archiving only sets `archivedAt`.
-import { CONFLICT_MESSAGES } from "../api/errors";
-import { type Line, type LineCreate, lineSchema } from "../domain/lines";
+import { CONFLICT_MESSAGES, monthClosedMessage } from "../api/errors";
+import {
+  isUndated,
+  type Line,
+  type LineCreate,
+  lineCreateSchema,
+  lineSchema,
+} from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import { addMonths } from "../engine/calendar";
 import { liveClose } from "../engine/close";
+import { lineProgress } from "../engine/month";
 import {
   plannedAmount,
   plannedIn,
   planOverrideAmount,
 } from "../engine/schedule";
+import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
 import { isGroupIcon } from "../ui/group-icons";
+import { undatedWaiting } from "../ui/undated";
 import { monthInputWithRules } from "../views/month-input";
 import {
   check,
@@ -95,16 +104,18 @@ export function checkLineRefs(
 /**
  * D14's rules on a line's own fields: an icon from the curated list; the
  * surprises flag only on a monthly spending line with no rollover (400), and
- * on one live line at most (409). `line` is the line as it would be stored.
+ * on one live line at most (409); _Sans date fixe_ only where it means
+ * something (`isUndated`, 400). `line` is the line as it would be stored.
  */
 export function surprisesLineRefusal(
   state: LocalState,
   line: Pick<
     Line,
     "id" | "kind" | "frequency" | "rollover" | "archivedAt" | "icon"
-  > & { catchesUnplanned?: boolean },
+  > & { catchesUnplanned?: boolean; undated?: boolean },
 ): Refusal | null {
   if (line.icon != null && !isGroupIcon(line.icon)) return invalid();
+  if (line.undated && !isUndated(line)) return invalid();
   if (!line.catchesUnplanned || line.archivedAt !== null) return null;
   if (line.kind !== "spending" || line.frequency !== "monthly" || line.rollover)
     return invalid();
@@ -144,7 +155,9 @@ export function insertLine(
 ): Line | Refusal {
   const refused = checkLineRefs(draft, body);
   if (refused) return refused;
-  const { id, sortOrder, ...fields } = body;
+  // Kept only when on: every other line stays as an older app writes it.
+  const { id, sortOrder, undated, ...rest } = body;
+  const fields = { ...rest, ...(undated && { undated }) };
   const rules = surprisesLineRefusal(draft, {
     ...fields,
     id: id ?? ("" as Id),
@@ -268,6 +281,7 @@ export const lineCommands: CommandHandlers<
   | "line.delete"
   | "line.archive"
   | "line.unarchive"
+  | "line.postpone"
 > = {
   /** Without `sortOrder` the line takes the default place in its group. */
   "line.create": (state, { body }, ctx) => {
@@ -302,6 +316,16 @@ export const lineCommands: CommandHandlers<
       stored.weekDay !== null
     ) {
       set.weekDay = null;
+    }
+    if (set.undated === false && !stored.undated) delete set.undated;
+    // A line that becomes something else (weekly, a bill) is no longer a
+    // purchase with no date, unless the patch says it is (then refused).
+    if (
+      stored.undated &&
+      patch.undated === undefined &&
+      !isUndated({ ...stored, ...set })
+    ) {
+      set.undated = false;
     }
     const merged = check(lineSchema, { ...stored, ...set });
     if (isRefusal(merged)) return merged;
@@ -379,5 +403,76 @@ export const lineCommands: CommandHandlers<
     const refused = surprisesLineRefusal(state, row);
     if (refused) return refused;
     return done([lineWrite(row)], row);
+  },
+
+  /**
+   * _Déplacer en janvier_ on a purchase with no date not made yet. A one-time
+   * line changes its month, with the amount it had there; any other skips the
+   * month (an override 0) and leaves a one-time copy in the next one, unless
+   * the line is already planned there. Ordinary records, so an older app reads
+   * them, and `planRestoreOf` undoes it. The copy's id is a natural key: two
+   * devices moving the same purchase make one.
+   */
+  "line.postpone": (state, { id, month }, ctx) => {
+    const line = state.get("line", id);
+    if (!line) return notFound();
+    const rules = rulesOf(state);
+    if (rules.length === 0 || !isUndated(line)) return invalid();
+    const input = monthInputWithRules(state, rules, month);
+    if (liveClose(input.closes, month))
+      return conflict(monthClosedMessage(month));
+    const waiting = undatedWaiting(input, lineProgress(input, ctx.today)).find(
+      (w) => w.lineId === id,
+    );
+    if (!waiting) return conflict(CONFLICT_MESSAGES.changedDue);
+    const to = addMonths(month, 1);
+    const draft = new Draft(state, ctx.now);
+    const own = overrideOf(state, id, month);
+    if (line.frequency === "once") {
+      if (own) draft.remove("lineOverride", own.id);
+      const there = overrideOf(state, id, to);
+      if (own)
+        draft.put(
+          "lineOverride",
+          overrideRow(
+            draft,
+            { lineId: id, month: to, amount: own.amount },
+            ctx.now,
+          ),
+        );
+      else if (there) draft.remove("lineOverride", there.id);
+      draft.put("line", {
+        ...line,
+        anchorMonth: to,
+        startMonth: to,
+        endMonth: null,
+        updatedAt: ctx.now,
+      });
+      return done(draft.writes(), { lineId: id, month: to });
+    }
+    draft.put(
+      "lineOverride",
+      overrideRow(draft, { lineId: id, month, amount: 0 }, ctx.now),
+    );
+    if (waiting.moveTo === null)
+      return done(draft.writes(), { lineId: id, month: to });
+    const copyId = idFor("line", [id, to, "moved"]);
+    const body = check(lineCreateSchema, {
+      id: state.record("line", copyId) ? ctx.newId() : copyId,
+      groupId: line.groupId,
+      name: line.name,
+      kind: line.kind,
+      icon: line.icon ?? null,
+      amount: waiting.planned,
+      frequency: "once",
+      anchorMonth: to,
+      startMonth: to,
+      defaultAccountId: line.defaultAccountId,
+      undated: true,
+    });
+    if (isRefusal(body)) return body;
+    const copy = insertLine(draft, body, ctx);
+    if (isRefusal(copy)) return copy;
+    return done(draft.writes(), { lineId: copy.id, month: to });
   },
 };

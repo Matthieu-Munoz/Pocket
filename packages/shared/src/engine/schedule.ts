@@ -1,6 +1,11 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import type { Frequency, Line, LineOverride } from "../domain/lines";
+import {
+  type Frequency,
+  isUndated,
+  type Line,
+  type LineOverride,
+} from "../domain/lines";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import {
@@ -92,7 +97,8 @@ export function weeklyBase(
  * remainder (`instalmentRemainder`). In the month the first month's start is
  * in, recurring everyday lines plan the days left only (`countedRange`): their
  * share to the euro, weekly lines their remaining occurrences. One-time
- * expenses keep their entire amount, even in a short first month.
+ * expenses and purchases with no date keep their entire amount, even in a
+ * short first month.
  */
 export function plannedAmount(
   line: Line,
@@ -141,7 +147,8 @@ function amountIn(
   if (
     override === null &&
     line.kind === "spending" &&
-    line.frequency !== "once"
+    line.frequency !== "once" &&
+    !isUndated(line)
   ) {
     const { days } = ownRange(line, month, ctx);
     if (range.days < days) {

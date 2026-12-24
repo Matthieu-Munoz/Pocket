@@ -1,13 +1,23 @@
 // Plan's list and editor share the same month calculation, including the
 // shortened first month, calendar changes, overrides and frozen months.
 import type { Group } from "../domain/groups";
-import { LINE_KINDS, type Line, type LineKind } from "../domain/lines";
+import {
+  isUndated,
+  LINE_KINDS,
+  type Line,
+  type LineKind,
+} from "../domain/lines";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { liveClose } from "../engine/close";
 import { openingOf } from "../engine/first-month";
 import { lineHistory } from "../engine/line-history";
-import { inputOfMonth, moveSources } from "../engine/month";
+import {
+  inputOfMonth,
+  moveSources,
+  purchasedLines,
+  rowsOfMonth,
+} from "../engine/month";
 import { potTargetPace } from "../engine/pots";
 import {
   dueDate,
@@ -23,6 +33,7 @@ import { capitalize, formatMonth } from "../format/dates";
 import { formatMoney, spokenMoney } from "../format/money";
 import { ignoredLines, PLAN_BAND_TITLES } from "../ui/plan-bands";
 import { dayLabel, monthWords, weeklyMeta } from "../ui/schedule";
+import { UNDATED_COPY } from "../ui/undated";
 
 export type PlanBar = {
   line: Line;
@@ -220,6 +231,10 @@ export function planPocket(input: MonthInput): PlanPocket {
 
 function hintFor(p: PlannedLine, input: MonthInput) {
   const { line, carried, dueDate: date } = p;
+  if (isUndated(line))
+    return purchasedLines(rowsOfMonth(input)).has(line.id)
+      ? UNDATED_COPY.made
+      : UNDATED_COPY.hint;
   if (paid(line)) return "avec sa poche";
   if (carried) return `dont ${formatMoney(carried)} reportés`;
   if (line.instalmentCount) {
@@ -425,6 +440,8 @@ export function planHistory(
   amount: number,
 ) {
   if (line.kind !== "spending") return null;
+  // One purchase has no usual amount.
+  if (isUndated(line) && line.frequency === "once") return null;
   const months = lineHistory(input, line.id, today).filter((m) => !m.partial);
   if (!months.length) return null;
   const total = months.reduce((sum, m) => sum + m.spent, 0);
@@ -436,6 +453,7 @@ export function planHistory(
   const regular =
     (line.frequency === "monthly" || line.frequency === "weekly") &&
     !line.rollover &&
+    !isUndated(line) &&
     months.filter((m) => m.spent > 0).length >= 4 &&
     average > 0;
   return {

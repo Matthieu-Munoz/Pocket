@@ -90,6 +90,7 @@ describe("row types match the domain schemas field for field", () => {
         | "stoppedDebit"
         | "icon"
         | "catchesUnplanned"
+        | "undated"
       >
     >();
     expectTypeOf<typeof s.lineOverrides.$inferSelect>().toEqualTypeOf<

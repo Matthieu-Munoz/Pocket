@@ -180,4 +180,47 @@ describe("an app that doesn't know the actions round's commands", () => {
     });
     expect(there.get("line", X.lines.courses)?.archivedAt).toBeNull();
   });
+
+  // The sans-date round adds one optional field, `undated`: not in KNOWN,
+  // which pins what is installed. An older app reads the line without it, an
+  // ordinary _Au fil du mois_ line for the same amount in the same month, and
+  // drops it on its next edit of the line: an envelope again, never a loss.
+  it("reads a purchase with no date as an envelope, and drops the flag on its edit", () => {
+    const made = here.ok({
+      type: "line.create",
+      body: {
+        groupId: X.groups.courses,
+        name: "Coiffeur",
+        kind: "spending",
+        amount: 2500,
+        frequency: "once",
+        anchorMonth: "2026-12" as MonthKey,
+        startMonth: "2026-12" as MonthKey,
+        undated: true,
+      },
+    });
+    const moved = here.ok({
+      type: "line.postpone",
+      id: made.id,
+      month: "2026-12" as MonthKey,
+    });
+    expect(moved.lineId).toBe(made.id);
+    const known = (KNOWN.line ?? "").split(" ");
+    const { undated, ...rest } = here.get("line", made.id) ?? {};
+    expect(undated).toBe(true);
+    for (const field of Object.keys(rest)) expect(known).toContain(field);
+
+    // What the older app holds after its strict parse, then its edit.
+    sync();
+    there.put("line", rest);
+    homeBundle(there.state, { today: TODAY });
+    planBundle(there.state, { today: TODAY, month: "2027-01" as MonthKey });
+    there.ok({ type: "line.patch", id: made.id, body: { amount: 3000 } });
+    expect(there.get("line", made.id)).toMatchObject({
+      kind: "spending",
+      amount: 3000,
+      anchorMonth: "2027-01",
+    });
+    expect(there.get("line", made.id)?.undated).toBeUndefined();
+  });
 });

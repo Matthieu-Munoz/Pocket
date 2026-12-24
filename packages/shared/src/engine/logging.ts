@@ -4,7 +4,7 @@
 // docs/design/patterns.md#likely-lines, docs/design/screens/activity.md#data,
 // docs/spec/02-concepts.md#the-numbers). Implemented in Phase 2
 // (engine-logging).
-import type { Line, LineKind } from "../domain/lines";
+import { isUndated, type Line, type LineKind } from "../domain/lines";
 import {
   type Cents,
   diffDays,
@@ -19,7 +19,7 @@ import {
   ownMonthAccounts,
 } from "./account-months";
 import { budgetMonthOf } from "./calendar";
-import { planOrder } from "./month";
+import { planOrder, purchasedLines } from "./month";
 import { planFor } from "./schedule";
 import type { PlanContext, PlannedLine } from "./types";
 
@@ -37,6 +37,9 @@ export type LikelyLine = {
 
 /** Days of use the ranking looks back over, today included. */
 const RECENCY_DAYS = 30;
+
+/** Purchases with no date put first at most, so they never hide the daily lines. */
+const UNDATED_FIRST = 2;
 
 /**
  * lcm(7…36): every day's weight `1 ÷ (1 + daysAgo ÷ 7)` = `7 ÷ (7 + daysAgo)`
@@ -70,6 +73,9 @@ const DUE_KIND: Record<LikelyMode, LineKind | null> = {
  * On today's budget month, a line whose account is in another month today is
  * read in that month: the one the operation will count for.
  *
+ * Then, for an expense, the purchases with no date (`isUndated`) not made yet,
+ * in plan order: the first two, due as well. One already made goes last.
+ *
  * Then by use: each live operation on the line over the last 30 days (today
  * included) weighs `1 ÷ (1 + daysAgo ÷ 7)`; before-Pocket entries don't count.
  * Ties, unused lines included, in plan order.
@@ -88,25 +94,30 @@ export function likelyLines(input: {
   const { mode, month, today, ctx, toPotId } = input;
   const plan = planToday(month, today, ctx);
   const settled = settledInTheirMonth(plan, ctx);
+  const made = settledInTheirMonth(plan, ctx, purchasedIn);
   const use = recentUse(ctx.transactions, today);
   const dueKind = DUE_KIND[mode];
+  let first = 0;
 
   const candidates = plan.flatMap((p, rank) => {
     const { line } = p;
     if (line.archivedAt !== null) return [];
-    const due =
-      line.kind === dueKind &&
-      !line.automatic &&
-      p.planned > 0 &&
-      p.dueDate !== null &&
-      p.dueDate <= today &&
-      !settled.has(line.id);
+    const undated = mode === "expense" && isUndated(line);
+    const due = undated
+      ? p.planned > 0 && !made.has(line.id) && first++ < UNDATED_FIRST
+      : line.kind === dueKind &&
+        !line.automatic &&
+        p.planned > 0 &&
+        p.dueDate !== null &&
+        p.dueDate <= today &&
+        !settled.has(line.id);
     if (!offered(line, mode, due, settled, toPotId)) return [];
     return [
       {
         likely: { line, due, planned: p.planned },
         rank,
         dueDate: p.dueDate,
+        last: undated && made.has(line.id),
         weight: use.get(line.id) ?? NO_USE,
       },
     ];
@@ -116,10 +127,12 @@ export function likelyLines(input: {
     if (a.likely.due !== b.likely.due) return a.likely.due ? -1 : 1;
     if (a.likely.due) {
       if (a.dueDate !== b.dueDate) {
-        return (a.dueDate ?? "") < (b.dueDate ?? "") ? -1 : 1;
+        // With no date: after the bills that are due.
+        return (a.dueDate ?? "9") < (b.dueDate ?? "9") ? -1 : 1;
       }
       return a.rank - b.rank;
     }
+    if (a.last !== b.last) return a.last ? 1 : -1;
     if (a.weight !== b.weight) return a.weight < b.weight ? 1 : -1;
     return a.rank - b.rank;
   });
@@ -148,14 +161,15 @@ function planToday(
     .sort((a, b) => order({ lineId: a.line.id }, { lineId: b.line.id }));
 }
 
-/** Ids of the planned lines with a live transaction counting for their month. */
+/** Ids of the planned lines `lineIds` finds settled in their month. */
 function settledInTheirMonth(
   plan: PlannedLine[],
   ctx: PlanContext,
+  lineIds = settledLineIds,
 ): Set<string> {
   const ids = new Set<string>();
   for (const month of new Set(plan.map((p) => p.month))) {
-    const settled = settledLineIds(month, ctx);
+    const settled = lineIds(month, ctx);
     for (const p of plan) {
       if (p.month === month && settled.has(p.line.id)) ids.add(p.line.id);
     }
@@ -215,6 +229,13 @@ function settledLineIds(month: MonthKey, ctx: PlanContext): Set<string> {
     if (countedMonthOf(tx, ctx) === month) ids.add(tx.lineId);
   }
   return ids;
+}
+
+/** Ids of the lines whose purchase was made in `month` (`purchasedLines`). */
+function purchasedIn(month: MonthKey, ctx: PlanContext): Set<string> {
+  return purchasedLines(
+    ctx.transactions.filter((tx) => countedMonthOf(tx, ctx) === month),
+  );
 }
 
 /**

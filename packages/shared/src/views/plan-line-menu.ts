@@ -3,16 +3,19 @@
 // offers), and _Monter_ / _Descendre_ among the lines drawn beside it
 // (plan.md § Line editor, patterns § Money moves). Pure, over the month's own
 // input; the screens send the writes.
-import type { Line } from "../domain/lines";
+import { isUndated, type Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { lineProgress, moveSources } from "../engine/month";
 import { planFor, planOverrideAmount } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import { type HomeMonthKind, lineProgressView } from "../ui/home";
+import { postponeTo } from "../ui/undated";
 
 export type MonthActions = {
   /** The amount that plans 0 for the line this month; null when it can't be skipped. */
   skip: (line: Line) => Cents | null;
+  /** The month _Déplacer_ takes a purchase with no date to; null when it can't. */
+  postpone: (line: Line) => MonthKey | null;
   /** Whether money can go to the line this month. */
   takes: (line: Line) => boolean;
   /** What the line is over by, for the move sheet; 0 when nothing is missing. */
@@ -21,6 +24,7 @@ export type MonthActions = {
 
 const NONE: MonthActions = {
   skip: () => null,
+  postpone: () => null,
   takes: () => false,
   over: () => 0,
 };
@@ -52,15 +56,21 @@ export function monthActions(
   );
   /** Paid, received, set aside or spent from already: there is nothing to skip. */
   const started = (line: Line) =>
-    line.kind === "spending"
-      ? (progress.get(line.id)?.spent ?? 0) !== 0
-      : input.transactions.some(
-          (t) =>
-            t.lineId === line.id &&
-            t.deletedAt === null &&
-            (t.occurrenceMonth ?? t.countsFor) === month,
-        );
+    isUndated(line)
+      ? progress.get(line.id)?.done === true
+      : line.kind === "spending"
+        ? (progress.get(line.id)?.spent ?? 0) !== 0
+        : input.transactions.some(
+            (t) =>
+              t.lineId === line.id &&
+              t.deletedAt === null &&
+              (t.occurrenceMonth ?? t.countsFor) === month,
+          );
   return {
+    postpone: (line) =>
+      (planned.get(line.id)?.planned ?? 0) > 0 && !started(line)
+        ? postponeTo(line, month, input)
+        : null,
     skip: (line) => {
       const row = planned.get(line.id);
       if (

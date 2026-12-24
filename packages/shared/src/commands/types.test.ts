@@ -249,6 +249,7 @@ const EXAMPLES: CommandInput[] = [
     closed: ["2026-11"],
     rows: [{ kind: "line", id, before: W.lines[0], after: null }],
   },
+  { type: "line.postpone", id, month: "2026-12" },
 ] as CommandInput[];
 
 describe("Command", () => {
@@ -274,6 +275,7 @@ describe("Command", () => {
       "pot.delete",
       "pot.restore",
       "plan.restore",
+      "line.postpone",
     ]);
     for (const type of COMMAND_TYPES) {
       expect(type).toMatch(/^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/);

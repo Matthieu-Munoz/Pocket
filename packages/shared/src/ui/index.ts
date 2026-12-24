@@ -35,16 +35,21 @@ export {
   EXPENSE_TIMINGS,
   type ExpenseTiming,
   formWithKind,
+  formWithType,
   genreOfKind,
   type KeptByKind,
-  kindOfGenre,
-  kindOfTiming,
   LINE_GENRES,
   LINE_KIND_LABELS,
+  LINE_TYPES,
   type LineGenre,
+  type LineType,
+  lineTypeLabel,
+  lineTypeOf,
   startingKind,
   TIMING_LEGEND,
-  timingOfKind,
+  timingOfType,
+  typeOfGenre,
+  typeOfTiming,
 } from "./line-kind";
 export {
   backToNowLabel,
@@ -111,6 +116,15 @@ export {
   type SyncSheetStatus,
   syncSheetOpens,
 } from "./sync-waits";
+export {
+  madeIn,
+  postponeTo,
+  UNDATED_ASK_DAYS,
+  UNDATED_COPY,
+  type UndatedWaiting,
+  undatedAsked,
+  undatedWaiting,
+} from "./undated";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 

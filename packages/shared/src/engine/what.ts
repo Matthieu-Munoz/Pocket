@@ -14,6 +14,7 @@ import {
 import type { Transaction, TransactionType } from "../domain/transactions";
 import { searchKey } from "../format/search";
 import { type LikelyMode, likelyLines } from "./logging";
+import { lineRoom } from "./month";
 import { planFor } from "./schedule";
 import type { LineProgress, PlanContext } from "./types";
 
@@ -249,6 +250,5 @@ function compare(a: Ranked, b: Ranked): number {
  * over (_−20 €_).
  */
 export function lineLeft(progress: LineProgress): Cents {
-  const period = progress.week ?? progress;
-  return period.planned - period.spent;
+  return lineRoom(progress.week ?? progress);
 }

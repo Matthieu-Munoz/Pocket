@@ -315,6 +315,32 @@ export function newLineStart(i: {
   };
 }
 
+/** _Pas encore acheté ? Prévois-le_: a purchase with no date, next month. */
+export type PlanAheadStart = NewLineStart & { undated: true; amount: Cents };
+
+/**
+ * Add takes no day to come: what was typed becomes a line _Sans date fixe_
+ * instead, once, in the month after the current one (its field can change it).
+ */
+export function planAheadStart(i: {
+  name: string;
+  amount: Cents;
+  /** The current month. */
+  month: MonthKey;
+  groups: readonly Group[];
+  lines: readonly Line[];
+}): PlanAheadStart {
+  return {
+    name: i.name.trim(),
+    kind: "spending",
+    groupId: newLineGroupId("spending", i.groups, i.lines),
+    startMonth: addMonths(i.month, 1),
+    dueDay: null,
+    undated: true,
+    amount: i.amount,
+  };
+}
+
 // ---- Nom, in the editor (LG-61) ----
 
 /** Known names shown at most, under _Nom_. */

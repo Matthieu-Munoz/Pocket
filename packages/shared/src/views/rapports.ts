@@ -9,7 +9,9 @@
 //   them, what wasn't planned. Pure, so tapping a column re-reads instantly.
 // - _Prévoir_: `prevoirDraft` (the amount, − and +, the margin it leaves)
 //   and `prevoirCommands` (the write and its undo).
+
 import type { CommandInput } from "../commands/types";
+import { isUndated } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "../engine/calendar";
 import {
@@ -618,7 +620,9 @@ export function plannedHabits(
     if (
       l.archivedAt !== null ||
       l.kind !== "spending" ||
-      (l.endMonth && l.endMonth < next)
+      (l.endMonth && l.endMonth < next) ||
+      // One purchase, its month over: it plans nothing any more.
+      (isUndated(l) && l.frequency === "once" && l.startMonth < next)
     )
       continue;
     // _dès_ only for a lasting change, at the amount every month gets from

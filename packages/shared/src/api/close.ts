@@ -27,6 +27,13 @@ export type DueResolution = z.infer<typeof dueResolutionSchema>;
  */
 export const closePreviewSchema = monthSnapshotSchema.extend({
   unresolved: z.array(dueItemSchema),
+  /**
+   * Lines with no date (`isUndated`) whose purchase wasn't made: asked about
+   * in step 1; the close skips the ones left (_Pas ce mois-ci_). Absent: none.
+   */
+  undone: z
+    .array(z.object({ lineId: idSchema, planned: centsSchema }))
+    .optional(),
   /** _Clôture d’abord [mois]._ Filled by the server; the engine returns null. */
   closeFirst: monthKeySchema.nullable(),
   /**

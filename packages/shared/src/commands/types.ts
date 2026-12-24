@@ -428,6 +428,10 @@ export const commandSchema = z.discriminatedUnion("type", [
       )
       .min(1),
   }),
+
+  // the sans-date round, local-first only (lines.ts)
+  /** _Déplacer en janvier_: a purchase with no date, to the month after `month`. */
+  command("line.postpone", { ...id, month: monthKeySchema }),
 ]);
 
 /** A command as the store runs it (defaults applied). */
@@ -469,6 +473,8 @@ export type CommandResults = {
   "line.delete": Ok;
   "line.archive": Line;
   "line.unarchive": Line;
+  /** The line that holds the purchase now, and its month. */
+  "line.postpone": { lineId: Id; month: MonthKey };
   "lineOverride.put": LineOverride;
   "lineOverride.delete": Ok;
   "instalment.create": InstalmentResponse;

@@ -91,11 +91,34 @@ export const lineFields = {
  *   against it, so _Reste à dépenser_ starts lower and they are never counted
  *   twice. Only on a monthly spending line with no rollover, and at most one
  *   live line has it (the commands' rules, `surprisesLineRefusal`).
+ * - `undated` (24 December 2026, _Sans date fixe_): one purchase, on the day
+ *   the person likes (a haircut), planned in full until it is made. Only on a
+ *   spending line that isn't weekly, has no rollover and isn't the surprises
+ *   line. An app that doesn't know it reads an ordinary spending line, and
+ *   drops it when it edits the line, which is then one.
  */
 export const lineExtraFields = {
+  undated: z.boolean().optional(),
   icon: z.string().refine(hasNoNul, NO_NUL).min(1).nullable().optional(),
   catchesUnplanned: z.boolean().optional(),
 };
+
+/**
+ * Whether the line is one purchase with no date (_Sans date fixe_). Read
+ * through this, never the field alone: a line another app changed can hold
+ * the flag beside values it doesn't go with.
+ */
+export const isUndated = (
+  line: Pick<Line, "kind" | "frequency" | "rollover"> & {
+    undated?: boolean;
+    catchesUnplanned?: boolean;
+  },
+): boolean =>
+  line.undated === true &&
+  line.kind === "spending" &&
+  line.frequency !== "weekly" &&
+  !line.rollover &&
+  !line.catchesUnplanned;
 
 type LineRuleInput = {
   kind?: LineKind;

@@ -1,7 +1,7 @@
 // This month's figures (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool,
 // #line-progress, #rollover, #lines-on-their-day). Implemented in Phase 3
 // (engine-month); the pot and loan parts in Phase 4 (engine-pots).
-import type { Line } from "../domain/lines";
+import { isUndated, type Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -99,6 +99,36 @@ function spendingOf(tx: Transaction, pending: PendingTransfer[]): Cents {
 }
 
 /**
+ * The lines whose purchase is made, for _Sans date fixe_ (`isUndated`): the
+ * rows' expenses less their refunds are above 0. In full, a pot's part too: a
+ * haircut a pot paid is done, though it takes nothing from the month.
+ * Refunded, deleted or moved away, it is to be made again.
+ */
+export function purchasedLines(rows: readonly Transaction[]): Set<string> {
+  const net = new Map<string, Cents>();
+  for (const tx of rows) {
+    if (tx.deletedAt !== null || tx.lineId === null) continue;
+    const amount =
+      tx.type === "expense" ? tx.amount : tx.type === "refund" ? -tx.amount : 0;
+    net.set(tx.lineId, (net.get(tx.lineId) ?? 0) + amount);
+  }
+  return new Set([...net].flatMap(([id, n]) => (n > 0 ? [id] : [])));
+}
+
+/**
+ * What is left on a spending line in its month, below 0 when over: planned −
+ * spent. With no date (`done` is there), all or nothing: its whole plan until
+ * the purchase is made, then nothing, whatever it cost less than planned.
+ */
+export function lineRoom(
+  p: Pick<LineProgress, "planned" | "spent" | "done">,
+): Cents {
+  if (p.done === false) return p.planned;
+  const room = p.planned - p.spent;
+  return p.done ? Math.min(0, room) : room;
+}
+
+/**
  * What a row adds to a dated line's actual: expenses, income and transfers
  * in, refunds back out; adjustments nothing (they still settle the line, as
  * for `isSettled`). The full amount: what a pot pays comes off in
@@ -188,11 +218,13 @@ export type MonthPart = {
    */
   counted: Cents;
   /**
-   * A planned spending line's plan not spent yet, never below 0; 0 for any
-   * other. The surprises line (D14, `catchesUnplanned`) also counts the
+   * A planned spending line's plan not spent yet (`lineRoom`), never below 0;
+   * 0 for any other. The surprises line (D14, `catchesUnplanned`) also counts the
    * month's hors plan against it: `max(0, planned − counted − unplanned)`.
    */
   remaining: Cents;
+  /** _Sans date fixe_, its purchase made: what it cost less goes back to the month. */
+  done?: true;
   /**
    * The surprises line only: the month's hors plan it holds (expenses −
    * refunds on no line, less a pot's part). Those rows stay _Hors plan_
@@ -233,6 +265,7 @@ export function monthParts(input: MonthInput): MonthParts {
   const pending = input.pendingTransfers;
   const covered = coveredByLine(live, byId, pending);
 
+  const purchased = purchasedLines(live);
   const spentByLine = new Map<string, Cents>();
   const loose: MonthParts["loose"] = [];
   let beforePocketSpent = 0;
@@ -279,11 +312,16 @@ export function monthParts(input: MonthInput): MonthParts {
         });
         continue;
       }
+      const done = isUndated(line) ? purchased.has(line.id) : undefined;
       parts.push({
         line,
         planned: total,
         counted,
-        remaining: Math.max(0, total - counted),
+        remaining: Math.max(
+          0,
+          lineRoom({ planned: total, spent: counted, done }),
+        ),
+        ...(done && { done }),
       });
       continue;
     }
@@ -401,8 +439,10 @@ export function lineProgress(
   today: IsoDate,
 ): LineProgress[] {
   const pending = input.pendingTransfers;
+  const live = liveInMonth(input);
+  const purchased = purchasedLines(live);
   const spentByLine = new Map<string, Cents>();
-  for (const tx of liveInMonth(input)) {
+  for (const tx of live) {
     if (tx.lineId === null) continue;
     spentByLine.set(
       tx.lineId,
@@ -434,6 +474,7 @@ export function lineProgress(
         carried: p.carried,
         spent,
         over: Math.max(0, spent - planned),
+        ...(isUndated(p.line) && { done: purchased.has(p.line.id) }),
         week:
           p.line.frequency === "weekly"
             ? weekProgress(
@@ -864,7 +905,7 @@ function shifted(
  * The move-money flow):
  *
  * - spending: lines with room, never the target, largest room first (plan
- *   order on ties). Room = planned (carry included) − spent, at most the
+ *   order on ties). Room = `lineRoom` (planned − spent, carry included), at most the
  *   line's own plan: a rollover carry stays in the pool, since the override
  *   can't go below 0;
  * - savings: unsettled savings lines planned above 0 this month, in plan
@@ -890,7 +931,7 @@ export function moveSources(
     .filter((p) => p.lineId !== target.lineId && !archived.has(p.lineId))
     .map((p) => ({
       lineId: p.lineId,
-      room: Math.min(p.planned - p.spent, p.planned - p.carried),
+      room: Math.min(lineRoom(p), p.planned - p.carried),
     }))
     .filter((s) => s.room > 0)
     .sort((a, b) => b.room - a.room);

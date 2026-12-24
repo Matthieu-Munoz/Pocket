@@ -1,6 +1,6 @@
 import type { ComingMonth, Milestone, YearGridRow } from "../api/ahead";
 import type { GroupColor } from "../domain/groups";
-import type { LineKind } from "../domain/lines";
+import { isUndated, type LineKind } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { comingMonths, milestones, yearGrid } from "../engine/projection";
@@ -12,6 +12,7 @@ import type { LocalState } from "../local/types";
 import { lineIcon } from "../ui/group-icons";
 import { OUTLOOK_COPY as C } from "../ui/outlook-copy";
 import { PLAN_BAND_TITLES } from "../ui/plan-bands";
+import { UNDATED_COPY } from "../ui/undated";
 import { monthInputWithRules } from "./month-input";
 import { rulesOf } from "./support";
 
@@ -168,43 +169,50 @@ export function projectOptions(
 }
 
 function events(input: MonthInput, month: MonthKey, ends: Id[]) {
-  return planFor(month, input)
-    .flatMap(({ line: l, planned }) => {
-      const date = dueDate(l, month, input);
-      if (!date || !planned) return [];
-      const last = lastMonthOf(l, input) === month || ends.includes(l.id);
-      const potBill =
-        l.potId &&
-        input.lines.some(
-          (b) => b.paidFromPotId === l.potId && b.archivedAt === null,
-        );
-      if (
-        potBill ||
-        (!last && l.frequency !== "yearly" && l.frequency !== "once")
-      )
-        return [];
-      const group = input.groups.find((g) => g.id === l.groupId);
-      const reason = l.paidFromPotId
-        ? C.reasons.pot
-        : l.frequency === "once"
-          ? C.reasons.once
-          : last
-            ? C.reasons.last
-            : C.reasons.yearly;
-      return [
-        {
-          month,
-          date,
-          line: l,
-          amount: planned,
-          reason,
-          description: reason === C.reasons.last ? C.stops(l.name) : l.name,
-          color: group?.color ?? ("ardoise" as GroupColor),
-          icon: lineIcon(l, { icon: group?.icon ?? "event" }, input.pots),
-        },
-      ];
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return (
+    planFor(month, input)
+      .flatMap(({ line: l, planned }) => {
+        const date = dueDate(l, month, input);
+        // A purchase with no date is only in its month: no day is made up.
+        const undated = isUndated(l);
+        if ((!date && !undated) || !planned) return [];
+        const last = lastMonthOf(l, input) === month || ends.includes(l.id);
+        const potBill =
+          l.potId &&
+          input.lines.some(
+            (b) => b.paidFromPotId === l.potId && b.archivedAt === null,
+          );
+        if (
+          potBill ||
+          (!last && l.frequency !== "yearly" && l.frequency !== "once")
+        )
+          return [];
+        const group = input.groups.find((g) => g.id === l.groupId);
+        const reason = l.paidFromPotId
+          ? C.reasons.pot
+          : l.frequency === "once"
+            ? C.reasons.once
+            : last
+              ? C.reasons.last
+              : C.reasons.yearly;
+        const shown =
+          undated && reason === C.reasons.once ? UNDATED_COPY.hint : reason;
+        return [
+          {
+            month,
+            date,
+            line: l,
+            amount: planned,
+            reason: shown,
+            description: reason === C.reasons.last ? C.stops(l.name) : l.name,
+            color: group?.color ?? ("ardoise" as GroupColor),
+            icon: lineIcon(l, { icon: group?.icon ?? "event" }, input.pots),
+          },
+        ];
+      })
+      // With no date: after the month's dated ones.
+      .sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"))
+  );
 }
 /** What a coming month says of a pot, and the pot it opens (null: archived). */
 export type MonthNote = { text: string; potId: Id | null };

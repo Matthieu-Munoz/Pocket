@@ -20,6 +20,7 @@ import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
 import { CLOTURE_COPY } from "../close-copy";
 import type { HomeMonthKind } from "../home";
 import { withDe } from "../schedule";
+import { UNDATED_COPY, type UndatedWaiting } from "../undated";
 import { againstPlan } from "./sheet-copy";
 import {
   agree,
@@ -39,6 +40,7 @@ export type SlipKey =
   | "renewal"
   | "short"
   | "due"
+  | "undated"
   | "close"
   | "checkin"
   | "transfer"
@@ -46,7 +48,7 @@ export type SlipKey =
   | "low";
 
 export type SlipChoice = {
-  kind: "later" | "edit" | "skip" | "ignore" | "amount";
+  kind: "later" | "edit" | "skip" | "move" | "ignore" | "amount";
   label: string;
   /** _Plus tard_ for good on this device, not until the next launch. */
   forGood?: boolean;
@@ -86,6 +88,8 @@ export type SlipAction =
   | { kind: "restart" }
   | { kind: "cover"; amount: Cents }
   | { kind: "validate"; lineId: Id; month: MonthKey; amount: Cents }
+  /** A purchase with no date: Add on its line. `moveTo`: where _Déplacer_ takes it. */
+  | ({ kind: "note" } & UndatedWaiting)
   | { kind: "tip"; tip: Tip }
   | { kind: "close"; month: MonthKey }
   | { kind: "checkIn"; week: IsoDate }
@@ -111,6 +115,8 @@ export type SlipTransfer = {
 export type SlipFacts = {
   renewals?: { id: Id; name: string; detail: string }[];
   kind: HomeMonthKind;
+  /** Purchases with no date not made yet, their month about to end (`undatedAsked`). */
+  undated?: readonly UndatedWaiting[];
   /** The month shown. */
   month: MonthKey;
   /** It is over for every account too: it can be closed. */
@@ -291,7 +297,8 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     .sort((a, b) =>
       a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
     );
-  const names = waiting.length ? dueNames(input.lines) : null;
+  const undated = input.undated ?? [];
+  const names = waiting.length || undated.length ? dueNames(input.lines) : null;
   for (const item of waiting) {
     const name = names?.get(item.lineId);
     if (name !== undefined) {
@@ -302,6 +309,10 @@ function currentSlips(input: SlipInput): HomeSlip[] {
       );
       slips.push(dueSlip(item, name, today, repeated));
     }
+  }
+  for (const item of undated) {
+    const name = names?.get(item.lineId);
+    if (name !== undefined) slips.push(undatedSlip(item, name));
   }
   for (const item of input.renewals ?? [])
     slips.push(
@@ -427,6 +438,30 @@ function dueSlip(
       ],
     },
     action: { kind: "validate", lineId, month, amount: planned },
+  });
+}
+
+/** The month ends and the purchase isn't made: noted, moved or left out. */
+function undatedSlip(item: UndatedWaiting, name: string): HomeSlip {
+  const { lineId, month, planned, moveTo } = item;
+  return slip({
+    id: `undated:${lineId}:${month}`,
+    key: "undated",
+    title: name,
+    detail: UNDATED_COPY.planned(planned, month),
+    button: UNDATED_COPY.noteShort,
+    spoken: `${UNDATED_COPY.note}, ${name}`,
+    more: {
+      text: null,
+      choices: [
+        ...(moveTo === null
+          ? []
+          : [{ kind: "move" as const, label: UNDATED_COPY.move(moveTo) }]),
+        { kind: "skip", label: UNDATED_COPY.skip },
+        LATER,
+      ],
+    },
+    action: { kind: "note", ...item },
   });
 }
 
