@@ -455,6 +455,8 @@ function HomeShown({
         router.navigate({ pathname: "/add", params: { line: bar.id } });
       else openOperations(bar.id, lineMonth);
     },
+    onUnplanned: () => openOperations("unplanned", month),
+    onUnplannedRow: openTransaction,
     onAddLine: () => openNewLine(month),
     onTicket: (ticket) => setSheet({ kind: "ticket", id: ticket.id }),
     onTicketChoice,
@@ -492,6 +494,7 @@ function HomeShown({
           else if (opens) openOperations(opens.id, monthOf(opens.id));
         }}
         onOperations={openAccount}
+        onTicket={actions.onTicket}
         onTicketChoice={onTicketChoice}
         onSlip={onSlip}
         onSlipMore={onSlipMore}

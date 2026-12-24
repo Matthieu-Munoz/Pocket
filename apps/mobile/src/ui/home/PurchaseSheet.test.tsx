@@ -160,6 +160,27 @@ describe("_Tester un achat_", () => {
     await root.unmount();
   });
 
+  it("a paste types in the amount; a refused one buys and plans nothing until an edit (KD3)", async () => {
+    const before = rows().length;
+    const root = await opened(12);
+    // What `AmountEntry` does with a paste of _550_.
+    await run("onKey", "clear");
+    for (const key of ["5", "5", "0"]) await run("onKey", key);
+    expect(at.body?.text).toBe("550");
+    await run("onRefused", "Un montant, comme 12,50");
+    expect(at.body?.refused).toBe("Un montant, comme 12,50");
+    expect(at.actions?.view).toMatchObject({ ready: false });
+    await run("onBought");
+    await run("onAdd");
+    await settled();
+    expect(rows()).toHaveLength(before);
+    expect(at.went).toEqual([]);
+    await type("back");
+    expect(at.body?.refused).toBeNull();
+    expect(at.actions?.view).toMatchObject({ ready: true });
+    await root.unmount();
+  });
+
   it("the answer stays what it was while the purchase is saved", async () => {
     const root = await opened(55000);
     const answer = at.body?.view;

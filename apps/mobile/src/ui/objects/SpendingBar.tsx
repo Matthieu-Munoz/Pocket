@@ -8,6 +8,7 @@ import type {
   BarText,
   BarView,
   GroupColor,
+  Id,
   UnplannedBarView,
 } from "@pocket/shared";
 import { NBSP } from "@pocket/shared";
@@ -71,6 +72,10 @@ export type SpendingBarsProps = {
   bars: readonly BarView[];
   unplanned?: UnplannedBarView | null;
   onAction: (bar: BarView, action: BarAction) => void;
+  /** _Hors plan_'s own action; without it, none is drawn there. */
+  onUnplanned?: (action: BarAction) => void;
+  /** Opens one of its expenses, by the operation's id. */
+  onUnplannedRow?: (id: Id) => void;
   /**
    * Home's (`home.lines.reveal-above-the-dock`, D14.4): a line opened near
    * the bottom scrolls the screen until its panel clears the dock. Comptes'
@@ -89,6 +94,8 @@ export function SpendingBars({
   bars,
   unplanned,
   onAction,
+  onUnplanned,
+  onUnplannedRow,
   reveal = false,
 }: SpendingBarsProps) {
   const [open, setOpen] = useState<string | null>(null);
@@ -135,6 +142,8 @@ export function SpendingBars({
             open={open === UNPLANNED}
             onToggle={() => toggle(UNPLANNED)}
             onOpened={opened(UNPLANNED)}
+            onAction={onUnplanned}
+            onRow={onUnplannedRow}
           />
         ) : null}
       </RowMotion>
@@ -164,7 +173,6 @@ export function SpendingBar({
   const theme = useTheme();
   const group = theme.group(view.color);
   const { sentence, second, history, actions } = view.panel;
-  const covers = actions.some((a) => a.kind === "cover");
   return (
     <Bar
       name={view.name}
@@ -199,27 +207,43 @@ export function SpendingBar({
           {second ? <Sentence parts={second} second /> : null}
           {history ? <History history={history} color={group.fill} /> : null}
           {actions.length > 0 ? (
-            <View style={styles.actions}>
-              {actions.map((action) => (
-                <Button
-                  key={action.kind}
-                  object
-                  variant={
-                    action.kind === "cover" ||
-                    (action.kind === "add" && !covers)
-                      ? "tonal"
-                      : "text"
-                  }
-                  label={action.label}
-                  accessibilityLabel={`${action.label}, ${view.name}`}
-                  onPress={() => onAction(action)}
-                />
-              ))}
-            </View>
+            <Actions of={view.name} actions={actions} onAction={onAction} />
           ) : null}
         </>
       )}
     </Bar>
+  );
+}
+
+/** What can be done from an open bar: the first thing to do is filled. */
+function Actions({
+  of,
+  actions,
+  onAction,
+}: {
+  /** The bar's name: said, not drawn. */
+  of: string;
+  actions: readonly BarAction[];
+  onAction: (action: BarAction) => void;
+}) {
+  const covers = actions.some((a) => a.kind === "cover");
+  return (
+    <View style={styles.actions}>
+      {actions.map((action) => (
+        <Button
+          key={action.kind}
+          object
+          variant={
+            action.kind === "cover" || (action.kind === "add" && !covers)
+              ? "tonal"
+              : "text"
+          }
+          label={action.label}
+          accessibilityLabel={`${action.label}, ${of}`}
+          onPress={() => onAction(action)}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -270,11 +294,15 @@ function UnplannedBar({
   open,
   onToggle,
   onOpened,
+  onAction,
+  onRow,
 }: {
   view: UnplannedBarView;
   open: boolean;
   onToggle: () => void;
   onOpened?: Opened;
+  onAction?: (action: BarAction) => void;
+  onRow?: (id: Id) => void;
 }) {
   const { colors } = useTheme();
   const amount = amountTextStyle("body", "real");
@@ -290,28 +318,53 @@ function UnplannedBar({
     >
       <Sentence parts={view.sentence} />
       <View style={styles.rows}>
-        {view.rows.map((row) => (
-          <View key={row.id} style={styles.row}>
-            <Text
-              style={[
-                textStyle("bodyLarge"),
-                styles.rowName,
-                { color: colors.onSurface },
-              ]}
-            >
-              {row.name}
-            </Text>
-            <CrossFade value={row.amount} align="end">
-              <Text style={[amount, { color: colors.onSurface }]}>
-                {widenSeparators(row.amount, amount)}
+        {view.rows.map((row) => {
+          const words = (
+            <>
+              <Text
+                style={[
+                  textStyle("bodyLarge"),
+                  styles.rowName,
+                  { color: colors.onSurface },
+                ]}
+              >
+                {row.name}
               </Text>
-            </CrossFade>
-          </View>
-        ))}
+              <CrossFade value={row.amount} align="end">
+                <Text style={[amount, { color: colors.onSurface }]}>
+                  {widenSeparators(row.amount, amount)}
+                </Text>
+              </CrossFade>
+            </>
+          );
+          return onRow ? (
+            <RingPressable
+              key={row.id}
+              ring={{ radius: corner.small, inside: true }}
+              accessibilityRole="button"
+              accessibilityLabel={`${row.name}, ${row.amount}`}
+              hitSlop={{ top: ROW_SLOP, bottom: ROW_SLOP }}
+              onPress={() => onRow(row.id)}
+              style={styles.row}
+            >
+              {words}
+            </RingPressable>
+          ) : (
+            <View key={row.id} style={styles.row}>
+              {words}
+            </View>
+          );
+        })}
       </View>
+      {onAction && view.actions?.length ? (
+        <Actions of={view.name} actions={view.actions} onAction={onAction} />
+      ) : null}
     </Bar>
   );
 }
+
+/** An expense's touch target, half of what its row misses on each side. */
+const ROW_SLOP = Math.max(0, size.touchTarget - lock.size.spendingRow) / 2;
 
 /** An amount at a bar's end, where it is the choice. */
 const SOURCE = { ...amountTextStyle("pot", "real") };

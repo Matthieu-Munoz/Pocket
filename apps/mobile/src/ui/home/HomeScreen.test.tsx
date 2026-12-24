@@ -921,6 +921,61 @@ describe("actions a person tries (actions round)", () => {
     await home.unmount();
   });
 
+  it("an unplanned expense in _D’où vient ton reste_ opens its operation (TD-22)", async () => {
+    const home = await screen();
+    await home.press(/Voir le calcul/);
+    await home.press(/^Hors plan, moins/);
+    await home.press(/^Quincaillerie, moins/);
+    expect(at.went).toEqual([
+      expect.objectContaining({
+        params: expect.objectContaining({
+          id: rows().find((t) => t.amount === 2110)?.id,
+        }),
+      }),
+    ]);
+    await home.unmount();
+  });
+
+  it("_Hors plan_: an expense opens its operation, _Opérations_ the month's (TD-26, TD-27)", async () => {
+    const home = await screen();
+    await home.press(/^Hors plan, /);
+    await home.press(/^Quincaillerie, /);
+    expect(at.went).toEqual([
+      expect.objectContaining({
+        params: expect.objectContaining({
+          id: rows().find((t) => t.amount === 2110)?.id,
+        }),
+      }),
+    ]);
+    at.went.length = 0;
+    await home.press("Opérations, Hors plan");
+    expect(at.went).toEqual([
+      {
+        pathname: "/line/[id]",
+        params: { id: "unplanned", month: "2026-12" },
+      },
+    ]);
+    await home.unmount();
+  });
+
+  it("a payment in an account's sheet opens its own (TD-39)", async () => {
+    const home = await screen();
+    await home.press(/^Compte courant, /);
+    expect(await home.sheet()).toBe("Compte courant");
+    // To confirm today: it waits in a slip.
+    await home.press("Électricité, moins 68 euros prévus");
+    expect(await home.sheet()).toBe("Électricité");
+    await home.press("Pas ce mois-ci");
+    await live(() => store().settled());
+    expect(at.said).toHaveLength(1);
+    // Still to come: its ticket.
+    await home.press(/^Compte courant, /);
+    await home.press("Netflix, moins 13 euros 49 prévus");
+    expect(await home.sheet()).toBe("Netflix");
+    expect(at.went).toEqual([]);
+    await home.unmount();
+  });
+
   it("a past month not closed yet: _Opérations_ on its bars", async () => {
     at.today = "2027-01-12";
     at.now = "2027-01-12T10:00:00.000Z";

@@ -27,7 +27,13 @@ vi.mock("../system/Button", async () => {
     ),
   };
 });
-vi.mock("./AmountEntry", () => ({ AmountEntry: () => null }));
+const entry = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+vi.mock("./AmountEntry", () => ({
+  AmountEntry: (props: Record<string, unknown>) => {
+    entry.props = props;
+    return null;
+  },
+}));
 vi.mock("./ChoiceStrip", () => ({
   ChoiceStrip: ({ onChange }: { onChange: (v: string) => void }) => {
     chosen.change = onChange;
@@ -99,6 +105,27 @@ describe("an account's sheet", () => {
     press(named(OBJECTS_COPY.operations));
     expect(onOperations).toHaveBeenCalledOnce();
   });
+
+  it("a payment that has a sheet opens it, the others only say (TD-39)", () => {
+    const show = vi.fn();
+    const at = (opens?: (id: string) => (() => void) | undefined) => {
+      drawn.length = 0;
+      return render(
+        <AccountBody view={view} opens={opens} onOperations={vi.fn()} />,
+      );
+    };
+    const rest = at().text("Électricité").style;
+    const tree = at((id) =>
+      id === "Électricité" ? () => show(id) : undefined,
+    );
+    const row = named("Électricité, −68 €.");
+    expect(row.accessibilityRole).toBe("button");
+    press(row);
+    expect(show).toHaveBeenCalledExactlyOnceWith("Électricité");
+    // At rest it is the row it was.
+    expect(tree.text("Électricité").style).toEqual(rest);
+    expect(named("Aujourd’hui, 1 482,35 €.").onPress).toBeUndefined();
+  });
 });
 
 describe("where the figure comes from", () => {
@@ -123,6 +150,35 @@ describe("where the figure comes from", () => {
     expect(row().accessibilityState).toEqual({ expanded: true });
     expect(named("Quincaillerie, −21,10 €.")).toBeDefined();
     expect(named("Reste à dépenser, 507,85 €.").accessible).toBe(true);
+    await root.unmount();
+  });
+});
+
+describe("a detail of the figure", () => {
+  const detail = (label: string, over: object) => ({
+    ...line(label, "−21,10 €"),
+    ...over,
+  });
+  it("opens its line or its operation, and one with neither only says (TD-22)", async () => {
+    const onDetail = vi.fn();
+    const details = [
+      detail("Quincaillerie", { transactionId: "tx" }),
+      detail("Sorties", { lineId: "line" }),
+      detail("Le reste", {}),
+    ];
+    const view = {
+      title: "D’où vient ton reste",
+      rows: [{ ...line("Hors plan", "−42,50 €"), key: "unplanned", details }],
+      total: line("Reste à dépenser", "507,85 €"),
+      note: "",
+    } as unknown as RestBreakdown;
+    const root = await mount(<RestBody view={view} onDetail={onDetail} />);
+    await live(() => press(named("Hors plan, −42,50 €.")));
+    await live(() => press(named("Quincaillerie, −21,10 €.")));
+    expect(onDetail).toHaveBeenLastCalledWith(details[0]);
+    await live(() => press(named("Sorties, −21,10 €.")));
+    expect(onDetail).toHaveBeenLastCalledWith(details[1]);
+    expect(named("Le reste, −21,10 €.").onPress).toBeUndefined();
     await root.unmount();
   });
 });

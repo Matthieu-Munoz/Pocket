@@ -56,6 +56,9 @@ export type HomeActions = {
   onPace: () => void;
   onAccount: (id: Id) => void;
   onBar: (bar: BarView, action: BarAction) => void;
+  /** _Opérations_ under _Hors plan_, and one of its expenses. */
+  onUnplanned: (action: BarAction) => void;
+  onUnplannedRow: (id: Id) => void;
   onAddLine: () => void;
   onTicket: (ticket: TicketView) => void;
   onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
@@ -188,6 +191,8 @@ export function HomeContent({
                   bars={lines.bars}
                   unplanned={lines.unplanned}
                   onAction={actions.onBar}
+                  onUnplanned={actions.onUnplanned}
+                  onUnplannedRow={actions.onUnplannedRow}
                 />
               ) : null}
               {lines.bars.length === 0 ? (

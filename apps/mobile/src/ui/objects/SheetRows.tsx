@@ -12,12 +12,14 @@ import {
   type RestBreakdown,
   type RestDetail,
   type RestRow,
+  restOpens,
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
 import { corner, lock, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import type { KeypadKey } from "../add/keypad-input";
 import { stacksAt } from "../font-scale";
 import {
   type AmountRoleStyle,
@@ -47,8 +49,17 @@ export type SheetRow = {
   spoken?: string;
 };
 
-/** Rows that add up: the first and the last, the start and the end, are big. */
-export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
+/**
+ * Rows that add up: the first and the last, the start and the end, are big.
+ * One that `opens` something is pressed, and looks the same at rest.
+ */
+export function SheetRows({
+  rows,
+  opens,
+}: {
+  rows: readonly SheetRow[];
+  opens?: (id: string) => (() => void) | undefined;
+}) {
   return (
     <View>
       {rows.map((row, i) => (
@@ -57,11 +68,15 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
           row={row}
           weight={i === 0 || i === rows.length - 1 ? "black" : undefined}
           first={i === 0}
+          onPress={opens?.(row.id)}
         />
       ))}
     </View>
   );
 }
+
+/** A 40dp row's touch target, half of what is missing on each side. */
+const ROW_SLOP = (size.touchTarget - space[10]) / 2;
 
 /** The line between two rows, quieter than a section's. */
 function useRule() {
@@ -75,25 +90,24 @@ function Row({
   row,
   weight,
   first = false,
+  onPress,
 }: {
   row: SheetRow;
   weight?: AmountWeight;
   first?: boolean;
+  onPress?: () => void;
 }) {
   const { colors } = useTheme();
   const rule = useRule();
-  return (
-    <View
-      accessible
-      accessibilityLabel={row.spoken}
-      style={[
-        styles.row,
-        !first && {
-          borderTopWidth: size.hairline,
-          borderTopColor: rule,
-        },
-      ]}
-    >
+  const style = [
+    styles.row,
+    !first && {
+      borderTopWidth: size.hairline,
+      borderTopColor: rule,
+    },
+  ];
+  const words = (
+    <>
       <Text
         style={[
           textStyle(weight === "black" ? "titleMedium" : "bodyLarge"),
@@ -104,7 +118,25 @@ function Row({
         {row.label}
       </Text>
       <Amount text={row.text} planned={row.planned} weight={weight} />
-    </View>
+    </>
+  );
+  if (!onPress)
+    return (
+      <View accessible accessibilityLabel={row.spoken} style={style}>
+        {words}
+      </View>
+    );
+  return (
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={row.spoken ?? `${row.label}, ${row.text}`}
+      hitSlop={{ top: ROW_SLOP, bottom: ROW_SLOP }}
+      onPress={onPress}
+      style={style}
+    >
+      {words}
+    </RingPressable>
   );
 }
 
@@ -170,7 +202,7 @@ export function RestBody({
   onDetail,
 }: {
   view: RestBreakdown;
-  /** Opens the line a detail is about. */
+  /** Opens the line or the operation a detail is about (`restOpens`). */
   onDetail?: (detail: RestDetail) => void;
 }) {
   const { colors, pocket } = useTheme();
@@ -271,7 +303,9 @@ function RestLine({
               key={`${i}-${detail.label}`}
               detail={detail}
               onPress={
-                onDetail && detail.lineId ? () => onDetail(detail) : undefined
+                onDetail && restOpens(detail)
+                  ? () => onDetail(detail)
+                  : undefined
               }
             />
           ))}
@@ -333,15 +367,18 @@ function Detail({
 /** Today, what is still to come, the end; then its operations. */
 export function AccountBody({
   view,
+  opens,
   onOperations,
 }: {
   view: AccountSheetView;
+  /** What a row opens, by its id; none: it only says (`accountRowOpens`). */
+  opens?: (id: string) => (() => void) | undefined;
   onOperations: () => void;
 }) {
   const { colors } = useTheme();
   return (
     <View style={styles.inset}>
-      <SheetRows rows={view.rows} />
+      <SheetRows rows={view.rows} opens={opens} />
       {view.belowZero ? (
         <Text
           style={[
@@ -564,7 +601,10 @@ export function PurchaseBody({
   view,
   text,
   filled,
+  refused = null,
   helper = null,
+  onKey,
+  onRefused,
   onWhen,
 }: {
   view: PurchaseView;
@@ -572,7 +612,12 @@ export function PurchaseBody({
   text: string;
   /** Still the price filled in (`useKeypadAmount`). */
   filled?: boolean;
+  /** Why the last paste was refused (`useSheetAmount`). */
+  refused?: string | null;
   helper?: string | null;
+  /** With both, a paste and a real keyboard type in it (`AmountEntry`). */
+  onKey?: (key: KeypadKey) => void;
+  onRefused?: (message: string) => void;
   onWhen: (when: PurchaseWhen) => void;
 }) {
   const { colors, pocket, dark } = useTheme();
@@ -586,6 +631,9 @@ export function PurchaseBody({
         label={OBJECTS_COPY.askPrice}
         text={text}
         filled={filled}
+        refused={refused}
+        onKey={onKey}
+        onRefused={onRefused}
         supportingText={helper}
       />
       <View style={styles.verdict}>
