@@ -16,6 +16,7 @@ import {
   formatDayMonth,
   type Id,
   type IsoDate,
+  isUndated,
   type Line,
   type MonthKey,
   type MonthStartRule,
@@ -91,6 +92,8 @@ export type DraftContext = {
    * (patterns § Counts-for suggestion; LG-58).
    */
   edit?: { today: IsoDate; stored: MonthKey | null };
+  /** What a purchase with no date waits for on that day; null once made (`undatedPlan`). */
+  undatedPlan?: (line: Line, date: IsoDate) => Cents | null;
 };
 
 /** What the chip said about the line chosen: due, and its planned amount. */
@@ -279,7 +282,7 @@ export function setPot(draft: Draft, potId: Id | null): Draft {
 /**
  * Selects a line (null: _Hors plan_). The account follows the line unless
  * picked by hand; a due or income line with no amount typed prefills its
- * planned amount in pencil.
+ * planned amount in pencil, and so does a purchase with no date not made yet.
  */
 export function selectLine(
   draft: Draft,
@@ -288,10 +291,12 @@ export function selectLine(
   pick: LinePick,
 ): Draft {
   const line = lineById(ctx, lineId);
-  const prefill =
-    line && draft.amount === "" && (pick.due || draft.type === "income")
-      ? pick.planned
-      : null;
+  let prefill: Cents | null = null;
+  if (line && draft.amount === "") {
+    if (isUndated(line) && ctx.undatedPlan)
+      prefill = draft.refund ? null : ctx.undatedPlan(line, draft.date);
+    else if (pick.due || draft.type === "income") prefill = pick.planned;
+  }
   return {
     ...draft,
     lineId: line ? line.id : null,
@@ -856,4 +861,5 @@ export function applyWhat(
   }
 }
 
-const NO_PICK: LinePick = { due: false, planned: 0 };
+/** A line chosen without its chip. */
+export const NO_PICK: LinePick = { due: false, planned: 0 };

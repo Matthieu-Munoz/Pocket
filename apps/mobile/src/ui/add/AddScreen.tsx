@@ -20,12 +20,14 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  isUndated,
   type LikelyLine,
   likelyLines,
   lineIcon,
   newId,
   newLineOffer,
   newLineStart,
+  planAheadStart,
   recentEmojis,
   refundStart,
   spendFromPot,
@@ -68,6 +70,7 @@ import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import type { AmountEdit } from "../objects/MovingSuffix";
+import { planAhead } from "../plan/purchase-prefill";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
@@ -114,6 +117,7 @@ import {
   firstStep,
   keyPress,
   monthRules,
+  NO_PICK,
   newDraft,
   pickDate,
   type Step,
@@ -174,6 +178,7 @@ import {
 } from "./sheets";
 import { editedRow, startNote } from "./start-note";
 import { TYPE_ROW_END, typeRowTop } from "./type-row";
+import { undatedPlan } from "./undated";
 import { useLatestState } from "./useLatestState";
 import { useNewLine } from "./useNewLine";
 import { WhatStep } from "./WhatStep";
@@ -237,6 +242,7 @@ function contextOf(data: LocalData | null, today: IsoDate): DraftContext {
     pots: data?.pots ?? [],
     rules: monthRules(data?.rules ?? [], today),
     defaultAccountId: data?.settings.defaultAccountId ?? null,
+    undatedPlan: (line, date) => undatedPlan(data, line, date, today),
   };
 }
 
@@ -424,7 +430,8 @@ export function AddScreen({ params }: { params: AddParams }) {
       setStep("amount");
     }
     // A due line opened from its own _Ajouter_ (an income line too) fills
-    // its planned amount in pencil (add.md § Revenu).
+    // its planned amount in pencil (add.md § Revenu); so does a purchase with
+    // no date, in the month of its day.
     const offered = fresh.lineId
       ? likelyLines({
           mode: likelyMode(fresh.type, false),
@@ -444,8 +451,8 @@ export function AddScreen({ params }: { params: AddParams }) {
             ? (d.paidFromPotId ?? fresh.paidFromPotId)
             : null,
       };
-      return offered && merged.lineId === offered.line.id
-        ? selectLine(merged, offered.line.id, ctx, offered)
+      return merged.lineId !== null && merged.lineId === fresh.lineId
+        ? selectLine(merged, merged.lineId, ctx, offered ?? NO_PICK)
         : merged;
     });
   }, [
@@ -605,6 +612,22 @@ export function AddScreen({ params }: { params: AddParams }) {
     if (leaving !== null) forget();
   }, [leaving, forget]);
 
+  /** _Pas encore acheté ? Prévois-le_: what was typed, as a line to come. */
+  const toPlan = () => {
+    if (!data || savingNow.current) return;
+    const typed = latestDraft();
+    const start = planAheadStart({
+      name: typed.name || query,
+      amount: draftCents(typed) ?? 0,
+      month,
+      groups: data.groups,
+      lines: data.lines,
+    });
+    const accountId = typed.accountByHand
+      ? typed.accountId
+      : data.settings.defaultAccountId;
+    setLeaving(() => () => planAhead(start, accountId));
+  };
   const leave = () => {
     if (closeAsks(latestDraft(), start, editing)) setDiscard(() => back);
     else close();
@@ -750,7 +773,9 @@ export function AddScreen({ params }: { params: AddParams }) {
         month: budgetMonthOf(now, ctx.rules),
         today: now,
         ctx: data,
-      }).some((c) => c.due && c.line.id === saved.lineId);
+      }).some(
+        (c) => c.due && !isUndated(c.line) && c.line.id === saved.lineId,
+      );
     const message = savedMessage({
       tx: saved,
       lineName:
@@ -1439,6 +1464,11 @@ export function AddScreen({ params }: { params: AddParams }) {
           value={draft.date}
           today={today}
           yesterday={addDays(today, -1)}
+          onPlanAhead={
+            data && draft.type === "expense" && !draft.refund && !selecting
+              ? toPlan
+              : null
+          }
           onPick={(picked) =>
             setDraft((d) => pickDate(d, picked, today, ctx).draft)
           }

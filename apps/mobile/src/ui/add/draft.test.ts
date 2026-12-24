@@ -1211,3 +1211,40 @@ describe("a text shared to Pocket (SY-76)", () => {
     expect(description).toHaveLength(DESCRIPTION_MAX);
   });
 });
+
+describe("choosing a purchase with no date", () => {
+  const barber = {
+    ...(W.lines.find((l) => l.id === X.lines.coiffeur) as (typeof W.lines)[0]),
+    undated: true,
+  };
+  const lined: DraftContext = {
+    lines: W.lines.map((l) => (l.id === barber.id ? barber : l)),
+    accounts: W.accounts,
+    pots: W.pots,
+    rules: W.rules,
+    defaultAccountId: X.accounts.compteCourant,
+    undatedPlan: (line) => (line.id === barber.id ? 2500 : null),
+  };
+  const none = { due: false, planned: 0 };
+  const start = newDraft({ today: d("2026-12-10"), ctx: lined });
+
+  it("fills the amount while it is empty, and takes only that back", () => {
+    const on = selectLine(start, barber.id, lined, none);
+    expect(draftCents(on)).toBe(2500);
+    expect(draftCents(selectLine(on, X.lines.sorties, lined, none))).toBeNull();
+    const typed = selectLine({ ...start, amount: "22" }, barber.id, lined, none);
+    expect(draftCents(typed)).toBe(2200);
+    expect(draftCents(selectLine(typed, X.lines.sorties, lined, none))).toBe(
+      2200,
+    );
+  });
+
+  it("made already, or a refund: nothing is filled", () => {
+    const made = { ...lined, undatedPlan: () => null };
+    const due = { due: true, planned: 2500 };
+    expect(selectLine(start, barber.id, made, due).prefill).toBeNull();
+    expect(
+      selectLine({ ...start, refund: true }, barber.id, lined, none).prefill,
+    ).toBeNull();
+  });
+});

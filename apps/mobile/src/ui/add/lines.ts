@@ -7,6 +7,7 @@ import {
   type Group,
   type Id,
   type IsoDate,
+  isUndated,
   type LikelyLine,
   type LikelyMode,
   likelyLines,
@@ -15,6 +16,7 @@ import {
   type Pot,
   searchKey,
   spokenMoney,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { ADD_COPY } from "./copy";
 import type { AddType } from "./draft";
@@ -75,7 +77,10 @@ export function chipSpoken(chip: LikelyLine, selected: boolean): string {
   const parts = [chip.line.name];
   if (selected) parts.push(ADD_COPY.selected);
   if (chip.due)
-    parts.push(ADD_COPY.dueToday, spokenMoney(chip.planned, { planned: true }));
+    parts.push(
+      isUndated(chip.line) ? UNDATED_COPY.hint : ADD_COPY.dueToday,
+      spokenMoney(chip.planned, { planned: true }),
+    );
   return parts.join(", ");
 }
 

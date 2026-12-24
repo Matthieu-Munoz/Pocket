@@ -18,6 +18,7 @@ import {
   type MonthKey,
   spokenMoney,
   tagSuggestions,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { elevation, motion, size, space } from "@pocket/tokens";
 import {
@@ -517,12 +518,15 @@ export function DateSheet({
   value,
   today,
   yesterday,
+  onPlanAhead,
   onPick,
   onClose,
 }: {
   value: IsoDate;
   today: IsoDate;
   yesterday: IsoDate;
+  /** No day to come is offered: the purchase is planned instead. */
+  onPlanAhead?: (() => void) | null;
   onPick: (date: IsoDate) => void;
   onClose: () => void;
 }) {
@@ -554,6 +558,18 @@ export function DateSheet({
             selected={value !== today && value !== yesterday}
             onPress={() => setOther(true)}
           />
+          {onPlanAhead ? (
+            <PickRow
+              label={UNDATED_COPY.planAhead}
+              selected={false}
+              onPress={() =>
+                close(() => {
+                  onClose();
+                  onPlanAhead();
+                })
+              }
+            />
+          ) : null}
           {other ? (
             <DateDialog
               value={value}
