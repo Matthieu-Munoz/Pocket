@@ -24,26 +24,43 @@ export function firstPullDone(sync: SyncStatus | null | undefined): boolean {
   return sync.state === "off" || sync.pulled || sync.lastPulledAt !== null;
 }
 
-/**
- * What this browser holds of a Pocket's store: `none`, or the mark of the key
- * it is under (null: from before stores were marked) and that key's epoch.
- */
+/** A Pocket's store as this browser holds it, read without its key. */
+export type StoredKey = {
+  /** The mark of the key it is under, null from before stores were marked. */
+  mark: string | null;
+  /** That key's epoch: unmarked, its last row's. 0: it holds nothing yet. */
+  epoch: number;
+  /** Its changes no relay has. */
+  unsent: number;
+};
+
 export async function storedKeyMark(
   pocketId: Id,
   idb: IDBFactory = defaultIndexedDb(),
-): Promise<{ mark: string | null; epoch: number } | "none"> {
+): Promise<StoredKey | "none"> {
   const db = await openExisting(idb, storeDatabaseName(pocketId));
   if (!db) return "none";
   try {
-    if (!db.objectStoreNames.contains(STATE)) return { mark: null, epoch: 0 };
-    const state = db.transaction([STATE], "readonly").objectStore(STATE);
-    const [mark, meta] = await Promise.all([
+    const names = db.objectStoreNames;
+    if (!names.contains(STATE)) return { mark: null, epoch: 0, unsent: 0 };
+    const tx = db.transaction([...names], "readonly");
+    const state = tx.objectStore(STATE);
+    const last = tx
+      .objectStore("journal")
+      .index("seq")
+      .openCursor(null, "prev");
+    const [mark, meta, snapshot, row, unsent] = await Promise.all([
       requestResult(state.get(KEY_MARK)),
       requestResult(state.get("meta")),
+      requestResult(tx.objectStore("snapshot").get("snapshot")),
+      requestResult(last),
+      requestResult(tx.objectStore("outbox").count()),
     ]);
+    const own = (meta as StoreMeta | undefined)?.epoch ?? 0;
     return {
       mark: (mark as string | undefined) ?? null,
-      epoch: (meta as StoreMeta | undefined)?.epoch ?? 0,
+      epoch: mark ? own : (row?.value.row.epoch ?? snapshot?.epoch ?? own),
+      unsent,
     };
   } finally {
     db.close();

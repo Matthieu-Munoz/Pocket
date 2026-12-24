@@ -37,13 +37,20 @@ import {
   todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
+import { rotationKeyId } from "@/keys/rotation-key";
 import { CLOSE_SYNC_TEXT } from "@/ui/close/close-copy";
 import { closeGate } from "@/ui/close/local-run";
 import type { IndexedDbAdapter } from "./adapter";
 import { type BrowserSession, pageSession } from "./browser-session";
+import { defaultIndexedDb, deleteDatabase } from "./idb";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
 import { MirrorState } from "./mirror";
-import { firstPullDone, storedKeyMark } from "./store-info";
+import {
+  firstPullDone,
+  type StoredKey,
+  storeDatabaseName,
+  storedKeyMark,
+} from "./store-info";
 import type {
   RelayClient,
   SyncRunner,
@@ -100,6 +107,30 @@ export class LeaderLostError extends Error {
   constructor() {
     super("local store: the leader tab went away before it answered");
     this.name = "LeaderLostError";
+  }
+}
+
+/**
+ * The leader can't be asked: it is a tab opened before this version, or it
+ * doesn't answer (the browser put it to sleep). Nothing is known to have
+ * changed; closing that tab lets this one do it.
+ */
+export class LeaderSilentError extends Error {
+  constructor() {
+    super("local store: the leader tab doesn't answer");
+    this.name = "LeaderSilentError";
+  }
+}
+
+/**
+ * The key that came is the Pocket's, but this browser's store is under
+ * another one that nothing here holds any more: opened, it would look empty.
+ * Nothing changed. `startAgain` replaces it, its `unsent` changes with it.
+ */
+export class OtherStoreKeyError extends Error {
+  constructor(readonly unsent: number) {
+    super("local store: under another key");
+    this.name = "OtherStoreKeyError";
   }
 }
 
@@ -204,6 +235,7 @@ type Ask =
   | { what: "carried" }
   | { what: "quarantined" }
   | { what: "confirmDate" }
+  | { what: "startAgain"; keys: PocketKeys }
   | {
       what: "switch";
       keys: PocketKeys;
@@ -211,7 +243,31 @@ type Ask =
       seed: StoreSeed;
     };
 
+/**
+ * What a tab opened before this version asks of the leader, one message for
+ * each, and `EARLIER_ANSWER`, the message it waits for.
+ */
+type EarlierAsk = { from: string; to: string; id: number } & (
+  | { t: "keep"; pulledSeq: number }
+  | { t: "push" | "unsent" | "switch" }
+);
+const EARLIER_ANSWER = {
+  keep: "kept",
+  push: "kept",
+  unsent: "unsentList",
+  switch: "switched",
+} as const;
+
 type Msg =
+  | EarlierAsk
+  | {
+      t: (typeof EARLIER_ANSWER)[EarlierAsk["t"]];
+      to: string;
+      id: number;
+      size?: unknown;
+      records?: unknown;
+      failed?: string;
+    }
   | { t: "hello"; from: string }
   | {
       t: "state";
@@ -251,10 +307,30 @@ const OPENING_AGAIN = {
   error: null,
 } as const satisfies Partial<TabSnapshot>;
 
-/** How long a tab waits for the leader to hand over what its store holds. */
-const CARRY_MS = 60_000;
+/** How long a tab waits for the leader's answer. */
+const ANSWER_MS = 60_000;
 
 const markOf = (keys: PocketKeys): string => keyVerifier(keys.proof);
+
+/**
+ * The handles another tab sent, or null from one opened before this version:
+ * they carry no proof, and nothing can tell which key they are. This browser's
+ * own key gives them again.
+ */
+const proven = (keys: PocketKeys): PocketKeys | null =>
+  keys.proof ? keys : null;
+
+/** Whether `keys` can't be the ones the store is under. */
+const underAnother = (stored: StoredKey | "none", keys: PocketKeys): boolean =>
+  stored !== "none" &&
+  (stored.mark !== null
+    ? stored.mark !== markOf(keys)
+    : stored.epoch !== 0 && stored.epoch !== keys.epoch);
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+export type UnlockOptions = { remember: boolean; startAgain?: boolean };
 
 const EVERYONE = "*";
 const keyOf = (r: LocalRecord) => `${r.kind}:${r.id}`;
@@ -277,9 +353,9 @@ export const browserTriggers: Triggers = (on) => {
   };
 };
 
-type Pending = {
+type Pending<T> = {
   leader: string;
-  resolve: (o: CommandOutcome<unknown>) => void;
+  resolve: (value: T) => void;
   reject: (e: Error) => void;
 };
 
@@ -322,18 +398,13 @@ export class TabStore {
 
   // Follower.
   private leaderId: string | null = null;
+  /** The leader was opened before this version: it knows no `ask`. */
+  private earlierLeader = false;
   private mirror = new MirrorState();
-  private runs = new Map<number, Pending>();
+  private runs = new Map<number, Pending<CommandOutcome<unknown>>>();
   private nextRun = 0;
   /** Questions sent to the leader, by id (`ask`). */
-  private asks = new Map<
-    number,
-    {
-      leader: string;
-      resolve: (v: unknown) => void;
-      reject: (e: Error) => void;
-    }
-  >();
+  private asks = new Map<number, Pending<unknown>>();
   /** The key a switch from this tab is moving the store to, until it is done. */
   private nextKeys: PocketKeys | null = null;
   private readonly session: BrowserSession;
@@ -425,14 +496,40 @@ export class TabStore {
     if (!leader || this.current.phase !== "ready") {
       return Promise.reject(new NoLeaderError());
     }
+    return this.waitFor(
+      this.runs as Map<number, Pending<CommandOutcome<ResultOf<T>>>>,
+      leader,
+      (id) => ({ t: "run", from: this.tabId, to: leader, id, command }),
+      // It may have run.
+      () => new LeaderLostError(),
+    );
+  }
+
+  /** Sends the leader a message and waits for its answer, `ANSWER_MS` at most. */
+  private waitFor<T>(
+    waiting: Map<number, Pending<T>>,
+    leader: string,
+    message: (id: number) => Msg,
+    late: () => Error,
+  ): Promise<T> {
     const id = ++this.nextRun;
-    return new Promise((resolve, reject) => {
-      this.runs.set(id, {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        waiting.delete(id);
+        reject(late());
+      }, ANSWER_MS);
+      waiting.set(id, {
         leader,
-        resolve: resolve as (o: CommandOutcome<unknown>) => void,
-        reject,
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
       });
-      this.post({ t: "run", from: this.tabId, to: leader, id, command });
+      this.post(message(id));
     });
   }
 
@@ -440,11 +537,13 @@ export class TabStore {
    * Unlocks with the data key (pairing, the phrase, the dev key): kept as
    * the person chose (_Se souvenir de ce navigateur_), then the leader's
    * store opens. A key older than the one this browser's copy is under is
-   * refused, nothing changed (`OlderKeyError`).
+   * refused, nothing changed (`OlderKeyError`); so is one that doesn't open
+   * the copy (`OtherStoreKeyError`), unless the person chose to `startAgain`:
+   * the copy goes, and the new one pulls.
    */
   async unlock(
     key: DataKey,
-    { remember }: { remember: boolean },
+    { remember, startAgain = false }: UnlockOptions,
   ): Promise<void> {
     // A store that can't be read says nothing: opening it does (`failed`).
     const stored = await storedKeyMark(this.o.pocketId, this.o.indexedDB).catch(
@@ -452,8 +551,15 @@ export class TabStore {
     );
     if (stored !== "none") refuseOlderKey(stored, key);
     refuseOlderKey(this.keys ?? (await this.recallKeys()), key);
-    await this.keyStore.keep(this.o.pocketId, key, { remember });
     const keys = await deriveKeys(this.provider, key.dataKey, key.epoch);
+    const other = stored !== "none" && underAnother(stored, keys);
+    if (other && !startAgain) throw new OtherStoreKeyError(stored.unsent);
+    await this.keyStore.keep(this.o.pocketId, key, { remember });
+    if (other) {
+      await this.ask<void>({ what: "startAgain", keys });
+      this.keys = keys;
+      return;
+    }
     this.keys = keys;
     if (this.releaseLock) {
       if (!this.store) await this.openWith(keys);
@@ -488,7 +594,13 @@ export class TabStore {
     if (remember) await this.keyStore.keepNext(this.o.pocketId, key);
     this.session.check(this.o.pocketId);
     this.nextKeys = keys;
-    await this.ask<void>({ what: "switch", keys, expected, seed });
+    try {
+      await this.ask<void>({ what: "switch", keys, expected, seed });
+    } catch (error) {
+      // No answer says nothing: the store's own mark does.
+      const now = await storedKeyMark(this.o.pocketId, this.o.indexedDB);
+      if (now === "none" || now.mark !== markOf(keys)) throw error;
+    }
     this.keys = keys;
     this.nextKeys = null;
     await this.keyStore.keep(this.o.pocketId, key, { remember });
@@ -560,36 +672,20 @@ export class TabStore {
     if (this.releaseLock) return (await this.answer(ask)) as T;
     const leader = this.leaderId;
     if (!leader) throw new NoLeaderError();
-    const id = ++this.nextRun;
-    return new Promise<T>((resolve, reject) => {
-      // A leader opened before this version doesn't answer: nothing changed,
-      // it is asked again later. A switch waits: its outcome isn't known.
-      const late =
-        ask.what === "carried"
-          ? setTimeout(() => {
-              this.asks.delete(id);
-              reject(new NoLeaderError());
-            }, CARRY_MS)
-          : undefined;
-      const settle =
-        <V>(done: (value: V) => void) =>
-        (value: V) => {
-          clearTimeout(late);
-          done(value);
-        };
-      this.asks.set(id, {
-        leader,
-        resolve: settle(resolve as (v: unknown) => void),
-        reject: settle(reject),
-      });
-      this.post({ t: "ask", from: this.tabId, to: leader, id, ask });
-    });
+    if (this.earlierLeader) throw new LeaderSilentError();
+    return this.waitFor(
+      this.asks as Map<number, Pending<T>>,
+      leader,
+      (id) => ({ t: "ask", from: this.tabId, to: leader, id, ask }),
+      () => new LeaderSilentError(),
+    );
   }
 
   /** The leader's side of `ask`. */
   private async answer(ask: Ask): Promise<unknown> {
     await this.opening?.catch(() => undefined);
     const store = this.store;
+    if (ask.what === "startAgain") return this.startAgain(ask.keys);
     if (!store) throw new NoLeaderError();
     switch (ask.what) {
       case "keep": {
@@ -613,6 +709,39 @@ export class TabStore {
         return;
       case "switch":
         return this.switchHere(ask);
+    }
+  }
+
+  /** The leader's side of `unlock`'s `startAgain`: the person confirmed it. */
+  private async startAgain(keys: PocketKeys): Promise<void> {
+    // Opened meanwhile, by its own key: nothing to replace.
+    if (this.store) throw new NoLeaderError();
+    this.session.check(this.o.pocketId);
+    await deleteDatabase(
+      this.o.indexedDB ?? defaultIndexedDb(),
+      storeDatabaseName(this.o.pocketId),
+    );
+    await this.openWith(keys);
+  }
+
+  /** A question from a tab opened before this version, answered in its words. */
+  private async answerEarlier(msg: EarlierAsk): Promise<void> {
+    const answer = { t: EARLIER_ANSWER[msg.t], to: msg.from, id: msg.id };
+    try {
+      // Its switch starts an empty store: its rotation goes on from here
+      // once that tab is gone.
+      if (msg.t === "switch") throw new LeaderSilentError();
+      const value = await this.answer(
+        msg.t === "keep"
+          ? { what: "keep", pulledSeq: msg.pulledSeq }
+          : { what: msg.t },
+      );
+      this.post({
+        ...answer,
+        ...(msg.t === "unsent" ? { records: value } : { size: value }),
+      });
+    } catch (error) {
+      this.post({ ...answer, failed: messageOf(error) });
     }
   }
 
@@ -780,18 +909,31 @@ export class TabStore {
     const stored = await storedKeyMark(this.o.pocketId, this.o.indexedDB).catch(
       () => "none" as const,
     );
-    if (stored === "none" || stored.mark === null) return held;
-    if (held && markOf(held) === stored.mark) return held;
-    if (this.nextKeys && markOf(this.nextKeys) === stored.mark)
+    if (held && !underAnother(stored, held)) return held;
+    if (this.nextKeys && !underAnother(stored, this.nextKeys))
       return this.nextKeys;
-    const next = await this.keyStore
-      .recallNext(this.o.pocketId)
+    if (stored === "none") return null;
+    const { pocketId } = this.o;
+    const next = await this.keyStore.recallNext(pocketId).catch(() => null);
+    const moved = next && (await this.keysIfOf(stored, next));
+    if (moved) {
+      await this.keyStore.keep(pocketId, next, { remember: true });
+      return moved;
+    }
+    // Under the key an unfinished rotation keeps.
+    const rotation = await this.keyStore
+      .recall(rotationKeyId(pocketId))
       .catch(() => null);
-    if (!next) return null;
-    const keys = await deriveKeys(this.provider, next.dataKey, next.epoch);
-    if (markOf(keys) !== stored.mark) return null;
-    await this.keyStore.keep(this.o.pocketId, next, { remember: true });
-    return keys;
+    return rotation && this.keysIfOf(stored, rotation);
+  }
+
+  /** `key`'s handles when the store is under it, else null. */
+  private async keysIfOf(
+    stored: StoredKey,
+    key: DataKey,
+  ): Promise<PocketKeys | null> {
+    const keys = await deriveKeys(this.provider, key.dataKey, key.epoch);
+    return underAnother(stored, keys) ? null : keys;
   }
 
   private openWith(keys: PocketKeys): Promise<void> {
@@ -889,7 +1031,7 @@ export class TabStore {
    * Holding it would leave the others in `opening` for good.
    */
   private fail(error: unknown): void {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     const release = this.releaseLock;
     this.releaseLock = null;
     this.leaderId = null;
@@ -988,7 +1130,7 @@ export class TabStore {
         t: "outcome",
         to: msg.from,
         id: msg.id,
-        failed: error instanceof Error ? error.message : String(error),
+        failed: messageOf(error),
       });
     }
   }
@@ -1007,8 +1149,11 @@ export class TabStore {
         }
         return;
       case "unlock":
-        if (leading && !this.store) void this.openWith(msg.keys);
-        else if (!leading) this.keys ??= msg.keys;
+        if (leading && !this.store) {
+          const keys = proven(msg.keys);
+          // That tab kept its key on this browser first, unless for itself.
+          void (keys ? this.openWith(keys) : this.lead());
+        } else if (!leading) this.keys ??= proven(msg.keys);
         return;
       case "run":
         if (msg.to !== this.tabId) return;
@@ -1038,9 +1183,15 @@ export class TabStore {
               t: "told",
               to: msg.from,
               id: msg.id,
-              failed: error instanceof Error ? error.message : String(error),
+              failed: messageOf(error),
             }),
         );
+        return;
+      case "keep":
+      case "push":
+      case "unsent":
+      case "switch":
+        if (msg.to === this.tabId && leading) void this.answerEarlier(msg);
         return;
       case "told": {
         if (msg.to !== this.tabId) return;
@@ -1057,7 +1208,8 @@ export class TabStore {
       case "state":
         if (leading || (msg.to !== EVERYONE && msg.to !== this.tabId)) return;
         this.follow(msg.from);
-        this.keys = msg.keys;
+        this.keys = proven(msg.keys);
+        this.earlierLeader = this.keys === null;
         this.mirror.reset(msg.records);
         this.publish({
           role: "follower",
@@ -1123,6 +1275,7 @@ export class TabStore {
    */
   private follow(leader: string): void {
     this.leaderId = leader;
+    this.earlierLeader = false;
     for (const waiting of [this.runs, this.asks]) {
       for (const [id, p] of waiting) {
         if (p.leader === leader) continue;
