@@ -3,11 +3,12 @@
 // phone can deliver those moves only with the release: a slip swiped across
 // then opened its sheet. So the lift is compared with where it began. A
 // press with no finger (TalkBack's, a key's) has no place, and always counts.
+import { space } from "@pocket/tokens";
 import { useRef } from "react";
 import type { GestureResponderEvent } from "react-native";
 
 /** Android's touch slop (dp), as `system/Pressable`. */
-const SLOP = 8;
+const SLOP = space[2];
 
 /** Spread on a pressable instead of its `onPress`. */
 export function useStillPress(act: (() => void) | undefined) {
