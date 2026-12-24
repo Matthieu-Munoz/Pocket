@@ -465,6 +465,7 @@ export async function settleRotation(): Promise<RotationState | null> {
     rotations: createRotationStore(job.secure),
     held: heldKey,
     claim: () => ensureClaimed(),
+    savedKeyShown: ensureClaimed.savedKeyShown,
   });
 }
 

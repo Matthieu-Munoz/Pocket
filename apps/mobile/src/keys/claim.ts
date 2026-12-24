@@ -45,12 +45,15 @@ export function createClaim(deps: ClaimDeps) {
     at: number;
   } | null = null;
   let running: Promise<Claim> | null = null;
+  // The held key a saved rotation's has taken the place of at the relay.
+  let passed: string | null = null;
 
   async function show(again: boolean): Promise<Claim> {
     const key = await deps.key();
     if (!key || deps.unsettled()) return "none";
     const proof = await keyProofOf(deps.provider, key.dataKey);
     const of = `${key.pocketId}:${key.epoch}:${proof}`;
+    if (of === passed) return "other";
     if (
       !again &&
       last?.of === of &&
@@ -91,7 +94,7 @@ export function createClaim(deps: ClaimDeps) {
    * Resolves once the relay has answered for the key kept now; rejects when
    * it couldn't be asked. `again`: whatever it answered before.
    */
-  return async function ensureClaimed(
+  async function ensureClaimed(
     options: { again?: boolean } = {},
   ): Promise<Claim> {
     if (options.again) await running?.catch(() => {});
@@ -99,5 +102,15 @@ export function createClaim(deps: ClaimDeps) {
       running = null;
     });
     return running;
+  }
+  /**
+   * A saved rotation past its commit goes on with its own key, the last one
+   * shown: the key kept until then isn't shown again, or it would be read as
+   * this phone's. `false`: there is no such rotation. Another key kept is
+   * shown as ever.
+   */
+  ensureClaimed.savedKeyShown = (shown: boolean): void => {
+    passed = shown ? (last?.of ?? null) : null;
   };
+  return ensureClaimed;
 }

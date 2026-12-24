@@ -103,6 +103,26 @@ describe("this phone's key shown to the relay", () => {
     },
   );
 
+  it("isn't shown again once a saved rotation's own key was, until another key is kept", async () => {
+    const { w, ensure } = world();
+    w.refuses = new ApiError(409, "epoch_stale", "stale");
+    expect(await ensure()).toBe("other");
+    ensure.savedKeyShown(true);
+    w.now += CLAIM_AGAIN_MS * 2;
+    expect(await ensure({ again: true })).toBe("other");
+    expect(w.shown).toHaveLength(1);
+    // The rotation's switch: its key is the one kept, and shown.
+    w.refuses = null;
+    w.kept = w.entry(6, 2);
+    expect(await ensure()).toBe("held");
+    expect(w.shown).toHaveLength(2);
+    // No such rotation any more: the first key is a key like any other.
+    ensure.savedKeyShown(false);
+    w.kept = w.entry(5);
+    await ensure();
+    expect(w.shown).toHaveLength(3);
+  });
+
   it("offline there is no answer: it rejects, and asks again at once next time", async () => {
     const { w, ensure } = world();
     w.refuses = new ApiError(0, "network", "down");

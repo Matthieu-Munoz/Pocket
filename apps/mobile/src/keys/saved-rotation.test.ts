@@ -88,6 +88,9 @@ function world(w: World) {
       return mine ? ("held" as const) : ("other" as const);
     },
   };
+  Object.assign(api, {
+    syncPull: async () => ({ records: [], seq: 0, more: false }),
+  });
   return { items, rotations, deps, shown };
 }
 

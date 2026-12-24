@@ -15,12 +15,14 @@ import type { RotationStore } from "./rotation-store";
 
 export type SettleDeps = {
   provider: CryptoProvider;
-  api: Pick<ApiClient, "devicesKey" | "me">;
+  api: Pick<ApiClient, "devicesKey" | "me" | "syncPull">;
   rotations: RotationStore;
   /** The key kept on this phone as the relay knows it, and its Pocket; null when none. */
   held(): Promise<{ pocketId: Id; key: HeldKey } | null>;
   /** The kept key shown to the relay first (`claim.ts`); whether it is the Pocket's. */
   claim(): Promise<"held" | "unconfirmed" | "other" | "none">;
+  /** Whether the rotation to go on with is past its commit: its key is then the last one shown (`claim.ts`). */
+  savedKeyShown?(shown: boolean): void;
 };
 
 /**
@@ -31,6 +33,12 @@ export type SettleDeps = {
 export async function settleSavedRotation(
   d: SettleDeps,
 ): Promise<RotationState | null> {
+  const state = await settle(d);
+  d.savedKeyShown?.(state?.step === "commit" || state?.step === "switch");
+  return state;
+}
+
+async function settle(d: SettleDeps): Promise<RotationState | null> {
   const saved = await d.rotations.read();
   const waiting = saved ? [] : await d.rotations.aside();
   if (!saved && waiting.length === 0) return null;

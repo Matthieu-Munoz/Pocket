@@ -69,10 +69,9 @@ export async function withWords(
     (await wordsOpenEnvelope(d.provider, d.api, kept.words))
   )
     return state.newWords === null ? state : upTo({ ...state, newWords: null });
-  await d.rotations.save({
-    ...state,
-    newWords: state.newWords ?? newPhrase(d.provider),
-  });
+  await d.rotations.save(
+    upTo({ ...state, newWords: state.newWords ?? newPhrase(d.provider) }),
+  );
   throw new WordsToNoteError();
 }
 
@@ -93,7 +92,9 @@ export async function waitingWords(d: {
   pocketId: Id;
 }): Promise<string[] | null> {
   const saved = await d.rotations.read();
-  if (!saved?.newWords || saved.step === "switch") return null;
+  // From the commit on, the change ends first: its words are the kept ones.
+  if (!saved?.newWords || saved.step === "commit" || saved.step === "switch")
+    return null;
   if (saved.pocketId !== null && saved.pocketId !== d.pocketId) return null;
   return isNoted(saved, await d.vault.read(d.pocketId)) ? null : saved.newWords;
 }
