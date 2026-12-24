@@ -4,6 +4,7 @@ import { live, mount } from "@/test/live-render";
 import {
   animatedView,
   drawn,
+  isDriven,
   moves,
   phone,
   played,
@@ -109,6 +110,37 @@ describe("Arrive", () => {
     played();
     await comeBack(root, 200);
     expect(moves.filter((m) => m.how === "spring")).toHaveLength(16);
+    await root.unmount();
+  });
+
+  // Each row with an animated style costs every icon's drawing one more.
+  it("a row far below the screen is a plain view, always at its place", async () => {
+    const root = await mount(page(30));
+    const rows = () => drawn.slice(-30).map((d) => isDriven(d.props));
+    const plain = Array.from({ length: 30 }, (_, i) => i < 24);
+    expect(rows()).toEqual(plain);
+    await leave(root, 30);
+    await comeBack(root, 30);
+    expect(rows()).toEqual(plain);
+    await root.unmount();
+  });
+
+  it("stays the kind it mounted as when rows come above it", async () => {
+    const list = (from: number) => (
+      <Arrival>
+        {Array.from({ length: 30 - from }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows of a test
+          <Arrive key={i + from} index={i}>
+            {null}
+          </Arrive>
+        ))}
+      </Arrival>
+    );
+    const root = await mount(list(10));
+    drawn.length = 0;
+    await root.rerender(list(0));
+    // The twenty first drawn keep their motion, down to the thirtieth place.
+    expect(drawn.slice(-20).every((d) => isDriven(d.props))).toBe(true);
     await root.unmount();
   });
 
@@ -295,7 +327,7 @@ describe("Arrive", () => {
   it("outside an Arrival it is a plain row", async () => {
     const root = await mount(<Arrive index={0}>{null}</Arrive>);
     expect(moves).toEqual([]);
-    expect(animatedView().style).toEqual({});
+    expect(drawn.map((d) => d.type)).toEqual(["View"]);
     await root.unmount();
   });
 });
