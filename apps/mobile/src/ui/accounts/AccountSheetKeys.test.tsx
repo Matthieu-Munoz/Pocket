@@ -1,11 +1,24 @@
 import { size, space, type as typography } from "@pocket/tokens";
+import { useRef, useState } from "react";
 import { expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
+import { CATCHER } from "../add/keypad-input";
 import { AccountSheetAmount } from "./AccountSheetKeys";
+import { editAmount, type SheetKey } from "./account-sheet-model";
 
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
+/** The unseen field over the figure (`AmountCatcher`). */
+const field = vi.hoisted(() => ({ type: (_: string) => {} }));
+const felt = vi.hoisted(() => vi.fn());
+vi.mock("react-native", async () => ({
+  ...(await import("@/test/native-host")).reactNative,
+  TextInput: (p: { onChangeText: typeof field.type }) => {
+    field.type = p.onChangeText;
+    return null;
+  },
+}));
+vi.mock("expo-clipboard", () => ({}));
+vi.mock("../system/haptics", () => ({ haptic: felt }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -101,4 +114,52 @@ it("keeps the same space for the amount as rapid digits make the type smaller", 
   expect(new Set(heights)).toEqual(
     new Set([typography.amount.entry.lineHeight]),
   );
+});
+
+let now = "";
+function Sheet({ signed }: { signed: boolean }) {
+  const [text, setText] = useState<string | undefined>();
+  const latest = useRef(text);
+  now = text ?? "143,50";
+  const onKey = (key: SheetKey) => {
+    const next = editAmount(latest.current, latest.current ?? "143,50", key);
+    if (next === null) throw new Error(`refused ${key}`);
+    latest.current = next;
+    setText(next);
+  };
+  return (
+    <AccountSheetAmount
+      text={now}
+      filled={text === undefined}
+      signed={signed}
+      onKey={onKey}
+      disabled={false}
+    />
+  );
+}
+
+it("a paste gives a balance its amount, its sign and its zero (LG-02, AN-33)", async () => {
+  const root = await mount(<Sheet signed />);
+  for (const [copied, text] of [
+    ["1200+45,30", "1245,30"],
+    ["-0,05", "-0,05"],
+    ["1.234.567,89 €", "1234567,89"],
+    ["0,00", "0"],
+  ] as const) {
+    await live(() => field.type(CATCHER + copied));
+    expect(now).toBe(text);
+  }
+  expect(felt).not.toHaveBeenCalled();
+  await root.unmount();
+});
+
+it("a paste that is no amount changes nothing (LG-06)", async () => {
+  const root = await mount(<Sheet signed={false} />);
+  for (const copied of ["bonjour", "-5"]) {
+    felt.mockClear();
+    await live(() => field.type(CATCHER + copied));
+    expect(now).toBe("143,50");
+    expect(felt.mock.calls).toEqual([["reject"]]);
+  }
+  await root.unmount();
 });

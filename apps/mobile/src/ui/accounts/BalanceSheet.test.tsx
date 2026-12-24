@@ -74,6 +74,8 @@ const ui = vi.hoisted(() => {
     },
   };
 });
+vi.mock("../add/AmountCatcher", () => ({ AmountCatcher: () => null }));
+vi.mock("expo-clipboard", () => ({}));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
