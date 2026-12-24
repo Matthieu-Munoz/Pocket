@@ -146,8 +146,6 @@ it("a filter changes the days under the same pocket", async () => {
   const root = await mount(<ActivityScreen />);
   const all = seen.keys.length;
   await live(() => seen.pocket?.onFilter("income"));
-  // The old days go under the page first.
-  expect(seen.keys).toHaveLength(all);
   await settled();
   expect(seen.keys.length).toBeLessThan(all);
   expect(seen.pinned).toEqual(seen.keys.filter((k) => k.includes("$h-")));

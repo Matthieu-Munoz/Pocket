@@ -2,6 +2,7 @@
 // within 150 ms, a sync's only fades, an icon and its progress cross-fade,
 // and what waits for the first sync keeps its room (`settings.permission.*`,
 // `settings.download.*`, `settings.select.*`).
+import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +17,7 @@ import {
 } from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 
-const seen = vi.hoisted(() => ({ label: "" }));
+const seen = vi.hoisted(() => ({ label: "", style: undefined as unknown }));
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
 );
@@ -36,8 +37,9 @@ vi.mock("../system/Icon", async () => {
 vi.mock("../system/Pressable", async () => {
   const { Pressable } = await import("@/test/native-host");
   return {
-    Pressable: (p: { accessibilityLabel?: string }) => {
+    Pressable: (p: { accessibilityLabel?: string; style?: unknown }) => {
       seen.label = p.accessibilityLabel ?? "";
+      seen.style = p.style;
       return <Pressable {...p} />;
     },
   };
@@ -187,16 +189,13 @@ describe("SettingsRow", () => {
   });
 
   it("what waits for its value has its room already", async () => {
-    const heights = () =>
-      drawn
-        .filter((d) => d.type === "View")
-        .map((d) => flatten(d.props.style as never)?.minHeight);
+    const height = () => flatten(seen.style as never).minHeight;
     const root = await mount(row({ waiting: true }));
     expect(shownTexts()).toContain("\u00a0");
-    const before = heights();
+    expect(height()).toBe(size.listTwoLine);
     reset();
     await root.rerender(row({ value: "Le 5" }));
-    expect(heights()).toEqual(before);
+    expect(height()).toBe(size.listTwoLine);
     // The value fades in where it was awaited: no height plays.
     expect(played()).toEqual([
       ["spring", 0],

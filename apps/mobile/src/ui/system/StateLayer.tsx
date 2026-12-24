@@ -3,8 +3,8 @@
 // Opacity only, so reduced motion keeps it. The last child of the face it
 // covers, with its corners.
 //
-// Its animated style comes with the first press. Reanimated writes every
-// view that has one again at each icon a screen draws (its pending updates,
+// It comes with the first press. Reanimated writes every view that has an
+// animated style again at each icon a screen draws (its pending updates,
 // during a draw): on a month of 200 operations, what each row has at rest is
 // seconds of a frozen screen. So the parts of a row (`FoldView`, `CrossFade`)
 // are plain views until they move.
@@ -33,21 +33,34 @@ export type StateLayerProps = {
 };
 
 export function StateLayer({
-  color,
   pressed = false,
   focused = false,
-  radius,
-  style,
+  ...face
 }: StateLayerProps) {
   const level = pressed
     ? motion.stateLayer.pressed
     : focused
       ? motion.stateLayer.focus
       : 0;
+  const [first] = useState(level);
   const [used, setUsed] = useState(level > 0);
   if (level > 0 && !used) setUsed(true);
-  const opacity = useSharedValue(level);
-  const shown = useRef(level);
+  return used ? <Layer {...face} level={level} from={first} /> : null;
+}
+
+function Layer({
+  color,
+  radius,
+  style,
+  level,
+  from,
+}: Pick<StateLayerProps, "color" | "radius" | "style"> & {
+  level: number;
+  /** The level it starts at: 0, or the one it was first drawn with. */
+  from: number;
+}) {
+  const opacity = useSharedValue(from);
+  const shown = useRef(from);
   useEffect(() => {
     if (shown.current === level) return;
     shown.current = level;
@@ -61,11 +74,8 @@ export function StateLayer({
         StyleSheet.absoluteFill,
         { borderRadius: radius, backgroundColor: color },
         style,
-        styles.clear,
-        used ? fading : null,
+        fading,
       ]}
     />
   );
 }
-
-const styles = StyleSheet.create({ clear: { opacity: 0 } });
