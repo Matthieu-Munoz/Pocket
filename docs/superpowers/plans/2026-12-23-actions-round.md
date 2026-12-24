@@ -313,14 +313,14 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 **Rehearsed without Docker (24 December).** The same script on `dc4ccd23`, in a clean worktree, with a private Postgres 17 instead of the test container and without the two production images:
 
-| Step | Result |
-| --- | --- |
-| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass |
-| Unit tests: shared, Android, web (3573) | pass |
-| Unit tests: `packages/db` | 38 of 40. The 2 expect Postgres 18's code 23001 for a refused deletion; 17 answers 23503 |
-| Motion previews, Android bundle | pass |
-| Browser suite, every spec | 690 pass, 2 fail, 11 not run (the rest of a file after its failure), 56 skipped (nearly all only take screenshots) |
-| Production Docker images, migration and start | not run |
+| Step                                                                                               | Result                                                                                                             |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass                                                                                                               |
+| Unit tests: shared, Android, web (3573)                                                            | pass                                                                                                               |
+| Unit tests: `packages/db`                                                                          | 38 of 40. The 2 expect Postgres 18's code 23001 for a refused deletion; 17 answers 23503                           |
+| Motion previews, Android bundle                                                                    | pass                                                                                                               |
+| Browser suite, every spec                                                                          | 690 pass, 2 fail, 11 not run (the rest of a file after its failure), 56 skipped (nearly all only take screenshots) |
+| Production Docker images, migration and start                                                      | not run                                                                                                            |
 
 The two browser failures:
 
