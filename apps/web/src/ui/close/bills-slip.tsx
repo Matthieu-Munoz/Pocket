@@ -139,7 +139,7 @@ export function UndoneSlip({
         {UNDATED_COPY.undone(item.planned)}
       </p>
       <SlipFigure cents={item.planned} pencil />
-      <div className="mt-4 flex flex-wrap gap-2 [&>*]:min-w-36 [&>*]:flex-1">
+      <div className="mt-4 flex flex-wrap gap-2 [&>*]:min-w-fit [&>*]:flex-1">
         <Button variant="primary" aria-haspopup="dialog" onClick={onNote}>
           {UNDATED_COPY.note}
         </Button>

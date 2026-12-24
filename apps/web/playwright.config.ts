@@ -51,6 +51,7 @@ const SEEDED = [
   "server-error.spec.ts",
   "settings.spec.ts",
   "separator.spec.ts",
+  "undated.spec.ts",
   "visual.spec.ts",
 ];
 

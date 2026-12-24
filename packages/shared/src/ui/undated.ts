@@ -26,6 +26,8 @@ export const inMonth = (month: MonthKey) =>
 export const UNDATED_COPY = {
   /** After a planned amount or a line's name: there is no day to say. */
   hint: "sans date fixe",
+  /** Over a new one. */
+  newTitle: "Nouvelle dépense sans date fixe",
   /** The same place, once the purchase is made. */
   made: "fait",
   notYet: "Pas encore fait",

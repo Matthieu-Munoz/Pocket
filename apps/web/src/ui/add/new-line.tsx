@@ -12,6 +12,7 @@ import {
   type NewLineStart,
   type PlanAheadStart,
   settingsResponseOf,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import type { HTMLAttributes, SyntheticEvent } from "react";
 import { useBundle, useToday } from "@/local/react";
@@ -57,7 +58,12 @@ export default function NewLineDialog({
   );
   return (
     <div className="contents" {...stop}>
-      <Dialog open={open} onClose={onClose} title={NEW_LINE} form>
+      <Dialog
+        open={open}
+        onClose={onClose}
+        title={"undated" in start ? UNDATED_COPY.newTitle : NEW_LINE}
+        form
+      >
         {open && data ? (
           <LineEditor
             key={round}

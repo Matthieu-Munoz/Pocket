@@ -21,6 +21,7 @@ import {
   type savingsLinePrefill,
   startingKind,
   typeFields,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { lineActivityHref } from "@/ui/activity/links";
@@ -329,7 +330,7 @@ export function planDetail(p: PlanDetailInput): ReactNode {
           {
             income: "Nouveau revenu",
             bill: "Nouvelle dépense à date fixe",
-            undated: "Nouvelle dépense sans date fixe",
+            undated: UNDATED_COPY.newTitle,
             spending: "Nouvelle dépense au fil du mois",
             savings: "Nouvelle épargne",
           }[type]
