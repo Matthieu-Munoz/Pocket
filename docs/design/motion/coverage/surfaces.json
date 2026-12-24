@@ -314,47 +314,52 @@
     "baseline": true
   },
   "apps/mobile/src/keys/PendingPairing.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "The device dialog and the launch's other dialogs only wait for the app lock; Android's dialog plays its own movement",
+    "evidence": "Emulator API 37: dialog absent under the lock, shown once unlocked, for a link and for an update. dialogs.test.tsx, pending-pairing.test.tsx. No screen reader check.",
     "area": "devices",
-    "digest": "3a84dbecc14ac34b7651def5619b438412108b2c25d1e6eb0041de0b010b7a6c",
-    "baseline": true
+    "digest": "be1f7dd5513ef54e1cf44d8c7de6adb1fc5d0642de16a2107dd7d67afb422e15"
   },
   "apps/mobile/src/keys/WordFields.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase"
     ],
-    "reason": "Suivant keeps the keyboard up and moves the focus; nothing drawn changes",
-    "evidence": "word-entry tests pass. No device check.",
+    "reason": "Autofill off and a secured window while words are typed; nothing drawn changes",
+    "evidence": "word-entry.test.tsx; emulator: the screenshot of the page is black, the words typed with Suivant.",
     "area": "recovery",
-    "digest": "f51d5516c1a18793460650f761f41a191b19f84426454b71d9c21e788811e1b5"
+    "digest": "0b126d8f9833f4acbda35ffb9215296cefbcf5b7d35469e10222797dd8a14e5e"
   },
   "apps/mobile/src/keys/dialogs.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.dialog.close-an-edited-form",
-      "devices.field.rename-the-selected-device"
+      "devices.field.rename-the-selected-device",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "The rename dialog stays native; a refusal shows under its field with Compose own transition",
-    "evidence": "mobile vitest src/keys src/safety src/ui/account passed; no device or TalkBack run, pending",
+    "reason": "Ajouter stays disabled 1.5 s when a link opened the dialog; no new movement",
+    "evidence": "dialogs.test.tsx; emulator captures at 1 s (disabled) and 4 s (active), dark. No screen reader check.",
     "area": "devices",
-    "digest": "d7e933c6ea5a4744ea582ad2ea665b6d596ec72bcd590b591c5a602e1eec1869"
+    "digest": "a9c9723d1bd5dd9cdd878093c5bb2b645d86ad204e5d8b935614a7a5adf87a3a"
   },
   "apps/mobile/src/keys/index.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "navigation.header.keep-the-page-colour",
       "controls.button.press",
       "sync.sync.inspect-the-sync-label",
       "controls.row.add",
       "controls.row.receive",
-      "controls.row.remove"
+      "controls.row.remove",
+      "controls.message.open"
     ],
-    "reason": "The existing native sync sheet, also opened from Réglages; closes by itself when all is sent. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "vitest mobile src/keys, src/ui/sync: passing. No device: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A notice under the sync switch opens and leaves with the row's note, the same Reveal",
+    "evidence": "SyncSwitchRow.test.tsx, sync-section.test.tsx; emulator captures of the notice at rest, dark and light. Its opening was not filmed; reduced motion not checked on a device.",
     "area": "controls",
-    "digest": "73d4bea82a547fc01a3e59a4f8d6e6b528ea37d4db5772c085aea4751685dc55"
+    "digest": "aa22583557a64b76d02d9fe5456f080bbcd235d03e80761b291574a68acf4c9d"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -375,7 +380,7 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/DevicesScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "devices.progress.rotate-keys-after-removal",
       "devices.detail.open-appareils-or-device-settings",
@@ -387,20 +392,21 @@
       "controls.save.accepted",
       "controls.save.refused",
       "devices.removal.finish",
-      "devices.removal.refuse"
+      "devices.removal.refuse",
+      "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Refusals say more precisely why, in the messages already there",
+    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
     "area": "devices",
-    "digest": "6dc6fa135d5c1f1722712478b98d95c552b7a7dd5b554872b169ad230fe6f5bf"
+    "digest": "1a0a12852858fc98e50e81638020099974abebdbc2cba47cb6c33508cb7421c1"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["controls.arrival.open-a-new-destination", "controls.message.open"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Refusals say more precisely why, in the messages already there",
+    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
     "area": "devices",
-    "digest": "4d0afe0f2ef430eb7bafcd9f8d36afe1ca215f970be14501cdafcf250b393245"
+    "digest": "dccec7c933103a8a27b3783247f74c5fd386b94daa2c1c98cc120a9912086a1b"
   },
   "apps/mobile/src/keys/screens/MigrationScreen.tsx": {
     "decision": "extend",
@@ -415,7 +421,7 @@
     "digest": "e331e2aa4328a21271909d74e7c0826a5da920728e4a8ec4914aba0821193a49"
   },
   "apps/mobile/src/keys/screens/PairScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
@@ -424,10 +430,10 @@
       "controls.value.update",
       "devices.pairing.follow-the-request"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Refusals say more precisely why, in the messages already there",
+    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
     "area": "devices",
-    "digest": "62fef73082470acfa8bfd00965080b91e910314a3af5f8724b1068202c0989ef"
+    "digest": "8fde826562951a17844578b9f16a958966d0fd8332c43e7a698db2883df0bc5b"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
     "decision": "unchanged",
@@ -455,7 +461,7 @@
     "digest": "9ce0653d7443d2095640cd5fc885028c058f6d5855d4380fa3172dc63aff72d8"
   },
   "apps/mobile/src/keys/screens/WordsEntryScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "recovery.next.cest-note",
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
@@ -464,10 +470,10 @@
       "controls.message.open",
       "controls.save.refused"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Refusals say more precisely why, in the messages already there",
+    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
     "area": "recovery",
-    "digest": "1fa8d1a73470a0419295eeb6cd94071b00916c29d19acb03e96df4faf0648e65"
+    "digest": "a676d8edb65a4fd8961bcbd90f18be5df6dccdc2a61947e1d2d4e17eb01c99fb"
   },
   "apps/mobile/src/notifications/PermissionDialog.tsx": {
     "decision": "native",
@@ -510,10 +516,10 @@
   "apps/mobile/src/safety/BackupParts.tsx": {
     "decision": "unchanged",
     "ids": ["controls.button.press", "safety.download.sauvegarder-maintenant"],
-    "reason": "Keep the focused backup date current. The native picker, button, still value and cancellation stay unchanged.",
-    "evidence": "Keel backupui local offline references, focus and delayed notification tests. Native SAF, TalkBack and physical haptics still open.",
+    "reason": "The backup asks for the 12 words on their own page when they aren't kept; no movement changes",
+    "evidence": "BackupScreens.test.tsx, TurnOffScreen.test.tsx; emulator: backup saved in the turn-off steps with the words kept. The typed-words way was not opened on a device.",
     "area": "safety",
-    "digest": "abb77a2051e308dc3d053d9b6f07cbb65bc77d9c50f3fd397d6855020c923f9c"
+    "digest": "93f9fdf9e7dfed21d8866b9f9826ab47a7a15f4a26d668cb041cbbb8e0a61604"
   },
   "apps/mobile/src/safety/LockParts.tsx": {
     "decision": "extend",
@@ -557,23 +563,24 @@
     "digest": "858451ee191c27ce234ffbb6b3475ecfaf9c47cab43d352ab9b200db15d5037f"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["controls.state.layer", "controls.message.open"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A notice under the sync switch opens and leaves with the row's note, the same Reveal",
+    "evidence": "SyncSwitchRow.test.tsx, sync-section.test.tsx; emulator captures of the notice at rest, dark and light. Its opening was not filmed; reduced motion not checked on a device.",
     "area": "sync",
-    "digest": "90a03815439ec1f48a5f7553971f1aec922e156e44263e724ab9770b920c0551"
+    "digest": "3daa251fa45dd1f95f432aaf347d50d277983393db5b4d1e28fa56c5570bf35b"
   },
   "apps/mobile/src/sync-mode/TurnOffScreen.tsx": {
     "decision": "unchanged",
     "ids": [
       "controls.dialog.cancel-or-confirm-a-destructive-change",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.button.press"
     ],
-    "reason": "A failed step says so with the mounted FormError and offers to try again; the screen's movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
-    "evidence": "vitest mobile src/sync-mode: passing. No device: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched. Unit tests on 24 Dec 2026 (PhraseScreen, TurnOffScreen, phrase-return, account-model, startup, secure-window), and on the emulator: backup saved, cancelled and words first, the words page black in a screenshot. No motion was changed, so none was filmed again.",
+    "reason": "The backup asks for the 12 words on their own page when they aren't kept; no movement changes",
+    "evidence": "BackupScreens.test.tsx, TurnOffScreen.test.tsx; emulator: backup saved in the turn-off steps with the words kept. The typed-words way was not opened on a device.",
     "area": "sync",
-    "digest": "7845e3ffb6eeac4119259a4887696aba596a790664a1d26de638a4d5cfb4d59f"
+    "digest": "3d71f72cb55f6632cee6fbc2562a1889671ff78134fe45c8734f38a049c07122"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",
@@ -7163,15 +7170,15 @@
     "digest": "947e60426f939b6973a73bd472f07b2a31ddfa679a7af44a6619e298c7cdf184"
   },
   "apps/mobile/src/ui/accounts/subject-menu.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.menu.open-more-actions",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "The Compose menu draws an item that can't be used now as disabled, with its reason under it; the menu's own entrance is unchanged.",
-    "evidence": "OverflowMenu.test and ComptesDetail.test: disabled, not pressable, its reason shown. Android unit tests on this revision; not watched on a device or emulator.",
+    "reason": "Only the copied text's flag changes",
+    "evidence": "ComptesDetail.test.tsx. No device check.",
     "area": "accounts",
-    "digest": "40ff62f5ed9ca5196fc4bb4fba5980212967351a26e4d489189eec1f0bac2d53"
+    "digest": "74e525e7f61cc822aded865b69b6ff17a5270fcc2fd0ccda1a75324902d88857"
   },
   "apps/mobile/src/ui/activity/OperationMenu.tsx": {
     "decision": "reuse",
