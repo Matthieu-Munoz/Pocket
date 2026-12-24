@@ -161,8 +161,8 @@ it("every sheet that fills an amount in says so to its figure", () => {
     .filter((f) => {
       const code = readFileSync(f, "utf8");
       return (
-        /= useKeypadAmount\((?!null\))/.test(code) &&
-        !/filled=\{\w+\.filled\}/.test(code)
+        /= use(Keypad|Sheet)Amount\((?!null\))/.test(code) &&
+        !/filled=\{\w+\.filled\}|\{\.\.\.\w+\.entry\}/.test(code)
       );
     });
   expect(deaf.map((f) => relative(src, f))).toEqual([]);
