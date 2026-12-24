@@ -7,7 +7,7 @@
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id } from "@pocket/shared";
 
-const { devices, pockets, syncRecords } = schema;
+const { devices, keyEnvelopes, pockets, syncRecords } = schema;
 
 export type DeviceClaim = {
   id: Id;
@@ -24,8 +24,11 @@ export type DeviceClaim = {
 };
 export type PocketClaims = {
   id: Id;
-  confirmed: boolean;
   syncMode: string;
+  /** The first 8 hex digits of the key on record. */
+  key: string | null;
+  /** The current recovery envelope: which device wrote it (null: not known), and when. */
+  envelope: { writtenBy: Id | null; at: Date } | null;
   devices: DeviceClaim[];
 };
 
@@ -38,6 +41,18 @@ export const shownLabel = (label: string): string =>
     /[^\x20-\x7e\u00a1-\u00ac\u00ae-\u017f\u2019]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function envelopeOf(db: Db | Tx, pocketId: Id, epoch: number) {
+  const [row] = await db
+    .select({ writtenBy: keyEnvelopes.writtenBy, at: keyEnvelopes.createdAt })
+    .from(keyEnvelopes)
+    .where(
+      sql`${keyEnvelopes.pocketId} = ${pocketId} and ${keyEnvelopes.kind} = 'recovery' and ${keyEnvelopes.epoch} = ${epoch}`,
+    );
+  return row ?? null;
+}
 
 /** One Pocket's claims, or every Pocket's whose key isn't confirmed. */
 export async function listClaims(
@@ -65,7 +80,8 @@ export async function listClaims(
       .orderBy(devices.createdAt, devices.id);
     out.push({
       id: pocket.id,
-      confirmed: pocket.keyVerifier !== null,
+      key: claimOf(pocket.keyVerifier),
+      envelope: await envelopeOf(db, pocket.id, pocket.keyEpoch),
       syncMode: pocket.syncMode,
       devices: found.map(({ device, rows }) => ({
         id: device.id,
@@ -86,47 +102,158 @@ export async function listClaims(
   return out;
 }
 
-export type SetOutcome =
-  | { ok: true; claim: string }
-  | {
-      ok: false;
-      reason:
-        | "no such Pocket"
-        | "already confirmed"
-        | "no such device in this Pocket"
-        | "the device was removed"
-        | "the device has claimed no key";
-    };
+export type Refusal =
+  | "no such Pocket"
+  | "already confirmed: use replace"
+  | "not confirmed yet: use set"
+  | "that key is already the Pocket's"
+  | "no such device in this Pocket"
+  | "the device was removed"
+  | "the device has claimed no key";
 
-/** Makes the key `deviceId` claims the Pocket's, only while the Pocket has none. */
-export async function confirmClaim(
-  db: Db,
+export type Choice =
+  | {
+      ok: true;
+      claim: string;
+      /** Why the operator types the claim again before it is set; null: nothing to confirm. */
+      ask: string | null;
+    }
+  | { ok: false; reason: Refusal };
+
+async function choose(
+  db: Db | Tx,
+  command: "set" | "replace",
   pocketId: Id,
   deviceId: Id,
-): Promise<SetOutcome> {
+  lock: boolean,
+) {
+  const no = (reason: Refusal) => ({ ok: false as const, reason });
+  const read = db
+    .select()
+    .from(pockets)
+    .where(sql`${pockets.id} = ${pocketId}`);
+  const [pocket] = await (lock ? read.for("update") : read);
+  if (!pocket) return no("no such Pocket");
+  if (command === "set" && pocket.keyVerifier) {
+    return no("already confirmed: use replace");
+  }
+  if (command === "replace" && !pocket.keyVerifier) {
+    return no("not confirmed yet: use set");
+  }
+  const [device] = await db
+    .select()
+    .from(devices)
+    .where(
+      sql`${devices.id} = ${deviceId} and ${devices.pocketId} = ${pocketId}`,
+    );
+  if (!device) return no("no such device in this Pocket");
+  if (device.revokedAt) return no("the device was removed");
+  const verifier = device.keyVerifier;
+  const claim = claimOf(verifier);
+  if (!verifier || !claim) return no("the device has claimed no key");
+  const hex = Buffer.from(verifier).toString("hex");
+  if (
+    pocket.keyVerifier &&
+    Buffer.from(pocket.keyVerifier).toString("hex") === hex
+  ) {
+    return no("that key is already the Pocket's");
+  }
+  const envelope = await envelopeOf(db, pocketId, pocket.keyEpoch);
+  const [writer] = envelope?.writtenBy
+    ? await db
+        .select({ claim: devices.keyVerifier })
+        .from(devices)
+        .where(sql`${devices.id} = ${envelope.writtenBy}`)
+    : [];
+  const writersOwn =
+    writer?.claim && Buffer.from(writer.claim).toString("hex") === hex;
+  const ask =
+    command === "replace"
+      ? "This replaces the key on record: devices with the old one are refused from then on."
+      : writersOwn
+        ? null
+        : "This isn't the key claimed by the device that wrote the recovery envelope.";
+  return { ok: true as const, claim, ask, pocket, verifier };
+}
+
+/** What `set` or `replace` would do, for the operator to confirm. */
+export async function previewClaim(
+  db: Db,
+  command: "set" | "replace",
+  pocketId: Id,
+  deviceId: Id,
+): Promise<Choice> {
+  const found = await choose(db, command, pocketId, deviceId, false);
+  return found.ok
+    ? { ok: true, claim: found.claim, ask: found.ask }
+    : { ok: false, reason: found.reason };
+}
+
+/**
+ * Makes the key `deviceId` claims the Pocket's: `set` only while it has
+ * none, `replace` only over another. `typed` is the claim as the operator
+ * typed it, needed when the preview asks. Checked again with the Pocket
+ * locked: a claim that changed since the preview changes nothing.
+ *
+ * A replaced key raises the epoch when nothing is stored under the current
+ * one, so two keys never share a number; with a server copy the epoch stays,
+ * since its rows and its envelope are of that epoch. A rotation under way
+ * ends, and what it stored goes. The chosen device's copy is the one that
+ * counts: a stopped mark on it goes, and homes that had the replaced key
+ * can't take the Pocket back.
+ */
+export async function confirmClaim(
+  db: Db,
+  command: "set" | "replace",
+  pocketId: Id,
+  deviceId: Id,
+  expected: { claim: string; typed: string | null },
+): Promise<
+  { ok: true; claim: string } | { ok: false; reason: Refusal | "not confirmed" }
+> {
   return db.transaction(async (tx) => {
-    const [pocket] = await tx
-      .select()
-      .from(pockets)
-      .where(sql`${pockets.id} = ${pocketId}`)
-      .for("update");
-    if (!pocket) return { ok: false, reason: "no such Pocket" };
-    if (pocket.keyVerifier) return { ok: false, reason: "already confirmed" };
-    const [device] = await tx
-      .select()
-      .from(devices)
-      .where(
-        sql`${devices.id} = ${deviceId} and ${devices.pocketId} = ${pocketId}`,
+    const found = await choose(tx, command, pocketId, deviceId, true);
+    if (!found.ok) return found;
+    const { claim, ask, pocket, verifier } = found;
+    if (
+      claim !== expected.claim ||
+      (ask !== null && expected.typed?.trim().toLowerCase() !== claim)
+    ) {
+      return { ok: false, reason: "not confirmed" };
+    }
+    const set: Partial<typeof pockets.$inferInsert> = { keyVerifier: verifier };
+    if (command === "replace") {
+      const pending = pocket.pendingKeyEpoch;
+      if (pending !== null) {
+        await tx.execute(
+          sql`delete from sync_records where pocket_id = ${pocketId} and epoch = ${pending}`,
+        );
+        await tx.execute(
+          sql`delete from key_envelopes where pocket_id = ${pocketId} and epoch = ${pending}`,
+        );
+        await tx.execute(
+          sql`delete from sync_parts where pocket_id = ${pocketId}`,
+        );
+      }
+      const [held] = await tx.execute<{ any: boolean }>(
+        sql`select exists (select 1 from sync_records where pocket_id = ${pocketId})
+          or exists (select 1 from key_envelopes where pocket_id = ${pocketId}) as any`,
       );
-    if (!device) return { ok: false, reason: "no such device in this Pocket" };
-    if (device.revokedAt)
-      return { ok: false, reason: "the device was removed" };
-    const claim = claimOf(device.keyVerifier);
-    if (!claim) return { ok: false, reason: "the device has claimed no key" };
-    await tx
-      .update(pockets)
-      .set({ keyVerifier: device.keyVerifier })
-      .where(sql`${pockets.id} = ${pocketId}`);
+      Object.assign(set, {
+        pendingKeyEpoch: null,
+        pendingKeyVerifier: null,
+        pendingKeyDeviceId: null,
+        ...(held?.any ? {} : { keyEpoch: pocket.keyEpoch + 1 }),
+      });
+      await tx.execute(
+        sql`update devices set home_key_verifier = null, home_key_epoch = null
+          where pocket_id = ${pocketId} and home_key_verifier = (select key_verifier from pockets where id = ${pocketId})`,
+      );
+      await tx.execute(
+        sql`update devices set stopped_at = null where id = ${deviceId}`,
+      );
+    }
+    await tx.update(pockets).set(set).where(sql`${pockets.id} = ${pocketId}`);
     return { ok: true, claim };
   });
 }

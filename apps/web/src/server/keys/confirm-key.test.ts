@@ -1,7 +1,6 @@
 // scripts/confirm-key.ts: what the operator reads, and what `set` changes.
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import type { Id } from "@pocket/shared";
@@ -19,17 +18,28 @@ afterAll(async () => {
   await t?.drop();
 });
 
-async function run(...args: string[]) {
-  const done = await promisify(execFile)(
-    process.execPath,
-    ["scripts/confirm-key.ts", ...args],
-    { cwd: web, env: { ...process.env, DATABASE_URL: t.url } },
-  ).then(
-    (out) => ({ code: 0, ...out }),
-    (error: { code: number; stdout: string; stderr: string }) => error,
-  );
-  return { code: done.code, text: done.stdout + done.stderr };
+/** The script with `args`, and what the operator types. */
+async function runTyping(typed: string, ...args: string[]) {
+  const child = spawn(process.execPath, ["scripts/confirm-key.ts", ...args], {
+    cwd: web,
+    env: { ...process.env, DATABASE_URL: t.url },
+  });
+  let text = "";
+  child.stdout.on("data", (chunk) => {
+    text += chunk;
+  });
+  child.stderr.on("data", (chunk) => {
+    text += chunk;
+  });
+  child.stdin.on("error", () => {});
+  child.stdin.end(typed);
+  const code = await new Promise((resolve) => child.on("close", resolve));
+  return { code, text };
 }
+const run = (...args: string[]) => runTyping("", ...args);
+
+const keyBytes = (proof: string) =>
+  new Uint8Array(Buffer.from(verifier(proof), "base64url"));
 
 it("lists the claims, sets the chosen one once, and refuses anything else", async () => {
   const owner = await createTestAccount(t.db, {
@@ -41,14 +51,20 @@ it("lists the claims, sets the chosen one once, and refuses anything else", asyn
   const other = await createTestAccount(t.db, {
     device: { platform: "web", label: "Chrome" },
   });
-  const key = new Uint8Array(
-    Buffer.from(verifier("A".repeat(43)), "base64url"),
-  );
+  const key = keyBytes("A".repeat(43));
   const hex = Buffer.from(key).toString("hex");
   await t.db
     .update(schema.devices)
     .set({ keyVerifier: key })
     .where(sql`${schema.devices.id} = ${phone}`);
+  await t.db.insert(schema.keyEnvelopes).values({
+    pocketId: owner.pocketId,
+    kind: "recovery",
+    epoch: 1,
+    blob: new Uint8Array(72),
+    createdAt: new Date("2026-12-14T08:00:00Z"),
+    writtenBy: phone,
+  });
 
   const all = await run("list", "all-unconfirmed");
   expect(all.code).toBe(0);
@@ -59,7 +75,10 @@ it("lists the claims, sets the chosen one once, and refuses anything else", asyn
     `${phone}  android  live  key ${hex.slice(0, 8)}  rows 0`,
   );
   expect(text).toContain(`${silent.deviceId}  web  live  key none`);
-  expect(text).toContain("a name proves nothing");
+  expect(text).toContain(
+    `recovery envelope written by ${phone} on 2026-12-14T08:00:00.000Z`,
+  );
+  expect(text).toContain("None of this proves whose a device is");
   // The rest of the claim, the control characters and the owner aren't shown.
   expect(text).not.toContain(hex.slice(0, 9));
   expect(text).not.toContain("\u001b");
@@ -87,11 +106,109 @@ it("lists the claims, sets the chosen one once, and refuses anything else", asyn
   expect((await run("set", owner.pocketId, phone)).code).toBe(0);
   expect(await keyNow()).toBe(hex);
   expect((await run("set", owner.pocketId, phone)).text).toContain(
-    "already confirmed",
+    "already confirmed: use replace",
   );
   expect((await run("list", "all-unconfirmed")).text).not.toContain(
     owner.pocketId,
   );
+}, 60_000);
+
+it("asks to type a claim that isn't the envelope writer's, and replaces a key only so", async () => {
+  const owner = await createTestAccount(t.db, {
+    client: "mobile",
+    device: { platform: "android", label: "Pixel 8" },
+  });
+  const phone = owner.deviceId as Id;
+  const { deviceId: tablet } = await addDevice(t.db, owner, "android", "Tab");
+  const keys = {
+    phone: keyBytes("A".repeat(43)),
+    tablet: keyBytes("B".repeat(42) + "A"),
+  };
+  const start = (key: Uint8Array) =>
+    Buffer.from(key).toString("hex").slice(0, 8);
+  const claims = [
+    [phone, keys.phone],
+    [tablet, keys.tablet],
+  ] as const;
+  for (const [id, keyVerifier] of claims) {
+    await t.db
+      .update(schema.devices)
+      .set({ keyVerifier })
+      .where(sql`${schema.devices.id} = ${id}`);
+  }
+  await t.db.insert(schema.keyEnvelopes).values({
+    pocketId: owner.pocketId,
+    kind: "recovery",
+    epoch: 1,
+    blob: new Uint8Array(72),
+    writtenBy: phone,
+  });
+  const pocket = async () => {
+    const [row] = await t.db
+      .select()
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${owner.pocketId}`);
+    return {
+      key: row?.keyVerifier ? start(row.keyVerifier) : null,
+      epoch: row?.keyEpoch,
+    };
+  };
+  expect((await run("replace", owner.pocketId, phone)).text).toContain(
+    "not confirmed yet: use set",
+  );
+  for (const typed of ["", "yes\n", `${start(keys.phone)}\n`]) {
+    const refused = await runTyping(typed, "set", owner.pocketId, tablet);
+    expect(refused.code).toBe(1);
+    expect(refused.text).toContain("isn't the key claimed by the device");
+  }
+  expect(await pocket()).toEqual({ key: null, epoch: 1 });
+  const set = await runTyping(
+    `${start(keys.tablet)}\n`,
+    "set",
+    owner.pocketId,
+    tablet,
+  );
+  expect(set.code).toBe(0);
+  expect(await pocket()).toEqual({ key: start(keys.tablet), epoch: 1 });
+
+  // The wrong one: put right, asked for every time.
+  expect((await run("replace", owner.pocketId, phone)).code).toBe(1);
+  const right = () =>
+    runTyping(`${start(keys.phone)}\n`, "replace", owner.pocketId, phone);
+  expect((await right()).code).toBe(0);
+  // The server copy is of this epoch: it stays.
+  expect(await pocket()).toEqual({ key: start(keys.phone), epoch: 1 });
+  expect((await right()).text).toContain("already the Pocket's");
+
+  // Sync off, nothing stored: the other key gets a number of its own, and
+  // the phone that had the replaced one as the home has no way back to it.
+  await t.db
+    .delete(schema.keyEnvelopes)
+    .where(sql`${schema.keyEnvelopes.pocketId} = ${owner.pocketId}`);
+  await t.db
+    .update(schema.devices)
+    .set({ homeKeyVerifier: keys.phone, homeKeyEpoch: 1 })
+    .where(sql`${schema.devices.id} = ${phone}`);
+  await t.db
+    .update(schema.devices)
+    .set({ stoppedAt: new Date() })
+    .where(sql`${schema.devices.id} = ${tablet}`);
+  const back = await runTyping(
+    `${start(keys.tablet)}\n`,
+    "replace",
+    owner.pocketId,
+    tablet,
+  );
+  expect(back.code).toBe(0);
+  expect(await pocket()).toEqual({ key: start(keys.tablet), epoch: 2 });
+  const rows = await t.db
+    .select()
+    .from(schema.devices)
+    .where(sql`${schema.devices.pocketId} = ${owner.pocketId}`);
+  expect(rows.map((d) => [d.homeKeyVerifier, d.stoppedAt])).toEqual([
+    [null, null],
+    [null, null],
+  ]);
 }, 60_000);
 
 it("keeps French names readable", () => {
