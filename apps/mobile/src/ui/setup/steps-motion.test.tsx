@@ -54,6 +54,12 @@ vi.mock("react-native", async () => {
     },
   };
 });
+vi.mock("./removal", () => ({
+  RemoveButton: () => null,
+  useRemoval: () => async () => {},
+}));
+vi.mock("@/data/local-store", () => ({ useLocalStore: () => null }));
+vi.mock("../home/writes", () => ({ writes: {} }));
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );

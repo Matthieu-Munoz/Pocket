@@ -20,7 +20,7 @@ export function openNewLine(month: MonthKey, kind?: LineKind): void {
   });
 }
 
-/** _Opérations_: what the line counts in `month`. */
-export function openOperations(id: Id, month: MonthKey): void {
+/** _Opérations_: what the line, or _Hors plan_, counts in `month`. */
+export function openOperations(id: Id | "unplanned", month: MonthKey): void {
   router.push({ pathname: "/line/[id]", params: { id, month } });
 }

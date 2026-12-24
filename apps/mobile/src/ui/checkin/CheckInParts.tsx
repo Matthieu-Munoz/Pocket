@@ -13,6 +13,7 @@
 //   the finger at once.
 import {
   type Cents,
+  COMPTES_COPY,
   formatMoney,
   type Id,
   POINT_COPY as P,
@@ -21,8 +22,10 @@ import {
   type TicketView,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { OperationMenu } from "../activity/OperationMenu";
+import { ROW_MENU } from "../activity/SwipeRow";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
 import { PocketClose } from "../objects/PocketClose";
@@ -35,9 +38,11 @@ import { ToneTile } from "../system/ChoiceParts";
 import { Counted } from "../system/Counted";
 import { CrossFade } from "../system/CrossFade";
 import { FadeTo } from "../system/FadeTo";
+import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
+import { RowMotion } from "../system/RowMotion";
 import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import type { DayColumnsView, PointChipView } from "./point-page";
@@ -444,56 +449,117 @@ export function MonthEnded({
 
 /** The day read: its purchases with their line, _à ranger_ or _hors plan_. */
 export function DayPurchases({
+  day,
   rows,
   onOpen,
+  onMenu,
+  onDelete,
 }: {
-  rows: readonly {
-    id: Id;
-    name: string;
-    tag: string | null;
-    amount: Cents;
-  }[];
+  /** The day read: another one's are other rows. */
+  day: string;
+  rows: readonly DayPurchase[];
   /** Its operation. */
   onOpen: (id: Id) => void;
+  /** A row's menu opens: what it does can settle the row's question. */
+  onMenu: () => void;
+  /** _Supprimer_, there. */
+  onDelete: (id: Id) => void;
+}) {
+  const { pocket } = useTheme();
+  return (
+    <RowMotion scope={day}>
+      {rows.length === 0 ? (
+        <Text
+          key="none"
+          style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+        >
+          {P.nothingSpent}
+        </Text>
+      ) : (
+        rows.map((r) => (
+          <PurchaseRow
+            key={r.id}
+            row={r}
+            onOpen={() => onOpen(r.id)}
+            onMenu={onMenu}
+            onDelete={() => onDelete(r.id)}
+          />
+        ))
+      )}
+    </RowMotion>
+  );
+}
+
+type DayPurchase = {
+  id: Id;
+  name: string;
+  tag: string | null;
+  amount: Cents;
+};
+
+/** A press opens its operation; a hold, the operation's menu. */
+function PurchaseRow({
+  row: r,
+  onOpen,
+  onMenu,
+  onDelete,
+}: {
+  row: DayPurchase;
+  onOpen: () => void;
+  onMenu: () => void;
+  onDelete: () => void;
 }) {
   const { colors, pocket } = useTheme();
   const money = amountTextStyle("body", "real");
-  if (rows.length === 0)
-    return (
-      <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-        {P.nothingSpent}
-      </Text>
-    );
+  const [menu, setMenu] = useState(false);
+  const close = useCallback(() => setMenu(false), []);
+  const open = () => {
+    onMenu();
+    setMenu(true);
+  };
   return (
     <View>
-      {rows.map((r) => (
-        <RingPressable
-          key={r.id}
-          ring={{ radius: corner.small, inside: true }}
-          accessibilityRole="button"
-          onPress={() => onOpen(r.id)}
-          accessibilityLabel={`${r.name}${r.tag ? `, ${r.tag}` : ""}, ${spokenMoney(r.amount)}`}
-          style={[styles.row, { borderBottomColor: pocket.divider }]}
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
+        accessibilityRole="button"
+        onPress={onOpen}
+        onLongPress={() => {
+          haptic("longPress");
+          open();
+        }}
+        accessibilityActions={[{ name: "menu", label: COMPTES_COPY.actions }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "menu") open();
+        }}
+        accessibilityLabel={`${r.name}${r.tag ? `, ${r.tag}` : ""}, ${spokenMoney(r.amount)}`}
+        style={[styles.row, { borderBottomColor: pocket.divider }]}
+      >
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            styles.grow,
+            { color: colors.onSurface },
+          ]}
         >
-          <Text
-            style={[
-              textStyle("bodyLarge"),
-              styles.grow,
-              { color: colors.onSurface },
-            ]}
-          >
-            {r.name}
-            {r.tag ? (
-              <Text
-                style={[textStyle("bodySmall"), { color: pocket.pencil }]}
-              >{`  ${r.tag}`}</Text>
-            ) : null}
-          </Text>
-          <MoneyInText style={[money, { color: colors.onSurface }]}>
-            {formatMoney(r.amount)}
-          </MoneyInText>
-        </RingPressable>
-      ))}
+          {r.name}
+          {r.tag ? (
+            <Text
+              style={[textStyle("bodySmall"), { color: pocket.pencil }]}
+            >{`  ${r.tag}`}</Text>
+          ) : null}
+        </Text>
+        <MoneyInText style={[money, { color: colors.onSurface }]}>
+          {formatMoney(r.amount)}
+        </MoneyInText>
+      </RingPressable>
+      {menu ? (
+        <OperationMenu
+          id={r.id}
+          anchor={ROW_MENU}
+          onDelete={onDelete}
+          onClose={close}
+        />
+      ) : null}
     </View>
   );
 }

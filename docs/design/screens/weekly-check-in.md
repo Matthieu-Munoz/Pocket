@@ -191,6 +191,7 @@ No highlighter on this screen: nothing needs pointing at.
 | Line chip on a hors plan row  | Tap           | Assigns the line, `SEGMENT_TICK`, inline _Annuler_ for 2s, row collapses.                                 |
 | _Autre…_                      | Tap           | [Line picker](../components/pocket-components.md#line-picker) sheet.                                      |
 | Hors plan row (outside chips) | Tap           | Transaction detail.                                                                                       |
+| A purchase of the day read    | Tap; hold     | Its operation; on Android its [menu](activity.md), where _Supprimer_ offers _Annuler_                     |
 | Weekly line row               | Tap           | Activity filtered by that line.                                                                           |
 | Upcoming row                  | Tap           | Line editor.                                                                                              |
 | _Corriger_                    | Tap           | Saves the adjustment, snackbar _Solde corrigé : ajustement de −12,40 €_ with _Annuler_.                   |

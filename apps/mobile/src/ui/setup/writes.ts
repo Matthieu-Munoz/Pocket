@@ -9,12 +9,17 @@
 import {
   type AccountKind,
   type ApiClient,
+  ApiError,
   type Cents,
+  COMPTES_COPY,
+  type CommandInput,
   type Id,
   type IsoDate,
   type Line,
   type LineOverride,
+  type LocalState,
   newId,
+  setupAccountRemoval,
 } from "@pocket/shared";
 import { createOrPatch } from "../plan/create-or-patch";
 import { LOANS_GROUP } from "../plan/group-style";
@@ -164,16 +169,47 @@ export async function saveAccount(
 }
 
 /** _Prêts_: the group this sheet made, the one setup made before, or a new one. */
-async function loansGroupId(api: AccountsApi, id: Id): Promise<Id> {
+export async function loansGroupId(
+  api: Pick<AccountsApi, "groupsList" | "groupsCreate">,
+  id: Id,
+): Promise<Id> {
   const { groups } = await api.groupsList();
   const group =
     groups.find((g) => g.id === id) ??
-    groups.find((g) => g.name === LOANS_GROUP.name) ??
+    groups.find((g) => g.name === LOANS_GROUP.name && g.archivedAt === null) ??
     (await api.groupsCreate({ body: { id, ...LOANS_GROUP } }));
   return group.id;
 }
 
-// ---- steps 3 and 5: a row added by mistake ----
+// ---- steps 2, 3 and 5: a row added by mistake ----
+
+/** The store's state and a write on it, for a removal of several commands. */
+type SetupStore = {
+  run: (command: CommandInput) => Promise<unknown>;
+  state: () => LocalState;
+};
+
+/**
+ * _Supprimer_ on an account or a loan, with its payment's line. The answer is
+ * its undo. One that can't go throws why.
+ */
+export async function removeAccount(
+  { run, state }: SetupStore,
+  id: Id,
+): Promise<() => Promise<void>> {
+  const removal = setupAccountRemoval(state(), id);
+  if (!removal || removal.blocked)
+    throw new ApiError(
+      409,
+      "conflict",
+      removal?.blocked ?? COMPTES_COPY.goneAccount,
+    );
+  const all = async (commands: readonly CommandInput[]) => {
+    for (const command of commands) await run(command);
+  };
+  await all(removal.commands);
+  return () => all(removal.undo);
+}
 
 /**
  * _Supprimer_ on a line: gone with its months. The answer is its undo, the

@@ -3,6 +3,7 @@ import { type HostInstance, type ScrollViewInstance, View } from "react-native";
 import { focusOn } from "../objects/focus";
 import { SpendingBar } from "../objects/SpendingBar";
 import type { ComptesBar } from "./ComptesSections";
+import { useHoldMenu } from "./hold-menu";
 
 /** A link can land below the fold. Measure once against the content, so
  * layout changes above it and the previous scroll offset do not count twice. */
@@ -34,6 +35,7 @@ export function RepaymentBar({
   scroll,
 }: ComptesBar & { scroll: RefObject<ScrollViewInstance | null> }) {
   const ref = useRef<HostInstance>(null);
+  const { hold, menu } = useHoldMenu({ kind: row.kind, id: row.id });
   useEffect(() => {
     if (!focus || !ref.current) return;
     // Reveal a deep link. Closing with Back only restores focus on the
@@ -60,9 +62,11 @@ export function RepaymentBar({
         open={open}
         onToggle={onToggle}
         onAction={() => {}}
+        hold={hold}
       >
         {children}
       </SpendingBar>
+      {menu}
     </View>
   );
 }

@@ -12,7 +12,9 @@ import {
   monthlySheet,
   parseMoney,
   pendingReview,
+  slipChoices,
   type TransferDraft,
+  transferAmountSheet,
   transferPlaces,
   transferPreview,
 } from "@pocket/shared";
@@ -82,6 +84,19 @@ export function refusal(
   return refused && view?.text === refused.text ? refused.message : null;
 }
 
+/** _Autre montant_ on a transfer to make, as Home's slip has it (AC-03). */
+function otherAmount(state: LocalState, today: IsoDate, id: Id) {
+  const start = state.get("pendingTransfer", id)?.amount;
+  const slip = comptesPage(state, today).view.slips.all.find(
+    (s) => s.key === "transfer" && s.action.id === id,
+  );
+  if (start === undefined || slip?.key !== "transfer") return null;
+  const choice = slipChoices(slip).find((c) => c.kind === "amount");
+  return choice
+    ? { label: choice.label, start, sheet: transferAmountSheet(slip, start) }
+    : null;
+}
+
 function readTyped(
   state: LocalState,
   today: IsoDate,
@@ -92,10 +107,15 @@ function readTyped(
   const amount = text === undefined ? undefined : parseMoney(text);
   switch (request.kind) {
     case "pending": {
-      const review = pendingReview(b, request.id, transactionId);
-      return review
-        ? { kind: "pending" as const, ...review, id: request.id }
-        : null;
+      const { id } = request;
+      const review = pendingReview(b, id, transactionId);
+      if (!review) return null;
+      return {
+        kind: "pending" as const,
+        ...review,
+        id,
+        other: otherAmount(state, today, id),
+      };
     }
     case "correct": {
       const view = correctionSheet(b, request.id, amount);

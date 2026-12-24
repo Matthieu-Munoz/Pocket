@@ -35,6 +35,8 @@ const local = vi.hoisted(() => ({
   went: [] as unknown[],
   bars: [] as Props[],
   tickets: null as Props | null,
+  menu: null as Props | null,
+  deleted: [] as unknown[],
 }));
 
 vi.mock("react-native", async () => ({
@@ -214,6 +216,16 @@ vi.mock("../objects/Pocket", async () => {
     ),
   };
 });
+vi.mock("../activity/OperationMenu", () => ({
+  OperationMenu: (p: Props) => {
+    local.menu = p;
+    return null;
+  },
+}));
+vi.mock("../activity/SwipeRow", () => ({ ROW_MENU: {} }));
+vi.mock("../activity/useDelete", () => ({
+  useDelete: () => (tx: Transaction) => local.deleted.push(tx.id),
+}));
 vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
 vi.mock("../close/AmountSheet", () => ({
   AmountSheet: (p: Props) => {
@@ -436,6 +448,8 @@ beforeEach(() => {
   local.went.length = 0;
   local.bars.length = 0;
   local.tickets = null;
+  local.menu = null;
+  local.deleted.length = 0;
   sharedMonth.set(null);
   takeSaved();
   vi.clearAllMocks();
@@ -724,6 +738,56 @@ describe("what the page names opens", () => {
     await named(p, /^Pharmacie, à ranger, 7 euros 40$/);
     expect(local.went).toEqual([PHARMACIE_SCREEN, PHARMACIE_SCREEN]);
     await p.unmount();
+  });
+
+  it("a day's purchase held, or TalkBack's _Plus d’actions_: its operation's menu", async () => {
+    const p = await page(bundle([PURCHASE]));
+    for (let n = 0; n < 5; n++) {
+      const days = (await p.byId("point-days")) as {
+        onAccessibilityAction: (e: unknown) => void;
+      };
+      await live(() =>
+        days.onAccessibilityAction({
+          nativeEvent: { actionName: "decrement" },
+        }),
+      );
+    }
+    const row = async () =>
+      (await p.look()).findLast(
+        (d) =>
+          d.props.onPress !== undefined &&
+          plain(d.props.accessibilityLabel) ===
+            "Pharmacie, à ranger, 7 euros 40",
+      )?.props as {
+        onLongPress: () => void;
+        accessibilityActions: { name: string; label: string }[];
+        onAccessibilityAction: (e: unknown) => void;
+      };
+    const held = await row();
+    await live(() => held.onLongPress());
+    expect(local.felt).toContain("longPress");
+    expect(local.menu).toMatchObject({ id: PHARMACIE.id });
+    expect(local.went).toEqual([]);
+    await live(() => (local.menu?.onClose as (() => void) | undefined)?.());
+    local.menu = null;
+    await p.look();
+    expect(local.menu).toBeNull();
+    const more = await row();
+    expect(more.accessibilityActions).toHaveLength(1);
+    expect(more.accessibilityActions[0]?.label).toBe("Plus d’actions");
+    await live(() =>
+      more.onAccessibilityAction({
+        nativeEvent: { actionName: more.accessibilityActions[0]?.name },
+      }),
+    );
+    // Deleted there, it offers _Annuler_; the week it settled is done.
+    const menu = local.menu as Props | null;
+    await live(() => (menu?.onDelete as (() => void) | undefined)?.());
+    expect(local.deleted).toEqual([PHARMACIE.id]);
+    await p.becomes(bundle([]));
+    expect((await p.byId("screen"))?.navIcon).toBe("back");
+    await p.unmount();
+    expect(writes.markCheckInDone).toHaveBeenCalledTimes(1);
   });
 
   it("filed from its operation, the last purchase finishes the week too", async () => {

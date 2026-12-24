@@ -85,6 +85,7 @@ import { useValueFade } from "../system/CrossFade";
 import { EntryAmountField } from "../system/EntryAmountField";
 import { FieldRow } from "../system/FieldRow";
 import { FormSheet } from "../system/FormSheet";
+import { useFieldChain } from "../system/field-chain";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
@@ -325,6 +326,7 @@ export function TransactionEditor({
   const next = selected?.kind === "spending" ? preview?.line : null;
   const wide = stacksAt(useWindowDimensions().fontScale);
   const transfer = draft.type === "transfer";
+  const field = useFieldChain(["amount", !limited && !transfer && "name"]);
   const forecast = preview?.forecast;
   const remains = next && selected && !closed && !draft.paidFromPotId;
   const pickLine = (id: Id | null) => {
@@ -406,6 +408,7 @@ export function TransactionEditor({
                   setRefused(message);
                 }}
                 disabled={busy}
+                onNext={field("amount").onNext}
               />
             </Arrive>
             <Arrive index={1}>
@@ -462,6 +465,7 @@ export function TransactionEditor({
                 <>
                   <FieldRow label={E.name}>
                     <InlineTextField
+                      ref={field("name").ref}
                       label={E.name}
                       disabled={busy}
                       placeholder={E.optional}
@@ -588,8 +592,19 @@ export function TransactionEditor({
                               (p) =>
                                 !p.disabled || p.id === draft.paidFromPotId,
                             )
-                            .map((p) => ({ value: p.id, label: p.name })),
+                            .map((p) => ({
+                              value: p.id,
+                              label: `${p.name}, ${
+                                p.supporting ??
+                                formatMoney(p.available, {
+                                  centsMode: "always",
+                                })
+                              }`,
+                            })),
                         ]}
+                        shown={
+                          pots.find((p) => p.id === draft.paidFromPotId)?.name
+                        }
                         disabled={busy || locked}
                         onChange={(id) =>
                           update({ paidFromPotId: id ? (id as Id) : null })
@@ -877,18 +892,21 @@ function ChoiceRow<V extends string>({
   label,
   value,
   options,
+  shown,
   disabled,
   onChange,
 }: {
   label: string;
   value: V | null;
   options: readonly SelectOption<V>[];
+  /** What the row says of its choice, when the menu says more. */
+  shown?: string;
   disabled?: boolean;
   onChange: (value: V) => void;
 }) {
   const { pocket } = useTheme();
   const [open, show] = useState(false);
-  const chosen = options.find((o) => o.value === value)?.label;
+  const chosen = shown ?? options.find((o) => o.value === value)?.label;
   return (
     <FieldRow
       label={label}

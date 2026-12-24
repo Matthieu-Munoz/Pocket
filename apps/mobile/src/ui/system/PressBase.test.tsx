@@ -7,6 +7,7 @@
 import { corner, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fingerOn } from "@/test/finger";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
@@ -100,6 +101,26 @@ describe("a focused button", () => {
     expect(ring()?.borderColor).toBe(colors.light.surface);
     await root.unmount();
   });
+});
+
+it("tells when the finger lets go, up or taken away, for what a hold repeats", async () => {
+  const onPressOut = vi.fn();
+  const root = await mount(button({ onPressOut }));
+  const finger = fingerOn(() => pressable.last);
+  for (const end of ["up", "takenByList"] as const) {
+    onPressOut.mockClear();
+    await live(finger.down);
+    expect(onPressOut).not.toHaveBeenCalled();
+    await live(finger[end]);
+    expect(onPressOut).toHaveBeenCalledOnce();
+  }
+  // Slid off the button: over, as the press itself.
+  await live(finger.down);
+  await live(() => finger.move(0, 400));
+  expect(onPressOut).toHaveBeenCalledTimes(2);
+  await live(finger.up);
+  expect(onPressOut).toHaveBeenCalledTimes(2);
+  await root.unmount();
 });
 
 let answer = () => {};

@@ -29,6 +29,7 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
       Text: View,
       LeadingIcon: (p: object) => <View testID="leading" {...p} />,
       TrailingIcon: View,
+      SupportingText: (p: object) => <View testID="reason" {...p} />,
     }),
   };
 });
@@ -142,6 +143,43 @@ it.each([true, false])(
     expect(onClose).toHaveBeenCalledBefore(onPress);
   },
 );
+
+it("keeps an item that can't be used now in its place, with why under it", () => {
+  const onPress = vi.fn();
+  const tree = render(
+    <OverflowMenu
+      open
+      onClose={noop}
+      anchor={null}
+      groups={[
+        [{ label: "Modifier", blocked: null, onPress }],
+        [
+          {
+            label: "Supprimer",
+            danger: true,
+            blocked: "Vide la poche d’abord.",
+            onPress,
+          },
+        ],
+      ]}
+    />,
+  );
+  const [edit, remove] = tree.nodes.filter((n) => n.type === "Pressable");
+  expect(edit?.props.enabled).not.toBe(false);
+  expect(edit?.props.onClick).toBeTypeOf("function");
+  // Off for the system, so TalkBack says it too; and never its red.
+  expect(remove?.props.enabled).toBe(false);
+  expect(remove?.props.onClick).toBeUndefined();
+  const { colors } = themeFor("light");
+  expect(remove?.props.elementColors).not.toMatchObject({
+    disabledTextColor: colors.error,
+  });
+  const reasons = tree.nodes.filter((n) => n.props.testID === "reason");
+  expect(reasons).toHaveLength(1);
+  expect(tree.parentOf(tree.text("Vide la poche d’abord.")).id).toBe(
+    reasons[0]?.id,
+  );
+});
 
 it("leads an item with its icon, in the menu's icon tone (FV-10)", () => {
   const tree = render(

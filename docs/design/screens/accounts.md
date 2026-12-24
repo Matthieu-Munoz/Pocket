@@ -88,15 +88,16 @@ The example data is listed in [README.md](README.md#example-data). Locked by the
 
 Only what concerns the accounts. The other slips stay on Home.
 
-| Slip                | Title                       | Detail                 | Button       | Pressing its text                                                         |
-| ------------------- | --------------------------- | ---------------------- | ------------ | ------------------------------------------------------------------------- |
-| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account                                                               |
-| Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                               |
-| Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                               |
-| Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Ignorer_ |
-| Transfer to a pot   | _Mettre 126,40 €_           | _dans la poche Voyage_ | _C’est fait_ | The same                                                                  |
+| Slip                | Title                       | Detail                 | Button       | Pressing its text                                                                                    |
+| ------------------- | --------------------------- | ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account                                                                                          |
+| Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                                                          |
+| Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                                                          |
+| Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Autre montant_ (Android), _Ignorer_ |
+| Transfer to a pot   | _Mettre 126,40 €_           | _dans la poche Voyage_ | _C’est fait_ | The same                                                                                             |
 
 - **Order:** the warnings (main account first), then transfers, oldest first. Three slips, then _et 2 autres_, which opens _À faire_.
+- _Autre montant_, as on [Home](home.md): another sum was moved. It corrects the amount to make, then _C’est fait_ records it.
 - _C’est fait_ records the transfer, dated today. The snackbar says where the money is now, with _Annuler_.
 - _Ignorer_ drops a transfer that won't be made and says what that changes: [Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer).
 - The warning watches the main account and every current account, until the end of each one's own month. With nothing to take from, its button is _Voir_.
@@ -199,7 +200,7 @@ An account, a pot and a loan have one menu each, the same everywhere: ⋮ on its
 - _Mettre de l’argent_ and _Reprendre de l’argent_ open the transfer filled in, each its way round. _Virement_ leaves from the object, or goes to it when it has nothing to send.
 - In the transfer, choosing for _De_ or _Vers_ the place the other one holds turns the transfer round.
 - _Monter_ and _Descendre_ move it among the rows of its own section, and are absent at its ends. The leading account doesn’t move.
-- _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it says why. A loan that was used is archived, as before.
+- _Supprimer_ is for a mistake: an account with no operation (it asks first), an empty pot (at once), each with _Annuler_. When it can’t, it stays in the menu, disabled, with why under it. A loan that was used is archived, as before.
 - _Copier le solde_ copies _1482,35_.
 - _Ajouter une dépense_ and _Ajouter un revenu_ open Add on this account.
 

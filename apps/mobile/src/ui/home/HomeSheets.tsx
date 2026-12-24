@@ -3,6 +3,7 @@
 // each the app's own `InfoSheet` over a view of `homeObjects`. A choice runs
 // once, when the sheet has left.
 import {
+  accountRowOpens,
   capitalize,
   type HomeObjects,
   type HomeSlip,
@@ -14,7 +15,7 @@ import {
   type RestDetail,
   type SlipChoice,
   slipChoices,
-  type TicketChoice,
+  type TicketAction,
   type TicketView,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -52,9 +53,11 @@ export type HomeSheetsProps = {
   onClose: () => void;
   onRestDetail: (detail: RestDetail) => void;
   onOperations: (account: Id) => void;
-  onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
+  /** Opens the ticket's own sheet, from an account's. */
+  onTicket: (ticket: TicketView) => void;
+  onTicketChoice: (ticket: TicketView, choice: TicketAction) => void;
   onSlip: (slip: HomeSlip) => Promise<boolean>;
-  /** Opens the slip's detail, from _À faire_. */
+  /** Opens the slip's detail, from _À faire_ or an account's payment. */
   onSlipMore: (slip: HomeSlip) => void;
   onSlipChoice: (slip: HomeSlip, choice: SlipChoice) => void;
 };
@@ -74,6 +77,7 @@ function OpenSheet({
   onClose,
   onRestDetail,
   onOperations,
+  onTicket,
   onTicketChoice,
   onSlip,
   onSlipMore,
@@ -89,6 +93,17 @@ function OpenSheet({
       onClose();
       act();
     });
+  };
+  const tickets = objects.tickets?.days.flatMap((d) => d.tickets) ?? [];
+  /** An account's payment, in its own sheet: the ticket or the slip on Home. */
+  const accountRow = (id: string, close: CloseSheet) => {
+    const opens = accountRowOpens(id, objects.tickets, slips);
+    if (opens?.kind === "ticket") {
+      const ticket = tickets.find((t) => t.id === opens.id);
+      return ticket && (() => leave(close, () => onTicket(ticket)));
+    }
+    const slip = opens && slips.find((s) => s.id === opens.id);
+    return slip ? () => leave(close, () => onSlipMore(slip)) : undefined;
   };
   switch (sheet.kind) {
     case "rest":
@@ -117,6 +132,7 @@ function OpenSheet({
           {(close) => (
             <AccountBody
               view={view}
+              opens={(id) => accountRow(id, close)}
               onOperations={() => leave(close, () => onOperations(sheet.id))}
             />
           )}
@@ -124,9 +140,7 @@ function OpenSheet({
       ) : null;
     }
     case "ticket": {
-      const ticket = objects.tickets?.days
-        .flatMap((d) => d.tickets)
-        .find((t) => t.id === sheet.id);
+      const ticket = tickets.find((t) => t.id === sheet.id);
       return ticket ? (
         <InfoSheet cross title={ticket.sheet.title} onClose={onClose}>
           {(close) => (

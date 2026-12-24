@@ -322,6 +322,43 @@ describe("the spending bars", () => {
 
 // A source's amount at the bar's end is the choice: the name gives way, the
 // amount keeps its € on its line (wave V, amounts of 1 000 € and more).
+describe("Hors plan's panel (home.md § Interactions)", () => {
+  const over = {
+    ...unplanned,
+    actions: [{ kind: "operations" as const, label: "Opérations" }],
+  };
+  const open = async (props: object) => {
+    drawn.length = 0;
+    const root = await mount(
+      <SpendingBars bars={[]} unplanned={over} onAction={vi.fn()} {...props} />,
+    );
+    await live(() => press(named(unplanned.spoken)));
+    return root;
+  };
+
+  it("an expense opens its operation; _Opérations_ the month's (TD-26, TD-27)", async () => {
+    const onUnplanned = vi.fn();
+    const onUnplannedRow = vi.fn();
+    const root = await open({ onUnplanned, onUnplannedRow });
+    const row = named("Quincaillerie, 21,10 €");
+    expect(row.accessibilityRole).toBe("button");
+    press(row);
+    expect(onUnplannedRow).toHaveBeenCalledExactlyOnceWith("q");
+    const action = named("Opérations, Hors plan");
+    expect(action.variant).toBe("text");
+    press(action);
+    expect(onUnplanned).toHaveBeenCalledExactlyOnceWith(over.actions[0]);
+    await root.unmount();
+  });
+
+  it("without a place to go, they only say", async () => {
+    const root = await open({});
+    expect(() => named("Quincaillerie, 21,10 €")).toThrow();
+    expect(() => named("Opérations, Hors plan")).toThrow();
+    await root.unmount();
+  });
+});
+
 describe("a source bar's amount", () => {
   it("never shrinks under the name at 1.0", () => {
     const tree = render(

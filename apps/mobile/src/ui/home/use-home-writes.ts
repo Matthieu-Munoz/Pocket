@@ -99,6 +99,21 @@ export function useHomeWrites(data: LocalData) {
           },
           refused,
         ),
+      /** _Changer pour ce mois seulement_: refused, its sheet says why. */
+      monthAmount: (at: { lineId: Id; month: MonthKey }, amount: Cents) =>
+        once(`amount:${at.lineId}:${at.month}`, async () => {
+          const before = latest.current.overrides.find(
+            (o) => o.lineId === at.lineId && o.month === at.month,
+          );
+          await writes.run({
+            type: "lineOverride.put",
+            ...at,
+            body: { amount },
+          });
+          say(COMPTES_COPY.potEdited, () =>
+            writes.undoMove([{ ...at, amount: before?.amount ?? null }]),
+          );
+        }),
       /** _20 € pris sur Cadeaux pour Sorties_. */
       move: (to: { lineId: Id | null; month: MonthKey }, sent: SheetMove) =>
         once(`move:${sent.id}`, async () => {

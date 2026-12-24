@@ -7,7 +7,8 @@
 // the line menu's _Groupe_, audit P4): `labelMedium` in `onSurfaceVariant`,
 // on the items' text edge. An item can be checkable (_Sur l’accueil_): the
 // whole row owns the checkbox semantics, the check has no action of its own.
-// An item can lead with its icon (Plan's add menu, as web's, FV-10).
+// An item that can't be used now stays in its place, off, with why under it
+// (`blocked`). An item can lead with its icon (Plan's add menu, as web's, FV-10).
 import {
   Box,
   Checkbox,
@@ -23,11 +24,12 @@ import {
   padding,
   toggleable,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { elevation, size, space } from "@pocket/tokens";
+import { elevation, motion, size, space } from "@pocket/tokens";
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import { type SymbolName, useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
 
@@ -38,6 +40,8 @@ export type MenuItem = {
   danger?: boolean;
   /** A checkable item (its row a checkbox); undefined: a plain action. */
   checked?: boolean;
+  /** Why it can't be used now: the item is off, with this under it. */
+  blocked?: string | null;
   /** The item's leading icon; none, the words alone. */
   icon?: SymbolName;
 };
@@ -96,6 +100,7 @@ export function OverflowMenu({
   const { colors } = useTheme();
   const text = textStyle("labelLarge");
   const titleText = textStyle("labelMedium");
+  const reasonText = textStyle("bodySmall");
   const rows = menuRows(groups);
   const items = rows.filter((r) => r.kind === "item");
   return (
@@ -132,6 +137,7 @@ export function OverflowMenu({
                   </ComposeText>
                 );
               const { item } = row;
+              const { blocked } = item;
               const choose = () => {
                 onClose();
                 item.onPress();
@@ -142,10 +148,17 @@ export function OverflowMenu({
                   shape={{ index: items.indexOf(row), count: items.length }}
                   elementColors={{
                     textColor: item.danger ? colors.error : colors.onSurface,
+                    ...(blocked && {
+                      disabledTextColor: withOpacity(
+                        colors.onSurface,
+                        motion.stateLayer.disabledContent,
+                      ),
+                    }),
                   }}
-                  onClick={choose}
+                  enabled={!blocked}
+                  onClick={blocked ? undefined : choose}
                   modifiers={
-                    item.checked === undefined
+                    item.checked === undefined || blocked
                       ? undefined
                       : [toggleable(item.checked, choose, { role: "checkbox" })]
                   }
@@ -168,6 +181,19 @@ export function OverflowMenu({
                       {item.label}
                     </ComposeText>
                   </DropdownMenuItem.Text>
+                  {blocked ? (
+                    <DropdownMenuItem.SupportingText>
+                      <ComposeText
+                        color={colors.onSurfaceVariant}
+                        style={{
+                          fontFamily: reasonText.fontFamily,
+                          fontSize: reasonText.fontSize,
+                        }}
+                      >
+                        {blocked}
+                      </ComposeText>
+                    </DropdownMenuItem.SupportingText>
+                  ) : null}
                   {item.checked !== undefined ? (
                     <DropdownMenuItem.TrailingIcon>
                       <Checkbox

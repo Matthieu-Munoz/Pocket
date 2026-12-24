@@ -5,6 +5,7 @@ import {
   type Id,
   type LevelCardView,
   OBJECTS_COPY,
+  type PocketAccountRow,
   type TicketChoice,
   type TicketsView,
   type TicketView,
@@ -20,6 +21,14 @@ vi.mock("react-native-reanimated", () =>
 );
 vi.mock("react-native-svg", () => import("./testing").then((m) => m.svg));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
+const menus = vi.hoisted(() => ({ open: [] as string[] }));
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: (p: { groups: { label: string }[][] }) => {
+    menus.open = p.groups.flat().map((i) => i.label);
+    return null;
+  },
+}));
 vi.mock("../system/Button", async () => {
   const { reactNative } = await import("./testing");
   return {
@@ -40,6 +49,8 @@ const { Ticket, Tickets } = await import("./Ticket");
 const { AccountPath, stepPath } = await import("./AccountPath");
 const { LevelCard, LevelCards } = await import("./LevelCard");
 const { FilledPockets } = await import("./FilledPocket");
+const { PocketAccountRows } = await import("./PocketAccountRows");
+const { SubjectMenuProvider } = await import("../accounts/hold-menu");
 
 beforeEach(() => {
   drawn.length = 0;
@@ -266,6 +277,43 @@ describe("the account path", () => {
     });
     expect(onReadDay).toHaveBeenCalledWith("2026-12-11");
     await root.unmount();
+  });
+});
+
+describe("the account rows in the pocket", () => {
+  const row = {
+    id: "cash" as Id,
+    name: "Espèces",
+    icon: "payments",
+    today: "40 €",
+    planned: null,
+    until: null,
+    spoken: "Espèces, 40 euros aujourd’hui",
+  } as unknown as PocketAccountRow;
+
+  it("a hold opens the account's own menu, a press its sheet (AC-18)", async () => {
+    const onAccount = vi.fn();
+    const items = vi.fn(() => [[{ label: "Virement", onPress: () => {} }]]);
+    const root = await mount(
+      <SubjectMenuProvider value={items}>
+        <PocketAccountRows rows={[row]} note={null} onAccount={onAccount} />
+      </SubjectMenuProvider>,
+    );
+    await live(() => (named(row.spoken).onLongPress as () => void)());
+    expect(items).toHaveBeenLastCalledWith({ kind: "account", id: "cash" });
+    expect(menus.open).toEqual(["Virement"]);
+    await live(() => choose(named(row.spoken), "Plus d’actions"));
+    expect(items).toHaveBeenCalledTimes(2);
+    expect(onAccount).not.toHaveBeenCalled();
+    press(named(row.spoken));
+    expect(onAccount).toHaveBeenCalledExactlyOnceWith("cash");
+    await root.unmount();
+  });
+
+  it("without menus, there is nothing to hold", () => {
+    render(<PocketAccountRows rows={[row]} note={null} onAccount={vi.fn()} />);
+    expect(named(row.spoken).onLongPress).toBeUndefined();
+    expect(named(row.spoken).accessibilityActions).toBeUndefined();
   });
 });
 

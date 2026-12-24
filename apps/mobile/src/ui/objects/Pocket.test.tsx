@@ -19,6 +19,8 @@ vi.mock("react-native-reanimated", () =>
 );
 vi.mock("react-native-svg", () => import("./testing").then((m) => m.svg));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/OverflowMenu", () => ({ OverflowMenu: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => motionOff.current,

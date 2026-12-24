@@ -17,7 +17,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { focusedTab } from "../bars/chrome-store";
 import { PurchaseActions, PurchaseBody, type PurchaseWhen } from "../objects";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { useStoreView } from "../plan/pocket-store";
 import {
   openPrefilled,
@@ -72,7 +73,7 @@ export function PurchaseSheet({
   const { input, rules, accountId } = data;
   const snackbar = useSnackbar();
   const next = input.coming[0]?.month ?? addMonths(input.month, 1);
-  const price = useKeypadAmount(null);
+  const price = useSheetAmount(null);
   const amount = price.cents;
   const [when, setWhen] = useState<PurchaseWhen>(() =>
     focusedTab.get() === "index" && homeMonth.get() === next ? "next" : "now",
@@ -152,7 +153,7 @@ export function PurchaseSheet({
       <FormError gap={space[3]} message={error} />
       <PurchaseBody
         view={view}
-        text={price.text}
+        {...price.entry}
         helper={price.helper}
         onWhen={setWhen}
       />

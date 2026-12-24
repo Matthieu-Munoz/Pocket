@@ -50,6 +50,7 @@ import { StyleSheet, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openTransaction } from "../activity/routes";
+import { useDelete } from "../activity/useDelete";
 import { openProjection } from "../ahead/open-month";
 import { AmountSheet } from "../close/AmountSheet";
 import { SlipAmount, SlipAnswers } from "../close/CloseParts";
@@ -274,10 +275,19 @@ export function PointPage({
       await writes.keepUnplanned(txId);
       answered(P.kept(name), () => writes.unkeepUnplanned(txId));
     });
+  /** Filed or deleted from its operation, the last question finishes the week. */
+  const touchPurchase = () => {
+    if (live.length > 0) setTouched(true);
+  };
   /** Its operation, where its line, its name or its amount is put right. */
   const openPurchase = (txId: Id) => {
-    if (live.length > 0) setTouched(true);
+    touchPurchase();
     openTransaction(txId);
+  };
+  const remove = useDelete();
+  const deletePurchase = (txId: Id) => {
+    const tx = data.transactions.find((t) => t.id === txId);
+    if (tx) remove(tx);
   };
 
   // _Nouvelle ligne_: the purchase goes in the line made, once its form has
@@ -514,7 +524,13 @@ export function PointPage({
                       monthName(parseIsoDate(readDay.date)[1], "long"),
                     )}
                   >
-                    <DayPurchases rows={dayRows} onOpen={openPurchase} />
+                    <DayPurchases
+                      day={readDay.date}
+                      rows={dayRows}
+                      onOpen={openPurchase}
+                      onMenu={touchPurchase}
+                      onDelete={deletePurchase}
+                    />
                   </Section>
                 ) : null}
               </Reveal>

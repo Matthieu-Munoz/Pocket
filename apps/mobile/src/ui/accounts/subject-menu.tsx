@@ -18,7 +18,6 @@ import { openProjection } from "../ahead/open-month";
 import { settle } from "../settle";
 import { ConfirmDialog } from "../system/ConfirmDialog";
 import { haptic } from "../system/haptics";
-import { useSnackbar } from "../system/snackbar";
 import type { AccountSheetRequest } from "./BalanceSheet";
 import { type DetailAction, subjectPage } from "./comptes-detail-save";
 import type { SubjectMenu } from "./hold-menu";
@@ -48,7 +47,6 @@ export function useSubjectMenu({
   submit: (subject: ComptesSubject, action: DetailAction) => void;
 }) {
   const store = useLocalStore();
-  const snackbar = useSnackbar();
   const [asked, setAsked] = useState<Asked | null>(null);
 
   function remove(subject: ComptesSubject, action: "archive" | "delete") {
@@ -127,12 +125,8 @@ export function useSubjectMenu({
       label,
       ...(checked === undefined ? null : { checked }),
       ...(danger ? { danger } : null),
-      // The native menu has no disabled item with its reason under it: the
-      // press says why (as Plan's group delete).
-      onPress: () =>
-        blocked
-          ? snackbar.show({ message: blocked })
-          : run(subject, label, action),
+      ...(blocked ? { blocked } : null),
+      onPress: () => run(subject, label, action),
     });
 
   const items: SubjectMenu = (subject) => {

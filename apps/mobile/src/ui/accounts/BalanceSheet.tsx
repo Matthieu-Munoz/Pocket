@@ -9,11 +9,13 @@ import {
 import { breakpoint, corner, motion, size, space } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useBundle } from "@/data/local-store";
+import { useBundle, useLocalStore } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { useLatestState } from "../add/useLatestState";
+import { AmountSheet } from "../close/AmountSheet";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { runOn } from "../plan/local-api";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
@@ -58,6 +60,10 @@ type Props = {
   onKept?: () => void;
 };
 
+type Correcting = { id: Id } & NonNullable<
+  Extract<SheetView, { kind: "pending" }>["other"]
+>;
+
 /** The sheets that start on a figure the person may keep as it is. */
 const PREFILLED: readonly SheetView["kind"][] = [
   "correct",
@@ -89,6 +95,9 @@ function Editor({
   const leaving = useRef(false);
   const [closing, setClosing] = useState(false);
   const [asking, setAsking] = useState(false);
+  const store = useLocalStore();
+  // _Autre montant_ on a transfer to make, as it was when it was asked.
+  const [correcting, setCorrecting] = useState<Correcting | null>(null);
   const [transactionId] = useState(newId);
   const [draft, setDraft, latest] = useLatestState<
     SheetDraft & { prefilled?: boolean }
@@ -214,6 +223,21 @@ function Editor({
               : copy.goneAccount,
     });
   }, [live, busy, onClose, snackbar, request.kind]);
+  if (correcting)
+    return (
+      <AmountSheet
+        {...correcting.sheet}
+        start={correcting.start}
+        onDone={async (amount) => {
+          await runOn(store, {
+            type: "transfer.update",
+            id: correcting.id,
+            body: { amount },
+          });
+        }}
+        onClose={onClose}
+      />
+    );
   if (!view) return null;
 
   const dismiss = () => {
@@ -278,6 +302,13 @@ function Editor({
     leaveAfterSave.current = leave;
     void save.submit({ potId });
   };
+  /** Another sheet asks for it, once this one has left. */
+  const correct = (leave: CloseSheet) => {
+    if (view.kind !== "pending" || !view.other || locked()) return;
+    leaving.current = true;
+    const { id, other } = view;
+    leave(() => setCorrecting({ id, ...other }));
+  };
   const submitPending = (leave: CloseSheet, action: "done" | "ignore") => {
     if (view.kind !== "pending" || locked()) return;
     leaveAfterSave.current = leave;
@@ -304,6 +335,14 @@ function Editor({
             disabled={busy}
             onPress={() => submitPending(leave, "done")}
           />
+          {view.other ? (
+            <Button
+              variant="text"
+              label={view.other.label}
+              disabled={busy}
+              onPress={() => correct(leave)}
+            />
+          ) : null}
           <Button
             variant="text"
             label={view.ignore.label}
