@@ -287,14 +287,14 @@ The 14 domain tables and `sync_ops` are dropped once the migration is confirmed 
 **Key proofs** (security round, 24 December 2026). Every device that holds the data key derives a relay proof from it (HKDF `pocket/relay-proof/v1`); the server keeps only the proof's SHA-256 (`pockets.key_verifier`, `pending_key_verifier` during a rotation, and per device `key_verifier` and `home_key_verifier`), which opens nothing. A push, an envelope, a rotation step and a change of data home carry the proof of the key they are about.
 
 - A missing or wrong proof is 403 `key_refused`: the device gets the key by pairing or with the words.
-- A new Pocket's first envelope sets the key on record. A Pocket from before proofs has none: it goes on syncing, and replacing the words, rotating and turning sync off answer 409 `key_unconfirmed` until the operator runs `apps/web/scripts/confirm-key.ts` (`list`, then `set`). `POST devices/key` is how a device says which key it holds.
+- A new Pocket's first envelope sets the key on record, and comes before its first row (a push before it answers `key_unconfirmed`). A first phone that keeps its budget to itself (`sync-mode` `local`, naming itself) sets it too. A Pocket from before proofs has none: it goes on syncing, and replacing the words, rotating and turning sync off answer 409 `key_unconfirmed` until the operator runs `apps/web/scripts/confirm-key.ts` (`list`, then `set`; `replace` puts another device's key in its place). Meanwhile a device that doesn't share the key claimed by the envelope's writer keeps at most 32 MB there, and removing one that claims another key removes the rows it wrote last; a device that claims none has an older app, and its rows stay. `POST devices/key` is how a device says which key it holds.
 - `POST devices/key { restart: true }` puts a stopped device back to work once its old copy is deleted. A pull changes no such mark: a stopped device's pulls answer `sync_off`.
 
 **Every write checks its caller again** in its own transaction, with the Pocket's row locked (`server/pocket/guard.ts`): a device removed or a session ended meanwhile writes nothing. Locks are taken in the order users, pockets, devices, sessions.
 
 **Calls name their Pocket and device** (`X-Pocket-Id`, `X-Pocket-Device`); a session of another one answers 409 `wrong_pocket`. A cookie request that another site started is refused (403) whatever its method.
 
-**Limits:** 500 records and 1 MB a push, 64 KB a blob sent whole, 240 relay calls a minute per device, 2 at once per Pocket (a few more wait, then 429), 256 MB stored per Pocket (unfinished uploads included and dropped after a day), 50 live devices per Pocket.
+**Limits:** 500 records and 1 MB a push, 64 KB a blob sent whole, 240 relay calls a minute per device, 2 at once per Pocket (a few more wait, then 429), 256 MB stored per Pocket (unfinished uploads included and dropped after a day), 50 live devices per Pocket (a session with no device yet may remove one of a full Pocket, then register). A row larger than a page is sent in slices, read from the database as the client takes them; if it changes meanwhile the answer is cut short and the client pulls again.
 
 ## 6. Keys
 
@@ -458,7 +458,11 @@ This is the owner's point 5. After Google sign-in, the server says `local`, with
 
 If the old phone ever comes back online, it learns it is no longer the home: _Cet appareil n’est plus celui de ton Pocket. Tes données y restent tant que tu ne les supprimes pas._ It offers the plain export and the backup file, and blocks writes. It never merges into the new dataset. The person can make the old data the account's again only by deciding to: turn sync on from the old phone, choose _Garder les données de cet appareil_, and the new phone's dataset is deleted after confirmation.
 
-The server lets a former home do this with the key it had as the home (`home_key_verifier`), and with that key only. The homes added after it then lose their own way back.
+The server lets a former home do this with the key it had as the home (`home_key_verifier`), and with that key only, whatever the later homes did or stored. `home_key_epoch` is the epoch at which that key first became the Pocket's: the homes with a higher one then lose their own way back, the earlier ones keep theirs. A home key also goes when its budget's key is rotated, and when the device shows it holds another current budget.
+
+Two cases look the same to the server as a phone it shouldn't let in: a home that came between the first and the newest, once an earlier one has taken its budget back, and a former home that was removed. The operator helps those with `confirm-key.ts replace`, after asking the owner.
+
+With sync off and no live home, `GET me` answers `homeDevice: null` and any Android device may become the home with `POST pocket/home`.
 
 **Why no automatic merge** of two local datasets: they would both hold a plan, accounts and starting balances, so the union would double every line and balance. Picking one, with an export of the other, is honest and simple.
 
