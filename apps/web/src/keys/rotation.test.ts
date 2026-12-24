@@ -165,7 +165,13 @@ describe("unlockWebStore (a locked store, the key paired or typed)", () => {
     await vaultNow().keep(POCKET, held, { remember: true });
     fake.envelope = await envelopeOf(newPhrase(provider));
     const unlock = vi.fn(async () => {});
-    await unlockWebStore({ pocketId: POCKET, key, remember: false, unlock });
+    await unlockWebStore({
+      pocketId: POCKET,
+      key,
+      remember: false,
+      unlock,
+      letGo: async () => false,
+    });
     expect(unlock).toHaveBeenCalledWith(key, { remember: false });
     // Kept for the tab only, as the key, and marked as to check.
     expect(await phraseVault().read(POCKET)).toEqual({
@@ -182,7 +188,13 @@ describe("unlockWebStore (a locked store, the key paired or typed)", () => {
     await vaultNow().keep(POCKET, words, { remember: true, noted: true });
     fake.envelope = await envelopeOf(words);
     const unlock = vi.fn(async () => {});
-    await unlockWebStore({ pocketId: POCKET, key, remember: true, unlock });
+    await unlockWebStore({
+      pocketId: POCKET,
+      key,
+      remember: true,
+      unlock,
+      letGo: async () => false,
+    });
     expect(await vaultNow().read(POCKET)).toEqual({ words, noted: true });
   });
 });

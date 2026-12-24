@@ -7,7 +7,6 @@ import {
   KEYS_COPY as C,
   dataKeyFromWords,
   NoEnvelopeError,
-  OlderKeyError,
   wordsEntryNote,
 } from "@pocket/shared";
 import { useState } from "react";
@@ -16,7 +15,7 @@ import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { provider, useKeysDevice } from "./gate";
-import { keysErrorMessage } from "./key-errors";
+import { aboutThisBrowser, keysErrorMessage } from "./key-errors";
 import { noteRemember } from "./remember";
 import { SignOutButton } from "./sign-out";
 import type { OnKey } from "./unlock";
@@ -71,7 +70,7 @@ export function WordsPanel({
     } catch (error) {
       if (!refuse(error)) {
         setNote(
-          error instanceof OlderKeyError
+          aboutThisBrowser(error)
             ? keysErrorMessage(error)
             : (wordsEntryNote(error) ?? C.wrongWords),
         );

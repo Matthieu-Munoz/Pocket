@@ -7,7 +7,12 @@ import {
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
 import { openIdentity, watchIdentity } from "@/local/identity";
-import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
+import {
+  LeaderLostError,
+  LeaderSilentError,
+  NoLeaderError,
+  NotPulledError,
+} from "@/local/tabs";
 import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { rememberPlace } from "@/ui/pocket/return-place";
@@ -135,6 +140,7 @@ export const api = createApiClient({
 /** The French message to show for a failed call, or a write the store refused. */
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
+  if (error instanceof LeaderSilentError) return OTHER_TAB;
   if (
     error instanceof NoLeaderError ||
     error instanceof LeaderLostError ||
@@ -144,6 +150,10 @@ export function apiErrorMessage(error: unknown): string {
   }
   return ERROR_MESSAGES.network;
 }
+
+/** The tab that holds this browser's store can't answer (`LeaderSilentError`). */
+export const OTHER_TAB =
+  "Un autre onglet de Pocket ne répond pas. Ferme-le, puis réessaie.";
 
 /**
  * A write the browser's store didn't take (no leader tab, the store not

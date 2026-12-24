@@ -41,9 +41,10 @@ import { api } from "@/lib/api";
 import { KeyStore, type LocalStoreHandle } from "@/local";
 import { pageSession } from "@/local/browser-session";
 import { storedKeyMark } from "@/local/store-info";
+import { OtherStoreKeyError } from "@/local/tabs";
 import { OlderServerKeyError } from "./key-errors";
 import { remembersKey } from "./remember";
-import { rotationKeyId, rotationStateItem } from "./rotation-key";
+import { rotationKeyId, rotationStateItem, wordsWait } from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 import { checkHeldWords, heldWords } from "./words-held";
@@ -173,18 +174,6 @@ export async function lostRotation(
     return Number.isInteger(epoch) ? epoch : null;
   } catch {
     return null;
-  }
-}
-
-/** Whether a rotation saved here made new words and hasn't reached its commit: they don't open the budget yet. */
-export function wordsWait(pocketId: Id): boolean {
-  try {
-    const saved: Saved | null = JSON.parse(
-      localStorage.getItem(stateKey(pocketId)) ?? "null",
-    );
-    return saved?.madeWords === true && !pastCommit(saved);
-  } catch {
-    return false;
   }
 }
 
@@ -494,10 +483,23 @@ export async function unlockWebStore(input: {
   opened?: readonly string[];
   unlock: (
     key: { dataKey: Uint8Array; epoch: number },
-    options: { remember: boolean },
+    options: { remember: boolean; startAgain?: boolean },
   ) => Promise<void>;
+  /**
+   * The copy here is under a key nothing in this browser holds, with this many
+   * changes never sent: whether the person lets it go. No: `OtherStoreKeyError`,
+   * nothing changed.
+   */
+  letGo: (unsent: number) => Promise<boolean>;
 }): Promise<void> {
-  await input.unlock(input.key, { remember: input.remember });
+  const { key, remember } = input;
+  try {
+    await input.unlock(key, { remember });
+  } catch (error) {
+    if (!(error instanceof OtherStoreKeyError)) throw error;
+    if (!(await input.letGo(error.unsent))) throw error;
+    await input.unlock(key, { remember, startAgain: true });
+  }
   await wordsFollow(input.pocketId, input.remember).catch(() => {});
   await checkHeldWords(wordsHere(), input.pocketId, input.opened).catch(
     () => {},
@@ -539,5 +541,8 @@ export async function moveWebStore(input: {
     },
     input.key,
   );
+  // One of this browser's own that waited for its words was for the key that
+  // went: neither goes on.
+  if (wordsWait(input.pocketId)) await saveRotation(input.pocketId, null);
   await wordsFollow(input.pocketId, input.remember).catch(() => {});
 }

@@ -147,6 +147,11 @@ export async function shoot(page: Page, name: string) {
   const dir = shotsDir("sec-web");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Words typed on the page are never in an image.
+  await page.evaluate(() => {
+    for (const field of document.querySelectorAll("input"))
+      field.style.color = "transparent";
+  });
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const colorScheme of ["light", "dark"] as const) {

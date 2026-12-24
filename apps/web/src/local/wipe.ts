@@ -10,7 +10,7 @@
 import type { Id } from "@pocket/shared";
 import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
 import { PhraseVault, phraseVault } from "@/keys/vault";
-import { turnedOffKey } from "@/sync-mode/turned-off";
+import { requireKept, turnedOffKey } from "@/sync-mode/kept-mark";
 import { pendingEnvelopeItem } from "./first-envelope";
 import {
   defaultIndexedDb,
@@ -20,19 +20,14 @@ import {
 } from "./idb";
 import { KeyStore } from "./key";
 import { storeDatabaseName } from "./store-info";
+import { browserItems, unmark, type Wiping, wiping } from "./wipe-mark";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
 export type SignOutGuard = { through: number };
 
 type Items = Pick<Storage, "removeItem">;
 
-function browserItems(): Items | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
+export { unsentAfterPush } from "./leave";
 
 /** The store stayed: it holds an edit made after the confirmation, or a tab that sleeps still holds it. */
 export class StoreKeptError extends Error {
@@ -87,6 +82,48 @@ export async function wipeBrowserStore(
       : deleteDatabase(factory, storeDatabaseName(pocketId)),
   );
   if (failures.length > 0) throw failures[0];
+}
+
+/** The wipe `wiping` marks (wipe-mark.ts), in this tab: ends with the mark gone, done or not. */
+export function wipeMarked(
+  mark: Wiping,
+  /** This tab closing its own store first. */
+  before: () => Promise<void>,
+): Promise<void> {
+  return alone(mark.pocketId, async () => {
+    try {
+      await before();
+      await wipeNow(mark);
+    } finally {
+      unmark();
+    }
+  });
+}
+
+/** The marked wipe a closed tab left. Never fails: what stays is opened by the next sign-in. */
+export async function finishMarked(pocketId: Id): Promise<void> {
+  await alone(pocketId, async () => {
+    // The tab that was at it finished meanwhile.
+    const now = wiping();
+    if (now) await wipeNow(now).finally(unmark);
+  }).catch(() => {});
+}
+
+async function wipeNow({ pocketId, through, confirmed }: Wiping) {
+  // A turn-off still being checked keeps the copy.
+  if (!confirmed) requireKept(pocketId);
+  await wipeBrowserStore(
+    pocketId,
+    undefined,
+    undefined,
+    through === undefined ? undefined : { through },
+  );
+}
+
+/** One tab at a time: the lock of a closed one is free. */
+function alone(pocketId: Id, work: () => Promise<void>): Promise<void> {
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request(`pocket-wipe-${pocketId}`, work) : work();
 }
 
 /**

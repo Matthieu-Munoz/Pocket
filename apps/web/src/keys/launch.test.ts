@@ -151,18 +151,28 @@ async function until(check: () => boolean, what: string): Promise<void> {
 /** The page's modules, as a tab opened anew loads them: nothing in memory. */
 async function page() {
   vi.resetModules();
-  const [rotation, launch, key, vault, tabsModule, remember, client] =
-    await Promise.all([
-      import("./rotation"),
-      import("./launch"),
-      import("@/local/key"),
-      import("./vault"),
-      import("@/local/tabs"),
-      import("./remember"),
-      import("@/lib/api"),
-    ]);
+  const [
+    rotation,
+    rotationKey,
+    launch,
+    key,
+    vault,
+    tabsModule,
+    remember,
+    client,
+  ] = await Promise.all([
+    import("./rotation"),
+    import("./rotation-key"),
+    import("./launch"),
+    import("@/local/key"),
+    import("./vault"),
+    import("@/local/tabs"),
+    import("./remember"),
+    import("@/lib/api"),
+  ]);
   return {
     ...rotation,
+    ...rotationKey,
     ...launch,
     ...key,
     ...vault,
@@ -569,5 +579,94 @@ describe("a change of key that makes new words", () => {
       const res = await call(key, { headers: lost.bearer, ...options });
       expect(res.status).toBe(401);
     }
+  });
+});
+
+describe("a browser whose copy is under a key nothing here holds", () => {
+  /** Another device made the Pocket a new key while this one, forgetful, was closed with an edit it hadn't sent. */
+  async function left() {
+    const w = await world();
+    const first = await opened(w, { remember: false });
+    state.before = (key) => {
+      if (key === "syncPush") throw new ApiError(0, "network", "offline");
+    };
+    const second = "0193a5b2-7c00-7000-8000-00000000ac03" as Id;
+    await first.tab.run(account(second, "Livret"));
+    await first.tab.close();
+    state.before = null;
+    // The other device: the same Pocket, its own browser storage.
+    const mine = {
+      idb: state.idb,
+      local: localStorage,
+      session: sessionStorage,
+    };
+    const other = await addDevice(t.db, w.owner, "web", "Chrome");
+    state.device = other;
+    state.idb = new IDBFactory();
+    vi.stubGlobal("localStorage", memoryStorage());
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    const { p, tab } = await opened(w);
+    await rotateFrom(
+      w,
+      p,
+      tab,
+      startRotation(provider, { pocketId: w.pocketId, epoch: 1 }),
+    );
+    const key = await tab.dataKey();
+    if (!key) throw new Error("no new key");
+    await tab.close();
+    state.device = w.browser;
+    state.idb = mine.idb;
+    vi.stubGlobal("localStorage", mine.local);
+    vi.stubGlobal("sessionStorage", mine.session);
+    return { w, key, second };
+  }
+
+  it("asks with what can't be carried over; kept, nothing changes; let go, it pulls the budget again", async () => {
+    const { w, key, second } = await left();
+    const p = await page();
+    const tab = await w.open(p);
+    expect(tab.snapshot.phase).toBe("locked");
+    const asked: number[] = [];
+    const openWith = (go: boolean) =>
+      p.unlockWebStore({
+        pocketId: w.pocketId,
+        key,
+        remember: true,
+        unlock: (k, options) => tab.unlock(k, options),
+        letGo: async (unsent) => {
+          asked.push(unsent);
+          return go;
+        },
+      });
+    await expect(openWith(false)).rejects.toMatchObject({
+      name: "OtherStoreKeyError",
+    });
+    expect(tab.snapshot.phase).toBe("locked");
+    // Kept: the key it is under still opens it, the edit there.
+    await tab.close();
+    const again = await page();
+    const same = await w.open(again);
+    await same.unlock(OLD, { remember: false });
+    await until(() => same.snapshot.phase === "ready", "the old key's");
+    expect(accounts(same)).toContain(second);
+    await same.close();
+
+    const last = await page();
+    const lastTab = await w.open(last);
+    await last.unlockWebStore({
+      pocketId: w.pocketId,
+      key,
+      remember: true,
+      unlock: (k, options) => lastTab.unlock(k, options),
+      letGo: async (unsent) => {
+        asked.push(unsent);
+        return true;
+      },
+    });
+    await until(() => lastTab.snapshot.sync?.pulled === true, "pulled");
+    expect(accounts(lastTab)).toEqual([ACCOUNT]);
+    expect(asked).toEqual([1, 1]);
+    expect(lastTab.snapshot.sync?.quarantine).toBe(0);
   });
 });

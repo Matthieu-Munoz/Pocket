@@ -23,7 +23,7 @@ import { Icon } from "@/ui/system/icon";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
 import { KEY_ERRORS } from "./key-errors";
-import { wordsWait } from "./rotation";
+import { wordsWait } from "./rotation-key";
 import { phraseChanged, usePhraseOrLeave } from "./use-phrase";
 import { phraseVault } from "./vault";
 

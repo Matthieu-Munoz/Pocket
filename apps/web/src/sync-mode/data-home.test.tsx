@@ -12,6 +12,7 @@ const tab = vi.hoisted(() => ({
   click: vi.fn<() => void>(),
   notice: vi.fn(),
   revision: vi.fn(async () => 1),
+  words: false as boolean,
 }));
 vi.mock("react-dom", async (load) => ({
   ...(await load<typeof import("react-dom")>()),
@@ -27,6 +28,7 @@ vi.mock("@/local/react", () => ({
   useLocalUnsent: () => tab.count,
   useLocalWipe: () => tab.wipe,
 }));
+vi.mock("@/keys/use-phrase", () => ({ useUnnotedWords: () => tab.words }));
 vi.mock("@/local/wipe", () => ({ outboxRevision: tab.revision }));
 vi.mock("@/ui/settings/account-section", () => ({ SignOutDialog: () => null }));
 vi.mock("@/ui/system/dialog", () => ({ Dialog: () => null }));
@@ -53,12 +55,14 @@ afterEach(() => {
 });
 
 it.each([
-  ["pending keep", null, null],
-  ["newly kept rows", 2, "DeleteUnsentDialog"],
-  ["verified empty outbox", 0, "AddBrowserDialog"],
+  ["pending keep", null],
+  ["newly kept rows", 2],
+  ["verified empty outbox", 0],
+  ["words nobody noted", 0, true],
 ] as const)(
   "re-adding this browser with a zero live count and %s: asked before anything goes",
-  async (_, count, asks) => {
+  async (_, count, words?: boolean) => {
+    tab.words = words === true;
     const reload = vi.fn();
     vi.stubGlobal("document", { body: {} });
     vi.stubGlobal("window", { location: { reload } });
@@ -73,9 +77,7 @@ it.each([
     tab.click();
     await new Promise<void>((done) => setImmediate(done));
     expect(tab.count).toHaveBeenCalledOnce();
-    expect(tab.revision).toHaveBeenCalledTimes(
-      asks === "DeleteUnsentDialog" ? 1 : 0,
-    );
+    expect(tab.revision).toHaveBeenCalledTimes(count ? 1 : 0);
     expect(tab.wipe).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
     expect(tab.notice).toHaveBeenCalledTimes(count === null ? 1 : 0);

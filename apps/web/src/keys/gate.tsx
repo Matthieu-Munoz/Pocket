@@ -47,6 +47,7 @@ import {
   useStoreActions,
   useStoreSelect,
 } from "@/local";
+import { OtherStoreKeyError } from "@/local/tabs";
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { LateScreen } from "@/ui/system/late-screen";
@@ -69,7 +70,7 @@ import {
   resumeAtLaunch,
   stoppedCopy,
 } from "./gate-logic";
-import { runLaunch } from "./launch";
+import { remembersKey } from "./remember";
 import {
   moveWebStore,
   runWebRotation,
@@ -77,7 +78,7 @@ import {
   unlockWebStore,
 } from "./rotation";
 import { noteThisBrowser } from "./this-browser";
-import type { OnKey } from "./unlock";
+import type { OnKey, OtherCopy } from "./unlock";
 import { phraseChanged, usePhrase } from "./use-phrase";
 import { phraseVault } from "./vault";
 
@@ -85,6 +86,8 @@ export const provider = webCryptoProvider(globalThis.crypto);
 
 /** The page of a browser without its key: most never show it, so it comes once a page has loaded. */
 const loadUnlock = () => import("./unlock");
+/** What an open store then does with the network: every page runs it, none waits for it. */
+const loadLaunch = () => import("./launch");
 
 /** Set when a stale key was just forgotten (sessionStorage). */
 export const STALE_KEY = "pocket.keys.stale";
@@ -283,6 +286,33 @@ function Lock({
   const syncRef = useRef(syncNow);
   syncRef.current = syncNow;
 
+  const [other, setOther] = useState<OtherCopy | null>(null);
+  const openStore = useCallback(
+    (
+      key: { dataKey: Uint8Array; epoch: number },
+      remember: boolean,
+      opened?: readonly string[],
+    ) =>
+      unlockWebStore({
+        pocketId,
+        key,
+        remember,
+        opened,
+        unlock,
+        letGo: (unsent) =>
+          new Promise((resolve) =>
+            setOther({
+              unsent,
+              answer: (go) => {
+                setOther(null);
+                resolve(go);
+              },
+            }),
+          ),
+      }),
+    [pocketId, unlock],
+  );
+
   useEffect(() => {
     if (!locked) {
       setView((v) => (v.kind === "stale" ? v : { kind: "none" }));
@@ -317,6 +347,11 @@ function Lock({
       const route = lockedRoute(me, envelope.envelope !== null, legacyOwner);
       if (route !== "newPocket") {
         setView({ kind: route, me });
+        // Locked with the Pocket's key kept here: the copy is under another
+        // one, so there is nothing to scan or to type, only that to settle.
+        const kept = await envelopeDeps().keys.recall(pocketId);
+        if (live && route === "pair" && kept?.epoch === me.pocket.keyEpoch)
+          await openStore(kept, remembersKey(pocketId)).catch(() => {});
         return;
       }
       // Kept here first, so a navigation in the middle loses nothing; the
@@ -326,7 +361,14 @@ function Lock({
         pocketId,
         me.pocket.keyEpoch,
       );
-      await unlock(key, { remember: true }).catch(() => {});
+      try {
+        await unlock(key, { remember: true });
+      } catch (error) {
+        if (error instanceof OtherStoreKeyError) {
+          setView({ kind: "pair", me });
+          await openStore(key, true);
+        }
+      }
       await uploadPendingEnvelope(envelopeDeps(), pocketId);
       syncRef.current();
     })().catch(async (error: unknown) => {
@@ -349,7 +391,7 @@ function Lock({
     return () => {
       live = false;
     };
-  }, [locked, pocketId, unlock, legacyOwner, latest]);
+  }, [locked, pocketId, unlock, openStore, legacyOwner, latest]);
 
   // Open: what the launch does with this browser's keys (launch.ts). Again
   // when the relay refuses its key, when a rotation's words are noted, and,
@@ -381,35 +423,39 @@ function Lock({
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    runLaunch({
-      pocketId,
-      envelope: envelopeDeps(),
-      store: latest,
-      refused: refused === "key_refused",
-      say: (message) => {
-        if (live && message !== said.current) snackbar.show(message);
-        said.current = message;
-      },
-    }).then(
-      ({ stale: me }) => {
-        if (!live) return;
-        again.current.concluded();
-        if (me === undefined) return;
-        // A stopped copy never moves: the stopped screen shows instead.
-        if (me && !stoppedCopy(me)) {
-          // The code at once on the pairing page (not the locked panel).
-          sessionStorage.setItem(STALE_KEY, "1");
-          setView({ kind: "stale", me });
-        } else if (!me) {
-          // The key came in another tab: the store moved under it in all.
-          sessionStorage.removeItem(STALE_KEY);
-          setView((v) => (v.kind === "stale" ? { kind: "none" } : v));
-        }
-      },
-      () => {
-        if (live) again.current.failed(Date.now());
-      },
-    );
+    loadLaunch()
+      .then(({ runLaunch }) =>
+        runLaunch({
+          pocketId,
+          envelope: envelopeDeps(),
+          store: latest,
+          refused: refused === "key_refused",
+          say: (message) => {
+            if (live && message !== said.current) snackbar.show(message);
+            said.current = message;
+          },
+        }),
+      )
+      .then(
+        ({ stale: me }) => {
+          if (!live) return;
+          again.current.concluded();
+          if (me === undefined) return;
+          // A stopped copy never moves: the stopped screen shows instead.
+          if (me && !stoppedCopy(me)) {
+            // The code at once on the pairing page (not the locked panel).
+            sessionStorage.setItem(STALE_KEY, "1");
+            setView({ kind: "stale", me });
+          } else if (!me) {
+            // The key came in another tab: the store moved under it in all.
+            sessionStorage.removeItem(STALE_KEY);
+            setView((v) => (v.kind === "stale" ? { kind: "none" } : v));
+          }
+        },
+        () => {
+          if (live) again.current.failed(Date.now());
+        },
+      );
     return () => {
       live = false;
     };
@@ -462,9 +508,9 @@ function Lock({
         setView({ kind: "none" });
         return;
       }
-      await unlockWebStore({ pocketId, key, remember, opened, unlock });
+      await openStore(key, remember, opened);
     },
-    [stale, pocketId, unlock, recheckMode, latest],
+    [stale, pocketId, openStore, recheckMode, latest],
   );
   // Sync off with the home elsewhere: the mode's gate shows the data-home
   // screen above (`SyncModeGate`), whether this browser holds a key or not.
@@ -483,6 +529,7 @@ function Lock({
               me={"me" in view ? view.me : null}
               onUnlocked={onUnlocked}
               onKey={onKey}
+              other={other}
             />
           ) : null
         }

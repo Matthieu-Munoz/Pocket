@@ -22,6 +22,10 @@ export const ACCOUNT_COPY = {
   /** Something is still here (proposed, security round); _Supprimer_ tries again. */
   deleteLocalFailed:
     "Les données de ce navigateur n’ont pas pu être effacées. Réessaie.",
+  /** Words made here and never noted go with this browser's copy (proposed, security round). */
+  wordsNotNoted:
+    "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+  showWords: "Voir mes mots",
   cancel: "Annuler",
 } as const;
 

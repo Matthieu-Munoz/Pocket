@@ -25,7 +25,7 @@ const entry = `
   import { MonthsStore } from "@/ui/close/months-store";
   import { SetupProgress } from "@/ui/plan/setup-progress";
   import { ownChange } from "@/ui/pocket/own-change";
-  import { DeleteAccountDialog } from "@/ui/settings/account-actions";
+  import { DeleteAccountDialog } from "@/ui/settings/delete-account-dialog";
   import { SettingsScreen } from "@/ui/settings/settings-screen";
   import { settingsAccounts } from "@/ui/settings/settings-view";
   import { StartDayDialog } from "@/ui/settings/start-day-dialog";
@@ -155,9 +155,13 @@ beforeAll(async () => {
       "src/keys/unlock.tsx",
       "src/keys/words-panel.tsx",
       "src/ui/plan/setup-progress.tsx",
-      ...["account-actions", "sign-out-dialog", "bone", "export-section"].map(
-        (f) => `src/ui/settings/${f}.tsx`,
-      ),
+      ...[
+        "account-actions",
+        "delete-account-dialog",
+        "sign-out-dialog",
+        "bone",
+        "export-section",
+      ].map((f) => `src/ui/settings/${f}.tsx`),
       ...["list-row", "settings-screen", "start-day-dialog"].map(
         (f) => `src/ui/settings/${f}.tsx`,
       ),

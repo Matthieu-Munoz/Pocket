@@ -36,6 +36,7 @@ import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { useStoreSelect } from "@/local";
 import { useLocalUnsent, useToday } from "@/local/react";
+import { LeaderSilentError } from "@/local/tabs";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { saveFile } from "@/ui/settings/export-run";
 import { Button } from "@/ui/system/button";
@@ -177,7 +178,10 @@ export function TurnOffDialog({
       snackbar.show(C.backupSaved);
       go(3);
     } catch (error) {
-      if (!asked || !entry.refuse(error)) setNote(C.failed);
+      if (asked && entry.refuse(error)) return;
+      setNote(
+        error instanceof LeaderSilentError ? apiErrorMessage(error) : C.failed,
+      );
     } finally {
       setBusy(false);
     }

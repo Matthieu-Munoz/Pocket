@@ -31,9 +31,12 @@ import {
   savedRotation,
   takeDoneLater,
   WordsToNoteError,
-  wordsWait,
 } from "./rotation";
-import { rotationCommitted, rotationStateItem } from "./rotation-key";
+import {
+  rotationCommitted,
+  rotationStateItem,
+  wordsWait,
+} from "./rotation-key";
 
 /** `RotationOvertakenError`, by its name: its module comes with the rotation, never with every page. */
 const OVERTAKEN = "RotationOvertakenError";

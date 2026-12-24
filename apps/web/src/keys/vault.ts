@@ -1,9 +1,11 @@
 // The 12 words this browser made (a new Pocket on the web, a rotation that
 // made new ones): kept so _Les noter_ and _Réglages › Mots de récupération_
 // show them again, sealed like the data key (local/key.ts): by a
-// non-extractable AES-GCM key this browser generated, in IndexedDB; or in
-// memory only when the browser isn't remembered. `noted` is set by
-// _C’est noté_ or once the kit is printed. Nothing here logs a word.
+// non-extractable AES-GCM key this browser generated, in IndexedDB; or, when
+// the browser isn't remembered, in the memory of the tab that made them, no
+// other tab's. `noted` is set by _C’est noté_ or once the kit is printed: a
+// change of key waits for it (rotation.ts), and signing out asks while it
+// isn't. Nothing here logs a word.
 import { type Id, utf8Decode, utf8Encode } from "@pocket/shared";
 import {
   type BrowserSession,

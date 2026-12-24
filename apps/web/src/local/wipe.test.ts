@@ -3,7 +3,7 @@
 import { hexToBytes, type Id } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetfulKey } from "@/keys/remember";
 import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
 import { PhraseVault } from "@/keys/vault";
@@ -16,10 +16,18 @@ import {
   unsentInBrowser,
   wipeBrowserStore,
 } from "./wipe";
+import { finishWipe, wipeNoted } from "./wipe-mark";
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000ff" as Id;
 const key = { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 };
+
+const row = (n: number) => ({
+  slot: Uint8Array.of(n),
+  hlc: `0000000000000-000${n}-x`,
+  epoch: 1,
+  blob: Uint8Array.of(n),
+});
 
 describe("wipeBrowserStore", () => {
   it("deletes the Pocket's store and forgets its key, and only its own", async () => {
@@ -92,13 +100,6 @@ describe("wipeBrowserStore", () => {
 });
 
 describe("unsentInBrowser", () => {
-  const row = (n: number) => ({
-    slot: Uint8Array.of(n),
-    hlc: `0000000000000-000${n}-x`,
-    epoch: 1,
-    blob: Uint8Array.of(n),
-  });
-
   it.each(["kept", "replaced", "sent"] as const)(
     "checks the typed confirmation against a %s outbox slot",
     async (action) => {
@@ -158,5 +159,73 @@ describe("unsentInBrowser", () => {
     expect(await unsentInBrowser(OTHER, idb)).toBe(0);
     const names = (await idb.databases()).map((d) => d.name);
     expect(names).not.toContain(storeDatabaseName(OTHER));
+  });
+});
+
+describe("a sign-out whose tab closes before the store is gone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function browser(rows: ReturnType<typeof row>[] = []) {
+    const idb = new IDBFactory();
+    const items = new Map<string, string>();
+    vi.stubGlobal("indexedDB", idb);
+    // A closed tab's lock is free: here its page never closes, so no locks.
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, v),
+      removeItem: (k: string) => void items.delete(k),
+    });
+    const adapter = new IndexedDbAdapter(POCKET, {
+      indexedDB: idb,
+      keyRange: IDBKeyRange,
+    });
+    await adapter.open();
+    await adapter.commit({ outboxPut: rows as never });
+    adapter.close();
+    const stored = async () =>
+      (await idb.databases()).some((d) => d.name === storeDatabaseName(POCKET));
+    return { idb, items, stored };
+  }
+
+  it("is finished by the next page, and only once", async () => {
+    const { items, stored } = await browser();
+    // The tab goes in the middle: nothing after this runs.
+    void wipeNoted(
+      { pocketId: POCKET, confirmed: false },
+      () => new Promise(() => {}),
+    );
+    expect(items.has("pocket.wiping")).toBe(true);
+    expect(await stored()).toBe(true);
+    await finishWipe();
+    expect(await stored()).toBe(false);
+    expect(items.has("pocket.wiping")).toBe(false);
+    expect(finishWipe()).toBeNull();
+  });
+
+  it("keeps a change written since the person confirmed", async () => {
+    const { items, stored, idb } = await browser([row(1)]);
+    void wipeNoted(
+      { pocketId: POCKET, through: 0, confirmed: true },
+      () => new Promise(() => {}),
+    );
+    await finishWipe();
+    expect(await stored()).toBe(true);
+    expect(await unsentInBrowser(POCKET, idb)).toBe(1);
+    expect(items.has("pocket.wiping")).toBe(false);
+  });
+
+  it("done or refused in its own tab, leaves nothing to finish", async () => {
+    const { stored } = await browser();
+    await expect(
+      wipeNoted({ pocketId: POCKET, confirmed: false }, async () => {
+        throw new Error("kept");
+      }),
+    ).rejects.toThrow("kept");
+    expect(finishWipe()).toBeNull();
+    expect(await stored()).toBe(true);
+    await wipeNoted({ pocketId: POCKET, confirmed: false }, async () => {});
+    expect(await stored()).toBe(false);
+    expect(finishWipe()).toBeNull();
   });
 });

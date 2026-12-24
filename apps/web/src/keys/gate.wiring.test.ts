@@ -97,6 +97,60 @@ async function firstSync(exit: string, remember = true) {
 const opacity = (p: Page) =>
   p.locator(cover).evaluate((el) => Number(getComputedStyle(el).opacity));
 
+describe("a copy under a key nothing here holds", () => {
+  const paired = async (unsent: number) => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    await page.locator("[data-pairing-code]").waitFor();
+    await page.evaluate(`window.otherCopy = ${unsent}; window.approve = true`);
+    await page.getByRole("alertdialog").waitFor();
+    return page;
+  };
+  const unlocks = (p: Page) => p.evaluate("window.unlocks");
+
+  it("says how many changes can't be carried over, and goes on only with SUPPRIMER typed", async () => {
+    const p = await paired(3);
+    const dialog = p.getByRole("alertdialog");
+    expect(await dialog.textContent()).toContain(
+      "3 modifications n’ont pas été envoyées et ne pourront pas être reprises.",
+    );
+    const go = dialog.getByRole("button", { name: "Supprimer" });
+    expect(await go.isDisabled()).toBe(true);
+    expect(await unlocks(p)).toEqual([{ remember: true }]);
+    if (process.env.GATE_SHOTS)
+      await p.screenshot({ path: `${process.env.GATE_SHOTS}/other-copy.png` });
+    await dialog.getByRole("textbox").fill("SUPPRIMER");
+    await go.click();
+    await p.locator(cover).waitFor();
+    expect(await unlocks(p)).toEqual([
+      { remember: true },
+      { remember: true, startAgain: true },
+    ]);
+  });
+
+  it("nothing unsent: a plain question; Annuler keeps the copy, says why, and gives a new code", async () => {
+    const p = await paired(0);
+    await p.evaluate("window.approve = false");
+    const dialog = p.getByRole("alertdialog");
+    expect(await dialog.getByRole("textbox").count()).toBe(0);
+    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await p
+      .getByText(
+        "Ce navigateur garde toujours une copie sous une ancienne clé.",
+      )
+      .waitFor();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    expect(await unlocks(p)).toEqual([{ remember: true }]);
+    await p.evaluate("window.approve = true");
+    await p
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Repartir" })
+      .click();
+    await p.locator(cover).waitFor();
+  });
+});
+
 describe("a key the relay refuses", () => {
   it("a check cut by the network is made again at a later refused sync, not at each one, until it says to pair again", async () => {
     await page?.close();

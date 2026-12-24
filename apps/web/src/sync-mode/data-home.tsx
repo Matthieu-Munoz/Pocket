@@ -34,6 +34,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useUnnotedWords } from "@/keys/use-phrase";
 import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
 import {
@@ -42,7 +43,9 @@ import {
   useLocalWipe,
   useToday,
 } from "@/local/react";
+import { LeaderSilentError } from "@/local/tabs";
 import { outboxRevision } from "@/local/wipe";
+import { ACCOUNT_COPY } from "@/ui/settings/account-copy";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
@@ -256,6 +259,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
   const count = useLocalUnsent();
   const known = useLocalUnsentKnown();
   const live = useUnsent();
+  const words = useUnnotedWords();
   const [unsent, setUnsent] = useState(0);
   const through = useRef(0);
   const [asking, setAsking] = useState<"add" | "delete" | null>(null);
@@ -266,7 +270,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
     try {
       await work();
     } catch (error) {
-      snackbar.show(apiErrorMessage(error));
+      snackbar.show(deletionMessage(error));
     } finally {
       setBusy(false);
     }
@@ -278,7 +282,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
       const waiting = Math.max(live, await count());
       through.current = waiting > 0 ? await outboxRevision(pocketId) : 0;
       setUnsent(waiting);
-      setAsking(waiting > 0 ? "delete" : "add");
+      setAsking(waiting > 0 || words ? "delete" : "add");
     });
   const confirm = () => void run(() => removeCopy(through.current));
   const close = () => setAsking(null);
@@ -287,7 +291,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
       <Button
         variant="primary"
         fullWidth
-        disabled={!known}
+        disabled={!known || words === undefined}
         loading={busy && asking === null}
         aria-haspopup="dialog"
         onClick={() => void ask()}
@@ -307,6 +311,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
         open={asking === "delete"}
         unsent={unsent}
         exportable
+        words={words}
         busy={busy}
         onClose={close}
         onConfirm={confirm}
@@ -314,6 +319,13 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
     </>
   );
 }
+
+/** The copy is still on this browser. */
+class CopyKeptError extends Error {}
+const deletionMessage = (error: unknown) =>
+  error instanceof CopyKeptError
+    ? ACCOUNT_COPY.deleteLocalFailed
+    : apiErrorMessage(error);
 
 /**
  * Deletes this browser's copy, asked for and confirmed, then opens the page
@@ -323,7 +335,9 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
 function useRemoveCopy(pocketId: Id) {
   const wipe = useLocalWipe();
   return async (through: number) => {
-    await wipe({ through, confirmed: true });
+    await wipe({ through, confirmed: true }).catch(() => {
+      throw new CopyKeptError();
+    });
     writeTurnedOffHere(localStorage, pocketId, null);
     window.location.reload();
   };
@@ -401,6 +415,7 @@ function UnsentChanges({
   const removeCopy = useRemoveCopy(pocketId);
   const snackbar = useSnackbar();
   const unsent = useUnsent();
+  const words = useUnnotedWords();
   const through = useRef(0);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -410,8 +425,12 @@ function UnsentChanges({
     try {
       downloadUnsentExport(await store.unsentRecords(), today);
       snackbar.show(C.exportReady);
-    } catch {
-      snackbar.show(C.exportFailed);
+    } catch (error) {
+      snackbar.show(
+        error instanceof LeaderSilentError
+          ? apiErrorMessage(error)
+          : C.exportFailed,
+      );
     }
   };
   const remove = async () => {
@@ -421,7 +440,7 @@ function UnsentChanges({
       await removeCopy(through.current);
     } catch (error) {
       setBusy(false);
-      snackbar.show(apiErrorMessage(error));
+      snackbar.show(deletionMessage(error));
     }
   };
 
@@ -463,6 +482,7 @@ function UnsentChanges({
         kind="DeleteUnsentDialog"
         open={asking}
         unsent={unsent}
+        words={words}
         busy={busy}
         onClose={() => setAsking(false)}
         onConfirm={() => void remove()}

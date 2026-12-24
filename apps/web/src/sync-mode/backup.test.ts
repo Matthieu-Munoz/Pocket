@@ -83,6 +83,29 @@ describe("the envelope the file carries", () => {
     );
   });
 
+  it("the relay's envelope is of a later key: its words are the right ones, and the file opens with them", async () => {
+    const later = new Uint8Array(32).fill(9);
+    const blob = bytesToBase64url(
+      await envelopeForWords(provider, theirs, later, 3),
+    );
+    const api = {
+      keysEnvelopeGet: async () => ({
+        envelope: { kind: "recovery" as const, epoch: 3, blob, createdAt: "" },
+      }),
+    };
+    const d = { provider, api, held: held(mine) };
+    expect(await backupEnvelope(d, key, null)).toBe("ask");
+    expect(await backupEnvelope(d, key, newPhrase(provider))).toBe("wrong");
+    await opens(await backupEnvelope(d, key, theirs), theirs);
+    // The older ones kept here, typed: made for the key the file is under.
+    await opens(await backupEnvelope(d, key, mine), mine);
+  });
+
+  it("no envelope to check typed words against: never called wrong", async () => {
+    const d = { provider, api: await relay(null), held: null };
+    expect(await backupEnvelope(d, key, mine)).toBe("none");
+  });
+
   it("no words yet: said", async () => {
     const d = { provider, api: await relay(null), held: null };
     expect(await backupEnvelope(d, key, null)).toBe("none");

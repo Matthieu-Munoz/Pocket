@@ -5,6 +5,7 @@
 import { SIGN_IN_PATH } from "@/app/connexion/next-path";
 import { disownEntries } from "@/ui/pocket/entry";
 import { dropPlace } from "@/ui/pocket/return-place";
+import { forgetLastRows } from "@/ui/settings/last-rows-item";
 import type { TabEnd } from "./tabs";
 
 const AGAIN = "pocket.reopened";
@@ -18,6 +19,7 @@ export function leaveBudget(
     // Nothing to come back to for whoever signs in next in this tab.
     disownEntries();
     dropPlace(() => win.sessionStorage);
+    forgetLastRows();
     win.location.replace(SIGN_IN_PATH);
     return;
   }

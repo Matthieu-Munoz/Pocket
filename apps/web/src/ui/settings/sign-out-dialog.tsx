@@ -3,6 +3,7 @@
 // (account-section.tsx).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useUnnotedWords } from "@/keys/use-phrase";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
 import { useOptionalStoreSelect } from "@/local";
 import { signOutAndWipe, UnsentChangesError } from "@/local/leave";
@@ -31,6 +32,7 @@ import {
 } from "./account-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
+import { WordsNotNoted } from "./words-not-noted";
 
 /**
  * _Se déconnecter ?_ (sync on: the web always syncs). With `everywhere`,
@@ -57,11 +59,14 @@ export function SignOutDialog({
   everywhere,
   unsent: initialUnsent = 0,
   onClose,
+  onShowWords,
 }: {
   open: boolean;
   everywhere: boolean;
   unsent?: number;
   onClose: () => void;
+  /** Where /phrase can be reached: opens it. */
+  onShowWords?: () => void;
 }) {
   const snackbar = useSnackbar();
   const wipe = useLocalWipe();
@@ -93,7 +98,9 @@ export function SignOutDialog({
   const [typed, setTyped] = useState("");
   const unsent = signOutUnsent(live, counted);
   const unsentLine = signOutUnsentLine(unsent);
-  const ready = known && !opening && (unsent === 0 || deleteConfirmed(typed));
+  const words = useUnnotedWords();
+  const asks = unsentLine !== null || words === true;
+  const ready = known && !opening && (!asks || deleteConfirmed(typed));
   const hasLive = live !== null;
   const cancelId = useId();
   const warning = useRef<HTMLFormElement>(null);
@@ -105,7 +112,7 @@ export function SignOutDialog({
       hadWarning.current &&
       open &&
       !busy &&
-      !unsentLine &&
+      !asks &&
       // It is still there, fading: about to take the focus away with it.
       (document.activeElement === document.body ||
         warning.current?.contains(document.activeElement)) &&
@@ -114,8 +121,8 @@ export function SignOutDialog({
       const cancel = document.getElementById(cancelId);
       if (cancel?.closest("dialog:modal")) cancel.focus();
     }
-    hadWarning.current = open && !!unsentLine;
-  }, [open, busy, unsentLine, cancelId]);
+    hadWarning.current = open && asks;
+  }, [open, busy, asks, cancelId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
   useEffect(() => {
@@ -155,7 +162,7 @@ export function SignOutDialog({
   }, [live, hasLive]);
 
   const confirm = async () => {
-    if (!ready || busy || sending) return;
+    if (!ready || busy || sending || words === undefined) return;
     setBusy(true);
     try {
       // Already signed out (the session ended elsewhere) counts as done.
@@ -210,11 +217,14 @@ export function SignOutDialog({
           </Button>
           <Button
             variant="text"
-            destructive={unsentLine !== null}
+            destructive={asks}
             type="submit"
             form={fieldId}
             disabled={!ready}
-            loading={busy || (open && (sending || !known || opening))}
+            loading={
+              busy ||
+              (open && (sending || !known || opening || words === undefined))
+            }
           >
             {C.signOut}
           </Button>
@@ -231,9 +241,10 @@ export function SignOutDialog({
         }}
       >
         {/* Each opening starts at rest. */}
-        <Reveal key={String(open)} show={unsentLine !== null}>
-          <p className="mt-2">{unsentLine}</p>
-          {state ? (
+        <Reveal key={String(open)} show={asks}>
+          {words ? <WordsNotNoted onShow={onShowWords} /> : null}
+          {unsentLine ? <p className="mt-2">{unsentLine}</p> : null}
+          {state && unsentLine ? (
             // The plain export first (local-only, LO2): what this browser
             // holds, its unsent changes included.
             <div className="mt-3">

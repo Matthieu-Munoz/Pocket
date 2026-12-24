@@ -22,6 +22,7 @@ import {
 } from "./react";
 import type { TabSnapshot, TabStore } from "./tabs";
 import * as wipe from "./wipe";
+import * as wipeMark from "./wipe-mark";
 
 /** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
 const harness = vi.hoisted(() => ({
@@ -321,7 +322,7 @@ describe("an unresolved local-only request", () => {
     });
     const close = vi.fn(async () => {});
     const signOut = vi.fn();
-    const remove = vi.spyOn(wipe, "wipeBrowserStore").mockResolvedValue();
+    const remove = vi.spyOn(wipeMark, "wipeNoted").mockResolvedValue();
     const count = vi.spyOn(wipe, "unsentInBrowser").mockResolvedValue(0);
     const logout = vi.fn(async () => {});
     const actions = renderHook(
@@ -348,7 +349,7 @@ describe("an unresolved local-only request", () => {
     expect(logout).toHaveBeenCalledOnce();
     // The other tabs close theirs before this browser's copy goes.
     expect(signOut).toHaveBeenCalledBefore(remove);
-    expect(remove.mock.calls[0]?.[0]).toBe(pocket);
+    expect(remove.mock.calls[0]?.[0].pocketId).toBe(pocket);
     // A confirmed removal doesn't wait for a turn-off still being checked.
     kept = false;
     remove.mockClear();

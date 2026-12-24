@@ -16,11 +16,22 @@ export const rotationStateItem = (pocketId: Id): string =>
  * The store then leaves it to the launch to show one (`launch.ts`).
  */
 export function rotationCommitted(pocketId: Id): boolean {
+  const step = savedStep(pocketId)?.step;
+  return step === "commit" || step === "switch";
+}
+
+/** Whether a rotation saved here made new words and hasn't reached its commit: they don't open the budget yet. */
+export const wordsWait = (pocketId: Id): boolean =>
+  savedStep(pocketId)?.madeWords === true && !rotationCommitted(pocketId);
+
+function savedStep(
+  pocketId: Id,
+): { step?: string; madeWords?: boolean } | null {
   try {
-    const raw = localStorage.getItem(rotationStateItem(pocketId));
-    const step = raw === null ? null : JSON.parse(raw).step;
-    return step === "commit" || step === "switch";
+    return JSON.parse(
+      localStorage.getItem(rotationStateItem(pocketId)) ?? "null",
+    );
   } catch {
-    return false;
+    return null;
   }
 }

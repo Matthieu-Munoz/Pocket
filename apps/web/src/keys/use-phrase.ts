@@ -6,6 +6,8 @@ import type { Id } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useOptionalStoreSelect } from "@/local";
+import { useLocalPocketId } from "@/local/react";
+import { wordsWait } from "./rotation-key";
 import { type KeptPhrase, phraseVault } from "./vault";
 
 const CHANGED = "pocket:phrase-changed";
@@ -71,6 +73,20 @@ export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
     };
   }, [read]);
   return kept;
+}
+
+/**
+ * Whether the words this browser made open the budget and nobody has said
+ * they noted them: they go with its copy, so signing out and deleting ask
+ * first. Not those of a change of key that waits for them (`wordsWait`): the
+ * older ones still open it. `undefined` while reading.
+ */
+export function useUnnotedWords(): boolean | undefined {
+  const pocketId = useLocalPocketId();
+  const kept = usePhrase(pocketId);
+  if (!pocketId || kept === null) return false;
+  if (kept === undefined) return undefined;
+  return !kept.noted && !kept.doubted && !wordsWait(pocketId);
 }
 
 /**

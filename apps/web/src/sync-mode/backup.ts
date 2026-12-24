@@ -11,6 +11,7 @@ import {
   type ApiClient,
   base64urlToBytes,
   type CryptoProvider,
+  dataKeyFromWords,
   envelopeForWords,
   envelopeOpens,
   type Id,
@@ -46,10 +47,18 @@ export async function backupEnvelope(
 ): Promise<Uint8Array | "ask" | "wrong" | "none"> {
   const { provider, held } = d;
   const { envelope } = await d.api.keysEnvelopeGet();
-  const relays =
-    envelope?.epoch === key.epoch ? base64urlToBytes(envelope.blob) : null;
-  const opens = async (words: readonly string[]) =>
-    relays !== null && (await envelopeOpens(provider, words, relays, key));
+  // At another epoch (another device changed the key), the words are still the
+  // Pocket's: the file's own envelope is made for the key it is under.
+  const opens = async (words: readonly string[]) => {
+    if (!envelope) return false;
+    const blob = base64urlToBytes(envelope.blob);
+    if (envelope.epoch === key.epoch)
+      return envelopeOpens(provider, words, blob, key);
+    return dataKeyFromWords(provider, words, blob, envelope.epoch).then(
+      () => true,
+      () => false,
+    );
+  };
   const sealed = (words: readonly string[]) =>
     envelopeForWords(provider, words, key.dataKey, key.epoch);
   if (typed === null) {
@@ -58,7 +67,9 @@ export async function backupEnvelope(
   }
   // The same as those kept here: made for this very budget.
   const same = held?.words.every((w, i) => w === typed[i]) ?? false;
-  return same || (await opens(typed)) ? sealed(typed) : "wrong";
+  if (same || (await opens(typed))) return sealed(typed);
+  // With no envelope, nothing says whether they are the right ones.
+  return envelope ? "wrong" : "none";
 }
 
 /** The `.pocket` file's bytes. */

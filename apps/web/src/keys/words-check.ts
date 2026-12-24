@@ -8,7 +8,7 @@ import type { Id } from "@pocket/shared";
 import { useEffect } from "react";
 import { checkWordsChangedElsewhere } from "./envelope";
 import { envelopeDeps } from "./gate";
-import { wordsWait } from "./rotation";
+import { wordsWait } from "./rotation-key";
 
 type Page = {
   readonly visibilityState: DocumentVisibilityState;

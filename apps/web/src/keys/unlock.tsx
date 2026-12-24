@@ -9,7 +9,6 @@ import {
   CryptoError,
   type MeResponse,
   maskEmail,
-  OlderKeyError,
   type OpenPairing,
   openPairing,
   pollPairing,
@@ -29,7 +28,8 @@ import { Reveal } from "@/ui/system/reveal";
 import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
-import { keysErrorMessage } from "./key-errors";
+import { aboutThisBrowser, keysErrorMessage } from "./key-errors";
+import { OtherCopyDialog } from "./other-copy-dialog";
 import { forgetfulKey, noteRemember } from "./remember";
 import { RevokedSignOut, SignOutButton } from "./sign-out";
 
@@ -54,7 +54,12 @@ type UnlockProps = {
   me: MeResponse | null;
   onUnlocked: () => void;
   onKey: OnKey;
+  /** This browser's copy is under a key nothing here holds: asked before it goes. */
+  other?: OtherCopy | null;
 };
+
+/** A copy only a lost key opens: how many changes it never sent, and the answer. */
+export type OtherCopy = { unsent: number; answer: (go: boolean) => void };
 
 /**
  * The page covers the app, its snackbars included (04-layout § Layers), so it
@@ -69,6 +74,7 @@ export function UnlockPage(props: UnlockProps) {
     <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
       <SnackbarProvider>
         <UnlockContent {...props} />
+        <OtherCopyDialog other={props.other ?? null} />
       </SnackbarProvider>
     </div>
   );
@@ -316,9 +322,9 @@ function CodePanel({
         }
       } catch (error) {
         if (!live) return;
-        const older = error instanceof OlderKeyError;
-        if (older || error instanceof CryptoError) {
-          setFailed(older ? keysErrorMessage(error) : C.pairingFailed);
+        const here = aboutThisBrowser(error);
+        if (here || error instanceof CryptoError) {
+          setFailed(here ? keysErrorMessage(error) : C.pairingFailed);
           fresh();
           return;
         }

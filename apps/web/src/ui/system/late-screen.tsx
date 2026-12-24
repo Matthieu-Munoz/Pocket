@@ -2,12 +2,24 @@
 // A screen that stands in place of the app, fetched once the page has loaded:
 // its gate is on every page, and most never show it. The gate hides the app
 // by itself, so nothing of the budget shows while the screen is on its way,
-// or can't come: then it says why, with _Réessayer_.
+// or can't come: it says why, with _Réessayer_; or, the server answering, its
+// file went with an earlier version of the app, and only the page loaded anew
+// has it.
 import { KEYS_COPY } from "@pocket/shared";
 import { type ReactNode, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { answered } from "@/ui/pocket/use-online";
 import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { Button } from "./button";
+
+const UPDATED = "Pocket a changé de version. Recharge la page.";
+const RELOAD = "Recharger";
+
+const serverAnswers = () =>
+  fetch("/api/health", { cache: "no-store" }).then(
+    (res) => answered(res.status),
+    () => false,
+  );
 
 export function LateScreen<T>({
   load,
@@ -20,11 +32,15 @@ export function LateScreen<T>({
   children: (part: T) => ReactNode;
 }) {
   const [round, setRound] = useState(0);
-  const [failed, setFailed] = useState<string | null>(null);
-  // Asked for again when the screen opens, had it failed before.
-  const part = useLoaded(load, `${round}-${open}`, (error) =>
-    setFailed(apiErrorMessage(error)),
+  const [failed, setFailed] = useState<{ why: string; gone: boolean } | null>(
+    null,
   );
+  // Asked for again when the screen opens, had it failed before.
+  const part = useLoaded(load, `${round}-${open}`, (error) => {
+    void serverAnswers().then((gone) =>
+      setFailed({ why: apiErrorMessage(error), gone }),
+    );
+  });
   if (part) return children(part);
   if (!open) return null;
   return (
@@ -32,17 +48,18 @@ export function LateScreen<T>({
       {failed ? (
         <div className="flex flex-col items-start gap-2 px-6 py-4">
           <p role="alert" className="text-body-large">
-            {failed}
+            {failed.gone ? UPDATED : failed.why}
           </p>
           <Button
             variant="text"
             flush="start"
             onClick={() => {
+              if (failed.gone) return window.location.reload();
               setFailed(null);
               setRound((n) => n + 1);
             }}
           >
-            {KEYS_COPY.retry}
+            {failed.gone ? RELOAD : KEYS_COPY.retry}
           </Button>
         </div>
       ) : null}

@@ -300,6 +300,59 @@ test("a key changed on another browser: two tabs ask for it, the words typed in 
   for (const c of b.contexts) await c.close();
 });
 
+test("a browser that kept no key, the key changed meanwhile: it says what it can't carry over, then pulls the budget again", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const b = await browsers(browser, baseURL as string, 3);
+  const [first, second, third] = b.pages as [Page, Page, Page];
+  const words = await firstDevice(first);
+  const pocketId = await pocketOf(b.account.userId);
+  await seedUnderWords(first, baseURL as string, b.spare, pocketId, words);
+  for (const page of [second, third]) {
+    await page.goto("/plan");
+    await page
+      .getByRole("checkbox", { name: "Se souvenir de ce navigateur" })
+      .uncheck();
+    await page
+      .getByRole("button", { name: "Je n’ai pas mon téléphone" })
+      .click();
+    await typeWords(page, words);
+    await open(page);
+  }
+  // Their tabs close, and the key they kept goes with them.
+  for (const page of [second, third]) await page.goto("about:blank");
+  await first.goto("/settings");
+  await removeLost(first);
+  await expect(first.getByText(CHANGED)).toBeVisible({ timeout: 60_000 });
+  await second.goto("/plan");
+  await third.goto("/plan");
+  const removed = (p: Page) => p.url().includes("/unlock?etat=retire");
+  await expect
+    .poll(() => [second, third].filter(removed).length, { timeout: 15_000 })
+    .toBe(1);
+  const one = removed(second) ? third : second;
+  await one.getByRole("button", { name: "J’ai mes 12 mots" }).click();
+  await typeWords(one, words);
+  const dialog = one.getByRole("alertdialog", {
+    name: /^Repartir d’une copie à jour/,
+  });
+  await expect(dialog).toBeVisible();
+  await expect(one.getByRole("main").getByText(AMOUNT)).toHaveCount(0);
+  await shoot(one, "other-copy");
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(
+    one.getByText(/garde toujours une copie sous une ancienne clé/),
+  ).toBeVisible();
+  await one.getByRole("button", { name: "Ouvrir mon budget" }).click();
+  await dialog.getByRole("button", { name: "Repartir" }).click();
+  await open(one);
+  await waitForPush(one, pocketId);
+  expect(await epochsOf(pocketId)).toEqual([2]);
+  for (const c of b.contexts) await c.close();
+});
+
 for (const [name, until] of [
   ["while its rows go up", "/api/sync/changes"],
   ["as it takes effect", "/api/keys/rotate"],

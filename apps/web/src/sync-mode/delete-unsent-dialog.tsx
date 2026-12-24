@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useOptionalStoreSelect } from "@/local";
 import { useToday } from "@/local/react";
+import { WordsNotNoted } from "@/ui/settings/words-not-noted";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -19,6 +20,8 @@ type Props = {
   unsent: number;
   /** Offers this browser's whole copy first (_Exporter mes données_). */
   exportable?: boolean;
+  /** The words made here aren't noted, and go too. */
+  words?: boolean;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -79,11 +82,12 @@ export function AddBrowserDialog({ open, busy, onClose, onConfirm }: Props) {
   );
 }
 
-/** _Supprimer ces 3 modifications ?_ with SUPPRIMER typed: they exist nowhere else. */
+/** _Supprimer ces 3 modifications ?_ with SUPPRIMER typed: they exist nowhere else. None: _Ajouter ce navigateur ?_, for words not noted. */
 export function DeleteUnsentDialog({
   open,
   unsent,
   exportable = false,
+  words = false,
   busy,
   onClose,
   onConfirm,
@@ -101,7 +105,7 @@ export function DeleteUnsentDialog({
       onClose={() => {
         if (!busy) onClose();
       }}
-      title={unsentDeleteTitle(unsent)}
+      title={unsent > 0 ? unsentDeleteTitle(unsent) : C.addTitle}
       actions={
         <>
           <Button variant="text" autoFocus disabled={busy} onClick={onClose}>
@@ -120,7 +124,8 @@ export function DeleteUnsentDialog({
         </>
       }
     >
-      <p>{C.deleteChangesBody}</p>
+      <p>{unsent > 0 ? C.deleteChangesBody : C.addBody}</p>
+      {words ? <WordsNotNoted /> : null}
       {exportable ? <ExportCopy disabled={busy} /> : null}
       <form
         id={fieldId}

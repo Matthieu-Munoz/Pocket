@@ -37,12 +37,11 @@ import { pageFetch } from "@/lib/api";
 //
 //   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
-import { requireKept } from "@/sync-mode/turned-off";
+import { requireKept } from "@/sync-mode/kept-mark";
 import { pageSession } from "./browser-session";
 import { browserPushHeld } from "./first-envelope";
 import { nameOpenStore, openIdentity } from "./identity";
 import type { DataKey } from "./key";
-import { unsentAfterPush } from "./leave";
 import { leaveBudget } from "./leave-budget";
 import { type DatedFetch, datedFetch } from "./relay-date";
 import {
@@ -50,8 +49,9 @@ import {
   type TabSnapshot,
   TabStore,
   tellSignedOut,
+  type UnlockOptions,
 } from "./tabs";
-import { unsentInBrowser, wipeBrowserStore } from "./wipe";
+import { finishWipe, loadWipe, wipeNoted } from "./wipe-mark";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -59,8 +59,8 @@ export type LocalStoreHandle = TabSnapshot & {
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>>;
-  /** Unlocks with the data key, remembered on this browser or not. */
-  unlock(key: DataKey, options: { remember: boolean }): Promise<void>;
+  /** Unlocks with the data key, remembered on this browser or not; `startAgain` as `TabStore.unlock` says. */
+  unlock(key: DataKey, options: UnlockOptions): Promise<void>;
   /** The key rotation's switch: the store starts again under the new key, in place (no reload). */
   switchKey(
     key: DataKey,
@@ -157,8 +157,22 @@ export function LocalStoreProvider({
   children,
 }: LocalStoreProviderProps) {
   const [tab, setTab] = useState<TabStore | null>(null);
+  // A sign-out a closed tab left in its middle ends here, on whatever page
+  // opens next and before any store does.
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
-    if (pocketId === null || deviceId === null) return;
+    let live = true;
+    const left = finishWipe();
+    if (!left) setSettled(true);
+    else void left.then(() => live && setSettled(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!settled || pocketId === null || deviceId === null) return;
+    // There for a sign-out later, whatever the network is then.
+    void loadWipe().catch(() => {});
     const started = TabStore.start({
       pocketId,
       deviceId,
@@ -189,7 +203,7 @@ export function LocalStoreProvider({
       setTab(null);
       void started.close();
     };
-  }, [pocketId, deviceId, devKey, pinnedToday]);
+  }, [settled, pocketId, deviceId, devKey, pinnedToday]);
   const value = useMemo(
     () => ({ tab, pocketId, deviceId, pinnedToday }),
     [tab, pocketId, deviceId, pinnedToday],
@@ -332,7 +346,7 @@ function useActions(context: ContextValue): StoreActions {
         command: Extract<CommandInput, { type: T }>,
       ): Promise<CommandOutcome<ResultOf<T>>> =>
         tab ? tab.run(command) : Promise.reject(new NoLeaderError()),
-      unlock: (key: DataKey, options: { remember: boolean }) =>
+      unlock: (key: DataKey, options: UnlockOptions) =>
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       switchKey: (
         key: DataKey,
@@ -466,14 +480,7 @@ async function wipeTab(
   else tellSignedOut(pocketId);
   pageSession.end(pocketId);
   forgetHere();
-  await tab?.close();
-  if (!confirmed) requireKept(pocketId);
-  await wipeBrowserStore(
-    pocketId,
-    undefined,
-    undefined,
-    through === undefined ? undefined : { through },
-  );
+  await wipeNoted({ pocketId, through, confirmed }, async () => tab?.close());
 }
 
 /** The server's pinned today (E2E), as the keys gate handed it; else null. */
@@ -574,6 +581,7 @@ export function useLocalUnsent(): (options?: {
       async ({ push = false } = {}) => {
         if (!pocketId) return 0;
         requireKept(pocketId);
+        const { unsentAfterPush, unsentInBrowser } = await loadWipe();
         const unsent = await unsentAfterPush({
           count: () => unsentInBrowser(pocketId),
           push: push && tab ? () => tab.pushNow() : undefined,

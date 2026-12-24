@@ -237,6 +237,39 @@ test.describe("the 12 words", () => {
     await expect(page).toHaveURL("/setup/start-day");
   });
 
+  test("signing out with the words made here not noted: they are offered first, then SUPPRIMER is asked for", async ({
+    page,
+  }) => {
+    await page.goto("/phrase");
+    await expect(
+      page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem"),
+    ).toHaveCount(12);
+    await page.goto("/settings");
+    const dialog = page.getByRole("alertdialog", { name: /^Se déconnecter/ });
+    const ask = () =>
+      page
+        .getByRole("region", { name: "Compte Google" })
+        .getByRole("button", { name: "Se déconnecter", exact: true })
+        .click();
+    await ask();
+    await expect(
+      dialog.getByText(
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+      ),
+    ).toBeVisible();
+    const go = dialog.getByRole("button", { name: "Se déconnecter" });
+    await expect(go).toBeDisabled();
+    await expectAccessible(page, "signing out before the words are noted");
+    await shoot(page, "sign-out-words");
+    await dialog.getByRole("button", { name: "Voir mes mots" }).click();
+    await expect(page).toHaveURL(/\/phrase$/);
+    await page.goto("/settings");
+    await ask();
+    await dialog.getByRole("textbox").fill("SUPPRIMER");
+    await go.click();
+    await expect(page).toHaveURL(/\/connexion/);
+  });
+
   test("the old check's address lands on the words; Réglages says whether they are noted and opens them again", async ({
     page,
   }) => {
@@ -836,10 +869,40 @@ test.describe("devices", () => {
       .getByRole("checkbox", { name: "Il a été perdu ou volé" })
       .check();
     await dialog.getByRole("button", { name: "Retirer" }).click();
+
+    // It holds no words: the new key's are shown and noted before it takes
+    // effect. Until then the ones the person has open the budget.
+    await expect(second).toHaveURL(/\/phrase$/, { timeout: 60_000 });
     await expect(
-      second.getByText(/retiré, nouvelle clé en place$/),
-    ).toBeVisible({ timeout: 60_000 });
-    expect(await epochsOf(pocketId)).toEqual([2]);
+      second.getByText(
+        "Note ces nouveaux mots : ils remplaceront les anciens. D’ici là, garde les deux.",
+      ),
+    ).toBeVisible();
+    // The rows under the new key wait beside the ones in use.
+    expect(await epochsOf(pocketId)).toEqual([1, 2]);
+    const opens = async (typed: string[]) => {
+      const now = (await envelopeApi.keysEnvelopeGet()).envelope;
+      if (!now) return null;
+      const blob = base64urlToBytes(now.blob);
+      return dataKeyFromWords(provider, typed, blob, now.epoch).then(
+        () => now.epoch,
+        () => null,
+      );
+    };
+    expect(await opens(words)).toBe(1);
+    const labels = await second
+      .getByRole("list", { name: "Tes 12 mots" })
+      .getByRole("listitem")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    const made = labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
+    await expectAccessible(second, "the new words");
+    await shoot(second, "phrase-to-note");
+    await second.getByRole("button", { name: "C’est noté" }).click();
+    await expect
+      .poll(() => epochsOf(pocketId), { timeout: 60_000 })
+      .toEqual([2]);
+    expect(await opens(made)).toBe(2);
+    expect(await opens(words)).toBeNull();
 
     // No reload, so the new key is still in the tab: the store opened again
     // under it and pulled the re-sealed records; no pairing page.
@@ -847,6 +910,7 @@ test.describe("devices", () => {
     await expect(marker).toHaveAttribute("data-local-store", "ready");
     await expect(marker).not.toHaveAttribute("data-local-synced-at", "");
     await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
+    await second.getByRole("link", { name: "Réglages" }).first().click();
     await expect(list.getByText("Cet appareil", { exact: true })).toBeVisible();
     for (const c of contexts) await c.close();
   });
