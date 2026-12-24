@@ -1,14 +1,14 @@
 // Another filter or search is another list, not a change of this one
-// (`RowMotion`'s `scope`). The old rows stay until the new ones are there:
-// a long list takes a while to draw, and covering the old one first would
-// leave the page empty meanwhile. The new ones come from under the page's
-// colour, while what is above the list stays. One view fades, however long
-// the lists are. Reduced motion keeps it.
+// (`RowMotion`'s `scope`). The new rows come from under the page's colour,
+// while what is above the list stays. They are drawn with the filter itself,
+// so the old ones stay in view until then: a long list takes a while, and
+// covering the old one first would leave the page empty meanwhile. One view
+// fades, however long the lists are. Reduced motion keeps it.
 //
 //   const list = useListFade({ scope, items });
 //   [list.cover, ...rows of list.items]
 import { motion } from "@pocket/tokens";
-import { type ReactElement, useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -22,28 +22,19 @@ const IN = fadeFor(motion.expressive.effectsDefault);
 
 type List = { scope: string; items: readonly ReactElement[] };
 
-/** The list to draw now, and what goes just before its rows. */
-export function useListFade(next: List): List & { cover: ReactElement } {
-  /** The list drawn, and how many there were before it. */
-  const [{ scope, turn }, setDrawn] = useState({ scope: next.scope, turn: 0 });
-  const live = scope === next.scope;
-  // The list on its way out stays as it was.
-  const last = useRef(next);
-  if (live) last.current = next;
-  useEffect(() => {
-    if (live) return;
-    // After this drawing: what is above the list answers the touch first.
-    const timer = setTimeout(
-      () => setDrawn((d) => ({ scope: next.scope, turn: d.turn + 1 })),
-      0,
-    );
-    return () => clearTimeout(timer);
-  }, [live, next.scope]);
+/** The list, and what goes just before its rows. */
+export function useListFade({ scope, items }: List): List & {
+  cover: ReactElement;
+} {
+  /** Whose list is drawn, and how many there were before it. */
+  const [{ of, turn }, setDrawn] = useState({ of: scope, turn: 0 });
+  if (of !== scope) setDrawn({ of: scope, turn: turn + 1 });
   return {
-    ...last.current,
+    scope,
+    items,
     cover: (
       <View key="cover" style={styles.cover}>
-        {live ? turn > 0 && <Sheet key={turn} /> : <OldRows />}
+        {turn > 0 ? <Sheet key={turn} /> : null}
       </View>
     ),
   };
@@ -69,12 +60,6 @@ function Sheet() {
       ]}
     />
   );
-}
-
-/** Over the old rows, clear: they take no touch any more. */
-function OldRows() {
-  const { height } = useWindowDimensions();
-  return <View testID="old-list" style={[styles.sheet, { height }]} />;
 }
 
 const styles = StyleSheet.create({

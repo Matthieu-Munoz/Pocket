@@ -79,41 +79,27 @@ it("a day's last row takes its header with it, pinned until it is gone", async (
 const sheet = () =>
   drawn.filter((d) => d.type === "Animated.View" && d.props.testID === "sheet");
 
-it("another filter: the old list stays until the new one comes from under the page's colour", async () => {
+it("another filter: its list is there at once, and comes from under the page's colour", async () => {
   const root = await mount(<List scope="" keys={["a", "b"]} />);
+  expect(sheet()).toEqual([]);
   drawn.length = 0;
   await root.rerender(<List scope="income" keys={["c"]} />);
-  // Still in view, not to be touched.
-  expect(shownTexts().slice(-2)).toEqual(["a", "b"]);
-  expect(sheet()).toEqual([]);
-  expect(drawn.some((d) => d.props.testID === "old-list")).toBe(true);
-  drawn.length = 0;
-  await live(() => vi.runAllTimers());
+  // In the drawing that has the filter: until it shows, the old rows do.
   expect(count).toBe(1);
   expect(shownTexts().at(-1)).toBe("c");
   expect(flatten(sheet()[0]?.props.style).opacity).toBe(1);
   expect(sheet()[0]?.props.pointerEvents).toBe("none");
   expect(played()).toEqual([["spring", 0]]);
-  expect(drawn.some((d) => d.props.testID === "old-list")).toBe(false);
   await root.unmount();
 });
 
-it("back to the first filter meanwhile: nothing has changed", async () => {
-  const root = await mount(<List scope="" keys={["a"]} />);
-  await root.rerender(<List scope="income" keys={["c"]} />);
-  await root.rerender(<List scope="" keys={["a"]} />);
-  await live(() => vi.runAllTimers());
-  expect(played()).toEqual([]);
-  expect(shownTexts()).not.toContain("c");
-  await root.unmount();
-});
-
-it("each change after that fades in again", async () => {
+it("each change after that fades in again, a redraw doesn't", async () => {
   const root = await mount(<List scope="" keys={["a"]} />);
   for (const scope of ["income", ""]) {
     await root.rerender(<List scope={scope} keys={["a"]} />);
-    await live(() => vi.runAllTimers());
     expect(played()).toEqual([["spring", 0]]);
+    await root.rerender(<List scope={scope} keys={["a", "b"]} />);
+    expect(played().filter(([, to]) => to === 0)).toEqual([]);
   }
   await root.unmount();
 });
