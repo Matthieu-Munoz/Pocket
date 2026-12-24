@@ -3,16 +3,17 @@
 // Réglages or Home's banner. Sent by _Sauvegarder maintenant_ (backup.md §
 // Saving: "the words first, then the save dialog"), it carries
 // `after=backup`, and once noted goes back to where the save began, which
-// goes on. When this phone couldn't keep them as noted, the save would only
+// goes on. Turning sync off (`after=back`) only goes back: its own
+// _Continuer_ saves, then asks. When this phone couldn't keep them as noted, the save would only
 // ask for them again: it goes back and stops there.
 
-export type PhraseAfter = "backup";
+export type PhraseAfter = "backup" | "back";
 
 /** The route's `after` param, when it is one Pocket knows. */
 export function phraseAfter(
   param: string | string[] | undefined,
 ): PhraseAfter | null {
-  return param === "backup" ? "backup" : null;
+  return param === "backup" || param === "back" ? param : null;
 }
 
 export function phraseHref(then: PhraseAfter | null) {
@@ -26,10 +27,10 @@ export function afterNoted(
   noted: boolean,
   d: { home(): void; back(count: number): void; save(): void },
 ): void {
-  if (then === "backup") {
+  if (then) {
     // The words' screen.
     d.back(1);
-    if (noted) d.save();
+    if (noted && then === "backup") d.save();
     return;
   }
   d.home();

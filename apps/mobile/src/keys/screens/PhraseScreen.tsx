@@ -5,12 +5,15 @@
 // first run (`?first=1`) _Plus tard_ is beside it and Home's reminder waits.
 // _Imprimer le kit de récupération_ sends the kit to Android's print dialog,
 // which prints it or saves it as a PDF; that counts as noting them.
+// No screenshot and nothing in the recents while the page is there: the
+// words are read once the window is secured, and it is let go with the page.
 import { KEYS_COPY as C, type Id } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { saveBackupNow } from "@/safety/BackupParts";
+import { secureWindow } from "@/safety/secure-device";
 import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
 import { FadeTo } from "@/ui/system/FadeTo";
@@ -66,7 +69,9 @@ export function PhraseScreen() {
 
   useEffect(() => {
     let live = true;
-    currentKey()
+    const secured = secureWindow.hold();
+    secured.ready
+      .then(currentKey)
       .then(async (key) => {
         const phrase = key ? await phraseVault.read(key.pocketId) : null;
         if (!live) return;
@@ -79,6 +84,7 @@ export function PhraseScreen() {
       });
     return () => {
       live = false;
+      secured.release();
     };
   }, []);
 

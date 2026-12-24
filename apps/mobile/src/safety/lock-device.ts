@@ -8,9 +8,9 @@ import * as IntentLauncher from "expo-intent-launcher";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { elapsedNow } from "../../modules/pocket-clock";
-import { setSecureWindow } from "../../modules/pocket-secure";
 import { promptAnswer } from "./lock-auth";
 import { createAppLock } from "./lock-model";
+import { secureWindow } from "./secure-device";
 
 export const LOCK_ITEM = "pocket.lock.v1";
 const OPTIONS = { requireAuthentication: false };
@@ -61,5 +61,5 @@ export const appLock = createAppLock({
     });
     return promptAnswer(result);
   },
-  setSecure: (on) => void setSecureWindow(on),
+  setSecure: (on) => void secureWindow.lock(on),
 });

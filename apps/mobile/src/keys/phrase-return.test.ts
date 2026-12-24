@@ -22,6 +22,11 @@ describe("after the words are noted", () => {
     expect(run("backup")).toEqual(["back 1", "save"]);
   });
 
+  it("sent by turning sync off: back past the words, whose own button saves", () => {
+    expect(run("back")).toEqual(["back 1"]);
+    expect(run("back", false)).toEqual(["back 1"]);
+  });
+
   it("not kept as noted: no save, which would only open the words again; Home all the same", () => {
     expect(run("backup", false)).toEqual(["back 1"]);
     expect(run(null, false)).toEqual(["home"]);
@@ -31,6 +36,7 @@ describe("after the words are noted", () => {
 describe("the return travels with the words' screen", () => {
   it("only a known return is read; anything else is the plain flow", () => {
     expect(phraseAfter("backup")).toBe("backup");
+    expect(phraseAfter("back")).toBe("back");
     expect(phraseAfter(undefined)).toBeNull();
     expect(phraseAfter("elsewhere")).toBeNull();
     expect(phraseAfter(["backup", "backup"])).toBeNull();

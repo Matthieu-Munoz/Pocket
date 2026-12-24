@@ -1,6 +1,7 @@
 // `FLAG_SECURE` on Pocket's window (the local `PocketSecure` module,
-// android/…/PocketSecureModule.kt): set while the app lock holds the app,
-// so the recents thumbnail and screenshots show nothing of the budget.
+// android/…/PocketSecureModule.kt): set while the app lock holds the app or
+// the 12 words show, so the recents thumbnail and screenshots show nothing
+// of them. Only src/safety/secure-device.ts calls it: it knows both.
 // Absent on the web and in unit tests: then it does nothing.
 import { requireOptionalNativeModule } from "expo";
 

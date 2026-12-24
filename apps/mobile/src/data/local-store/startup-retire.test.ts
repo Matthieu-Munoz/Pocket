@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 const secureItems = vi.hoisted(
   () => new Map<string, string>([["pocket.migration.v1", "done"]]),
 );
+vi.mock("@/safety/services", () => ({ saveBackup: async () => "saved" }));
 vi.mock("expo-secure-store", () => ({
   getItemAsync: async (k: string) => secureItems.get(k) ?? null,
   setItemAsync: async (k: string, v: string) => {

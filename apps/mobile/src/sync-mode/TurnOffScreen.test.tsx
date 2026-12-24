@@ -3,6 +3,7 @@
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { NeedWordsError } from "@/safety/backup-save";
 import { live, mount } from "@/test/live-render";
 import { SYNC_MODE_COPY as C, mustBeOnline } from "./copy";
 
@@ -15,6 +16,8 @@ const s = vi.hoisted(() => ({
   backup: vi.fn(),
   loadMe: vi.fn(),
   failure: null as null | { message: string | null; onRetry: () => void },
+  show: vi.fn(),
+  asked: [] as unknown[],
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -51,7 +54,12 @@ vi.mock("@/ui/system/Button", () => ({
   },
 }));
 vi.mock("@/ui/system/Checkbox", () => ({ Checkbox: () => null }));
-vi.mock("@/ui/system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("@/ui/system/ConfirmDialog", () => ({
+  ConfirmDialog: (p: { title: string }) => {
+    s.asked.push(p.title);
+    return null;
+  },
+}));
 vi.mock("@/ui/system/RadioGroup", () => ({
   RadioGroup: (p: { onChange: (v: string) => void }) => {
     s.choose = p.onChange;
@@ -72,7 +80,9 @@ vi.mock("@/ui/system/Reveal", () => ({
     return null;
   },
 }));
-vi.mock("@/ui/system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show: s.show }),
+}));
 vi.mock("./app-nav", () => ({ appNav: {} }));
 vi.mock("./nav", () => ({ leaveTurnOff() {} }));
 const phone = (id: string, label: string) => ({ id, label, lastSeenAt: null });
@@ -95,6 +105,7 @@ const closed = { open: false, gap: space[4], words: null };
 
 beforeEach(() => {
   s.notes = [];
+  s.asked = [];
   vi.clearAllMocks();
   s.loadMe.mockImplementation(async () => ({
     deviceId: "here",
@@ -147,5 +158,42 @@ it("step 1: devices that can't be read say so, and Réessayer reads them again (
   expect(s.failure?.message).toBeNull();
   await live(() => s.press());
   expect(s.push).toHaveBeenCalledWith("/sync/off/2?home=here");
+  await root.unmount();
+});
+
+it("step 2: the backup saved, then the question", async () => {
+  s.params = { step: "2", home: "here" };
+  s.backup.mockImplementation(async () => true);
+  const root = await mount(<TurnOffScreen />);
+  expect(s.asked).toEqual([]);
+  await live(() => s.press());
+  expect(s.show).toHaveBeenCalledWith({ message: C.backupSaved });
+  expect(s.asked.length).toBeGreaterThan(0);
+  await root.unmount();
+});
+
+it("step 2: the picker cancelled leaves everything as it was", async () => {
+  s.params = { step: "2", home: "here" };
+  s.backup.mockImplementation(async () => false);
+  const root = await mount(<TurnOffScreen />);
+  await live(() => s.press());
+  expect(s.asked).toEqual([]);
+  expect(s.show).not.toHaveBeenCalled();
+  expect(s.notes.at(-1)).toEqual(closed);
+  await root.unmount();
+});
+
+it("step 2: words not noted yet come first, and nothing is asked", async () => {
+  s.params = { step: "2", home: "here" };
+  s.backup.mockImplementation(() => Promise.reject(new NeedWordsError(true)));
+  const root = await mount(<TurnOffScreen />);
+  await live(() => s.press());
+  expect(s.show).toHaveBeenCalledWith({ message: C.wordsFirst });
+  expect(s.push).toHaveBeenCalledWith({
+    pathname: "/phrase",
+    params: { after: "back" },
+  });
+  expect(s.asked).toEqual([]);
+  expect(s.notes.at(-1)).toEqual(closed);
   await root.unmount();
 });

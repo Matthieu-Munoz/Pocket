@@ -160,6 +160,17 @@ vi.mock("../export-device", () => ({
   },
 }));
 
+// The backup itself is backup-save.test.ts's: here, that the port has it.
+const backup = vi.hoisted(() => ({
+  outcome: "saved" as "saved" | "cancelled" | Error,
+}));
+vi.mock("@/safety/services", () => ({
+  saveBackup: async () => {
+    if (backup.outcome instanceof Error) throw backup.outcome;
+    return backup.outcome;
+  },
+}));
+
 const authModule = await import("../auth");
 const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
   authModule;
@@ -222,6 +233,16 @@ describe("startup binds the local store and the session", () => {
     exported.folder = null;
     expect(await port.exportPlain?.()).toBe(false);
     expect(exported.saved).toHaveLength(1);
+  });
+
+  it("the auth's port saves a backup: saved, cancelled, or why it couldn't", async () => {
+    const port = localDataPort();
+    expect(port.saveBackup).toBeTypeOf("function");
+    expect(await port.saveBackup?.()).toBe(true);
+    backup.outcome = "cancelled";
+    expect(await port.saveBackup?.()).toBe(false);
+    backup.outcome = new Error("disk full");
+    await expect(port.saveBackup?.()).rejects.toThrow("disk full");
   });
 
   it("the auth's port is the store's: unsent changes need SUPPRIMER, then everything goes", async () => {
