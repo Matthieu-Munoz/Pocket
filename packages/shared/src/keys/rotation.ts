@@ -75,6 +75,7 @@ import {
   ownsKey,
   type RotationState,
   type RotationStep,
+  restartRotation,
   rotationPocket,
   wordsOpenEnvelope,
 } from "./rotation-state";
@@ -415,6 +416,18 @@ async function wonWrongly(
 const unreadableCopy = () =>
   new Error("rotation: the relay's copy can't be read");
 
+/**
+ * A row under the rotation's own key that this device reads around but can't
+ * open or answer, the same as at an earlier launch: only another key goes
+ * past it (`restartRotation`).
+ */
+class RotationBlockedError extends Error {
+  constructor() {
+    super("rotation: the relay's copy can't be read");
+    this.name = "RotationBlockedError";
+  }
+}
+
 /** This launch of the app: a row is answered only when an earlier one saw it. */
 const LAUNCH = `${Date.now()}-${Math.random()}`;
 
@@ -471,12 +484,12 @@ function newKeyUpload(
         for (const { record } of unread) left.add(recordKey(record));
         return winners.filter((w) => !w.unread);
       }
-      const sure = unread.every(
-        (w) => reads && stored(w.record) && unreadRows.known(w.slot, w.hlc),
-      );
-      if (!sure) {
+      const seen = (w: Winner) => reads && unreadRows.known(w.slot, w.hlc);
+      if (!unread.every((w) => seen(w) && stored(w.record))) {
         await unreadRows.note(unread);
-        throw unreadableCopy();
+        throw unread.some((w) => seen(w) && !stored(w.record))
+          ? new RotationBlockedError()
+          : unreadableCopy();
       }
       return winners;
     };
@@ -635,6 +648,7 @@ export async function rotateKey(
     (await ownsEpoch(deps.provider, deps.api, state)) !== true
       ? await standingOf(deps, state)
       : "ours";
+  let newKey = false;
   for (let restarts = 0; ; restarts++) {
     if (standing === "overtaken") return overtaken();
     if (standing === "unsure") throw new RotationUnsureError();
@@ -645,6 +659,15 @@ export async function rotateKey(
       await deps.save(null);
       return { newWords: state.newWords };
     } catch (error) {
+      if (
+        error instanceof RotationBlockedError &&
+        state.step === "upload" &&
+        !newKey
+      ) {
+        newKey = true;
+        await save(restartRotation(deps.provider, state));
+        continue;
+      }
       // `key_unconfirmed` too: the state waits for the Pocket's key.
       if (!refused(error)) throw error;
       const beginning = state.step === "begin";

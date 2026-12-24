@@ -36,6 +36,7 @@ import {
   RotationStoppedError,
   RotationUnsureError,
   recognisedRotation,
+  restartRotation,
   rotateKey,
   rotationPocket,
   savedRotationAction,
@@ -161,7 +162,7 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
     },
     async devicesKey({ body }) {
       if (confirmed) await check(body.epoch, body.proof);
-      return { confirmed };
+      return { confirmed, allUpdated: true };
     },
     async keysEnvelopePut({ body }) {
       calls.push(`envelope ${body.epoch}`);
@@ -858,21 +859,8 @@ describe("a record the relay holds a newer row for", () => {
         rotateKey({ ...deps, launch: "first" }, saved as RotationState),
       ).rejects.toThrow(/can't be read/);
     expect(server.rows.get(row.slot)).toEqual(row);
-    // Nor at a later one, when this device's own row was only in memory.
-    await expect(
-      rotateKey(
-        {
-          ...deps,
-          ...held(() => records(2), {
-            fromMemory: [`${first.kind}:${first.id}`],
-          }),
-          launch: "second",
-        },
-        saved as RotationState,
-      ),
-    ).rejects.toThrow(/can't be read/);
     expect(server.epoch()).toBe(1);
-    await rotateKey({ ...deps, launch: "third" }, saved as RotationState);
+    await rotateKey({ ...deps, launch: "second" }, saved as RotationState);
     expect(server.epoch()).toBe(2);
     const kept = server.rows.get(row.slot) as SealedRecordWire;
     expect(kept.hlc > row.hlc).toBe(true);
@@ -891,6 +879,51 @@ describe("a record the relay holds a newer row for", () => {
         base64urlToBytes(kept.blob),
       ),
     ).toEqual({ ...first, hlc: kept.hlc, origin: first.hlc });
+  });
+
+  it("begins again under a new key when a row it can't answer stays from one launch to the next", async () => {
+    const server = fakeServer();
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
+    const first = records(1)[0] as LocalRecord;
+    const row = await rowOver(state.dataKey, first, "unreadable");
+    server.rows.set(row.slot, row);
+    let saved: RotationState | null = state;
+    const deps = {
+      ...quiet(server),
+      // This device's own stored row doesn't open either.
+      ...held(() => records(2), { fromMemory: [`${first.kind}:${first.id}`] }),
+      save: async (s: RotationState | null) => {
+        saved = s;
+      },
+    };
+    await expect(
+      rotateKey({ ...deps, launch: "first" }, saved as RotationState),
+    ).rejects.toThrow(/can't be read/);
+    expect((saved as RotationState).dataKey).toEqual(state.dataKey);
+    await rotateKey({ ...deps, launch: "second" }, saved as RotationState);
+    expect(server.epoch()).toBe(2);
+    expect(saved).toBeNull();
+    const proof = await proofOf(state.dataKey);
+    await expect(
+      server.api.devicesKey({ body: { epoch: 2, proof } }),
+    ).rejects.toMatchObject({ code: "key_refused" });
+  });
+
+  it("begins again under a new key only before its commit", () => {
+    const state = startRotation(node, { pocketId: POCKET, epoch: 1 });
+    const unread = { slot: { hlc: "x", launch: "first" } };
+    for (const step of ["begin", "upload", "envelope"] as const) {
+      const again = restartRotation(node, {
+        ...state,
+        step,
+        uploaded: 4,
+        unread,
+      });
+      expect(again).toEqual({ ...state, dataKey: again.dataKey });
+      expect(again.dataKey).not.toEqual(state.dataKey);
+    }
+    for (const step of ["commit", "switch"] as const)
+      expect(() => restartRotation(node, { ...state, step })).toThrow();
   });
 
   it("a device that takes the new key keeps its record under a row that doesn't open, and an unsent edit still to send", async () => {
@@ -1433,6 +1466,63 @@ describe("a saved rotation at launch", () => {
     },
   );
 
+  /** The keys shown to the relay, in order; the first one a waiting home shows becomes its budget's. */
+  const showing = (server: ReturnType<typeof fakeServer>) => {
+    const shown: string[] = [];
+    const api: RotationApi = {
+      ...server.api,
+      devicesKey: async (input) => {
+        shown.push(input.body.proof);
+        return server.api.devicesKey(input);
+      },
+    };
+    return { server: { ...server, api }, shown };
+  };
+
+  it.each(["begin", "commit", "switch"] as const)(
+    "at %s, shows the relay the key this device holds first, and last",
+    async (step) => {
+      const { server, shown } = showing(fakeServer());
+      const saved = { ...state(step), epoch: 1 };
+      await action(server, saved, THEIRS);
+      const held = await proofOf(THEIRS);
+      expect(shown).toEqual([held, await proofOf(saved.dataKey), held]);
+    },
+  );
+
+  it.each(["begin", "upload", "envelope"] as const)(
+    "at %s, with no key on this device, shows none",
+    async (step) => {
+      const { server, shown } = showing(fakeServer());
+      const saved = { ...state(step), epoch: 1 };
+      expect(await action(server, saved, null)).toBe("setAside");
+      expect(shown).toEqual([]);
+    },
+  );
+
+  it("a saved key of an epoch the Pocket isn't at is never shown", async () => {
+    const { server, shown } = showing(fakeServer());
+    expect(await action(server, state("commit"), null)).toBe("setAside");
+    expect(await action(server, state("switch"), null)).toBe("setAside");
+    expect(shown).toEqual([]);
+  });
+
+  it("set aside, is asked about after the key this device holds", async () => {
+    const { server, shown } = showing(fakeServer());
+    const [early, late] = [
+      { ...state("envelope"), epoch: 1 },
+      { ...state("commit"), epoch: 1 },
+    ];
+    const held = { epoch: 1, proof: await proofOf(THEIRS) };
+    const deps = { provider: node, api: server.api, pocketId: POCKET };
+    expect(await recognisedRotation(deps, [early, late], held)).toBeNull();
+    expect(shown).toEqual([
+      held.proof,
+      await proofOf(late.dataKey),
+      held.proof,
+    ]);
+  });
+
   it("stays where it is when the relay can't be asked", async () => {
     const server = fakeServer();
     const api: RotationApi = {
@@ -1460,11 +1550,11 @@ describe("a saved rotation at launch", () => {
     expect(aside).toEqual([b, other, { ...a, step: "switch" }]);
     const server = fakeServer();
     const deps = { provider: node, api: server.api, pocketId: POCKET };
-    expect(await recognisedRotation(deps, aside)).toBeNull();
+    expect(await recognisedRotation(deps, aside, null)).toBeNull();
     await server.seed(2, other.dataKey);
-    expect(await recognisedRotation(deps, aside)).toBeNull();
+    expect(await recognisedRotation(deps, aside, null)).toBeNull();
     await server.seed(2, b.dataKey);
-    expect(await recognisedRotation(deps, aside)).toEqual({
+    expect(await recognisedRotation(deps, aside, null)).toEqual({
       state: { ...b, pocketId: POCKET },
       aside: [other, { ...a, step: "switch" }],
     });

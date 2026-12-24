@@ -159,31 +159,108 @@ export async function ownsEpoch(
   return ownsKey(api, { epoch: state.epoch, proof });
 }
 
+type PocketDeps = {
+  provider: CryptoProvider;
+  api: Pick<ApiClient, "devicesKey"> & {
+    me(): Promise<{
+      pocket: { keyEpoch: number; pendingKeyEpoch: number | null };
+    }>;
+  };
+  pocketId: Id;
+};
+
+/** From the commit on, a rotation's key may be the Pocket's, and the only copy of it. */
+const committing = (state: RotationState) =>
+  state.step === "commit" || state.step === "switch";
+
+/**
+ * The first of `saved` whose key the relay knows as the Pocket's, and `mine`,
+ * its answer for the key this device holds (null when it can't say).
+ *
+ * Showing a key isn't only a question: the relay notes the last one as this
+ * device's, and the first one a former home shows, when it waits for its
+ * way back, as its old budget's for good. So the held key is shown first,
+ * and again after a saved one that isn't the Pocket's. With no held key:
+ * - before its commit, a saved key was never a budget's: it isn't shown;
+ * - from the commit on it is, since it may be the only copy and nothing else
+ *   can prove it. That takes nothing from a former home: at the switch its
+ *   budget is under that very key, and at the commit it has no other key
+ *   left to show.
+ * Never for an epoch the Pocket is neither at nor going to: the relay
+ * couldn't know the key and would note it all the same.
+ */
+async function recognise(
+  deps: PocketDeps,
+  held: HeldKey | null,
+  saved: readonly RotationState[],
+): Promise<{ mine: boolean | null; found: RotationState | null }> {
+  const mine = held === null ? null : await ownsKey(deps.api, held);
+  const askable = saved.filter((s) => held !== null || committing(s));
+  if (askable.length === 0) return { mine, found: null };
+  const { keyEpoch, pendingKeyEpoch } = (await deps.api.me()).pocket;
+  let shown = false;
+  try {
+    for (const state of askable) {
+      if (state.epoch !== keyEpoch && state.epoch !== pendingKeyEpoch) continue;
+      shown = true;
+      if ((await ownsEpoch(deps.provider, deps.api, state)) !== true) continue;
+      shown = false;
+      return { mine, found: state };
+    }
+  } finally {
+    if (shown && held !== null) await ownsKey(deps.api, held);
+  }
+  return { mine, found: null };
+}
+
+type Whose = { whose: "this" | "other" | "unsure"; mine: boolean | null };
+
+async function whoseRotation(
+  deps: PocketDeps,
+  state: RotationState,
+  held: HeldKey | null,
+): Promise<Whose> {
+  if (state.pocketId !== null) {
+    const same = state.pocketId === deps.pocketId;
+    return { whose: same ? "this" : "other", mine: null };
+  }
+  const proof = await keyProofOf(deps.provider, state.dataKey);
+  if (held?.proof === proof) return { whose: "this", mine: null };
+  const { mine, found } = await recognise(deps, held, [state]);
+  return { whose: found ? "this" : "unsure", mine };
+}
+
 /**
  * Whose Pocket a saved rotation is: `pocketId`'s, another's, or unsure. One
  * saved before states named their Pocket is this one's only by proof: its key
  * is the one this device holds for the Pocket, or the relay knows it as the
- * Pocket's. An epoch number says nothing, every Pocket counts from 1. Unsure,
- * the state is kept as it is, and nothing is started from it.
+ * Pocket's (asked after the held one, `recognise`). An epoch number says
+ * nothing, every Pocket counts from 1. Unsure, the state is kept as it is,
+ * and nothing is started from it.
  */
 export async function rotationPocket(
-  deps: {
-    provider: CryptoProvider;
-    api: Pick<ApiClient, "devicesKey">;
-    pocketId: Id;
-  },
+  deps: PocketDeps,
   state: RotationState,
   held: HeldKey | null,
 ): Promise<"this" | "other" | "unsure"> {
-  if (state.pocketId !== null)
-    return state.pocketId === deps.pocketId ? "this" : "other";
-  const proof = await keyProofOf(deps.provider, state.dataKey);
-  if (held?.proof === proof) return "this";
-  const known = await ownsKey(deps.api, { epoch: state.epoch, proof });
-  return known === true ? "this" : "unsure";
+  return (await whoseRotation(deps, state, held)).whose;
 }
 
-type PocketDeps = Parameters<typeof rotationPocket>[0];
+/**
+ * A rotation begun again with another new key: for one that a row of its own
+ * epoch it can't open or answer would hold up for good. Before the commit
+ * only, while its key is no one's: the relay deletes what was sent under it
+ * at the new begin, and nothing of the Pocket was ever under it alone. From
+ * the commit on it throws. New words already kept stay the ones it uses.
+ */
+export function restartRotation(
+  p: CryptoProvider,
+  state: RotationState,
+): RotationState {
+  if (committing(state)) throw new Error("rotation: past its commit");
+  const { unread: _, ...rest } = state;
+  return { ...rest, dataKey: newDataKey(p), step: "begin", uploaded: 0 };
+}
 
 /**
  * What to do with a saved rotation before anything else at launch, so that
@@ -205,12 +282,10 @@ export async function savedRotationAction(
   state: RotationState,
   held: HeldKey | null,
 ): Promise<"resume" | "drop" | "setAside"> {
-  const whose = await rotationPocket(deps, state, held);
+  const { whose, mine } = await whoseRotation(deps, state, held);
   if (whose === "this") return "resume";
-  if (whose === "other") return "setAside";
-  const committing = state.step === "commit" || state.step === "switch";
-  if (committing || held === null) return "setAside";
-  return (await ownsKey(deps.api, held)) === true ? "drop" : "setAside";
+  if (whose === "other" || committing(state)) return "setAside";
+  return mine === true ? "drop" : "setAside";
 }
 
 /**
@@ -231,20 +306,24 @@ export function setRotationAside(
  * The rotation set aside whose key the relay knows as this Pocket's, to
  * resume now, and the others, still aside; null when there is none. Asked at
  * launch, when no rotation is under way and this device doesn't hold the
- * Pocket's key. The platform saves `state` as the rotation under way, then
- * writes `aside`.
+ * Pocket's key; `held`, the one it does hold, is shown first (`recognise`).
+ * The platform saves `state` as the rotation under way, then writes `aside`.
  */
 export async function recognisedRotation(
   deps: PocketDeps,
   aside: readonly RotationState[],
+  held: HeldKey | null,
 ): Promise<{ state: RotationState; aside: RotationState[] } | null> {
-  for (const saved of aside) {
-    if (saved.pocketId !== null && saved.pocketId !== deps.pocketId) continue;
-    if ((await ownsEpoch(deps.provider, deps.api, saved)) !== true) continue;
-    return {
-      state: { ...saved, pocketId: deps.pocketId },
-      aside: aside.filter((s) => s !== saved),
-    };
-  }
-  return null;
+  // One that names no Pocket and never reached its commit is nobody's key.
+  const candidates = aside.filter((s) =>
+    s.pocketId === null ? committing(s) : s.pocketId === deps.pocketId,
+  );
+  if (candidates.length === 0) return null;
+  const { found } = await recognise(deps, held, candidates);
+  return (
+    found && {
+      state: { ...found, pocketId: deps.pocketId },
+      aside: aside.filter((s) => s !== found),
+    }
+  );
 }
