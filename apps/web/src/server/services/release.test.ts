@@ -291,7 +291,7 @@ async function fakeWorld(name: string, opts: World = {}) {
   };
   const run = async (
     args: string[] = [apk],
-    extra: NodeJS.ProcessEnv = {},
+    extra: Record<string, string> = {},
   ): Promise<{ code: number; stdout: string; stderr: string }> => {
     try {
       const { stdout, stderr } = await sh(
