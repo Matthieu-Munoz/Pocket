@@ -1,5 +1,19 @@
 -- Run as migration owner, in one transaction. Pass role through psql -v role=... (never an end user).
--- The role ends with exactly what is granted below, whatever it held before.
+-- Its own grants on the admin and public schemas become exactly those below. A
+-- role that would hold more another way stops the script, and nothing changes.
+SET LOCAL pocket.role TO :"role";
+DO $$
+DECLARE role oid := (SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_setting('pocket.role'));
+ parents text := (SELECT string_agg(roleid::regrole::text,', ') FROM pg_catalog.pg_auth_members WHERE member=role);
+BEGIN
+ IF role IS NULL THEN RAISE EXCEPTION 'No role %', current_setting('pocket.role'); END IF;
+ IF parents IS NOT NULL THEN
+   RAISE EXCEPTION '% is a member of %: revoke that membership first', role::regrole, parents;
+ END IF;
+ IF EXISTS(SELECT 1 FROM pg_catalog.pg_default_acl, aclexplode(defaclacl) a WHERE a.grantee=role) THEN
+   RAISE EXCEPTION 'Default privileges grant % rights on new objects: revoke them first (\ddp lists them)', role::regrole;
+ END IF;
+END $$;
 REVOKE ALL ON ALL TABLES IN SCHEMA admin,public FROM :"role";
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA admin,public FROM :"role";
 REVOKE ALL ON ALL ROUTINES IN SCHEMA admin,public FROM :"role";

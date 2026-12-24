@@ -224,6 +224,7 @@ const actions: Record<string, string> = {
   "approval.add": "Ajout à la liste",
   "approval.remove": "Retrait de la liste",
   authentication: "Authentification",
+  refusals_limit: "Limite de refus atteinte",
   account: "Action sur un compte",
   approval: "Gestion des invitations",
   registration: "Politique d’inscription",

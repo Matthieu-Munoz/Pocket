@@ -182,6 +182,8 @@ type World = {
   bundle?: string;
   /** The commit production runs: the first of the two, or the last (default). */
   deployed?: "first" | "last";
+  /** Production runs another commit from its second answer on. */
+  deployedMeanwhile?: boolean;
   /** Bytes of the upload that reach the server. */
   arrives?: number;
 };
@@ -249,6 +251,9 @@ async function fakeWorld(name: string, opts: World = {}) {
     path.join(bin, "curl"),
     [
       `echo "curl $*" >> "${log}"`,
+      opts.deployedMeanwhile
+        ? `if [[ "$*" == */api/health && $(grep -c api/health "${log}") -gt 1 ]]; then echo '{"version":"${first.slice(0, 8)}"}'; exit; fi`
+        : "",
       `if [[ "$*" == */api/health ]]; then echo '{"version":"${(opts.deployed === "first" ? first : last).slice(0, 8)}"}'; exit; fi`,
       // The version check (-o FILE -w '%{http_code}'): by default nothing is
       // published yet (404); with publishedCode, a record with that code.
@@ -434,6 +439,38 @@ describe("deploy/publish-apk.sh", { timeout: 30_000 }, () => {
     expect(await readFile(path.join(w.downloads, "pocket.apk"), "utf8")).toBe(
       "the published one",
     );
+  });
+
+  it("a record that can't be written leaves the published APK in place", async () => {
+    const w = await fakeWorld("publish-no-record");
+    // Nothing can be written at a folder's path, as on a full disk.
+    await mkdir(path.join(w.downloads, "pocket.apk.json.new"), {
+      recursive: true,
+    });
+    await writeFile(path.join(w.downloads, "pocket.apk"), "the published one");
+    expect((await w.run()).code).not.toBe(0);
+    expect(await readFile(path.join(w.downloads, "pocket.apk"), "utf8")).toBe(
+      "the published one",
+    );
+    expect(await readdir(w.downloads)).not.toContain("pocket.apk.new");
+  });
+
+  it("uploads nothing when production changed since the first look", async () => {
+    const w = await fakeWorld("publish-meanwhile", { deployedMeanwhile: true });
+    const result = await w.run();
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("changed");
+    expect(await w.uploaded()).toBe(false);
+  });
+
+  it("refuses an empty path instead of building", async () => {
+    const w = await fakeWorld("publish-empty");
+    for (const args of [[""], ["--dry-run", ""]]) {
+      const result = await w.run(args);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("empty");
+    }
+    expect((await w.calls()).join("")).toBe("");
   });
 
   it("builds the committed tree on the lockfile, with none of this checkout's or shell's settings", async () => {

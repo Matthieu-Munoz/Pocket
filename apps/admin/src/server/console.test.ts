@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type Command, pathFor } from "../commands";
 import { configSchema, type DB } from "./access";
 import { dispatch } from "./handler";
+import { noteListing } from "./journal";
 import { SoftwarePasskey } from "./passkey.testing";
 
 const cfg = configSchema.parse({
@@ -314,10 +315,23 @@ describe("the journal", () => {
     const refused = async () =>
       (await journal()).filter((r) => r.outcome === "refused").length;
     expect(await refused()).toBe(20);
+    // One row says that more followed.
+    expect(
+      (await journal()).filter((r) => r.action === "refusals_limit"),
+    ).toHaveLength(1);
     await expect(
       b.post(pathFor(suspend()), { command: suspend() }),
     ).rejects.toThrow();
     expect(await refused()).toBe(21);
+  });
+
+  it("notes searches made at once as one", async () => {
+    // Open connections first, so the calls really overlap.
+    await Promise.all(Array.from({ length: 8 }, () => db`select 1`));
+    await Promise.all(
+      Array.from({ length: 8 }, () => noteListing(db, "actor", "search")),
+    );
+    expect(await journal()).toHaveLength(1);
   });
 
   it("notes a search and the overview, without the words searched", async () => {
@@ -371,7 +385,7 @@ describe("limits", () => {
 });
 
 describe("grants.sql", () => {
-  it("leaves the role what it lists, whatever it held before", async () => {
+  it("takes back what the role was granted on the admin and public schemas", async () => {
     const sql = t.db.$client;
     await sql.unsafe(
       `grant all on admin.audit,public.users to ${role}; grant update(name) on public.users to ${role}; grant execute on function admin.account_command(uuid,text,uuid) to ${role}`,
@@ -392,5 +406,20 @@ describe("grants.sql", () => {
         code: "42501",
       });
     await db`insert into admin.audit(actor,action) values('a','b')`;
+  });
+
+  it("stops when the role would hold more: a membership, or default privileges", async () => {
+    const sql = t.db.$client;
+    await sql.unsafe(`grant pg_read_all_data to ${role}`);
+    await expect(provision()).rejects.toThrow(/member of pg_read_all_data/);
+    await sql.unsafe(`revoke pg_read_all_data from ${role}`);
+    await sql.unsafe(
+      `alter default privileges in schema public grant select on tables to ${role}`,
+    );
+    await expect(provision()).rejects.toThrow(/default privileges/i);
+    await sql.unsafe(
+      `alter default privileges in schema public revoke select on tables from ${role}`,
+    );
+    await provision();
   });
 });

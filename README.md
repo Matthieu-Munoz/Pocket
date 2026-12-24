@@ -130,7 +130,7 @@ Publish one for download at **https://pocket-app.fr/pocket.apk**:
 ```bash
 ./deploy/publish-apk.sh             # build against production and upload; no web redeploy
 POCKET_APK_COMMIT=<commit> ./deploy/publish-apk.sh my-app.apk   # upload an APK you already built
-./deploy/publish-apk.sh --dry-run   # build and check only: no network, nothing uploaded
+./deploy/publish-apk.sh --dry-run   # build and check only: production not contacted, nothing uploaded (may download packages)
 ```
 
 `publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. It builds in a worktree of its own on the lockfile's dependencies, so your `node_modules`, `.env` and shell variables stay out of the APK. Built here or given, an APK must be Pocket's package, not debuggable, talk to production, hold no development page and carry its commit's version code. The APK is signed with Pocket's own release key (Phase 6): `~/.config/pocket/pocket-release.jks`, its password in the macOS Keychain item `pocket-release-keystore` (or `POCKET_KEYSTORE` and `POCKET_KEYSTORE_PASSWORD`); the script refuses an APK carrying any other certificate. Keep the key and its password backed up: Android installs an update only when it is signed with the same key, so a lost key means uninstalling Pocket on every phone once.

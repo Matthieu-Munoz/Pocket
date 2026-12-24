@@ -6,8 +6,9 @@
 #   ./deploy/publish-apk.sh                  build HEAD, check it, upload it
 #   POCKET_APK_COMMIT=<commit> ./deploy/publish-apk.sh path/to/app.apk
 #                                            check and upload an APK you already built
-#   ./deploy/publish-apk.sh --dry-run [apk]  everything but the network: no look
-#                                            at production, nothing uploaded
+#   ./deploy/publish-apk.sh --dry-run [apk]  build and check only: production is
+#                                            not contacted, nothing is uploaded
+#                                            (a build may download packages)
 #
 # Building refuses a dirty tree, or a HEAD that isn't the commit production
 # reports in /api/health's "version": the app must match the API it talks to.
@@ -67,6 +68,7 @@ die() { echo "$*" >&2; exit 1; }
 dry_run=""
 if [[ "${1:-}" == --dry-run ]]; then dry_run=1; shift; fi
 [[ "${1:-}" != -* && $# -le 1 ]] || die "Usage: $0 [--dry-run] [path/to/app.apk]"
+[[ $# -eq 0 || -n "$1" ]] || die "The APK's path is empty; to build one, give no path."
 apk="${1:-}"
 
 work="$(mktemp -d)"
@@ -195,16 +197,22 @@ esac
 echo "Version code $version_code (published: $published)"
 
 echo "Uploading $apk ($(du -h "$apk" | cut -f1), versionCode $version_code) to $HOST:$DIR/downloads"
+# Production may have been deployed while this ran.
+[[ "$(deployed_commit)" == "$deployed" ]] ||
+  die "Production changed since this started (it ran ${deployed:0:8}); nothing uploaded. Run it again."
 # One SSH connection (the VPS rate-limits them). Upload beside, check what
 # arrived, then rename: a download in progress keeps reading the old file, and
-# a cut upload replaces nothing. The record goes last, so a reader never sees
-# a record ahead of its file (it holds no single quote: the checks above).
-ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\"; cat > \"\$d/pocket.apk.new\";
+# a cut upload replaces nothing. Both files are whole on the disk before the
+# two renames, the record's last, so a reader never sees a record ahead of its
+# file (it holds no single quote: the checks above).
+ssh "$HOST" "set -e; d='$DIR/downloads'; mkdir -p \"\$d\";
+  trap 'rm -f \"\$d/pocket.apk.new\" \"\$d/pocket.apk.json.new\" 2>/dev/null || true' EXIT;
+  cat > \"\$d/pocket.apk.new\";
   got=\$(sha256sum < \"\$d/pocket.apk.new\");
-  if [ \"\${got%% *}\" != '$sha256' ]; then rm -f \"\$d/pocket.apk.new\"; echo 'The upload arrived incomplete: nothing published.' >&2; exit 1; fi;
-  chmod 644 \"\$d/pocket.apk.new\"; mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\";
+  if [ \"\${got%% *}\" != '$sha256' ]; then echo 'The upload arrived incomplete: nothing published.' >&2; exit 1; fi;
   printf '%s\n' '$record' > \"\$d/pocket.apk.json.new\";
-  chmod 644 \"\$d/pocket.apk.json.new\"; mv \"\$d/pocket.apk.json.new\" \"\$d/pocket.apk.json\"" < "$apk"
+  chmod 644 \"\$d/pocket.apk.new\" \"\$d/pocket.apk.json.new\";
+  mv \"\$d/pocket.apk.new\" \"\$d/pocket.apk\"; mv \"\$d/pocket.apk.json.new\" \"\$d/pocket.apk.json\"" < "$apk"
 
 echo "Checking $URL/pocket.apk and $URL/api/app/release"
 curl -fsSI "$URL/pocket.apk" | grep -iE '^(HTTP|content-length|content-type)'
