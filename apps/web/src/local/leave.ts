@@ -89,7 +89,7 @@ export async function signOutAndWipe({
     release();
     throw error;
   }
-  await wipe().catch(wipeFailed);
+  await wipe().catch(() => wipeFailed());
 }
 
 /**

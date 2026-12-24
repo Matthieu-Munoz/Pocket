@@ -5,8 +5,15 @@
 // navigateur ?_ for /connexion. On the example world, its store unlocked.
 import type { Page } from "@playwright/test";
 import { browserBack, expect, openSettings, test } from "./fixtures";
+import { shoot } from "./keys-kit";
 import { createE2eAccount, sessionState } from "./session";
-import { quietWorld, relayState, unlockStore, unsent } from "./store";
+import {
+  quietWorld,
+  relayState,
+  unlockStore,
+  unsent,
+  waitForPush,
+} from "./store";
 import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 const NNB = " ";
@@ -529,6 +536,90 @@ test("choosing Supprimer keeps Garder unavailable until the local wipe finishes"
   }
   await expect(page).toHaveURL(/\/connexion$/);
   expect(await storeKept(page, account.pocketId)).toBe(false);
+});
+
+/** This page's browser refuses to delete a database, until `allow-delete`. */
+const refuseDeletes = (page: Page) =>
+  page.evaluate(() => {
+    const own = IDBFactory.prototype.deleteDatabase;
+    IDBFactory.prototype.deleteDatabase = () => {
+      throw new DOMException("refused", "UnknownError");
+    };
+    window.addEventListener(
+      "allow-delete",
+      () => {
+        IDBFactory.prototype.deleteDatabase = own;
+      },
+      { once: true },
+    );
+  });
+
+test("deleting this browser's data: a deletion that fails stays asked with why, and goes on the next try, a turn-off still being checked or not", async ({
+  page,
+  account,
+}) => {
+  await openSettings(page);
+  await page.evaluate(
+    ([key, mark]) => localStorage.setItem(key as string, mark as string),
+    [
+      `pocket.turnedOffHere.${account.pocketId}`,
+      JSON.stringify({
+        homeId: account.pocketId,
+        homeLabel: "Pixel 8",
+        pulledSeq: null,
+        kept: false,
+      }),
+    ],
+  );
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await dialog.getByRole("button", { name: "Supprimer" }).click();
+  const local = page.getByRole("alertdialog", {
+    name: "Supprimer aussi les données de ce navigateur",
+  });
+  await expect(local.getByRole("button", { name: "Garder" })).toBeFocused();
+  await refuseDeletes(page);
+  const remove = local.getByRole("button", { name: "Supprimer" });
+  await remove.click();
+  await expect(local.getByRole("alert")).toHaveText(
+    "Les données de ce navigateur n’ont pas pu être effacées. Réessaie.",
+  );
+  await expect(page).toHaveURL(/\/settings$/);
+  await shoot(page, "delete-local-failed");
+
+  await page.evaluate(() => window.dispatchEvent(new Event("allow-delete")));
+  await remove.click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(false);
+  // Everything went: nothing to say on the sign-in page.
+  await expect(page.getByText(/entièrement effacé/)).toHaveCount(0);
+});
+
+test("a sign-out that couldn't empty the browser says so on the sign-in page, once", async ({
+  page,
+  account,
+}) => {
+  await openSettings(page);
+  await waitForPush(page, account.pocketId);
+  await refuseDeletes(page);
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog", { name: `Se déconnecter${NNB}?` })
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  const said = page.getByText(
+    "Ton budget n’a pas pu être entièrement effacé de ce navigateur. Reconnecte-toi, puis déconnecte-toi à nouveau.",
+  );
+  await expect(said).toBeVisible();
+  await shoot(page, "sign-in-wipe-failed");
+  await page.reload();
+  await expect(page.getByText("Google ne répond pas.")).toBeVisible();
+  await expect(said).toHaveCount(0);
 });
 
 test("Back closes the dialog open over the page, asking about what was typed in it (WB-30, WB-31)", async ({

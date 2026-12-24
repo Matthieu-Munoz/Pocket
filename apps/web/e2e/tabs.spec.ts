@@ -17,6 +17,7 @@ import {
   firstDevice,
   pocketOf,
   seedUnderWords,
+  shoot,
   typeWords,
 } from "./keys-kit";
 import { createE2eAccount, sessionState } from "./session";
@@ -391,6 +392,8 @@ test("a row no browser can read doesn't hold a key change back, and is counted",
     .getByRole("region", { name: "Synchronisation" })
     .getByText(/ne (peut|peuvent) pas être lu/);
   await expect(told).toBeVisible({ timeout: 15_000 });
+  await told.scrollIntoViewIfNeeded();
+  await shoot(first, "sync-row-set-aside");
   await removeLost(first);
   await expect(first.getByText(CHANGED)).toBeVisible({ timeout: 60_000 });
   // Still told once the key has changed: nothing lost it silently.

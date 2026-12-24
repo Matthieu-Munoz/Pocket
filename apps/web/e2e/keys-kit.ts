@@ -12,7 +12,7 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { fileDb } from "./db";
-import { expect } from "./fixtures";
+import { expect, shotsDir, skipShots } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
@@ -140,4 +140,22 @@ export async function seedUnderWords(
   const since = Date.now();
   await page.reload();
   await synced(page, since);
+}
+
+/** One screen in `sec-web`'s shots: compact and expanded, light and dark. */
+export async function shoot(page: Page, name: string) {
+  const dir = shotsDir("sec-web");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(200);
+      await page.screenshot({
+        path: `${dir}/${name}-${width}-${colorScheme}.png`,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
 }

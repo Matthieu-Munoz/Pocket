@@ -50,9 +50,12 @@ export function SignInForm({
   });
   const [busy, setBusy] = useState(false);
   // Read once this page is in the browser: the sign-out left it in this tab.
+  const [left, setLeft] = useState(false);
   useEffect(() => {
-    if (takeWipeFailed()) setNote(C.wipeFailed);
+    if (takeWipeFailed()) setLeft(true);
   }, []);
+  // One slot: what is left here first, then what the sign-in itself says.
+  const said = left ? [C.wipeFailed, note].filter(Boolean).join(" ") : note;
 
   async function signIn(request: () => Promise<SignInResponse>) {
     if (busy) return;
@@ -71,9 +74,9 @@ export function SignInForm({
     <div className="flex w-full flex-col items-center">
       {/* The slot is always there, so a note that appears is read (polite). */}
       <div role="status" className="w-full">
-        <Reveal show={note !== null} swap={note ?? undefined}>
+        <Reveal show={said !== null} swap={said ?? undefined}>
           <div className="pt-4">
-            <SignInNote text={note ?? ""} />
+            <SignInNote text={said ?? ""} />
           </div>
         </Reveal>
       </div>

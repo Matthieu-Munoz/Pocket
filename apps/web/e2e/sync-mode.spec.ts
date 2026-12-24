@@ -690,3 +690,51 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   await expect(title).toBeHidden();
   expect((await serverSide(account.pocketId)).records).toBe(1);
 });
+
+test("sync back on, nothing waiting: Ajouter ce navigateur asks first, offers the whole export, and Annuler keeps the old copy", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
+  await seedEncrypted(account.pocketId);
+  await phone.showKey();
+  await unlockStore(page, account.pocketId);
+  await page.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(page, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await phone.setSync(false);
+  await phone.setSync(true);
+  await phone.pushOne();
+  await page.reload();
+  const add = page.getByRole("button", { name: "Ajouter ce navigateur" });
+  await add.click();
+  const ask = page.getByRole("alertdialog", { name: /^Ajouter ce navigateur/ });
+  await expect(
+    ask.getByText(
+      "L’ancienne copie de ton budget sera effacée d’ici. Tu l’ajouteras ensuite avec ton téléphone ou tes 12 mots.",
+    ),
+  ).toBeVisible();
+  await expectAccessible(page, "adding a browser again");
+  await shoot(page, "add-browser-again");
+  const exported = page.waitForEvent("download");
+  await ask.getByRole("button", { name: "Exporter mes données" }).click();
+  const data = JSON.parse(
+    await readFile(await (await exported).path(), "utf8"),
+  ) as { accounts: unknown[] };
+  expect(data.accounts.length).toBeGreaterThan(0);
+  await ask.getByRole("button", { name: "Annuler" }).click();
+  await expect(ask).toBeHidden();
+  expect(await pulledOnce(page, account.pocketId)).toBe(true);
+
+  await add.click();
+  await ask.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
+  ).toBeVisible();
+});

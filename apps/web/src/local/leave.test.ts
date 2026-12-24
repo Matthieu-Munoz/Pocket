@@ -71,7 +71,7 @@ describe("signOutAndWipe", () => {
         wipeFailed,
       }),
     ).resolves.toBeUndefined();
-    expect(wipeFailed).toHaveBeenCalledOnce();
+    expect(wipeFailed.mock.calls).toEqual([[]]);
   });
 
   it("unsent changes stop it before the session ends, nothing wiped, unless the loss is confirmed", async () => {
