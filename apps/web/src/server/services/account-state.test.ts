@@ -14,18 +14,22 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Db, schema, sql } from "@pocket/db";
+import { createDb, type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestAccount, type TestAccount } from "@/server/auth/testing";
 import {
   type AccountState,
   applyAccountState,
+  carryOver,
+  fillCarried,
   formatAccountState,
   losses,
+  newestOfEach,
+  nextMark,
   parseAccountState,
   readAccountState,
-  withEarlier,
+  readState,
 } from "./account-state";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -57,7 +61,7 @@ async function restored<T>(
   const dump = await open(before.name);
   await dropDb(live, before.name);
   await after(live.db, world);
-  const state = await exported(live.db);
+  const state = await marked(live.db);
   // As the file: nothing passes that the text doesn't carry.
   return {
     db: dump.db,
@@ -73,6 +77,11 @@ async function exported(db: Db): Promise<AccountState> {
   const state = await readAccountState(db);
   if (!state) throw new Error("no accounts");
   return state;
+}
+/** As a file written now: later than any database not marked since. */
+async function marked(db: Db): Promise<AccountState> {
+  const state = await exported(db);
+  return { ...state, mark: nextMark(state) };
 }
 
 const verifier = (n: number) => new Uint8Array(32).fill(n);
@@ -148,7 +157,7 @@ describe("after a restore, the account state is the live one again", () => {
       },
     );
     expect(await db.select().from(sessions)).toHaveLength(2);
-    const counts = await applyAccountState(db, state);
+    const counts = await applyAccountState(db, [state]);
     expect(counts).toMatchObject({ sessions: 2, devicesRemoved: 1 });
     expect(await db.select().from(sessions)).toEqual([]);
     expect(
@@ -188,7 +197,7 @@ describe("after a restore, the account state is the live one again", () => {
         );
       },
     );
-    const counts = await applyAccountState(db, state);
+    const counts = await applyAccountState(db, [state]);
     expect(counts).toMatchObject({
       requestsRestored: 1,
       requestsCancelled: 1,
@@ -214,7 +223,7 @@ describe("after a restore, the account state is the live one again", () => {
       .update(users)
       .set({ deletionRequestedAt: new Date() })
       .where(sql`${users.id} = ${account.userId}`);
-    expect(await applyAccountState(live.db, state)).toMatchObject({
+    expect(await applyAccountState(live.db, [state])).toMatchObject({
       requestsCancelled: 0,
     });
     expect(
@@ -246,7 +255,7 @@ describe("after a restore, the account state is the live one again", () => {
           .where(sql`${pockets.id} = ${account.pocketId}`);
       },
     );
-    expect(await applyAccountState(db, state)).toMatchObject({
+    expect(await applyAccountState(db, [state])).toMatchObject({
       epochsRaised: 1,
     });
     const pocket = await pocketOf(db, world.account.pocketId);
@@ -295,7 +304,7 @@ describe("after a restore, the account state is the live one again", () => {
           });
         },
       );
-      await applyAccountState(db, state);
+      await applyAccountState(db, [state]);
       const kept = same ? [2] : [];
       expect(await epochsOf(db, world.pocketId)).toEqual({
         records: kept,
@@ -328,7 +337,7 @@ describe("after a restore, the account state is the live one again", () => {
         await db.update(devices).set({ revokedAt: new Date() });
       },
     );
-    await applyAccountState(db, state);
+    await applyAccountState(db, [state]);
     expect(await pocketOf(db, world.pocketId)).toMatchObject({
       keyEpoch: 1,
       pendingKeyEpoch: null,
@@ -347,7 +356,7 @@ describe("after a restore, the account state is the live one again", () => {
         await db.update(pockets).set({ keyVerifier: verifier(9) });
       },
     );
-    await applyAccountState(db, state);
+    await applyAccountState(db, [state]);
     expect((await pocketOf(db, world.pocketId)).keyVerifier).toEqual(
       verifier(9),
     );
@@ -384,7 +393,7 @@ describe("after a restore, the account state is the live one again", () => {
           .where(sql`${devices.id} = ${w.deviceId}`);
       },
     );
-    expect(await applyAccountState(db, state)).toMatchObject({
+    expect(await applyAccountState(db, [state])).toMatchObject({
       syncTurnedOff: 1,
       homesMissing: 0,
       copiesStopped: 1,
@@ -428,7 +437,7 @@ describe("after a restore, the account state is the live one again", () => {
           .set({ syncMode: "local", homeDeviceId: next?.id ?? null });
       },
     );
-    expect(await applyAccountState(db, state)).toMatchObject({
+    expect(await applyAccountState(db, [state])).toMatchObject({
       syncTurnedOff: 1,
       homesMissing: 1,
     });
@@ -443,23 +452,265 @@ describe("after a restore, the account state is the live one again", () => {
     const live = await open();
     const account = await createTestAccount(live.db, { device: phone });
     await pocketWith(live.db, account, 1);
-    const old = await exported(live.db);
+    const old = await marked(live.db);
     await live.db
       .update(pockets)
       .set({ keyEpoch: 3, keyVerifier: verifier(3) });
     await live.db.update(devices).set({ revokedAt: new Date() });
     await suspend(live.db, account);
-    await applyAccountState(live.db, old);
+    await applyAccountState(live.db, [old]);
     const once = await exported(live.db);
     expect(once.pockets[0]).toMatchObject({ keyEpoch: 3 });
     expect(once.devices[0]?.revokedAt).not.toBeNull();
     expect(once.users[0]?.suspendedAt).not.toBeNull();
-    const again = await applyAccountState(live.db, once);
+    const again = await applyAccountState(live.db, [once]);
     expect(Object.values(again).every((n) => n === 0)).toBe(true);
     expect({ ...(await exported(live.db)), exportedAt: "" }).toEqual({
       ...once,
       exportedAt: "",
     });
+  });
+});
+
+describe("sync turned on since the dump, and homes that are gone", () => {
+  /** Sync off in the dump, `deviceId` its home and `browser` stopped. */
+  async function offAtHome(db: Db) {
+    const account = await createTestAccount(db, { device: phone });
+    const [browser] = await db
+      .insert(devices)
+      .values({
+        pocketId: account.pocketId,
+        userId: account.userId,
+        platform: "web",
+        label: "Firefox",
+        publicKey: new Uint8Array(32),
+        stoppedAt: new Date(),
+        pullReceipt: "0193f9a0-0000-4000-8000-000000000001",
+        pulledSeq: 4,
+      })
+      .returning({ id: devices.id });
+    await db.update(pockets).set({
+      syncMode: "local",
+      homeDeviceId: account.deviceId,
+      keyVerifier: verifier(1),
+      lastSeq: 4,
+    });
+    return { ...account, browser: browser?.id ?? null };
+  }
+
+  it("turns sync on again, with the live key and marks, and every device sends all again", async () => {
+    const { db, state, world } = await restored(offAtHome, async (db) => {
+      await db.update(pockets).set({
+        syncMode: "cloud",
+        homeDeviceId: null,
+        keyEpoch: 2,
+        keyVerifier: verifier(2),
+      });
+      await db.update(devices).set({ stoppedAt: null });
+    });
+    expect(await applyAccountState(db, [state])).toMatchObject({
+      syncTurnedOn: 1,
+      syncTurnedOff: 0,
+      homesMissing: 0,
+    });
+    expect(await pocketOf(db, world.pocketId)).toMatchObject({
+      syncMode: "cloud",
+      homeDeviceId: null,
+      keyEpoch: 2,
+      keyVerifier: verifier(2),
+    });
+    expect(await deviceOf(db, world.browser)).toMatchObject({
+      stoppedAt: null,
+      pullReceipt: null,
+      pulledSeq: 0,
+    });
+    expect(await applyAccountState(db, [state])).toMatchObject({
+      syncTurnedOn: 0,
+    });
+  });
+
+  it("clears and counts a home that was removed", async () => {
+    const { db, state, world } = await restored(offAtHome, async (db, w) => {
+      await db
+        .update(devices)
+        .set({ revokedAt: new Date() })
+        .where(sql`${devices.id} = ${w.deviceId}`);
+    });
+    expect(await applyAccountState(db, [state])).toMatchObject({
+      devicesRemoved: 1,
+      homesMissing: 1,
+      syncTurnedOff: 0,
+    });
+    expect(await pocketOf(db, world.pocketId)).toMatchObject({
+      syncMode: "local",
+      homeDeviceId: null,
+    });
+  });
+});
+
+describe("what the database has beyond the file stays", () => {
+  it("a dump later than the file keeps its mode, marks, requests and lifted suspensions", async () => {
+    const live = await open();
+    const account = await createTestAccount(live.db, { device: phone });
+    await live.db.update(pockets).set({
+      syncMode: "local",
+      homeDeviceId: account.deviceId,
+    });
+    await live.db.update(devices).set({ stoppedAt: new Date() });
+    await live.db.update(users).set({ deletionRequestedAt: new Date() });
+    await suspend(live.db, account);
+    const file = await marked(live.db);
+    // An export after the file, then all of it undone.
+    await live.db.execute(
+      sql.raw(
+        `comment on table users is 'account state ${(file.mark?.count ?? 0) + 1} ${account.userId}'`,
+      ),
+    );
+    await live.db
+      .update(pockets)
+      .set({ syncMode: "cloud", homeDeviceId: null });
+    await live.db.update(devices).set({ stoppedAt: null });
+    await live.db.update(users).set({ deletionRequestedAt: null });
+    await live.db.execute(sql`delete from admin.suspensions`);
+    await pocketWith(live.db, account, 1);
+    const before = await exported(live.db);
+    await applyAccountState(live.db, [file]);
+    expect({ ...(await exported(live.db)), exportedAt: "" }).toEqual({
+      ...before,
+      exportedAt: "",
+    });
+    expect((await epochsOf(live.db, account.pocketId)).records).toEqual([1]);
+  });
+
+  it("sync stays on at a higher epoch, and a former home keeps its key", async () => {
+    const live = await open();
+    const account = await createTestAccount(live.db, { device: phone });
+    await live.db.update(pockets).set({
+      syncMode: "local",
+      homeDeviceId: account.deviceId,
+    });
+    const file = await marked(live.db);
+    expect(file.devices[0]?.homeKeyVerifier).toBeNull();
+    await live.db
+      .update(pockets)
+      .set({ syncMode: "cloud", homeDeviceId: null, keyEpoch: 2 });
+    await live.db.update(devices).set({ homeKeyVerifier: verifier(4) });
+    expect(await applyAccountState(live.db, [file])).toMatchObject({
+      syncTurnedOff: 0,
+    });
+    expect(await pocketOf(live.db, account.pocketId)).toMatchObject({
+      syncMode: "cloud",
+      keyEpoch: 2,
+    });
+    expect((await deviceOf(live.db, account.deviceId)).homeKeyVerifier).toEqual(
+      verifier(4),
+    );
+  });
+
+  it("a row taken from an earlier file is compared with that file's date and mark", async () => {
+    const live = await open();
+    const account = await createTestAccount(live.db);
+    await live.db.update(users).set({ deletionRequestedAt: new Date() });
+    const earlier = await marked(live.db);
+    await live.db.execute(
+      sql.raw(
+        `comment on table users is 'account state ${(earlier.mark?.count ?? 0) + 1} ${account.userId}'`,
+      ),
+    );
+    await live.db.update(users).set({ deletionRequestedAt: null });
+    const newest: AccountState = {
+      ...(await marked(live.db)),
+      users: [],
+      mark: { count: (earlier.mark?.count ?? 0) + 2, id: account.userId },
+    };
+    await applyAccountState(live.db, newestOfEach([newest, earlier]));
+    expect((await exported(live.db)).users[0]?.deletionRequestedAt).toBeNull();
+  });
+});
+
+describe("the columns a database may not have", () => {
+  const drop = (db: Db, table: string, column: string) =>
+    db.execute(sql.raw(`alter table ${table} drop column if exists ${column}`));
+  const add = (db: Db, table: string, column: string, type: string) =>
+    db.execute(
+      sql.raw(
+        `alter table ${table} add column if not exists ${column} ${type}`,
+      ),
+    );
+
+  it("a former home's key comes back with its epoch, where the column exists", async () => {
+    const live = await open();
+    const account = await createTestAccount(live.db, { device: phone });
+    await drop(live.db, "devices", "home_key_epoch");
+    expect((await exported(live.db)).devices[0]).not.toHaveProperty(
+      "homeKeyEpoch",
+    );
+    const file = await marked(live.db);
+    for (const d of file.devices) {
+      d.homeKeyVerifier = "04".repeat(32);
+      d.homeKeyEpoch = 3;
+    }
+    await applyAccountState(live.db, [file]);
+    expect((await deviceOf(live.db, account.deviceId)).homeKeyVerifier).toEqual(
+      verifier(4),
+    );
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    await applyAccountState(live.db, [file]);
+    expect((await exported(live.db)).devices[0]).toMatchObject({
+      homeKeyVerifier: "04".repeat(32),
+      homeKeyEpoch: 3,
+    });
+  });
+
+  it("the file keeps the verifiers through a rollback, and gives them back once the columns are there", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    const moved = await createTestAccount(live.db, { device: phone });
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    await live.db.update(pockets).set({ keyVerifier: verifier(1) });
+    await live.db.update(devices).set({ homeKeyVerifier: verifier(2) });
+    await live.db.execute(sql`update devices set home_key_epoch = 5`);
+    const before = await exported(live.db);
+
+    const columns = [
+      ["pockets", "key_verifier", "bytea"],
+      ["devices", "home_key_verifier", "bytea"],
+      ["devices", "home_key_epoch", "integer"],
+    ] as const;
+    for (const [table, column] of columns) await drop(live.db, table, column);
+    // Twice: the second export reads the first's file.
+    const first = await exported(live.db);
+    carryOver(before, first);
+    const second = await exported(live.db);
+    carryOver(first, second);
+    expect(second.carried?.sort()).toEqual([
+      "homeKeyEpoch",
+      "homeKeyVerifier",
+      "keyVerifier",
+    ]);
+    expect(second.pockets).toEqual(before.pockets);
+    expect(second.devices).toEqual(before.devices);
+
+    for (const [table, column, type] of columns) {
+      await add(live.db, table, column, type);
+    }
+    // The older code replaced this one's key.
+    await live.db
+      .update(pockets)
+      .set({ keyEpoch: 2 })
+      .where(sql`${pockets.id} = ${moved.pocketId}`);
+    await live.db.transaction(async (tx) => {
+      const state = await readState(tx);
+      if (!state) throw new Error("no accounts");
+      await fillCarried(tx, second, state);
+    });
+    const after = await exported(live.db);
+    expect(after.devices).toEqual(before.devices);
+    expect(after.pockets).toEqual(
+      before.pockets.map((p) =>
+        p.id === moved.pocketId ? { ...p, keyEpoch: 2, keyVerifier: null } : p,
+      ),
+    );
   });
 });
 
@@ -480,7 +731,8 @@ describe("a database older than the code", () => {
       }
     }
     const state = await exported(live.db);
-    expect(state.pockets[0]).toMatchObject({ keyEpoch: 1, keyVerifier: null });
+    expect(state.pockets[0]).toMatchObject({ keyEpoch: 1 });
+    expect(state.pockets[0]).not.toHaveProperty("keyVerifier");
     expect(state.devices[0]).not.toHaveProperty("homeKeyVerifier");
     const later: AccountState = {
       ...state,
@@ -490,7 +742,7 @@ describe("a database older than the code", () => {
         revokedAt: state.exportedAt,
       })),
     };
-    expect(await applyAccountState(live.db, later)).toMatchObject({
+    expect(await applyAccountState(live.db, [later])).toMatchObject({
       sessions: 1,
       devicesRemoved: 1,
       epochsRaised: 1,
@@ -508,7 +760,7 @@ describe("a database older than the code", () => {
         "drop table sessions, revoked_sessions, identities, pocket_members, sync_records, sync_parts, key_envelopes, pairings, devices, pockets, users cascade",
       ),
     );
-    expect(await applyAccountState(live.db, state)).toMatchObject({
+    expect(await applyAccountState(live.db, [state])).toMatchObject({
       sessions: 0,
     });
     expect(await readAccountState(live.db)).toBeNull();
@@ -519,7 +771,7 @@ describe("the file", () => {
   it("holds no address and no label, and refuses what it wouldn't write", async () => {
     const live = await open();
     const account = await createTestAccount(live.db, { device: phone });
-    const state = await exported(live.db);
+    const state = await marked(live.db);
     const text = formatAccountState(state);
     expect(text).not.toContain(account.email);
     expect(text).not.toContain("Pixel");
@@ -530,27 +782,40 @@ describe("the file", () => {
         JSON.stringify({ ...state, pockets: [{ id: "x", keyEpoch: 1 }] }),
       ),
     ).toThrow(/pockets\[0\]/);
+    expect(() =>
+      parseAccountState(JSON.stringify({ ...state, mark: null })),
+    ).toThrow(/mark/);
   });
 
-  it("takes from earlier files what the newest no longer lists, and nothing else", () => {
+  it("takes from earlier files what the newest no longer lists, each with its own date and mark", () => {
     const user = (n: number, suspendedAt: string | null) => ({
       id: `0193f9a0-0000-7000-8000-00000000000${n}`,
       suspendedAt,
       deletionRequestedAt: null,
     });
     const at = "2026-12-24T10:00:00+00:00";
-    const state = (list: AccountState["users"]): AccountState => ({
+    const state = (
+      count: number,
+      list: AccountState["users"],
+    ): AccountState => ({
       version: 1,
-      exportedAt: at,
+      exportedAt: `2026-12-2${count}T10:00:00+00:00`,
+      mark: { count, id: user(9, null).id },
+      source: "1",
       users: list,
       pockets: [],
       devices: [],
     });
-    const merged = withEarlier(state([user(1, null)]), [
-      state([user(1, at), user(2, at)]),
-      state([user(2, null), user(3, at)]),
+    const parts = newestOfEach([
+      state(3, [user(1, null)]),
+      state(2, [user(1, at), user(2, at)]),
+      state(1, [user(2, null), user(3, at)]),
     ]);
-    expect(merged.users).toEqual([user(1, null), user(2, at), user(3, at)]);
+    expect(parts).toEqual([
+      state(3, [user(1, null)]),
+      state(2, [user(2, at)]),
+      state(1, [user(3, at)]),
+    ]);
   });
 
   it("counts what an older database has lost", () => {
@@ -560,6 +825,8 @@ describe("the file", () => {
       ({
         version: 1,
         exportedAt: at,
+        mark: null,
+        source: "1",
         users: n.map((i) => ({
           id: id(i),
           suspendedAt: null,
@@ -596,12 +863,15 @@ describe("scripts/account-state.ts", () => {
   const SCRIPT = fileURLToPath(
     new URL("../../../scripts/account-state.ts", import.meta.url),
   );
-  const run = (url: string, ...args: string[]) =>
+  const PURGE = fileURLToPath(
+    new URL("../../../scripts/purge-accounts.ts", import.meta.url),
+  );
+  const node = (script: string, args: string[], env: Record<string, string>) =>
     new Promise<{ code: number; out: string }>((resolve) => {
       execFile(
         process.execPath,
-        [SCRIPT, ...args],
-        { env: { ...process.env, DATABASE_URL: url } },
+        [script, ...args],
+        { env: { ...process.env, ...env } },
         (error, stdout, stderr) =>
           resolve({
             code: error ? Number(error.code ?? 1) : 0,
@@ -609,39 +879,192 @@ describe("scripts/account-state.ts", () => {
           }),
       );
     });
+  const run = (url: string, ...args: string[]) =>
+    node(SCRIPT, args, { DATABASE_URL: url });
+  const purge = (url: string, file: string) =>
+    node(PURGE, [], {
+      DATABASE_URL: url,
+      POCKET_ACCOUNT_STATE: file,
+      POCKET_DELETION_JOURNAL: `${file}.deletions`,
+    });
+  const ok = async (result: Promise<{ code: number; out: string }>) => {
+    const { code, out } = await result;
+    expect(code, out).toBe(0);
+    return out;
+  };
+  const refused = async (result: Promise<{ code: number; out: string }>) => {
+    const { code, out } = await result;
+    expect(code, out).toBe(1);
+    return out;
+  };
 
-  it("exports whole and private, refuses an older database, applies, then exports again", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "pocket-state-"));
-    const file = join(dir, "account-state.json");
-    try {
-      const { db, state, world, url } = await restored(
-        (db) => createTestAccount(db, { device: phone }),
-        async (db) => {
-          await db.update(devices).set({ revokedAt: new Date() });
-        },
+  let dir: string;
+  let file: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "pocket-state-"));
+    file = join(dir, "account-state.json");
+  });
+  afterEach(() => rmSync(dir, { recursive: true }));
+
+  /** A database set up by `setup` and exported to `file`, and a copy of it: the dump, restored. */
+  async function liveAndDump<T>(setup: (db: Db) => Promise<T>) {
+    const live = await open();
+    const world = await setup(live.db);
+    await ok(run(live.url, "export", file));
+    await live.close();
+    const dump = await open(live.name);
+    const db = createDb(live.url);
+    const change = async (query: (db: Db) => Promise<unknown>) => {
+      await query(db);
+      await ok(run(live.url, "export", file));
+    };
+    return { world, dump, liveUrl: live.url, live: db, change };
+  }
+  const asked = new Date(Date.now() - 31 * DAY);
+
+  it.each([
+    [
+      "a cancelled deletion request",
+      (db: Db) => db.update(users).set({ deletionRequestedAt: null }),
+    ],
+    [
+      "a new suspension",
+      (db: Db) =>
+        db.execute(
+          sql`insert into admin.suspensions(user_id) select id from users`,
+        ),
+    ],
+    [
+      "sync turned off",
+      (db: Db) =>
+        db.execute(
+          sql`update pockets p set sync_mode = 'local', home_device_id = (select id from devices d where d.pocket_id = p.id)`,
+        ),
+    ],
+  ])(
+    "after %s, the earlier database is neither exported nor purged before apply",
+    async (name, change) => {
+      const w = await liveAndDump(async (db) => {
+        const account = await createTestAccount(db, { device: phone });
+        if (name.includes("deletion")) {
+          await db.update(users).set({ deletionRequestedAt: asked });
+        }
+        return account;
+      });
+      await w.change(change);
+      const text = readFileSync(file, "utf8");
+      const live = await exported(w.live);
+      await w.live.$client.end();
+
+      expect(await refused(run(w.dump.url, "export", file))).toContain(
+        "begin-restore",
       );
-      expect((await run(url, "apply", file)).code).toBe(1);
-      writeFileSync(file, formatAccountState(state));
+      expect(await refused(purge(w.dump.url, file))).toContain(
+        "nothing purged",
+      );
+      expect(readFileSync(file, "utf8")).toBe(text);
+      expect(await w.dump.db.select().from(users)).toHaveLength(1);
 
-      const refused = await run(url, "export", file);
-      expect(refused.code).toBe(1);
-      expect(refused.out).toContain("run apply first");
-      expect(parseAccountState(readFileSync(file, "utf8"))).toEqual(state);
+      await ok(run(w.dump.url, "apply", file));
+      await ok(run(w.dump.url, "export", file));
+      await ok(purge(w.dump.url, file));
+      const after = await exported(w.dump.db);
+      expect(after.users).toEqual(live.users);
+      expect(after.pockets).toEqual(live.pockets);
+    },
+  );
 
-      const applied = await run(url, "apply", file);
-      expect(applied.out).toContain('"devicesRemoved":1');
-      expect(applied.code).toBe(0);
-      expect(applied.out).not.toContain(world.email);
-      expect((await deviceOf(db, world.deviceId)).revokedAt).not.toBeNull();
+  it("a dump taken since the last export is a restore too", async () => {
+    const w = await liveAndDump(async (db) => {
+      await createTestAccount(db);
+      await db.update(users).set({ deletionRequestedAt: asked });
+    });
+    await w.live.$client.end();
+    await refused(run(w.dump.url, "export", file));
+    await refused(purge(w.dump.url, file));
+    expect(await w.dump.db.select().from(users)).toHaveLength(1);
+  });
 
-      expect((await run(url, "export", file)).code).toBe(0);
-      expect(statSync(file).mode & 0o777).toBe(0o600);
-      const names = readdirSync(dir).sort();
-      expect(names).toHaveLength(2);
-      expect(names[1]).toMatch(/^account-state\.json\.applied-/);
-    } finally {
-      rmSync(dir, { recursive: true });
-    }
+  it("applies once, never to a database that wasn't restored, and ends the same when it is stopped midway", async () => {
+    const w = await liveAndDump((db) =>
+      createTestAccount(db, { device: phone }),
+    );
+    expect(await ok(run(w.liveUrl, "apply", file))).toContain(
+      "nothing applied",
+    );
+    expect(await w.live.select().from(sessions)).toHaveLength(1);
+    await w.change((db) => db.update(devices).set({ revokedAt: new Date() }));
+    await w.live.$client.end();
+
+    const older = readFileSync(file, "utf8");
+    expect(await ok(run(w.dump.url, "apply", file))).toContain(
+      '"devicesRemoved":1',
+    );
+    const once = await exported(w.dump.db);
+    const written = readFileSync(file, "utf8");
+    expect(await w.dump.db.select().from(sessions)).toEqual([]);
+
+    // Stopped after the database moved, before the file took its name.
+    writeFileSync(`${file}.next`, written);
+    writeFileSync(file, older);
+    expect(await ok(run(w.dump.url, "apply", file))).toContain(
+      "nothing applied",
+    );
+    expect(readFileSync(file, "utf8")).toBe(written);
+    expect({ ...(await exported(w.dump.db)), exportedAt: "" }).toEqual({
+      ...once,
+      exportedAt: "",
+    });
+    // Stopped while it wrote the next file.
+    writeFileSync(`${file}.next`, written.slice(0, 40));
+    await ok(run(w.dump.url, "export", file));
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(
+      readdirSync(dir).filter((n) => n.includes(".applied-")),
+    ).toHaveLength(1);
+  });
+
+  it("a damaged or lost file stops the export and the purge until it is replaced", async () => {
+    const live = await open();
+    await createTestAccount(live.db);
+    await ok(run(live.url, "export", file));
+    writeFileSync(file, readFileSync(file, "utf8").slice(0, 50));
+    const said = await refused(run(live.url, "export", file));
+    expect(said).toContain("is damaged");
+    expect(said).toContain("deploy/README.md");
+    expect(await refused(run(live.url, "apply", file))).toContain("damaged");
+    await refused(purge(live.url, file));
+    rmSync(file);
+    expect(await refused(run(live.url, "export", file))).toContain("is gone");
+    await refused(purge(live.url, file));
+    await ok(run(live.url, "export", file, "--replace"));
+    await ok(purge(live.url, file));
+  });
+
+  it("an empty database is a first deploy, unless there is a file", async () => {
+    const empty = await open();
+    await empty.db.execute(
+      sql.raw(
+        "drop schema admin cascade; drop schema public cascade; create schema public",
+      ),
+    );
+    expect(await ok(run(empty.url, "export", file))).toContain(
+      "nothing to export",
+    );
+    expect(readdirSync(dir)).toEqual([]);
+    writeFileSync(file, "{}");
+    await refused(run(empty.url, "export", file));
+  });
+
+  it("each export deletes the sign-in attempts older than 24 hours", async () => {
+    const live = await open();
+    await live.db.insert(schema.authAttempts).values([
+      { at: new Date(Date.now() - DAY - 60_000), ipHash: "old", ok: false },
+      { at: new Date(Date.now() - DAY + 600_000), ipHash: "kept", ok: false },
+    ]);
+    await ok(run(live.url, "export", file));
+    const left = await live.db.select().from(schema.authAttempts);
+    expect(left.map((a) => a.ipHash)).toEqual(["kept"]);
   });
 });
 

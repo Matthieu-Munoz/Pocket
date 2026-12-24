@@ -43,7 +43,13 @@ async function deleteOrphanPockets(tx: Tx): Promise<number> {
   return deleted.length;
 }
 
-type Doomed = { id: Id; addresses: string[] };
+type Doomed = {
+  id: Id;
+  email: string;
+  addresses: string[];
+  /** Whether they own a Pocket. */
+  owner: boolean;
+};
 
 /**
  * The users `where` selects, locked, with every address their account is
@@ -65,8 +71,16 @@ async function lockUsers(
     .select({ userId: identities.userId, email: identities.emailAtLink })
     .from(identities)
     .where(sql`${identities.userId} in ${rows.map((u) => u.id)}`);
+  const owners = await tx
+    .select({ userId: pocketMembers.userId })
+    .from(pocketMembers)
+    .where(
+      sql`${pocketMembers.userId} in ${rows.map((u) => u.id)} and ${pocketMembers.role} = 'owner'`,
+    );
   return rows.map(({ id, email }) => ({
     id,
+    email: email.trim().toLowerCase(),
+    owner: owners.some((o) => o.userId === id),
     addresses: [
       ...new Set(
         [
@@ -81,8 +95,8 @@ async function lockUsers(
 /**
  * Deletes locked users and what has no link to them: their invitations
  * (`admin.approvals`, docs/admin), kept by address, and, when the legacy
- * tables' owner is among them, the budget in clear those tables hold. The
- * legacy rows stay while another account has the owner's address.
+ * tables' owner is among them (as `isLegacyOwner`: the current address, on an
+ * account that owns its Pocket), the budget in clear those tables hold.
  */
 async function deleteUsers(
   tx: Tx,
@@ -95,19 +109,13 @@ async function deleteUsers(
   await tx.execute(
     sql`delete from admin.approvals where email in ${addresses}`,
   );
-  if (legacyOwner === null || !addresses.includes(legacyOwner)) return;
-  const [other] = await tx
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(trim(${users.email})) = ${legacyOwner}`)
-    .limit(1);
-  if (other) return;
+  if (!doomed.some((u) => u.owner && u.email === legacyOwner)) return;
   await deleteLegacyRows(tx);
   await tx.delete(syncOps);
 }
 
 export type PurgeOptions = {
-  /** The legacy tables' owner (`legacyOwnerEmail`): their purge clears the tables. */
+  /** The legacy tables' owner, lower case: their purge clears the tables. Null clears nothing. */
   legacyOwner?: string | null;
 };
 
@@ -208,6 +216,19 @@ export async function applyDeletionJournal(
 
 export type SweepCounts = { attempts: number; pairings: number; parts: number };
 
+const dayBefore = (now: Date) => new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+/** Sign-in attempts are kept 24 hours (the privacy page): run every 15 minutes with the account state's export. */
+export async function sweepAttempts(
+  db: Db,
+  now: Date = new Date(),
+): Promise<number> {
+  const swept = await db.execute(
+    sql`delete from ${authAttempts} where ${authAttempts.at} < ${at(dayBefore(now))}`,
+  );
+  return swept.count;
+}
+
 /**
  * What is kept for a short time only, deleted without waiting for the next
  * request to do it: sign-in attempts and unfinished uploads after 24 hours,
@@ -217,13 +238,11 @@ export async function sweepExpired(
   db: Db,
   now: Date = new Date(),
 ): Promise<SweepCounts> {
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const dayAgo = dayBefore(now);
   const deleted = async (query: ReturnType<typeof sql>) =>
     (await db.execute(query)).count;
   return {
-    attempts: await deleted(
-      sql`delete from ${authAttempts} where ${authAttempts.at} < ${at(dayAgo)}`,
-    ),
+    attempts: await sweepAttempts(db, now),
     pairings: await deleted(
       sql`delete from ${pairings} where ${pairings.expiresAt} < ${at(now)}`,
     ),

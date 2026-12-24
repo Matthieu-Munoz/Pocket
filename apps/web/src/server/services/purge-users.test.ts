@@ -263,28 +263,49 @@ describe("the legacy tables", () => {
       .select()
       .from(schema.users)
       .where(sql`${schema.users.id} = ${owner.userId}`);
-    if (!user) throw new Error("setup");
+    const [pocket] = await t.db
+      .select()
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${owner.pocketId}`);
+    if (!user || !pocket) throw new Error("setup");
     await requestDeletion(owner, daysAgo(31));
     await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
     expect(await held()).toEqual({});
 
     await t.db.insert(schema.users).values(user);
+    await t.db.insert(schema.pockets).values(pocket);
+    await t.db
+      .insert(schema.pocketMembers)
+      .values({ pocketId: pocket.id, userId: user.id });
     await fill();
     await applyDeletionJournal(t.db, { legacyOwner: OWNER });
     expect(await held()).toEqual({});
   });
 
-  it("stay while another account has the owner's address", async () => {
+  it("stay when the account only came with the owner's address, owns no Pocket, or no owner is named", async () => {
     await fill();
     const former = await fullAccount();
     await t.db
       .update(schema.identities)
       .set({ emailAtLink: OWNER })
       .where(sql`${schema.identities.userId} = ${former.userId}`);
-    const current = await fullAccount();
-    await own(current, OWNER);
     await requestDeletion(former, daysAgo(31));
     await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect((await held()).transactions).toBeGreaterThan(0);
+
+    const member = await fullAccount();
+    await own(member, OWNER);
+    await t.db
+      .delete(schema.pocketMembers)
+      .where(sql`${schema.pocketMembers.userId} = ${member.userId}`);
+    await requestDeletion(member, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: OWNER });
+    expect((await held()).transactions).toBeGreaterThan(0);
+
+    const owner = await fullAccount();
+    await own(owner, OWNER);
+    await requestDeletion(owner, daysAgo(31));
+    await purgeDeletedUsers(t.db, NOW, { legacyOwner: null });
     expect((await held()).transactions).toBeGreaterThan(0);
   });
 });

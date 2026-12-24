@@ -1,5 +1,5 @@
-// Who the legacy tables belong to, by address (./owner.ts). Its own file, with
-// no `server-only`: the purge script reads it under plain Node.
+// Who the legacy tables belong to, by address (./owner.ts). The purge
+// (scripts/purge-accounts.ts) takes `POCKET_LEGACY_OWNER` only, never a guess.
 
 /** The legacy owner's email, lower case; null when neither variable names one. */
 export function legacyOwnerEmail(

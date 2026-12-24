@@ -19,7 +19,8 @@ x-locked: &locked
 
 services:
   db:
-    image: postgres:18-alpine
+    # The digest of docker-compose.yml, where its update is explained.
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     restart: unless-stopped
     logging: *logging
     environment:
@@ -46,7 +47,6 @@ services:
       # Read by the daily purge, which takes its settings from here
       # (deploy/admin/lib.sh): whose account the legacy tables belong to.
       POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}
-      POCKET_SIGNUP_ALLOWLIST: ${POCKET_SIGNUP_ALLOWLIST:-}
     depends_on:
       db:
         condition: service_healthy

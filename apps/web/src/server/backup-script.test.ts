@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   utimesSync,
@@ -57,5 +58,24 @@ describe("deploy/backup.sh", () => {
     expect(mode(join(out, dumps[0] ?? ""))).toBe(0o600);
     expect(mode(out)).toBe(0o700);
     rmSync(root, { recursive: true });
+  });
+});
+
+describe("the Postgres image", () => {
+  it("is the same digest in production, development and the tests", () => {
+    const images = [
+      "compose.prod.yml",
+      "docker-compose.yml",
+      "scripts/swarm/test-db.sh",
+      "deploy/admin/smoke.sh",
+    ].map((path) => {
+      const text = readFileSync(
+        fileURLToPath(new URL(`../../../../${path}`, import.meta.url)),
+        "utf8",
+      );
+      return /postgres:18-alpine@sha256:[0-9a-f]{64}/.exec(text)?.[0];
+    });
+    expect(images[0]).toBeDefined();
+    expect(new Set(images).size).toBe(1);
   });
 });

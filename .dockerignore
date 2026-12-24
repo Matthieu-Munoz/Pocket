@@ -22,3 +22,4 @@ downloads
 **/*.keystore
 **/*.p12
 **/*.pem
+**/*.key
