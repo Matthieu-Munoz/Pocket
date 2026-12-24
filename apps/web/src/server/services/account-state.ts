@@ -41,7 +41,11 @@ export type DeviceState = {
   stoppedAt: string | null;
   /** Hex or null; absent when the database had no such column. */
   homeKeyVerifier?: string | null;
-  /** That key's epoch, as `homeKeyVerifier`. */
+  /**
+   * The home's epoch, any integer; absent as `homeKeyVerifier`. The two are a
+   * pair: an epoch with a null verifier is a home that hasn't shown its key
+   * yet, both null one whose way back ended.
+   */
   homeKeyEpoch?: number | null;
 };
 /** What ties the file to the database it was written from. */
@@ -194,7 +198,7 @@ const DEVICE: Checks = {
   revokedAt: orNull(isDate),
   stoppedAt: orNull(isDate),
   homeKeyVerifier: orAbsent(orNull(isHex)),
-  homeKeyEpoch: orAbsent(orNull(isCount)),
+  homeKeyEpoch: orAbsent(orNull(Number.isSafeInteger)),
 };
 
 function rowsOf(value: unknown, checks: Checks, what: string): void {
@@ -296,14 +300,17 @@ export function carryOver(previous: AccountState, state: AccountState): void {
   const devices = new Map(previous.devices.map((d) => [d.id, d]));
   for (const d of state.devices) {
     const before = devices.get(d.id);
-    if (!before?.homeKeyVerifier) continue;
-    if (d.homeKeyVerifier === undefined) {
+    if (!before) continue;
+    if (
+      d.homeKeyVerifier === undefined &&
+      before.homeKeyVerifier !== undefined
+    ) {
       d.homeKeyVerifier = before.homeKeyVerifier;
       carried.add("homeKeyVerifier");
     }
     if (
       d.homeKeyEpoch === undefined &&
-      typeof before.homeKeyEpoch === "number" &&
+      before.homeKeyEpoch !== undefined &&
       d.homeKeyVerifier === before.homeKeyVerifier
     ) {
       d.homeKeyEpoch = before.homeKeyEpoch;
@@ -319,7 +326,9 @@ export function carryOver(previous: AccountState, state: AccountState): void {
  */
 export function leaveOutUnknown(state: AccountState): void {
   for (const d of state.devices) {
-    if (d.homeKeyVerifier !== null) continue;
+    if (d.homeKeyVerifier !== null || typeof d.homeKeyEpoch === "number") {
+      continue;
+    }
     delete d.homeKeyVerifier;
     delete d.homeKeyEpoch;
   }
@@ -356,8 +365,13 @@ export async function fillCarried(
   const devices = new Map(previous.devices.map((d) => [d.id, d]));
   for (const d of state.devices) {
     const before = devices.get(d.id);
-    if (!before?.homeKeyVerifier) continue;
-    if (carried.has("homeKeyVerifier") && d.homeKeyVerifier === null) {
+    if (!before) continue;
+    if (
+      carried.has("homeKeyVerifier") &&
+      before.homeKeyVerifier &&
+      d.homeKeyVerifier === null &&
+      typeof d.homeKeyEpoch !== "number"
+    ) {
       await tx.execute(
         sql`update public.devices
           set home_key_verifier = ${bytea(before.homeKeyVerifier)}
@@ -594,7 +608,7 @@ async function applyDevices(
   const deviceColumns = await columnsOf(tx, "devices");
   const parts = await columnsOf(tx, "sync_parts");
   const pocketColumns = await columnsOf(tx, "pockets");
-  const listed = sql`jsonb_to_recordset(${JSON.stringify(states)}::text::jsonb) as j(id uuid, "revokedAt" timestamptz, "stoppedAt" timestamptz, "homeKeyVerifier" text, "homeKeyEpoch" int)`;
+  const listed = sql`jsonb_to_recordset(${JSON.stringify(states)}::text::jsonb) as j(id uuid, "revokedAt" timestamptz, "stoppedAt" timestamptz)`;
 
   counts.devicesRemoved += (
     await tx.execute(
@@ -632,27 +646,32 @@ async function applyDevices(
     counts.copiesStopped += stopped.filter((r) => r.stopped).length;
   }
   if (!deviceColumns.has("home_key_verifier")) return;
-  const homeEpoch = deviceColumns.has("home_key_epoch");
-  // Cleared since the dump. Picked here: SQL would read an absent property,
-  // which says nothing, as a null too.
-  const cleared = states.filter((d) => d.homeKeyVerifier === null);
-  if (cleared.length > 0) {
-    await tx.execute(
-      sql`update public.devices set home_key_verifier = null${homeEpoch ? sql`, home_key_epoch = null` : sql``}
-        where home_key_verifier is not null
-        and id in ${cleared.map((d) => d.id)}`,
-    );
-  }
-  const epoch = homeEpoch
+  // The pair as in the file, cleared ones included. Picked here: SQL would
+  // read an absent property, which says nothing, as a null too.
+  const pairs = states.flatMap((d) =>
+    d.homeKeyVerifier === undefined
+      ? []
+      : [
+          {
+            id: d.id,
+            verifier: d.homeKeyVerifier,
+            epoch: d.homeKeyEpoch ?? null,
+            // No epoch column at the export: the same key keeps the one it has.
+            keep: d.homeKeyEpoch === undefined && d.homeKeyVerifier !== null,
+          },
+        ],
+  );
+  const epoch = deviceColumns.has("home_key_epoch")
     ? sql`, home_key_epoch = case
-        when j."homeKeyEpoch" is not null then j."homeKeyEpoch"
-        when encode(d.home_key_verifier, 'hex') = j."homeKeyVerifier" then d.home_key_epoch
+        when j.keep and encode(d.home_key_verifier, 'hex') = j.verifier then d.home_key_epoch
+        else j.epoch
       end`
     : sql``;
   await tx.execute(
     sql`update public.devices d
-      set home_key_verifier = decode(j."homeKeyVerifier", 'hex')${epoch}
-      from ${listed} where j.id = d.id and j."homeKeyVerifier" is not null`,
+      set home_key_verifier = decode(j.verifier, 'hex')${epoch}
+      from jsonb_to_recordset(${JSON.stringify(pairs)}::text::jsonb) as j(id uuid, verifier text, epoch int, keep boolean)
+      where j.id = d.id`,
   );
 }
 

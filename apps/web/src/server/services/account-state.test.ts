@@ -700,6 +700,77 @@ describe("the columns a database may not have", () => {
     expect(await held()).toEqual([null, null]);
   });
 
+  it("a home that hasn't shown its key keeps its epoch, zero and below included", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    const pair = async () => {
+      const [d] = (await exported(live.db)).devices;
+      return [d?.homeKeyVerifier, d?.homeKeyEpoch];
+    };
+    const put = (verifier: string | null, epoch: number | null) =>
+      live.db.execute(
+        sql`update devices set home_key_verifier = decode(${verifier}::text, 'hex'), home_key_epoch = ${epoch}::int`,
+      );
+    const key = "04".repeat(32);
+    for (const epoch of [3, 0, -2]) {
+      for (const verifier of [null, key]) {
+        await put(verifier, epoch);
+        const file = parseAccountState(
+          formatAccountState(await marked(live.db)),
+        );
+        await put("05".repeat(32), 9);
+        await applyAccountState(live.db, [file]);
+        expect(await pair()).toEqual([verifier, epoch]);
+      }
+    }
+  });
+
+  it("without the epoch in the file, a cleared key clears it and the same key keeps it", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    const key = "04".repeat(32);
+    const apply = async (homeKeyVerifier: string | null) => {
+      await live.db.execute(
+        sql`update devices set home_key_verifier = decode(${key}, 'hex'), home_key_epoch = 3`,
+      );
+      const file = await marked(live.db);
+      for (const d of file.devices) {
+        d.homeKeyVerifier = homeKeyVerifier;
+        delete d.homeKeyEpoch;
+      }
+      await applyAccountState(live.db, [file]);
+      const [d] = (await exported(live.db)).devices;
+      return [d?.homeKeyVerifier, d?.homeKeyEpoch];
+    };
+    expect(await apply(null)).toEqual([null, null]);
+    expect(await apply(key)).toEqual([key, 3]);
+    expect(await apply("05".repeat(32))).toEqual(["05".repeat(32), null]);
+  });
+
+  it("a rollback carries an epoch without its key, and gives it back", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    await live.db.execute(sql`update devices set home_key_epoch = 0`);
+    const before = await exported(live.db);
+    await drop(live.db, "devices", "home_key_verifier");
+    await drop(live.db, "devices", "home_key_epoch");
+    const older = await exported(live.db);
+    carryOver(before, older);
+    expect(older.devices).toEqual(before.devices);
+    await add(live.db, "devices", "home_key_verifier", "bytea");
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    await live.db.transaction(async (tx) => {
+      const state = await readState(tx);
+      if (!state) throw new Error("no accounts");
+      await fillCarried(tx, older, state);
+      expect(state.devices).toEqual(before.devices);
+    });
+    expect((await exported(live.db)).devices).toEqual(before.devices);
+  });
+
   it("the file keeps the verifiers through a rollback, and gives them back once the columns are there", async () => {
     const live = await open();
     await createTestAccount(live.db, { device: phone });
