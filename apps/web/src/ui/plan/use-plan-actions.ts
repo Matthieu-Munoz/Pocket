@@ -46,6 +46,7 @@ import {
   unarchiveCommand,
   undoably,
 } from "./plan-writes";
+import { useSend } from "./use-send";
 
 /** The two panes share the page from large, below that the editor replaces the list. */
 export const LARGE = "(min-width: 75rem)";
@@ -105,6 +106,7 @@ export function usePlanActions(ctx: {
   const snackbar = useSnackbar();
   const writer = useStoreWriter();
   const { run } = writer;
+  const send = useSend();
   const [groupEditor, setGroupEditor] = useState<GroupEditorState>(null);
   const [archiveAsk, setArchiveAsk] = useState<{
     group: Group;
@@ -212,7 +214,10 @@ export function usePlanActions(ctx: {
     try {
       done(
         "Modification enregistrée",
-        await undoably(writer, { type: "group.unarchive", id: group.id }),
+        await undoably(
+          { ...writer, send },
+          { type: "group.unarchive", id: group.id },
+        ),
       );
     } catch (error) {
       fail(error);
@@ -430,7 +435,10 @@ export function usePlanActions(ctx: {
     if (afterDelete)
       afterDelete.current = focus ? { gone: line.id, focus } : null;
     try {
-      const undo = await undoably(writer, { type: "line.delete", id: line.id });
+      const undo = await undoably(
+        { ...writer, send },
+        { type: "line.delete", id: line.id },
+      );
       if (!listed) leaveRemoved(line);
       if (!withUndo) return;
       done("Ligne supprimée", async () => {
@@ -536,7 +544,10 @@ export function usePlanActions(ctx: {
   const unarchiveLine = async (line: Line) => {
     const group = allGroups.find((g) => g.id === line.groupId);
     try {
-      const undo = await undoably(writer, unarchiveCommand(line, group));
+      const undo = await undoably(
+        { ...writer, send },
+        unarchiveCommand(line, group),
+      );
       done("Ligne désarchivée", undo, [line.id]);
     } catch (error) {
       fail(error);

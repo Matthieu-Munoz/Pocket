@@ -9,7 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { planScreenData } from "@/app/(app)/plan/plan-data";
 import type { MenuItem } from "@/ui/system/menu";
-import { commandDone, commandResult } from "./local-data";
+import { commandResult } from "./local-data";
+import { commandDone } from "./use-send";
 
 const today = "2026-12-10" as IsoDate;
 type SnackbarAction = { label: string; onAction: () => void };
@@ -26,9 +27,14 @@ vi.mock("./local-data", async (original) => ({
   ...(await original<typeof import("./local-data")>()),
   useStoreWriter: () => ({
     run: async (command: CommandInput) => commandResult(store.run(command)),
-    send: async (command: CommandInput) => commandDone(store.run(command)),
     state: () => store.state,
   }),
+}));
+
+vi.mock("./use-send", async (original) => ({
+  ...(await original<typeof import("./use-send")>()),
+  useSend: () => async (command: CommandInput) =>
+    commandDone(store.run(command)),
 }));
 
 const { usePlanActions } = await import("./use-plan-actions");

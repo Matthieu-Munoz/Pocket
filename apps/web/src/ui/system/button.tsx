@@ -184,8 +184,7 @@ export function buttonClasses({
  * nothing to look for. It finds this one.
  */
 const markAutoFocus = (button: HTMLButtonElement | null) => {
-  button?.setAttribute("autofocus", "");
-  return () => button?.removeAttribute("autofocus");
+  if (button) button.autofocus = true;
 };
 
 /**

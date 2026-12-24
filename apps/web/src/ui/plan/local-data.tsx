@@ -73,49 +73,29 @@ const STATUS: Record<"invalid" | "not_found" | "conflict", number> = {
  * French message), so the screens' `apiErrorMessage` reads it as before.
  */
 export function commandResult<R>(outcome: CommandOutcome<R>): R {
-  return commandDone(outcome).result;
-}
-
-/** The same with what the command wrote, for its _Annuler_ (`undoably`). */
-export function commandDone<R>(outcome: CommandOutcome<R>): Done<R> {
   if ("error" in outcome) {
     throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
   }
-  return outcome;
+  return outcome.result;
 }
-
-type Done<R> = Exclude<CommandOutcome<R>, { error: unknown }>;
 
 /** Runs a command in the store; resolves to its result, throws on a refusal. */
 export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
-/** `Run`, answering what was written too. */
-export type Send = <T extends CommandType>(
-  command: Extract<CommandInput, { type: T }>,
-) => Promise<Done<ResultOf<T>>>;
-
-function useSend(): Send {
+export function useRun(): Run {
   const revision = useRecordRevision();
   const run = useOptionalStoreActions()?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
-    ): Promise<Done<ResultOf<T>>> => {
+    ): Promise<ResultOf<T>> => {
       if (!run) throw new NoLeaderError();
-      return ownChange(async () => commandDone(await run(command)), revision);
+      return ownChange(async () => commandResult(await run(command)), revision);
     },
     [run, revision],
-  ) as Send;
-}
-
-const runOf = (send: Send): Run =>
-  (async (command) => (await send(command)).result) as Run;
-
-export function useRun(): Run {
-  const send = useSend();
-  return useMemo(() => runOf(send), [send]);
+  ) as Run;
 }
 
 /**
@@ -124,23 +104,21 @@ export function useRun(): Run {
  */
 export function useStoreWriter(): {
   run: Run;
-  send: Send;
   state: () => LocalState;
 } {
-  const send = useSend();
+  const run = useRun();
   const state = useOptionalStoreSelect((s) => s?.state ?? null);
   const latest = useRef(state);
   latest.current = state;
   return useMemo(
     () => ({
-      run: runOf(send),
-      send,
+      run,
       state: () => {
         if (!latest.current) throw new NoLeaderError();
         return latest.current;
       },
     }),
-    [send],
+    [run],
   );
 }
 

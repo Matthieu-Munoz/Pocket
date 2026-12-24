@@ -20,8 +20,8 @@ import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
 import { FormError } from "@/ui/system/form-feedback";
-import { usePinnedBar } from "@/ui/system/snackbar";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
+import { usePinnedBar } from "./use-pinned-bar";
 
 /** What every step after the first reads (server-loaded by the page). */
 export type StepData = {

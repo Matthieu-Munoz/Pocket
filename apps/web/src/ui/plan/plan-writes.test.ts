@@ -11,7 +11,7 @@ import { TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
 import { LeaderLostError } from "@/local";
 import { emptyLineForm, validateLineForm } from "./line-form";
-import { commandDone, commandResult, type Run, type Send } from "./local-data";
+import { commandResult, type Run } from "./local-data";
 import {
   putBackOverrides,
   saveGroup,
@@ -20,6 +20,7 @@ import {
   unarchiveCommand,
   undoably,
 } from "./plan-writes";
+import { commandDone, type Send } from "./use-send";
 
 /**
  * The store's commands over an in-memory store. `loseNext` makes the next

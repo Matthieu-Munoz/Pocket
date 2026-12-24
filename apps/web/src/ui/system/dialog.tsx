@@ -381,25 +381,16 @@ const FORM_BUTTONS_PINNED = [
 /** The line editor pins its own row (setup's step 5): not in a short dialog. */
 const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
 
-const CONTROLS =
-  "input, select, textarea, a[href], button:not([tabindex='-1'])";
-
 /**
  * A dialog too tall for its window gives the focus to what scrolls in it: it
- * goes to the first control there instead (a form's first field). One with
- * nothing to press keeps it, so its keys scroll.
+ * goes to the first control there that takes it instead (a form's first
+ * field). One with nothing to press keeps it, so its keys scroll.
  */
-function focusInside(dialog: HTMLDialogElement) {
-  const scroller = dialog.querySelector("[data-scroller]");
-  if (!scroller || document.activeElement !== scroller) return;
-  [...scroller.querySelectorAll<HTMLElement>(CONTROLS)]
-    .find(
-      (el) =>
-        el.checkVisibility() &&
-        !el.closest("[inert], :disabled") &&
-        el.closest("dialog") === dialog,
-    )
-    ?.focus({ preventScroll: true });
+function focusInside() {
+  for (const el of document.querySelectorAll<HTMLElement>(
+    "[data-scroller]:focus :is(input,select,textarea,a,button:not([tabindex='-1']))",
+  ))
+    if (el.closest("[data-scroller]:focus")) el.focus({ preventScroll: true });
 }
 
 /**

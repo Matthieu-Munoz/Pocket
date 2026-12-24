@@ -113,7 +113,8 @@ export const move = (a: string, b: string) => {
 };
 
 export const useRun = () => run;
-const writer = { run, send, state: () => state };
+export const useSend = () => send;
+const writer = { run, state: () => state };
 export const useStoreWriter = () => writer;
 export const useLoadedState = () =>
   useSyncExternalStore(subscribe, () => state);

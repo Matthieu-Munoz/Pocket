@@ -20,7 +20,8 @@ import { MirrorState } from "@/local/mirror";
 import { createOrPatch } from "./create-or-patch";
 import type { GroupLook } from "./group-style";
 import type { LineBody } from "./line-form";
-import type { Run, Send } from "./local-data";
+import type { Run } from "./local-data";
+import type { Send } from "./use-send";
 
 export type PlanWriter = { run: Run; state: () => LocalState };
 
