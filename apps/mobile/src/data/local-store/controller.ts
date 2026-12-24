@@ -36,6 +36,7 @@ import {
   checkSwitchTarget,
   type LocalOpen,
   openLocal,
+  opensAside,
   openWithKey,
   switchTarget,
 } from "./open-local";
@@ -281,6 +282,11 @@ export type LocalController = {
    * the sign-out that would remove it (design §8.5). Null in any other phase.
    */
   lockedMode(): Promise<LockedMode | null>;
+  /**
+   * Unsent changes in copies set aside that the key kept here (or `entry`'s,
+   * before it is kept) opens nothing of: they stay, and are told.
+   */
+  keptUnread(entry?: DataKeyEntry): Promise<number>;
   /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
@@ -862,6 +868,27 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         };
       }
       return found;
+    },
+
+    async keptUnread(entry) {
+      await launched();
+      const a = await getAdapter();
+      const key = entry ?? (await deps.keys.read());
+      let count = 0;
+      for (const x of await a.asides()) {
+        if (x.restoredAt !== null || x.reason === "stopped" || !x.outbox)
+          continue;
+        const opens =
+          key !== null &&
+          x.pocketId === key.pocketId &&
+          (await opensAside(
+            { adapter: a, provider: deps.provider },
+            key,
+            x.name,
+          ));
+        if (!opens) count += x.outbox;
+      }
+      return count;
     },
 
     async unsentCount() {

@@ -18,6 +18,7 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
+import { localController } from "@/data/local-store/device";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { useOnline } from "@/ui/plan/useOnline";
@@ -138,6 +139,19 @@ function useChangeWords() {
   };
 }
 
+/** Unsent changes of a copy this phone's key doesn't open: kept aside, told with the store's own. */
+function useKeptUnread(): number {
+  const [count, setCount] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      localController()
+        .keptUnread()
+        .then(setCount, () => {});
+    }, []),
+  );
+  return count;
+}
+
 /**
  * Réglages › Synchronisation, sync on (sync.md § The section in Réglages):
  * the state, _Appareils_, then _Mots de récupération_ when the words are
@@ -157,8 +171,8 @@ export function SyncSection(): ReactNode {
   useEffect(() => {
     if (!said) setOpen(false);
   }, [said]);
-  const aside =
-    status.quarantine > 0 ? quarantineLine(status.quarantine) : null;
+  const left = useKeptUnread() + status.quarantine;
+  const aside = left > 0 ? quarantineLine(left) : null;
   const paused = useSyncExternalStore(behind.subscribe, behind.get);
   const notice = syncNotice({ paused, relayDate: status.relayDate ?? null });
   // This phone is the data home (sync off): the switch, off, and the

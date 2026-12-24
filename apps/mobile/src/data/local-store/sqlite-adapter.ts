@@ -114,6 +114,8 @@ export type SqliteAdapter = PersistenceAdapter & {
   asides(): Promise<AsideInfo[]>;
   /** An aside's unsent rows, in their order (sealed: listed, or exported once opened). */
   readAsideOutbox(name: string): Promise<SealedRow[]>;
+  /** Some of an aside's rows, of `epoch` first: whether a key opens it is tried on them. */
+  sampleAside(name: string, epoch: number): Promise<SealedRow[]>;
   /**
    * Puts these rows in place of an aside's unsent ones, in this order, in
    * one transaction: a stopped copy's changes sealed again under the key
@@ -641,6 +643,19 @@ export function createSqliteAdapter(
         if (found.restored_at !== null) return [];
         const rows = await db.getAllAsync<RowCols>(
           `SELECT slot, epoch, hlc, blob FROM ${name}_outbox ORDER BY position`,
+        );
+        return rows.map(sealed);
+      });
+    },
+
+    sampleAside(name, epoch) {
+      return serial(async () => {
+        if ((await asideRow(name)).restored_at !== null) return [];
+        const rows = await db.getAllAsync<RowCols>(
+          `SELECT * FROM (SELECT slot, epoch, hlc, blob FROM ${name}_journal
+           UNION ALL SELECT slot, epoch, hlc, blob FROM ${name}_outbox)
+           ORDER BY epoch = ? DESC LIMIT 8`,
+          epoch,
         );
         return rows.map(sealed);
       });

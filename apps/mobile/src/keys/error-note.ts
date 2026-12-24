@@ -5,8 +5,10 @@ import {
   ApiError,
   KEYS_COPY as C,
   OlderKeyError,
+  quarantineLine,
   RotationUnsureError,
 } from "@pocket/shared";
+import { KeptUnreadError } from "./handover";
 
 const OLDER_KEY =
   "C’est une ancienne clé de ton budget. Ajoute cet appareil avec un autre, ou avec tes 12 mots les plus récents.";
@@ -28,6 +30,7 @@ export function keyRefusedNote(error: unknown): string | null {
   if (error instanceof OlderKeyError) return OLDER_KEY;
   if (error instanceof ServerBehindError) return SERVER_BEHIND;
   if (error instanceof RotationUnsureError) return CHANGE_UNFINISHED;
+  if (error instanceof KeptUnreadError) return quarantineLine(error.count);
   return null;
 }
 

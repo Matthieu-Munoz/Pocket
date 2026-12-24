@@ -299,6 +299,7 @@ export async function startWithHandover(
         check: job.check,
         opened,
         reads: (key) => keyReadsPocket(provider, job.api, key),
+        keptUnread: (entry) => controller.keptUnread(entry),
         device: async () => {
           const { me, deviceId } = await phoneDevice(job);
           stoppedThere = me.devices.some(

@@ -24,6 +24,8 @@ const world = vi.hoisted(() => ({
   inSection: [] as unknown[],
   rows: [] as Row[],
   sync: { state: "idle", outbox: 0, quarantine: 0 } as object,
+  /** Changes of a copy set aside that this phone's key doesn't open. */
+  keptUnread: 0,
   behind: false,
   switch: null as SwitchRow | null,
   kept: null as { noted: boolean; doubted: boolean } | null,
@@ -47,6 +49,9 @@ vi.mock("expo-router", async () => {
       }, [fn]),
   };
 });
+vi.mock("@/data/local-store/device", () => ({
+  localController: () => ({ keptUnread: async () => world.keptUnread }),
+}));
 vi.mock("@/data/local-store", () => ({
   useRelaySync: () => world.sync,
   takeRelayDate: async () => {
@@ -222,4 +227,15 @@ it("words that don't open the Pocket's envelope: to check, not noted", async () 
   expect(row("Mots de récupération")?.value).toBe("À vérifier");
   await root.unmount();
   world.kept = null;
+});
+
+it("changes of a copy this phone can't open are told with the ones set aside", async () => {
+  world.sync = { state: "idle", outbox: 0, quarantine: 1 };
+  world.keptUnread = 2;
+  const root = await mount(createElement(SyncSection));
+  expect(world.switch?.note).toBe(
+    "3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
+  );
+  world.keptUnread = 0;
+  await root.unmount();
 });

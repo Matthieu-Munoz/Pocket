@@ -11,7 +11,13 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { keyReadsPocket, takeHandover, WrongKeyError } from "./handover";
+import { keysErrorNote } from "./error-note";
+import {
+  KeptUnreadError,
+  keyReadsPocket,
+  takeHandover,
+  WrongKeyError,
+} from "./handover";
 import { createKeyWork } from "./key-work";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -225,7 +231,26 @@ describe("the key that comes opens a row of the Pocket before it is kept", () =>
 
   it("reads one: it is the Pocket's; none of its epoch: nothing to try", async () => {
     expect(await reads(await pageOf(key.dataKey, 2))).toBe(true);
-    expect(await reads(await pageOf(new Uint8Array(32).fill(7), 1))).toBe(true);
+    expect(await reads(await pageOf(new Uint8Array(32).fill(7), 1))).toBeNull();
+  });
+
+  it("nothing to read, over changes another key sealed here: not kept, they stay", async () => {
+    const w = await world({ held: null, open: false });
+    const taking = (kept: number) =>
+      takeHandover(
+        { ...w.deps, reads: async () => null, keptUnread: async () => kept },
+        key,
+      );
+    await expect(taking(3)).rejects.toMatchObject({
+      name: "KeptUnreadError",
+      count: 3,
+    });
+    expect(w.log).toEqual([]);
+    expect(keysErrorNote(new KeptUnreadError(3))).toBe(
+      "3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
+    );
+    await taking(0);
+    expect(w.log).toEqual(["start 2"]);
   });
 
   it("reads none: not kept, and the phone stays as it was", async () => {

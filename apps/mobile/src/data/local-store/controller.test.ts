@@ -626,6 +626,9 @@ describe("the local controller", () => {
     await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
     // The first Pocket's unsent changes wait in its aside.
     expect(await c.unsentCount()).toBe(unsent);
+    // This key opens nothing of them; their own would.
+    expect(await c.keptUnread()).toBe(unsent);
+    expect(await c.keptUnread(entry)).toBe(0);
   });
 
   it("wipe: the sync stops, the store, its asides, the key and the mode go; noKey", async () => {

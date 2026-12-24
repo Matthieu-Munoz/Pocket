@@ -46,7 +46,9 @@ export type HandoverDeps = {
     pocketId: Id;
     dataKey: Uint8Array;
     epoch: number;
-  }): Promise<boolean>;
+  }): Promise<boolean | null>;
+  /** Changes kept here that a key opens nothing of (`LocalController.keptUnread`). */
+  keptUnread?(entry: KeyEntry): Promise<number>;
   work: KeyWork;
   /** This phone registered as a device of the Pocket. */
   device(): Promise<{ pocketId: Id; deviceId: Id }>;
@@ -88,6 +90,18 @@ export class WrongKeyError extends Error {
   }
 }
 
+/**
+ * The Pocket holds nothing under the key that came, while this phone keeps
+ * changes another key sealed: the key isn't taken over them, as if the
+ * budget were empty. They stay, and the page says so.
+ */
+export class KeptUnreadError extends Error {
+  constructor(readonly count: number) {
+    super("keys: a copy kept here is under another key");
+    this.name = "KeptUnreadError";
+  }
+}
+
 /** Whether two entries are one key at one epoch. */
 export const opensSameKey = (
   a: { dataKey: Uint8Array; epoch: number },
@@ -98,14 +112,14 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
 
 /**
- * Whether `key` opens one of the relay's rows of its epoch; true with none
+ * Whether `key` opens one of the relay's rows of its epoch; null with none
  * to try (a Pocket with nothing in it yet).
  */
 export async function keyReadsPocket(
   provider: CryptoProvider,
   api: Pick<ApiClient, "syncPull">,
   key: { pocketId: Id; dataKey: Uint8Array; epoch: number },
-): Promise<boolean> {
+): Promise<boolean | null> {
   const keys = await deriveKeys(provider, key.dataKey, key.epoch);
   let after = 0;
   let tried = 0;
@@ -127,7 +141,7 @@ export async function keyReadsPocket(
         if (!(error instanceof CryptoError)) throw error;
       }
     }
-    if (!page.more || page.seq <= after) return tried === 0;
+    if (!page.more || page.seq <= after) return tried === 0 ? null : false;
     after = page.seq;
   }
 }
@@ -155,8 +169,13 @@ export function takeHandover(
     const forgetWords = () => deps.vault.forget();
     const kept = await deps.currentKey();
     if (kept?.pocketId === pocketId) refuseOlderKey(kept, handover);
-    if ((await deps.reads?.({ pocketId, ...handover })) === false)
-      throw new WrongKeyError();
+    const reads = await deps.reads?.({ pocketId, ...handover });
+    if (reads === false) throw new WrongKeyError();
+    if (reads === null && deps.openRecords() === null) {
+      const entry = { pocketId, deviceId, ...handover };
+      const unread = (await deps.keptUnread?.(entry)) ?? 0;
+      if (unread > 0) throw new KeptUnreadError(unread);
+    }
     deps.check?.();
     const doubtWords = () => deps.vault.doubt(pocketId, true);
     const { opened } = deps;

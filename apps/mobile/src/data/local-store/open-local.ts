@@ -11,7 +11,9 @@
 //   restore with the 12 words gives the same key back): the aside becomes
 //   the store again, so its unsent outbox goes to the relay. Every waiting
 //   aside is then settled (no more restore screen); an aside of another
-//   Pocket stays, listed with its unsent count (`asides()`).
+//   Pocket stays, listed with its unsent count (`asides()`). So does one
+//   this key opens nothing of (the Pocket went to another key since): put
+//   back, it would show an empty budget over rows nobody reads.
 // - A key that can't be read right now (the Keystore busy) throws: the
 //   store is left as it is and the next launch tries again.
 // - The key of another Pocket than the store's: the store is moved aside
@@ -26,6 +28,7 @@ import {
   type Id,
   type IsoDate,
   LocalStore,
+  openRecord,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
 import { type SqliteAdapter, SWITCH_PREF } from "./sqlite-adapter";
@@ -131,6 +134,28 @@ export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   return opened;
 }
 
+/** Whether `entry`'s key opens something of an aside; true when it holds nothing. */
+export async function opensAside(
+  d: Pick<OpenDeps, "adapter" | "provider">,
+  entry: DataKeyEntry,
+  name: string,
+): Promise<boolean> {
+  const rows = await d.adapter.sampleAside(name, entry.epoch);
+  if (rows.length === 0) return true;
+  const keys = await deriveKeys(d.provider, entry.dataKey, entry.epoch);
+  for (const { slot, hlc, blob, epoch } of rows) {
+    if (epoch !== entry.epoch) continue;
+    try {
+      const ctx = { pocketId: entry.pocketId, slot, hlc };
+      await openRecord(d.provider, keys, ctx, blob);
+      return true;
+    } catch {
+      // Another key's row, or a damaged one: the next tells.
+    }
+  }
+  return false;
+}
+
 /** Opens (or starts) the store of `entry`'s Pocket; another Pocket's store is moved aside first. */
 export async function openWithKey(
   deps: OpenDeps,
@@ -158,13 +183,17 @@ export async function openWithKey(
     // An empty store: the rare path (first run, restore, another Pocket).
     fresh = true;
     const asides = await deps.adapter.asides();
-    const mine = asides.find(
-      (a) =>
+    let mine: (typeof asides)[number] | undefined;
+    for (const a of asides)
+      if (
+        !mine &&
         a.restoredAt === null &&
         a.reason !== "stopped" &&
         a.name !== aside &&
-        a.pocketId === entry.pocketId,
-    );
+        a.pocketId === entry.pocketId &&
+        (await opensAside(deps, entry, a.name))
+      )
+        mine = a;
     if (!pending && mine && !(await deps.stopped?.(entry.pocketId))) {
       await deps.adapter.restoreAside(mine.name);
       restored = mine.name;
