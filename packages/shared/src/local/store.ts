@@ -23,7 +23,7 @@ import type {
 } from "../commands/types";
 import { openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import type { CryptoProvider, PocketKeys } from "../crypto/types";
-import { addDays, type Id, type IsoDate } from "../domain/primitives";
+import { addDays, type Id, type IsoDate, idSchema } from "../domain/primitives";
 import { compareHlc, hlcNow, hlcReceive, hlcZero } from "./hlc";
 import { compareVersions, mergeRecord } from "./merge";
 import {
@@ -38,7 +38,8 @@ export { CAUGHT_UP_MS, MAX_CLOCK_AHEAD_MS } from "./replication";
 
 import { openSnapshot, sealSnapshot } from "./snapshot";
 import {
-  type ClockAnchor,
+  type CarriedRows,
+  type HeldClock,
   type Hlc,
   type IsoDateTime,
   type LocalRecord,
@@ -46,6 +47,7 @@ import {
   type PersistenceAdapter,
   type QuarantinedRow,
   type QuarantineReason,
+  type RawRecord,
   RECORD_KINDS,
   type RecordKind,
   type SealedRow,
@@ -85,9 +87,15 @@ export type StoreContext = {
 /**
  * Called after every change to the state, with the notes it brought (a
  * conflict). `more`: the change is one page of a pull with more to come, so
- * a screen can wait for the last one (Y7).
+ * a screen can wait for the last one (Y7). `cause` is `clock` when the store
+ * only stamped records again after a clock correction: the rows wait for the
+ * next sync, and the change itself never starts one.
  */
-export type StoreListener = (notes: readonly Note[], more: boolean) => void;
+export type StoreListener = (
+  notes: readonly Note[],
+  more: boolean,
+  cause?: "clock",
+) => void;
 
 /** The typed words that allow `wipe` (design §8.3, §8.5). */
 export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
@@ -102,6 +110,12 @@ export const TOMBSTONE_DATA_DAYS = 30;
  * took. A corrected clock this close to it is right.
  */
 const CLOCK_TOLERANCE_MS = 5_000;
+/**
+ * How far a relay date may be from what this device knows of the time. A
+ * date further away is not used until the device's clock agrees or the
+ * person confirms it (`LocalStore.doubtedDate`, `confirmDate`).
+ */
+export const CLOCK_JUMP_MS = 48 * 3_600_000;
 /** A right anchor is written again only after this long (one commit a minute at most). */
 const ANCHOR_KEPT_MS = 60_000;
 /**
@@ -116,6 +130,14 @@ export const PUSHED_KEPT_MS = 30 * 86_400_000;
  * A repeat comes from the sheet that sent the move, moments later.
  */
 export const MOVES_KEPT = 20;
+/**
+ * Rows this key can't open that the store keeps, at most: beyond, a new one
+ * is left out (the relay still has it, and a new key's store pulls it all
+ * again). Records a newer app wrote are always kept.
+ */
+export const UNREAD_KEPT = 1_000;
+/** How often one launch sends a readable version over an unreadable one, per record. */
+export const REPAIRS_MAX = 3;
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -133,6 +155,42 @@ const byId = (a: LocalRecord, b: LocalRecord) =>
 const isLive = (r: LocalRecord) => r.deletedAt === null && r.data !== null;
 const millisOf = (hlc: Hlc) => Number(hlc.slice(0, 13));
 
+/** What the since-boot clock counted since the anchor; null with none, or in another boot. */
+function sinceAnchorOf(
+  anchor: HeldClock["clockAnchor"],
+  at: BootClock | null,
+): number | null {
+  if (!anchor || at?.boot !== anchor.boot) return null;
+  const since = at.elapsedMs - anchor.elapsedMs;
+  return since >= 0 ? since : null;
+}
+
+/**
+ * What `clock` says when the device's clocks read `wall` and `at`: in the
+ * anchor's boot, the relay's time plus what that clock counted since; after
+ * a restart, the wall clock plus the kept offset, never before the anchor;
+ * with no anchor, the wall clock plus the offset.
+ */
+function clockAt(
+  { clockAnchor: anchor, clockOffsetMs }: HeldClock,
+  wall: number,
+  at: BootClock | null,
+): number {
+  if (!anchor) return wall + clockOffsetMs;
+  const since = sinceAnchorOf(anchor, at);
+  if (since !== null) return anchor.serverMs + since;
+  return Math.max(wall + clockOffsetMs, anchor.serverMs);
+}
+
+/** The same clock counted from the device's clocks as they read now. */
+function tied(clock: HeldClock, wall: number, at: BootClock | null): HeldClock {
+  const serverMs = clockAt(clock, wall, at);
+  return {
+    clockOffsetMs: serverMs - wall,
+    clockAnchor: at ? { serverMs, ...at } : null,
+  };
+}
+
 /** A plan move's client id, when it has one. Read before the command is checked. */
 const moveIdOf = (command: CommandInput): Id | undefined =>
   command.type === "plan.move"
@@ -140,7 +198,7 @@ const moveIdOf = (command: CommandInput): Id | undefined =>
     : undefined;
 
 type Opened =
-  | { ok: true; record: LocalRecord }
+  | { ok: true; record: LocalRecord; raw: RawRecord }
   | { ok: false; reason: QuarantineReason };
 
 type RunOptions = {
@@ -172,6 +230,8 @@ export class LocalStore {
   /** Slots the relay said lost to a newer version: a conflict note when it arrives. */
   private readonly superseded = new Map<string, Hlc>();
   private readonly slots = new Map<string, Uint8Array>();
+  /** Unreadable relay rows answered with this device's version, by slot (`REPAIRS_MAX`). */
+  private readonly repairs = new Map<string, number>();
   /** The first answer of each move run since the open, by its id (`movesDone`'s, at most). */
   private readonly moves = new Map<Id, ResultOf<"plan.move">>();
   private readonly listeners = new Set<StoreListener>();
@@ -298,6 +358,25 @@ export class LocalStore {
     );
   }
 
+  /** What shows the relay that this store's key is held (`PocketKeys.proof`): sent with each push. */
+  get relayProof(): string {
+    return this.keys.proof;
+  }
+
+  /**
+   * The relay's time now, when its date is too far from what this device
+   * knows to be used (`CLOCK_JUMP_MS`); null otherwise. The corrected clock
+   * then stays as it was. It goes when a date agrees again or with
+   * `confirmDate`.
+   */
+  get doubtedDate(): number | null {
+    const doubt = this.storeMeta.clockDoubt;
+    if (!doubt) return null;
+    const [wall, at] = [this.ctx.wallMs(), this.bootNow()];
+    const relay = clockAt(doubt, wall, at);
+    return this.sureOf(relay, wall, at) ? null : relay;
+  }
+
   /** Rows that couldn't be read (decrypt, schema, version): kept, counted in the sync status. */
   get quarantineCount(): number {
     return this.quarantine.size;
@@ -360,9 +439,10 @@ export class LocalStore {
       // A bill can arrive one page before its payment override. Logging
       // between pages would freeze the default amount under the same id.
       // Check inside the queue so an earlier page commit cannot race us.
+      // Nor on a date the relay contradicts: an entry logged early stays.
       if (
         command.type === "automatic.materialize" &&
-        this.storeMeta.pullIncomplete
+        (this.storeMeta.pullIncomplete || this.dateMayBeAhead())
       ) {
         return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
       }
@@ -539,6 +619,7 @@ export class LocalStore {
       // including other devices' acknowledged rows and deletion markers.
       // Keep original clocks. A racing newer remote write still wins.
       if (opts.reconcile) {
+        const holes: LocalRecord[] = [];
         for (const kind of RECORD_KINDS) {
           for (const local of this.records.get(kind)?.values() ?? []) {
             const h = hex(await this.slotFor(kind, local.id));
@@ -551,9 +632,11 @@ export class LocalStore {
               continue;
             const remote = opts.reconcile.get(h);
             if (remote === undefined || compareHlc(local.hlc, remote) > 0)
-              plan.outboxPut.set(h, await this.seal(local));
+              holes.push(local);
           }
         }
+        for (const row of await this.sealAgain(holes.map((r) => [r])))
+          plan.outboxPut.set(hex(row.slot), row);
       }
       const pulledAt = opts.complete
         ? (new Date(this.wallNow()).toISOString() as IsoDateTime)
@@ -645,6 +728,7 @@ export class LocalStore {
   ): Promise<number> {
     return this.enqueue(async () => {
       if (!opts.localOnly && !this.caughtUp()) return 0;
+      if (this.dateMayBeAhead()) return 0;
       const cutoff = addDays(today, -TOMBSTONE_DATA_DAYS);
       const wiped: LocalRecord[] = [];
       for (const kind of RECORD_KINDS) {
@@ -679,12 +763,16 @@ export class LocalStore {
    * Server time − device time (the relay's `Date` header, after a
    * `clock_skew`): new clocks use the corrected wall clock.
    *
+   * A date too far from what this device knows (`sureOf`) corrects nothing:
+   * it is kept as `doubtedDate`, and pulls and writes go on with the clock
+   * as it was.
+   *
    * The clock never goes backwards, so writes made while the device's clock
    * was ahead (set to 2030) would keep every later clock out of the relay's
    * reach. When the last clock is more than `MAX_CLOCK_AHEAD_MS` ahead of the
-   * corrected wall clock, the outbox rows that far ahead (the relay never
-   * took them) are stamped again from the corrected clock, in their order,
-   * above every other record's clock, and the last clock comes back with
+   * corrected wall clock, every record that far ahead, sent or not, is
+   * stamped again from the corrected clock, in their order, above every other
+   * record's clock, and waits in the outbox; the last clock comes back with
    * them. All in one commit; then a push goes through.
    *
    * A changed offset also forgets the last complete pull's time: it was read
@@ -697,16 +785,20 @@ export class LocalStore {
    * anchor held (there is none on such a device) goes.
    */
   setClockOffset(ms: number): Promise<void> {
-    return this.enqueue(() =>
-      this.correctClock(
+    return this.enqueue(async () => {
+      const wall = this.ctx.wallMs();
+      const sure = this.sureOf(wall + ms, wall, null);
+      if (!sure) return this.doubtClock({ clockOffsetMs: ms }, wall, null);
+      await this.correctClock(
         {
           clockOffsetMs: ms,
           ...(this.storeMeta.clockAnchor ? { clockAnchor: null } : {}),
         },
-        this.ctx.wallMs() + ms,
+        wall + ms,
         ms !== this.storeMeta.clockOffsetMs,
-      ),
-    );
+        sure.base,
+      );
+    });
   }
 
   /**
@@ -715,8 +807,8 @@ export class LocalStore {
    * clock, so a clock set by hand offline moves nothing, the app killed and
    * reopened included (G-5). After a restart the offset kept with it
    * stands, never before the anchor's time. Otherwise as `setClockOffset`:
-   * unsent rows stamped ahead are stamped again, and a corrected clock that
-   * moved forgets the last pull's time.
+   * a date too far off is only kept aside, records stamped ahead are stamped
+   * again, and a corrected clock that moved forgets the last pull's time.
    *
    * False, and nothing done, on a device with no since-boot clock. Cheap to
    * call with every `Date`: right and fresh, it writes nothing.
@@ -728,35 +820,133 @@ export class LocalStore {
     const wall = this.ctx.wallMs();
     await this.enqueue(async () => {
       const clockOffsetMs = serverMs - wall;
+      const clock = { clockOffsetMs, clockAnchor: { serverMs, ...at } };
+      const sure = this.sureOf(serverMs, wall, at);
+      if (!sure) return this.doubtClock(clock, wall, at);
       const moved =
         Math.abs(this.correctedAt(wall, at) - serverMs) > CLOCK_TOLERANCE_MS;
       const ahead =
         millisOf(this.storeMeta.lastHlc) > serverMs + MAX_CLOCK_AHEAD_MS;
-      if (this.anchorFresh(clockOffsetMs, at) && !moved && !ahead) return;
-      await this.correctClock(
-        { clockOffsetMs, clockAnchor: { serverMs, ...at } },
-        serverMs,
-        moved,
-      );
+      if (
+        this.anchorFresh(clockOffsetMs, at) &&
+        !moved &&
+        !ahead &&
+        !this.storeMeta.clockDoubt
+      )
+        return;
+      await this.correctClock(clock, serverMs, moved, sure.base);
     });
     return true;
   }
 
   /**
+   * The person says the relay's date is right (`doubtedDate`), the device's
+   * clock wrong: it becomes the corrected clock. False when there is none to
+   * confirm.
+   */
+  confirmDate(): Promise<boolean> {
+    return this.enqueue(async () => {
+      const doubt = this.storeMeta.clockDoubt;
+      if (!doubt) return false;
+      const [wall, at] = [this.ctx.wallMs(), this.bootNow()];
+      const { clockOffsetMs, clockAnchor } = tied(doubt, wall, at);
+      await this.correctClock(
+        {
+          clockOffsetMs,
+          ...(clockAnchor || this.storeMeta.clockAnchor ? { clockAnchor } : {}),
+        },
+        wall + clockOffsetMs,
+        true,
+        null,
+      );
+      return true;
+    });
+  }
+
+  /**
+   * Whether the relay's time `serverMs` can be this device's, and the clock
+   * later dates are measured from (`StoreMeta.clockBase`; null: this one).
+   * It can when:
+   *
+   * - the device's clock agrees, within `CLOCK_JUMP_MS`;
+   * - the corrected clock does, as it was last sure: many small steps never
+   *   add up to a large one;
+   * - it is earlier than the device's clock, and no record the relay has
+   *   taken or sent is later: a clock set ahead. An earlier date logs and
+   *   wipes nothing;
+   * - the device's clock is behind the records themselves (reset by a flat
+   *   battery), and the date is just past them.
+   */
+  private sureOf(
+    serverMs: number,
+    wall: number,
+    at: BootClock | null,
+  ): { base: HeldClock | null } | null {
+    const near = (ms: number) => Math.abs(serverMs - ms) <= CLOCK_JUMP_MS;
+    if (near(wall)) return { base: null };
+    const base = this.storeMeta.clockBase ?? this.storeMeta;
+    if (near(clockAt(base, wall, at))) return { base: tied(base, wall, at) };
+    const newest = this.newestShared();
+    if (newest !== null && newest > serverMs + MAX_CLOCK_AHEAD_MS) return null;
+    if (serverMs < wall) return { base: null };
+    return newest !== null &&
+      wall < newest - CLOCK_JUMP_MS &&
+      serverMs <= newest + CLOCK_JUMP_MS
+      ? { base: null }
+      : null;
+  }
+
+  /** The latest clock of the records the relay has taken or sent, ms; null with none. */
+  private newestShared(): number | null {
+    const unsent = new Set([...this.outbox.values()].map((row) => row.hlc));
+    let newest = 0;
+    for (const kind of RECORD_KINDS) {
+      for (const r of this.records.get(kind)?.values() ?? []) {
+        if (!unsent.has(r.hlc)) newest = Math.max(newest, millisOf(r.hlc));
+      }
+    }
+    return newest || null;
+  }
+
+  /** The relay's date puts today earlier than this device does: nothing that can't be undone runs on it. */
+  private dateMayBeAhead(): boolean {
+    const relay = this.doubtedDate;
+    return relay !== null && relay < this.wallNow();
+  }
+
+  /** Keeps a date that isn't sure aside (in its turn on the queue): the corrected clock stays as it is. */
+  private async doubtClock(
+    clock: HeldClock,
+    wall: number,
+    at: BootClock | null,
+  ): Promise<void> {
+    const held = this.storeMeta.clockDoubt;
+    const gap = held
+      ? Math.abs(clockAt(held, wall, at) - clockAt(clock, wall, at))
+      : null;
+    if (gap !== null && gap <= CLOCK_TOLERANCE_MS) return;
+    await this.adapter.commit({ meta: { clockDoubt: clock } });
+    this.storeMeta = { ...this.storeMeta, clockDoubt: clock };
+    if (!held) this.emit([], false, "clock");
+  }
+
+  /**
    * Writes a clock correction (in its turn on the queue): `wall`, the time
-   * now on the corrected clock; `moved`, whether that clock changed.
+   * now on the corrected clock; `moved`, whether that clock changed; `base`,
+   * what `sureOf` measures from next.
    */
   private async correctClock(
-    clock: Pick<StoreMeta, "clockOffsetMs"> & {
-      clockAnchor?: ClockAnchor | null;
-    },
+    clock: HeldClock,
     wall: number,
     moved: boolean,
+    base: HeldClock | null,
   ): Promise<void> {
     const limit = wall + MAX_CLOCK_AHEAD_MS;
     // The pull's time goes; that a pull happened stays (`firstPullDone`).
     const offset: Partial<StoreMeta> = {
       ...clock,
+      ...(base || this.storeMeta.clockBase ? { clockBase: base } : {}),
+      ...(this.storeMeta.clockDoubt ? { clockDoubt: null } : {}),
       ...(moved ? { lastPulledAt: null, pulledOnce: this.firstPullDone } : {}),
     };
     if (millisOf(this.storeMeta.lastHlc) <= limit) {
@@ -765,34 +955,23 @@ export class LocalStore {
       return;
     }
 
-    const ahead = new Map<string, LocalRecord>();
-    for (const row of this.outbox.values()) {
-      if (millisOf(row.hlc) <= limit) continue;
-      const opened = await this.openRow(row);
-      if (!opened.ok) continue;
-      const r = opened.record;
-      // Only the version the store holds (always the outbox's newest).
-      if (this.recordOf(r.kind, r.id)?.hlc !== r.hlc) continue;
-      ahead.set(keyOf(r.kind, r.id), r);
-    }
+    const ahead: LocalRecord[] = [];
     // The floor: every clock this device holds but won't stamp again,
     // taken on this device's id.
     let floor = hlcZero(this.ctx.deviceId);
     for (const kind of RECORD_KINDS) {
       for (const r of this.records.get(kind)?.values() ?? []) {
-        if (ahead.has(keyOf(r.kind, r.id))) continue;
-        if (compareHlc(r.hlc, floor) > 0) floor = r.hlc;
+        if (millisOf(r.hlc) > limit) ahead.push(r);
+        else if (compareHlc(r.hlc, floor) > 0) floor = r.hlc;
       }
     }
     let last = hlcReceive(hlcZero(this.ctx.deviceId), floor, 0);
-    const restamped: LocalRecord[] = [];
-    for (const r of [...ahead.values()].sort((a, b) =>
-      compareHlc(a.hlc, b.hlc),
-    )) {
+    const again: [LocalRecord, Hlc][] = [];
+    for (const r of ahead.sort((a, b) => compareHlc(a.hlc, b.hlc))) {
       last = hlcNow(last, wall, this.ctx.deviceId);
-      restamped.push({ ...r, hlc: last } as LocalRecord);
+      again.push([r, last]);
     }
-    const rows = await Promise.all(restamped.map((r) => this.seal(r)));
+    const rows = await this.sealAgain(again);
     await this.adapter.commit({
       ...(rows.length > 0 ? { put: rows, outboxPut: rows } : {}),
       meta: { ...offset, lastHlc: last },
@@ -800,12 +979,13 @@ export class LocalStore {
     this.journalSeq += rows.length;
     this.storeMeta = { ...this.storeMeta, ...offset, lastHlc: last };
     rows.forEach((row, i) => {
-      this.setRecord(restamped[i] as LocalRecord);
+      const [record, hlc] = again[i] as [LocalRecord, Hlc];
+      this.setRecord({ ...record, hlc } as LocalRecord);
       this.outbox.set(hex(row.slot), row);
     });
     if (rows.length > 0) {
       this.scheduleSnapshot();
-      this.emit([]);
+      this.emit([], false, "clock");
     }
   }
 
@@ -837,10 +1017,14 @@ export class LocalStore {
     const at = this.bootNow();
     if (!at || this.sinceAnchor(at) === null) return;
     const wall = this.ctx.wallMs();
-    const serverMs = this.correctedAt(wall, at);
-    const clockOffsetMs = serverMs - wall;
-    if (this.anchorFresh(clockOffsetMs, at)) return;
-    const meta = { clockOffsetMs, clockAnchor: { serverMs, ...at } };
+    const clock = tied(this.storeMeta, wall, at);
+    if (this.anchorFresh(clock.clockOffsetMs, at)) return;
+    const { clockBase, clockDoubt } = this.storeMeta;
+    const meta = {
+      ...clock,
+      ...(clockBase ? { clockBase: tied(clockBase, wall, at) } : {}),
+      ...(clockDoubt ? { clockDoubt: tied(clockDoubt, wall, at) } : {}),
+    };
     await this.adapter.commit({ meta });
     this.storeMeta = { ...this.storeMeta, ...meta };
   }
@@ -935,7 +1119,7 @@ export class LocalStore {
           own.push(r);
         }
       }
-      const rows = (await Promise.all(own.map((r) => this.seal(r)))).filter(
+      const rows = (await this.sealAgain(own.map((r) => [r]))).filter(
         (row) => this.outbox.get(hex(row.slot))?.hlc !== row.hlc,
       );
       if (rows.length === 0) return this.outbox.size;
@@ -965,6 +1149,38 @@ export class LocalStore {
   /** A copy of the rows kept aside unread (the backup file carries them, device-safety). */
   quarantined(): QuarantinedRow[] {
     return [...this.quarantine.values()].map((row) => ({ ...row }));
+  }
+
+  /**
+   * All this store holds, to start again under another key (`sealSeed`):
+   * each record as its writer sealed it, the records a newer app wrote, and
+   * the rows nothing here opens. An unreadable row whose record this store
+   * can read is left out: the readable one stands for it.
+   */
+  carried(): Promise<CarriedRows> {
+    return this.enqueue(async () => {
+      const journal = await this.journalBySlot();
+      const records: RawRecord[] = [];
+      const readable = new Set<string>();
+      for (const kind of RECORD_KINDS) {
+        for (const r of this.records.get(kind)?.values() ?? []) {
+          const h = hex(await this.slotFor(kind, r.id));
+          readable.add(h);
+          const row = journal.get(h);
+          const opened = row?.hlc === r.hlc ? await this.openRow(row) : null;
+          records.push(opened?.ok ? opened.raw : (r as unknown as RawRecord));
+        }
+      }
+      const aside: CarriedRows["aside"] = [];
+      const unread: QuarantinedRow[] = [];
+      for (const [h, row] of this.quarantine) {
+        const record = await this.rawOf(row);
+        if (record) aside.push({ record, reason: row.reason });
+        else if (row.epoch !== this.keys.epoch || !readable.has(h))
+          unread.push({ ...row });
+      }
+      return { records, aside, unread, meta: { ...this.storeMeta } };
+    });
   }
 
   // --- open ------------------------------------------------------------------
@@ -1062,8 +1278,71 @@ export class LocalStore {
     }
     const parsed = parseRecord(raw);
     if (!parsed.ok) return parsed;
-    if (parsed.record.hlc !== row.hlc) return { ok: false, reason: "schema" };
-    return parsed;
+    const { kind, id, hlc } = parsed.record;
+    if (hlc !== row.hlc || !(await this.isSlotOf(row, kind, id)))
+      return { ok: false, reason: "schema" };
+    return { ok: true, record: parsed.record, raw: raw as RawRecord };
+  }
+
+  /** Whether the row sits in the slot of the record it holds. */
+  private async isSlotOf(
+    row: SealedRow,
+    kind: RecordKind,
+    id: Id,
+  ): Promise<boolean> {
+    const slot =
+      this.slots.get(keyOf(kind, id)) ??
+      (await slotOf(this.provider, this.keys, kind, id));
+    return hex(slot) === hex(row.slot);
+  }
+
+  /**
+   * The record of a row kept aside, when only a newer app can read it: this
+   * key opens it and it sits in its own slot, so it can be sealed again.
+   */
+  private async rawOf(row: QuarantinedRow): Promise<RawRecord | null> {
+    if (row.epoch !== this.keys.epoch) return null;
+    const raw = await openRecord(
+      this.provider,
+      this.keys,
+      { pocketId: this.ctx.pocketId, slot: row.slot, hlc: row.hlc },
+      row.blob,
+    ).catch(() => null);
+    if (typeof raw !== "object" || raw === null) return null;
+    const { kind, id, hlc } = raw as Record<string, unknown>;
+    if (typeof kind !== "string" || hlc !== row.hlc) return null;
+    if (!idSchema.safeParse(id).success) return null;
+    return (await this.isSlotOf(row, kind as RecordKind, id as Id))
+      ? (raw as RawRecord)
+      : null;
+  }
+
+  private async journalBySlot(): Promise<Map<string, SealedRow>> {
+    const rows = await this.adapter.readJournal(0);
+    return new Map(rows.map((row) => [hex(row.slot), row]));
+  }
+
+  /**
+   * Records this store holds, sealed to be offered again, under a new clock
+   * when one is given. From the journal's own rows: fields a newer app added
+   * to a record stay in it.
+   */
+  private async sealAgain(
+    records: readonly (readonly [LocalRecord, Hlc?])[],
+  ): Promise<SealedRow[]> {
+    if (records.length === 0) return [];
+    const journal = await this.journalBySlot();
+    return Promise.all(
+      records.map(async ([record, hlc]) => {
+        const row = journal.get(
+          hex(await this.slotFor(record.kind, record.id)),
+        );
+        const opened = row?.hlc === record.hlc ? await this.openRow(row) : null;
+        if (row && opened?.ok && !hlc) return row;
+        const held = opened?.ok ? opened.raw : record;
+        return this.seal((hlc ? { ...held, hlc } : held) as LocalRecord);
+      }),
+    );
   }
 
   /**
@@ -1071,6 +1350,8 @@ export class LocalStore {
    * The winner per record is `mergeRecord`'s. When the winner is older than
    * the version the relay may hold (a purged row beating a later edit), it is
    * stamped again with a new clock and pushed, so the relay keeps it too.
+   * A row this key can't open never stands over a version this store can
+   * read (`answerUnreadable`).
    */
   private async absorb(
     rows: readonly SealedRow[],
@@ -1090,15 +1371,24 @@ export class LocalStore {
     const conflicts = new Set<string>();
     let checked = 0;
     const wall = this.wallNow();
+    const unreadable: SealedRow[] = [];
+    let unread = 0;
+    for (const q of this.quarantine.values())
+      if (q.reason === "decrypt") unread++;
     for (const row of rows) {
       const h = hex(row.slot);
       const opened = await this.openRow(row);
       onChecked?.(++checked);
       const held = plan.quarantinePut.get(h) ?? this.quarantine.get(h);
       if (!opened.ok) {
+        const closed = opened.reason === "decrypt";
+        if (closed && source !== "backup" && row.epoch === this.keys.epoch)
+          unreadable.push(row);
         if (
           source !== "quarantine" &&
-          (!held || compareHlc(row.hlc, held.hlc) >= 0)
+          (held
+            ? compareHlc(row.hlc, held.hlc) >= 0
+            : !closed || unread++ < UNREAD_KEPT)
         ) {
           plan.quarantinePut.set(h, { ...row, reason: opened.reason });
         }
@@ -1159,11 +1449,67 @@ export class LocalStore {
         plan.outboxPut.set(h, sealed);
       }
     }
+    if (unreadable.length > 0)
+      await this.answerUnreadable(plan, unreadable, wall);
     for (const key of conflicts) {
       const r = plan.records.get(key);
       if (r) plan.notes.push({ code: "conflict", kind: r.kind, id: r.id });
     }
     return plan;
+  }
+
+  /**
+   * Relay rows of this key's epoch that it can't open, where this store
+   * reads a version of the same record: that version goes back to the relay,
+   * stamped above the row when it is older, and the row isn't kept. Not
+   * above the clock the relay accepts, and `REPAIRS_MAX` times per launch: a
+   * row it can't answer stays aside.
+   */
+  private async answerUnreadable(
+    plan: Plan,
+    rows: readonly SealedRow[],
+    wall: number,
+  ): Promise<void> {
+    const held = new Map<string, LocalRecord>();
+    for (const kind of RECORD_KINDS) {
+      for (const r of this.records.get(kind)?.values() ?? [])
+        held.set(hex(await this.slotFor(kind, r.id)), r);
+    }
+    for (const r of plan.records.values())
+      held.set(hex(await this.slotFor(r.kind, r.id)), r);
+
+    const again: [LocalRecord, Hlc?][] = [];
+    for (const row of rows) {
+      const h = hex(row.slot);
+      const local = held.get(h);
+      const times = this.repairs.get(h) ?? 0;
+      if (!local || times >= REPAIRS_MAX) continue;
+      const older = compareHlc(local.hlc, row.hlc) <= 0;
+      if (older && millisOf(row.hlc) > wall + MAX_CLOCK_AHEAD_MS) continue;
+      this.repairs.set(h, times + 1);
+      this.superseded.delete(h);
+      plan.quarantinePut.delete(h);
+      if (this.quarantine.has(h)) plan.quarantineDelete.set(h, row.slot);
+      if (older) {
+        const seen = hlcReceive(plan.lastHlc, row.hlc, wall);
+        plan.lastHlc = hlcNow(seen, wall, this.ctx.deviceId);
+        again.push([local, plan.lastHlc]);
+      } else if (!this.outbox.has(h) && !plan.outboxPut.has(h)) {
+        again.push([local]);
+      }
+    }
+    const sealed = await this.sealAgain(again);
+    sealed.forEach((row, i) => {
+      const [record, hlc] = again[i] as [LocalRecord, Hlc?];
+      const h = hex(row.slot);
+      if (hlc) {
+        const key = keyOf(record.kind, record.id);
+        plan.records.set(key, { ...record, hlc } as LocalRecord);
+        plan.put.set(h, row);
+      }
+      plan.outboxDelete.delete(h);
+      plan.outboxPut.set(h, row);
+    });
   }
 
   /** One adapter commit for a plan, then memory. */
@@ -1332,10 +1678,10 @@ export class LocalStore {
     return next;
   }
 
-  private emit(notes: readonly Note[], more = false): void {
+  private emit(notes: readonly Note[], more = false, cause?: "clock"): void {
     for (const listener of this.listeners) {
       try {
-        listener(notes, more);
+        listener(notes, more, cause);
       } catch {
         // A screen's listener never breaks the store.
       }
@@ -1355,12 +1701,15 @@ export class LocalStore {
 
   /** Now on the corrected clock, ms. */
   private wallNow(): number {
-    const local = this.correctedAt(this.ctx.wallMs(), this.bootNow());
+    const [wall, at] = [this.ctx.wallMs(), this.bootNow()];
+    const local = this.correctedAt(wall, at);
     // A Date or a clock change may arrive while a command waits behind
     // storage. Sample again here, inside the serial queue, before dating
     // writes. The sync runner still persists offset and anchor corrections.
     const relay = this.ctx.relayNow?.() ?? null;
-    return relay !== null && Math.abs(local - relay) > MAX_CLOCK_AHEAD_MS
+    return relay !== null &&
+      Math.abs(local - relay) > MAX_CLOCK_AHEAD_MS &&
+      this.sureOf(relay, wall, at)
       ? relay
       : local;
   }
@@ -1369,26 +1718,12 @@ export class LocalStore {
     return this.ctx.bootClock?.() ?? null;
   }
 
-  /**
-   * The corrected clock when the device's clocks read `wall` and `at`: in the
-   * anchor's boot, the relay's time plus what that clock counted since; after
-   * a restart, the wall clock plus the kept offset, never before the anchor;
-   * with no anchor, the wall clock plus the offset.
-   */
   private correctedAt(wall: number, at: BootClock | null): number {
-    const { clockAnchor: anchor, clockOffsetMs } = this.storeMeta;
-    if (!anchor) return wall + clockOffsetMs;
-    const since = this.sinceAnchor(at);
-    if (since !== null) return anchor.serverMs + since;
-    return Math.max(wall + clockOffsetMs, anchor.serverMs);
+    return clockAt(this.storeMeta, wall, at);
   }
 
-  /** What the since-boot clock counted since the anchor; null with none, or in another boot. */
   private sinceAnchor(at: BootClock | null): number | null {
-    const anchor = this.storeMeta.clockAnchor;
-    if (!anchor || at?.boot !== anchor.boot) return null;
-    const since = at.elapsedMs - anchor.elapsedMs;
-    return since >= 0 ? since : null;
+    return sinceAnchorOf(this.storeMeta.clockAnchor, at);
   }
 
   /** The anchor is under a minute old and the kept offset is still the clocks' own: not written again. */

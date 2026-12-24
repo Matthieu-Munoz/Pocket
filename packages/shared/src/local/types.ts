@@ -143,6 +143,12 @@ export type ClockAnchor = {
   boot: number;
 };
 
+/** A clock the store can count on from the device's own: an offset, and an anchor where there is one. */
+export type HeldClock = {
+  clockOffsetMs: number;
+  clockAnchor?: ClockAnchor | null;
+};
+
 /** What the store keeps besides rows, written in the same transaction as them. */
 export type StoreMeta = {
   /** Paired with the cursor, never exported or shared between devices. */
@@ -169,6 +175,18 @@ export type StoreMeta = {
    * the first relay date and in a store written before it.
    */
   clockAnchor?: ClockAnchor | null;
+  /**
+   * The clock as it was last sure, when the corrected clock has moved a
+   * little from it since: how far a relay date may take it is counted from
+   * here, never from the last date. Null or absent: the corrected clock
+   * itself.
+   */
+  clockBase?: HeldClock | null;
+  /**
+   * A relay date too far from what this device knows (`LocalStore`'s
+   * `doubtedDate`): kept for the person to confirm, used for nothing.
+   */
+  clockDoubt?: HeldClock | null;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
   /**
@@ -249,3 +267,20 @@ export interface PersistenceAdapter {
   /** Deletes everything: only after an explicit, typed confirmation (`SUPPRIMER`, `RECOMMENCER`). */
   wipe(): Promise<void>;
 }
+
+/** A record as its writer sealed it: fields this version doesn't know are still in it. */
+export type RawRecord = { kind: string; id: Id; hlc: Hlc } & Record<
+  string,
+  unknown
+>;
+
+/** All a store holds, for a new key (`LocalStore.carried`, `sealSeed`). */
+export type CarriedRows = {
+  /** Every record, tombstones included. */
+  records: RawRecord[];
+  /** Records kept aside because a newer app wrote them. */
+  aside: { record: RawRecord; reason: QuarantineReason }[];
+  /** Rows kept aside that no key here opens, as they are. */
+  unread: QuarantinedRow[];
+  meta: StoreMeta;
+};
