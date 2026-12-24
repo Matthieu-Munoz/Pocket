@@ -582,7 +582,7 @@ describe("what the database has beyond the file stays", () => {
     expect((await epochsOf(live.db, account.pocketId)).records).toEqual([1]);
   });
 
-  it("sync stays on at a higher epoch, and a former home keeps its key", async () => {
+  it("sync stays on at a higher epoch", async () => {
     const live = await open();
     const account = await createTestAccount(live.db, { device: phone });
     await live.db.update(pockets).set({
@@ -590,11 +590,9 @@ describe("what the database has beyond the file stays", () => {
       homeDeviceId: account.deviceId,
     });
     const file = await marked(live.db);
-    expect(file.devices[0]?.homeKeyVerifier).toBeNull();
     await live.db
       .update(pockets)
       .set({ syncMode: "cloud", homeDeviceId: null, keyEpoch: 2 });
-    await live.db.update(devices).set({ homeKeyVerifier: verifier(4) });
     expect(await applyAccountState(live.db, [file])).toMatchObject({
       syncTurnedOff: 0,
     });
@@ -602,9 +600,6 @@ describe("what the database has beyond the file stays", () => {
       syncMode: "cloud",
       keyEpoch: 2,
     });
-    expect((await deviceOf(live.db, account.deviceId)).homeKeyVerifier).toEqual(
-      verifier(4),
-    );
   });
 
   it("a row taken from an earlier file is compared with that file's date and mark", async () => {
@@ -640,7 +635,7 @@ describe("the columns a database may not have", () => {
 
   it("a former home's key comes back with its epoch, where the column exists", async () => {
     const live = await open();
-    const account = await createTestAccount(live.db, { device: phone });
+    await createTestAccount(live.db, { device: phone });
     await drop(live.db, "devices", "home_key_epoch");
     expect((await exported(live.db)).devices[0]).not.toHaveProperty(
       "homeKeyEpoch",
@@ -651,8 +646,8 @@ describe("the columns a database may not have", () => {
       d.homeKeyEpoch = 3;
     }
     await applyAccountState(live.db, [file]);
-    expect((await deviceOf(live.db, account.deviceId)).homeKeyVerifier).toEqual(
-      verifier(4),
+    expect((await exported(live.db)).devices[0]?.homeKeyVerifier).toBe(
+      "04".repeat(32),
     );
     await add(live.db, "devices", "home_key_epoch", "integer");
     await applyAccountState(live.db, [file]);
@@ -660,6 +655,49 @@ describe("the columns a database may not have", () => {
       homeKeyVerifier: "04".repeat(32),
       homeKeyEpoch: 3,
     });
+  });
+
+  it("a former home's key cleared since the dump is cleared again, only when the file says so", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    await add(live.db, "devices", "home_key_epoch", "integer");
+    const set = () =>
+      live.db.execute(
+        sql`update devices set home_key_verifier = decode(${"04".repeat(32)}, 'hex'), home_key_epoch = 3`,
+      );
+    const held = async () => {
+      const [device] = (await exported(live.db)).devices;
+      return [device?.homeKeyVerifier, device?.homeKeyEpoch];
+    };
+    const cleared = await marked(live.db);
+    expect(cleared.devices[0]).toMatchObject({
+      homeKeyVerifier: null,
+      homeKeyEpoch: null,
+    });
+    const absent = parseAccountState(formatAccountState(cleared));
+    for (const d of absent.devices) {
+      delete d.homeKeyVerifier;
+      delete d.homeKeyEpoch;
+    }
+    await set();
+    const kept = await held();
+    expect(kept).toEqual(["04".repeat(32), 3]);
+
+    await applyAccountState(live.db, [absent]);
+    expect(await held()).toEqual(kept);
+    // A dump taken since that export: the key is the later one.
+    const same = {
+      ...cleared,
+      mark: { count: 7, id: "0193f9a0-0000-7000-8000-000000000001" },
+    };
+    await live.db.execute(
+      sql.raw(`comment on table users is 'account state 7 ${same.mark.id}'`),
+    );
+    await applyAccountState(live.db, [same]);
+    expect(await held()).toEqual(kept);
+
+    await applyAccountState(live.db, [cleared]);
+    expect(await held()).toEqual([null, null]);
   });
 
   it("the file keeps the verifiers through a rollback, and gives them back once the columns are there", async () => {
@@ -845,17 +883,35 @@ describe("the file", () => {
       }) satisfies AccountState;
     const none = new Set<string>();
     const now = state(2, at, [1, 2]);
-    expect(losses(now, now, none)).toEqual({ users: 0, epochs: 0, devices: 0 });
+    expect(losses(now, now, none)).toEqual({
+      users: 0,
+      epochs: 0,
+      devices: 0,
+      requests: 0,
+    });
     expect(losses(now, state(1, null, [1]), none)).toEqual({
       users: 1,
       epochs: 1,
       devices: 1,
+      requests: 0,
     });
     expect(losses(now, state(3, at, [1]), new Set([id(2)]))).toEqual({
       users: 0,
       epochs: 0,
       devices: 0,
+      requests: 0,
     });
+    const asking = (deletionRequestedAt: string) => ({
+      ...now,
+      users: now.users.map((u) => ({ ...u, deletionRequestedAt })),
+    });
+    // Made while the export ran, then one the file should have had.
+    expect(
+      losses(now, asking("2026-12-24T09:59:50+00:00"), none).requests,
+    ).toBe(0);
+    const early = asking("2026-11-20T10:00:00+00:00");
+    expect(losses(now, early, none).requests).toBe(2);
+    expect(losses(early, early, none).requests).toBe(0);
   });
 });
 
@@ -882,11 +938,11 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
     });
   const run = (url: string, ...args: string[]) =>
     node(SCRIPT, args, { DATABASE_URL: url });
-  const purge = (url: string, file: string) =>
+  const purge = (url: string) =>
     node(PURGE, [], {
       DATABASE_URL: url,
-      POCKET_ACCOUNT_STATE: file,
-      POCKET_DELETION_JOURNAL: `${file}.deletions`,
+      // As every jobs.sh passes it: the state is found beside it.
+      POCKET_DELETION_JOURNAL: join(dir, "deletions"),
     });
   const ok = async (result: Promise<{ code: number; out: string }>) => {
     const { code, out } = await result;
@@ -960,15 +1016,13 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
       expect(await refused(run(w.dump.url, "export", file))).toContain(
         "begin-restore",
       );
-      expect(await refused(purge(w.dump.url, file))).toContain(
-        "nothing purged",
-      );
+      expect(await refused(purge(w.dump.url))).toContain("Nothing purged");
       expect(readFileSync(file, "utf8")).toBe(text);
       expect(await w.dump.db.select().from(users)).toHaveLength(1);
 
       await ok(run(w.dump.url, "apply", file));
       await ok(run(w.dump.url, "export", file));
-      await ok(purge(w.dump.url, file));
+      await ok(purge(w.dump.url));
       const after = await exported(w.dump.db);
       expect(after.users).toEqual(live.users);
       expect(after.pockets).toEqual(live.pockets);
@@ -982,15 +1036,85 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
     });
     await w.live.$client.end();
     await refused(run(w.dump.url, "export", file));
-    await refused(purge(w.dump.url, file));
+    await refused(purge(w.dump.url));
     expect(await w.dump.db.select().from(users)).toHaveLength(1);
+  });
+
+  it("the purge refuses with a restore open, with nothing to check, and with a request the file lacks", async () => {
+    const live = await open();
+    await createTestAccount(live.db);
+    await ok(run(live.url, "export", file));
+    writeFileSync(join(dir, "restoring"), "");
+    expect(await refused(purge(live.url))).toContain("restore is open");
+    rmSync(join(dir, "restoring"));
+    await refused(
+      node(PURGE, [], {
+        DATABASE_URL: live.url,
+        POCKET_DELETION_JOURNAL: "",
+        POCKET_ACCOUNT_STATE: "",
+      }),
+    );
+    await live.db.update(users).set({ deletionRequestedAt: asked });
+    await refused(purge(live.url));
+    expect(await refused(run(live.url, "export", file))).toContain(
+      '"requests":1',
+    );
+    expect(await live.db.select().from(users)).toHaveLength(1);
+    // Made during the last export: neither stops.
+    await live.db
+      .update(users)
+      .set({ deletionRequestedAt: new Date(Date.now() - 60_000) });
+    await ok(run(live.url, "export", file));
+    await ok(purge(live.url));
+  });
+
+  it("a second run at the same time does nothing, and says why", async () => {
+    const live = await open();
+    await createTestAccount(live.db);
+    await live.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended('pocket/account-state', 0))`,
+      );
+      expect(await refused(run(live.url, "export", file))).toContain(
+        "is running",
+      );
+    });
+    expect(readdirSync(dir)).toEqual([]);
+    await ok(run(live.url, "export", file));
+  });
+
+  it("--replace keeps what a rollback carried, and leaves out what it can't know", async () => {
+    const live = await open();
+    await createTestAccount(live.db, { device: phone });
+    await live.db.update(devices).set({ homeKeyVerifier: verifier(4) });
+    await ok(run(live.url, "export", file));
+    // The older tables, then the columns again, empty.
+    await live.db.execute(
+      sql.raw("alter table devices drop column home_key_verifier"),
+    );
+    await ok(run(live.url, "export", file, "--replace"));
+    await live.db.execute(
+      sql.raw("alter table devices add column home_key_verifier bytea"),
+    );
+    await ok(run(live.url, "export", file, "--replace"));
+    const homeKey = () => read().devices[0]?.homeKeyVerifier;
+    const read = () => parseAccountState(readFileSync(file, "utf8"));
+    expect(homeKey()).toBe("04".repeat(32));
+    expect((await exported(live.db)).devices[0]?.homeKeyVerifier).toBe(
+      "04".repeat(32),
+    );
+
+    await live.db.execute(sql`update devices set home_key_verifier = null`);
+    writeFileSync(file, "{");
+    await ok(run(live.url, "export", file, "--replace"));
+    expect(read().devices[0]).not.toHaveProperty("homeKeyVerifier");
   });
 
   it("applies once, never to a database that wasn't restored, and ends the same when it is stopped midway", async () => {
     const w = await liveAndDump((db) =>
       createTestAccount(db, { device: phone }),
     );
-    expect(await ok(run(w.liveUrl, "apply", file))).toContain(
+    expect(await refused(run(w.liveUrl, "apply", file))).toContain(
       "nothing applied",
     );
     expect(await w.live.select().from(sessions)).toHaveLength(1);
@@ -1009,7 +1133,7 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
     writeFileSync(`${file}.next`, written);
     writeFileSync(file, older);
     expect(await ok(run(w.dump.url, "apply", file))).toContain(
-      "nothing applied",
+      "Already applied",
     );
     expect(readFileSync(file, "utf8")).toBe(written);
     expect({ ...(await exported(w.dump.db)), exportedAt: "" }).toEqual({
@@ -1034,12 +1158,12 @@ describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
     expect(said).toContain("is damaged");
     expect(said).toContain("deploy/README.md");
     expect(await refused(run(live.url, "apply", file))).toContain("damaged");
-    await refused(purge(live.url, file));
+    await refused(purge(live.url));
     rmSync(file);
     expect(await refused(run(live.url, "export", file))).toContain("is gone");
-    await refused(purge(live.url, file));
+    await refused(purge(live.url));
     await ok(run(live.url, "export", file, "--replace"));
-    await ok(purge(live.url, file));
+    await ok(purge(live.url));
   });
 
   it("an empty database is a first deploy, unless there is a file", async () => {

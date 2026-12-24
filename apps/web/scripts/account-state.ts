@@ -17,7 +17,7 @@
 // another restore, of another dump, also takes from those what the newest no
 // longer lists. Logs counts only.
 //
-// The next file is on disk (`<file>.next`) before the database gets its mark,
+// One run at a time in a database (an advisory lock). The next file is on disk (`<file>.next`) before the database gets its mark,
 // so a run stopped midway is finished by the next one.
 import {
   closeSync,
@@ -67,7 +67,8 @@ const {
   fillCarried,
   formatAccountState,
   isSource,
-  losses,
+  leaveOutUnknown,
+  mismatch,
   newestOfEach,
   nextMark,
   parseAccountState,
@@ -125,6 +126,15 @@ function read(path: string): AccountState {
   }
 }
 
+/** The file as `--replace` finds it: null when it can't be read. */
+function readable(path: string): AccountState | null {
+  try {
+    return parseAccountState(readFileSync(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 /** Ends a run that stopped after the database took the next file's mark. */
 async function finishLast(db: Db, path: string): Promise<void> {
   const next = `${path}.next`;
@@ -178,13 +188,15 @@ async function apply(path: string): Promise<void> {
   const file = read(path);
   const held = await readAccountState(db);
   if (!held) {
-    console.log("The database has no accounts: nothing to apply");
-    return;
+    fail("The database has no accounts: run the migrations first");
   }
   if (isSource(file, held)) {
-    console.log(
-      "The database is the one the account state was written from (no dump restored since, or already applied): nothing applied",
-    );
+    if (!file.applied) {
+      fail(
+        "The database is the live one, not a restored one: nothing applied. Name the restored one with POCKET_DB (deploy/README.md, section 5).",
+      );
+    }
+    console.log("Already applied: nothing more to do");
     return;
   }
   const files = newestOfEach([file, ...appliedFiles(path).map(read)]);
@@ -194,6 +206,7 @@ async function apply(path: string): Promise<void> {
     const after = await readState(tx);
     if (!after) throw new Error("account-state: no accounts");
     for (const earlier of files) carryOver(earlier, after);
+    after.applied = true;
     await markNext(tx, path, after, file);
   });
   renameSync(`${path}.next`, path);
@@ -212,7 +225,11 @@ async function exportTo(path: string): Promise<void> {
   }
   await sweepAttempts(db);
   await finishLast(db, path);
-  const previous = !replace && existsSync(path) ? read(path) : null;
+  const previous = replace
+    ? readable(path)
+    : existsSync(path)
+      ? read(path)
+      : null;
   const purged = await readPurgedIds(db);
   const state = await db.transaction(
     async (tx) => {
@@ -224,17 +241,16 @@ async function exportTo(path: string): Promise<void> {
         );
       }
       if (previous) {
-        const lost = losses(previous, state, purged);
-        if (
-          !isSource(previous, state) ||
-          lost.users + lost.epochs + lost.devices > 0
-        ) {
+        const reason = replace ? null : mismatch(previous, state, purged);
+        if (reason) {
           fail(
-            `The database is not the one ${path} was written from (${JSON.stringify(lost)}): not exported. After a restore, run account-state.sh begin-restore, then apply (deploy/README.md, section 5).`,
+            `${path}: ${reason}. Not exported. After a restore, run account-state.sh begin-restore, then apply (deploy/README.md, section 5).`,
           );
         }
         await fillCarried(tx, previous, state);
         carryOver(previous, state);
+      } else if (replace) {
+        leaveOutUnknown(state);
       }
       await markNext(tx, path, state, previous);
       return state;
@@ -248,8 +264,26 @@ async function exportTo(path: string): Promise<void> {
   );
 }
 
+/** Takes the lock of every run; answers its release. */
+async function onlyRun(): Promise<() => void> {
+  const connection = await db.$client.reserve();
+  const [row] = await connection<{ free: boolean }[]>`
+    select pg_try_advisory_lock(hashtextextended('pocket/account-state', 0)) as free`;
+  if (!row?.free) {
+    fail(
+      "Another export or apply of the account state is running: nothing done. Run it again once it has ended.",
+    );
+  }
+  return () => connection.release();
+}
+
 try {
-  await (command === "apply" ? apply(file) : exportTo(file));
+  const release = await onlyRun();
+  try {
+    await (command === "apply" ? apply(file) : exportTo(file));
+  } finally {
+    release();
+  }
 } finally {
   await db.$client.end();
 }

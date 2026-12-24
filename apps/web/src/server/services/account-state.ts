@@ -61,6 +61,8 @@ export type AccountState = {
   mark: Mark | null;
   /** The cluster, the database and its tables, by number: a restore makes new ones. */
   source: string;
+  /** Written by `apply`: the database it moved forward, not exported since. */
+  applied?: true;
   /** Read from an earlier file, the database having no such column (`carryOver`). */
   carried?: LaterField[];
   users: UserState[];
@@ -241,6 +243,22 @@ export function isSource(file: AccountState, held: AccountState): boolean {
   );
 }
 
+/**
+ * Why `held` is neither exported over `file` nor purged; null when it is the
+ * database that file was written from.
+ */
+export function mismatch(
+  file: AccountState,
+  held: AccountState,
+  purged: ReadonlySet<string>,
+): string | null {
+  const lost = losses(file, held, purged);
+  if (isSource(file, held) && Object.values(lost).every((n) => n === 0)) {
+    return null;
+  }
+  return `the database is not the one it was written from (${JSON.stringify(lost)})`;
+}
+
 /** The next export's mark: above every one given before, whatever is lost. */
 export function nextMark(...before: (AccountState | null)[]): Mark {
   const counts = before.map((s) => (s?.mark?.count ?? 0) + 1);
@@ -293,6 +311,18 @@ export function carryOver(previous: AccountState, state: AccountState): void {
     }
   }
   if (carried.size > 0) state.carried = [...carried];
+}
+
+/**
+ * With no readable `previous`, an empty verifier may be one a rollback lost:
+ * left out of the file, so that no restore takes it for a cleared one.
+ */
+export function leaveOutUnknown(state: AccountState): void {
+  for (const d of state.devices) {
+    if (d.homeKeyVerifier !== null) continue;
+    delete d.homeKeyVerifier;
+    delete d.homeKeyEpoch;
+  }
 }
 
 /**
@@ -350,6 +380,21 @@ export async function fillCarried(
   }
 }
 
+export type Losses = {
+  users: number;
+  epochs: number;
+  devices: number;
+  /** Deletion requests the file should have had: dated well before it. */
+  requests: number;
+};
+
+/**
+ * A request is dated when its transaction starts: one made while an export
+ * runs can be a moment older than the file that lacks it. An hour is far more
+ * than that, and far less than the 30 days after which a request counts.
+ */
+const REQUEST_MARGIN_MS = 60 * 60 * 1000;
+
 /**
  * What `next` has lost since `previous`, in counts: an epoch only grows, a
  * removed device stays removed, and a user leaves only through the purge,
@@ -360,11 +405,19 @@ export function losses(
   previous: AccountState,
   next: AccountState,
   purged: ReadonlySet<string>,
-): { users: number; epochs: number; devices: number } {
+): Losses {
   const users = new Set(next.users.map((u) => u.id));
   const pockets = new Map(next.pockets.map((p) => [p.id, p]));
   const devices = new Map(next.devices.map((d) => [d.id, d]));
+  const requests = new Map(
+    previous.users.map((u) => [u.id, u.deletionRequestedAt]),
+  );
+  const newest = Date.parse(previous.exportedAt) - REQUEST_MARGIN_MS;
   return {
+    requests: next.users.filter(
+      ({ id, deletionRequestedAt: at }) =>
+        at !== null && at !== requests.get(id) && Date.parse(at) < newest,
+    ).length,
     users: previous.users.filter((u) => !users.has(u.id) && !purged.has(u.id))
       .length,
     epochs: previous.pockets.filter(
@@ -579,8 +632,18 @@ async function applyDevices(
     counts.copiesStopped += stopped.filter((r) => r.stopped).length;
   }
   if (!deviceColumns.has("home_key_verifier")) return;
-  // Never back to none: a former home without one can't take its budget back.
-  const epoch = deviceColumns.has("home_key_epoch")
+  const homeEpoch = deviceColumns.has("home_key_epoch");
+  // Cleared since the dump. Picked here: SQL would read an absent property,
+  // which says nothing, as a null too.
+  const cleared = states.filter((d) => d.homeKeyVerifier === null);
+  if (cleared.length > 0) {
+    await tx.execute(
+      sql`update public.devices set home_key_verifier = null${homeEpoch ? sql`, home_key_epoch = null` : sql``}
+        where home_key_verifier is not null
+        and id in ${cleared.map((d) => d.id)}`,
+    );
+  }
+  const epoch = homeEpoch
     ? sql`, home_key_epoch = case
         when j."homeKeyEpoch" is not null then j."homeKeyEpoch"
         when encode(d.home_key_verifier, 'hex') = j."homeKeyVerifier" then d.home_key_epoch

@@ -509,6 +509,9 @@ export const keyEnvelopeKind = pgEnum("key_envelope_kind", KEY_ENVELOPE_KINDS);
 /**
  * A person, refreshed from Google at each sign-in. No unique `email`: the
  * identity is the Google `sub`. Signing back in clears `deletion_requested_at`.
+ *
+ * A migration must not set a comment on this table: it holds the account
+ * state's mark (apps/web/src/server/services/account-state.ts).
  */
 export const users = pgTable("users", {
   ...serverRow(),
