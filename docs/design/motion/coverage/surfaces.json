@@ -1665,7 +1665,7 @@
       "controls.button.press"
     ],
     "reason": "The two answers stack when a label is too long; same buttons and press",
-    "evidence": "mobile unit tests; stacked slip to be captured on the emulator",
+    "evidence": "mobile unit tests; stacked slip captured on the emulator at 1.0 and 2.0 font and in dark; press not filmed",
     "area": "close",
     "digest": "7391876e029ededa0dc66fe9e17a27ab308e37f8b536c8b12de38c07f6826e34"
   },
