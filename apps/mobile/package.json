@@ -55,7 +55,8 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "expo start --localhost",
+    "start:lan": "expo start --lan",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "doctor": "pnpm dlx expo-doctor@latest",

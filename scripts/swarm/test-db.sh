@@ -11,7 +11,8 @@ set -euo pipefail
 
 NAME=pocket-test-pg
 PORT="${TEST_DB_PORT:-54339}"
-IMAGE=postgres:18-alpine
+# Same digest as docker-compose.yml.
+IMAGE=postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
 
 case "${1:-}" in
   up)

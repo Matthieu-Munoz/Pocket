@@ -6,7 +6,8 @@
 // figures (left to spend 785,65 € on 2026-12-10). Novembre's rows are added
 // to the world's (`exampleNovembreTransactions`), so a write that recomputes
 // novembre carries its late change (−12 €), not the whole month. Dev only:
-// production is never seeded.
+// production is never seeded, and the script takes only a database on this
+// machine.
 import { fileURLToPath } from "node:url";
 import { type Id, newId } from "@pocket/shared";
 import {
@@ -15,6 +16,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { createDb, type Db, sql } from "./index";
+import { isLocalDatabase } from "./local-url";
 import * as s from "./schema";
 
 /** Every domain table, emptied before a seed. */
@@ -128,6 +130,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.error("DATABASE_URL is not set");
+    process.exit(1);
+  }
+  if (!isLocalDatabase(url)) {
+    console.error(
+      `The seed empties the domain tables: it only takes a local database, not ${URL.parse(url)?.host || "this DATABASE_URL"}`,
+    );
     process.exit(1);
   }
   const db = createDb(url);

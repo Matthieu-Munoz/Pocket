@@ -46,7 +46,7 @@ Tooling: pnpm workspaces + Turborepo, Biome (lint + format), TypeScript, Vitest.
 pnpm install
 cp .env.example .env && cp .env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env
-pnpm db:up          # Postgres on localhost:54329
+pnpm db:up          # Postgres on 127.0.0.1:54329, this machine only
 pnpm db:migrate
 pnpm db:seed        # optional: replaces the dev data with the design's example world
 pnpm dev            # web on http://localhost:3000
@@ -61,7 +61,9 @@ pnpm dev:mobile     # Metro only, for a dev build already installed (or Expo Go,
 
 Use a dev build. Expo Go runs the JavaScript but none of the app's native parts: the quick-add launcher shortcut and the French locale (config plugins in `apps/mobile/plugins/`) and the high-contrast module (`apps/mobile/modules/pocket-contrast`). It is fine for a quick look at a screen, not for checking a feature.
 
-The emulator reaches your Mac at `10.0.2.2`, which `apps/mobile/.env` already uses. On a physical phone, set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP or to the production URL.
+Every development server listens on `127.0.0.1`. The emulator reaches it at `10.0.2.2`, which `apps/mobile/.env` already uses.
+
+A physical phone needs the servers on your network: run `pnpm dev:lan` and `pnpm dev:mobile:lan` instead, on a network you trust and only while you test, and set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP. Or set it to the production URL and leave the web server alone. `pnpm --filter @pocket/mobile android` starts its own Metro on the network too; with `pnpm dev:mobile` already running it uses that one.
 
 ### Tests
 
@@ -82,7 +84,7 @@ scripts/swarm/lane.sh ls
 scripts/swarm/lane.sh rm engine-schedule      # drops its database; the branch is kept
 ```
 
-In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec next dev --port $WEB_PORT` (the port is in the lane's `.env`).
+In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec next dev --hostname 127.0.0.1 --port $WEB_PORT` (the port is in the lane's `.env`).
 
 ### Database changes
 
@@ -90,7 +92,9 @@ In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec ne
 2. `pnpm db:generate` writes a new SQL migration in `packages/db/drizzle/`; commit it
 3. `pnpm db:migrate` applies it locally. In production the `migrate` container applies it on every deploy before the web container starts.
 
-`pnpm db:studio` opens Drizzle Studio.
+`pnpm db:psql` opens `psql` on the dev database. For a graphical view, point a desktop client (TablePlus, Postico, DBeaver) at `localhost:54329`. Drizzle Studio is not part of the project.
+
+`pnpm db:seed` only takes a database on this machine.
 
 ## CI (local only)
 
