@@ -94,6 +94,10 @@ export function CrossFade({
       : [{ id: 0, value, enters: null, marked: false }],
   }));
   const top = layers.at(-1) as Shown;
+  // The value at rest, for when it leaves: its drawing and its width.
+  const rests = top.enters === null && top.value === value && of === scope;
+  const before = useLastShown(children, rests);
+  const width = useRef(was?.width);
   // Decided while rendering: the new value never shows ahead of its fade.
   if (of !== scope) {
     setShown({
@@ -113,24 +117,40 @@ export function CrossFade({
   }
   return (
     <View style={style}>
-      {layers.map((layer) => (
-        <Layer
-          key={layer.id}
-          live={layer.id === top.id}
-          enters={layer.enters}
-          marked={layer.marked}
-          align={align}
-          leftAt={was && layer.id === 0 ? was.width : undefined}
-          onGone={() =>
-            setShown((s) => ({
-              ...s,
-              layers: s.layers.filter((l) => l.id !== layer.id),
-            }))
-          }
-        >
-          {was && layer.id === 0 ? was.content : children}
-        </Layer>
-      ))}
+      {layers.map((layer) =>
+        // Nothing animated, not even asked for (`StateLayer` says why).
+        layer === top && layer.enters === null ? (
+          <View
+            key={layer.id}
+            onLayout={(e) => {
+              width.current = e.nativeEvent.layout.width;
+            }}
+          >
+            {children}
+          </View>
+        ) : (
+          <Layer
+            key={layer.id}
+            live={layer === top}
+            enters={layer.enters}
+            marked={layer.marked}
+            align={align}
+            leftAt={layer.enters === null ? width.current : undefined}
+            onGone={() =>
+              setShown((s) => ({
+                ...s,
+                layers: s.layers.filter((l) => l.id !== layer.id),
+              }))
+            }
+          >
+            {layer.enters !== null
+              ? children
+              : was && layer.id === 0
+                ? was.content
+                : before}
+          </Layer>
+        ),
+      )}
     </View>
   );
 }
@@ -227,8 +247,7 @@ function Layer({
         // The mark is as wide as the value, not as its column.
         marked ? { alignSelf: SIDE[align] } : null,
         live ? null : leavingAt(align, width.current),
-        // At rest since it was drawn: a plain view (`StateLayer` says why).
-        live && enters === null ? null : fading,
+        fading,
       ]}
     >
       {marked && live ? <Mark /> : null}

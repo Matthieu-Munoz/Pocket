@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
 import {
   animatedView,
+  asked,
   drawn,
   isDriven,
   moves,
@@ -23,9 +24,9 @@ const layer = (state: object = {}) => (
 
 beforeEach(reset);
 
-it("is clear at rest, over the whole face, and never takes the touch", async () => {
+it("starts clear, over the whole face, and never takes the touch", async () => {
   const root = await mount(layer());
-  expect(moves).toEqual([]);
+  await root.rerender(layer({ pressed: true }));
   expect(animatedView()).toMatchObject({
     pointerEvents: "none",
     style: {
@@ -39,10 +40,11 @@ it("is clear at rest, over the whole face, and never takes the touch", async () 
 });
 
 // Every row of a long list has one: at rest it costs nothing.
-it("is animated from the first press on, not before", async () => {
+it("is there from the first press on, not before", async () => {
   const driven = () => isDriven(drawn.at(-1)?.props ?? {});
   const root = await mount(layer());
-  expect(driven()).toBe(false);
+  expect(drawn).toEqual([]);
+  expect(asked.styles).toBe(0);
   await root.rerender(layer({ pressed: true }));
   expect(driven()).toBe(true);
   await root.rerender(layer());
