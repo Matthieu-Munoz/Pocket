@@ -611,15 +611,16 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.months.choose-a-form-month",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Type and the later loan payment are ordinary fields; saving shows the shared snackbar.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Recorded again on the merge with motion-round 281d1dc4.",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "accounts",
-    "digest": "33f8997f9b4b7f2e1dc0a031f5abfce7c998bd3858ad4c884b9a809fb15508e0"
+    "digest": "4057e818227c1e3d11bd08f14f9405f1934286926c727ef15ad95a57de86dc11"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "unchanged",
@@ -630,16 +631,19 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
-      "controls.state.layer"
+      "controls.state.layer",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "accounts",
-    "digest": "342db525b675bd6206f59d51282afdcb5bae6b474114a89a1edbd95d536582c2"
+    "digest": "2c1ae7f9179ec18bfe8668f585acf8bd0051328f2d2bb142a09b7386d535c8fe"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "decision": "reuse",
@@ -1040,19 +1044,20 @@
     "digest": "b85512b3b76aa8a32e0444b615f55744113a6b9c6b2037c2aec4a08a5d6abb86"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.transaction.edit",
       "activity.select.choose-a-different-line-during-editing",
       "controls.select.choose-an-item-from-a-picker",
       "controls.state.layer",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "activity.menu.open-the-transaction-overflow"
+      "activity.menu.open-the-transaction-overflow",
+      "controls.amount.type"
     ],
-    "reason": "Known names open in Reveal with RowMotion; menu, line sheet and form sheet are the shared ones",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "activity",
-    "digest": "2eb2628e12114058796de3b9b15899403b0e8ce2da3ea896ba318dccc0d1e301"
+    "digest": "72cd01963731adc8d8593b3d45698562cbddd0e9a17d7f80a6aa4d5bf7fe7de1"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "decision": "reuse",
@@ -1107,12 +1112,17 @@
       "add.picker.search-set-or-remove-an-emoji",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "sign-in.shortcut.open",
-      "controls.dialog.close-an-edited-form"
+      "controls.dialog.close-an-edited-form",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open",
+      "add.paste.accept",
+      "add.paste.reject"
     ],
-    "reason": "No movement touched: Add can open on a past day.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet. Recorded again on the merge with motion-round 281d1dc4.",
+    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "add",
-    "digest": "642e5a2b7819a58c5fbe1f70cc792c1335a3fd828109d0d0f41f33fd524e6bbc"
+    "digest": "7c61939ee00ebc5c41e1a2607a1d76645ab4cd0f66a0c1ce825aa69a6d435422"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -1120,12 +1130,16 @@
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace",
-      "add.paste.accept"
+      "add.paste.accept",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open",
+      "add.paste.reject"
     ],
-    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
-    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "add",
-    "digest": "8a661a0e43e0a59faf3468d1a014e43bbf10380c488e51170114d554f874e02a"
+    "digest": "1ca8e893920ff7b817dbe03a0be94aad3775e6f5c4cb8fc072a9f4c3b36c1fdb"
   },
   "apps/mobile/src/ui/add/EmojiSheet.tsx": {
     "decision": "reuse",
@@ -1196,7 +1210,7 @@
     "digest": "df20433dd3518d3aa9c447ee436720625bda10eea7a5ed6f8c5c8be502f6b647"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -1206,12 +1220,13 @@
       "ahead.ticket.open",
       "ahead.project.preview",
       "ahead.lines.read",
-      "ahead.pocket.read"
+      "ahead.pocket.read",
+      "controls.amount.type"
     ],
-    "reason": "Figures and the sentence open through Unfold with the kit's Chevron, the month list is the native SelectMenu, a saved project's month opens and scrolls as a pressed ticket's does. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "ahead",
-    "digest": "8e0c0e8af04cee87a0ed83690f5c1d9dea66c4cd179a011cb6f25fbab3e8f19a"
+    "digest": "3743149033d95ee9ffd0c6639fbd953c8f00e08aaba5bf3efaa386e8f43df32c"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1375,15 +1390,16 @@
     "digest": "adf12cfa554bfdbbd954894a617e0eee51b9e52f5f6482b4e1bb5859cc4fc298"
   },
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.details.open"
+      "controls.details.open",
+      "controls.amount.type"
     ],
-    "reason": "Date et compte opens in Reveal under the amount, as Home's Valider sheet",
-    "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "close",
-    "digest": "0d4e90faddd1cc25c87d9b5ae61a0ee3b4ff59835f404eb75cc2552444241178"
+    "digest": "44ceca11778e5c9203d7e43417d27daf153882bf13e1c7927f35be9ef85c94c0"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "reuse",
@@ -1585,15 +1601,18 @@
     "digest": "9a771f427e754d48a4b55b4e89bb2769d2bf7bdc78b96af93d2e56696f421572"
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "check-in.amount.corriger-the-bank-balance"
+      "check-in.amount.corriger-the-bank-balance",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Adds the still Changer de signe key (IconButton, its own press) and a drawn minus for a signed amount; the figure's resting size, colours and announce-after-pause are unchanged; no motion added",
-    "evidence": "AmountEntry.test.tsx (signed key, minus drawn, spoken 'Montant : moins 45 euros 20'; unsigned unchanged); device: /private/tmp/pocket-shots/xv-android/point-corriger-signed-light-1x.png, -dark-2x.png",
+    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "controls",
-    "digest": "cb64b0e86dbc89c24dca39868d995b2e1cbf61d2ff03443daa4d2e6d0d73635b"
+    "digest": "bb7faa86fc8f89132a001639f8f298014142357cb4c4fdbdebb97b958a1204e6"
   },
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
@@ -1892,17 +1911,18 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "plan.picker.choose-an-icon-or-group-color",
       "controls.pending.submit-a-slow-request",
-      "controls.dialog.close-an-edited-form"
+      "controls.dialog.close-an-edited-form",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before. Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard. Both sides kept in the keel-landing merge.",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari. Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "plan",
-    "digest": "98f6058bc08bec28c9dc68a2e525d8d9ba967c2522bac6c1eb028646bc74234a"
+    "digest": "2f5ce6de242e103155b1eddbc12c44057cfa083f85032d6b91713549806056d5"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
@@ -1966,10 +1986,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.tray.reveal"
     ],
-    "reason": "Use the frozen margin while the payment schedule remains visible. Keep the existing still tray and speech pause.",
-    "evidence": "Keel Android host tests in InstalmentScreen.test.tsx pass for closed, open and reopened months. Device rendering, reduced motion and TalkBack are unverified.",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "plan",
-    "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
+    "digest": "ca002f3f4396e1b91ef7b4fc01cefaaa687cd49eca180151e76e8d5740d01033"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "reuse",
@@ -1993,7 +2013,7 @@
     "digest": "86459ed0ca29cfb3bf1dde7143f80e0f4c4e7d67730f1f2afdb05c7cb20443e0"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -2003,12 +2023,13 @@
       "plan.expand.reveal-plus-doptions-or-montants-differents",
       "plan.picker.choose-an-icon-or-group-color",
       "plan.select.change-genre-group-or-default-account",
-      "plan.select.assign-a-saving-or-payment-pocket"
+      "plan.select.assign-a-saving-or-payment-pocket",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "More options in the native selects",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "plan",
-    "digest": "2d90d92546e14d729fecd8b0bfc867cf947f865378b2e1da254c4e078b8e2ea6"
+    "digest": "dc1a9ac01a4347abee4ad1c7495fd461b713bc542ce7d2b56023daaf11f940b9"
   },
   "apps/mobile/src/ui/plan/LineIconField.tsx": {
     "decision": "unchanged",
@@ -2078,15 +2099,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "plan.instalment.check-a-multi-payment-purchase"
+      "plan.instalment.check-a-multi-payment-purchase",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Use the existing static schedule sentence to distinguish a specific payment from the editable rate. Field, progress, tray and native input keep their owners and motion.",
-    "evidence": "PlanEditorParts.test.tsx checks the actual words with and without a different payment, plus focus and amount edits. Offline previews inspected in both modes. Device visuals, reduced motion and TalkBack unverified.",
+    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "plan",
-    "digest": "590c9678ba57e1cd001c07b416ec77f69ecb14fb0156e62652e08a10ea163874"
+    "digest": "863c2ad66dde06e0409937f9d381f106c2af01fff3adb06abc328d046ac9ddce"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
     "decision": "reuse",
@@ -2160,12 +2183,13 @@
     "decision": "unchanged",
     "ids": [
       "plan.amount.change-provision-amount-or-due-month",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Copy only: the Nom label comes from PLAN_COPY (AS-12a); same text, no motion or layout change",
-    "evidence": "vitest src/ui/plan 287 passed",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "plan",
-    "digest": "6227361aead58503b25486d8a972b942024d62e733829c39dceed1eb38da2970"
+    "digest": "9e147800605d7b7ee322b96c8cca3d2d9f204201b7baf0953bf003a743e92d4b"
   },
   "apps/mobile/src/ui/plan/SplitCaptions.tsx": {
     "decision": "unchanged",
@@ -2297,17 +2321,18 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.disabled.try-an-unavailable-action",
-      "controls.date.open"
+      "controls.date.open",
+      "controls.amount.type"
     ],
-    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
-    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "controls",
-    "digest": "dca02a92502a4abfda7b46a541f2f7d7776209c6d223964bee1e3adc73097f1c"
+    "digest": "ff781398532be46b9b01945b4ad2e4c528ef6b590faf942ef46391a7c7991b39"
   },
   "apps/mobile/src/ui/reports/ReportsBars.tsx": {
     "decision": "reuse",
@@ -2346,7 +2371,7 @@
     "digest": "e22e654f252825bf87932e0372958e70326211727d996726f15cca7782d3f6b7"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
@@ -2354,12 +2379,13 @@
       "controls.button.press",
       "controls.state.layer",
       "controls.dependent.open",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.amount.type"
     ],
-    "reason": "Rows lead to operations; Prevoir's figure leaves and the typed field opens in Reveal",
-    "evidence": "ui/reports and ui/close vitest pass. No device: visual and device checks pending.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "reports",
-    "digest": "f8bf8be4665bba8d4b468d8ccb6f839dd50fe531cd30d13360a1d60d51bbc2c6"
+    "digest": "2c26d5839fbbceb6c91b5cd60a91ba38c9c7417b013faa30299f395b932adabe"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",
@@ -2564,7 +2590,7 @@
     "digest": "1c6e10d54762a8c79cc41ff30fe3b8d9a5d7cb241dd0b0a0f0a6c7f89864d475"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-subscription",
       "ahead.subscription.edit",
@@ -2578,12 +2604,13 @@
       "ahead.amount.change-a-subscription",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.validate.submit-missing-or-invalid-values",
-      "ahead.pocket.read"
+      "ahead.pocket.read",
+      "controls.amount.type"
     ],
-    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged.",
-    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "ahead",
-    "digest": "593663862a3728f60c517df740a4ebf961e2b3aa73a5bb7ced2eb60479176775"
+    "digest": "93e7fcd21a27c41a1b4226204d69bd0bcfc7ab83e9b436ab8ef59b687259cb70"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -2630,11 +2657,15 @@
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
     "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Grouped text at rest, plain on focus: a text swap at the focus change, no new motion",
-    "evidence": "amount.test.ts, AmountField.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.value.update",
+      "controls.message.open"
+    ],
+    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "controls",
-    "digest": "34ca5239d2cf94485de46b3a22081e124a883d1554a2ac727aaf8cce1faa5ccc"
+    "digest": "919a6700921394ad16a1ae9d857036664718a03924acd7c80c02a26e0e18e250"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "decision": "reuse",
@@ -2704,11 +2735,15 @@
   },
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation; caret and selection in primary as TextField",
-    "evidence": "EntryAmountField/InlineTextField/entry-amount/PlanEditorParts/TransactionEditor tests pass; emulator API 37 shots /private/tmp/pocket-shots/v-android/06-14 (1.0, 2.0, dark); reduced motion and TalkBack not checked on device",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.value.update",
+      "controls.message.open"
+    ],
+    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "controls",
-    "digest": "3b5b6eeddddfafce7edc465a36d403fb556c952cf3e5e5433c4d9883292d42a8"
+    "digest": "3fd643be03228254d818f89df1c6d8347e2dc90ce56476da5a920a0d01066665"
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
     "decision": "unchanged",
@@ -3928,12 +3963,15 @@
       "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
       "controls.dialog.close-an-edited-form",
       "accounts.pot.change-the-monthly-amount",
-      "accounts.sheet.review-a-pending-transfer"
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "The monthly amount uses the existing amount sheet; an edited one asks before it goes; a turned transfer swaps its selects' values",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "accounts",
-    "digest": "dfdfdb7ab8e46b9cec5d78b2bf54eff6814da671538c26047b0943eb236f267b"
+    "digest": "ce3fc183b4cf60f9b327711b2ec6bd6f5eb5628f3bb603e97190b1348f71d958"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -4063,19 +4101,20 @@
     "digest": "removed"
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.dialog.close-an-edited-form",
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.select.choose-an-item-from-a-picker",
       "controls.snack.undo-a-recent-change",
-      "controls.save.accepted"
+      "controls.save.accepted",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Type, the loan's payment and the archive rows sit in the forms' own dialogs; saves stay still and say so in a snackbar",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed",
+    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
+    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
     "area": "accounts",
-    "digest": "c29480a8d8ad049db76a8ea7842377c8607bfeea9aab30e671085d897413003f"
+    "digest": "10f37a56298dcec4e5a990a6cec87e4d8a8b004d3d55e04156c263374ef3546c"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -4165,12 +4204,15 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview",
       "activity.menu.open-the-transaction-overflow",
-      "activity.select.choose-a-different-line-during-editing"
+      "activity.select.choose-a-different-line-during-editing",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "No movement touched: the form follows its tag's rename, C'est fait is on the pot's note, a refund drops the draft it asked about.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "activity",
-    "digest": "2505f6916174d0401e220a5ca6ee3f618e450f3bed78d526265fd8b318f00029"
+    "digest": "353d81f19310e19c0d62946f601916904df649202d60a2a24da7165a3b49faa0"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -4250,12 +4292,15 @@
       "add.expand.open-plus-doptions",
       "add.paste.accept",
       "add.keypad.enter-digits-comma-or-double-zero",
-      "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
+      "add.validate.enter-a-third-decimal-or-exceed-the-maximum",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "The date sheet's day rows close it by its own exit; the date field and OK open in Reveal; Escape on the page asks through the existing dialog",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); moving pass e2e/motion/add-lines.probe.ts, 60 interactions at 390 and 1280, full and reduced, full-motion frames looked at for ten of them: menus, dialogs, the hand-over between them and Reveal play as approved, no token flag; e2e add, activity and first-load specs 96 passed Recorded again on the merge with the motion round.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "add",
-    "digest": "cab695fc7a3640b4c36ba5b35493ff01dc01f98b20454076fe9b1ad5edd8886c"
+    "digest": "ca86d0c9c2f367deb8b79cffa78e09b8f2606ea57d04e51b36b240798a2860b3"
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
@@ -4564,12 +4609,15 @@
       "check-in.tick.confirm-the-same-balance",
       "check-in.detail.open-a-hors-plan-operation",
       "check-in.detail.open-a-weekly-line-or-upcoming-bill",
-      "check-in.detail.close-or-leave-the-review"
+      "check-in.detail.close-or-leave-the-review",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Point's rows, bars and tickets lead where they name; a new line's purchase drops as a tile's does",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "check-in",
-    "digest": "1146f1085fe18c113bc937d16edfcc4ba6a75dcb963b2c32e899b38ac9824622"
+    "digest": "d5c2681d2b281f3de2ad9603941f28b90368feb974ae81daccf19b7affe8af52"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "reuse",
@@ -4580,12 +4628,15 @@
       "controls.state.layer",
       "controls.details.open",
       "controls.dialog.close-an-edited-form",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "A sheet with something typed asks with the shell's existing leave dialog before it closes; the sheet's and the dialog's own movement are unchanged. objects/sheet.tsx is the today-web lane's file, taken as is",
-    "evidence": "typed-sheets.wiring (20 cases in Chromium: Escape, scrim, close button), reports.spec and close.spec E2E on a production build, two still captures of the question at 390, light and dark. No moving capture, screen reader or phone browser check.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "close",
-    "digest": "bf7bbfc6e83eed993c66e750b19fbf47bcdfc42426d9e221c9b4076571c00ae9"
+    "digest": "2b0dba8d6bde849df2d691197021b21ceb3a3c1e8101e30f021bff0d965b36a2"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -4717,12 +4768,15 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.date.open",
       "controls.dialog.close-an-edited-form",
-      "home.objects.press"
+      "home.objects.press",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "home",
-    "digest": "d250d6bbacee5a8f8fc0a4fdacd14e71f2071f33468f08000a2cb4c5e5491841"
+    "digest": "9a2a6c87c5f084c2da5f3a75c03c51374a58a3fb1de5990c4d1ee9d11358e04d"
   },
   "apps/web/src/ui/home/breakdown.tsx": {
     "decision": "extend",
@@ -4850,12 +4904,15 @@
     "ids": [
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "add.paste.accept"
+      "add.paste.accept",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Preserve native editing and the existing keypad. Keep confirmation reachable on a short sheet with enlarged text. No timing changes.",
-    "evidence": "Keel K40 and K41, inspect swap2, range and controls. Full and reduced previews, mixed editing and interrupted recovery in compact Chromium. Physical IME and TalkBack pending.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "controls",
-    "digest": "49640dac952324b0194b1a07309855f35296a1df45c3b28ca55fba43ff387cb8"
+    "digest": "9c356ec49812a0bbcefe725c86c56fdf873109df11eb565787b39e66f0e236b9"
   },
   "apps/web/src/ui/objects/figure-motion-logic.ts": {
     "decision": "extend",
@@ -4994,17 +5051,20 @@
     "digest": "a27153c08facad003d142bb735522bb40f70839ebc6b2f7f2147613b5cef6ce7"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.focus.tab-or-shift-tab-through-actions",
-      "controls.state.layer"
+      "controls.state.layer",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Only a function that sets the typed amount from the step buttons; the keys draw and move as before",
-    "evidence": "reports.spec, close.spec E2E and unit tests; web captures in /private/tmp/pocket-shots. No moving capture reviewed.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "controls",
-    "digest": "5b803abdd52ddb3c6164d5195e01368bbe5ba7e56433484ad889672459afa54b"
+    "digest": "81a8eadaa620659370ac08e2828d54a6f034a398a6c9fdd2c62239a9281875f5"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
     "decision": "reuse",
@@ -5150,15 +5210,16 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/group-editor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Five more colors and a still mark on the taken ones; choosing a color moves as before",
-    "evidence": "Web group-editor.test.tsx and shared groups.test.ts, Playwright e2e/add-shortcuts.spec.ts group colors light and dark with axe, Android emulator API 37 picker, pick and save in light and dark on 23 Dec 2026. Pending: physical phone, TalkBack, Safari.",
+    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
+    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
     "area": "plan",
-    "digest": "e3763c73c5b1c5b9dd3f853b06fbde366352b0aceb841e98b809d944021b9acc"
+    "digest": "476c7e7043a92ce0a0bbe52edb1af7f08ecfedc1a806a8a93b5eb3aa3feeadb4"
   },
   "apps/web/src/ui/plan/group-header.tsx": {
     "decision": "unchanged",
@@ -5183,10 +5244,10 @@
       "controls.result.update",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
-    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
+    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
+    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
     "area": "plan",
-    "digest": "ed9b22663aec0bac2485566906778f7167fe27bdc64b5d6743df3e2d4f0c127b"
+    "digest": "d0c9a02b89c09adda2f8472b00111b50aed7bdc4a557756968e948330db98fb0"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
@@ -5365,17 +5426,18 @@
     "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.select.change-genre-group-or-default-account",
       "plan.select.assign-a-saving-or-payment-pocket",
-      "plan.expand.reveal-plus-doptions-or-montants-differents"
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "One more option in the native selects; Renommer opens Plus d'options at once",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
+    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
     "area": "plan",
-    "digest": "ee54043447d6ab9fff4d83c17136734367becd499ba433fbceb95ec10a625497"
+    "digest": "8bd171c283d39a592705c3d656cff630babeec9c1af01a579722bda71b5c8141"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
     "decision": "unchanged",
@@ -5824,17 +5886,18 @@
     "baseline": true
   },
   "apps/web/src/ui/system/dialog.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "navigation.modal.return",
-      "settings.dialog.sign-out-here-or-everywhere"
+      "settings.dialog.sign-out-here-or-everywhere",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
-    "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
+    "reason": "A new object's form opens on its first empty field; the dialog's and the field's motion are unchanged.",
+    "evidence": "e2e typed-amounts passed: the field has the focus once the dialog is open. No motion recording.",
     "area": "controls",
-    "digest": "729be990dd8dcdceac9ee822ac6437d29cb5e67dcbba70725fa207ce4c9badea"
+    "digest": "6ec58a715b0fd03903a97f358ccf555016886328dfced76a5323c047b12e7c63"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -5890,12 +5953,15 @@
     "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "add.paste.accept"
+      "add.paste.accept",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
-    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "controls",
-    "digest": "12601cb8c913aafa31ee784e5ca040d88203fb26e4ddac5ed814e9e12fbcab73"
+    "digest": "3152e89651db31f5c1e58a205da68e8355f82044fc4de842c975fd304cf622d1"
   },
   "apps/web/src/ui/system/motion-clock.ts": {
     "decision": "reuse",
@@ -6134,15 +6200,16 @@
     "digest": "879f8ee7c7e4c73f7544382a53a2ed2a134cad7d19cdf302562e99c1d1b3664d"
   },
   "apps/mobile/src/ui/activity/SplitSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.transaction.split",
-      "controls.dialog.close-an-edited-form"
+      "controls.dialog.close-an-edited-form",
+      "controls.amount.type"
     ],
-    "reason": "The same form sheet as the operation page's split, with its leave question",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check.",
+    "reason": "Only gives the shared amount its keys; nothing here moves differently.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "activity",
-    "digest": "2132d1f2352a5713902bc6c3afb793620e9111555ce773b1bb3e865106b30bc0"
+    "digest": "2a99e36e9975c15374d407b692109d7d33f44c3a80462ac16a4220e86a695ac1"
   },
   "apps/mobile/src/ui/activity/TagMenu.tsx": {
     "decision": "reuse",
@@ -6303,15 +6370,16 @@
     "digest": "b52aa615f448bdc974c66e1009235bf0172fbdf6d08a36bdc47c707bb9204ce5"
   },
   "apps/mobile/src/ui/add/NewLineSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.validate.submit-missing-or-invalid-values"
+      "controls.validate.submit-missing-or-invalid-values",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Setup's quick line form on the shared FormSheet, FormError and LineFields; no motion of its own",
-    "evidence": "previews select, search, menu, sheet, dialog, field, chip, insert, remove, picker, toggle and validate played offline in full and reduced motion on 23 Dec (after the edit, not before it); vitest src/ui/add and src/ui/activity pass; no device or emulator evidence: open gap",
+    "reason": "Suivant between the fields and the first empty field focused in a new form; the fields' own focus motion is unchanged.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
     "area": "add",
-    "digest": "4bf17eb27afc4ee566d382c23430b18007bd7a6038624a5f60bb43a7debb47eb"
+    "digest": "4c296e015c84d946b1cac086750b59face519945072efe7d92789b6d7a92267c"
   },
   "apps/mobile/src/ui/add/useNewLine.tsx": {
     "decision": "reuse",
@@ -6386,12 +6454,15 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
       "accounts.sheet.review-a-pending-transfer",
-      "home.objects.press"
+      "home.objects.press",
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
     "area": "controls",
-    "digest": "114977546bc04cd567713c1f968c6d664f340897b0054f8fb848108d7373e17b"
+    "digest": "d8982d2bee57aaf41df6941fd7ce7e01979e2d29db18ea4265c32ea3da422c20"
   },
   "apps/web/src/ui/ahead/month-details.tsx": {
     "decision": "reuse",
@@ -6493,5 +6564,39 @@
     "evidence": "ui/reports and ui/close vitest, 177 passed. No device: the emulator is not this lane's; visual and device checks pending.",
     "area": "close",
     "digest": "abf75a0be6efbb0714fbafd3f8aba50e1edad7acc42ae060cd34b35cadf64f06"
+  },
+  "apps/mobile/src/ui/add/AmountCatcher.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open",
+      "add.paste.accept",
+      "add.paste.reject"
+    ],
+    "reason": "A sum's total cross-fades in the line already there, a refused paste says why in it; a paste updates the figure once, only typed digits rise.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "area": "add",
+    "digest": "7ed533281bea079332fa91012d1faa8cba4b21ae04454eed52e118b231918731"
+  },
+  "apps/mobile/src/ui/system/useAmountText.ts": {
+    "decision": "reuse",
+    "ids": ["controls.value.update", "controls.message.open"],
+    "reason": "The total and a refused paste use the field's supporting line; leaving the field sets the total as a value from outside, with no digit moving.",
+    "evidence": "Android integration tests passed. No device or emulator check: the system menu, focus and hardware keys are unverified.",
+    "area": "controls",
+    "digest": "c7abc0e59fd83745e70975e1fcb6c5f851d37a250edc904f392976b5d09eb4c1"
+  },
+  "apps/web/src/ui/system/money-field-total.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.amount.type",
+      "controls.value.update",
+      "controls.message.open"
+    ],
+    "reason": "A sum's total cross-fades in the line already there, a refusal takes its place through Reveal; the browser writes the digits and nothing under the field moves.",
+    "evidence": "Chromium wiring tests (typed-sums) and e2e (typed-amounts, add, home, ahead) passed; screenshots 390 and 1280, light and dark. No motion recording.",
+    "area": "controls",
+    "digest": "cb003719f479f65cde776aa8dc9dd933c53a4d2211b71bb98df0df2fb14eadec"
   }
 }
