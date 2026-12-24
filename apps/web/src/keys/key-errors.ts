@@ -20,7 +20,7 @@ export const KEY_ERRORS = {
   wordsDoubted: "À vérifier",
   /** /phrase, while a change of key waits for its new words. */
   wordsToNote:
-    "Note ces nouveaux mots : ils remplaceront les anciens. D’ici là, garde les deux.",
+    "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
   wordsMayBeOld:
     "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
 } as const;
