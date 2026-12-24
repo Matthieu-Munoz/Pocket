@@ -309,4 +309,24 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 ## Gate
 
-Not run yet: `pnpm verify --docker` needs Docker Desktop, which stopped answering on 24 December about 05:20. Restarting it would stop the containers of other projects, so it waits for the owner.
+**Not run yet.** `pnpm verify --docker` needs Docker Desktop, which stopped answering on 24 December about 05:20. Restarting it would stop the containers of other projects, so it waits for the owner.
+
+**Rehearsed without Docker (24 December).** The same script on `dc4ccd23`, in a clean worktree, with a private Postgres 17 instead of the test container and without the two production images:
+
+| Step | Result |
+| --- | --- |
+| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass |
+| Unit tests: shared, Android, web (3573) | pass |
+| Unit tests: `packages/db` | 38 of 40. The 2 expect Postgres 18's code 23001 for a refused deletion; 17 answers 23503 |
+| Motion previews, Android bundle | pass |
+| Browser suite, every spec | 690 pass, 2 fail, 11 not run (the rest of a file after its failure), 56 skipped (nearly all only take screenshots) |
+| Production Docker images, migration and start | not run |
+
+The two browser failures:
+
+- `accounts.spec.ts`, the focus on _C'est fait_ after a link: once, under the full run's load. Then 25 of 25 with five workers, and the whole file passes. Cause not found.
+- `add-shortcuts.spec.ts`, a hold on Add: the test's fault, on code already in production. It took the last hold's fading shortcuts for the new ones and lifted at once, which is a tap. Fixed in `3fdddf54`: 20 of 20, and both files pass (31 of 31).
+
+After `dc4ccd23`, only tests and docs changed.
+
+**Still owed:** the real gate on the final commit, on Postgres 18 with the images.
