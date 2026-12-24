@@ -309,31 +309,35 @@ Two faults, both fixed and seen again: the arriving ticket (above), and a menu t
 
 ## Gate
 
-**Not run yet.** `pnpm verify --docker` needs Docker Desktop, which stopped answering on 24 December about 05:20. Restarting it would stop the containers of other projects, so it waits for the owner.
+**Every step has passed on `f3f3ab96` (24 December), but not in one `pnpm verify --docker` run.** Two full runs failed on a Mac loaded by other work (load 55 to 77 on 12 cores). The two steps left were then run one after the other, with fewer workers: same tests, commit and database (Postgres 18).
 
-**Rehearsed without Docker (24 December).** The same script on `dc4ccd23`, in a clean worktree, with a private Postgres 17 instead of the test container and without the two production images:
+| Step                                                                                               | Result                       | Run                      |
+| -------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------ |
+| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass                         | both full runs           |
+| Production Docker images, migration and start                                                      | pass                         | second                   |
+| Motion previews, Android bundle                                                                    | pass                         | second                   |
+| Unit tests: shared 3493, Android 4668 (2 skipped), database 40, tokens 80, admin 19                | pass                         | second                   |
+| Unit tests: web                                                                                    | 3579 pass                    | alone, 3 workers         |
+| Browser suite, every spec                                                                          | 703 pass, 0 fail, 56 skipped | alone, 2 workers, 31 min |
 
-| Step                                                                                               | Result                                                                                                             |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass                                                                                                               |
-| Unit tests: shared, Android, web (3573)                                                            | pass                                                                                                               |
-| Unit tests: `packages/db`                                                                          | 38 of 40. The 2 expect Postgres 18's code 23001 for a refused deletion; 17 answers 23503                           |
-| Motion previews, Android bundle                                                                    | pass                                                                                                               |
-| Browser suite, every spec                                                                          | 690 pass, 2 fail, 11 not run (the rest of a file after its failure), 56 skipped (nearly all only take screenshots) |
-| Production Docker images, migration and start                                                      | not run                                                                                                            |
+**Skipped:** the 54 of `finish-shots.spec.ts` and 1 of `objects.spec.ts` only take screenshots (`E2E_SHOTS`); 1 of `auth.spec.ts` needs `next dev`.
 
-The two browser failures:
+**What failed in the two full runs,** each passing since, alone and in the complete runs above:
 
-- `accounts.spec.ts`, the focus on _C'est fait_ after a link: once, under the full run's load. Then 25 of 25 with five workers, and the whole file passes. Cause not found.
-- `add-shortcuts.spec.ts`, a hold on Add: the test's fault, on code already in production. It took the last hold's fading shortcuts for the new ones and lifted at once, which is a tap. Fixed in `3fdddf54`: 20 of 20, and both files pass (31 of 31).
+- `activity.spec.ts:37` (both runs): 30 s limit. Its trace is slow from end to end, the server alone taking 10 s to start; in the complete run it takes 3.5 s.
+- `add.spec.ts:529`: waited 5 s for a row; 5 of 5 alone.
+- `rehearsal.test.ts`: 120 s limit; 3 of 3 alone.
+- `spending-bar-reveal.wiring.test.ts` and `leave.wiring.test.ts`: the tests' own fault, a fixed 60 ms and 250 ms delay. `35a289cb` makes them wait on what the page shows. Each goes red when the behaviour it checks is broken on purpose.
 
-After `dc4ccd23`, this round changed only tests and docs. The motion round's ticket fixes (`30ea7ee6`) were merged afterwards, and they change app code on both sides. On the merge: Android 4668 tests, web 3579 with the database, both typechecks, and the Accueil, Plan, Comptes and first-load browser specs (127) pass. The rest of the browser suite and the Android bundle were not run again.
+**After `f3f3ab96`** only those two test files and docs changed; both files pass on `35a289cb`.
 
-**Still owed:** the real gate on the final commit, on Postgres 18 with the images.
+**Before that, without Docker,** the same script was rehearsed on `dc4ccd23`. It found a mistake in `add-shortcuts.spec.ts` (a hold on Add took the last hold's fading shortcuts for the new ones), since fixed. A focus check in `accounts.spec.ts` failed once there; it has passed in every run since, and the cause was not found.
 
 ## Shipping
 
 **None of this has been run.** Pushing, merging into `main`, deploying and publishing the APK each wait for the owner's word.
+
+**To redo once `main` moves (24 December):** Keel and motion now ship first, on their own. This round then merges the new `main` and runs the gate again. The commit, the count and the new stored fields below will change.
 
 **What goes out.** The tip of `actions-round`, a fast-forward of `main` (`d81cee0d`): every commit of Keel, motion and actions, more than 700, and nothing on `main` is missing from it. The app's code is that of `f3f3ab96`; the commits after it change only tests and docs.
 
