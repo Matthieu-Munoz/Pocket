@@ -2,7 +2,7 @@
 #
 #   gitleaks git . --redact --log-opts="--all"
 #
-# gitleaks' own rules, less the ten findings checked one by one to be no
+# gitleaks' own rules, less the twelve findings checked one by one to be no
 # secret. Each entry needs both its file and its value, so a real key in the
 # same file is still found. Never allow a whole file or a commit.
 title = "Pocket"
@@ -57,3 +57,23 @@ condition = "AND"
 paths = ['''^apps/mobile/src/ui/sync/StoreBench\.tsx$''']
 regexTarget = "secret"
 regexes = ['''^pocket\.bench(Cold)?Key\.v1$''']
+
+[[allowlists]]
+description = """
+A pairing code in a browser test (1 finding): a made-up secret beside a
+made-up device id, for the public page that reads them from the address."""
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^apps/web/e2e/keys\.spec\.ts$''']
+regexTarget = "secret"
+regexes = ['''^yM_W3eTr8vkABw4VHCMqMQ$''']
+
+[[allowlists]]
+description = """
+A device's public key in a unit test (1 finding): the bytes 0, 1, 2… in
+base64url, which no device has made."""
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^apps/mobile/src/keys/approval\.test\.ts$''']
+regexTarget = "secret"
+regexes = ['''^AAECAwQFBgcICQoL[A-Za-z0-9_-]+$''']

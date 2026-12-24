@@ -161,7 +161,7 @@ cmd_new() {
   echo "  worktree  $dir"
   echo "  branch    $branch"
   echo "  database  $db"
-  echo "  web port  $port   (pnpm --filter @pocket/web exec next dev --port $port)"
+  echo "  web port  $port   (pnpm --filter @pocket/web exec next dev --hostname 127.0.0.1 --port $port)"
 }
 
 cmd_rm() {

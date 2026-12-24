@@ -46,7 +46,7 @@ Tooling: pnpm workspaces + Turborepo, Biome (lint + format), TypeScript, Vitest.
 pnpm install
 cp .env.example .env && cp .env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env
-pnpm db:up          # Postgres on localhost:54329
+pnpm db:up          # Postgres on 127.0.0.1:54329, this machine only
 pnpm db:migrate
 pnpm db:seed        # optional: replaces the dev data with the design's example world
 pnpm dev            # web on http://localhost:3000
@@ -61,7 +61,9 @@ pnpm dev:mobile     # Metro only, for a dev build already installed (or Expo Go,
 
 Use a dev build. Expo Go runs the JavaScript but none of the app's native parts: the quick-add launcher shortcut and the French locale (config plugins in `apps/mobile/plugins/`) and the high-contrast module (`apps/mobile/modules/pocket-contrast`). It is fine for a quick look at a screen, not for checking a feature.
 
-The emulator reaches your Mac at `10.0.2.2`, which `apps/mobile/.env` already uses. On a physical phone, set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP or to the production URL.
+Every development server listens on `127.0.0.1`. The emulator reaches it at `10.0.2.2`, which `apps/mobile/.env` already uses.
+
+A physical phone needs the servers on your network: run `pnpm dev:lan` and `pnpm dev:mobile:lan` instead, on a network you trust and only while you test, and set `EXPO_PUBLIC_API_URL` to your Mac's LAN IP. Or set it to the production URL and leave the web server alone. `pnpm --filter @pocket/mobile android` starts its own Metro on the network too; with `pnpm dev:mobile` already running it uses that one.
 
 ### Tests
 
@@ -82,7 +84,7 @@ scripts/swarm/lane.sh ls
 scripts/swarm/lane.sh rm engine-schedule      # drops its database; the branch is kept
 ```
 
-In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec next dev --port $WEB_PORT` (the port is in the lane's `.env`).
+In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec next dev --hostname 127.0.0.1 --port $WEB_PORT` (the port is in the lane's `.env`).
 
 ### Database changes
 
@@ -90,7 +92,9 @@ In a lane, start the web app on its own port: `pnpm --filter @pocket/web exec ne
 2. `pnpm db:generate` writes a new SQL migration in `packages/db/drizzle/`; commit it
 3. `pnpm db:migrate` applies it locally. In production the `migrate` container applies it on every deploy before the web container starts.
 
-`pnpm db:studio` opens Drizzle Studio.
+`pnpm db:psql` opens `psql` on the dev database. For a graphical view, point a desktop client (TablePlus, Postico, DBeaver) at `localhost:54329`. Drizzle Studio is not part of the project.
+
+`pnpm db:seed` only takes a database on this machine.
 
 ## CI (local only)
 
@@ -125,7 +129,8 @@ Publish one for download at **https://pocket-app.fr/pocket.apk**:
 
 ```bash
 ./deploy/publish-apk.sh             # build against production and upload; no web redeploy
-./deploy/publish-apk.sh my-app.apk  # upload an APK you already built
+POCKET_APK_COMMIT=<commit> ./deploy/publish-apk.sh my-app.apk   # upload an APK you already built
+./deploy/publish-apk.sh --dry-run   # build and check only: production not contacted, nothing uploaded (may download packages)
 ```
 
-`publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. The APK is signed with Pocket's own release key (Phase 6): `~/.config/pocket/pocket-release.jks`, its password in the macOS Keychain item `pocket-release-keystore` (or `POCKET_KEYSTORE` and `POCKET_KEYSTORE_PASSWORD`); the script refuses an APK carrying any other certificate. Keep the key and its password backed up: Android installs an update only when it is signed with the same key, so a lost key means uninstalling Pocket on every phone once.
+`publish-apk.sh` sets the production URL itself and refuses a dirty tree or a HEAD that isn't the commit `/api/health` reports, so the app matches the API. It builds in a worktree of its own on the lockfile's dependencies, so your `node_modules`, `.env` and shell variables stay out of the APK. Built here or given, an APK must be Pocket's package, not debuggable, talk to production, hold no development page and carry its commit's version code. The APK is signed with Pocket's own release key (Phase 6): `~/.config/pocket/pocket-release.jks`, its password in the macOS Keychain item `pocket-release-keystore` (or `POCKET_KEYSTORE` and `POCKET_KEYSTORE_PASSWORD`); the script refuses an APK carrying any other certificate. Keep the key and its password backed up: Android installs an update only when it is signed with the same key, so a lost key means uninstalling Pocket on every phone once.
