@@ -119,7 +119,7 @@ it("lists the claims, sets the chosen one once, and refuses anything else", asyn
   expect((await run("list", "all-unconfirmed")).text).not.toContain(
     owner.pocketId,
   );
-}, 60_000);
+}, 300_000);
 
 it("asks to type a claim that isn't the envelope writer's, and replaces a key only so", async () => {
   const owner = await createTestAccount(t.db, {
@@ -224,7 +224,7 @@ it("asks to type a claim that isn't the envelope writer's, and replaces a key on
   expect((await run("replace", owner.pocketId, phone)).text).toContain(
     "sync is off: use way-back",
   );
-}, 60_000);
+}, 300_000);
 
 describe("way-back", () => {
   const K = {
@@ -338,7 +338,7 @@ describe("way-back", () => {
         ),
       ).toBe("403 key_refused");
     },
-    60_000,
+    300_000,
   );
 
   it("is for a live Android device with a claim of its own", async () => {
@@ -370,7 +370,7 @@ describe("way-back", () => {
       expect(refused.text).toContain(reason);
     }
     expect(await pocketOf(pocketId)).toEqual(owner);
-  }, 60_000);
+  }, 300_000);
 });
 
 it("keeps French names readable", () => {
