@@ -587,9 +587,14 @@ export async function rotateKey(
  * nothing proves anything and it is kept.
  */
 type Standing = "ours" | "again" | "overtaken" | "unsure";
+type StandingDeps = {
+  provider: CryptoProvider;
+  api: RotationApi;
+  pocketId: Id;
+};
 
 async function standingOf(
-  deps: Pick<RotationDeps, "provider" | "api" | "pocketId">,
+  deps: StandingDeps,
   state: RotationState,
 ): Promise<Standing> {
   const { keyEpoch, pendingKeyEpoch } = (await deps.api.me()).pocket;
@@ -613,7 +618,7 @@ async function standingOf(
  * sent none. A rotation begun over this one deleted its rows.
  */
 async function beganUnproven(
-  deps: Pick<RotationDeps, "provider" | "api" | "pocketId">,
+  deps: StandingDeps,
   state: RotationState,
 ): Promise<boolean> {
   const keys = await deriveKeys(deps.provider, state.dataKey, state.epoch);

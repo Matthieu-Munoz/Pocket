@@ -1298,9 +1298,16 @@ export class LocalStore {
     for (const q of quarantinePut) {
       const slot = hex(q.slot);
       const held = replacements.get(slot) ?? this.quarantine.get(slot);
-      // A record a newer app wrote stays over bytes nothing opens.
-      if (held && q.reason === "decrypt" && (await this.rawOf(held))) continue;
-      if (!held || compareHlc(q.hlc, held.hlc) > 0) replacements.set(slot, q);
+      const aside = held ? await this.rawOf(held) : null;
+      const raw = await this.rawOf(q);
+      // A record a newer app wrote stays over a row nothing opens.
+      if (aside && !raw) continue;
+      if (
+        !held ||
+        (aside && raw ? compareAge(raw, aside) : compareHlc(q.hlc, held.hlc)) >
+          0
+      )
+        replacements.set(slot, q);
     }
     const retry = [...this.quarantine.values()].filter(
       (q) => !replacements.has(hex(q.slot)),
