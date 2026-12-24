@@ -2524,10 +2524,10 @@
       "controls.row.remove",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion.",
-    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator.",
+    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion. An account that can't be removed keeps its sheet open and says why through the existing FormError (Reveal), with REJECT.",
+    "evidence": "removal.test (the sheet, the typed name and the reason stay), AccountsStep.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator.",
     "area": "setup",
-    "digest": "86fbbc9853e95590ac7fdef54ceb04c643f8d94aafceb52a2c98f06197d7db42"
+    "digest": "7a88337407d18baace8a0c870663b55d250a978343547268ea019fc75841a807"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "reuse",

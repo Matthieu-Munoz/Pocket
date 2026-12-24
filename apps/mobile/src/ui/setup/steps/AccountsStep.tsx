@@ -16,6 +16,7 @@ import {
   type MonthKey,
   newId,
   SCHEMA_MESSAGES,
+  setupAccountRemoval,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
@@ -139,6 +140,11 @@ export function AccountsStep() {
           key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
           sheet={sheet}
           onClose={() => setSheet(null)}
+          stays={(id) =>
+            store
+              ? (setupAccountRemoval(store.state, id)?.blocked ?? null)
+              : null
+          }
           onRemove={remove}
         />
       ) : null}
@@ -243,10 +249,13 @@ const NO_END = "none";
 function NewAccountSheet({
   sheet,
   onClose,
+  stays,
   onRemove,
 }: {
   sheet: Sheet;
   onClose: () => void;
+  /** Why this account can't be removed, or null. */
+  stays: (id: Id) => string | null;
   onRemove: (id: Id) => void;
 }) {
   const { data, today, current } = useSetup();
@@ -277,6 +286,7 @@ function NewAccountSheet({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const lastClose = useRef<() => void>(() => {});
   // Chosen once per sheet, so a retry after a failure creates nothing twice.
   const [ids] = useState(() => ({
@@ -360,6 +370,15 @@ function NewAccountSheet({
     }
   };
 
+  /** One that can't go says why here: the sheet stays, with what was typed. */
+  const remove = (id: Id, close: () => void) => {
+    const why = stays(id);
+    setRefused(why);
+    if (why !== null) return haptic("reject");
+    close();
+    onRemove(id);
+  };
+
   return (
     <FormSheet
       title={account ? account.name : ACCOUNT_KIND_LOOK[kind].label}
@@ -368,13 +387,13 @@ function NewAccountSheet({
       action={(close) => (
         <>
           {account ? (
-            <RemoveButton
-              disabled={saving}
-              onPress={() => {
-                close();
-                onRemove(account.id);
-              }}
-            />
+            <>
+              <FormError gap={space[2]} message={refused} icon="error" />
+              <RemoveButton
+                disabled={saving}
+                onPress={() => remove(account.id, close)}
+              />
+            </>
           ) : null}
           <SheetButton
             label={C.save}

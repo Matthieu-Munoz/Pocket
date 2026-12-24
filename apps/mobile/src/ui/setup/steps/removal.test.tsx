@@ -1,6 +1,10 @@
 // _Supprimer_ in an account's, a pot's and a line's sheet during setup
 // (setup.md § Interactions; SY-32, SY-33, SY-34): gone at once with
-// _Annuler_; a line that already has operations asks first.
+// _Annuler_; a line that already has operations asks first; an account that
+// can't go says why in its sheet.
+import { ACCOUNTS_COPY, type LocalState } from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyQueue } from "@/data/storage";
@@ -16,6 +20,11 @@ const seen = vi.hoisted(() => ({
   buttons: new Map<string, () => void>(),
   ask: null as Props | null,
   sheet: false,
+  /** The local store's: what holds an account there. */
+  state: null as LocalState | null,
+  /** The message in the sheet, and its name field. */
+  told: null as string | null,
+  name: null as { value: string; onChangeText: (v: string) => void } | null,
   calls: [] as string[],
   haptics: [] as string[],
   /** The call that is refused. */
@@ -40,7 +49,7 @@ vi.mock("../../plan/pocket-store", () => ({
 }));
 vi.mock("../../home/writes", () => ({ writes: { run: vi.fn() } }));
 vi.mock("@/data/local-store", () => ({
-  useLocalStore: () => ({ state: {} }),
+  useLocalStore: () => ({ state: seen.state }),
 }));
 vi.mock("../writes", async (real) => ({
   ...(await real<typeof import("../writes")>()),
@@ -59,8 +68,15 @@ vi.mock("../frame", () => ({
 vi.mock("../../system/FormSheet", () => ({
   FormSheet: (p: Props) => {
     seen.sheet = true;
-    return (p.action as (close: () => void) => ReactNode)(
-      p.onClose as () => void,
+    const close = () => {
+      seen.sheet = false;
+      (p.onClose as () => void)();
+    };
+    return (
+      <>
+        {(p.action as (close: () => void) => ReactNode)(close)}
+        {p.children as ReactNode}
+      </>
     );
   },
   SheetButton: () => null,
@@ -106,10 +122,20 @@ vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
 vi.mock("../../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../../pocket/ResultStrip", () => ({ ResultStrip: nothing }));
 vi.mock("../../system/Icon", () => ({ Icon: nothing }));
-vi.mock("../../system/FormError", () => ({ FormError: nothing }));
+vi.mock("../../system/FormError", () => ({
+  FormError: (p: { message: string | null }) => {
+    if (p.message) seen.told = p.message;
+    return null;
+  },
+}));
 vi.mock("../../system/AmountField", () => ({ AmountField: nothing }));
 vi.mock("../../system/SelectField", () => ({ SelectField: nothing }));
-vi.mock("../../system/TextField", () => ({ TextField: nothing }));
+vi.mock("../../system/TextField", () => ({
+  TextField: (p: never) => {
+    seen.name = p;
+    return null;
+  },
+}));
 vi.mock("../../theme", async () => {
   const { themeFor } = await import("../../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -157,6 +183,16 @@ beforeEach(() => {
   seen.buttons.clear();
   seen.ask = null;
   seen.sheet = false;
+  // Nothing uses its accounts.
+  seen.state = stateFromWorld({
+    ...W,
+    pots: [],
+    lines: [],
+    overrides: [],
+    transactions: [],
+  });
+  seen.told = null;
+  seen.name = null;
   seen.calls = [];
   seen.haptics = [];
   seen.refused = "";
@@ -186,7 +222,41 @@ describe("an account", () => {
     }
   });
 
-  it("refused: why, and no Annuler", async () => {
+  it("one that can't go says why in its sheet, and what was typed stays", async () => {
+    const used = stateFromWorld(W);
+    const alone = stateFromWorld({
+      ...W,
+      accounts: W.accounts.filter(
+        (a) => a.kind === "loan" || a.id === W.settings.defaultAccountId,
+      ),
+      pots: [],
+      lines: [],
+      overrides: [],
+      transactions: [],
+    });
+    const only = W.accounts.find((a) => a.id === W.settings.defaultAccountId);
+    for (const [name, state, why] of [
+      ["Livret A", used, "Possible seulement"],
+      ["Prêt auto", used, "Possible seulement"],
+      [only?.name ?? "", alone, ACCOUNTS_COPY.defaultAccountReason],
+    ] as const) {
+      seen.state = state;
+      seen.told = null;
+      seen.haptics = [];
+      const { tree } = await open(name);
+      await live(() => seen.name?.onChangeText("Mon compte"));
+      await press(seen.buttons, "Supprimer");
+      expect(seen.sheet).toBe(true);
+      expect(seen.name?.value).toBe("Mon compte");
+      expect(seen.told).toContain(why);
+      expect(seen.haptics).toEqual(["reject"]);
+      expect(seen.calls).toEqual([]);
+      expect(seen.said).toEqual([]);
+      await tree.unmount();
+    }
+  });
+
+  it("refused by the write itself: why, and no Annuler", async () => {
     seen.refused = "account";
     const { tree } = await open("Livret A");
     await press(seen.buttons, "Supprimer");
