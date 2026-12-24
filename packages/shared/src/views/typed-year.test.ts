@@ -27,5 +27,5 @@ it("a line, an account and an operation from year 26 don't slow the screens down
   expect(comptesRead(store.state, today)).toBeTruthy();
   expect(aheadBundle(store.state, { today })).toBeTruthy();
   expect(rapportsBundle(store.state, { today })).toBeTruthy();
-  expect(Date.now() - started).toBeLessThan(10_000);
+  expect(Date.now() - started).toBeLessThan(2_000);
 });
