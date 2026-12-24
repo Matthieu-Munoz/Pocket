@@ -22,7 +22,7 @@ import {
   SESSION_COOKIE,
 } from "@pocket/shared";
 import { connection } from "next/server";
-import { ServiceError, serverError } from "@/server/api";
+import { pgCode, ServiceError, serverError } from "@/server/api";
 import { getDb } from "@/server/db";
 import { sessionPool } from "@/server/pools";
 import { rateLimited } from "@/server/rate/rate-limited";
@@ -286,6 +286,13 @@ export function privateAnswer(response: Response): Response {
 /** The client left before the answer (nginx's 499): nobody reads this. */
 const clientGone = () => new Response(null, { status: 499 });
 
+/**
+ * What PostgreSQL ends when a transaction waits or runs too long, or meets
+ * another's locks: lock_timeout, statement_timeout, deadlock, serialization.
+ * Nothing was written; the same request may simply be sent again.
+ */
+const RETRYABLE = new Set(["55P03", "57014", "40P01", "40001"]);
+
 /** The route context argument: optional when the handler doesn't use it (handy in tests). */
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
@@ -296,7 +303,8 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * at request time (`connection()`, as serviceRoute); a body over 1 MB gets
  * 413 `too_large`; no session, or no viewer for it, gets 401 (`device_revoked`
  * for a session of a device since removed, `unauthorized` otherwise). A thrown
- * `Response` or `ServiceError` is answered; anything else is the generic 500
+ * `Response` or `ServiceError` is answered; a database too busy for the
+ * request is a 429 to retry; anything else is the generic 500
  * (`serverError`: Next's control-flow errors rethrown, no message logged).
  */
 export function withViewer<Req extends Request = Request, Ctx = unknown>(
@@ -325,6 +333,7 @@ export function withViewer<Req extends Request = Request, Ctx = unknown>(
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
+      if (RETRYABLE.has(pgCode(error) ?? "")) return rateLimited(2);
       return serverError(error);
     }
   };

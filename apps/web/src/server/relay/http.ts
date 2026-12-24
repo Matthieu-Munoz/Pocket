@@ -14,7 +14,7 @@ import {
   type Id,
   rateLimitedMessage,
 } from "@pocket/shared";
-import { pgCode, ServiceError } from "@/server/api";
+import { ServiceError } from "@/server/api";
 import { namesAnotherViewer, withViewer } from "@/server/auth/request";
 import type { Viewer } from "@/server/auth/viewer";
 
@@ -159,16 +159,9 @@ export async function withoutBlobs<T>(
   }
 }
 
-/**
- * What PostgreSQL ends when a transaction waits or runs too long, or meets
- * another's locks: lock_timeout, statement_timeout, deadlock, serialization.
- * Nothing was written; the same request may simply be sent again.
- */
-const RETRYABLE = new Set(["55P03", "57014", "40P01", "40001"]);
-
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
-/** withViewer, also answering a thrown LocalFirstError, and 429 for a busy database. */
+/** withViewer, also answering a thrown LocalFirstError. */
 export function viewerRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (
     request: Req,
@@ -181,22 +174,19 @@ export function viewerRoute<Req extends Request = Request, Ctx = unknown>(
       return await handler(request, viewer, context);
     } catch (error) {
       if (error instanceof LocalFirstError) return error.response();
-      if (RETRYABLE.has(pgCode(error) ?? "")) return rateLimited(2).response();
       throw error;
     }
   });
 }
 
 /**
- * viewerRoute for a registered device only (403 `forbidden` before `POST
- * devices`), and only for the Pocket and device the call names
- * (`X-Pocket-Id`, `X-Pocket-Device`), when it names them: else 409
- * `wrong_pocket`.
+ * viewerRoute only for the Pocket and device the call names (`X-Pocket-Id`,
+ * `X-Pocket-Device`), when it names them: else 409 `wrong_pocket`.
  */
-export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
+export function pocketRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (
     request: Req,
-    viewer: DeviceViewer,
+    viewer: Viewer,
     context: Ctx,
   ) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
@@ -204,6 +194,19 @@ export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
     if (namesAnotherViewer(request, viewer)) {
       throw new LocalFirstError("wrong_pocket", ERROR_MESSAGES.wrong_pocket);
     }
+    return handler(request, viewer, context);
+  });
+}
+
+/** pocketRoute for a registered device only (403 `forbidden` before `POST devices`). */
+export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
+  handler: (
+    request: Req,
+    viewer: DeviceViewer,
+    context: Ctx,
+  ) => Response | Promise<Response>,
+): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
+  return pocketRoute<Req, Ctx>((request, viewer, context) => {
     const deviceId = requireDevice(viewer);
     return handler(request, { ...viewer, deviceId }, context);
   });

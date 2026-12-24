@@ -62,17 +62,72 @@ export function requireProof(
   return verifier;
 }
 
-/** Records the key this device last showed (in an unconfirmed Pocket, claimed). */
+/** A Pocket that never held anything: no key on record, no record, no envelope. */
+export async function isNew(tx: Tx, pocket: PocketRow): Promise<boolean> {
+  if (pocket.keyVerifier !== null || pocket.lastSeq !== 0) return false;
+  const [held] = await tx.execute<{ any: boolean }>(
+    sql`select exists (select 1 from ${syncRecords} where ${syncRecords.pocketId} = ${pocket.id})
+      or exists (select 1 from ${keyEnvelopes} where ${keyEnvelopes.pocketId} = ${pocket.id}) as any`,
+  );
+  return held?.any === false;
+}
+
+/**
+ * Records the key this device last showed (in an unconfirmed Pocket,
+ * claimed). One that shows the Pocket's current key has its budget: another
+ * home key it kept from an earlier one goes.
+ */
 export async function recordKey(
   tx: Tx,
+  pocket: PocketRow,
   device: DeviceRow,
   verifier: Uint8Array,
 ): Promise<void> {
-  if (sameKey(device.keyVerifier, verifier)) return;
+  const set: Partial<DeviceRow> = {};
+  if (!sameKey(device.keyVerifier, verifier)) set.keyVerifier = verifier;
+  if (
+    device.homeKeyVerifier !== null &&
+    sameKey(verifier, pocket.keyVerifier) &&
+    !sameKey(verifier, device.homeKeyVerifier)
+  ) {
+    set.homeKeyVerifier = null;
+    set.homeKeyEpoch = null;
+  }
+  if (Object.keys(set).length === 0) return;
+  await tx.update(devices).set(set).where(sql`${devices.id} = ${device.id}`);
+}
+
+/**
+ * Marks `device` as the home whose budget has the key of `verifier`, the
+ * Pocket's since `epoch`. The same key again keeps its first epoch, so the
+ * order of the homes never changes.
+ */
+export async function recordHomeKey(
+  tx: Tx,
+  device: DeviceRow,
+  verifier: Uint8Array,
+  epoch: number,
+): Promise<void> {
+  if (
+    sameKey(device.homeKeyVerifier, verifier) &&
+    device.homeKeyEpoch !== null
+  ) {
+    return;
+  }
   await tx
     .update(devices)
-    .set({ keyVerifier: verifier })
+    .set({ homeKeyVerifier: verifier, homeKeyEpoch: epoch })
     .where(sql`${devices.id} = ${device.id}`);
+}
+
+/** `home` took its budget back: the homes that came after it can't take theirs back in turn. */
+export async function endLaterHomes(tx: Tx, home: DeviceRow): Promise<void> {
+  await tx
+    .update(devices)
+    .set({ homeKeyVerifier: null, homeKeyEpoch: null })
+    .where(
+      sql`${devices.pocketId} = ${home.pocketId} and ${devices.id} <> ${home.id} and ${devices.homeKeyEpoch} > ${home.homeKeyEpoch}`,
+    );
 }
 
 /** Pocket columns with no rotation under way. */

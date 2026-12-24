@@ -813,7 +813,7 @@ describe("each device's pull position (local-only contract request 1)", () => {
     ok("syncPush", await push(w.firefox));
   });
 
-  it("{local} for itself: a former home takes its own budget back over another's (Garder); one that pulled part of it catches up first", async () => {
+  it("{local} for itself: a former home takes its own budget back over another's (Garder), also when it had pulled part of it", async () => {
     const w = await world();
     const fresh = randomB64(32);
     ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
@@ -842,14 +842,10 @@ describe("each device's pull position (local-only contract request 1)", () => {
       });
     ok("syncPush", await upload());
     const second = ok("syncPush", await upload());
-    // Part of the other budget pulled: not a home that holds either.
+    // Rows of the other budget, pulled in part: nothing of its own.
     ok("syncPull", await pull(w.pixel8, second.seq - 1));
-    expect(failure(await turnOff(w.pixel8, w.pixel8))).toBe(
-      "409 home_not_caught_up",
-    );
-    ok("syncPull", await pull(w.pixel8, 0));
-    // Pixel 8 pulled none of it: _Garder les données de cet appareil_
-    // replaces it, under its own key and a new epoch.
+    // _Garder les données de cet appareil_ replaces that budget, under
+    // Pixel 8's own key and a new epoch.
     const kept = ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
     expect(kept.homeDevice?.id).toBe(w.pixel8.deviceId);
     expect(kept.keyEpoch).toBe(3);

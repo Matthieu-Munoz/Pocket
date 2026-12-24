@@ -189,19 +189,39 @@ describe("the Pocket's key", () => {
     expect(await keyOnRecord(w.pocketId)).toBeNull();
   });
 
+  it("a new Pocket takes its envelope before its first row", async () => {
+    const w = await world({ confirmed: false });
+    expect(failure(await push(w.phone, PROOF))).toBe("409 key_unconfirmed");
+    expect(await held(w.pocketId)).toBe("0 0 0");
+    ok("keysEnvelopePut", await putEnvelope(w.phone, PROOF));
+    ok("syncPush", await push(w.phone, PROOF));
+  });
+
+  it("the later of two first runs learns it from the envelope (conflict), whatever key it shows", async () => {
+    const w = await world({ confirmed: false });
+    ok("keysEnvelopePut", await putEnvelope(w.phone, PROOF));
+    for (const proof of [OTHER, PROOF, undefined]) {
+      expect(failure(await putEnvelope(w.browser, proof))).toBe("409 conflict");
+    }
+  });
+
   it("a first envelope sent again by its device is taken while nothing is synced, never another device's", async () => {
     const w = await world({ confirmed: false });
     ok("keysEnvelopePut", await putEnvelope(w.phone));
     ok("keysEnvelopePut", await putEnvelope(w.phone));
-    expect(failure(await putEnvelope(w.browser, OTHER))).toBe(
-      "409 key_unconfirmed",
-    );
+    // Another device's first run came second: it joins this Pocket.
+    expect(failure(await putEnvelope(w.browser, OTHER))).toBe("409 conflict");
     ok("syncPush", await push(w.phone));
     expect(failure(await putEnvelope(w.phone))).toBe("409 key_unconfirmed");
   });
 
   it("a Pocket from before proofs goes on syncing, and changes no key, words or home until its key is confirmed", async () => {
     const w = await world({ confirmed: false });
+    // It has synced before: its rows were numbered.
+    await t.db
+      .update(schema.pockets)
+      .set({ lastSeq: 1 })
+      .where(sql`${schema.pockets.id} = ${w.pocketId}`);
     ok("syncPush", await push(w.phone));
     ok("syncPush", await push(w.browser, OTHER));
     // Its first envelope is taken as before, and sets nothing.
@@ -317,6 +337,26 @@ describe("a rotation", () => {
     });
     expect(await held(w.pocketId)).toBe("1 0 0");
     ok("keysRotate", await begin(w.phone, PROOF));
+    ok("keysEnvelopePut", await putEnvelope(w.phone, NEXT, { epoch: 2 }));
+    expect(ok("keysRotate", await commit(w.phone, NEXT)).keyEpoch).toBe(2);
+  });
+
+  it("left pending from before proofs is begun again, and what it had stored goes", async () => {
+    const w = await world();
+    ok("syncPush", await push(w.phone, PROOF));
+    await t.db
+      .update(schema.pockets)
+      .set({ pendingKeyEpoch: 2 })
+      .where(sql`${schema.pockets.id} = ${w.pocketId}`);
+    await t.db.insert(schema.keyEnvelopes).values({
+      pocketId: w.pocketId,
+      kind: "recovery",
+      epoch: 2,
+      blob: new Uint8Array(72),
+    });
+    expect(failure(await commit(w.phone, NEXT))).toBe("403 key_refused");
+    ok("keysRotate", await begin(w.phone, PROOF));
+    expect(await held(w.pocketId)).toBe("1 0 0");
     ok("keysEnvelopePut", await putEnvelope(w.phone, NEXT, { epoch: 2 }));
     expect(ok("keysRotate", await commit(w.phone, NEXT)).keyEpoch).toBe(2);
   });

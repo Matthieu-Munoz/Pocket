@@ -25,6 +25,7 @@ import { createTestAccount } from "@/server/auth/testing";
 import { LIVE_DEVICES_MAX } from "@/server/devices/devices";
 import { resetUserBuckets } from "@/server/rate/user-bucket";
 import { resetRelayRate } from "@/server/relay/rate";
+import { RELAY_SLOTS, withRelaySlot } from "@/server/relay/slots";
 import {
   addDevice,
   call,
@@ -263,6 +264,97 @@ describe("removing a device", () => {
     }
   });
 });
+
+describe("a full Pocket", () => {
+  it("lets a session with no device yet remove one, then register; nothing else, and not once there is room", async () => {
+    const w = await world();
+    const fresh = await createSession(t.db, w.owner.userId, "web");
+    const second = await createSession(t.db, w.owner.userId, "web");
+    const bearer = { Authorization: `Bearer ${fresh.token}` };
+    const remove = (headers: Record<string, string>, id: Id) =>
+      call("devicesRevoke", { headers, id });
+    // Two devices: it registers first, as ever.
+    expect(failure(await remove(bearer, w.other.deviceId))).toBe(
+      "403 forbidden",
+    );
+    await t.db.insert(schema.devices).values(
+      Array.from({ length: LIVE_DEVICES_MAX - 2 }, () => ({
+        pocketId: w.owner.pocketId,
+        userId: w.owner.userId,
+        platform: "web" as const,
+        label: "Firefox",
+        publicKey: new Uint8Array(32),
+      })),
+    );
+    // It sees them in `me`, and removes one.
+    const me = ok("me", await call("me", { headers: bearer }));
+    expect(me.devices).toHaveLength(LIVE_DEVICES_MAX);
+    const other = await createTestAccount(t.db);
+    expect(failure(await remove(bearer, other.deviceId as Id))).toBe(
+      "404 not_found",
+    );
+    await t.db
+      .update(schema.pockets)
+      .set({ syncMode: "local", homeDeviceId: w.phone.deviceId })
+      .where(sql`${schema.pockets.id} = ${w.owner.pocketId}`);
+    expect(failure(await remove(bearer, w.phone.deviceId))).toBe(
+      "403 forbidden",
+    );
+    ok("devicesRevoke", await remove(bearer, w.other.deviceId));
+    expect(failure(await remove(bearer, me.devices[5]?.id as Id))).toBe(
+      "403 forbidden",
+    );
+    // Its own session stays; the other one with no device ended.
+    expect((await register(fresh.token)).status).toBe(201);
+    expect(failure(await register(second.token))).toBe("401 unauthorized");
+  });
+});
+
+it("a removal takes its turn at once while the relay's slots are busy", async () => {
+  const w = await world();
+  let free = () => {};
+  const gate = new Promise<void>((resolve) => {
+    free = resolve;
+  });
+  const busy = Array.from(
+    { length: RELAY_SLOTS.active + RELAY_SLOTS.waiting },
+    () => withRelaySlot(w.owner.pocketId, () => gate),
+  );
+  expect(
+    failure(
+      await call("syncPull", {
+        headers: w.phone.bearer,
+        query: { after: "0" },
+      }),
+    ),
+  ).toBe("429 rate_limited");
+  ok("devicesRevoke", await revoke(w.phone, w.other));
+  free();
+  await Promise.all(busy);
+});
+
+it("registering and signing out everywhere answer 429 when the account's row stays locked", async () => {
+  const w = await world();
+  const fresh = await createSession(t.db, w.owner.userId, "web");
+  const { POST: logoutAll } = await import("@/app/api/auth/logout-all/route");
+  await t.db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select 1 from users where id = ${w.owner.userId} for update`,
+    );
+    const [registered, out] = await Promise.all([
+      register(fresh.token),
+      logoutAll(
+        new Request("http://localhost:3000/api/auth/logout-all", {
+          method: "POST",
+          headers: w.phone.bearer,
+        }),
+      ),
+    ]);
+    expect(registered.status).toBe(429);
+    expect(out.status).toBe(429);
+  });
+  ok("me", await call("me", { headers: w.phone.bearer }));
+}, 15_000);
 
 it("a Pocket takes no more than its number of devices; a removed one makes room", async () => {
   const w = await world();

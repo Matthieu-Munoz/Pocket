@@ -16,8 +16,15 @@ import type { z } from "zod";
 import { conflict, notFound } from "@/server/api";
 import { hashToken, revokeDeviceSessions } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
+import { setDeadlines } from "@/server/deadlines";
+import { claimsAnotherKey } from "@/server/keys/claims";
 import { deletePendingCopy, NO_ROTATION } from "@/server/keys/proof";
-import { type DeviceRow, pocketWrite, type Tx } from "@/server/pocket/guard";
+import {
+  type DeviceRow,
+  pocketTransaction,
+  pocketWrite,
+  type Tx,
+} from "@/server/pocket/guard";
 import {
   type DeviceViewer,
   LocalFirstError,
@@ -84,6 +91,17 @@ export async function listDevices(
   return rows.map((row) => deviceOut(row, newest));
 }
 
+/** Whether the Pocket has all the devices it takes. */
+async function isFull(tx: Tx, pocketId: Id): Promise<boolean> {
+  const [live] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(devices)
+    .where(
+      sql`${devices.pocketId} = ${pocketId} and ${devices.revokedAt} is null`,
+    );
+  return (live?.n ?? 0) >= LIVE_DEVICES_MAX;
+}
+
 /** The Pocket's device `id`, or 404 (another Pocket's device is not found, never forbidden). */
 async function pocketDevice(
   db: Db | Tx,
@@ -129,6 +147,7 @@ export async function registerDevice(
     return same(await pocketDevice(db, viewer.pocketId, viewer.deviceId));
   }
   return db.transaction(async (tx) => {
+    await setDeadlines(tx);
     await tx
       .select({ id: users.id })
       .from(users)
@@ -157,13 +176,7 @@ export async function registerDevice(
       if (!kept) throw notFound();
       return same(kept);
     }
-    const [live] = await tx
-      .select({ n: sql<number>`count(*)::int` })
-      .from(devices)
-      .where(
-        sql`${devices.pocketId} = ${viewer.pocketId} and ${devices.revokedAt} is null`,
-      );
-    if ((live?.n ?? 0) >= LIVE_DEVICES_MAX) {
+    if (await isFull(tx, viewer.pocketId)) {
       throw conflict(tooManyDevicesMessage(LIVE_DEVICES_MAX));
     }
     const [row] = await tx
@@ -217,17 +230,25 @@ export async function renameDevice(
  * leaves) nor the data home (with sync off it is the only one), read with
  * the Pocket locked: a device that has just become the home stays. Revoking
  * twice changes nothing.
+ *
+ * In a Pocket whose key isn't confirmed yet, the rows it wrote last go too
+ * when it claims another key than the envelope's writer (`claimsAnotherKey`).
+ *
+ * A session with no device yet may do it only while the Pocket is full: it
+ * can't register before one leaves. It takes no slot of the relay's, so a
+ * busy Pocket never holds a removal up.
  */
 export async function revokeDevice(
   db: Db,
-  viewer: DeviceViewer,
+  viewer: Viewer,
   id: Id,
   now: Date = new Date(),
 ): Promise<void> {
-  await pocketWrite(
+  await pocketTransaction(
     db,
     viewer,
-    async (tx, { pocket }) => {
+    async (tx, { pocket, device }) => {
+      if (!device && !(await isFull(tx, pocket.id))) throw refused();
       const row = await pocketDevice(tx, pocket.id, id);
       if (id === viewer.deviceId) throw refused();
       if (pocket.homeDeviceId === id) throw refused();
@@ -239,8 +260,15 @@ export async function revokeDevice(
         await tx
           .delete(sessions)
           .where(
-            sql`${sessions.userId} = ${row.userId} and ${sessions.deviceId} is null`,
+            sql`${sessions.userId} = ${row.userId} and ${sessions.deviceId} is null and ${sessions.id} <> ${viewer.sessionId}`,
           );
+        if (await claimsAnotherKey(tx, pocket, row)) {
+          await tx
+            .delete(syncRecords)
+            .where(
+              sql`${syncRecords.pocketId} = ${pocket.id} and ${syncRecords.deviceId} = ${id}`,
+            );
+        }
       }
       // Its sessions go, their hashes kept: its next request says it was
       // removed (401 device_revoked).

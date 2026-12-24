@@ -2,7 +2,7 @@ import { apiRoutes } from "@pocket/shared";
 import { idParam, json, parseJson } from "@/server/api";
 import { getDb } from "@/server/db";
 import { renameDevice, revokeDevice } from "@/server/devices/devices";
-import { deviceRoute } from "@/server/relay/http";
+import { deviceRoute, pocketRoute } from "@/server/relay/http";
 
 const { devicesUpdate, devicesRevoke } = apiRoutes;
 
@@ -17,7 +17,7 @@ export const PATCH = deviceRoute(
   },
 );
 
-export const DELETE = deviceRoute(
+export const DELETE = pocketRoute(
   async (_request, viewer, ctx: RouteContext<"/api/devices/[id]">) => {
     const id = idParam((await ctx.params).id);
     await revokeDevice(getDb(), viewer, id);

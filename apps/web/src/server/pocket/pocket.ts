@@ -17,7 +17,10 @@ import type { Viewer } from "@/server/auth/viewer";
 import { listDevices, relaySeqs } from "@/server/devices/devices";
 import {
   checkProof,
+  endLaterHomes,
+  isNew,
   NO_ROTATION,
+  recordHomeKey,
   recordKey,
   requireProof,
   sameKey,
@@ -32,7 +35,7 @@ import { type DeviceRow, type PocketRow, pocketWrite, type Tx } from "./guard";
 
 const { devices, keyEnvelopes, pairings, pockets, syncRecords, users } = schema;
 
-/** The Pocket's mode, home device and epochs. */
+/** The Pocket's mode, home device and epochs. With sync off and no live home, `homeDevice` is null. */
 export async function pocketInfo(
   db: Db | Tx,
   pocketId: Id,
@@ -47,7 +50,9 @@ export async function pocketInfo(
     const [home] = await db
       .select()
       .from(devices)
-      .where(sql`${devices.id} = ${pocket.homeDeviceId}`);
+      .where(
+        sql`${devices.id} = ${pocket.homeDeviceId} and ${devices.revokedAt} is null`,
+      );
     if (home) {
       homeDevice = {
         id: home.id,
@@ -107,50 +112,14 @@ const homeNotCaughtUp = (home: DeviceRow) =>
 /**
  * The chosen home can keep the budget (design §8.3 step 1): not a copy that
  * froze (`home_stopped`), and caught up with the relay (`home_not_caught_up`),
- * read with the Pocket's row locked, so no push lands in between. A former
- * home that takes its own budget back (`ownBudget`) has pulled none of the
- * relay's rows, which are another budget's; one that pulled part of them
- * catches up first, as any home.
+ * read with the Pocket's row locked, so no push lands in between.
  */
-async function checkHome(
-  tx: Tx,
-  pocketId: Id,
-  home: DeviceRow,
-  ownBudget: boolean,
-): Promise<void> {
+async function checkHome(tx: Tx, pocketId: Id, home: DeviceRow): Promise<void> {
   if (home.stoppedAt !== null) {
     throw new LocalFirstError("home_stopped", homeStoppedMessage(home.label));
   }
-  const { oldest, newest } = await relaySeqs(tx, pocketId);
-  if (newest === null || oldest === null || home.pulledSeq >= newest) return;
-  if (ownBudget && home.pulledSeq < oldest) return;
-  throw homeNotCaughtUp(home);
-}
-
-/**
- * A former home took its budget back: the homes since then can't take theirs
- * back in turn. Only devices added after it lose that: one added earlier was
- * there before, and keeps its own way back to the budget it had.
- */
-async function endLaterHomes(tx: Tx, home: DeviceRow): Promise<void> {
-  await tx
-    .update(devices)
-    .set({ homeKeyVerifier: null })
-    .where(
-      sql`${devices.pocketId} = ${home.pocketId} and ${devices.id} <> ${home.id} and ${devices.createdAt} > (select created_at from devices where id = ${home.id})`,
-    );
-}
-
-/** Marks `device` as the home that has the key of `verifier`. */
-async function recordHomeKey(
-  tx: Tx,
-  device: DeviceRow,
-  verifier: Uint8Array,
-): Promise<void> {
-  await tx
-    .update(devices)
-    .set({ homeKeyVerifier: verifier })
-    .where(sql`${devices.id} = ${device.id}`);
+  const { newest } = await relaySeqs(tx, pocketId);
+  if (newest !== null && home.pulledSeq < newest) throw homeNotCaughtUp(home);
 }
 
 /**
@@ -158,8 +127,11 @@ async function recordHomeKey(
  * Pocket's key, §8.3) names a live Android device of this Pocket as the data
  * home: it has shown the same key and passes `checkHome`. A former home may
  * also name itself with the key it had then (_Garder les données de cet
- * appareil_, §8.4): that key becomes the Pocket's, under a new epoch. Every
- * other live device is marked stopped, then the server copy is deleted.
+ * appareil_, §8.4): that key becomes the Pocket's, under a new epoch, and
+ * nothing the relay holds is checked, since it is another budget's. A new
+ * Pocket's first device names itself (_Sur ce téléphone seulement_): its key
+ * is the Pocket's. The other live devices are marked stopped, but the former
+ * homes of other budgets, then the server copy is deleted.
  * Asking again for the same home deletes it again (the relay takes no push
  * in `local`, so there should be nothing), another home goes through `POST
  * pocket/home`. On (`cloud`, §8.2) only from the home device, before its
@@ -222,8 +194,8 @@ async function turnOn(
       set.keyVerifier = verifier;
       if (pocket.keyVerifier !== null) set.keyEpoch = pocket.keyEpoch + 1;
     }
-    await recordKey(tx, device, verifier);
-    await recordHomeKey(tx, device, verifier);
+    await recordKey(tx, pocket, device, verifier);
+    await recordHomeKey(tx, device, verifier, set.keyEpoch ?? pocket.keyEpoch);
   }
   await tx.update(pockets).set(set).where(sql`${pockets.id} = ${pocket.id}`);
 }
@@ -245,21 +217,27 @@ async function turnOff(
     home.id === device.id &&
     !sameKey(shown, pocket.keyVerifier) &&
     sameKey(shown, device.homeKeyVerifier);
-  if (takesBack) {
-    await checkHome(tx, pocket.id, home, true);
+  let current: Uint8Array;
+  if (takesBack && shown) {
+    current = shown;
     set.keyVerifier = shown;
     set.keyEpoch = pocket.keyEpoch + 1;
     await endLaterHomes(tx, home);
-    if (shown) await recordKey(tx, device, shown);
+    await recordKey(tx, pocket, device, shown);
+  } else if (shown && home.id === device.id && (await isNew(tx, pocket))) {
+    current = shown;
+    set.keyVerifier = shown;
+    await recordKey(tx, pocket, device, shown);
+    await recordHomeKey(tx, home, shown, pocket.keyEpoch);
   } else {
-    const verifier = requireProof(pocket, pocket.keyEpoch, proof);
-    await recordKey(tx, device, verifier);
+    current = requireProof(pocket, pocket.keyEpoch, proof);
+    await recordKey(tx, pocket, device, current);
     // Being up to date only says it pulled the rows; its key opens them.
-    if (home.id !== device.id && !sameKey(home.keyVerifier, verifier)) {
+    if (home.id !== device.id && !sameKey(home.keyVerifier, current)) {
       throw homeNotCaughtUp(home);
     }
-    await checkHome(tx, pocket.id, home, false);
-    await recordHomeKey(tx, home, verifier);
+    await checkHome(tx, pocket.id, home);
+    await recordHomeKey(tx, home, current, pocket.keyEpoch);
   }
   await tx
     .update(pockets)
@@ -273,13 +251,38 @@ async function turnOff(
       lastSeq: Math.max(pocket.lastSeq, 1),
     })
     .where(sql`${pockets.id} = ${pocket.id}`);
-  // Every other copy froze now: their pushes are refused and none can be
-  // the home until it holds a new copy (design §8.3 step 4).
+  // Every other copy of this budget froze now: their pushes are refused and
+  // none can be the home until it holds a new copy (design §8.3 step 4). A
+  // former home of another budget has no copy of this one to freeze.
   await tx
     .update(devices)
     .set({ stoppedAt: sql`now()` })
     .where(
-      sql`${devices.pocketId} = ${pocket.id} and ${devices.id} <> ${home.id} and ${devices.revokedAt} is null and ${devices.stoppedAt} is null`,
+      sql`${devices.pocketId} = ${pocket.id} and ${devices.id} <> ${home.id} and ${devices.revokedAt} is null and ${devices.stoppedAt} is null
+        and (${devices.homeKeyVerifier} is null or ${devices.homeKeyVerifier} = ${sql.param(current, devices.homeKeyVerifier)})`,
+    );
+  if (home.stoppedAt !== null) {
+    await tx
+      .update(devices)
+      .set({ stoppedAt: null })
+      .where(sql`${devices.id} = ${home.id}`);
+  }
+}
+
+/**
+ * The home about to be replaced keeps its way back: one from before proofs
+ * has no home key on record, so the key it claims becomes it.
+ */
+async function keepOldHomeKey(tx: Tx, pocket: PocketRow): Promise<void> {
+  if (pocket.homeDeviceId === null) return;
+  await tx
+    .update(devices)
+    .set({
+      homeKeyVerifier: sql`${devices.keyVerifier}`,
+      homeKeyEpoch: pocket.keyEpoch,
+    })
+    .where(
+      sql`${devices.id} = ${pocket.homeDeviceId} and ${devices.homeKeyVerifier} is null and ${devices.keyVerifier} is not null`,
     );
 }
 
@@ -306,8 +309,12 @@ export async function makeHome(
       pocket.keyVerifier === null
         ? isHome
         : sameKey(pocket.keyVerifier, verifier);
-    if (!isHome && sameKey(device.homeKeyVerifier, verifier)) {
-      await endLaterHomes(tx, device);
+    const keyEpoch = sameAsBefore ? pocket.keyEpoch : pocket.keyEpoch + 1;
+    if (!isHome) {
+      await keepOldHomeKey(tx, pocket);
+      if (sameKey(device.homeKeyVerifier, verifier)) {
+        await endLaterHomes(tx, device);
+      }
     }
     await tx
       .update(pockets)
@@ -315,11 +322,11 @@ export async function makeHome(
         ...NO_ROTATION,
         homeDeviceId: device.id,
         keyVerifier: verifier,
-        keyEpoch: sameAsBefore ? pocket.keyEpoch : pocket.keyEpoch + 1,
+        keyEpoch,
       })
       .where(sql`${pockets.id} = ${pocket.id}`);
-    await recordKey(tx, device, verifier);
-    await recordHomeKey(tx, device, verifier);
+    await recordKey(tx, pocket, device, verifier);
+    await recordHomeKey(tx, device, verifier, keyEpoch);
     // Its budget starts again here: whatever froze on it is gone.
     await tx
       .update(devices)

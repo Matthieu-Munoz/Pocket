@@ -19,13 +19,22 @@ import {
   type SyncPushResponse,
   type UploadPart,
 } from "@pocket/shared";
-import { checkProof, recordKey, verifierOf } from "@/server/keys/proof";
-import { pocketWrite, setDeadlines, type Tx } from "@/server/pocket/guard";
+import { setDeadlines } from "@/server/deadlines";
+import { writesWithEnvelope } from "@/server/keys/claims";
+import { checkProof, isNew, recordKey, verifierOf } from "@/server/keys/proof";
+import {
+  checkSession,
+  type DeviceRow,
+  type PocketRow,
+  pocketWrite,
+  type Tx,
+} from "@/server/pocket/guard";
 import {
   clockSkew,
   type DeviceViewer,
   deviceRevoked,
   fromBase64url,
+  keyUnconfirmed,
   refused,
   requireSync,
   syncOff,
@@ -49,6 +58,12 @@ export const PULL_PAGE_BYTES = 1024 * 1024;
  */
 export const POCKET_QUOTA_BYTES = 256 * 1024 * 1024;
 const ROW_BYTES = 256;
+/**
+ * What one device may keep there while the Pocket's key isn't confirmed,
+ * unless it is on the envelope writer's side (keys/claims.ts): no other
+ * device fills the Pocket alone.
+ */
+export const DEVICE_SHARE_BYTES = 32 * 1024 * 1024;
 
 /** Refuses (too_large) a write that leaves the Pocket over its quota. */
 async function checkQuota(tx: Tx, pocketId: Id): Promise<void> {
@@ -57,6 +72,21 @@ async function checkQuota(tx: Tx, pocketId: Id): Promise<void> {
       + (select coalesce(sum(octet_length(blob) + ${ROW_BYTES}::int), 0) from sync_parts where pocket_id = ${pocketId}) as bytes`,
   );
   if (Number(row?.bytes ?? 0) > POCKET_QUOTA_BYTES) throw tooLarge();
+}
+
+/** Refuses (too_large) a write that leaves `device` over its share of an unconfirmed Pocket. */
+async function checkShare(
+  tx: Tx,
+  pocket: PocketRow,
+  device: { id: Id; claim: DeviceRow["keyVerifier"] },
+): Promise<void> {
+  if (pocket.keyVerifier !== null) return;
+  if (await writesWithEnvelope(tx, pocket, device)) return;
+  const [row] = await tx.execute<{ bytes: string }>(
+    sql`select (select coalesce(sum(size + ${ROW_BYTES}::int), 0) from sync_records where pocket_id = ${pocket.id} and device_id = ${device.id})
+      + (select coalesce(sum(octet_length(blob) + ${ROW_BYTES}::int), 0) from sync_parts where device_id = ${device.id}) as bytes`,
+  );
+  if (Number(row?.bytes ?? 0) > DEVICE_SHARE_BYTES) throw tooLarge();
 }
 
 /**
@@ -140,12 +170,19 @@ export async function pushChanges(
         // (`stopped_at`): its old budget never reaches the new one. It starts
         // a new copy first (`POST devices/key {restart}`).
         if (device.stoppedAt) throw syncOff();
+        // A new Pocket's envelope comes before its first row: it is what
+        // puts the Pocket's key on record.
+        if (await isNew(tx, pocket)) throw keyUnconfirmed();
+        let claim = device.keyVerifier;
         const epochs = new Set(pushed.map((record) => record.epoch));
         if (part) epochs.add(part.epoch);
         for (const epoch of epochs) {
           const verifier = checkProof(pocket, epoch, proof);
           const shown = verifier ?? (proof ? verifierOf(proof) : null);
-          if (shown) await recordKey(tx, device, shown);
+          if (shown) {
+            await recordKey(tx, pocket, device, shown);
+            claim = shown;
+          }
         }
 
         // Staging is scoped to the authenticated device. The Pocket lock
@@ -178,6 +215,7 @@ export async function pushChanges(
             });
           if (!last) {
             await checkQuota(tx, pocket.id);
+            await checkShare(tx, pocket, { id: device.id, claim });
             return {
               response: { seq: pocket.lastSeq, superseded: [], staged: index },
               kept: 0,
@@ -221,6 +259,7 @@ export async function pushChanges(
             slot: syncRecords.slot,
             hlc: syncRecords.hlc,
             size: syncRecords.size,
+            deviceId: syncRecords.deviceId,
           })
           .from(syncRecords)
           .where(
@@ -236,6 +275,11 @@ export async function pushChanges(
         );
         const storedSize = new Map(
           stored.map((row) => [toBase64url(row.slot), row.size]),
+        );
+        const ownSize = new Map(
+          stored
+            .filter((row) => row.deviceId === device.id)
+            .map((row) => [toBase64url(row.slot), row.size]),
         );
 
         let seq = pocket.lastSeq;
@@ -289,14 +333,18 @@ export async function pushChanges(
         }
         if (assembled) await tx.delete(syncParts).where(mine);
         // A push that makes the stored rows smaller always goes through.
-        const added = kept.reduce(
-          (sum, row) =>
-            sum +
-            row.size -
-            (storedSize.get(toBase64url(row.slot)) ?? -ROW_BYTES),
-          0,
-        );
-        if (added > 0) await checkQuota(tx, pocket.id);
+        const growth = (before: Map<string, number>) =>
+          kept.reduce(
+            (sum, row) =>
+              sum +
+              row.size -
+              (before.get(toBase64url(row.slot)) ?? -ROW_BYTES),
+            0,
+          );
+        if (growth(storedSize) > 0) await checkQuota(tx, pocket.id);
+        if (growth(ownSize) > 0) {
+          await checkShare(tx, pocket, { id: device.id, claim });
+        }
         // A restore can also land between this acknowledgement and its
         // echo on the next pull. Extend only the chain this sender knows.
         // A mismatched receipt must still force replay after the push.
@@ -370,7 +418,7 @@ export function pullForDevice(
   after: number,
   receipt?: string,
   signal?: AbortSignal,
-) {
+): Promise<PulledPage> {
   const pull = async (tx: Tx) => {
     await setDeadlines(tx);
     // Lock in the same order as push/mode changes. A page receipt is
@@ -392,20 +440,21 @@ export function pullForDevice(
       .where(mine)
       .for("update");
     if (!device || device.revoked) throw deviceRevoked();
+    await checkSession(tx, viewer);
     requireSync(pocket);
     if (device.stopped) throw syncOff();
     if (!receipt) {
-      const page = await pullChanges(tx, viewer.pocketId, after);
+      const { page, large } = await readPage(tx, viewer.pocketId, after, true);
       if (after <= (page.head ?? page.seq)) {
         await tx.update(devices).set({ pulledSeq: after }).where(mine);
       }
-      return page;
+      return { page, large };
     }
     const replay =
       after > pocket.lastSeq ||
       (receipt === "initial" ? after > 0 : receipt !== device.receipt);
     const from = replay ? 0 : after;
-    const page = await pullChanges(tx, viewer.pocketId, from);
+    const { page, large } = await readPage(tx, viewer.pocketId, from, true);
     const next =
       replay || !device.receipt || page.seq !== from
         ? randomUUID()
@@ -415,9 +464,12 @@ export function pullForDevice(
       .set({ pullReceipt: next, pulledSeq: from })
       .where(mine);
     return {
-      ...page,
-      receipt: next,
-      ...(replay ? { replay: true as const } : {}),
+      page: {
+        ...page,
+        receipt: next,
+        ...(replay ? { replay: true as const } : {}),
+      },
+      large,
     };
   };
   return withRelaySlot(viewer.pocketId, () => db.transaction(pull), signal);
@@ -437,6 +489,21 @@ export async function pullChanges(
   after: number,
   options: { limit?: number; maxBytes?: number } = {},
 ): Promise<SyncPullResponse> {
+  return (await readPage(db, pocketId, after, false, options)).page;
+}
+
+/** A row over a whole page's bytes, alone on its page: sent in slices (`largeRowStream`). */
+export type LargeRow = { slot: Uint8Array; seq: number };
+/** `large`: the page's one record, whose `blob` is left empty here. */
+export type PulledPage = { page: SyncPullResponse; large: LargeRow | null };
+
+async function readPage(
+  db: Pick<Db, "select">,
+  pocketId: Id,
+  after: number,
+  leaveLarge: boolean,
+  options: { limit?: number; maxBytes?: number } = {},
+): Promise<PulledPage> {
   const limit = options.limit ?? PULL_PAGE_RECORDS;
   const maxBytes = options.maxBytes ?? PULL_PAGE_BYTES;
   const [pocket] = await db
@@ -464,27 +531,65 @@ export async function pullChanges(
   }
   const last = sizes[count - 1];
   const more = count < sizes.length;
+  const large = leaveLarge && last !== undefined && last.size > maxBytes;
   const page = last
     ? await db
         .select({
           slot: syncRecords.slot,
           epoch: syncRecords.epoch,
           hlc: syncRecords.hlc,
-          blob: syncRecords.blob,
+          blob: large ? sql<Uint8Array>`''::bytea` : syncRecords.blob,
         })
         .from(syncRecords)
         .where(sql`${range} and ${syncRecords.seq} <= ${last.seq}`)
         .orderBy(syncRecords.seq)
     : [];
   return {
-    records: page.map((row) => ({
-      slot: toBase64url(row.slot),
-      epoch: row.epoch,
-      hlc: row.hlc,
-      blob: toBase64url(row.blob),
-    })),
-    seq: more && last ? last.seq : pocket.lastSeq,
-    more,
-    head: pocket.lastSeq,
+    page: {
+      records: page.map((row) => ({
+        slot: toBase64url(row.slot),
+        epoch: row.epoch,
+        hlc: row.hlc,
+        blob: toBase64url(row.blob),
+      })),
+      seq: more && last ? last.seq : pocket.lastSeq,
+      more,
+      head: pocket.lastSeq,
+    },
+    large: large && page[0] ? { slot: page[0].slot, seq: last.seq } : null,
   };
+}
+
+/** A multiple of 3, so the slices' base64url joins into the whole's. */
+export const PULL_SLICE_BYTES = 3 * 256 * 1024;
+
+/**
+ * The blob of `row` as base64url, read a slice at a time as the client takes
+ * them: neither the row nor a connection is held meanwhile. Each slice is
+ * its own short query, which also checks that the row is the version the
+ * page announced and that the caller's session still runs; else the answer
+ * is cut short, and the client pulls again.
+ */
+export async function* largeRowSlices(
+  db: Db,
+  viewer: DeviceViewer,
+  row: LargeRow,
+): AsyncGenerator<string> {
+  for (let from = 1; ; from += PULL_SLICE_BYTES) {
+    const [part] = await withoutBlobs("pull", () =>
+      db
+        .select({
+          bytes: sql<Uint8Array>`substring(${syncRecords.blob} from ${from}::int for ${PULL_SLICE_BYTES}::int)`,
+        })
+        .from(syncRecords)
+        .where(
+          sql`${syncRecords.pocketId} = ${viewer.pocketId} and ${syncRecords.slot} = ${sql.param(row.slot, syncRecords.slot)} and ${syncRecords.seq} = ${row.seq}
+            and exists (select 1 from sessions where id = ${viewer.sessionId} and expires_at > now())`,
+        ),
+    );
+    if (!part)
+      throw new Error("[relay] pull ended: the row or session changed");
+    if (part.bytes.byteLength > 0) yield toBase64url(part.bytes);
+    if (part.bytes.byteLength < PULL_SLICE_BYTES) return;
+  }
 }

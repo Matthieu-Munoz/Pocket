@@ -22,6 +22,7 @@ import {
   type DeviceViewer,
   epochStale,
   fromBase64url,
+  keyRefused,
   keyUnconfirmed,
   requireSync,
   syncOff,
@@ -31,6 +32,7 @@ import {
 import {
   checkProof,
   deletePendingCopy,
+  isNew,
   NO_ROTATION,
   recordKey,
   requireProof,
@@ -85,16 +87,6 @@ async function storedEnvelope(tx: Tx, pocket: PocketRow, epoch: number) {
   return row;
 }
 
-/** A Pocket that never held anything: no key on record, no record, no envelope. */
-async function isNew(tx: Tx, pocket: PocketRow): Promise<boolean> {
-  if (pocket.keyVerifier !== null || pocket.lastSeq !== 0) return false;
-  const [held] = await tx.execute<{ any: boolean }>(
-    sql`select exists (select 1 from ${syncRecords} where ${syncRecords.pocketId} = ${pocket.id})
-      or exists (select 1 from ${keyEnvelopes} where ${keyEnvelopes.pocketId} = ${pocket.id}) as any`,
-  );
-  return held?.any === false;
-}
-
 /**
  * `PUT keys/envelope`: stores or replaces the envelope of `kind` for
  * `epoch`, the Pocket's current or pending one (else epoch_stale), with the
@@ -118,8 +110,18 @@ export async function putEnvelope(
     pocketWrite(db, viewer, async (tx, { pocket, device }) => {
       requireSync(pocket);
       if (device.stoppedAt) throw syncOff();
-      const verifier = checkProof(pocket, input.epoch, input.proof);
       const stored = await storedEnvelope(tx, pocket, input.epoch);
+      // Another device's first run won: said before the key is looked at, so
+      // the client knows it joins that Pocket (`conflict`, api/keys.ts).
+      if (
+        input.epoch === pocket.keyEpoch &&
+        stored &&
+        input.replaces === undefined &&
+        stored.writtenBy !== viewer.deviceId
+      ) {
+        throw conflict(CONFLICT_MESSAGES.envelopeChanged);
+      }
+      const verifier = checkProof(pocket, input.epoch, input.proof);
       // The first envelope sent again after a lost answer: the same device,
       // and nothing sealed yet.
       const again =
@@ -138,7 +140,7 @@ export async function putEnvelope(
       const shown =
         verifier ??
         (input.proof === undefined ? null : verifierOf(input.proof));
-      if (shown) await recordKey(tx, device, shown);
+      if (shown) await recordKey(tx, pocket, device, shown);
       if (verifier === null && shown && (await isNew(tx, pocket))) {
         await tx
           .update(pockets)
@@ -244,7 +246,7 @@ export async function rotateKey(
       }
       const next = fromBase64url(input.next);
       if (sameKey(next, current)) throw invalid(SCHEMA_MESSAGES.invalidRequest);
-      await recordKey(tx, device, current);
+      await recordKey(tx, pocket, device, current);
       if (sameKey(next, pocket.pendingKeyVerifier)) return asIs;
       await deletePendingCopy(tx, pocket);
       return save({
@@ -261,7 +263,7 @@ export async function rotateKey(
       throw epochStale();
     }
     const verifier = requireProof(pocket, input.epoch, input.proof);
-    await recordKey(tx, device, verifier);
+    await recordKey(tx, pocket, device, verifier);
     if (input.epoch === pocket.keyEpoch) return asIs;
     if (!(await storedEnvelope(tx, pocket, input.epoch))) {
       throw conflict(CONFLICT_MESSAGES.envelopeChanged);
@@ -277,6 +279,16 @@ export async function rotateKey(
       .where(
         sql`${keyEnvelopes.pocketId} = ${pocket.id} and ${keyEnvelopes.epoch} < ${input.epoch}`,
       );
+    // A home's way back opens the budget it had: under the outgoing key that
+    // is this one, which has moved on.
+    if (pocket.keyVerifier) {
+      await tx
+        .update(devices)
+        .set({ homeKeyVerifier: null, homeKeyEpoch: null })
+        .where(
+          sql`${devices.pocketId} = ${pocket.id} and ${devices.homeKeyVerifier} = ${sql.param(pocket.keyVerifier, devices.homeKeyVerifier)}`,
+        );
+    }
     return save({
       ...NO_ROTATION,
       keyEpoch: input.epoch,
@@ -289,24 +301,42 @@ export async function rotateKey(
  * `POST devices/key`: the device shows the key it holds, so it may be named
  * the data home (`setSyncMode`). In an unconfirmed Pocket it is a claim the
  * operator reads. `restart` puts a stopped device back to work with a new
- * copy: its mark goes, and it pulls from the start. Nothing else clears the
- * mark, but a new budget that starts on the device itself (`makeHome`).
+ * copy: its mark goes, and it pulls from the start. Without `restart`,
+ * another key than the Pocket's is refused all the same, but noted as the
+ * one this device holds: the operator may have to help its owner back
+ * (scripts/confirm-key.ts).
  */
 export async function showDeviceKey(
   db: Db,
   viewer: DeviceViewer,
   input: DeviceKeyRequest,
 ): Promise<DeviceKeyResponse> {
-  return pocketWrite(db, viewer, async (tx, { pocket, device }) => {
-    if (input.restart) requireSync(pocket);
-    const verifier = checkProof(pocket, input.epoch, input.proof);
-    await recordKey(tx, device, verifier ?? verifierOf(input.proof));
-    if (input.restart && device.stoppedAt) {
-      await tx
-        .update(devices)
-        .set({ stoppedAt: null, pulledSeq: 0, pullReceipt: null })
-        .where(sql`${devices.id} = ${device.id}`);
-    }
-    return { confirmed: verifier !== null };
-  });
+  const shown = await pocketWrite(
+    db,
+    viewer,
+    async (tx, { pocket, device }) => {
+      if (input.restart) requireSync(pocket);
+      const claim = verifierOf(input.proof);
+      if (
+        !input.restart &&
+        input.epoch === pocket.keyEpoch &&
+        pocket.keyVerifier !== null &&
+        !sameKey(claim, pocket.keyVerifier)
+      ) {
+        await recordKey(tx, pocket, device, claim);
+        return null;
+      }
+      const verifier = checkProof(pocket, input.epoch, input.proof);
+      await recordKey(tx, pocket, device, verifier ?? claim);
+      if (input.restart && device.stoppedAt) {
+        await tx
+          .update(devices)
+          .set({ stoppedAt: null, pulledSeq: 0, pullReceipt: null })
+          .where(sql`${devices.id} = ${device.id}`);
+      }
+      return { confirmed: verifier !== null };
+    },
+  );
+  if (!shown) throw keyRefused();
+  return shown;
 }

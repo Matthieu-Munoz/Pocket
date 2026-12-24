@@ -1,7 +1,11 @@
 // The encrypted relay (local-first design §7.2). Each call counts against
 // the device's relay limit; a refusal is logged with its code only.
 import { sql } from "@pocket/db";
-import { apiRoutes, PUSH_MAX_RECORDS } from "@pocket/shared";
+import {
+  apiRoutes,
+  PUSH_MAX_RECORDS,
+  type SyncPullResponse,
+} from "@pocket/shared";
 import { z } from "zod";
 import { json, parseJson, parseQuery, validate } from "@/server/api";
 import { getDb } from "@/server/db";
@@ -14,7 +18,11 @@ import {
 } from "@/server/relay/http";
 import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
-import { pullForDevice, pushChanges } from "@/server/relay/relay";
+import {
+  largeRowSlices,
+  pullForDevice,
+  pushChanges,
+} from "@/server/relay/relay";
 
 const { syncPull, syncPush } = apiRoutes;
 
@@ -68,10 +76,45 @@ async function count(event: "push" | "pull", failed: boolean, ms: number) {
   }
 }
 
+/** `page` as `json` writes it, its one record's blob filled in from `slices`. */
+function streamedPage(
+  page: SyncPullResponse,
+  slices: AsyncGenerator<string>,
+): Response {
+  const MARK = "AA";
+  const checked = syncPull.response.parse({
+    ...page,
+    records: page.records.map((record) => ({ ...record, blob: MARK })),
+  });
+  const [head = "", tail = ""] = JSON.stringify(checked).split(
+    `"blob":"${MARK}"`,
+  );
+  async function* body() {
+    yield `${head}"blob":"`;
+    yield* slices;
+    yield `"${tail}`;
+  }
+  const text = body();
+  const encoder = new TextEncoder();
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const { done, value } = await text.next();
+        if (done) controller.close();
+        else controller.enqueue(encoder.encode(value));
+      },
+      async cancel() {
+        await text.return(undefined);
+      },
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+}
+
 export const GET = deviceRoute(async (request, viewer) =>
   relayed("pull", viewer, async () => {
     const { after, receipt } = await parseQuery(request, syncPull.query);
-    const page = await pullForDevice(
+    const { page, large } = await pullForDevice(
       getDb(),
       viewer,
       after,
@@ -86,7 +129,9 @@ export const GET = deviceRoute(async (request, viewer) =>
       seq: page.seq,
       more: page.more,
     });
-    return json(page, syncPull.response);
+    return large
+      ? streamedPage(page, largeRowSlices(getDb(), viewer, large))
+      : json(page, syncPull.response);
   }),
 );
 

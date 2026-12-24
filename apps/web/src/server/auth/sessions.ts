@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id, SessionClient } from "@pocket/shared";
+import { setDeadlines } from "@/server/deadlines";
 
 const { revokedSessions, sessions } = schema;
 
@@ -105,6 +106,7 @@ export async function deleteUserSessions(
   // The account's row first, as a device's removal does: two requests that
   // end several of its sessions take turns.
   await db.transaction(async (tx) => {
+    await setDeadlines(tx);
     await tx.execute(
       sql`select 1 from ${schema.users} where ${schema.users.id} = ${userId} for update`,
     );

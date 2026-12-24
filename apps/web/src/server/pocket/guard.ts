@@ -13,6 +13,8 @@ import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import { ERROR_MESSAGES } from "@pocket/shared";
 import { notFound } from "@/server/api";
+import type { Viewer } from "@/server/auth/viewer";
+import { setDeadlines } from "@/server/deadlines";
 import {
   type DeviceViewer,
   deviceRevoked,
@@ -26,17 +28,66 @@ export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type PocketRow = typeof pockets.$inferSelect;
 export type DeviceRow = typeof devices.$inferSelect;
 
+type Caller = { pocket: PocketRow; device: DeviceRow | null };
+
 /**
- * A relay transaction never holds its connection for long: a lock it can't
- * have in 3 s, or a statement over 15 s, ends it with a 429 the client
- * retries (`viewerRoute`).
+ * One transaction with the Pocket locked and the caller read again. `device`
+ * is null only for a session that has registered none.
  */
-export async function setDeadlines(tx: Tx): Promise<void> {
-  await tx.execute(
-    sql`select set_config('lock_timeout', '3s', true), set_config('statement_timeout', '15s', true)`,
-  );
+export async function pocketTransaction<T>(
+  db: Db,
+  viewer: Viewer,
+  write: (tx: Tx, caller: Caller) => Promise<T>,
+  options: { lockUser?: boolean } = {},
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await setDeadlines(tx);
+    if (options.lockUser) {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(sql`${users.id} = ${viewer.userId}`)
+        .for("update");
+    }
+    const [pocket] = await tx
+      .select()
+      .from(pockets)
+      .where(sql`${pockets.id} = ${viewer.pocketId}`)
+      .for("update");
+    if (!pocket) throw notFound();
+    const [device = null] =
+      viewer.deviceId === null
+        ? []
+        : await tx
+            .select()
+            .from(devices)
+            .where(
+              sql`${devices.id} = ${viewer.deviceId} and ${devices.pocketId} = ${pocket.id}`,
+            )
+            .for("update");
+    if (device && device.revokedAt !== null) throw deviceRevoked();
+    if (viewer.deviceId !== null && !device) throw signedOut();
+    await checkSession(tx, viewer);
+    return write(tx, { pocket, device });
+  });
 }
 
+const signedOut = () =>
+  new LocalFirstError("unauthorized", ERROR_MESSAGES.unauthorized);
+
+/** The caller's session still runs: signing out everywhere and a suspension end sessions, not devices. */
+export async function checkSession(tx: Tx, viewer: Viewer): Promise<void> {
+  const [session] = await tx
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(
+      sql`${sessions.id} = ${viewer.sessionId} and ${sessions.deviceId} is not distinct from ${viewer.deviceId} and ${sessions.expiresAt} > now()`,
+    )
+    .for("share");
+  if (!session) throw signedOut();
+}
+
+/** `pocketTransaction` for a registered device, in one of the Pocket's slots. */
 export async function pocketWrite<T>(
   db: Db,
   viewer: DeviceViewer,
@@ -44,48 +95,13 @@ export async function pocketWrite<T>(
     tx: Tx,
     caller: { pocket: PocketRow; device: DeviceRow },
   ) => Promise<T>,
-  options: { lockUser?: boolean; signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal } = {},
 ): Promise<T> {
   return withRelaySlot(
     viewer.pocketId,
     () =>
-      db.transaction(async (tx) => {
-        await setDeadlines(tx);
-        if (options.lockUser) {
-          await tx
-            .select({ id: users.id })
-            .from(users)
-            .where(sql`${users.id} = ${viewer.userId}`)
-            .for("update");
-        }
-        const [pocket] = await tx
-          .select()
-          .from(pockets)
-          .where(sql`${pockets.id} = ${viewer.pocketId}`)
-          .for("update");
-        if (!pocket) throw notFound();
-        const [device] = await tx
-          .select()
-          .from(devices)
-          .where(
-            sql`${devices.id} = ${viewer.deviceId} and ${devices.pocketId} = ${pocket.id}`,
-          )
-          .for("update");
-        if (device && device.revokedAt !== null) throw deviceRevoked();
-        // Signing out everywhere and a suspension end sessions, not devices.
-        const [session] = await tx
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(
-            sql`${sessions.id} = ${viewer.sessionId} and ${sessions.deviceId} = ${viewer.deviceId} and ${sessions.expiresAt} > now()`,
-          )
-          .for("share");
-        if (!device || !session) {
-          throw new LocalFirstError(
-            "unauthorized",
-            ERROR_MESSAGES.unauthorized,
-          );
-        }
+      pocketTransaction(db, viewer, (tx, { pocket, device }) => {
+        if (!device) throw signedOut();
         return write(tx, { pocket, device });
       }),
     options.signal,
