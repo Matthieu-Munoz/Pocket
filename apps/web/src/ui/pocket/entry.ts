@@ -7,6 +7,7 @@ import { holdsRecord, type Place } from "./address";
 /** The history entry's keys for Activité's search, and for its Pocket. */
 const SEARCH = "pocketSearch";
 const OWNER = "pocketOwner";
+const BLANK = { [SEARCH]: undefined, [OWNER]: undefined };
 /** The Pocket this browser is signed in to; its own item, read by nothing else. */
 export const HERE = "pocket.return.of";
 
@@ -27,7 +28,7 @@ let owner: string | null = null;
 /** This page's sign-in is over: only a page loaded anew owns entries again. */
 let over = false;
 /** The state of the entry on screen, as it was last written. */
-let written: unknown = null;
+let written: object | null = null;
 /** The entry on screen was opened by this page, rather than come back to. */
 let opened = false;
 
@@ -62,11 +63,8 @@ export function writeEntry(
   { replace = false, keep = false } = {},
 ): void {
   if (!replace && !keep) opened = true;
-  const state = keep ? { ...window.history.state } : {};
-  delete state[SEARCH];
-  if (q) state[SEARCH] = q;
   window.history[replace || keep ? "replaceState" : "pushState"](
-    owned(Object.keys(state).length > 0 ? state : null),
+    owned({ ...(keep && window.history.state), [SEARCH]: q || undefined }),
     "",
     href,
   );
@@ -93,10 +91,10 @@ export function placeOnScreen(): Place {
 /** An entry that isn't of the Pocket here keeps its page alone. */
 function strip(): void {
   if (ours()) return;
-  const { [SEARCH]: q, [OWNER]: _of, ...state } = window.history.state ?? {};
   const { pathname, search, hash } = window.location;
-  if (q === undefined && !holdsRecord(hash)) return;
-  window.history.replaceState(state, "", pathname + search);
+  const { state } = window.history;
+  if (state?.[SEARCH] || holdsRecord(hash))
+    window.history.replaceState({ ...state, ...BLANK }, "", pathname + search);
 }
 
 /** The page is through the gate, on `pocketId`'s budget. */
@@ -143,13 +141,7 @@ export function startEntries(by: "link" | "signIn" | "back"): void {
       // Another fragment typed over this page's has no state yet: it is the
       // same page to the router, without the search.
       opened = history.state === null;
-      if (opened) {
-        const { [SEARCH]: _q, ...state } = (written ?? {}) as Record<
-          string,
-          unknown
-        >;
-        window.history.replaceState(state, "");
-      }
+      if (opened) window.history.replaceState({ ...written, ...BLANK }, "");
       written = history.state;
       strip();
     },
@@ -157,6 +149,7 @@ export function startEntries(by: "link" | "signIn" | "back"): void {
   );
   // A page the browser kept whole, shown again to another account.
   window.addEventListener("pageshow", ({ persisted }) => {
-    if (persisted && owner !== pocketHere()) window.location.reload();
+    if (persisted && (owner || over) && owner !== pocketHere())
+      window.location.reload();
   });
 }

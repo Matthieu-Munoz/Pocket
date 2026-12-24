@@ -43,13 +43,7 @@ export function keptPlace(tab = session, items = localItems): Place | null {
   const kept = attempt(() => tab().getItem(KEY));
   if (kept === null) return null;
   const { href, q, of } = attempt(() => JSON.parse(kept)) ?? {};
-  if (
-    typeof href === "string" &&
-    typeof q === "string" &&
-    typeof of === "string" &&
-    of === pocketHere(items)
-  )
-    return { href, q };
+  if (of && of === pocketHere(items)) return { href, q };
   dropPlace(tab);
   return null;
 }

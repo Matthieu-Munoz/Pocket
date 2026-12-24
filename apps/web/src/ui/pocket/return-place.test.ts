@@ -336,7 +336,7 @@ describe("a history entry is its Pocket's", () => {
         for (const { href, state } of at.entries) {
           expect(href).toBe("/activity");
           expect(state).toEqual(expect.objectContaining({ kept: 1 }));
-          expect(state).not.toHaveProperty("pocketSearch");
+          expect(state?.pocketSearch).toBeUndefined();
         }
       }
   });
@@ -405,6 +405,24 @@ describe("a history entry is its Pocket's", () => {
     const items = browser();
     const at = open("/plan", { items });
     ownEntries(CAMILLE);
+    at.tell("pageshow", { persisted: true });
+    expect(at.location.reload).not.toHaveBeenCalled();
+    items().setItem(HERE, LOU);
+    at.tell("pageshow", { persisted: true });
+    expect(at.location.reload).toHaveBeenCalledOnce();
+  });
+
+  it("nor does one that shows no budget", () => {
+    const at = open("/confidentialite");
+    at.tell("pageshow", { persisted: true });
+    expect(at.location.reload).not.toHaveBeenCalled();
+  });
+
+  it("a page signed out of starts again once someone has signed in", () => {
+    const items = browser();
+    const at = open("/plan", { items });
+    ownEntries(CAMILLE);
+    forgetPlaces();
     at.tell("pageshow", { persisted: true });
     expect(at.location.reload).not.toHaveBeenCalled();
     items().setItem(HERE, LOU);

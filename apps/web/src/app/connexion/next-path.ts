@@ -22,12 +22,12 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname);
 }
 
-/** The pages a sign-in leads to. In every page's code: kept short. */
+/** The pages a sign-in leads to, a month's Clôture aside. In every page's code: kept short. */
 export const SCREENS =
-  " accounts activity add ahead ahead/year check-in close/[month] phrase phrase/kit plan reports settings setup/accounts setup/already setup/groups setup/lines setup/pots setup/start-day subscriptions unlock".split(
+  " accounts activity add ahead ahead/year check-in phrase phrase/kit plan reports settings setup/accounts setup/already setup/groups setup/lines setup/pots setup/start-day subscriptions unlock".split(
     " ",
   );
-const CLOSE = /^close\/\d{4}-(0[1-9]|1[0-2])$/;
+const CLOSE = /^\/close\/\d{4}-(0[1-9]|1[0-2])$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ON = /^1$/;
 /** What they keep of their address: a time, or how a list is read. */
@@ -57,9 +57,7 @@ export function safeNextPath(
   if (url.origin !== SITE) return "/";
   // An account, a pot or a loan had a page of its own.
   const path = url.pathname.replace(/^\/accounts\/.+$/, "/accounts");
-  const screen = path.slice(1);
-  if (path.includes("[") || !(SCREENS.includes(screen) || CLOSE.test(screen)))
-    return "/";
+  if (!SCREENS.includes(path.slice(1)) && !CLOSE.test(path)) return "/";
   const kept = new URLSearchParams();
   for (const [key, value] of url.searchParams)
     if (Object.hasOwn(KEPT, key) && KEPT[key]?.test(value))

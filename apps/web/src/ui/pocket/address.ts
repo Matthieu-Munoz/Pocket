@@ -14,7 +14,7 @@ export const namesRecords = (hash: string): boolean => hash.includes("=");
 
 /** Whether a fragment names a record in any way, À venir's `#pot-<id>` included. */
 export const holdsRecord = (hash: string): boolean =>
-  namesRecords(hash) || /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(hash);
+  /=|[0-9a-f]{8}-/i.test(hash);
 
 /** An address and the search that goes with it. */
 export type Place = { href: string; q: string };
@@ -68,20 +68,20 @@ export function placeOfLink(href: string): Place | null {
   const named = new URLSearchParams(
     namesRecords(url.hash) ? url.hash.slice(1) : "",
   );
+  const name = (key: string, value: string) => {
+    if (key === "q" && path === "/activity") q ||= value;
+    else records.append(key, value);
+  };
   let moved = Boolean(detail) || (path === "/activity" && named.has("q"));
   for (const [key, value] of url.searchParams) {
-    if (QUERY.test(key)) {
-      query.append(key, value);
-      continue;
+    if (QUERY.test(key)) query.append(key, value);
+    else {
+      moved = true;
+      name(key, value);
     }
-    moved = true;
-    if (key === "q" && path === "/activity") q ||= value;
-    else records.append(key, value);
   }
   if (!moved) return null;
-  for (const [key, value] of named)
-    if (key === "q" && path === "/activity") q ||= value;
-    else records.append(key, value);
+  for (const [key, value] of named) name(key, value);
   return { href: hrefOf(path, query, records), q };
 }
 

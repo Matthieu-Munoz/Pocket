@@ -36,7 +36,9 @@ describe("safeNextPath", () => {
       pages.filter((path) => path.startsWith("/accounts/")),
       pages.filter((path) => !path.startsWith("/accounts/")),
     ];
-    expect(SCREENS.map((path) => `/${path}`).sort()).toEqual(now.sort());
+    expect(
+      [...SCREENS, "close/[month]"].map((path) => `/${path}`).sort(),
+    ).toEqual(now.sort());
     for (const path of now) {
       const next = path.replace("[month]", "2026-11");
       expect(safeNextPath(next), path).toBe(next);
