@@ -77,18 +77,22 @@ guide() {
   commands=$(block "$@")
   [[ -n "$commands" ]] || fail "deploy/README.md has no block $1"
   {
-    block settings | grep -E '^(set|C=|D=)'
+    block settings | grep -vE '^(cd|A=|ls) *'
     echo "A='$work/deploy/admin'"
     echo "$commands"
   } > "$work/guide.sh"
   (cd "$work" && PATH="$work/bin:$PATH" bash guide.sh </dev/null)
 }
-[[ $(block settings | grep -cE '^(set|C=|D=)') = 3 ]] || fail "the guide's settings changed"
-# There is no console here, and no web container but at the end.
+[[ $(block settings | grep -cE '^(cd /opt|A=|ls -t|set|C=|D=)') = 6 ]] || fail "the guide's settings changed"
+# No web container but at the end, and a console only while $work/console is
+# there. Never the machine's own.
 cat > "$work/bin/docker" <<SHIM
 #!/bin/sh
 case "\$*" in
-  *" start web" | "start pocket-admin-admin-1" | "stop pocket-admin-admin-1") exit 0 ;;
+  *" start web") exit 0 ;;
+  *pocket-admin-admin-1*)
+    [ -e "$work/console" ] || { echo "No such container" >&2; exit 1; }
+    echo "\$1" >> "$work/console"; exit 0 ;;
 esac
 exec "$(command -v docker)" "\$@"
 SHIM
@@ -181,6 +185,15 @@ is "a dump that fails leaves the live database" "$(databases) $(oid)" "pocket po
 guide "give up" >/dev/null
 is "the restore is given up" "$(databases) $(oid)" "pocket $live"
 
+# A checkout from before POCKET_DB: nothing starts.
+cp "$work/compose.prod.yml" "$work/compose.kept.yml"
+sed 's#/${POCKET_DB:-pocket}#/pocket#; /POCKET_DB/d' "$work/compose.kept.yml" > "$work/compose.prod.yml"
+if guide restore "$dump" >"$work/chain.log" 2>&1; then fail "restored without POCKET_DB"; fi
+grep -q 'has no POCKET_DB' "$work/chain.log" || fail "no word of POCKET_DB"
+is "a compose file without POCKET_DB stops before anything" \
+  "$(databases) $(ls "$work/state/journal" | grep -c restoring || true)" "pocket 0"
+mv "$work/compose.kept.yml" "$work/compose.prod.yml"
+
 # A connection left open on the live database.
 before=$(sql -c 'select id, updated_at, deletion_requested_at from users order by 1')
 left_open() {
@@ -203,10 +216,33 @@ refused_swap() {
   if A jobs.sh --purge >/dev/null 2>&1; then fail "a purge ran between apply and the swap"; fi
   close_it
 }
+# What giving up must not change.
+sql <<SQL
+insert into sessions(user_id, device_id, token_hash, client, expires_at)
+  values ('$(u a 1)', '$(u c 2)', 'kept', 'mobile', now() + interval '1 year');
+insert into admin.suspensions(user_id) values ('$(u a 2)');
+SQL
+kept() { sql -c 'select token_hash from sessions' -c 'select user_id, since from admin.suspensions order by 1' -c 'select id, key_epoch, sync_mode from pockets order by 1'; }
+kept_before=$(kept)
+given_up() {
+  guide "give up" >/dev/null
+  is "given up $1: the live database is as it was" "$(databases) $(oid) $(kept)" "pocket $live $kept_before"
+  A account-state.sh export >/dev/null
+  pass "given up $1: the exports go on"
+}
+ls "$work/state/journal" | grep -q '\.applied-' || fail "no older applied file"
+if guide restore "$work/backups/wrong.gz" >/dev/null 2>&1; then fail "a dump that fails was restored"; fi
+given_up "before apply"
+touch "$work/console"
 refused_swap
-guide unapply
-guide "give up" >/dev/null
-is "given up after apply, the live database is exported again" "$(databases) $(oid)" "pocket $live"
+[[ "$(A jobs.sh)" == *"swap the names"* ]] || fail "the database waiting for its name isn't reported"
+given_up "after apply"
+is "the console is stopped, then started" "$(paste -sd' ' "$work/console")" "container stop container start"
+rm "$work/console"
+refused_swap
+postgres -c 'DROP DATABASE pocket_restored'
+refused_swap
+given_up "after two tries"
 refused_swap
 guide swap
 guide purge >/dev/null
@@ -230,6 +266,21 @@ A account-state.sh apply >/dev/null
 A jobs.sh --purge >/dev/null
 is "a restore opened after the dump keeps the later suspension" \
   "$(sql -c "select count(*) from admin.suspensions where user_id = '$(u a 1)'")" 1
+guide drop
+
+# No account state: no scheduled export takes the restored database for the live
+# one, and the first file is written when the operator says so.
+bash deploy/backup.sh >/dev/null
+rm -rf "$work/state/journal"
+guide "restore without a state" "$(newest)" >/dev/null 2>&1
+if A account-state.sh export 2>/dev/null; then fail "a restored database was exported"; fi
+if A jobs.sh --purge 2>/dev/null; then fail "a restored database was purged"; fi
+is "without an account state, nothing is written before the check" \
+  "$(databases) $(ls "$work/state/journal") $(sql -c 'select count(*) from sessions')" \
+  "pocket pocket_before_restore restoring 0"
+guide "first state" >/dev/null
+A account-state.sh export >/dev/null
+pass "without an account state, the first file follows the check"
 guide drop
 
 # One dump per migration, the first to the last. From 0008 it holds accounts,

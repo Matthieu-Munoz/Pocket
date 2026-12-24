@@ -18,7 +18,8 @@ find(){
  esac
 }
 db(){
- if [[ "$*" = *pg_database* ]]; then echo "${leftover:-}"; else echo "$*" >>"$state/statements"; fi
+ if [[ "$*" = *oid::text* ]]; then [[ "$*" = *"'42'"* ]] && echo pocket_restored; return 0
+ elif [[ "$*" = *pg_database* ]]; then echo "${leftover:-}"; else echo "$*" >>"$state/statements"; fi
 }
 web(){ echo DATABASE_URL=fake; }
 docker(){
@@ -31,6 +32,7 @@ docker(){
    case "$*" in
     *'account-state.ts export'*)
      [[ "${older:-}" ]] && return 1
+     [[ "${only_live:-}" && "$(cat "$state/journal/account-state.json")" != live ]] && return 1
      [[ "$*" = *' --replace' ]] && echo replaced >>"$state/statements"
      echo state-exported >>"$state/statements"
      echo '{}' >"$state/journal/account-state.json" ;;
@@ -96,6 +98,14 @@ out=$(leftover=pocket_before_restore mode=valid bash "$tmp/jobs.sh")
 [[ "$(mode=valid bash "$tmp/jobs.sh")" != *"restore"* ]]
 ! grep -qi 'drop' "$tmp/statements" || exit 1
 echo "PASS leftover reported"
+# Between `apply` and the swap it is the one to keep.
+mkdir -p "$tmp/journal"
+echo '{"source":"7/42/1/2/3","applied":true}' >"$tmp/journal/account-state.json"
+out=$(leftover=pocket_restored mode=valid bash "$tmp/jobs.sh")
+[[ "$out" == *"swap the names"* && "$out" != *"Drop it"* ]]
+echo '{"source":"7/41/1/2/3","applied":true}' >"$tmp/journal/account-state.json"
+[[ "$(leftover=pocket_restored mode=valid bash "$tmp/jobs.sh")" == *"Drop it"* ]]
+echo "PASS restored database waiting for its name"
 
 # A database older than the account state: no purge.
 code=0
@@ -128,7 +138,20 @@ state begin-restore >/dev/null
 ! older=1 state cancel-restore 2>/dev/null || exit 1
 [[ -e "$tmp/journal/restoring" ]]
 state cancel-restore
-[[ ! -e "$tmp/journal/restoring" ]]
+[[ ! -e "$tmp/journal/restoring" && ! -e "$tmp/journal/account-state.json.live" ]]
+# After `apply` the live file goes back, whatever older files are there.
+state begin-restore >/dev/null
+echo live >"$tmp/journal/account-state.json.live"
+echo applied >"$tmp/journal/account-state.json"
+only_live=1 state cancel-restore >/dev/null
+[[ ! -e "$tmp/journal/account-state.json.live" && ! -e "$tmp/journal/account-state.json.given-up" ]]
+# It isn't this database's: the file stays as it was.
+state begin-restore >/dev/null
+echo live >"$tmp/journal/account-state.json.live"
+echo applied >"$tmp/journal/account-state.json"
+! older=1 state cancel-restore 2>/dev/null || exit 1
+[[ "$(cat "$tmp/journal/account-state.json")" = applied && -e "$tmp/journal/restoring" ]]
+state cancel-restore >/dev/null
 echo "PASS cancel-restore"
 
 # Only an export takes --replace, and passes it on.
