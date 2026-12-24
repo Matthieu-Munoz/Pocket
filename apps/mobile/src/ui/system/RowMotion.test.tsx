@@ -1,4 +1,5 @@
 import { motion } from "@pocket/tokens";
+import { type ReactElement, useEffect } from "react";
 import { Text } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -27,7 +28,7 @@ vi.mock("./useReducedMotion", () => ({
 }));
 vi.mock("./screen-shown", () => ({ useScreenShown: () => ({ ...screen }) }));
 
-const { RowMotion } = await import("./RowMotion");
+const { RowMotion, useRowMotion } = await import("./RowMotion");
 
 const list = (...names: string[]) => (
   <RowMotion scope="2026-12">
@@ -72,6 +73,30 @@ describe("RowMotion", () => {
     noteOwnChange();
     await root.rerender(list("a"));
     expect(animated().slice(-2)).toEqual([false, true]);
+    await root.unmount();
+  });
+
+  // Mounting a month's 200 rows again for a filter blanks the list for seconds.
+  it("another scope mounts its rows anew, but for those that stay", async () => {
+    const mounted: string[] = [];
+    const Row = ({ name }: { name: string }) => {
+      useEffect(() => void mounted.push(name), [name]);
+      return <Text>{name}</Text>;
+    };
+    const List = ({ of, names }: { of: string; names: string[] }) => {
+      const rows: ReactElement[] = useRowMotion({
+        scope: of,
+        stays: (key) => key !== ".$head",
+        children: names.map((name) => <Row key={name} name={name} />),
+      });
+      return rows;
+    };
+    const root = await mount(<List of="" names={["head", "a", "b"]} />);
+    mounted.length = 0;
+    await root.rerender(<List of="outings" names={["head", "b", "c"]} />);
+    expect(mounted.sort()).toEqual(["c", "head"]);
+    expect(moves).toEqual([]);
+    expect(shownTexts().slice(-3)).toEqual(["head", "b", "c"]);
     await root.unmount();
   });
 

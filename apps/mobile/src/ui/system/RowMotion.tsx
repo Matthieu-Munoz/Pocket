@@ -30,7 +30,8 @@
 // width as a list's opens its height.
 //
 // `useRowMotion` gives the rows to a parent that must hold them itself (a
-// `ScrollView` pins only its direct children).
+// `ScrollView` pins only its direct children). `stays` says which rows two
+// scopes share: they aren't mounted again, hundreds of them take seconds.
 import { motion } from "@pocket/tokens";
 import {
   Children,
@@ -80,6 +81,8 @@ export type RowMotionProps = {
   across?: boolean;
   /** Another way in and out than a list's (`MouthSlip`). */
   how?: FoldHow;
+  /** Whether the row of this key is the same one in another scope. */
+  stays?: (key: string) => boolean;
   /** The rows: elements with stable keys. */
   children: ReactNode;
 };
@@ -95,6 +98,7 @@ export function useRowMotion({
   cell,
   across,
   how = ROW,
+  stays,
   children,
 }: RowMotionProps): ReactElement[] {
   const { focused, chosen } = useScreenShown();
@@ -109,7 +113,7 @@ export function useRowMotion({
     const shown = now.get(row.key);
     return (
       <FoldView
-        key={`${state.scope} ${row.key}`}
+        key={stays?.(row.key) ? row.key : `${state.scope} ${row.key}`}
         open={row.present}
         entrance={cell && row.entrance === "opens" ? "fades" : row.entrance}
         quiet={!row.own || cell !== undefined}
