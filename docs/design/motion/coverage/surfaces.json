@@ -4109,12 +4109,12 @@
     "digest": "feb51edd70d3fba6d198fbed42d637cd5bc5ce78c1e7e254b1406daf38fd5a47"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.message.open"],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "The note after an incomplete sign-out uses the form's own message.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "sign-in",
-    "digest": "9f2366e066946039f3fbdc2a1233d1cffdd9c10412d780b0303e29d1e051e5a0"
+    "digest": "7249bc4a771fb6a6d0f50da7a7c6917bd596c4649bb38227fdd88f056a2e0075"
   },
   "apps/web/src/app/error.tsx": {
     "decision": "unchanged",
@@ -4455,7 +4455,7 @@
     "baseline": true
   },
   "apps/web/src/keys/devices-section.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "devices.progress.rotate-keys-after-removal",
       "devices.detail.open-appareils-or-device-settings",
@@ -4469,24 +4469,25 @@
       "controls.value.update",
       "controls.row.add",
       "controls.row.remove",
-      "controls.row.receive"
+      "controls.row.receive",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Only the words of a refused key change moved to a shared helper; every movement is as before.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "A removal whose new key waits for its words says the device is removed, then opens the words' page as any link does.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "efd82465ba789dfb1528539d84daaf7133e247b43e0f3a4050c309dbb5785835"
+    "digest": "f87db4d050927707d60dac9eb201696ca7efd36dca5b21fe092f82a4d86f00f5"
   },
   "apps/web/src/keys/gate.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "The page without a key still covers in the frame it is asked for and leaves at once; its code comes after the page's first load, a plain surface standing in its place.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "What a launch does moved to its own module; the cover, the lock and their exits are as they were.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E keys, tabs, unlock, settings, first-load and nine more specs pass on the production build in Chromium (236). No frame probe, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "26e3009c586d6e1e4689cad3d5c4ca56042b9d251bd4f2ef6482af41f2ff7c70"
+    "digest": "493eb276c458b7e17e6a534b1b1db2b80032fbf4571890099eeda76bcf0ac0c5"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
@@ -4497,16 +4498,16 @@
     "digest": "261380c7b613299fd4a7bfb68b8426b6136e5025587bb41869e922c1caf65f43"
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "recovery.download.imprimer-le-kit-de-recuperation",
       "controls.button.press",
       "controls.secret.leave"
     ],
-    "reason": "The 12 words still leave at once; words to check get another intro line and no print, both at rest.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "One line of the page's intro changes while a change of key waits; nothing moves.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "recovery",
-    "digest": "045b7f04365e41c560f3611abfcd6bc8549ec0d11036aaa3c2fa52fd2bb6f20b"
+    "digest": "83ecf3b68ef7eef3ffcec16b0c4f1f7e39d1738646062459d29725058a0a63a5"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -4549,13 +4550,13 @@
       "sync.sync.inspect-the-sync-label",
       "controls.dependent.open"
     ],
-    "reason": "Words to check, an older server key and a date in doubt are lines at rest beside the existing ones; the one new action is a Pocket text button.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The switch's line says paused in place of its state; same text swap.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "ad3a731b9cf48dd1570b5431ec3b92070631ba2618299e005c69a8e61b4fd68c"
+    "digest": "aefa8f156fcc72f3bc68684d26870dfb0a07cc34fcca41b478c377689ab0ada1"
   },
   "apps/web/src/keys/unlock.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "devices.next.ouvrir-mon-budget",
@@ -4564,15 +4565,16 @@
       "controls.button.cancel",
       "devices.pairing.follow-the-request",
       "controls.secret.leave",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The page without a key still covers in the frame it is asked for and leaves at once; its code comes after the page's first load, a plain surface standing in its place.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The question about an old copy opens over the page as the app's dialogs do; the reason after Annuler uses the page's message.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "d517d3eeb355c02fe7d5c5df681f86bfef9d32439834b5b9d6d311eed6ec08d1"
+    "digest": "76191994810386ec92fc72098679fd9984b23dfda21bf3ca8760f754e1e56646"
   },
   "apps/web/src/keys/words-panel.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase",
@@ -4581,10 +4583,10 @@
       "controls.secret.leave",
       "controls.message.open"
     ],
-    "reason": "The 12 fields moved to words-fields.tsx, drawn and moved as before.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "Another reason in the same note.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "recovery",
-    "digest": "3080505363747e17015542a75018be8f0538de614861505c3032365f9fb8da68"
+    "digest": "1e6acd6f64f41a69ac16329e0354ccc85fd66a2111bfeb5a5965279c4c76f997"
   },
   "apps/web/src/local/gate.tsx": {
     "decision": "unchanged",
@@ -4595,7 +4597,7 @@
     "digest": "a1ff456739b8df6084e6be9e1748cf5fb6efa1b4a21d5330b914a623711710d8"
   },
   "apps/web/src/local/react.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change",
@@ -4603,10 +4605,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "The store's wipe and its messages changed, no interface.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The store's provider draws nothing; the wipe's code comes later.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "controls",
-    "digest": "eed3f6c5a6f87b09170ff3f3d2250ca4d7fe03228e11a2ea5b90dfde5673bf91"
+    "digest": "c5efb71a16c94d2d41a3be0b7b7f3356a425187a5f4c583fd1d00914cd9d0196"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -4634,10 +4636,10 @@
       "controls.snack.undo-a-recent-change",
       "sync.cover.let-the-app-back"
     ],
-    "reason": "Ajouter ce navigateur asks first in the same system dialog as Les supprimer, with the same export button.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The same dialogs, with one more line and its count; the same snackbar with another sentence.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "435025c794d99d9c3ed20f8cd6f5465cc8ec52c893f6ef74d2a92ae98a48a413"
+    "digest": "4395f1483d656b852fd2d07105e356b80256b953e15743ed2f392a0f84042120"
   },
   "apps/web/src/sync-mode/gate.tsx": {
     "decision": "reuse",
@@ -6607,7 +6609,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "settings.dialog.sign-out-here-or-everywhere",
@@ -6618,10 +6620,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.message.open"
     ],
-    "reason": "Signing out also forgets the place to come back to; the dialog and its motion are unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "The late dialog's loader is shared with the account deletion's; it opens from closed as before.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "2ae74a82c801711ff669f07331e3e5ada06bc1405067136da1482bf042ccabd9"
+    "digest": "2de2ba6ca7d0915b43c166252f5ab4a893cfa30790f21c8e85d677e4162e277e"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "extend",
@@ -6649,7 +6651,7 @@
     "digest": "3d2df1f2ade1c52c188d8475f4ec4d10aa3754201c85e05dbb42153624e3e047"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.select.change-the-default-payment-account",
@@ -6657,10 +6659,10 @@
       "controls.row.wait-for-its-value",
       "controls.dependent.open"
     ],
-    "reason": "The dialog is fetched as its button shows; its motion is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "The start day dialog's code comes as Reglages shows; the dialog, the rows and their motion are unchanged.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E keys, tabs, unlock, settings, first-load and nine more specs pass on the production build in Chromium (236). No frame probe, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "93c425a7e8add7f87b971c8fa1720b9a6bb654d81ad3c0f39a0caceb7c74900f"
+    "digest": "f464043af5ebcc07c61051cd248df37c03f10838da6085d7ad1ec945fd882137"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "decision": "extend",
@@ -7604,10 +7606,10 @@
       "controls.snack.undo-a-recent-change",
       "sync.dialog.delete-data-remaining-on-the-old-device"
     ],
-    "reason": "Ajouter ce navigateur asks first in the same system dialog as Les supprimer, with the same export button.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The same dialogs, with one more line and its count; the same snackbar with another sentence.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "b6d11d82788cddb4658d69ef7b0b8c0b711c44e2e8290d4af76d428dd4f2bf9f"
+    "digest": "1bc24bf266fa6d93ff3b3acdc3e0656a92751720ff6bc54298434566f92d9ba5"
   },
   "apps/web/src/sync-mode/turn-off-dialog.tsx": {
     "decision": "reuse",
@@ -7617,10 +7619,10 @@
       "sync.dialog.confirm-turning-sync-off",
       "sync.step.begin-switching-synchronization-off"
     ],
-    "reason": "The words the backup needs open under its line through Reveal; wrong words are said in the step's one message.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "Another sentence in the dialog's own message.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "3b470877258a0b850d4f842c397f311dc62c434efd85de3c7a6f511dfd5665fd"
+    "digest": "e8129e9e43bfc32170aad5071e5b5705cf5a955aec84b5c54d7dcc6f8f30f29f"
   },
   "apps/mobile/src/ui/add/AmountCatcher.tsx": {
     "decision": "reuse",
@@ -8132,10 +8134,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "A deletion that fails is said in the dialog by the shared FormError; the dialog stays open and Supprimer tries again.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "The deletion's dialogs come from their own module when their row is pressed; same dialog motion.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "c43cdfd0ce424d76cb44307909c68498dfc0b4779014511e87a163b56ab56df1"
+    "digest": "753abcab8fb3fcf237e530bb1b65fa27c473dab1ef40552dc2e0fdeb5eac9531"
   },
   "apps/web/src/ui/settings/bone.tsx": {
     "decision": "extend",
@@ -8171,11 +8173,11 @@
   },
   "apps/web/src/ui/system/late-screen.tsx": {
     "decision": "reuse",
-    "ids": ["sync.cover.let-the-app-back"],
-    "reason": "The data-home screen covers in the same frame (a plain surface while its code comes) and fades away as before.",
-    "evidence": "Security round, lane sec-web, 24 Dec 2026: web unit tests of keys, sync-mode, local, settings and system pass; E2E keys, sync-mode, tabs, leave, unlock, shell, home, auth, security, close-changed pass on the production build in Chromium. Resting captures at 390 and 1280, light and dark, looked at for the deletion failure, the sign-in note, the row set aside, Ajouter ce navigateur and the backup's words. No frame probe, WebKit, screen reader or Android device run.",
+    "ids": ["sync.cover.let-the-app-back", "controls.button.press"],
+    "reason": "The cover is as before; when its code can't come, the same line and button with a reload.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "controls",
-    "digest": "8f63e2d137f44c839ec0cb1371381f10e5c693c2db2143712519838c287c2bca"
+    "digest": "6c76b0aac1cb188f9a704dfbaa164c5f62d00809a0f797a21ffc23b17278a9de"
   },
   "apps/web/src/keys/first-sync.tsx": {
     "decision": "reuse",
@@ -8211,12 +8213,13 @@
       "settings.download.preserve-unsent-changes-before-sign-out",
       "settings.validate.type-the-requested-confirmation-to-delete-the-account",
       "controls.dialog.cancel-or-confirm-a-destructive-change",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.dependent.open"
     ],
-    "reason": "The dialog moved to its own module, fetched as its button shows; its motion is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "The question opens in the dialog's existing Reveal, for words not noted and rows kept aside too.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "b7421eacc9d9341c814475cda6dc420cc53542034abd31df23b0b851f70d5abc"
+    "digest": "5c582ca2102d557ca872084d08bc4ec9e1465da84ecb07f78d02f1899ac24098"
   },
   "apps/web/src/ui/emoji/emoji-ready.tsx": {
     "decision": "unchanged",
@@ -8249,5 +8252,36 @@
     "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
     "digest": "e0f9638f078650e40bc31153df8eb17bdd0dddf39266757e8911cce99a5afe42"
+  },
+  "apps/web/src/ui/settings/delete-account-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "settings.validate.type-the-requested-confirmation-to-delete-the-account",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.message.open"
+    ],
+    "reason": "Moved out of account-actions.tsx; the lines and the typed confirmation are there as it opens.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "area": "settings",
+    "digest": "615202d9c1439f159cf03bce9aaaf38477312a9bff13857a793615ad5c812860"
+  },
+  "apps/web/src/ui/settings/words-not-noted.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "settings.dialog.sign-out-here-or-everywhere"
+    ],
+    "reason": "Lines and a Pocket button inside the dialogs above; still by themselves.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "area": "settings",
+    "digest": "0bf5b68c156a3643aeeff31d82add3beeab625c9477cceed6998c8c1916c57ff"
+  },
+  "apps/web/src/keys/other-copy-dialog.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "The app's dialog; its text stays as it closes.",
+    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "area": "devices",
+    "digest": "a5ec64de6b0910f3e4e007c6342c6af7551ba9e4df61a5e20eabe910d5fdd6a9"
   }
 }
