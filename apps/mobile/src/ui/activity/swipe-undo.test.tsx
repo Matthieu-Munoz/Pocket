@@ -3,7 +3,7 @@
 import type { Transaction } from "@pocket/shared";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { drawn, phone, reset } from "@/test/motion-host";
+import { drawn, isDriven, phone, reset } from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
 
@@ -116,6 +116,21 @@ async function deletedUnderADetail() {
   await live(() => vi.advanceTimersByTimeAsync(2000));
   return root;
 }
+
+it("a row has its exit's style from its first removal on, and keeps it", async () => {
+  const frame = () =>
+    isDriven(
+      drawn.filter((d) => d.type === "Animated.View").at(-2)?.props ?? {},
+    );
+  const root = await mount(<List there />);
+  expect(frame()).toBe(false);
+  await live(() => remove());
+  expect(frame()).toBe(true);
+  await live(() => vi.advanceTimersByTimeAsync(150));
+  await live(() => local.undo?.());
+  expect(frame()).toBe(true);
+  await root.unmount();
+});
 
 it("_Annuler_ brings the row back in view", async () => {
   const root = await deletedUnderADetail();

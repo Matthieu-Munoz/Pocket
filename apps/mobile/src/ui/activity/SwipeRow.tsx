@@ -13,6 +13,10 @@
 // acts only where the finger is at release, whatever its speed. Another
 // finger, or the list taking the touch, puts the row back.
 //
+// A month has hundreds of rows, so one that nobody touches is drawn once and
+// holds little: the panel's icon comes as the row takes the finger, the
+// exit's style with the first removal (`StateLayer` says what they cost).
+//
 // Haptics: expo-haptics has no `GESTURE_THRESHOLD_ACTIVATE` / `_DEACTIVATE`,
 // so the crossing uses `toggleOn` / `toggleOff`, the nearest semantic pair.
 import { motion, space } from "@pocket/tokens";
@@ -74,14 +78,19 @@ export function SwipeAction({
   children: (remove: () => void) => ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
-  const [width, setWidth] = useState(0);
   const [removing, setRemoving] = useState(false);
+  /** Whether it has been removed, a refusal or _Annuler_ since or not. */
+  const [left, setLeft] = useState(false);
+  /** Whether it has moved under a finger. */
+  const [swiped, setSwiped] = useState(false);
+  // For the gesture alone: known, it draws no row again. 0: not laid out.
+  const width = useSharedValue(0);
   const rowHeight = useRef(0);
   const height = useSharedValue(0);
   const opacity = useSharedValue(1);
 
   const onLayout = (e: LayoutChangeEvent) => {
-    setWidth(e.nativeEvent.layout.width);
+    width.value = e.nativeEvent.layout.width;
     if (!removing) rowHeight.current = e.nativeEvent.layout.height;
   };
 
@@ -100,6 +109,7 @@ export function SwipeAction({
   const remove = useCallback(() => {
     if (removing) return;
     setRemoving(true);
+    setLeft(true);
     height.value = rowHeight.current;
     if (reducedMotion) {
       opacity.value = withTiming(0, EXIT_FADE);
@@ -127,12 +137,12 @@ export function SwipeAction({
   const claimed = useSharedValue(false);
 
   const pan = usePanGesture({
-    enabled: enabled && width > 0 && !removing,
+    enabled: enabled && !removing,
     manualActivation: true,
     onTouchesDown: (e) => {
       "worklet";
       const touch = e.allTouches[0];
-      if (e.numberOfTouches > 1 || !touch) {
+      if (e.numberOfTouches > 1 || !touch || width.value === 0) {
         finger.value = 0;
         GestureStateManager.fail(e.handlerTag);
         return;
@@ -158,16 +168,19 @@ export function SwipeAction({
         if (claim === "scroll") GestureStateManager.fail(e.handlerTag);
         if (claim !== "row") return;
         claimed.value = true;
+        scheduleOnRN(setSwiped, true);
         GestureStateManager.activate(e.handlerTag);
       }
       finger.value = dx;
-      offset.value = offsetOf(dx, width);
+      offset.value = offsetOf(dx, width.value);
     },
     onDeactivate: (e) => {
       "worklet";
-      if (e.canceled || !actsAt(finger.value, width)) return;
+      if (e.canceled || !actsAt(finger.value, width.value)) return;
       acted.value = true;
-      offset.value = reducedMotion ? -width : withSpring(-width, ROW_SPRING);
+      offset.value = reducedMotion
+        ? -width.value
+        : withSpring(-width.value, ROW_SPRING);
       scheduleOnRN(remove);
     },
     onFinalize: () => {
@@ -188,15 +201,19 @@ export function SwipeAction({
   );
 
   return (
-    <Animated.View style={exit} onLayout={onLayout}>
+    <Animated.View style={left ? exit : null} onLayout={onLayout}>
       <GestureDetector gesture={pan}>
         <View style={styles.swiped}>
           <View pointerEvents="none" style={styles.under}>
-            <DeletePanel
-              translation={offset}
-              width={width}
-              reducedMotion={reducedMotion}
-            />
+            <DeletePanel>
+              {swiped ? (
+                <DeleteIcon
+                  translation={offset}
+                  width={width}
+                  reducedMotion={reducedMotion}
+                />
+              ) : null}
+            </DeletePanel>
           </View>
           <Animated.View style={moving}>{children(remove)}</Animated.View>
         </View>
@@ -218,13 +235,30 @@ export function SwipeRow({
   );
 }
 
-function DeletePanel({
+function DeletePanel({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    // TalkBack offers _Supprimer_ on the row, once.
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[
+        styles.panel,
+        { backgroundColor: colors.surfaceContainerHighest },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+function DeleteIcon({
   translation,
   width,
   reducedMotion,
 }: {
   translation: SharedValue<number>;
-  width: number;
+  width: SharedValue<number>;
   reducedMotion: boolean;
 }) {
   const { colors } = useTheme();
@@ -232,13 +266,12 @@ function DeletePanel({
   useAnimatedReaction(
     () => translation.value,
     (now, before) => {
-      const crossing = swipeCrossing(before ?? 0, now, width);
+      const crossing = swipeCrossing(before ?? 0, now, width.value);
       if (crossing === null) return;
       armed.value = crossing === "activate" ? 1 : 0;
       scheduleOnRN(crossed, crossing);
     },
-    // No dependency list: native ignores it (and warns); the worklet is
-    // rebuilt with the current `width` on every render.
+    // No dependency list: native ignores it (and warns).
   );
   const icon = useAnimatedStyle(() => {
     const target = armed.value === 1 ? motion.scale.swipeThreshold : 1;
@@ -249,19 +282,9 @@ function DeletePanel({
     };
   });
   return (
-    // TalkBack offers _Supprimer_ on the row, once.
-    <View
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      style={[
-        styles.panel,
-        { width, backgroundColor: colors.surfaceContainerHighest },
-      ]}
-    >
-      <Animated.View style={icon}>
-        <Icon name="delete" color={colors.onSurfaceVariant} />
-      </Animated.View>
-    </View>
+    <Animated.View style={icon}>
+      <Icon name="delete" color={colors.onSurfaceVariant} />
+    </Animated.View>
   );
 }
 
@@ -273,6 +296,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   panel: {
+    width: "100%",
     justifyContent: "center",
     alignItems: "flex-end",
     paddingRight: space[6],
