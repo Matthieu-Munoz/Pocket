@@ -57,6 +57,7 @@ import {
   firstReportText,
   footText,
   habitKey,
+  lateText,
   monthUnplannedText,
   type PanelRow,
   panelRows,
@@ -163,6 +164,7 @@ export function Reports({
   const pocketWords = pocketText(view, current);
   const unplanned = unplannedText(view, read.scheduled);
   const month = monthUnplannedText(view);
+  const late = lateText(view);
   const closed = months.filter((m) => m.status === "closed");
   const read1 = reading ? months.find((m) => m.month === reading) : undefined;
   const income = read1
@@ -262,6 +264,11 @@ export function Reports({
               <MoneyInText style={[textStyle("bodyMedium"), styles.foot, ink]}>
                 {footText(view)}
               </MoneyInText>
+              {late ? (
+                <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                  {late}
+                </MoneyInText>
+              ) : null}
             </Arrive>
           </View>
           <Arrive index={7}>

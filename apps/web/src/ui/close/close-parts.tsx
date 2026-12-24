@@ -1,7 +1,8 @@
 "use client";
 
+import { CLOTURE_COPY } from "@pocket/shared";
 import Link from "next/link";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type Ref, useId, useRef } from "react";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
@@ -133,6 +134,44 @@ export function SlipTitle({
         </span>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * What moved between the review and _Clôturer_, over the front slip's
+ * question (`controls.dependent.open`): the snackbar said the month wasn't
+ * closed, focus lands here on what to look at. Gone with the next answer.
+ */
+export function CloseChanges({
+  ref,
+  texts,
+}: {
+  ref: Ref<HTMLDivElement>;
+  texts: readonly string[];
+}) {
+  const title = useId();
+  return (
+    <Reveal show={texts.length > 0}>
+      {/* biome-ignore lint/a11y/useSemanticElements: not a group of fields */}
+      <div
+        ref={ref}
+        role="group"
+        aria-labelledby={title}
+        tabIndex={-1}
+        className="pb-4 text-body-medium text-on-surface-variant focus:outline-none"
+      >
+        <p id={title} className="text-label-large text-on-surface">
+          {CLOTURE_COPY.changed}
+        </p>
+        <ul className="mt-1">
+          {texts.map((text) => (
+            <li key={text}>
+              <MoneyInText text={text} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Reveal>
   );
 }
 

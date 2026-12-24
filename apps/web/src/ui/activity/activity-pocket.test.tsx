@@ -90,7 +90,7 @@ describe("the pocket's parts (WT17, WT20, RA-06)", () => {
   });
   it("words the duplicate sheet from the shared copy", () => {
     expect(source).toContain("ACTIVITY_COPY.duplicate");
-    expect(source).toContain("duplicateMeta(");
+    expect(source).toContain("duplicateRowMeta(");
     expect(source).not.toContain('"./detail"');
   });
 });

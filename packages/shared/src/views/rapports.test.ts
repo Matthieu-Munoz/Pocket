@@ -193,6 +193,50 @@ describe("rapportsView", () => {
     });
   });
 
+  it("a late change past the next month: its own line, and no destination on the net", () => {
+    const late = (amount: number, over = {}) =>
+      rapportsView(
+        [
+          month("2026-09"),
+          {
+            ...month("2026-10", over),
+            lateInto: [{ month: m("2026-12"), amount }],
+          },
+          month("2026-11"),
+        ],
+        m("2026-10"),
+      ).foot;
+    // 280 € kept, 1,02 € of it added to décembre.
+    expect(late(102)).toMatchObject({
+      kept: { kind: "kept", amount: 28000, into: null },
+      late: [{ month: "2026-12", amount: 102 }],
+    });
+    // Nothing else kept: said once, by the line.
+    expect(late(102, { sentToPot: 27898 }).kept).toBeNull();
+    expect(late(-1200, { sentToPot: 29200 })).toMatchObject({
+      kept: null,
+      late: [{ month: "2026-12", amount: -1200 }],
+    });
+    // Over, with a month before that kept something: septembre isn't alone.
+    expect(late(-1200, { sentToPot: 30000 }).kept).toEqual({
+      kind: "over",
+      amount: 2000,
+    });
+    // All the months: what is kept goes to the month after the last one.
+    expect(
+      rapportsView(
+        [
+          {
+            ...month("2026-10"),
+            lateInto: [{ month: m("2026-12"), amount: 102 }],
+          },
+          month("2026-11"),
+        ],
+        null,
+      ).foot,
+    ).toMatchObject({ kept: { into: "2026-12" }, late: [] });
+  });
+
   it("the month in progress: not counted, its planned saving", () => {
     const v = rapportsView(months, m("2026-11"));
     expect(v.pocket).toMatchObject({

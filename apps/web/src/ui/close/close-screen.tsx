@@ -9,6 +9,8 @@ import {
   CLOTURE_COPY,
   type CloseShareState,
   closeBundle,
+  closeChanges,
+  closeChangeTexts,
   closeFirstText,
   closeMenuLabel,
   closePending,
@@ -22,6 +24,7 @@ import {
   type Id,
   type IsoDate,
   ignoredCloseTransferText,
+  isChangedClose,
   type MonthKey,
   newId,
   reopenFirstText,
@@ -87,6 +90,7 @@ import {
   shareInputOf,
 } from "./close-lock";
 import {
+  CloseChanges,
   CloseDetail,
   ClosePocketFront,
   LOCK_TITLE,
@@ -262,6 +266,10 @@ export function CloseScreen({
   const [share, setShare] = useState<CloseShareState>(CLOSE_SHARE_START);
   const [error, setError] = useState(false);
   const [closing, setClosing] = useState(false);
+  // The month as it was reviewed, once a close was refused because it changed
+  // since: the front slip says what, until the next answer.
+  const [reviewed, setReviewed] = useState<OpenData["preview"] | null>(null);
+  const changesRef = useRef<HTMLDivElement>(null);
   const [choices, setChoices] = useState<Map<string, BillChoice>>(new Map());
   const [paying, setPaying] = useState<DueItem | null>(null);
   const [noting, setNoting] = useState<UndatedWaiting | null>(null);
@@ -336,11 +344,13 @@ export function CloseScreen({
     ((data.accounts[0]?.id ?? null) as Id | null);
 
   const failed = (failure: unknown) => snackbar.show(apiErrorMessage(failure));
-  const answer = async (write: () => Promise<unknown>) => {
+  const answer = async (write: () => Promise<unknown>, refused = failed) => {
     try {
-      return await drop.drop(write);
+      const done = await drop.drop(write);
+      if (done) setReviewed(null);
+      return done;
     } catch (failure) {
-      failed(failure);
+      refused(failure);
       return false;
     }
   };
@@ -477,6 +487,7 @@ export function CloseScreen({
           ),
         );
       });
+      setReviewed(null);
     } catch (failure) {
       return refused(failure);
     }
@@ -508,15 +519,22 @@ export function CloseScreen({
         transfer: null,
       };
       onClosing?.(true);
-      const done = await answer(async () => {
-        const result = await run({
-          type: "month.close",
-          month,
-          body: { leftoverChoice: view.choice },
-        });
-        got.transfer = result.pendingTransfer?.amount ?? null;
-        got.id = result.close.id as Id;
-      });
+      const done = await answer(
+        async () => {
+          const result = await run({
+            type: "month.close",
+            expected: preview,
+            month,
+            body: { leftoverChoice: view.choice },
+          });
+          got.transfer = result.pendingTransfer?.amount ?? null;
+          got.id = result.close.id as Id;
+        },
+        (failure) => {
+          if (isChangedClose(failure)) setReviewed(preview);
+          failed(failure);
+        },
+      );
       if (!done || !got.id) return;
       onClosed?.(got.id, got.transfer);
     } finally {
@@ -597,6 +615,14 @@ export function CloseScreen({
       />
     );
 
+  const changes = reviewed
+    ? closeChangeTexts(closeChanges(reviewed, preview), nameOf, next)
+    : [];
+  const changed = changes.length > 0;
+  useEffect(() => {
+    if (changed) changesRef.current?.focus();
+  }, [changed]);
+
   const pocket = closePocketView({
     snapshot: preview,
     month,
@@ -619,7 +645,12 @@ export function CloseScreen({
         <SlipPocket
           control={drop}
           slips={slips}
-          front={frontBody}
+          front={
+            <>
+              <CloseChanges ref={changesRef} texts={changes} />
+              {frontBody}
+            </>
+          }
           frontLabel={SLIP_TITLE}
           shut={false}
         >

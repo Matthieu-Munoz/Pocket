@@ -40,7 +40,7 @@ export const SETUP_COPY = {
   // Step 5
   addLine: "Ajouter une ligne",
   newLine: "Nouvelle ligne",
-  noIncome: "Sans revenu prévu, le reste à dépenser sera négatif.",
+  noIncome: "Aucun revenu prévu.",
   margin: "Marge prévue pour un mois complet",
 } as const;
 

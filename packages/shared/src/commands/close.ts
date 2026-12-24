@@ -13,11 +13,14 @@
 //   (`idFor("monthClose", [month])`, `idFor("carriedEntry", [month, lineId
 //   | "leftover"])`, the leftover transfer by its month and rank), so two
 //   devices' identical closes merge into one.
+//   With `expected` (what the owner reviewed), a month that changed since is
+//   refused (409 _Le mois a changé…_) and nothing is written.
 // - `month.reopen`: the latest live close only (409 _Rouvre d’abord
 //   [mois]._). Its carries are tombstoned (and every late change from the
 //   month), its undone leftover transfer too, its skips and archives undone,
 //   its closed-month edits tombstoned, and `lateChangesIn` released.
 import type { CloseResponse } from "../api/close";
+import { CONFLICT_MESSAGES } from "../api/errors";
 import type { Line } from "../domain/lines";
 import type {
   CarriedEntry,
@@ -33,6 +36,7 @@ import { rowRules } from "../engine/account-months";
 import { loanRemaining } from "../engine/balances";
 import { addMonths, budgetMonthRange } from "../engine/calendar";
 import { closePreview, closeSnapshot } from "../engine/close";
+import { closeChanges } from "../engine/close-changes";
 import { potAvailable } from "../engine/pots";
 import { plannedIn } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
@@ -302,7 +306,7 @@ function lateChangesInto(input: MonthInput): Record<MonthKey, Cents> {
 }
 
 export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
-  "month.close": (state, { month, body }, ctx) => {
+  "month.close": (state, { month, body, expected }, ctx) => {
     const rules = requireRules(state);
     if (isRefusal(rules)) return rules;
     const existing = closeOf(state, month);
@@ -315,6 +319,11 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
     if (first !== null) return conflict(closeFirstText(first));
 
     const preview = closePreview(data, []);
+    // A pull or another edit can add a bill without moving the leftover (one
+    // unresolved counts as skipped), so the whole page is compared.
+    if (expected && closeChanges(expected, preview).length > 0)
+      return conflict(CONFLICT_MESSAGES.changedClose);
+
     const snapshot = closeSnapshot(preview);
     const remaining = preview.leftover - (preview.alreadySent?.amount ?? 0);
     const choice = remaining === 0 ? null : body.leftoverChoice;

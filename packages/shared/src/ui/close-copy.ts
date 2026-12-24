@@ -127,6 +127,8 @@ export const CLOTURE_COPY = {
   notThisMonth: "pas ce mois-ci",
   carries: (amount: string, month: string) => `${amount} passent en ${month}`,
   toConfirm: "à confirmer",
+  /** Over what moved between the review and _Clôturer_ (`closeChangeTexts`). */
+  changed: "Ce qui a changé",
   /** One line under the sum: _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._ */
   late: (name: string, amount: string, date: string, month: string) =>
     `${name}, ${amount}, ajoutée le ${date}${NBSP}: comptée en ${month}.`,

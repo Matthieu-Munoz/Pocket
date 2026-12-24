@@ -8,6 +8,7 @@ import type { TransactionUpsert } from "../domain/transactions";
 import type { DateRange } from "../engine/calendar";
 import { weekReview } from "../engine/checkin";
 import { closePreview, closeSnapshot } from "../engine/close";
+import { reportMonths } from "../engine/rapports";
 import { exampleIds as X } from "../fixtures/example-world";
 import { fixtureRecord } from "../fixtures/state-from-world";
 import { idFor } from "../local/ids";
@@ -325,6 +326,10 @@ describe("two devices, then décembre's close", () => {
     const further = ledger.newId();
     upsert(further, fiveEuros({ amount: 300 as Cents }));
     expect(carries()).toEqual([[NOV, JAN, -300]]);
+    // Rapports: only what went past décembre is said apart.
+    const lateInto = () =>
+      reportMonths(ledger.input(JAN), NOV, NOV, ledger.today)[0]?.lateInto;
+    expect(lateInto()).toEqual([{ month: JAN, amount: -300 }]);
     const furtherAt = ledger.tx(further)?.updatedAt;
     expect(
       lateChangeCarries(ledger.state, JAN).map((c) => [
@@ -351,6 +356,7 @@ describe("two devices, then décembre's close", () => {
     );
     expect(ledgerFirstOpenMonth(ledger.state)).toBe(DEC);
     expect(carries()).toEqual([[NOV, DEC, -2500]]);
+    expect(lateInto()).toBeUndefined();
     expect(frozenLateChanges(ledger.state)).toEqual([]);
   });
 });

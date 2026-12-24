@@ -4,7 +4,7 @@
 // _Garder les deux_, the words both apps share.
 import {
   type ActivityDuplicate,
-  duplicateMeta,
+  duplicateRowMeta,
   ACTIVITY_COPY as SHARED,
   type Transaction,
 } from "@pocket/shared";
@@ -68,7 +68,11 @@ export function DuplicateSheet({
                     { color: colors.onSurfaceVariant },
                   ]}
                 >
-                  {duplicateMeta(tx.createdAt, device)}
+                  {duplicateRowMeta(
+                    tx,
+                    device,
+                    ctx.accounts.get(tx.accountId)?.name,
+                  )}
                 </Text>
               </View>
               <MoneyText cents={tx.amount} kind="real" />

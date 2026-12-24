@@ -4,6 +4,7 @@
 // `lateChangesIn` frozen, and two devices' identical closes merging to one.
 import { describe, expect, it } from "vitest";
 import { closeResponseSchema } from "../api/close";
+import { CONFLICT_MESSAGES } from "../api/errors";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { leftoverSplitOf } from "../engine/close";
@@ -117,6 +118,86 @@ const preview = (s: TestStore, month: MonthKey, at: IsoDate = today) => {
   if ("error" in p) throw new Error(p.message);
   return p;
 };
+
+describe("closing the month as reviewed before sync", () => {
+  const changed = {
+    error: "conflict",
+    message: CONFLICT_MESSAGES.changedClose,
+  };
+  const submit = (s: TestStore, expected: ReturnType<typeof preview>) =>
+    s.run({
+      type: "month.close",
+      month: NOV,
+      body: { leftoverChoice: { kind: "pot", potId: P.voyage } },
+      expected,
+    });
+
+  it("does not silently skip a newly due bill, even when the leftover is unchanged", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const reviewed = preview(s, NOV);
+    expect(reviewed.unresolved).toEqual([]);
+    // Sync removes the payment and brings in an equal expense.
+    s.apply([
+      { kind: "transaction", id: exampleNovembreElectricite, data: null },
+    ]);
+    horsPlan(s, 7120);
+    const fresh = preview(s, NOV);
+    expect(fresh.leftover).toBe(reviewed.leftover);
+    expect(fresh.unresolved.map((d) => d.lineId)).toEqual([L.electricite]);
+    expect(submit(s, reviewed)).toEqual(changed);
+    expect(closeRows(s, NOV)).toEqual([]);
+    expect(carriedFrom(s, NOV)).toEqual([]);
+    expect(leftoverTransfers(s, NOV)).toEqual([]);
+    expect(overrideOf(s, L.electricite, NOV)).toBeUndefined();
+    // An intentional close with the refreshed unresolved bill still skips it.
+    expect(submit(s, fresh)).toMatchObject({
+      result: { close: { effects: { skippedLineIds: [L.electricite] } } },
+    });
+  });
+
+  it("requires another review before sending a different leftover", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const reviewed = preview(s, NOV);
+    horsPlan(s, 1200);
+    expect(submit(s, reviewed)).toEqual(changed);
+    expect(leftoverTransfers(s, NOV)).toEqual([]);
+    expect(submit(s, preview(s, NOV))).toMatchObject({
+      result: { pendingTransfer: { amount: 11440 } },
+    });
+  });
+
+  it("refuses amounts that moved without moving the leftover", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const reviewed = preview(s, NOV);
+    // As much more on Courses as less out of the plan.
+    const courses = reviewed.lines.find((l) => l.lineId === L.courses);
+    if (!courses) throw new Error("no courses");
+    const moved = {
+      ...reviewed,
+      unplanned: reviewed.unplanned + 500,
+      spending: reviewed.spending - 500,
+      lines: reviewed.lines.map((l) =>
+        l === courses ? { ...l, actual: l.actual - 500 } : l,
+      ),
+    };
+    expect(submit(s, moved)).toEqual(changed);
+    expect(submit(s, reviewed)).toHaveProperty("result");
+  });
+
+  it("checks what was already sent even at the same leftover", () => {
+    const s = worldWithNovembre("closed");
+    s.ok({ type: "month.reopen", month: NOV });
+    const fresh = preview(s, NOV);
+    expect(fresh.alreadySent?.amount).toBe(12640);
+    expect(submit(s, { ...fresh, alreadySent: null })).toEqual(changed);
+    expect(submit(s, fresh)).toMatchObject({
+      result: { pendingTransfer: { kind: "coverFromPot", amount: 1200 } },
+    });
+  });
+});
 
 describe("novembre before its close", () => {
   it("the preview gives the month-close example once Électricité is validated, closeFirst null", () => {

@@ -559,9 +559,7 @@ test.describe
 
       // Step 5: every line but Ordinateur; the loans are already there.
       await expect(setupRowOf(page, "Prêt auto")).toBeVisible();
-      await expect(
-        page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
-      ).toBeVisible();
+      await expect(page.getByText("Aucun revenu prévu.")).toBeVisible();
       // The margin is a Result strip pinned with the buttons (S1); below
       // zero it says so in words, never a minus on money (S4).
       const strip = page.locator("[data-pinned]");
@@ -570,9 +568,7 @@ test.describe
       await expect(strip).not.toContainText("−");
       await shoot(page, "setup-step-5-negative", [390, 1280]);
       for (const line of LINES) await addLine(page, line);
-      await expect(
-        page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
-      ).toBeHidden();
+      await expect(page.getByText("Aucun revenu prévu.")).toBeHidden();
       await expect(strip).toContainText(/^Marge prévue pour un mois complet\d/);
       await expect(strip).not.toContainText("de plus que les revenus prévus");
       // A yearly line not due this month stays listed with its month (S3).

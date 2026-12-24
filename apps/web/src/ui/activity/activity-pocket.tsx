@@ -4,7 +4,7 @@ import {
   type ActivityDuplicate,
   type ActivityFilter,
   type ActivitySegment,
-  duplicateMeta,
+  duplicateRowMeta,
   formatMoney,
   type Group,
   type Tag,
@@ -107,9 +107,10 @@ function Comparison({
             <span className="min-w-0 flex-1 wrap-anywhere">
               {rowView(tx, data).primary}
               <span className="block text-body-medium text-pencil">
-                {duplicateMeta(
-                  tx.createdAt,
+                {duplicateRowMeta(
+                  tx,
                   tx === first ? pair.firstDevice : pair.secondDevice,
+                  data.accounts.find((a) => a.id === tx.accountId)?.name,
                 )}
               </span>
             </span>

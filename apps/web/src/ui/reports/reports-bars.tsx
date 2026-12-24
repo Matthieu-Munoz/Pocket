@@ -22,6 +22,7 @@ import {
   barLineRows,
   barRows,
   footText,
+  lateText,
   linesHref,
   monthWord,
   type ReportsData,
@@ -259,6 +260,7 @@ export function WhereBars({
   const read = months.find((m) => m.month === view.reading);
   const title = whereTitle(data, view);
   const { list, still, press } = useBarHold<HTMLUListElement>(open);
+  const late = lateText(view);
   return (
     <section aria-label={title}>
       <SectionHead title={title} perMonth={!read} />
@@ -302,6 +304,11 @@ export function WhereBars({
       <p className="mt-2.5 text-object-label-loose text-pencil">
         <MoneyInText text={footText(view)} />
       </p>
+      {late ? (
+        <p className="text-object-label-loose text-pencil">
+          <MoneyInText text={late} />
+        </p>
+      ) : null}
     </section>
   );
 }

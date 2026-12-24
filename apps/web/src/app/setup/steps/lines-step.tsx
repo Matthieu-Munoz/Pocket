@@ -371,7 +371,7 @@ export function LinesStep(props: LinesData) {
             <ResultStrip {...marginStrip(view.summary.margin)} kind="planned" />
             <Reveal show={!hasIncome} fade={!ownIncome}>
               <p className="pb-1 text-body-medium text-on-surface-variant">
-                Sans revenu prévu, le reste à dépenser sera négatif.
+                Aucun revenu prévu.
               </p>
             </Reveal>
           </>

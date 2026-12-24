@@ -1,11 +1,15 @@
 // _Sans date fixe_ (sans-date round): what may carry the flag, _Déplacer_, and
 // a close that leaves one undone.
 import { beforeEach, describe, expect, it } from "vitest";
+import { CONFLICT_MESSAGES } from "../api/errors";
 import { exportJsonSchema } from "../api/export";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { closeChanges } from "../engine/close-changes";
 import { leftToSpend } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { NBSP } from "../format/money";
+import { closeChangeTexts } from "../ui/close-changes";
 import { closePreviewOf } from "../views/close";
 import { monthInputFor } from "../views/month-input";
 import { TestStore, txRow } from "../views/testing";
@@ -191,6 +195,46 @@ describe("a close with one not made", () => {
       },
     });
   };
+
+  it("is refused when one came, or was answered, after the review", () => {
+    s.at("2027-01-06" as IsoDate);
+    const read = () => {
+      const preview = closePreviewOf(s.state, DEC, s.ctx.today);
+      if ("error" in preview) throw new Error(preview.message);
+      return preview;
+    };
+    const submit = (expected: ReturnType<typeof read>) =>
+      s.run({
+        type: "month.close",
+        month: DEC,
+        body: { leftoverChoice: { kind: "carry" } },
+        expected,
+      });
+    const refused = {
+      error: "conflict",
+      message: CONFLICT_MESSAGES.changedClose,
+    };
+    const before = read();
+    const { id } = create();
+    const asked = read();
+    // The leftover doesn't move: one not made counts 0.
+    expect(asked.leftover).toBe(before.leftover);
+    expect(submit(before)).toEqual(refused);
+    pay(id);
+    const made = read();
+    expect(submit(asked)).toEqual(refused);
+    expect(
+      closeChangeTexts(
+        closeChanges(before, asked),
+        () => "Coiffeur",
+        "janvier",
+      ),
+    ).toEqual([`Coiffeur${NBSP}: à confirmer`]);
+    expect(
+      closeChangeTexts(closeChanges(asked, made), () => "Coiffeur", "janvier"),
+    ).toEqual([`Coiffeur${NBSP}: 22${NBSP}€ confirmés`]);
+    expect(submit(made)).toHaveProperty("result");
+  });
 
   it("records it as skipped, and reopening plans it again", () => {
     const { id } = create();

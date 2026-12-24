@@ -15,6 +15,7 @@ import { isUndated } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "../engine/calendar";
 import {
+  type LateInto,
   purchaseKey,
   REPORT_BARS,
   type ReportBar,
@@ -219,11 +220,16 @@ export type RapportsView = {
     /** A month not closed: _jusqu'ici_. */
     soFar: boolean;
     /** Null when nothing is said (a month not closed, or 0). */
-    kept:
-      | { kind: "kept"; amount: Cents; into: MonthKey }
+    kept: /** `into` null: a part went further than the next month (`late`). */
+      | { kind: "kept"; amount: Cents; into: MonthKey | null }
       | { kind: "fromBefore"; amount: Cents; from: MonthKey }
       | { kind: "over"; amount: Cents }
       | null;
+    /**
+     * One month: what was added after its close to a month beyond the next
+     * one, on its own line (_1,02 € ajoutés à décembre._). Part of `kept`.
+     */
+    late: LateInto[];
   };
   /** All months: _Ce qui n'était pas prévu_. */
   unplanned: {
@@ -332,6 +338,10 @@ export function rapportsView(
   const done = scope.every((m) => m.status === "closed");
   const kept = sum((m) => m.kept, scope);
   const last = scope.at(-1);
+  const late = read?.status === "closed" ? (read.lateInto ?? []) : [];
+  // Nothing else was kept: the line of the late change says it all.
+  const onlyLate =
+    late.length > 0 && late.reduce((a, l) => a + l.amount, 0) === kept;
   const before = read ? months[months.indexOf(read) - 1] : undefined;
   const foot: RapportsView["foot"] = {
     spent: read
@@ -343,13 +353,18 @@ export function rapportsView(
     perMonth: !read,
     soFar: !done,
     kept:
-      !done || kept === 0 || !last
+      !done || kept === 0 || onlyLate || !last
         ? null
         : kept > 0
-          ? { kind: "kept", amount: kept, into: addMonths(last.month, 1) }
-          : read && before && before.kept > 0
+          ? {
+              kind: "kept",
+              amount: kept,
+              into: late.length > 0 ? null : addMonths(last.month, 1),
+            }
+          : read && before && before.kept > 0 && late.length === 0
             ? { kind: "fromBefore", amount: -kept, from: before.month }
             : { kind: "over", amount: -kept },
+    late,
   };
 
   const unplanned = read

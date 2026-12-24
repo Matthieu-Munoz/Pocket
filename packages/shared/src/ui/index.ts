@@ -2,7 +2,12 @@
 // the same way (rebrand spec: docs/superpowers/specs/2026-12-08-rebrand-design.md).
 // Results name tokens (`@pocket/tokens`), never colors: each app maps them.
 
-export { ACTIVITY_COPY, addedText, duplicateMeta } from "./activity";
+export {
+  ACTIVITY_COPY,
+  addedText,
+  duplicateMeta,
+  duplicateRowMeta,
+} from "./activity";
 export { ADD_NONAME_COPY, addClosedNote } from "./add-copy";
 export { brandPocket } from "./brand-pocket";
 export { POINT_COPY } from "./checkin-copy";

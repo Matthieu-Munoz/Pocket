@@ -69,19 +69,23 @@ function duplicatesOf(
 ): ActivityDuplicate[] {
   // The clock names the last writer. Only infer the creator if nobody has
   // edited the entry. A zero clock is not evidence of a device write.
+  //
+  // Two kinds of pair: a purchase noted on two devices (same day, line and
+  // amount), and a bill confirmed on two devices (same line and month,
+  // whatever each says was paid, when and from where: both may be real).
   const seen = new Map<string, { device: Id; row: Transaction }>();
   const pairs: ActivityDuplicate[] = [];
   for (const row of rows) {
-    if (
-      row.type !== "expense" ||
-      row.source !== "manual" ||
-      row.createdAt !== row.updatedAt
-    )
-      continue;
+    const key =
+      row.source === "due" && row.lineId && row.occurrenceMonth
+        ? ["due", row.lineId, row.occurrenceMonth].join(":")
+        : row.source === "manual" && row.type === "expense"
+          ? [row.date, row.amount, row.lineId].join(":")
+          : null;
+    if (!key || row.createdAt !== row.updatedAt) continue;
     const clock = state.record("transaction", row.id)?.hlc;
     if (!clock || clock.startsWith("0000000000000-0000-")) continue;
     const device = clock.slice(19) as Id;
-    const key = [row.date, row.amount, row.lineId].join(":");
     const previous = seen.get(key);
     if (!previous) seen.set(key, { device, row });
     else if (previous.device !== device) {

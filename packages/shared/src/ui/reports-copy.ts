@@ -75,6 +75,13 @@ export const REPORTS_COPY = {
     `${amount} dépensés${mode === "average" ? " par mois" : mode === "open" ? " jusqu’ici" : ""}`,
   /** _30 € gardés pour décembre_. */
   keptFor: (amount: string, month: string) => `${amount} gardés pour ${month}`,
+  /** The same when a part of it went further: _31,02 € gardés_. */
+  kept: (amount: string) => `${amount} gardés`,
+  /** On its own line, a late change past the next month: _1,02 € ajoutés à décembre_. */
+  lateInto: (amount: string, month: string, added: boolean) =>
+    added
+      ? `${amount} ajoutés à ${month}`
+      : `${amount} retirés ${withDe(month)}`,
   /** _60 € venaient de septembre_: a month that went over took last month's. */
   cameFrom: (amount: string, month: string) =>
     `${amount} venaient ${withDe(month)}`,

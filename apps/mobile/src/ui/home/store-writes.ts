@@ -12,6 +12,7 @@ import {
   ApiError,
   CAUGHT_UP_MS,
   type Cents,
+  type ClosePreview,
   type CommandErrorCode,
   type CommandInput,
   type CommandType,
@@ -300,9 +301,15 @@ export function createWrites(deps: WritesDeps) {
     },
 
     /** _Clôturer [mois]_ (after `caughtUp` with Cloud Sync on). */
-    async closeMonth(month: MonthKey, leftoverChoice: LeftoverChoice | null) {
+    async closeMonth(
+      month: MonthKey,
+      leftoverChoice: LeftoverChoice | null,
+      /** What was reviewed: refused if it changed since (`isChangedClose`). */
+      expected?: ClosePreview,
+    ) {
       const { result } = await run({
         type: "month.close",
+        expected,
         month,
         body: { leftoverChoice },
       });

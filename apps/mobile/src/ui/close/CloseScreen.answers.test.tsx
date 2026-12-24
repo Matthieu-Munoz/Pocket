@@ -6,7 +6,12 @@
 // (`close.close.cloturer-the-budget-month`). A refused write keeps the slip.
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
-import type { DueSkipRequest, Id } from "@pocket/shared";
+import {
+  ApiError,
+  CONFLICT_MESSAGES,
+  type DueSkipRequest,
+  type Id,
+} from "@pocket/shared";
 import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import { motion, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
@@ -985,7 +990,17 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await layout(p, 520);
     await p.press("close-next-month");
     await p.press("close-submit");
-    expect(writes.closeMonth).toHaveBeenCalledWith(NOV, { kind: "carry" });
+    expect(writes.closeMonth).toHaveBeenCalledWith(
+      NOV,
+      { kind: "carry" },
+      // What was reviewed: refused if it changed since.
+      expect.objectContaining({
+        month: NOV,
+        leftover: 12640,
+        rolloverCarried: 3000,
+        unresolved: [],
+      }),
+    );
     // The choice ticks, the close confirms.
     expect(local.felt).toEqual(["segmentTick", "confirm"]);
     await p.becomes(closed());
@@ -996,6 +1011,40 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await layout(p, 20);
     expect(timed(LIFT_MS)).toHaveLength(1);
     expect(await p.text()).not.toContain("Terminer");
+    await p.unmount();
+  });
+
+  it("the month changed since the review: refused, the slip says what, and the next close sends the new one", async () => {
+    vi.mocked(writes.closeMonth).mockRejectedValueOnce(
+      new ApiError(409, "conflict", CONFLICT_MESSAGES.changedClose),
+    );
+    const p = await page(open());
+    await p.press("close-next-month");
+    // The sync brings a purchase in before the close runs.
+    const was = open();
+    const now = {
+      ...was,
+      preview: {
+        ...was.preview,
+        unplanned: was.preview.unplanned + 1200,
+        leftover: 11440,
+      },
+    };
+    await p.press("close-submit");
+    await p.becomes(now);
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(snack()?.message).toBe(CONFLICT_MESSAGES.changedClose);
+    expect(snack()?.action).toBeUndefined();
+    const words = await p.front();
+    expect(words).toContain("Ce qui a changé");
+    expect(words.join("\n")).toContain("Hors plan");
+    expect(words).toContain("Où vont les 114,40 € ?");
+    await p.press("close-submit");
+    expect(writes.closeMonth).toHaveBeenLastCalledWith(
+      NOV,
+      { kind: "carry" },
+      expect.objectContaining({ leftover: 11440 }),
+    );
     await p.unmount();
   });
 

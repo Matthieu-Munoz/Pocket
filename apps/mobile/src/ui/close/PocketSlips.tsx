@@ -14,6 +14,7 @@
 //   yellow stroke of + is drawn across the pocket's top from the left
 //   (300 ms after 250 ms). Reduced, or opened done: drawn at once. Undo or
 //   _Rouvrir_ takes it away at once.
+import { CLOTURE_COPY } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import {
   type ReactNode,
@@ -40,6 +41,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
 import { SLIP_FALL, SLIP_LIFT, timingFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
+import { Reveal } from "../system/Reveal";
 import { useTheme } from "../theme";
 
 /** close.step: the next slip rises from 28 dp under its place. */
@@ -208,6 +210,37 @@ export function SlipQuestion({
   );
 }
 
+/**
+ * What moved between the review and _Clôturer_, over the front slip's
+ * question (`controls.dependent.open`): the snackbar said the month wasn't
+ * closed, TalkBack lands here. Gone with the next answer.
+ */
+export function CloseChanges({
+  ref,
+  texts,
+}: {
+  ref: Ref<HostInstance | null>;
+  texts: readonly string[];
+}) {
+  const { colors } = useTheme();
+  const label = textStyle("labelLarge");
+  const small = textStyle("bodyMedium");
+  return (
+    <Reveal open={texts.length > 0} gap={space[3]}>
+      <View ref={ref} accessible style={styles.changes} testID="close-changes">
+        <Text style={[label, { color: colors.onSurface }]}>
+          {CLOTURE_COPY.changed}
+        </Text>
+        {texts.map((text) => (
+          <Text key={text} style={[small, { color: colors.onSurfaceVariant }]}>
+            {widenSeparators(text, small)}
+          </Text>
+        ))}
+      </View>
+    </Reveal>
+  );
+}
+
 /** A lift no new height starts (the next slip is as tall) lets go. */
 const LET_GO_MS = 1000;
 
@@ -343,6 +376,7 @@ const styles = StyleSheet.create({
   near: { marginHorizontal: space["1half"], paddingLeft: space[3] },
   far: { marginHorizontal: space[3], paddingLeft: space["1half"] },
   question: { gap: space.half },
+  changes: { gap: space.half },
   // A purchase's amount wraps under its name when both don't fit, so the
   // name keeps its words whole (_Pharmaci/e_ at 2.0 on the emulator).
   titleRow: {

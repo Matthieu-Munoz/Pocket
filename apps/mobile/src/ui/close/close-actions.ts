@@ -73,7 +73,7 @@ export type CloseRun = {
   /** CONFIRM, the last slip in and the stroke (close.close). */
   closed: () => void;
   /** Refused or no answer: the slip stays, with its choice. */
-  failed: () => void;
+  failed: (failure: unknown) => void;
   retry: () => void;
   /** _Annuler_ on the snackbar: the month is reopened. */
   undo: () => void;
@@ -99,7 +99,7 @@ export function runCloseRequest(month: MonthKey, run: CloseRun): void {
         });
       },
       failed: (e) => {
-        run.failed();
+        run.failed(e);
         run.show({
           message: failureMessage(e),
           action: mayRetry(e)

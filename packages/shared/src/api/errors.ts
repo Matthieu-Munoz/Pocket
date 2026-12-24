@@ -173,6 +173,8 @@ export const VALIDATION_MESSAGES = {
 export const CONFLICT_MESSAGES = {
   changedDue: "Cette échéance a changé. Vérifie-la avant de continuer.",
   changedTransfer: "Ce virement a changé. Vérifie-le avant de continuer.",
+  /** Between the review and the close; the screen then lists what (`closeChangeTexts`). */
+  changedClose: "Le mois a changé. Vérifie-le avant de clôturer.",
   changedRecord: "Les données ont changé : rien n’a été annulé.",
   groupHasLines: "Ce groupe a encore des lignes",
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",

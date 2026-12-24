@@ -24,8 +24,11 @@ import {
   type Cents,
   CLOSE_COPY,
   CLOSE_SHARE_START,
+  type ClosePreview,
   type CloseShareState,
   COMPTES_COPY,
+  closeChanges,
+  closeChangeTexts,
   closeShareChoose,
   closeShareSet,
   closeShareStep,
@@ -37,6 +40,7 @@ import {
   type Id,
   type IsoDate,
   inRapports,
+  isChangedClose,
   type LocalState,
   lateCarryDestination,
   type MonthKey,
@@ -53,6 +57,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   type HostInstance,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -125,6 +130,7 @@ import { CLOSE_ANDROID_COPY as A } from "./copy";
 import { type Paid, PaidSheet } from "./PaidSheet";
 import {
   BarTitle,
+  CloseChanges,
   ClosingStroke,
   SlipQuestion,
   SlipsPlace,
@@ -330,6 +336,11 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const [stroke, setStroke] = useState(false);
   const busy = useRef(false);
   const question = useRef<HostInstance | null>(null);
+  // The month as it was reviewed, once a close was refused because it changed
+  // since: the front slip says what, until the next answer.
+  const [reviewed, setReviewed] = useState<ClosePreview | null>(null);
+  const changesRef = useRef<HostInstance | null>(null);
+  const scroll = useRef<ScrollViewInstance | null>(null);
   const lift = useLift(reduced);
   const shown = held ?? live;
   const front = shown[0];
@@ -349,7 +360,10 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     setHeld(shown);
     setArriving(null);
     return write().then(
-      () => setDropping(true),
+      () => {
+        setReviewed(null);
+        setDropping(true);
+      },
       (e) => {
         haptic("reject");
         busy.current = false;
@@ -611,7 +625,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   /** The first pot (or _En décembre_): TalkBack goes there when none is chosen. */
   const firstChoice = useRef<HostInstance | null>(null);
   const runClose = () => {
-    if (closing || busy.current) return;
+    if (!asked || closing || busy.current) return;
     if (shareView.needsChoice) {
       haptic("reject");
       setShareError(C.noChoice);
@@ -619,19 +633,25 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       focusOn(() => firstChoice.current);
       return;
     }
+    const seen = asked.preview;
     setClosing(true);
     void answer(
       () =>
         new Promise<void>((resolve, reject) =>
           runCloseRequest(month, {
             send: () =>
-              caughtUpFirst(() => writes.closeMonth(month, shareView.choice)),
+              caughtUpFirst(() =>
+                writes.closeMonth(month, shareView.choice, seen),
+              ),
             show: snackbar.show,
             closed: () => {
               haptic("confirm");
               resolve();
             },
-            failed: () => reject(new Error("refused")),
+            failed: (e) => {
+              if (isChangedClose(e)) setReviewed(seen);
+              reject(new Error("refused"));
+            },
             retry: runClose,
             undo: () => settle(caughtUpFirst(() => writes.reopenMonth(month))),
             settled: () => setClosing(false),
@@ -947,6 +967,17 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     );
   })();
 
+  const changes =
+    reviewed && open
+      ? closeChangeTexts(closeChanges(reviewed, state.preview), nameOf, next)
+      : [];
+  const changed = changes.length > 0;
+  useEffect(() => {
+    if (!changed) return;
+    scroll.current?.scrollTo({ y: 0, animated: !reduced });
+    focusOn(() => changesRef.current);
+  }, [changed, reduced]);
+
   const answered = !open || live.length === 0;
   return (
     <View style={styles.root}>
@@ -965,14 +996,19 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           )
         }
       >
-        <ScreenScrollView contentContainerStyle={styles.content}>
+        <ScreenScrollView ref={scroll} contentContainerStyle={styles.content}>
           <Arrival>
             <Arrive index={0}>
               <SlipsPlace lift={lift}>
                 {shown.length > 0 ? (
                   <TallSlips
                     slips={shown}
-                    front={frontBody}
+                    front={
+                      <>
+                        <CloseChanges ref={changesRef} texts={changes} />
+                        {frontBody}
+                      </>
+                    }
                     dropping={dropping}
                     onDropped={dropped}
                     arriving={arriving}

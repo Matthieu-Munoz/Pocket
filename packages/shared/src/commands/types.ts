@@ -35,7 +35,7 @@ import {
   checkInDoneRequestSchema,
   unplannedKeepRequestSchema,
 } from "../api/checkin";
-import { closeRequestSchema } from "../api/close";
+import { closePreviewSchema, closeRequestSchema } from "../api/close";
 import { exportJsonSchema } from "../api/export";
 import { instalmentRequestSchema, setAsideRequestSchema } from "../api/lines";
 import {
@@ -297,7 +297,13 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("transfer.restore", conditionalId),
 
   // close (close.ts)
-  command("month.close", { month: monthKeySchema, body: closeRequestSchema }),
+  command("month.close", {
+    month: monthKeySchema,
+    body: closeRequestSchema,
+    // What the owner reviewed, before the device caught up: the close is
+    // refused if it changed. Without it, the month closes as it is.
+    expected: closePreviewSchema.optional(),
+  }),
   command("month.reopen", { month: monthKeySchema }),
 
   // check-in (checkin.ts)

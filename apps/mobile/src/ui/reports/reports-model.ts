@@ -201,11 +201,26 @@ export function footText(view: RapportsView): string {
   const mode = foot.perMonth ? "average" : foot.soFar ? "open" : "closed";
   const parts = [C.spent(money(foot.spent), mode)];
   const k = foot.kept;
-  if (k?.kind === "kept") parts.push(C.keptFor(money(k.amount), word(k.into)));
+  if (k?.kind === "kept")
+    parts.push(
+      k.into
+        ? C.keptFor(money(k.amount), word(k.into))
+        : C.kept(money(k.amount)),
+    );
   else if (k?.kind === "fromBefore")
     parts.push(C.cameFrom(money(k.amount), word(k.from)));
   else if (k?.kind === "over") parts.push(C.overIncome(money(k.amount)));
   return C.foot(parts);
+}
+
+/** Under it, what was added after the close to a later month; null: nothing. */
+export function lateText({ foot }: RapportsView): string | null {
+  if (foot.late.length === 0) return null;
+  return C.foot(
+    foot.late.map((l) =>
+      C.lateInto(money(Math.abs(l.amount)), word(l.month), l.amount > 0),
+    ),
+  );
 }
 
 /** One row of an opened bar: a line, _Hors plan_ or _Restes du mois_. */

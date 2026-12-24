@@ -54,6 +54,8 @@ export type ReportPurchase = {
  * - `planned.margin`: _Marge prévue_, income − bills − everyday − savings planned.
  * - `lateUnplanned`: the hors plan added after the close (_Dont 12 €
  *   ajoutés après la clôture_).
+ * - `lateInto`: its late changes that went further than the next month,
+ *   already closed by then: each month they reached, signed. Absent: none.
  */
 export type ReportMonth = {
   month: MonthKey;
@@ -77,7 +79,10 @@ export type ReportMonth = {
   lines: ReportLine[];
   purchases: ReportPurchase[];
   lateUnplanned: Cents;
+  lateInto?: LateInto[];
 };
+
+export type LateInto = { month: MonthKey; amount: Cents };
 
 const BAR_OF: Record<Exclude<LineKind, "income">, ReportLine["bar"]> = {
   bill: "fixed",
@@ -155,6 +160,7 @@ export function reportMonths(
     const saved = savings + sentToPot;
     const spent = fixed + everyday + unplanned;
     const p = s.planned;
+    const lateInto = close ? lateBeyondNext(ctx, month) : [];
     months.push({
       month,
       status: close ? "closed" : month === current ? "current" : "toClose",
@@ -177,9 +183,27 @@ export function reportMonths(
       lines,
       purchases: purchasesOf(input),
       lateUnplanned,
+      ...(lateInto.length > 0 && { lateInto }),
     });
   }
   return months;
+}
+
+/** The month's late changes by the month they reached, the next one left out. */
+function lateBeyondNext(ctx: PlanContext, month: MonthKey): LateInto[] {
+  const next = addMonths(month, 1);
+  const into = new Map<MonthKey, Cents>();
+  for (const c of ctx.carried)
+    if (
+      c.reason === "lateChange" &&
+      c.fromMonth === month &&
+      c.intoMonth > next
+    )
+      into.set(c.intoMonth, (into.get(c.intoMonth) ?? 0) + c.amount);
+  return [...into]
+    .filter(([, amount]) => amount !== 0)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([to, amount]) => ({ month: to, amount }));
 }
 
 /** The month's purchases with no line (or a line that is gone), largest first. */
