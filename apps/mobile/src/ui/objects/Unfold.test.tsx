@@ -87,3 +87,44 @@ describe("Unfold.onOpened", () => {
     await root.unmount();
   });
 });
+
+// Two that trade places start in one render: the new one is measured first.
+describe("Unfold.waits", () => {
+  const pair = (
+    open: boolean,
+    waits: boolean,
+    says: { ready: () => void; opened: () => void },
+  ) => (
+    <Unfold
+      open={open}
+      waits={waits}
+      onReady={says.ready}
+      onOpened={says.opened}
+    >
+      {null}
+    </Unfold>
+  );
+
+  it("says when it has its size, and opens once it no longer waits", async () => {
+    const says = { ready: vi.fn(), opened: vi.fn() };
+    const root = await mount(pair(false, false, says));
+    await root.rerender(pair(true, true, says));
+    expect(says.ready).not.toHaveBeenCalled();
+    await laysOut(120);
+    expect(says.ready).toHaveBeenCalledOnce();
+    expect(says.opened).not.toHaveBeenCalled();
+    await root.rerender(pair(true, false, says));
+    expect(says.opened).toHaveBeenCalledExactlyOnceWith(120);
+    await root.unmount();
+  });
+
+  it("asked back while it leaves, it is ready at once", async () => {
+    const says = { ready: vi.fn(), opened: vi.fn() };
+    const root = await mount(pair(true, false, says));
+    await laysOut(120);
+    await root.rerender(pair(false, false, says));
+    await root.rerender(pair(true, true, says));
+    expect(says.ready).toHaveBeenCalledOnce();
+    await root.unmount();
+  });
+});

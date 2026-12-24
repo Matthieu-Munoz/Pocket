@@ -120,6 +120,8 @@ export type FoldViewProps = {
   across?: boolean;
   /** Once per opening, with the height it opens to; never drawn open. */
   onOpened?: (height: number) => void;
+  /** Held by `later`, it has its size: played now, it starts at once. */
+  onReady?: () => void;
   /** Its exit has ended: stop drawing it. */
   onGone: () => void;
   children: ReactNode;
@@ -136,6 +138,7 @@ export function FoldView({
   cell,
   across = false,
   onOpened,
+  onReady,
   onGone,
   children,
 }: FoldViewProps) {
@@ -232,7 +235,10 @@ export function FoldView({
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: when it opens or leaves, and when that can be seen
   useEffect(() => {
-    if (plays === "later") return;
+    if (plays === "later") {
+      if (open && played.current !== true && tall.current > 0) onReady?.();
+      return;
+    }
     if (open) {
       if (played.current !== true) enter();
       return;
@@ -261,7 +267,8 @@ export function FoldView({
     if (!open || next === tall.current) return;
     tall.current = next;
     if (played.current !== true) {
-      if (plays !== "later") enter();
+      if (plays === "later") onReady?.();
+      else enter();
       return;
     }
     tell();
@@ -352,11 +359,20 @@ export function FoldView({
   );
 }
 
-/** Content that is there or not: mounted while it is open or leaving. */
+/**
+ * Content that is there or not: mounted while it is open or leaving. One that
+ * `waits` opens only once it no longer does: of two that trade places, the
+ * other starts to close in the same render, and the sum of their heights goes
+ * straight from one to the other.
+ */
 export function Fold({
   open,
+  waits = false,
   ...rest
-}: Omit<FoldViewProps, "entrance" | "onGone" | "quiet" | "tracked" | "plays">) {
+}: Omit<
+  FoldViewProps,
+  "entrance" | "onGone" | "quiet" | "tracked" | "plays"
+> & { waits?: boolean }) {
   // Drawn open, there is nothing to open from.
   const [{ kept, still }, set] = useState({ kept: open, still: open });
   if (open && !kept) set({ kept: true, still: false });
@@ -365,6 +381,7 @@ export function Fold({
     <FoldView
       {...rest}
       open={open}
+      plays={waits ? "later" : "now"}
       entrance={still ? "still" : "opens"}
       onGone={() => set({ kept: false, still: false })}
     />
