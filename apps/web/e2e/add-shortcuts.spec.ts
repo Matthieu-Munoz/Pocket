@@ -43,6 +43,9 @@ async function holdAndSlide(page: Page, name: string | null, shot?: string) {
     if (!box) throw new Error("not on screen");
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  // Those of the hold before, still fading, would pass for this one's: the
+  // finger would lift at once, a tap.
+  await expect(pill(page, "Virement")).toBeHidden();
   const from = await centre(add(page));
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchStart",
