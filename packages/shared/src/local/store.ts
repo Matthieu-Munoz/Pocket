@@ -1236,13 +1236,14 @@ export class LocalStore {
   }
 
   /**
-   * Puts this device's own changes the relay took past `home.pulledSeq`
+   * Puts the changes this store sent and the relay took past `home.pulledSeq`
    * back in the outbox, as they are (same clock, so sending one again
    * changes nothing): Cloud Sync turned off from a device that isn't the
    * chosen home, which may not have pulled what this device sent before the
    * server deleted its copy (design §8.3, Review Focus 4). By push, not by
    * write: a change written offline long before reaches the relay when it
-   * is pushed (`StoreMeta.pushed`). `pulledSeq` is the home's position as
+   * is pushed (`StoreMeta.pushed`, what this store sent, under whichever id
+   * the device had then). `pulledSeq` is the home's position as
    * the server answered the turn-off (`HomeDevice.pulledSeq`). They count
    * as unsent: listed, exported, deleted only with SUPPRIMER. Resolves with
    * the outbox's size.
@@ -1253,7 +1254,6 @@ export class LocalStore {
       const own: LocalRecord[] = [];
       for (const kind of RECORD_KINDS) {
         for (const r of this.records.get(kind)?.values() ?? []) {
-          if (r.hlc.slice(19) !== this.ctx.deviceId) continue;
           const slot = await this.slotFor(r.kind, r.id);
           const seq = pushed[hex(slot)]?.[0];
           if (seq === undefined || seq <= home.pulledSeq) continue;
@@ -1746,10 +1746,12 @@ export class LocalStore {
   ): Promise<void> {
     const h = hex(row.slot);
     const best = await this.latest(plan, h, await this.recordAt(plan, h));
-    if (!best) return;
     const known = plan.unreadRows[h];
-    if (known?.hlc !== row.hlc)
-      plan.unreadRows[h] = { hlc: row.hlc, from: pass.from };
+    // Back with the same clock: the next session reads from its page on.
+    const from =
+      known?.hlc === row.hlc ? Math.max(known.from, pass.from) : pass.from;
+    if (best || known) plan.unreadRows[h] = { hlc: row.hlc, from };
+    if (!best) return;
     if (!this.repairsAllowed || this.earlierUnread[h]?.hlc !== row.hlc) return;
     const { hlc } = "aside" in best ? best.aside.raw : best.record;
     const older = compareHlc(hlc, row.hlc) <= 0;

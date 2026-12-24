@@ -506,6 +506,30 @@ describe("an edit the relay refused for a row nobody can open", () => {
     expect(store.toSend).toBe(1);
   });
 
+  it("pulls from the start only until the row has come back, when it can't be answered", async () => {
+    const s = await edited();
+    await s.store.applyPulled([], 900);
+    await refuse(s.store, s.over);
+    await s.store.applyPulled([], 900, { complete: true });
+    s.store.close();
+    for (const held of s.adapter.journal.values())
+      held.row = closed(held.row, held.row.hlc);
+    const starts: number[] = [];
+    for (let launch = 0; launch < 4; launch++) {
+      const store = await open(s.adapter, s.keys);
+      store.setRepairsAllowed(true);
+      const pull = new PullSession(store);
+      starts.push(pull.after);
+      if (pull.after < 500)
+        await pull.apply({ records: [], seq: 500, more: true });
+      await pull.apply({ records: [s.over], seq: 900, more: false });
+      expect(store.outboxCount).toBe(1);
+      expect(store.cursor).toBe(900);
+      store.close();
+    }
+    expect(starts).toEqual([0, 450, 450, 450]);
+  });
+
   it("waits in the outbox while that row's clock is further ahead than the relay takes, a new launch included", async () => {
     const { adapter, keys, store, mine } = await edited();
     const over = closed(mine, at(60_000 + 2 * MAX_CLOCK_AHEAD_MS));
