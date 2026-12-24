@@ -356,10 +356,10 @@
       "controls.row.remove",
       "controls.message.open"
     ],
-    "reason": "A notice under the sync switch opens and leaves with the row's note, the same Reveal",
-    "evidence": "SyncSwitchRow.test.tsx, sync-section.test.tsx; emulator captures of the notice at rest, dark and light. Its opening was not filmed; reduced motion not checked on a device.",
+    "reason": "The rows a key can't open are counted in the switch's existing note; same movement",
+    "evidence": "sync-section.test.tsx; emulator captures of the row's notice at rest, dark and light. Opening not filmed.",
     "area": "controls",
-    "digest": "aa22583557a64b76d02d9fe5456f080bbcd235d03e80761b291574a68acf4c9d"
+    "digest": "fa2de44ba6f39e8e95517aa846f26293a31816919d37ff54e1f4b23b3f51f8db"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -395,10 +395,10 @@
       "devices.removal.refuse",
       "controls.message.open"
     ],
-    "reason": "Refusals say more precisely why, in the messages already there",
-    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
+    "reason": "A key change that needs new words opens the words' screen by an ordinary push; nothing drawn changes",
+    "evidence": "DevicesScreen.test.tsx; emulator: device removed, words shown first, change followed to its end. No reduced-motion or screen reader check.",
     "area": "devices",
-    "digest": "1a0a12852858fc98e50e81638020099974abebdbc2cba47cb6c33508cb7421c1"
+    "digest": "287b03cb0bc1a70d4a59ce303f98a87383c9563a3fc1f718ea515ab663202f11"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
     "decision": "unchanged",
@@ -447,10 +447,10 @@
       "controls.message.open",
       "controls.secret.leave"
     ],
-    "reason": "Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
-    "evidence": "Unit tests on 24 Dec 2026: the words wait for the secured window, saved, cancelled and words-first backups (PhraseScreen, TurnOffScreen, account-model, startup, secure-window). No motion was changed, so none was filmed again.",
+    "reason": "Shows a waiting change's words in the same room; nothing drawn changes",
+    "evidence": "PhraseScreen.test.tsx; emulator: words read, left, shown again and noted (the page is secured, so captures are black).",
     "area": "recovery",
-    "digest": "a05759162e1ef06e72a0a7dff4f70f112b11db71f5731d125f741069594aa0fa"
+    "digest": "186faa63a7c81813dd03a35e31617d163357f5ae2ab958c2f4ff297a51aa368e"
   },
   "apps/mobile/src/keys/screens/ScanScreen.tsx": {
     "decision": "extend",
@@ -602,25 +602,26 @@
     "digest": "1e66db25ec9af2f912e5b67bc4b6d75f6f1875d77d86c757c098f57276104d17"
   },
   "apps/mobile/src/ui/account/AccountDialogs.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
     "area": "sign-in",
-    "digest": "4a8eb0e86b8ff79f1f10da883cc44be32ca0b5d886b8fcc3bb0cb315d212c703"
+    "digest": "92e5c9487b92ed8d36f8d0e81d73b625b1501f97dddf0419295307f5c2ec2b90"
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.state.layer",
       "controls.arrival.open-a-new-destination",
       "controls.save.accepted",
-      "controls.save.refused"
+      "controls.save.refused",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
     "area": "accounts",
-    "digest": "3e60a35db7ab554934267405b3e8508ad10247bfd5992c72e7f8bbafc5f9eeb9"
+    "digest": "bbd69b4841e671f4f89b461901faa206952f2636829e0527c3c9f0bf5d451e28"
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
     "decision": "extend",
@@ -667,12 +668,13 @@
       "controls.button.press",
       "controls.button.cancel",
       "settings.dialog.sign-out-here-or-everywhere",
-      "settings.download.preserve-unsent-changes-before-sign-out"
+      "settings.download.preserve-unsent-changes-before-sign-out",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Same button and dialog; a refusal and a finished sign-out keep the haptics the motion round gave RevokedScreen, now shared by PairScreen",
-    "evidence": "src/ui/account and src/keys tests pass. No capture or device check for this change.",
+    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
     "area": "settings",
-    "digest": "deb8a7665f4a0878526a4ff3e8a6c0c28139fb5e120fde7486e25fd74d475cd5"
+    "digest": "06a9318b93ad5affcb7ae00234810acbcad13b1dc3634439a1569b05367728c9"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "reuse",
