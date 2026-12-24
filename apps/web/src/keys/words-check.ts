@@ -8,6 +8,7 @@ import type { Id } from "@pocket/shared";
 import { useEffect } from "react";
 import { checkWordsChangedElsewhere } from "./envelope";
 import { envelopeDeps } from "./gate";
+import { wordsWait } from "./rotation";
 
 type Page = {
   readonly visibilityState: DocumentVisibilityState;
@@ -44,7 +45,10 @@ export function useWordsCheck(pocketId: Id | null): void {
   useEffect(() => {
     if (!pocketId) return;
     return watchWordsCheck(
-      () => checkWordsChangedElsewhere(envelopeDeps(), pocketId),
+      // A change of key's new words open nothing until they are noted.
+      async () =>
+        wordsWait(pocketId) ||
+        checkWordsChangedElsewhere(envelopeDeps(), pocketId),
       document,
     );
   }, [pocketId]);

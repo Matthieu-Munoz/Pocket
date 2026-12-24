@@ -1,11 +1,32 @@
 import type { Device, Id, MeResponse } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
+  AskAgain,
   lockedRoute,
   resumeAtLaunch,
   staleKey,
   stoppedCopy,
 } from "./gate-logic";
+
+describe("AskAgain", () => {
+  it("asks once after each failure, later each time, and no more once concluded", () => {
+    const again = new AskAgain();
+    expect(again.due(0)).toBe(false);
+    again.failed(0);
+    expect([again.due(4_999), again.due(5_000), again.due(6_000)]).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    again.failed(6_000);
+    expect([again.due(15_999), again.due(16_000)]).toEqual([false, true]);
+    for (let i = 0; i < 20; i++) again.failed(0);
+    expect([again.due(599_999), again.due(600_000)]).toEqual([false, true]);
+    again.failed(0);
+    again.concluded();
+    expect(again.due(1e9)).toBe(false);
+  });
+});
 
 const THIS = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000bb" as Id;

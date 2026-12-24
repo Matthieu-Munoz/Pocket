@@ -1,0 +1,573 @@
+// A change of key and the launches after it, through the real route handlers:
+// this browser's store (its tabs' own, in an IndexedDB in memory), what it
+// keeps between steps, and what the server has on record at each one.
+import { type Db, schema, sql } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  type ApiClient,
+  ApiError,
+  apiRoutes,
+  base64urlToBytes,
+  bytesToBase64url,
+  type CommandInput,
+  dataKeyFromWords,
+  envelopeForWords,
+  type Id,
+  type IsoDate,
+  keyProofOf,
+  newPhrase,
+  type RotationState,
+  type RotationStep,
+  savedRotationAction,
+  startRotation,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { LocalStoreHandle } from "@/local";
+import type { TabStore } from "@/local/tabs";
+import { createTestAccount } from "@/server/auth/testing";
+import { confirmClaim, listClaims } from "@/server/keys/confirm-key";
+import { resetRelayRate } from "@/server/relay/rate";
+import {
+  addDevice,
+  call,
+  type LaneRoute,
+  type TestDevice,
+  verifier,
+} from "@/server/relay/testing";
+
+const provider = webCryptoProvider(globalThis.crypto);
+const TODAY = "2026-12-10" as IsoDate;
+const OLD = { dataKey: new Uint8Array(32).fill(3), epoch: 1 };
+
+const state = vi.hoisted(() => ({
+  db: undefined as Db | undefined,
+  shared: null as object | null,
+  idb: null as IDBFactory | null,
+  /** The browser whose calls `api` makes. */
+  device: null as null | { bearer: Record<string, string> },
+  /** Before a call goes to its handler, or in its place. */
+  before: null as null | ((key: string, body: unknown) => Promise<void> | void),
+  /** After its handler answered. */
+  after: null as null | ((key: string, body: unknown) => Promise<void> | void),
+}));
+// One for every page: its error classes are compared across them.
+vi.mock("@pocket/shared", async (importOriginal) => {
+  state.shared ??= await importOriginal();
+  return state.shared;
+});
+vi.mock("@/server/db", () => ({ getDb: () => state.db }));
+vi.mock("@/local/idb", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/local/idb")>()),
+  defaultIndexedDb: () => state.idb,
+}));
+
+type Args = { query?: object; body?: unknown };
+const routes = new Proxy({} as ApiClient, {
+  get:
+    (_, key: LaneRoute) =>
+    async ({ query, body }: Args = {}) => {
+      await state.before?.(key, body);
+      const text = Object.entries(query ?? {}).flatMap(([k, v]) =>
+        v === undefined ? [] : [[k, String(v)]],
+      );
+      const res = await call(key, {
+        headers: state.device?.bearer,
+        body,
+        ...(text.length ? { query: Object.fromEntries(text) } : {}),
+      });
+      if (res.status >= 400) {
+        const { code, message } = (
+          res.body as { error: { code: never; message: string } }
+        ).error;
+        throw new ApiError(res.status, code, message);
+      }
+      await state.after?.(key, body);
+      return apiRoutes[key].response.parse(res.body);
+    },
+});
+vi.mock("@/lib/api", () => ({
+  api: routes,
+  apiErrorMessage: (error: Error) => error.message,
+}));
+
+let t: TestDb;
+beforeAll(async () => {
+  t = await createTestDb();
+  state.db = t.db;
+  vi.spyOn(console, "info").mockImplementation(() => {});
+});
+afterAll(async () => {
+  await t?.drop();
+});
+
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (k) => items.get(k) ?? null,
+    key: (i) => [...items.keys()][i] ?? null,
+    removeItem: (k) => void items.delete(k),
+    setItem: (k, v) => void items.set(k, v),
+  };
+}
+
+const tabs: { close(): Promise<void> }[] = [];
+beforeEach(() => {
+  state.idb = new IDBFactory();
+  state.before = null;
+  state.after = null;
+  vi.stubGlobal("localStorage", memoryStorage());
+  vi.stubGlobal("sessionStorage", memoryStorage());
+  vi.stubGlobal("window", { dispatchEvent: () => true });
+});
+afterEach(async () => {
+  for (const tab of tabs.splice(0)) await tab.close();
+  vi.unstubAllGlobals();
+  resetRelayRate();
+});
+
+async function until(check: () => boolean, what: string): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`timed out: ${what}`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
+/** The page's modules, as a tab opened anew loads them: nothing in memory. */
+async function page() {
+  vi.resetModules();
+  const [rotation, launch, key, vault, tabsModule, remember, client] =
+    await Promise.all([
+      import("./rotation"),
+      import("./launch"),
+      import("@/local/key"),
+      import("./vault"),
+      import("@/local/tabs"),
+      import("./remember"),
+      import("@/lib/api"),
+    ]);
+  return {
+    ...rotation,
+    ...launch,
+    ...key,
+    ...vault,
+    ...tabsModule,
+    ...remember,
+    ...client,
+  };
+}
+type Page = Awaited<ReturnType<typeof page>>;
+
+/** The tab's store as the screens get it (`useStore`). */
+function handleOf(tab: TabStore): LocalStoreHandle {
+  return new Proxy(tab as unknown as LocalStoreHandle, {
+    get: (_, name: string) => {
+      if (name in tab.snapshot)
+        return tab.snapshot[name as keyof typeof tab.snapshot];
+      const member = tab[name as keyof typeof tab] as unknown;
+      return typeof member === "function" ? member.bind(tab) : member;
+    },
+  });
+}
+
+async function world({ words = newPhrase(provider) } = {}) {
+  const owner = await createTestAccount(t.db, {
+    device: { platform: "web", label: "Firefox" },
+  });
+  const browser = {
+    deviceId: owner.deviceId as Id,
+    bearer: owner.bearer,
+  } as TestDevice;
+  state.device = browser;
+  const { pocketId } = owner;
+  const oldProof = await keyProofOf(provider, OLD.dataKey);
+  await routes.keysEnvelopePut({
+    body: {
+      kind: "recovery",
+      epoch: 1,
+      blob: bytesToBase64url(
+        await envelopeForWords(provider, words, OLD.dataKey, 1),
+      ),
+      proof: oldProof,
+    },
+  });
+
+  const pocket = async () => {
+    const [row] = await t.db
+      .select()
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
+    if (!row) throw new Error("no pocket");
+    return row;
+  };
+  /** The verifier of the key this browser last showed. */
+  const claim = async () => {
+    const [row] = await t.db
+      .select()
+      .from(schema.devices)
+      .where(sql`${schema.devices.id} = ${browser.deviceId}`);
+    return row?.keyVerifier && bytesToBase64url(row.keyVerifier);
+  };
+  const unconfirm = () =>
+    t.db
+      .update(schema.pockets)
+      .set({ keyVerifier: null })
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
+  /** Opens the tab's store, and waits for its first sync's end. */
+  const open = async (p: Page) => {
+    const tab = p.TabStore.start({
+      pocketId,
+      deviceId: browser.deviceId,
+      indexedDB: state.idb as IDBFactory,
+      keyRange: IDBKeyRange,
+      client: routes,
+      pinnedToday: TODAY,
+      triggers: () => () => {},
+    });
+    tabs.push(tab);
+    await until(() => tab.snapshot.phase !== "opening", "opened");
+    return tab;
+  };
+  const envelopeDeps = (p: Page) => ({
+    provider,
+    api: routes,
+    vault: p.phraseVault(),
+    keys: new p.KeyStore(),
+    storage: localStorage,
+    changed: () => {},
+  });
+  const launch = async (p: Page, tab: TabStore, said: string[] = []) =>
+    p.runLaunch({
+      pocketId,
+      envelope: envelopeDeps(p),
+      store: () => handleOf(tab),
+      refused: false,
+      say: (message) => said.push(message),
+    });
+  /** The budget these words open, or null. */
+  const opens = async (typed: readonly string[]) => {
+    const { envelope } = await routes.keysEnvelopeGet();
+    if (!envelope) return null;
+    return dataKeyFromWords(
+      provider,
+      typed,
+      base64urlToBytes(envelope.blob),
+      envelope.epoch,
+    ).catch(() => null);
+  };
+  return {
+    owner,
+    browser,
+    pocketId,
+    words,
+    oldProof,
+    pocket,
+    claim,
+    unconfirm,
+    open,
+    launch,
+    opens,
+  };
+}
+type World = Awaited<ReturnType<typeof world>>;
+
+/** A tab with the old key, an expense in its store, all of it sent. */
+async function opened(w: World, { remember = true, held = w.words } = {}) {
+  const p = await page();
+  p.noteRemember(w.pocketId, remember);
+  if (held)
+    await p.phraseVault().keep(w.pocketId, held, { remember, noted: true });
+  const tab = await w.open(p);
+  await tab.unlock(OLD, { remember });
+  await until(() => tab.snapshot.phase === "ready", "ready");
+  await until(() => tab.snapshot.sync?.pulled === true, "pulled");
+  await tab.run(account(ACCOUNT, "Compte courant"));
+  await tab.pushNow();
+  await until(() => tab.snapshot.sync?.state === "idle", "synced");
+  return { p, tab };
+}
+
+const ACCOUNT = "0193a5b2-7c00-7000-8000-00000000ac01" as Id;
+const account = (id: Id, name: string): CommandInput => ({
+  type: "account.create",
+  body: {
+    id,
+    name,
+    kind: "current",
+    startingBalance: 0,
+    startingDate: "2026-12-01" as IsoDate,
+  },
+});
+
+const rotateFrom = (w: World, p: Page, tab: TabStore, from: RotationState) =>
+  p.runWebRotation({
+    pocketId: w.pocketId,
+    from,
+    read: () => handleOf(tab),
+    store: () => handleOf(tab),
+    doneNote: null,
+  });
+
+const accounts = (tab: TabStore) =>
+  tab.snapshot.state?.all("account").map((a) => a.id) ?? [];
+
+/** The rotation up to `stop`, its commit's answer or its switch never seen, then the tab closed. */
+async function stoppedAt(w: World, stop: "commit" | "switch") {
+  const { p, tab } = await opened(w);
+  const from = startRotation(provider, { pocketId: w.pocketId, epoch: 1 });
+  if (stop === "commit") {
+    state.after = (key, body) => {
+      if (
+        key === "keysRotate" &&
+        (body as { phase: string }).phase === "commit"
+      )
+        throw new ApiError(0, "network", "Serveur injoignable");
+    };
+  } else {
+    vi.spyOn(tab, "switchKey").mockRejectedValue(new Error("tab closed"));
+  }
+  await expect(rotateFrom(w, p, tab, from)).rejects.toThrow();
+  state.after = null;
+  await tab.close();
+  const step = JSON.parse(
+    localStorage.getItem(`pocket.rotation.${w.pocketId}`) ?? "{}",
+  ).step as RotationStep;
+  expect(step).toBe(stop);
+  return { from, proof: await keyProofOf(provider, from.dataKey) };
+}
+
+describe.each(["commit", "switch"] as const)(
+  "a change of key the server took and this browser left at its %s",
+  (stop) => {
+    it("shows the relay the key that opens the rows, and ends on it", async () => {
+      const w = await world();
+      const { proof, from } = await stoppedAt(w, stop);
+      expect((await w.pocket()).keyEpoch).toBe(2);
+      await w.unconfirm();
+      const old = { epoch: 1, proof: w.oldProof };
+      await expect(routes.devicesKey({ body: old })).rejects.toMatchObject({
+        status: 409,
+        code: "epoch_stale",
+      });
+      expect(await w.claim()).toBe(verifier(w.oldProof));
+
+      const p = await page();
+      const saved = await p.savedRotation(w.pocketId);
+      if (!saved) throw new Error("no saved rotation");
+      expect(
+        await savedRotationAction(
+          { provider, api: routes, pocketId: w.pocketId },
+          saved,
+          old,
+        ),
+      ).toBe("resume");
+      expect(await w.claim()).toBe(verifier(proof));
+
+      const tab = await w.open(p);
+      // A sync before the switch doesn't show the old one again.
+      await tab.pushNow();
+      expect(await w.claim()).toBe(verifier(proof));
+      const switchKey = vi.spyOn(tab, "switchKey");
+      await rotateFrom(w, p, tab, saved);
+      expect(switchKey.mock.calls[0]?.[0]).toMatchObject({
+        epoch: 2,
+        dataKey: from.dataKey,
+      });
+      expect(await p.savedRotation(w.pocketId)).toBeNull();
+      expect(await w.claim()).toBe(verifier(proof));
+    });
+
+    it("at the next opening, ends on that key; the operator then confirms it", async () => {
+      const w = await world();
+      const { proof } = await stoppedAt(w, stop);
+      await w.unconfirm();
+
+      const p = await page();
+      const tab = await w.open(p);
+      const said: string[] = [];
+      expect(await w.launch(p, tab, said)).toEqual({ stale: undefined });
+      expect(said).toEqual([]);
+      expect(await p.savedRotation(w.pocketId)).toBeNull();
+      expect(await tab.heldKey()).toEqual({ epoch: 2, proof });
+      expect(accounts(tab)).toContain(ACCOUNT);
+      await tab.pushNow();
+      expect(tab.snapshot.sync?.quarantine).toBe(0);
+      expect(await w.claim()).toBe(verifier(proof));
+
+      const [found] = await listClaims(t.db, w.pocketId);
+      const listed = found?.devices.find((d) => d.id === w.browser.deviceId);
+      if (!listed?.claim) throw new Error("no claim listed");
+      expect(
+        await confirmClaim(t.db, "set", w.pocketId, w.browser.deviceId, {
+          claim: listed.claim,
+          typed: listed.claim,
+        }),
+      ).toMatchObject({ ok: true });
+      const { keyVerifier } = await w.pocket();
+      expect(keyVerifier && bytesToBase64url(keyVerifier)).toBe(
+        verifier(proof),
+      );
+      // Its later openings show that key too.
+      await tab.close();
+      const later = await page();
+      const again = await w.open(later);
+      expect(await w.launch(later, again)).toEqual({ stale: null });
+      await again.pushNow();
+      expect(await w.claim()).toBe(verifier(proof));
+      expect(await w.opens(w.words)).toEqual(
+        (await new later.KeyStore().recall(w.pocketId))?.dataKey,
+      );
+    });
+
+    it("offline at the next opening, the budget opens and nothing is lost; online again, it ends", async () => {
+      const w = await world();
+      const { proof } = await stoppedAt(w, stop);
+      state.before = () => {
+        throw new ApiError(0, "network", "Serveur injoignable");
+      };
+      const p = await page();
+      const tab = await w.open(p);
+      expect(tab.snapshot.phase).toBe("ready");
+      expect(accounts(tab)).toContain(ACCOUNT);
+      await expect(w.launch(p, tab)).rejects.toMatchObject({ code: "network" });
+      expect((await p.savedRotation(w.pocketId))?.step).toBe(stop);
+      state.before = null;
+      await w.launch(p, tab);
+      expect(await tab.heldKey()).toEqual({ epoch: 2, proof });
+    });
+  },
+);
+
+describe("a change of key that makes new words", () => {
+  const begun = (w: World) =>
+    startRotation(provider, { pocketId: w.pocketId, epoch: 1 });
+
+  it.each([true, false])(
+    "waits for them to be noted before its commit, the old key and words still good (Se souvenir: %s)",
+    async (remember) => {
+      const w = await world();
+      const { p, tab } = await opened(w, { remember, held: null as never });
+      await expect(rotateFrom(w, p, tab, begun(w))).rejects.toMatchObject({
+        name: "WordsToNoteError",
+      });
+      expect((await w.pocket()).keyEpoch).toBe(1);
+      expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+      expect(p.wordsWait(w.pocketId)).toBe(true);
+      const made = await p.phraseVault().read(w.pocketId);
+      expect(made).toMatchObject({ noted: false });
+
+      // Asked again before they are noted: still the same words, no commit.
+      expect(await w.launch(p, tab)).toEqual({ stale: null });
+      expect((await p.phraseVault().read(w.pocketId))?.words).toEqual(
+        made?.words,
+      );
+      expect((await w.pocket()).keyEpoch).toBe(1);
+
+      await p.phraseVault().markNoted(w.pocketId);
+      expect(await w.launch(p, tab)).toEqual({ stale: undefined });
+      const { keyEpoch } = await w.pocket();
+      expect(keyEpoch).toBe(2);
+      expect(await w.opens(made?.words ?? [])).toEqual(
+        (await tab.dataKey())?.dataKey,
+      );
+      expect(p.wordsWait(w.pocketId)).toBe(false);
+      expect(accounts(tab)).toContain(ACCOUNT);
+    },
+  );
+
+  it("what another tab writes while the words wait goes up before the commit", async () => {
+    const w = await world();
+    const { p, tab } = await opened(w, { held: null as never });
+    await expect(rotateFrom(w, p, tab, begun(w))).rejects.toThrow();
+    const other = await w.open(await page());
+    const second = "0193a5b2-7c00-7000-8000-00000000ac02" as Id;
+    await other.run(account(second, "Livret"));
+    await until(() => accounts(tab).includes(second), "seen here");
+    await p.phraseVault().markNoted(w.pocketId);
+    await w.launch(p, tab);
+    expect(accounts(tab)).toEqual(expect.arrayContaining([ACCOUNT, second]));
+    await until(() => other.snapshot.phase === "ready", "the other follows");
+    expect(accounts(other)).toContain(second);
+    const rows = await t.db
+      .select()
+      .from(schema.syncRecords)
+      .where(sql`${schema.syncRecords.pocketId} = ${w.pocketId}`);
+    expect(new Set(rows.map((r) => r.epoch))).toEqual(new Set([2]));
+  });
+
+  it("closed while they wait: remembered, it goes on once they are noted; not remembered, it starts again from the old key", async () => {
+    for (const remember of [true, false]) {
+      state.idb = new IDBFactory();
+      localStorage.clear();
+      const w = await world();
+      const first = await opened(w, { remember, held: null as never });
+      await expect(
+        rotateFrom(w, first.p, first.tab, begun(w)),
+      ).rejects.toThrow();
+      const made = (await first.p.phraseVault().read(w.pocketId))?.words ?? [];
+      if (!remember) {
+        // Beside the tab that holds its key, another one leaves it alone.
+        expect(await (await page()).lostRotation(w.pocketId)).toBeNull();
+        // The browser closes that tab: its lock goes, the note stays.
+        const item = `pocket.rotation.${w.pocketId}`;
+        const note = localStorage.getItem(item) as string;
+        await first.p.saveRotation(w.pocketId, null);
+        localStorage.setItem(item, note);
+      }
+      await first.tab.close();
+
+      const p = await page();
+      const tab = await w.open(p);
+      if (!remember) {
+        expect(tab.snapshot.phase).toBe("locked");
+        // The words the person has are the old ones: they open it.
+        expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+        await tab.unlock(OLD, { remember: false });
+        await until(() => tab.snapshot.phase === "ready", "unlocked");
+      }
+      expect(await w.launch(p, tab)).toEqual({ stale: null });
+      const now = (await p.phraseVault().read(w.pocketId))?.words ?? [];
+      if (remember) expect(now).toEqual(made);
+      else expect(now).toHaveLength(12);
+      expect((await w.pocket()).keyEpoch).toBe(1);
+      await p.phraseVault().markNoted(w.pocketId);
+      await w.launch(p, tab);
+      expect((await w.pocket()).keyEpoch).toBe(2);
+      expect(await w.opens(now)).toEqual((await tab.dataKey())?.dataKey);
+    }
+  });
+
+  it("a device removed as lost can do nothing more while the words wait", async () => {
+    const w = await world();
+    const { p, tab } = await opened(w, { held: null as never });
+    const lost = await addDevice(t.db, w.owner, "android", "Pixel 6");
+    await call("devicesRevoke", {
+      headers: w.browser.bearer,
+      id: lost.deviceId,
+    });
+    await expect(rotateFrom(w, p, tab, begun(w))).rejects.toThrow();
+    for (const [key, options] of [
+      ["syncPull", { query: { after: "0" } }],
+      ["keysEnvelopeGet", {}],
+      ["me", {}],
+    ] as const) {
+      const res = await call(key, { headers: lost.bearer, ...options });
+      expect(res.status).toBe(401);
+    }
+  });
+});

@@ -11,6 +11,11 @@
 // _Appareils_ shows its progress. A sign-out stops it where it is, in every
 // tab, and what it saved goes with the keys (`browser-session.ts`).
 //
+// New words are noted before the commit: made, they are kept here and the
+// rotation waits (`WordsToNoteError`) until the person says they have them
+// (/phrase, the kit). Until then the old key and the old words open the
+// budget, so leaving, or closing the tab, loses nothing.
+//
 // Each Pocket has its own saved rotation here, so none is ever another
 // Pocket's. One past its commit may hold the only copy of the Pocket's key:
 // a new rotation finishes it first, never takes its place.
@@ -48,6 +53,14 @@ const stateKey = rotationStateItem;
 const keyIdOf = rotationKeyId;
 /** The snackbar the page shows after the reload (_Pixel 6 retiré, nouvelle clé en place_). */
 export const ROTATION_DONE = "pocket.rotation.done";
+
+/** The rotation waits for its new words to be noted: nothing changed for the Pocket yet. */
+export class WordsToNoteError extends Error {
+  constructor() {
+    super("rotation: its new words aren't noted yet");
+    this.name = "WordsToNoteError";
+  }
+}
 
 type RotationApi = Pick<
   ApiClient,
@@ -89,13 +102,17 @@ export async function saveRotation(
   if (state === null) {
     localStorage.removeItem(stateKey(pocketId));
     await keys.forget(keyIdOf(pocketId));
+    letGo?.();
+    letGo = null;
     return;
   }
+  const remember = remembersKey(pocketId);
+  if (!remember) await holdHere(pocketId);
   await keys.keep(
     keyIdOf(pocketId),
     { dataKey: state.dataKey, epoch: state.epoch },
     // The Pocket's sign-out ends this key too.
-    { remember: remembersKey(pocketId), of: pocketId },
+    { remember, of: pocketId },
   );
   const saved: Saved = {
     epoch: state.epoch,
@@ -107,6 +124,68 @@ export async function saveRotation(
   // Signed out while the key was being kept: the sign-out took it.
   pageSession.check(pocketId);
   localStorage.setItem(stateKey(pocketId), JSON.stringify(saved));
+}
+
+/**
+ * A rotation whose key only this tab holds says so for as long as the tab
+ * lives, by a lock: another tab finds the saved step and not its key.
+ */
+const hereLock = (pocketId: Id) => `pocket-rotation-here-${pocketId}`;
+let letGo: (() => void) | null = null;
+async function holdHere(pocketId: Id): Promise<void> {
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  if (!locks || letGo) return;
+  await new Promise<void>((held) => {
+    locks
+      .request(
+        hereLock(pocketId),
+        () =>
+          new Promise<void>((done) => {
+            letGo = done;
+            held();
+          }),
+      )
+      .catch(() => held());
+  });
+}
+
+/**
+ * The epoch of a rotation begun here whose key went with its tab (_Se
+ * souvenir_ unchecked), or null. Its key never came to anything: before the
+ * commit no one else has it, and after it the noted words open the budget.
+ */
+export async function lostRotation(
+  pocketId: Id,
+  keys: KeyStore = rotationKeys(),
+): Promise<number | null> {
+  const raw = localStorage.getItem(stateKey(pocketId));
+  if (!raw || (await keys.recall(keyIdOf(pocketId)))) return null;
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  const elsewhere =
+    (await locks?.request(
+      hereLock(pocketId),
+      { ifAvailable: true },
+      async (lock) => lock === null,
+    )) ?? false;
+  if (elsewhere) return null;
+  try {
+    const { epoch } = JSON.parse(raw) as Saved;
+    return Number.isInteger(epoch) ? epoch : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a rotation saved here made new words and hasn't reached its commit: they don't open the budget yet. */
+export function wordsWait(pocketId: Id): boolean {
+  try {
+    const saved: Saved | null = JSON.parse(
+      localStorage.getItem(stateKey(pocketId)) ?? "null",
+    );
+    return saved?.madeWords === true && !pastCommit(saved);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -225,6 +304,14 @@ function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
   };
 }
 
+/** Said once the rotation that waited for its words ends (_Pixel 6 retiré, nouvelle clé en place_). */
+let doneLater: string | null = null;
+export function takeDoneLater(): string | null {
+  const note = doneLater;
+  doneLater = null;
+  return note;
+}
+
 type Listener = () => void;
 let progress: number | null = null;
 let running: Promise<boolean> | null = null;
@@ -266,7 +353,7 @@ async function fromCurrentEpoch(
 }
 
 /** From its commit on, a saved rotation's key may be the Pocket's, and the only copy of it. */
-const pastCommit = ({ step }: RotationState) =>
+const pastCommit = ({ step }: Pick<RotationState, "step">) =>
   step === "commit" || step === "switch";
 
 /** One tab at a time per Pocket (a Web Lock), so two tabs never run the same rotation. */
@@ -315,10 +402,15 @@ export function runWebRotation(input: {
         save: (s) => saveRotation(pocketId, s),
         words: async () => (await phraseVault().read(pocketId))?.words ?? null,
         keepWords: async (words) => {
-          await phraseVault().keep(pocketId, words, {
-            remember: remembersKey(pocketId),
-          });
-          phraseChanged();
+          const kept = await phraseVault().read(pocketId);
+          const same = kept?.words.join(" ") === words.join(" ");
+          if (!same) {
+            await phraseVault().keep(pocketId, words, {
+              remember: remembersKey(pocketId),
+            });
+            phraseChanged();
+          }
+          if (!same || !kept?.noted) throw new WordsToNoteError();
         },
         switchKey: async (key, seed) => {
           const store = current();
@@ -344,6 +436,13 @@ export function runWebRotation(input: {
       if (!saved) return;
       // Left halfway by a tab that closed: up to the upload it needs the store.
       if (!canResumeRotation(saved.step, read() !== null)) return;
+      if (saved.newWords !== null && !pastCommit(saved)) {
+        const kept = await phraseVault().read(pocketId);
+        if (!kept?.noted) throw new WordsToNoteError();
+        // It waited: what changed meanwhile goes up before the commit.
+        if (saved.step === "envelope")
+          return rotate({ ...saved, step: "upload" });
+      }
       return rotate(saved);
     }
     // One this browser left past its commit ends first (`pastCommit`).
@@ -351,7 +450,14 @@ export function runWebRotation(input: {
     const { held } = storeForSwitch(pocketId, read);
     await rotate(await fromCurrentEpoch(input.from, await held()));
   })
-    .then(() => switched)
+    .then(
+      () => switched,
+      (error: unknown) => {
+        if (error instanceof WordsToNoteError && input.doneNote)
+          doneLater = input.doneNote;
+        throw error;
+      },
+    )
     .finally(() => {
       setProgress(null);
       running = null;

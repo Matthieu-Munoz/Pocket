@@ -1,5 +1,6 @@
 // The tab's store in the browser harness: it holds what the test says with
-// `window.store(snapshot)`, and `unlock` opens it on `window.pulling`.
+// `window.store(snapshot)`, `unlock` opens it on `window.pulling`, and its key
+// is `window.heldKey`.
 import type { Page } from "@playwright/test";
 
 const TABS = `
@@ -13,6 +14,8 @@ const TABS = `
   export class NoLeaderError extends Error {}
   export class LeaderLostError extends Error {}
   export class NotPulledError extends Error {}
+  export class LeaderSilentError extends Error {}
+  export class OtherStoreKeyError extends Error {}
   export const tellSignedOut = () => {};
   export const TabStore = {
     start: () => ({
@@ -22,6 +25,7 @@ const TABS = `
       unlock: async () => window.store({ phase: "ready", sync: window.pulling }),
       run: async () => ({ result: null }), pushNow: async () => {},
       signOut() {}, end() {}, quarantined: async () => [],
+      heldKey: async () => window.heldKey ?? null,
       syncNow() {}, retry() {}, close: async () => {},
     }),
   };`;

@@ -28,6 +28,10 @@ const entry = `
   window.fetch = async (url) => {
     const path = String(url);
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (path.endsWith("/api/me") && window.meFails) {
+      window.meAsked = (window.meAsked ?? 0) + 1;
+      if (window.meFails-- > 0) throw new TypeError("offline");
+    }
     if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
     if (path.endsWith("/api/pairings")) return json({ id: ID(7), expiresAt: new Date(Date.now() + 300_000).toISOString() });
     if (path.includes("/api/pairings/")) {
@@ -92,6 +96,48 @@ async function firstSync(exit: string, remember = true) {
 
 const opacity = (p: Page) =>
   p.locator(cover).evaluate((el) => Number(getComputedStyle(el).opacity));
+
+describe("a key the relay refuses", () => {
+  it("a check cut by the network is made again at a later refused sync, not at each one, until it says to pair again", async () => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    const p = page;
+    await p.locator("[data-pairing-code]").waitFor();
+    const refusedSync = () =>
+      p.evaluate(`(async () => {
+        store({ phase: "ready", sync: { ...window.pulled, state: "syncing" } });
+        await new Promise((r) => setTimeout(r, 50));
+        store({ phase: "ready", sync: { ...window.pulled, state: "failed", error: "epoch_stale" } });
+        await new Promise((r) => setTimeout(r, 100));
+      })()`);
+    const later = (ms: number) =>
+      p.evaluate(`{ const now = Date.now; Date.now = () => now() + ${ms}; }`);
+    const asked = () => p.evaluate("window.meAsked ?? 0");
+    await p.evaluate(`{
+      window.heldKey = { epoch: 1, proof: "${"A".repeat(43)}" };
+      window.meFails = 1000;
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await refusedSync();
+    const first = await asked();
+    expect(first).toBeGreaterThan(0);
+    // Too soon: nothing more is asked.
+    await refusedSync();
+    await refusedSync();
+    expect(await asked()).toBe(first);
+    await later(60_000);
+    await refusedSync();
+    expect(await asked()).toBe((first as number) + 1);
+    // Nothing asks by itself.
+    await later(3_600_000);
+    await p.waitForTimeout(200);
+    expect(await asked()).toBe((first as number) + 1);
+    await p.evaluate("window.meFails = 0");
+    await refusedSync();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+  });
+});
 
 describe("the first sync's cover (WR30)", () => {
   it("covers at once, keeps its last words as it fades over the budget, then is gone", async () => {

@@ -12,6 +12,9 @@ export const KEY_ERRORS = {
   rotationUnsure:
     "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.",
   wordsDoubted: "À vérifier",
+  /** /phrase, while a change of key waits for its new words. */
+  wordsToNote:
+    "Note ces nouveaux mots : ils remplaceront les anciens. D’ici là, garde les deux.",
   wordsMayBeOld:
     "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
 } as const;

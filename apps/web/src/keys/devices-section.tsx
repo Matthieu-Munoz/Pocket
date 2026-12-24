@@ -18,6 +18,7 @@ import {
   startRotation,
   tellApart,
 } from "@pocket/shared";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -55,6 +56,7 @@ import {
   rotationProgress as runningProgress,
   runWebRotation,
   subscribeRotation,
+  WordsToNoteError,
 } from "./rotation";
 
 type Open =
@@ -69,6 +71,7 @@ export function DevicesSection() {
   // The store as it is when a removal runs; a sync renders nothing here (Y3).
   const latest = useLatestStore();
   const snackbar = useSnackbar();
+  const router = useRouter();
   // _Aujourd’hui_ on a device's row: the store's corrected clock (R4).
   const today = useToday();
   const online = useOnline();
@@ -156,6 +159,12 @@ export function DevicesSection() {
       });
       if (switched) snackbar.show(deviceRevoked(row.label, true));
     } catch (error) {
+      if (error instanceof WordsToNoteError) {
+        // It is removed already; the new key waits for its words (/phrase).
+        snackbar.show(deviceRevoked(row.label, false));
+        router.push("/phrase");
+        return;
+      }
       snackbar.show(keysErrorMessage(error));
     }
   };

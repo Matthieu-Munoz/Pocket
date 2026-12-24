@@ -78,6 +78,7 @@ const {
   savedRotation,
   unlockWebStore,
   switchWebKey,
+  WordsToNoteError,
 } = await import("./rotation");
 const { PhraseVault, phraseVault } = await import("./vault");
 const { noteRemember } = await import("./remember");
@@ -227,7 +228,7 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
     noteRemember(POCKET, false);
     // No words yet: the rotation makes them.
     await phraseVault().forget(POCKET);
-    await runWebRotation({
+    const run = runWebRotation({
       pocketId: POCKET,
       from: {
         pocketId: POCKET,
@@ -240,8 +241,11 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
       read: () => null,
       doneNote: null,
     });
+    // It waits for them to be noted.
+    await expect(run).rejects.toBeInstanceOf(WordsToNoteError);
     expect((await phraseVault().read(POCKET))?.words).toHaveLength(12);
     expect(await vaultNow().read(POCKET)).toBeNull();
+    await saveRotation(POCKET, null);
   });
 });
 

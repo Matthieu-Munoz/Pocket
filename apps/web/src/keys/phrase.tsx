@@ -23,6 +23,7 @@ import { Icon } from "@/ui/system/icon";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
 import { KEY_ERRORS } from "./key-errors";
+import { wordsWait } from "./rotation";
 import { phraseChanged, usePhraseOrLeave } from "./use-phrase";
 import { phraseVault } from "./vault";
 
@@ -104,7 +105,11 @@ export function PhraseScreen() {
         {C.phraseTitle}
       </h1>
       <p className="text-body-large">
-        {kept?.doubted ? KEY_ERRORS.wordsMayBeOld : C.phraseIntro}
+        {kept?.doubted
+          ? KEY_ERRORS.wordsMayBeOld
+          : kept && !kept.noted && device && wordsWait(device.pocketId)
+            ? KEY_ERRORS.wordsToNote
+            : C.phraseIntro}
       </p>
       {kept ? (
         <WordGrid words={kept.words} />

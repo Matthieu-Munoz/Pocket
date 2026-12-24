@@ -159,6 +159,8 @@ export type SyncRunnerOptions = {
    * Rows sealed with a key no other device has never go up.
    */
   holdPush?: () => boolean;
+  /** The store's key isn't the one to show now (`rotationCommitted`). */
+  holdKey?: () => boolean;
   /** The relay named another Pocket or device for this session: the store closes, its outbox kept. */
   onWrongPocket?: () => void;
 };
@@ -439,6 +441,7 @@ export class SyncRunner {
   private async showKey(): Promise<void> {
     const { client, keyEpoch: epoch } = this.options;
     if (this.keyShown || !client.devicesKey || epoch === undefined) return;
+    if (this.options.holdKey?.()) return;
     const { store } = this;
     const empty =
       store.cursor === 0 && !store.firstPullDone && store.outboxCount === 0;

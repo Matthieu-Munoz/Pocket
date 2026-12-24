@@ -1,3 +1,3 @@
-// Both operations require a live relay. Load their upload and resealing
-// code only when rotating or moving a copy to a new key.
-export { moveToNewKey, rotateKey } from "@pocket/shared";
+// These operations require a live relay. Load their upload, resealing and
+// row-reading code only for a rotation or a copy moving to a new key.
+export { moveToNewKey, rotateKey, showSavedKey } from "@pocket/shared";

@@ -37,7 +37,7 @@ import {
   todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
-import { rotationKeyId } from "@/keys/rotation-key";
+import { rotationCommitted, rotationKeyId } from "@/keys/rotation-key";
 import { CLOSE_SYNC_TEXT } from "@/ui/close/close-copy";
 import { closeGate } from "@/ui/close/local-run";
 import type { IndexedDbAdapter } from "./adapter";
@@ -994,6 +994,7 @@ export class TabStore {
         monoNow: this.o.monoNow,
         timers: this.o.timers,
         holdPush: this.o.holdPush,
+        holdKey: () => rotationCommitted(this.o.pocketId),
         onWrongPocket: () => this.end("wrongPocket"),
         onStatus: (status) => {
           // A sync's clock check may have moved the offset: it goes with it.

@@ -19,6 +19,34 @@ import {
   type MeResponse,
 } from "@pocket/shared";
 
+/**
+ * When a check that didn't conclude (offline) is asked again: at a later
+ * refused sync, once a wait that grows with each failure is over. Nothing is
+ * asked by itself.
+ */
+export class AskAgain {
+  private failures = 0;
+  private at: number | null = null;
+
+  failed(now: number): void {
+    this.at = now + Math.min(AGAIN_MS * 2 ** this.failures++, AGAIN_MAX_MS);
+  }
+
+  concluded(): void {
+    this.failures = 0;
+    this.at = null;
+  }
+
+  /** Once for each failure. */
+  due(now: number): boolean {
+    if (this.at === null || now < this.at) return false;
+    this.at = null;
+    return true;
+  }
+}
+const AGAIN_MS = 5_000;
+const AGAIN_MAX_MS = 10 * 60_000;
+
 export type LockedRoute = "newPocket" | "pair" | "dataHome";
 
 export function lockedRoute(

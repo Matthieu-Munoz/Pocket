@@ -9,3 +9,18 @@ export const rotationKeyId = (pocketId: Id): Id =>
 
 export const rotationStateItem = (pocketId: Id): string =>
   `pocket.rotation.${pocketId}`;
+
+/**
+ * Whether a rotation is saved here from its commit on: its key may be the
+ * Pocket's, and the last key this browser shows the relay is read as its own.
+ * The store then leaves it to the launch to show one (`launch.ts`).
+ */
+export function rotationCommitted(pocketId: Id): boolean {
+  try {
+    const raw = localStorage.getItem(rotationStateItem(pocketId));
+    const step = raw === null ? null : JSON.parse(raw).step;
+    return step === "commit" || step === "switch";
+  } catch {
+    return false;
+  }
+}
