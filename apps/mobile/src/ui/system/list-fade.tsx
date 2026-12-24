@@ -1,7 +1,9 @@
 // Another filter or search is another list, not a change of this one
-// (`RowMotion`'s `scope`). The rows go under the page's colour and the new
-// ones come from under it, while what is above the list stays. One view
-// fades, however long the lists are. Reduced motion keeps it.
+// (`RowMotion`'s `scope`). The old rows stay until the new ones are there:
+// a long list takes a while to draw, and covering the old one first would
+// leave the page empty meanwhile. The new ones come from under the page's
+// colour, while what is above the list stays. One view fades, however long
+// the lists are. Reduced motion keeps it.
 //
 //   const list = useListFade({ scope, items });
 //   [list.cover, ...rows of list.items]
@@ -12,61 +14,67 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from "react-native-reanimated";
-import { EXIT, fadeFor, timedFadeFor } from "../motion";
+import { fadeFor } from "../motion";
 import { useTheme } from "../theme";
 
 const IN = fadeFor(motion.expressive.effectsDefault);
-/** The old list's half of `exit`, as a deleted row's fade. */
-const HALF = {
-  duration: EXIT.duration / 2,
-  easing: motion.web.exit.easing,
-};
-const OUT = timedFadeFor(HALF);
 
 type List = { scope: string; items: readonly ReactElement[] };
 
 /** The list to draw now, and what goes just before its rows. */
 export function useListFade(next: List): List & { cover: ReactElement } {
-  const { colors } = useTheme();
-  const { height } = useWindowDimensions();
-  const [scope, setScope] = useState(next.scope);
+  /** The list drawn, and how many there were before it. */
+  const [{ scope, turn }, setDrawn] = useState({ scope: next.scope, turn: 0 });
   const live = scope === next.scope;
   // The list on its way out stays as it was.
   const last = useRef(next);
   if (live) last.current = next;
-  const opacity = useSharedValue(0);
-  const covered = useRef(false);
   useEffect(() => {
-    if (live) {
-      if (!covered.current) return;
-      covered.current = false;
-      opacity.value = withSpring(0, IN);
-      return;
-    }
-    covered.current = true;
-    opacity.value = withTiming(1, OUT);
-    const timer = setTimeout(() => setScope(next.scope), HALF.duration);
+    if (live) return;
+    // After this drawing: what is above the list answers the touch first.
+    const timer = setTimeout(
+      () => setDrawn((d) => ({ scope: next.scope, turn: d.turn + 1 })),
+      0,
+    );
     return () => clearTimeout(timer);
-  }, [live, next.scope, opacity]);
-  const fading = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  }, [live, next.scope]);
   return {
     ...last.current,
     cover: (
       <View key="cover" style={styles.cover}>
-        <Animated.View
-          // The old rows take no touch.
-          pointerEvents={live ? "none" : "auto"}
-          style={[
-            styles.sheet,
-            { height, backgroundColor: colors.surface },
-            fading,
-          ]}
-        />
+        {live ? turn > 0 && <Sheet key={turn} /> : <OldRows />}
       </View>
     ),
   };
+}
+
+/** The page's colour over the new rows, from their first drawing on. */
+function Sheet() {
+  const { colors } = useTheme();
+  const { height } = useWindowDimensions();
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    opacity.value = withSpring(0, IN);
+  }, [opacity]);
+  const fading = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View
+      testID="sheet"
+      pointerEvents="none"
+      style={[
+        styles.sheet,
+        { height, backgroundColor: colors.surface },
+        fading,
+      ]}
+    />
+  );
+}
+
+/** Over the old rows, clear: they take no touch any more. */
+function OldRows() {
+  const { height } = useWindowDimensions();
+  return <View testID="old-list" style={[styles.sheet, { height }]} />;
 }
 
 const styles = StyleSheet.create({

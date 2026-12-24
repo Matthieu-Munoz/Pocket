@@ -1,12 +1,13 @@
 // Activité's list in motion (the motion round, AS7, AS19): the headers a
 // scroll view pins stay pinned with their day on its way out, and another
 // filter's list comes from under the page's colour, the old one kept until
-// it is covered.
+// it is there.
 import type { ReactElement } from "react";
 import { Text } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { drawn, phone, played, reset, shownTexts } from "@/test/motion-host";
+import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
 
 vi.mock("react-native", () =>
@@ -74,29 +75,45 @@ it("a day's last row takes its header with it, pinned until it is gone", async (
   await root.unmount();
 });
 
-it("another filter: the old list is covered, then the new one uncovered", async () => {
+/** The page's colour over the list. */
+const sheet = () =>
+  drawn.filter((d) => d.type === "Animated.View" && d.props.testID === "sheet");
+
+it("another filter: the old list stays until the new one comes from under the page's colour", async () => {
   const root = await mount(<List scope="" keys={["a", "b"]} />);
-  expect(played()).toEqual([]);
+  drawn.length = 0;
   await root.rerender(<List scope="income" keys={["c"]} />);
-  expect(played()).toEqual([["timing", 1]]);
+  // Still in view, not to be touched.
   expect(shownTexts().slice(-2)).toEqual(["a", "b"]);
-  await live(() => vi.advanceTimersByTime(75));
-  expect(played()).toEqual([["spring", 0]]);
+  expect(sheet()).toEqual([]);
+  expect(drawn.some((d) => d.props.testID === "old-list")).toBe(true);
+  drawn.length = 0;
+  await live(() => vi.runAllTimers());
   expect(count).toBe(1);
   expect(shownTexts().at(-1)).toBe("c");
+  expect(flatten(sheet()[0]?.props.style).opacity).toBe(1);
+  expect(sheet()[0]?.props.pointerEvents).toBe("none");
+  expect(played()).toEqual([["spring", 0]]);
+  expect(drawn.some((d) => d.props.testID === "old-list")).toBe(false);
   await root.unmount();
 });
 
-it("back to the first filter meanwhile: uncovered from where it is", async () => {
+it("back to the first filter meanwhile: nothing has changed", async () => {
   const root = await mount(<List scope="" keys={["a"]} />);
   await root.rerender(<List scope="income" keys={["c"]} />);
   await root.rerender(<List scope="" keys={["a"]} />);
-  expect(played()).toEqual([
-    ["timing", 1],
-    ["spring", 0],
-  ]);
-  await live(() => vi.advanceTimersByTime(1000));
+  await live(() => vi.runAllTimers());
   expect(played()).toEqual([]);
   expect(shownTexts()).not.toContain("c");
+  await root.unmount();
+});
+
+it("each change after that fades in again", async () => {
+  const root = await mount(<List scope="" keys={["a"]} />);
+  for (const scope of ["income", ""]) {
+    await root.rerender(<List scope={scope} keys={["a"]} />);
+    await live(() => vi.runAllTimers());
+    expect(played()).toEqual([["spring", 0]]);
+  }
   await root.unmount();
 });
