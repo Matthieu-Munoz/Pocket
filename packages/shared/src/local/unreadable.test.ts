@@ -15,12 +15,7 @@ import { PullSession } from "./pull";
 import { RECORD_VERSION } from "./records";
 import { newPass } from "./replication";
 import { sealSeed, seedCommit } from "./seed";
-import {
-  LocalStore,
-  MAX_CLOCK_AHEAD_MS,
-  REPAIRS_MAX,
-  UNREAD_KEPT,
-} from "./store";
+import { LocalStore, MAX_CLOCK_AHEAD_MS, UNREAD_KEPT } from "./store";
 import {
   bytes,
   MemoryAdapter,
@@ -49,11 +44,12 @@ async function open(
   adapter: MemoryAdapter,
   keys: PocketKeys,
   provider: CryptoProvider = p,
+  deviceId: Id = DEVICE,
 ) {
   let n = 0;
   const store = await LocalStore.open(adapter, provider, keys, {
     pocketId: TEST_POCKET_ID,
-    deviceId: DEVICE,
+    deviceId,
     wallMs: () => T + 60_000,
     today: () => "2026-12-12" as IsoDate,
     newId: () =>
@@ -108,7 +104,7 @@ async function pullAgainLater(
   expect(store.pending(10).some((r) => r.hlc > row.hlc)).toBe(false);
   store.close();
   const later = await open(adapter, keys);
-  later.setKeyConfirmed(true);
+  later.setRepairsAllowed(true);
   await later.applyPulled([row], cursor);
   return later;
 }
@@ -268,13 +264,13 @@ describe("nothing is sent over a row that doesn't open", () => {
     }
     // Confirmed later, the row is still known.
     const store = await open(adapter, keys);
-    store.setKeyConfirmed(true);
+    store.setRepairsAllowed(true);
     expect(store.pullFrom).toBeLessThan(store.cursor);
   });
 
   it("in the session that saw it first, however many pulls it takes, the key confirmed", async () => {
     const { adapter, keys, store } = await setup();
-    store.setKeyConfirmed(true);
+    store.setRepairsAllowed(true);
     const row = await sealedRow(env, p, keys, account(at(0)));
     await store.applyPulled([row], 1);
     const over = closed(row, at(1000));
@@ -284,7 +280,7 @@ describe("nothing is sent over a row that doesn't open", () => {
     // At another clock in the next session, it is a row seen for the first time.
     store.close();
     const later = await open(adapter, keys);
-    later.setKeyConfirmed(true);
+    later.setRepairsAllowed(true);
     for (let pull = 0; pull < 2; pull++)
       await later.applyPulled([closed(row, at(2000))], 3, { complete: true });
     expect(later.pending(10)).toEqual([]);
@@ -293,7 +289,7 @@ describe("nothing is sent over a row that doesn't open", () => {
   it("when this device's own stored row doesn't open either", async () => {
     const { adapter, keys, row, over } = await cases();
     const store = await open(adapter, keys);
-    store.setKeyConfirmed(true);
+    store.setRepairsAllowed(true);
     for (const held of adapter.journal.values())
       held.row = closed(row, held.row.hlc);
     await store.applyPulled([over], 2);
@@ -304,7 +300,7 @@ describe("nothing is sent over a row that doesn't open", () => {
   it("when no other row of the pull opened", async () => {
     const { adapter, keys, over } = await cases();
     const store = await open(adapter, keys);
-    store.setKeyConfirmed(true);
+    store.setRepairsAllowed(true);
     const slot = await slotOf(p, keys, "account", OTHER);
     await store.applyPulled([over, { ...over, slot }], 3);
     expect(store.pending(10)).toEqual([]);
@@ -321,7 +317,7 @@ describe("nothing is sent over a row that doesn't open", () => {
           : p.aesGcmOpen(...a),
     };
     const store = await open(adapter, keys, provider);
-    store.setKeyConfirmed(true);
+    store.setRepairsAllowed(true);
     broken = true;
     await store.applyPulled([over], 2);
     broken = false;
@@ -339,7 +335,7 @@ it("a pull reads again, once per session, from before a row an earlier one could
   await store.applyPulled([], 300, { complete: true });
   store.close();
   const later = await open(adapter, keys);
-  later.setKeyConfirmed(true);
+  later.setRepairsAllowed(true);
   const pull = new PullSession(later);
   expect(pull.after).toBe(100);
   // The row was replaced meanwhile: this device's cursor never goes back.
@@ -378,35 +374,136 @@ describe("an edit the relay refused for a row nobody can open", () => {
     return { ...s, mine, over: closed(mine, at(120_000)) };
   };
 
+  /** The row pulled, then the store opened again, its key confirmed. */
+  const later = async (
+    { adapter, keys, store }: Awaited<ReturnType<typeof edited>>,
+    over: SealedRow,
+    provider?: CryptoProvider,
+  ) => {
+    await store.applyPulled([over], 2, { complete: true });
+    store.close();
+    const next = await open(adapter, keys, provider);
+    next.setRepairsAllowed(true);
+    return next;
+  };
+
   it.each(["before", "after"] as const)(
-    "goes up again above it at once, its own clock kept (the row pulled %s the push)",
+    "waits, unsent, in the session that sees that row, whoever confirms the key (the row pulled %s the push)",
     async (when) => {
-      const { keys, store, mine, over } = await edited();
+      const { store, mine, over } = await edited();
+      store.setRepairsAllowed(true);
       if (when === "before") await store.applyPulled([over], 2);
       await refuse(store, over);
-      expect(store.outboxCount).toBe(1);
-      expect(store.pending(10)).toEqual([]);
-      await store.applyPulled(when === "after" ? [over] : [], 2, {
-        complete: true,
-      });
-      const [again] = store.pending(10) as [SealedRow];
-      expect(again.hlc > over.hlc).toBe(true);
-      expect(await read(keys, again)).toMatchObject({
-        origin: mine.hlc,
-        data: { name: "Compte" },
-      });
+      for (let pull = 0; pull < 3; pull++) {
+        await store.applyPulled([over], 2, { complete: true });
+        expect(store.pending(10)).toEqual([]);
+        expect(store.toSend).toBe(0);
+        expect(store.outboxCount).toBe(1);
+      }
+      expect((await store.unsentRecords()).map((r) => r.hlc)).toEqual([
+        mine.hlc,
+      ]);
     },
   );
 
-  it("never leaves the outbox, however often that happens", async () => {
-    const { store, mine } = await edited();
-    for (let i = 1; i <= REPAIRS_MAX + 2; i++) {
-      const over = closed(mine, at(100_000 + i * 1000));
-      await refuse(store, over);
-      await store.applyPulled([over], i + 1, { complete: true });
-      const [again] = store.pending(10) as [SealedRow];
-      expect(again.hlc > over.hlc).toBe(true);
+  it("goes up above it in a later session, its own clock kept, and says so", async () => {
+    const s = await edited();
+    await refuse(s.store, s.over);
+    const store = await later(s, s.over);
+    // Sent once more as it is: the relay's answer is the same.
+    await refuse(store, s.over);
+    expect(store.toSend).toBe(0);
+    let told = 0;
+    store.subscribe(() => told++);
+    await store.applyPulled([s.over], 2, { complete: true });
+    expect(told).toBe(1);
+    expect(store.toSend).toBe(1);
+    const [again] = store.pending(10) as [SealedRow];
+    expect(again.hlc > s.over.hlc).toBe(true);
+    expect(await read(s.keys, again)).toMatchObject({
+      origin: s.mine.hlc,
+      data: { name: "Compte" },
+    });
+  });
+
+  it("waits on while the key isn't confirmed or its stored row doesn't open", async () => {
+    const s = await edited();
+    await refuse(s.store, s.over);
+    const unconfirmed = await later(s, s.over);
+    unconfirmed.setRepairsAllowed(false);
+    await refuse(unconfirmed, s.over);
+    const damaged = await later({ ...s, store: unconfirmed }, s.over);
+    await refuse(damaged, s.over);
+    for (const held of s.adapter.journal.values())
+      held.row = closed(held.row, held.row.hlc);
+    await damaged.applyPulled([s.over], 2, { complete: true });
+    expect(damaged.pending(10)).toEqual([]);
+    expect(damaged.outboxCount).toBe(1);
+  });
+
+  it("stays in the outbox under another device id, through launches", async () => {
+    const s = await edited();
+    await refuse(s.store, s.over);
+    s.store.close();
+    for (let launch = 0; launch < 3; launch++) {
+      const store = await open(s.adapter, s.keys, p, OTHER);
+      expect(store.outboxCount).toBe(1);
+      await refuse(store, s.over);
+      await store.applyPulled([s.over], 2, { complete: true });
+      expect(store.outboxCount).toBe(1);
+      expect((await store.unsentRecords()).map((r) => r.hlc)).toEqual([
+        s.mine.hlc,
+      ]);
+      store.close();
     }
+  });
+
+  it("gives way when that row opens in the next session and holds a later version", async () => {
+    const s = await edited();
+    const theirs = (await read(s.keys, s.mine)) as LocalRecord;
+    const row = await sealedRow(env, p, s.keys, {
+      ...theirs,
+      hlc: s.over.hlc,
+      data: { ...theirs.data, name: "Plus récent" },
+    } as LocalRecord);
+    await refuse(s.store, s.over);
+    const store = await later(s, s.over);
+    await store.applyPulled([row], 2, { complete: true });
+    expect(store.outboxCount).toBe(0);
+    expect(store.state.all("account").map((a) => a.name)).toEqual([
+      "Plus récent",
+    ]);
+  });
+
+  it("goes up above that row when it opens in the next session and holds an earlier version", async () => {
+    const s = await edited();
+    const theirs = (await read(s.keys, s.mine)) as LocalRecord;
+    const row = await sealedRow(env, p, s.keys, {
+      ...theirs,
+      hlc: s.over.hlc,
+      origin: at(-60_000),
+      data: { ...theirs.data, name: "Avant" },
+    } as LocalRecord);
+    await refuse(s.store, s.over);
+    const store = await later(s, s.over);
+    await store.applyPulled([row], 2, { complete: true });
+    const [again] = store.pending(10) as [SealedRow];
+    expect(again.hlc > row.hlc).toBe(true);
+    expect(store.state.all("account").map((a) => a.name)).toEqual(["Compte"]);
+  });
+
+  it("asks for the row again when the pull no longer brings it", async () => {
+    const s = await edited();
+    // The relay is past it: this store pulled up to 9 and never kept it.
+    await s.store.applyPulled([], 9);
+    await refuse(s.store, s.over);
+    await s.store.applyPulled([], 9, { complete: true });
+    s.store.close();
+    const store = await open(s.adapter, s.keys);
+    store.setRepairsAllowed(true);
+    expect(store.pullFrom).toBe(0);
+    await store.applyPulled([s.over], 9, { complete: true });
+    expect(store.toSend).toBe(1);
   });
 
   it("waits in the outbox while that row's clock is further ahead than the relay takes, a new launch included", async () => {
@@ -468,9 +565,25 @@ it("the stored rows are read once for a page, however many of its rows don't ope
   await store.applyPulled(over, 7);
   store.close();
   const later = await open(adapter, keys);
-  later.setKeyConfirmed(true);
+  later.setRepairsAllowed(true);
   adapter.journalReads = [];
   await later.applyPulled([readable, ...over], 7);
   expect(later.pending(10)).toHaveLength(3);
   expect(adapter.journalReads).toHaveLength(1);
+});
+
+it("a row that comes back after its answer waits for the next session", async () => {
+  const s = await setup();
+  const row = await sealedRow(env, p, s.keys, account(at(0)));
+  await s.store.applyPulled([row], 1);
+  const over = closed(row, at(1000));
+  const store = await pullAgainLater(s, over, 2);
+  const [answer] = store.pending(10) as [SealedRow];
+  await store.acknowledge([answer.slot], [], 3);
+  // The same row once more, then another over the answer.
+  await store.applyPulled([over], 3);
+  const next = closed(row, `${answer.hlc.slice(0, 13)}-ffff-${OTHER}`);
+  await store.applyPulled([next], 4);
+  await store.applyPulled([next], 4);
+  expect(store.pending(10)).toEqual([]);
 });

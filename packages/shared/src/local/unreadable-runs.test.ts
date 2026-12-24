@@ -1,10 +1,13 @@
 // Seeded runs of several devices around relay rows that don't open: edits and
 // deletions made online and offline, stores reopened, clocks a little apart,
-// and one device that doesn't know `origin` while the Pocket's key isn't
-// confirmed. Then every device is up to date and the key confirmed: the
-// newest edit is everywhere, and the pushes stop.
+// one device that fails to open good rows for a session at a time, one that
+// signs in again under another id, and one that doesn't know `origin` while
+// the Pocket's key isn't confirmed. An edit the relay never took stays in its
+// device's outbox all along. Then every device is up to date and the key
+// confirmed: the newest edit is everywhere, and the pushes stop.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
+import { CryptoError, type CryptoProvider } from "../crypto/types";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld as W } from "../fixtures/example-world";
@@ -59,6 +62,8 @@ type Device = {
   offline: boolean;
   /** Runs the app that doesn't know `origin`; it only edits just after a sync. */
   older: boolean;
+  /** Which rows it fails to open, until it is opened again. */
+  fault: "none" | "some" | "all";
 };
 const opened: Device[] = [];
 afterEach(() => {
@@ -85,15 +90,30 @@ async function run(seed: number, count: number, withOlder: boolean) {
   let wall = T0;
   let confirmed = !withOlder;
   let garbled = 0;
+  let faults = 0;
+  let ids = count;
+  /** The clocks the relay took a row with, by slot. */
+  const taken = new Set<string>();
 
   const open = async (d: Omit<Device, "store">): Promise<LocalStore> => {
-    const store = await LocalStore.open(d.adapter, p, keys, {
+    d.fault = "none";
+    const session = upTo(256);
+    const provider: CryptoProvider = {
+      ...p,
+      aesGcmOpen: async (key, iv, data, aad) => {
+        // The same rows for the whole session, others in the next one.
+        const some = d.fault === "some" && ((iv[0] ?? 0) ^ session) % 2 === 0;
+        if (d.fault === "all" || some) throw new CryptoError("tampered");
+        return p.aesGcmOpen(key, iv, data, aad);
+      },
+    };
+    const store = await LocalStore.open(d.adapter, provider, keys, {
       pocketId: TEST_POCKET_ID,
       deviceId: d.id,
       wallMs: () => wall + d.skew,
       today: () => "2026-12-12" as IsoDate,
       newId: () => id("abc", 1),
-      keyConfirmed: confirmed,
+      repairsAllowed: confirmed,
     });
     return store;
   };
@@ -109,12 +129,24 @@ async function run(seed: number, count: number, withOlder: boolean) {
   const reopen = (d: Device) =>
     as(d, async () => {
       d.store.close();
+      // The second device signs in again: another id, the same store.
+      if (d === devices[1] && next() < 0.5) d.id = id("0e1", ids++ % 10);
       d.store = await open(d);
+      check(d);
     });
+  /** What `d` holds and the relay never took is in its outbox. */
+  const check = (d: Device) => {
+    POOL.forEach((tx, n) => {
+      const held = d.store.state.record("transaction", tx);
+      const h = toHex(slots[n] as Uint8Array);
+      if (held && !taken.has(`${h}:${held.hlc}`))
+        expect([...d.adapter.outbox.keys()]).toContain(h);
+    });
+  };
   /** The push, then the pull, once more when the pull left something to send, as both apps do; how many rows went up. */
   const sync = async (d: Device) => {
     const sent = await pass(d);
-    return d.store.outboxCount > 0 ? sent + (await pass(d)) : sent;
+    return d.store.toSend > 0 ? sent + (await pass(d)) : sent;
   };
   const pass = (d: Device) =>
     as(d, async () => {
@@ -126,6 +158,10 @@ async function run(seed: number, count: number, withOlder: boolean) {
             AHEAD_MS + 60_000,
           );
         const lost = relay.push(rows);
+        const refused = new Set(lost.map((s) => toHex(s.slot)));
+        for (const r of rows)
+          if (!refused.has(toHex(r.slot)))
+            taken.add(`${toHex(r.slot)}:${r.hlc}`);
         await store.acknowledge(
           rows.map((r) => r.slot),
           lost,
@@ -138,19 +174,21 @@ async function run(seed: number, count: number, withOlder: boolean) {
         more = page.rows.length === 50;
         await pull.apply({ records: page.rows, seq: page.cursor, more });
       }
+      check(d);
       return rows.length;
     });
 
   const devices: Device[] = [];
   for (let n = 0; n < count; n++) {
-    const d = {
+    const d: Omit<Device, "store"> = {
       id: id("0e0", n),
+      fault: "none",
       adapter: new MemoryAdapter(),
       skew: upTo(60_000) - 30_000,
       offline: false,
       older: withOlder && n === count - 1,
     };
-    const device = { ...d, store: await open(d) };
+    const device: Device = Object.assign(d, { store: await open(d) });
     devices.push(device);
     opened.push(device);
     await sync(device);
@@ -205,7 +243,13 @@ async function run(seed: number, count: number, withOlder: boolean) {
       if (!d.offline) await sync(d);
     } else if (what < 0.72) d.offline = !d.offline && !d.older;
     else if (what < 0.78) await reopen(d);
-    else garble(n);
+    else if (what < 0.84) {
+      // The first device reads badly from here to its next opening.
+      if (!devices[0]?.older) {
+        (devices[0] as Device).fault = next() < 0.5 ? "some" : "all";
+        faults++;
+      }
+    } else garble(n);
   }
 
   // Every device online, up to date, its key confirmed; opened now and then.
@@ -237,7 +281,7 @@ async function run(seed: number, count: number, withOlder: boolean) {
     }
     d.store.close();
   }
-  return { edited: newest.size, garbled };
+  return { edited: newest.size, garbled, faults };
 }
 
 describe("the newest edit is everywhere and the pushes stop", () => {
@@ -250,16 +294,18 @@ describe("the newest edit is everywhere and the pushes stop", () => {
   ] as const)(
     "%i devices, one that doesn't know `origin`: %s",
     async (count, withOlder) => {
-      const seen = { edited: 0, garbled: 0 };
+      const seen = { edited: 0, garbled: 0, faults: 0 };
       for (let seed = 1; seed <= RUNS; seed++) {
         const did = await run(seed * 7919, count, withOlder).catch((error) => {
           throw new Error(`seed ${seed}`, { cause: error });
         });
         seen.edited += did.edited;
         seen.garbled += did.garbled;
+        seen.faults += did.faults;
       }
       expect(seen.edited).toBeGreaterThan(RUNS);
       expect(seen.garbled).toBeGreaterThan(RUNS);
+      expect(seen.faults).toBeGreaterThan(RUNS);
     },
     60_000,
   );

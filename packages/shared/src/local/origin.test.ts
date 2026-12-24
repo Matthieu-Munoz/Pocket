@@ -147,7 +147,7 @@ describe.each([
           for (const phone of phones) {
             phone.store.close();
             phone.store = await open(phone.adapter, keys, phone.n);
-            phone.store.setKeyConfirmed(true);
+            phone.store.setRepairsAllowed(true);
           }
         };
         for (let round = 0; round < 8; round++) {
@@ -232,7 +232,7 @@ describe("a row that fails to open once", () => {
     expect(store.pending(10)).toEqual([]);
     store.close();
     const later = await open(adapter, keys);
-    later.setKeyConfirmed(true);
+    later.setRepairsAllowed(true);
     expect(later.pullFrom).toBe(0);
     await later.applyPulled([good], 2);
     expect(later.pending(10)).toEqual([]);
@@ -287,7 +287,7 @@ describe("a record a newer app wrote, kept aside", () => {
     ]);
     store.close();
     const later = await open(adapter, keys);
-    later.setKeyConfirmed(true);
+    later.setRepairsAllowed(true);
     await later.applyPulled([over], 3);
     const [mine] = later.pending(10) as [SealedRow];
     expect(mine.hlc > over.hlc).toBe(true);

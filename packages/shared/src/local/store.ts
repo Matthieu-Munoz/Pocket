@@ -96,8 +96,8 @@ export type StoreContext = {
    */
   today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
-  /** As `LocalStore.setKeyConfirmed`; false when absent. */
-  keyConfirmed?: boolean;
+  /** As `LocalStore.setRepairsAllowed`; false when absent. */
+  repairsAllowed?: boolean;
 };
 
 /**
@@ -152,8 +152,6 @@ export const MOVES_KEPT = 20;
  * again). Records a newer app wrote are always kept.
  */
 export const UNREAD_KEPT = 1_000;
-/** How often one launch sends a readable version over an unreadable one, per record. */
-export const REPAIRS_MAX = 3;
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -269,13 +267,11 @@ export class LocalStore {
    */
   private readonly superseded = new Map<string, Hlc>();
   private readonly slots = new Map<string, Uint8Array>();
-  /** Unreadable relay rows answered with this device's version, by slot (`REPAIRS_MAX`). */
-  private readonly repairs = new Map<string, number>();
   /** The first answer of each move run since the open, by its id (`movesDone`'s, at most). */
   private readonly moves = new Map<Id, ResultOf<"plan.move">>();
-  /** `StoreMeta.unreadRows` as the open found it, until one pull read them again. */
+  /** `StoreMeta.unreadRows` as the open found it, until one pull read them again: each is answered once at most. */
   private earlierUnread: NonNullable<StoreMeta["unreadRows"]>;
-  private keyConfirmed: boolean;
+  private repairsAllowed: boolean;
   private readonly listeners = new Set<StoreListener>();
   private queue: Promise<unknown> = Promise.resolve();
   private storeMeta: StoreMeta;
@@ -336,7 +332,7 @@ export class LocalStore {
       tombstonesWipedOn: null,
     };
     this.earlierUnread = { ...this.storeMeta.unreadRows };
-    this.keyConfirmed = ctx.keyConfirmed === true;
+    this.repairsAllowed = ctx.repairsAllowed === true;
     this.savedCursor = stored.cursor;
     this.journalSeq = stored.journalSeq;
     for (const row of stored.outbox) this.outbox.set(hex(row.slot), row);
@@ -380,12 +376,14 @@ export class LocalStore {
   }
 
   /**
-   * Whether the relay knows this store's key as the Pocket's (`POST
-   * devices/key`'s `confirmed`). Until it says so, no row that can't be
-   * opened is answered: this key may be the one that is out of date.
+   * Whether rows that can't be opened may be answered: `confirmed &&
+   * allUpdated` of `POST devices/key`, both and nothing else. Until the
+   * relay knows this store's key as the Pocket's, this key may be the one
+   * that is out of date; until every device has updated, one may still
+   * compare records by their clock alone, without `origin`.
    */
-  setKeyConfirmed(confirmed: boolean): void {
-    this.keyConfirmed = confirmed;
+  setRepairsAllowed(allowed: boolean): void {
+    this.repairsAllowed = allowed;
   }
 
   /**
@@ -395,7 +393,7 @@ export class LocalStore {
    */
   get pullFrom(): number {
     let from = this.savedCursor;
-    if (!this.keyConfirmed) return from;
+    if (!this.repairsAllowed) return from;
     for (const [h, row] of Object.entries(this.storeMeta.unreadRows ?? {}))
       if (this.earlierUnread[h]?.hlc === row.hlc)
         from = Math.min(from, Math.max(0, row.from - RECHECK_BACK));
@@ -641,18 +639,35 @@ export class LocalStore {
     return { error: "conflict", message: CONFLICT_MESSAGES.moveDone };
   }
 
+  /** An outbox row the relay refused for a newer row this device hasn't read: it waits (`resolveSuperseded`). */
+  private waits(h: string, row: SealedRow): boolean {
+    const lost = this.superseded.get(h);
+    return lost !== undefined && compareHlc(row.hlc, lost) < 0;
+  }
+
+  /**
+   * How many outbox rows `pending` would hand out: the others wait, and
+   * count in `outboxCount` only. Above 0 after a pull, that pull made some
+   * ready: the runner syncs once more (the store emits then too). Never
+   * loop on `outboxCount`, a waiting edit stays in it.
+   */
+  get toSend(): number {
+    let n = 0;
+    for (const [h, row] of this.outbox) if (!this.waits(h, row)) n++;
+    return n;
+  }
+
   /**
    * Up to `limit` outbox rows to push, one per record (its newest version).
-   * Not those the relay just refused for a newer row: pulled first.
+   * Not those that wait for the row the relay holds over them (`toSend`).
    */
   pending(limit: number): SealedRow[] {
     // Drain ordinary changes even if the relay predates multipart recovery.
     const rows: SealedRow[] = [];
     let recovery: SealedRow | undefined;
-    for (const row of this.outbox.values()) {
+    for (const [h, row] of this.outbox) {
       if (rows.length >= limit) break;
-      const lost = this.superseded.get(hex(row.slot));
-      if (lost !== undefined && compareHlc(row.hlc, lost) < 0) continue;
+      if (this.waits(h, row)) continue;
       if (row.blob.length > BLOB_MAX_BYTES) recovery ??= row;
       else rows.push(row);
     }
@@ -665,9 +680,10 @@ export class LocalStore {
    * The relay took these slots, its answer's `seq` (`POST sync/changes`);
    * `superseded` lost to a newer version, pulled next with a conflict note:
    * they stay in the outbox until this device has read that version
-   * (`resolveSuperseded`), and the next clock is above it. A slot's outbox row leaves only if it is still the version `pending`
-   * handed out: a write made during the push stays. The `seq` of each slot
-   * taken is remembered (`StoreMeta.pushed`, `keepOwnUnsent`).
+   * (`resolveSuperseded`), and the next clock is above it. A slot's outbox
+   * row leaves only if it is still the version `pending` handed out: a write
+   * made during the push stays. The `seq` of each slot taken is remembered
+   * (`StoreMeta.pushed`, `keepOwnUnsent`).
    */
   acknowledge(
     slots: Uint8Array[],
@@ -1707,16 +1723,20 @@ export class LocalStore {
   /**
    * A relay row of this key's epoch that it can't open, where this store
    * holds a version of the same record: that version goes back to the relay
-   * above it, with its edit's own clock. Only when nothing on this device
-   * can be why it doesn't open, all of these:
-   * - the relay knows this key as the Pocket's (`setKeyConfirmed`);
+   * above it, with its edit's own clock. An edit not sent yet too: sent
+   * above a good row this device merely failed to open, it would cover a
+   * newer one. Only when nothing on this device can be why it doesn't open,
+   * all of these:
+   * - the relay knows this key as the Pocket's and every device has updated
+   *   (`setRepairsAllowed`);
    * - the row was there, the same, in an earlier session of the store
    *   (`StoreMeta.unreadRows`): one session may read badly from end to end;
    * - this device has just opened its own stored row of that record;
    * - another row of the same pull opened or, when there is no other, a row
    *   sealed here did.
-   * Not above a clock the relay would refuse, and `REPAIRS_MAX` times per
-   * launch. Otherwise nothing is sent and the row stays aside.
+   * Not above a clock the relay would refuse, and once per session: what
+   * comes over the answer is a new row, for the next one. Otherwise nothing
+   * is sent, the row stays aside, and an edit stays in the outbox.
    */
   private async answerUnreadable(
     plan: Plan,
@@ -1730,13 +1750,11 @@ export class LocalStore {
     const known = plan.unreadRows[h];
     if (known?.hlc !== row.hlc)
       plan.unreadRows[h] = { hlc: row.hlc, from: pass.from };
-    if (!this.keyConfirmed || this.earlierUnread[h]?.hlc !== row.hlc) return;
+    if (!this.repairsAllowed || this.earlierUnread[h]?.hlc !== row.hlc) return;
     const { hlc } = "aside" in best ? best.aside.raw : best.record;
     const older = compareHlc(hlc, row.hlc) <= 0;
-    // A change not sent yet goes its own way (`resolveSuperseded`).
-    if (this.outbox.has(h) || plan.outboxPut.has(h)) return;
-    const times = this.repairs.get(h) ?? 0;
-    if (times >= REPAIRS_MAX) return;
+    // Already on its way above that row.
+    if (!older && this.outbox.has(h)) return;
     if (older && millisOf(row.hlc) - wall > MAX_CLOCK_AHEAD_MS) return;
     const raw =
       "aside" in best
@@ -1746,7 +1764,7 @@ export class LocalStore {
     const reads =
       pass.opened > 0 || (pass.closed === 1 && (await this.opensOwnSeal()));
     if (!reads) return;
-    this.repairs.set(h, times + 1);
+    delete this.earlierUnread[h];
     delete plan.unreadRows[h];
     if (this.heldAside(plan, h)?.reason === "decrypt") {
       plan.quarantinePut.delete(h);
@@ -1776,15 +1794,13 @@ export class LocalStore {
 
   /**
    * After a complete pull, the outbox rows the relay refused for a newer row
-   * that didn't come as one this device reads. A change made on this device
-   * goes up again above that row, with its own clock kept: a device that
-   * holds a later one sends that above. It waits while the row's clock is
-   * further ahead than the relay takes, and never leaves the outbox for a
-   * row nobody could read. A copy of another device's record leaves it: it
-   * is `answerUnreadable`'s.
+   * that didn't come as one this device reads: they wait, whoever wrote
+   * them. A row leaves the outbox when the relay took it or when a version
+   * read here beats it, one kept aside for a newer app included. That row
+   * is noted for the next session, to be read again and, if it still
+   * doesn't open, answered (`answerUnreadable`).
    */
   private async resolveSuperseded(plan: Plan): Promise<void> {
-    const wall = this.wallNow();
     for (const [h, lost] of [...this.superseded]) {
       const unsent = plan.outboxDelete.has(h)
         ? undefined
@@ -1793,20 +1809,21 @@ export class LocalStore {
         this.superseded.delete(h);
         continue;
       }
-      const record = await this.recordAt(plan, h);
-      const best = await this.latest(plan, h, record);
-      if (!best) continue;
-      const origin = originOf("aside" in best ? best.aside.raw : best.record);
-      const own =
-        !("aside" in best) &&
-        origin.slice(19) === this.ctx.deviceId &&
-        millisOf(origin) > 0;
-      if (!own) {
+      const best = await this.latest(plan, h, await this.recordAt(plan, h));
+      if (
+        best &&
+        "aside" in best &&
+        compareHlc(best.aside.raw.hlc, lost) >= 0
+      ) {
         plan.outboxPut.delete(h);
         plan.outboxDelete.set(h, unsent.slot);
         this.superseded.delete(h);
-      } else if (millisOf(lost) - wall <= MAX_CLOCK_AHEAD_MS)
-        await this.sendAbove(plan, h, best, lost, wall);
+        continue;
+      }
+      // Not in this pull: the cursor is past it, so the next session starts over.
+      const known = plan.unreadRows[h];
+      if (!known || compareHlc(known.hlc, lost) < 0)
+        plan.unreadRows[h] = { hlc: lost, from: 0 };
     }
   }
 
