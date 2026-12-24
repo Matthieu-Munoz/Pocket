@@ -1,6 +1,6 @@
 # Sans date fixe round
 
-Named round `sans-date`, on `claude/sans-date-round-7d781c`, cut from `actions-round` at `30daaa6d`. Keel, motion and actions have shipped; this one waits for the owner's word. Follows [phase-sessions.md](../phase-sessions.md).
+Named round `sans-date`, on `claude/sans-date-round-7d781c`, cut from `actions-round` at `30daaa6d`. Keel, motion and actions have shipped; this one shipped after them on 24 December. Follows [phase-sessions.md](../phase-sessions.md).
 
 **The owner's words (24 December 2026):** "I feel like there's still one type of spending not categorised: let's say I know next month I'll need to go to the coiffeur, that's a one time spent somewhere in the month. Not a budget to spend throughout the month and no fixed date. I'm pretty sure the app doesn't allow that. And if it does, it's not obvious nor intuitive so we must fix that accordingly. Think of everything and fill in all the gaps."
 
@@ -54,7 +54,7 @@ Against `actions-round` `9d166588`, since shipped.
 
 ## Outcome
 
-Built on both apps, 24 December 2026, on `claude/sans-date-round-7d781c`. Not pushed, not merged, not deployed.
+Built on both apps, 24 December 2026, on `claude/sans-date-round-7d781c`. Shipped the same day ([Shipped](#shipped)).
 
 **The story, checked.** In the browser (`e2e/undated.spec.ts`, 6 tests) and by hand on an Android emulator:
 
@@ -68,22 +68,17 @@ Built on both apps, 24 December 2026, on `claude/sans-date-round-7d781c`. Not pu
 
 ### Gate
 
-Run locally on 24 December in a clean worktree, the machine shared with other sessions. **No single `pnpm verify --docker` run was green from end to end;** every step passed on `087753e9`, across the runs below, except the web unit tests, which passed whole on `5b7d858d`.
+**Green in one full run,** 24 December, on `804b5ddb`, the commit that shipped: `pnpm verify --docker` in a clean worktree, 1114 s, every step. 710 browser tests passed, 56 skipped (55 only take screenshots, 1 needs `next dev`). Browser workers held at 4, the machine being shared.
 
-| Step                                                                                       | Result | Commit     |
-| ------------------------------------------------------------------------------------------ | ------ | ---------- |
-| Tokens, motion check, schema, lint, typecheck, web build, no dev door                      | pass   | `087753e9` |
-| Docker images and smoke test, Android bundle, motion previews                              | pass   | `087753e9` |
-| Unit: shared 3549, Android 4706 (2 skipped), db 40, tokens 80, admin 19                    | pass   | `087753e9` |
-| Unit: web 3589, with 4 workers                                                             | pass   | `5b7d858d` |
-| Browser, every spec: 709 passed, 56 skipped (55 only take screenshots, 1 needs `next dev`) | pass   | `087753e9` |
+Found by the runs before it, and fixed:
 
-`5b7d858d` adds only `setup-edits.spec.ts` (17 of 17 there), an admin script (its test passes) and a doc. What comes after it is docs.
+- **`/reports` 149 bytes over its 394 kB.** Naming a line's type loaded all of the editor's form logic. It is now in `line-kind-form.ts`, and the page is 0.78 kB lighter.
+- **`plan-motion.wiring.test.ts`:** the editor's fade starts about 50 ms after the click, and the test looked at 40. Reproduced by slowing the CPU 4 times.
+- **`slip-glide.wiring.test.ts`:** the slip's 350 ms rise could end between two calls to the browser. Reproduced with a 400 ms pause. Both now record movements as they start: 8 of 8 at a load of 79, and red when the movement is removed.
+- **`activity.spec.ts:934`:** read the header while the arrival's bills were still being sent.
+- **`PurchaseSheet.test.tsx`:** a fixed 40 ms wait, fixed in the actions round.
 
-What failed on the way:
-
-- **Ours, fixed:** two unaligned tables (lint), and `/reports` 149 bytes over its 394 kB. Naming a line's type loaded all of the editor's form logic; it is now in `line-kind-form.ts`, and the page is 0.78 kB lighter.
-- **One failure each, a different test each time, none seen twice:** `PurchaseSheet.test.tsx` (40 ms wait, since fixed in the actions round), `offline-online.test.ts` (30 s database setup), `plan.spec.ts:800` (its detail was lost; 4 of 4 since), `activity.spec.ts:934` (read while _envoi…_ showed), `slip-glide.wiring.test.ts` and `plan-motion.wiring.test.ts` (they catch a short movement as it plays; 6 of 6 alone, each). Read as machine load.
+Failed once, cause not found: `plan.spec.ts:800` (its detail was lost). `offline-online.test.ts` timed out once on its database setup, at a high load. Both have passed in every run since.
 
 **Not checked:** a real phone, TalkBack, Safari, real sync between two devices with these lines, and on a device: closing the month for real, a recurring one, the form in dark.
 
@@ -93,3 +88,13 @@ What failed on the way:
 - Leaving the new line opened from Add loses what was typed on Android, and not on web (decision 16).
 - At 200 % text, Android's Clôture slip cuts the bottom of a _g_ in its title. The title is every slip's, not only this round's.
 - `TransactionEditor.tsx` has a type error once Expo has generated its route types (`addPath`, from `b98fc582`); a clean checkout doesn't show it.
+
+## Shipped
+
+**24 December 2026, on the owner's word: `main` and production `804b5ddb`, APK 3562.** With it, the Google sign-in fix (`51af5c50`). Web live at 13:59, APK at 13:59. Backup before the deploy: `/opt/pocket-backups/pocket-20261224-125855.sql.gz`.
+
+**Checked in production:** health, version and build hash; every table's row count the same before and after (129 records, 2 devices); no error in the web log; the published APK's checksum, version and signature; on the signed-out sign-in page, a real click on _Continuer avec Google_ opens Google's window in Chromium and WebKit.
+
+**Not checked:** a sign-in carried to its end, anything signed in, the update from inside the app, the release APK started on a device.
+
+**Going back:** no migration, so the web goes back with `pocket-web:previous`. The older app reads the same records, and drops `undated` from a line it edits. Android refuses a lower version code: revert on `main`, deploy, then publish.

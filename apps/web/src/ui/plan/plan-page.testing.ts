@@ -104,13 +104,43 @@ export type Play = {
   from: string;
 };
 
-/** Runs `act` in the page, then says what plays once it has rendered. */
-export function plays(act: string, wait = 40): Promise<Play[]> {
+/**
+ * Runs `act` in the page, then says what plays once it has rendered. The line
+ * editor takes about 50 ms to draw, more on a busy machine: with `until`, waits
+ * for something to move on an element of that class, and counts it even if it
+ * has ended since.
+ */
+export function plays(act: string, wait = 40, until = ""): Promise<Play[]> {
   return page.evaluate(
-    async ({ act, wait }) => {
-      new Function(`return (${act})`)();
-      await new Promise((done) => setTimeout(done, wait));
-      return document.getAnimations().map((play) => {
+    async ({ act, wait, until }) => {
+      const { animate } = Element.prototype;
+      const started: Animation[] = [];
+      const moved = () =>
+        started.some((play) =>
+          (
+            (play.effect as KeyframeEffect).target as HTMLElement
+          ).className.includes(until),
+        );
+      if (until)
+        Element.prototype.animate = function (...how) {
+          const play = animate.apply(this, how);
+          started.push(play);
+          return play;
+        };
+      try {
+        new Function(`return (${act})`)();
+        await new Promise((done) => setTimeout(done, wait));
+        const late = performance.now() + 10_000;
+        while (until && !moved() && performance.now() < late)
+          await new Promise((done) => setTimeout(done, 4));
+      } finally {
+        Element.prototype.animate = animate;
+      }
+      const all = new Set([
+        ...document.getAnimations(),
+        ...started.filter((play) => play.playState !== "idle"),
+      ]);
+      return [...all].map((play) => {
         const effect = play.effect as KeyframeEffect;
         const el = effect.target as HTMLElement;
         const frames = effect.getKeyframes();
@@ -133,7 +163,7 @@ export function plays(act: string, wait = 40): Promise<Play[]> {
         };
       });
     },
-    { act, wait },
+    { act, wait, until },
   );
 }
 export const click = (selector: string, text = "") =>
