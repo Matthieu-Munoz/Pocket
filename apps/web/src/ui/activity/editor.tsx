@@ -22,6 +22,7 @@ import {
   newLineStart,
   onlyTagsChanged,
   retagged,
+  SCHEMA_MESSAGES,
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,16 @@ import { runOrThrow } from "@/local/run";
 import { accountHref } from "@/ui/accounts/accounts-view";
 import { addDataFrom } from "@/ui/add/add-local";
 import { plannedByLine } from "@/ui/add/add-view";
-import { preventJoinedAmounts, rawCents, typeAmount } from "@/ui/add/amount";
+import {
+  enterSettles,
+  preventJoinedAmounts,
+  rawCents,
+  refusalMessage,
+  settledAmount,
+  type TypingStep,
+  typeInField,
+  wasLeft,
+} from "@/ui/add/amount";
 import {
   type AddDraft,
   countsForChoices,
@@ -74,6 +84,7 @@ import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { SumUnder, useSumTotal } from "@/ui/system/money-field-total";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -184,6 +195,31 @@ export function Editor({
   const changed = draftChanged(start, draft);
   useLeaveGuard(changed && !busy);
   const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
+  // Why the amount can't be read, or what was pasted: until its next edit.
+  // Nothing saves until then, whatever stands there (KD3).
+  const [amountError, setAmountError] = useState<string | null>(null);
+  // The amount's comma was typed as a dot (`Typing`).
+  const dotTyped = useRef(false);
+  const sum = useSumTotal(amountError ? "" : draft.amountText);
+  const onAmount = (step: TypingStep) => {
+    if ("raw" in step) {
+      dotTyped.current = step.dot;
+      setAmountError(null);
+      update({ amountText: step.raw });
+      return;
+    }
+    setAmountError(refusalMessage(step.text));
+    // A paste refused leaves the amount that was there.
+    if (!step.whole) update({ amountText: step.text });
+  };
+  /** The amount is left, or Enter goes on with it: a sum becomes its total. */
+  const settleAmount = (left: boolean) => {
+    const { amountText } = draft;
+    const total = settledAmount(amountText);
+    if (total !== amountText) update({ amountText: total });
+    else if (left && amountText !== "" && rawCents(amountText) === null)
+      setAmountError(refusalMessage(amountText));
+  };
   // The name as typed here, until one of the known ones is taken (LG-61).
   const [typedName, setTypedName] = useState("");
   const names =
@@ -209,7 +245,9 @@ export function Editor({
           : null,
       [picker.open, data.today],
     ) ?? NO_PLAN;
-  const valid = validateDraft(draft, ctx, { original: tx, pendingTransferId });
+  const valid = amountError
+    ? { ok: false as const, errors: { amount: amountError } }
+    : validateDraft(draft, ctx, { original: tx, pendingTransferId });
   if (valid.ok && legacy && draft.name === start.name && !draft.description) {
     valid.body.name = null;
     valid.body.description = tx.description;
@@ -219,7 +257,7 @@ export function Editor({
       valid.ok && tx.type !== "adjustment"
         ? activityEditPreview(state, data.today, tx, valid.body)
         : null,
-    [draft, tx, data.today],
+    [draft, tx, data.today, amountError],
   );
   const stale = live.updatedAt !== tx.updatedAt;
   // Its tag renamed beside it: the form goes on, with what was typed.
@@ -239,6 +277,7 @@ export function Editor({
       data,
     );
     setOriginal(live);
+    setAmountError(null);
     setTypedName("");
     setStart(next);
     setDraft(next);
@@ -499,31 +538,66 @@ export function Editor({
         }}
       >
         <fieldset disabled={busy} className="min-w-0 pb-8">
-          {/* The lock's .amtl: 52px, tight, its € 30px, 8px after (FX-08). */}
-          <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
-            <span className="sr-only">Montant en euros</span>
-            <input
-              {...preventJoinedAmounts(() => update({ amountText: "" }))}
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0"
-              value={draft.amountText}
-              size={Math.max(1, draft.amountText.length)}
-              className="min-w-0 max-w-[85%] [field-sizing:content]"
-              onChange={(e) => {
-                const step = typeAmount(e.target.value);
-                update({
-                  amountText: "raw" in step ? step.raw : e.target.value,
-                });
-              }}
-            />
-            <span
-              aria-hidden
-              className="text-(length:--text-amount-path) tracking-normal"
-            >
-              €
-            </span>
-          </label>
+          <SumUnder
+            align="start"
+            cents={sum}
+            refused={
+              amountError ? (
+                <span role="alert" id={`${id}-amount`} className="text-error">
+                  {amountError}
+                </span>
+              ) : null
+            }
+          >
+            {/* The lock's .amtl: 52px, tight, its € 30px, 8px after (FX-08). */}
+            <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
+              <span className="sr-only">Montant en euros</span>
+              <input
+                {...preventJoinedAmounts(() =>
+                  setAmountError(SCHEMA_MESSAGES.amountMissing),
+                )}
+                aria-invalid={amountError ? true : undefined}
+                aria-describedby={amountError ? `${id}-amount` : undefined}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={draft.amountText}
+                size={Math.max(1, draft.amountText.length)}
+                className="min-w-0 max-w-[85%] [field-sizing:content]"
+                onInput={(e) => {
+                  // The amount still there, put back over itself after a paste
+                  // refused: no change to React, and it counts again.
+                  if (amountError && e.currentTarget.value === draft.amountText)
+                    setAmountError(null);
+                }}
+                onChange={(e) =>
+                  onAmount(
+                    typeInField(e.target, e.nativeEvent as InputEvent, {
+                      raw: draft.amountText,
+                      dot: dotTyped.current,
+                    }),
+                  )
+                }
+                onBlur={(e) => {
+                  if (wasLeft(e.target)) settleAmount(true);
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    enterSettles(e.currentTarget)
+                  )
+                    settleAmount(false);
+                }}
+              />
+              <span
+                aria-hidden
+                className="text-(length:--text-amount-path) tracking-normal"
+              >
+                €
+              </span>
+            </label>
+          </SumUnder>
           <Reveal show={stale && !busy}>
             <div role="alert">
               Cette opération a changé.{" "}
@@ -820,7 +894,8 @@ export function Editor({
         </fieldset>
         {changed ? (
           <div className="sticky bottom-0 z-(--z-dock) -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray large:mx-0">
-            <Reveal show={!valid.ok}>
+            {/* The amount's own is said under it. */}
+            <Reveal show={!valid.ok && !amountError}>
               {valid.ok ? null : (
                 <p role="alert">{Object.values(valid.errors)[0]}</p>
               )}

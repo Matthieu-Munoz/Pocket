@@ -71,6 +71,7 @@ vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => local.reduced,
 }));
 vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
+vi.mock("expo-clipboard", () => ({}));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
   useLocalSearchParams: () =>

@@ -146,6 +146,7 @@ function GroupEditorForm({
         value={name}
         autoComplete="off"
         readOnly={saving}
+        data-autofocus={initial.name === "" || undefined}
         errorText={nameError}
         onChange={(event) => {
           setName(event.target.value);

@@ -1250,6 +1250,43 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
   });
 }
 
+// The fields' bug row: a key refused in the middle joined what was left.
+for (const [typed, shown, cents] of [
+  ["12+3,50", "12+3,50", 1550],
+  ["1.234,56", "1\u202f234,56", 123456],
+] as const) {
+  test(`Add reads ${typed} typed key by key, whole`, async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    const input = dialog.getByRole("textbox", { name: /^Montant/ });
+    await input.pressSequentially(typed);
+    await expect(input).toHaveValue(shown);
+    await row(dialog, NONE).click();
+    await expect(dialog).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+    expect(saved).toMatchObject([{ type: "expense", amount: cents }]);
+  });
+}
+
+test("Add never joins what is typed around a key it refuses", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  for (const typed of ["15-2,5", "12x34", "12,3456", "12,5,6"]) {
+    await input.fill("");
+    await input.pressSequentially(typed);
+    await expect(input).toHaveValue(typed);
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await row(dialog, NONE).click();
+    await expect(input).toBeFocused();
+  }
+  expect(await transactions(account.pocketId)).toHaveLength(0);
+});
+
 test("Add keeps the logical caret through regrouping", async ({
   app: page,
 }) => {

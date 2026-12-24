@@ -251,7 +251,7 @@ describe("Add under a sync (Y11)", () => {
     await call("amount", "onSettled", edit);
     expect(props("amount").text).toBe("40");
     expect(props("amount").edit).toMatchObject({ from: "400", to: "40" });
-    await call("amount", "onPaste", 4200);
+    await call("amount", "onPaste", "42");
     expect(props("amount").text).toBe("42");
     expect(props("amount").edit).toBeFalsy();
     await call("keypad", "onKey", "clear");
@@ -359,6 +359,32 @@ describe("Add under fast keys (G-6)", () => {
     expect(seen.saved.map((b) => b.amount)).toEqual([4200]);
     expect(props("amount").text).toBe("42");
     await root.unmount();
+  });
+
+  it("a refused paste saves nothing and goes no further until the next key (KD3)", async () => {
+    // A known line: the tall key saves. No line: it goes on.
+    for (const params of [{ line: ids.lines.courses }, {}]) {
+      seen.saved = [];
+      seen.props = {};
+      const root = await mount(<AddScreen params={params} />);
+      await live(() => press(["4", "2"]));
+      await call("amount", "onPaste", "bonjour");
+      expect(props("amount")).toMatchObject({
+        text: "42",
+        error: "Indique un montant",
+      });
+      await call("keypad", "onSave");
+      await call("amount", "onEnter");
+      expect(seen.saved).toEqual([]);
+      expect(seen.props.what).toBeUndefined();
+      expect(props("amount").error).toBe("Indique un montant");
+      await call("keypad", "onKey", "5");
+      expect(props("amount")).toMatchObject({ text: "425", error: null });
+      await call("keypad", "onSave");
+      if (params.line) expect(seen.saved.map((b) => b.amount)).toEqual([42500]);
+      else expect(props("what").amount).toMatch(/^425,00/);
+      await root.unmount();
+    }
   });
 
   it("takes the keyboard's action key on what was just typed", async () => {

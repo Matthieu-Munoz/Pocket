@@ -43,9 +43,10 @@ import { objectTextStyle, textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { springFor } from "../motion";
 import { AmountEntry } from "../objects/AmountEntry";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
 import { Ticket } from "../objects/Ticket";
 import { Unfold } from "../objects/Unfold";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { boardStyle } from "../plan/board-style";
 import { firstArrival } from "../plan/choreography";
 import { EmptyState } from "../pocket/EmptyState";
@@ -763,7 +764,7 @@ export function Project({
   onNewAccount: (draft: Draft) => void;
 }) {
   const proposal = spread ? view.spread : null;
-  const keys = useKeypadAmount(draft?.cents ?? null);
+  const keys = useSheetAmount(draft?.cents ?? null);
   const [name, setName] = useState(draft?.name ?? "");
   const [target, setTarget] = useState<MonthKey | null>(draft?.target ?? null);
   const [selected, setAccount] = useState(view.accounts[0]?.id);
@@ -856,8 +857,7 @@ export function Project({
         {!spread ? (
           <AmountEntry
             label={OUTLOOK_COPY.price}
-            text={keys.text}
-            filled={keys.filled}
+            {...keys.entry}
             supportingText={keys.helper}
           />
         ) : null}

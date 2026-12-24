@@ -288,6 +288,7 @@ function Gallery() {
           label="Montant"
           text={entry}
           onChangeText={setEntry}
+          onRefused={noop}
         />
         <View>
           <FieldRow label="Nom">

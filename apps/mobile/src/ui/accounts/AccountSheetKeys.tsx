@@ -7,19 +7,25 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { corner, size, space, type as typography } from "@pocket/tokens";
+import { getStringAsync } from "expo-clipboard";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AmountCatcher } from "../add/AmountCatcher";
 import { ADD_COPY } from "../add/copy";
 import { typedAmountText } from "../add/keypad-input";
-import { heroFamily, KEY_FAMILY } from "../fonts";
+import { heroFamily, KEY_FAMILY, textStyle } from "../fonts";
 import { MovingSuffix, useTypedEdit } from "../objects/MovingSuffix";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { createSettler, SETTLE_MS } from "../pocket/result-strip";
+import { amountInputText } from "../system/amount";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { sheetWidth } from "../system/keyboard";
 import { PressBase } from "../system/PressBase";
+import { Reveal } from "../system/Reveal";
+import { readTypedAmount } from "../system/typed-amount";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { unseenText } from "../theme-map";
@@ -47,12 +53,18 @@ function amountEm(figure: string) {
 
 /**
  * The sheet's amount. What a key types or erases moves, as on Add
- * (`controls.amount.type`); the sign alone changes in place.
+ * (`controls.amount.type`); the sign alone changes in place. Holding it opens
+ * the system's _Coller_ and a real keyboard types in it (`AmountCatcher`): an
+ * amount or a sum's total takes its place; anything else leaves the figure,
+ * and the line under it says why until the next edit (`refused`, the sheet's:
+ * it saves nothing meanwhile).
  */
 export function AccountSheetAmount({
   text,
   filled,
   signed,
+  refused = null,
+  onRefused,
   onKey,
   disabled,
 }: Controls & {
@@ -60,11 +72,35 @@ export function AccountSheetAmount({
   /** Still the amount filled in: a key replaces it. */
   filled?: boolean;
   signed: boolean;
+  /** Why what was pasted can't be the amount. */
+  refused?: string | null;
+  onRefused: (message: string) => void;
 }) {
   const theme = useTheme();
   const { pocket } = theme;
   const reduced = useReducedMotion();
-  const [edit, settled] = useTypedEdit(text.replace(/^-/, ""), filled);
+  const [typedEdit, settled] = useTypedEdit(text.replace(/^-/, ""), filled);
+  // Put there whole, an amount rises by no digit.
+  const [pasted, setPasted] = useState<string | null>(null);
+  if (pasted !== null && pasted !== text) setPasted(null);
+  const edit = pasted === text ? null : typedEdit;
+  const onPaste = (copied: string) => {
+    if (disabled) return;
+    const read = readTypedAmount(copied, {
+      allowZero: true,
+      allowNegative: signed,
+    });
+    if ("error" in read) {
+      haptic("reject");
+      onRefused(read.error);
+      return;
+    }
+    const total = amountInputText(read.cents);
+    setPasted(total);
+    onKey("clear");
+    for (const key of total.replace(/^-/, "")) onKey(key as SheetKey);
+    if (total.startsWith("-")) onKey("sign");
+  };
   const cents = parseMoney(text);
   const spoken =
     cents === null
@@ -144,7 +180,7 @@ export function AccountSheetAmount({
       </Text>
     );
   }
-  return (
+  const row = (
     <View style={styles.figureRow}>
       {signed ? (
         <IconButton
@@ -158,6 +194,11 @@ export function AccountSheetAmount({
         accessible
         accessibilityLabel={label}
         accessibilityLiveRegion="polite"
+        accessibilityActions={[{ name: "paste", label: ADD_COPY.paste }]}
+        onAccessibilityAction={async (e) => {
+          if (e.nativeEvent.actionName !== "paste") return;
+          onPaste(await getStringAsync().catch(() => ""));
+        }}
         style={[styles.label, { marginEnd }]}
       >
         {drawn(typed, false)}
@@ -172,7 +213,31 @@ export function AccountSheetAmount({
             {drawn(leaving ? edit.from : typed, true)}
           </MovingSuffix>
         ) : null}
+        <AmountCatcher
+          onKey={(key) => {
+            if (key === "00") return;
+            onKey(key);
+          }}
+          onPaste={onPaste}
+        />
       </View>
+    </View>
+  );
+  return (
+    <View>
+      {row}
+      <Reveal open={refused !== null}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            textStyle("bodyMedium"),
+            styles.refused,
+            { color: pocket.ink },
+          ]}
+        >
+          {refused}
+        </Text>
+      </Reveal>
     </View>
   );
 }
@@ -232,6 +297,7 @@ export function AccountSheetKeys({ onKey, disabled }: Controls) {
 const styles = StyleSheet.create({
   figureRow: { flexDirection: "row", alignItems: "center" },
   label: { flex: 1 },
+  refused: { textAlign: "center" },
   amount: {
     fontFamily: heroFamily("real"),
     textAlign: "center",

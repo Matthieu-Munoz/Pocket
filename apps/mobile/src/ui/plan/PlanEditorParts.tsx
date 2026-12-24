@@ -28,9 +28,9 @@ import { Chevron } from "../system/Chevron";
 import { EntryAmountField } from "../system/EntryAmountField";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
-import { Reveal } from "../system/Reveal";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
+import { readTypedAmount } from "../system/typed-amount";
 import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
@@ -80,6 +80,8 @@ export function EditorAmount({
   field = "amount",
   label = EDITOR_COPY.amountInEuros,
   allowZero = false,
+  onNext,
+  autoFocus,
 }: {
   value: Cents | null;
   onChange: (amount: Cents | null, error: string | null) => void;
@@ -89,11 +91,25 @@ export function EditorAmount({
   field?: string;
   label?: string;
   allowZero?: boolean;
+  /** Goes to the next field (`useFieldChain`). */
+  onNext?: () => void;
+  /** The first empty field of a new object. */
+  autoFocus?: boolean;
 }) {
   return (
     <FieldAnchor name={field}>
       <Entry
-        {...{ value, onChange, error, disabled, steps, label, allowZero }}
+        {...{
+          value,
+          onChange,
+          error,
+          disabled,
+          steps,
+          label,
+          allowZero,
+          onNext,
+          autoFocus,
+        }}
       />
     </FieldAnchor>
   );
@@ -107,62 +123,69 @@ function Entry({
   steps,
   label,
   allowZero,
+  onNext,
+  autoFocus,
 }: Parameters<typeof EditorAmount>[0]) {
   const { pocket } = useTheme();
-  const [typed, type] = useAmountText(value, onChange, { allowZero });
+  const [typed, type, { refused, refuse }] = useAmountText(value, onChange, {
+    allowZero,
+  });
+  // A refused paste leaves the amount on screen, worth nothing to the form: a
+  // step goes on from it.
+  const kept = refused ? readTypedAmount(typed, { allowZero }) : null;
+  const from = value ?? (kept && "cents" in kept ? kept.cents : null) ?? 0;
   const stack = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={{ marginBottom: space[2] + space.half }}>
-      <View style={[styles.row, styles.entry]}>
-        <EntryAmountField
-          label={label ?? EDITOR_COPY.amountInEuros}
-          text={typed}
-          onChangeText={type}
-          error={error}
-          disabled={disabled}
-          maxWidth={steps && !stack ? "66%" : "100%"}
-        />
-        {steps ? (
-          <View style={{ flexDirection: "row", gap: space[1] }}>
-            {([-1, 1] as const).map((dir) => {
-              const next = stepAmount(value ?? 0, dir);
-              return (
-                <PressBase
-                  key={dir}
-                  variant="key"
-                  radius={corner.medium}
-                  stateLayer={pocket.ink}
-                  accessibilityLabel={
-                    dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
-                  }
-                  disabled={
-                    disabled ||
-                    next > MAX_CENTS ||
-                    next === (value ?? 0) ||
-                    (!allowZero && next === 0)
-                  }
-                  onPress={() => onChange(next, null)}
-                  minTarget={size.touchTarget}
-                  objectStyle={[styles.step, { backgroundColor: pocket.field }]}
-                >
-                  <Icon
-                    color={pocket.ink}
-                    name={dir === 1 ? "add" : "remove"}
-                  />
-                </PressBase>
-              );
-            })}
-          </View>
-        ) : null}
-      </View>
-      <Reveal open={Boolean(error)}>
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[textStyle("bodyMedium"), { color: pocket.ink }]}
-        >
-          {error}
-        </Text>
-      </Reveal>
+      <EntryAmountField
+        label={label ?? EDITOR_COPY.amountInEuros}
+        text={typed}
+        onChangeText={type}
+        refused={refused}
+        onRefused={refuse}
+        error={error}
+        disabled={disabled}
+        onNext={onNext}
+        autoFocus={autoFocus}
+        maxWidth={steps && !stack ? "66%" : "100%"}
+        beside={
+          steps ? (
+            <View style={{ flexDirection: "row", gap: space[1] }}>
+              {([-1, 1] as const).map((dir) => {
+                const next = stepAmount(from, dir);
+                return (
+                  <PressBase
+                    key={dir}
+                    variant="key"
+                    radius={corner.medium}
+                    stateLayer={pocket.ink}
+                    accessibilityLabel={
+                      dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
+                    }
+                    disabled={
+                      disabled ||
+                      next > MAX_CENTS ||
+                      next === from ||
+                      (!allowZero && next === 0)
+                    }
+                    onPress={() => onChange(next, null)}
+                    minTarget={size.touchTarget}
+                    objectStyle={[
+                      styles.step,
+                      { backgroundColor: pocket.field },
+                    ]}
+                  >
+                    <Icon
+                      color={pocket.ink}
+                      name={dir === 1 ? "add" : "remove"}
+                    />
+                  </PressBase>
+                );
+              })}
+            </View>
+          ) : null
+        }
+      />
     </View>
   );
 }
@@ -473,7 +496,6 @@ const styles = StyleSheet.create({
   },
   // At the row's end, on a line of its own too.
   suggestion: { marginStart: "auto" },
-  entry: { minHeight: space[16], flexWrap: "wrap" },
   step: {
     width: size.touchTarget - space.half,
     height: size.button,

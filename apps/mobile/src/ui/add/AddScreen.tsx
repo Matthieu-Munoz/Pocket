@@ -87,6 +87,7 @@ import { SelectField } from "../system/SelectField";
 import { SharedAxis } from "../system/SharedAxis";
 import { useSnackbar, useSnackbarHeight } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
+import { settledAmountText } from "../system/typed-amount";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
@@ -139,6 +140,7 @@ import {
   type KeypadKey,
   MAX_HELPER_MS,
   maxHelperOnce,
+  readPaste,
 } from "./keypad-input";
 import { keypadHeight } from "./keypad-size";
 import {
@@ -190,6 +192,16 @@ import {
 
 /** The max helper shows once per app session. */
 const SESSION = { shown: false };
+
+type RefusedPaste = Pick<Draft, "amount" | "prefill"> & { message: string };
+/** Why the last paste can't replace this draft's amount, or null. */
+function refusalOf(draft: Draft, refused: RefusedPaste | "none") {
+  return refused !== "none" &&
+    refused.amount === draft.amount &&
+    refused.prefill === draft.prefill
+    ? refused.message
+    : null;
+}
 /** The offline snackbar shows for the first save of an offline period. */
 const OFFLINE = createOfflineNotice();
 
@@ -453,6 +465,11 @@ export function AddScreen({ params }: { params: AddParams }) {
   ]);
 
   const [amountErr, setAmountErr] = useState<string | null>(null);
+  // A paste refused over the amount still there, which nothing saves until it
+  // is edited or changes (KD3). Its newest, for a key landing before a render.
+  const [pasteRefused, setPasteRefused, latestPasteRefused] = useLatestState<
+    RefusedPaste | "none"
+  >(() => "none");
   const [toError, setToError] = useState<string | null>(null);
   const [whatError, setWhatError] = useState<string | null>(null);
   const [helper, setHelper] = useState<string | null>(null);
@@ -642,6 +659,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     // _Suivant_ closes the amount: a digit still on its way isn't part of it.
     if (savingNow.current || stepNow.current !== "amount") return;
     const before = latestDraft();
+    setPasteRefused("none");
     const r = keyPress(before, key);
     if (r.outcome === "ok") {
       if (key === "clear") haptic("longPress");
@@ -653,10 +671,26 @@ export function AddScreen({ params }: { params: AddParams }) {
       return;
     }
     haptic("reject");
+    setAmountErr(null);
     if (r.outcome === "max" && maxHelperOnce(SESSION)) {
       setHelper(ADD_COPY.maxHelper);
       setTimeout(() => setHelper(null), MAX_HELPER_MS);
     }
+  };
+
+  const onPaste = (copied: string) => {
+    if (savingNow.current || stepNow.current !== "amount") return;
+    const read = readPaste(copied);
+    if ("error" in read) {
+      haptic("reject");
+      const { amount, prefill } = latestDraft();
+      setPasteRefused({ amount, prefill, message: read.error });
+      return;
+    }
+    setPasteRefused("none");
+    setAmountEdit(null);
+    setDraft((d) => ({ ...d, amount: read.text, prefill: null }));
+    setAmountErr(null);
   };
 
   const groupOf = (groupId: Id) => data?.groups.find((g) => g.id === groupId);
@@ -787,6 +821,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   const key = tallKeyOf(draft);
   const onTallKey = () => {
     const typed = latestDraft();
+    if (refusalOf(typed, latestPasteRefused())) {
+      haptic("reject");
+      return;
+    }
     if (tallKeyOf(typed) === "save") {
       save(typed, "amount");
       return;
@@ -799,6 +837,9 @@ export function AddScreen({ params }: { params: AddParams }) {
     }
     setAmountErr(null);
     setWhatError(null);
+    // Left for the next step, a sum gives way to its total.
+    setAmountEdit(null);
+    setDraft((d) => ({ ...d, amount: settledAmountText(d.amount) }));
     setStep("what");
   };
 
@@ -1233,23 +1274,11 @@ export function AddScreen({ params }: { params: AddParams }) {
               reduced={reduced}
               onSettled={finishEdit}
               prefill={draft.prefill}
-              error={amountErr}
+              error={refusalOf(draft, pasteRefused) ?? amountErr}
               helper={helper}
-              onPaste={(pasted) => {
-                if (pasted === null || pasted > 9_999_999) {
-                  haptic("reject");
-                  return;
-                }
-                const euros = Math.floor(pasted / 100);
-                const rest = pasted % 100;
-                const text =
-                  rest === 0
-                    ? String(euros)
-                    : `${euros},${String(rest).padStart(2, "0")}`;
-                setAmountEdit(null);
-                setDraft((d) => ({ ...d, amount: text, prefill: null }));
-                setAmountErr(null);
-              }}
+              onPaste={onPaste}
+              onKey={onKey}
+              onEnter={onTallKey}
             />
             <Reveal open={key === "save" && potInfo !== null}>{potInfo}</Reveal>
           </ScrollView>

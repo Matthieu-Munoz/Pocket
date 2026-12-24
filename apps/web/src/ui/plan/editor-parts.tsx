@@ -25,6 +25,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from "react";
 import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
@@ -35,6 +36,10 @@ import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuSection } from "@/ui/system/menu";
 import { MoneyField, type MoneyFieldProps } from "@/ui/system/money-field";
+import {
+  formatMoneyInput,
+  readMoneyInput,
+} from "@/ui/system/money-field-logic";
 import { usePressKey } from "@/ui/system/press-key";
 import { Reveal } from "@/ui/system/reveal";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
@@ -148,10 +153,23 @@ export function EditorAmount({
   step = false,
   ...field
 }: Omit<MoneyFieldProps, "step"> & { step?: boolean }) {
-  const value = field.value ?? 0;
+  // What a refused paste left on screen: worth nothing to the form, and
+  // where a step goes on from.
+  const [kept, setKept] = useState<Cents | null>(null);
+  if (kept !== null && field.value !== null) setKept(null);
+  const value = field.value ?? kept ?? 0;
   return (
     <div className={styles.amount} data-long={value >= 10_000_000}>
-      <MoneyField {...field} hint="0" hintAtRest />
+      <MoneyField
+        {...field}
+        onValueChange={(cents, error, typed) => {
+          const read = typed.refused ? readMoneyInput(typed.text) : null;
+          setKept(read && "cents" in read ? read.cents : null);
+          field.onValueChange(cents, error, typed);
+        }}
+        hint="0"
+        hintAtRest
+      />
       {step ? (
         <div className={styles.steps}>
           {([-1, 1] as const).map((sign) => {
@@ -165,7 +183,12 @@ export function EditorAmount({
                   value === next ||
                   (!field.allowZero && next === 0)
                 }
-                onClick={() => field.onValueChange(next, null)}
+                onClick={() =>
+                  field.onValueChange(next, null, {
+                    text: formatMoneyInput(next),
+                    refused: false,
+                  })
+                }
               />
             );
           })}

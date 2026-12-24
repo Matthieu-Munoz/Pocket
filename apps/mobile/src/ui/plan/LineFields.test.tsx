@@ -626,3 +626,22 @@ describe("LineFields: the account, the pot and what the pickers can make", () =>
     expect(last({ ...bill, loanAccountId: "loan" })).toBe("2056-12");
   });
 });
+
+describe("typing through a new line (SY-82)", () => {
+  it("the name, the amount, then the day where there is one", () => {
+    const goesOn = (form: LineForm) => {
+      const { tree } = fields(form);
+      return tree.nodes.flatMap((n) =>
+        /^(text|amount):/.test(String(n.props.testID))
+          ? [[n.props.testID, n.props.onNext !== undefined]]
+          : [],
+      );
+    };
+    expect(goesOn(spending({}))).toEqual([
+      ["text:Nom", true],
+      ["amount:Montant", false],
+    ]);
+    const bill = goesOn(spending({ kind: "bill", frequency: "monthly" }));
+    expect(bill.map(([, next]) => next)).toEqual([true, true, false]);
+  });
+});

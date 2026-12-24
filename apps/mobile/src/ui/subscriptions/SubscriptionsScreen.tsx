@@ -49,8 +49,9 @@ import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { AmountEntry } from "../objects/AmountEntry";
 import { ChoiceStrip } from "../objects/ChoiceStrip";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
 import { Unfold } from "../objects/Unfold";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { DayPicker } from "../plan/PlanEditorParts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Arrival, Arrive } from "../system/Arrive";
@@ -564,7 +565,7 @@ export function SubscriptionForm({
 }) {
   const row = view.rows.find((r) => r.line.id === target && !r.final);
   const [from] = useState(row?.line.amount ?? 0);
-  const keys = useKeypadAmount(row?.line.amount ?? null);
+  const keys = useSheetAmount(row?.line.amount ?? null);
   const amount = keys.cents ?? 0;
   const [name, setName] = useState("");
   const [yearly, annual] = useState(false);
@@ -643,8 +644,7 @@ export function SubscriptionForm({
     >
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         <AmountEntry
-          text={keys.text}
-          filled={keys.filled}
+          {...keys.entry}
           label={S.amount}
           supportingText={tried && !amount ? C.missingAmount : keys.helper}
         />

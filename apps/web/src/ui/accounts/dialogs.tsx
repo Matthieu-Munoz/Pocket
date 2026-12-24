@@ -134,8 +134,8 @@ const ACCOUNT_FIELDS = [
   "endMonth",
 ] as const;
 
-/** MoneyField returns null for empty and malformed amounts alike. Capture
- * whether the input was cleared before it reports its parsed value. */
+/** MoneyField gives null for empty and malformed amounts alike, and for one
+ * a refused paste holds back: only what was cleared is no amount asked. */
 export function useOptionalAmount(initial: Cents | null) {
   const [value, setValue] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
@@ -146,10 +146,12 @@ export function useOptionalAmount(initial: Cents | null) {
     error,
     input: {
       value,
-      onChangeCapture: (event: { currentTarget: { value: string } }) => {
-        setEmpty(event.currentTarget.value.trim() === "");
-      },
-      onValueChange: (cents: Cents | null, message: string | null) => {
+      onValueChange: (
+        cents: Cents | null,
+        message: string | null,
+        field: { text: string; refused: boolean },
+      ) => {
+        setEmpty(!field.refused && field.text.trim() === "");
         setValue(cents);
         setProblem(message);
       },
@@ -454,6 +456,8 @@ export function AccountForm({
         <MoneyField
           id={`${uid}-balance`}
           readOnly={saving}
+          // A new account has its name already: the first empty field.
+          data-autofocus={account === null || undefined}
           label={loan ? ACCOUNTS_COPY.remaining : "Solde aujourd’hui"}
           value={balance}
           allowZero
@@ -748,7 +752,7 @@ export function PotForm({
         label="Nom"
         value={name}
         readOnly={saving}
-        autoFocus
+        data-autofocus={pot === null || undefined}
         errorText={errors.name}
         onChange={(event) => setName(event.target.value)}
       />

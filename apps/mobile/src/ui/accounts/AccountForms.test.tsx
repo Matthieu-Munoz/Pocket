@@ -713,3 +713,41 @@ describe("what a saved form says, and takes back", () => {
     expect(seen.world?.store.state.get("pot", id)).toBeFalsy();
   });
 });
+
+describe("typing through a form (SY-82, SY-85)", () => {
+  const next = () =>
+    Object.fromEntries(
+      Object.entries(seen.byLabel).flatMap(([label, p]) =>
+        "ref" in p ? [[label, p.onNext !== undefined]] : [],
+      ),
+    );
+  const focused = () =>
+    Object.keys(seen.byLabel).filter((l) => seen.byLabel[l]?.autoFocus);
+
+  it("a new account starts on its balance, a new pot on its name", async () => {
+    let form = await mount(<AccountFormScreen mode="new" kind="loan" />);
+    expect(next()).toEqual({
+      Nom: true,
+      "Reste à payer": true,
+      Mensualité: false,
+    });
+    expect(focused()).toEqual(["Reste à payer"]);
+    await form.unmount();
+    seen.byLabel = {};
+    form = await mount(<PotFormScreen mode="new" accountId={null} />);
+    expect(next()).toEqual({
+      Nom: true,
+      "Solde aujourd’hui": true,
+      Objectif: false,
+    });
+    expect(focused()).toEqual(["Nom"]);
+    await form.unmount();
+  });
+
+  it("an edit opens with no keyboard", async () => {
+    const form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    expect(next()).toEqual({ Nom: false });
+    expect(focused()).toEqual([]);
+    await form.unmount();
+  });
+});

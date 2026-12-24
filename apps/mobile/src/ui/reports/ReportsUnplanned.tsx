@@ -32,7 +32,8 @@ import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { openLineIn, openOperations } from "../home/line-routes";
 import { AmountEntry } from "../objects/AmountEntry";
 import { objectTextStyle } from "../objects/object-type";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { boardStyle } from "../plan/board-style";
 import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -418,7 +419,7 @@ function TypedAmount({
   keys: RefObject<((key: KeypadKey) => void) | null>;
   onAmount: (cents: number | null) => void;
 }) {
-  const entry = useKeypadAmount(start);
+  const entry = useSheetAmount(start);
   const { cents, press } = entry;
   useEffect(() => {
     keys.current = press;
@@ -427,12 +428,7 @@ function TypedAmount({
   tell.current = onAmount;
   useEffect(() => tell.current(cents), [cents]);
   return (
-    <AmountEntry
-      label={label}
-      text={entry.text}
-      filled={entry.filled}
-      supportingText={entry.helper}
-    />
+    <AmountEntry label={label} {...entry.entry} supportingText={entry.helper} />
   );
 }
 

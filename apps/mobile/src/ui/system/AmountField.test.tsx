@@ -7,7 +7,7 @@
 // the amount's baseline: centred in the box beside an input whose own
 // padding and font metrics differ. It now sits in the input's row, aligned
 // on the input's baseline.
-import { useEffect } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
@@ -37,12 +37,52 @@ vi.mock("./Icon", async () => {
     Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
   };
 });
+const felt = vi.hoisted(() => vi.fn());
+vi.mock("./haptics", () => ({ haptic: felt }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
 const { AmountField } = await import("./AmountField");
+
+/** In a form, which holds the cents the field gives. */
+function Held({
+  value: start,
+  onChange,
+  ...props
+}: ComponentProps<typeof AmountField>) {
+  const [value, setValue] = useState(start);
+  return (
+    <AmountField
+      {...props}
+      value={value}
+      onChange={(cents, error) => {
+        setValue(cents);
+        onChange(cents, error);
+      }}
+    />
+  );
+}
+
+/** An optional amount the form can change itself (`put`). */
+let put = (_: number | null) => {};
+const given = vi.fn();
+function Form() {
+  const [value, setValue] = useState<number | null>(6800);
+  put = setValue;
+  return (
+    <AmountField
+      label="Montant"
+      optional
+      value={value}
+      onChange={(cents, error) => {
+        given(cents, error);
+        setValue(cents);
+      }}
+    />
+  );
+}
 
 const draw = () =>
   render(
@@ -163,7 +203,7 @@ describe("clearing an optional amount", () => {
       inputs.length = 0;
       const onChange = vi.fn();
       const root = await mount(
-        <AmountField
+        <Held
           label="Montant"
           value={1200}
           optional={optional}
@@ -171,22 +211,29 @@ describe("clearing an optional amount", () => {
         />,
       );
       try {
-        const type = inputs[0]?.onChangeText as (next: string) => void;
-        await live(() => type("1,2,3"));
+        const type = async (text: string) => {
+          for (let i = text === "" ? 0 : 1; i <= text.length; i++)
+            await live(() =>
+              (latest.props.onChangeText as (next: string) => void)(
+                text.slice(0, i),
+              ),
+            );
+        };
+        await type("1,2,3");
         expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
-        await live(() => type("12,345"));
+        await type("12,345");
         expect(onChange).toHaveBeenLastCalledWith(
           null,
           "Deux chiffres après la virgule au maximum",
         );
-        await live(() => type(""));
+        await type("");
         expect(onChange).toHaveBeenLastCalledWith(
           null,
           optional ? null : "Indique un montant",
         );
-        await live(() => type("0"));
+        await type("0");
         expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
-        await live(() => type("12,50"));
+        await type("12,50");
         expect(onChange).toHaveBeenLastCalledWith(1250, null);
       } finally {
         await root.unmount();
@@ -265,6 +312,105 @@ describe("the amount's _Suivant_", () => {
       />,
     );
     expect(ref).toHaveBeenCalled();
+    await root.unmount();
+  });
+});
+
+describe("a sum in the field (PL-41, AC-69)", () => {
+  const type = (text: string) =>
+    live(() => (latest.props.onChangeText as (t: string) => void)(text));
+  const focus = () => live(() => (latest.props.onFocus as () => void)());
+  const blur = () => live(() => (latest.props.onBlur as () => void)());
+
+  it("shows as pasted, its total under it, then becomes it", async () => {
+    const onChange = vi.fn();
+    const root = await mount(
+      <Held
+        label="Montant"
+        value={null}
+        onChange={onChange}
+        supportingText="Ce mois-ci"
+      />,
+    );
+    await focus();
+    await type("12+3,50");
+    expect(onChange).toHaveBeenLastCalledWith(1550, null);
+    expect(latest.props.value).toBe("12+3,50");
+    expect(latest.props.accessibilityHint).toBe("15,50\u00a0€");
+    // Incomplete again, it keeps the last total.
+    for (const text of ["12+3,5", "12+3,", "12+3", "12+"]) await type(text);
+    expect(latest.props.accessibilityHint).toBe("15\u00a0€");
+    await type("12+3");
+    await blur();
+    expect(latest.props.value).toBe("15");
+    expect(latest.props.accessibilityHint).toBe("Ce mois-ci");
+    await root.unmount();
+  });
+
+  it("leaves the text alone where the form is saving", async () => {
+    const field = (saving: boolean) => (
+      <Held
+        label="Montant"
+        value={null}
+        onChange={() => {}}
+        disabled={saving}
+      />
+    );
+    const root = await mount(field(false));
+    await focus();
+    await type("12+3,50");
+    await root.rerender(field(true));
+    await blur();
+    expect(latest.props.value).toBe("12+3,50");
+    await root.unmount();
+  });
+
+  it("refuses a paste that is no amount: said, felt, its text left, worth nothing", async () => {
+    const onChange = vi.fn();
+    const root = await mount(
+      <Held label="Montant" value={6800} onChange={onChange} />,
+    );
+    await focus();
+    await type("bonjour");
+    // The amount there can't be saved until it is edited (KD3).
+    expect(onChange.mock.calls).toEqual([[null, "Indique un montant"]]);
+    expect(latest.props.value).toBe("68");
+    await blur();
+    expect(latest.props.accessibilityHint).toBe("Indique un montant");
+    await focus();
+    expect(latest.props.accessibilityHint).toBe("Indique un montant");
+    expect(felt.mock.calls).toEqual([["reject"]]);
+    await type("685");
+    expect(latest.props.accessibilityHint).toBeUndefined();
+    expect(onChange).toHaveBeenLastCalledWith(68500, null);
+    // The same amount pasted over itself is an edit too.
+    await type("bonjour");
+    await type("685");
+    expect(onChange).toHaveBeenLastCalledWith(68500, null);
+    expect(latest.props.accessibilityHint).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("an amount from outside ends the refusal; so does ⌫ in an empty field", async () => {
+    const root = await mount(<Form />);
+    for (const cents of [4200, 4200]) {
+      await focus();
+      await type("bonjour");
+      expect(latest.props.accessibilityHint).toBe("Indique un montant");
+      await live(() => put(cents));
+      expect(latest.props.value).toBe("42");
+      expect(latest.props.accessibilityHint).toBeUndefined();
+    }
+    await type("");
+    await type("bonjour");
+    expect(given).toHaveBeenLastCalledWith(null, "Indique un montant");
+    await live(() =>
+      (latest.props.onKeyPress as (e: object) => void)({
+        nativeEvent: { key: "Backspace" },
+      }),
+    );
+    expect(given).toHaveBeenLastCalledWith(null, null);
+    expect(latest.props.accessibilityHint).toBeUndefined();
     await root.unmount();
   });
 });

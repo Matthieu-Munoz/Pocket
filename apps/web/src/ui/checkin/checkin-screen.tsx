@@ -66,7 +66,14 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
-import { readMoneyInput } from "@/ui/system/money-field-logic";
+import {
+  isUnfinishedMoney,
+  leftUnfinished,
+  pasteRefusal,
+  readMoneyInput,
+  settledMoneyText,
+} from "@/ui/system/money-field-logic";
+import { SumLine, useSumTotal } from "@/ui/system/money-field-total";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useBarHold } from "@/ui/system/use-bar-hold";
@@ -572,7 +579,8 @@ function FixSheet({
   );
 }
 
-function FixForm({
+/** What the sheet asks (exported for its browser test). */
+export function FixForm({
   balance,
   onFix,
 }: {
@@ -581,21 +589,25 @@ function FixForm({
 }) {
   // The locked sheet asks for the bank's figure from scratch. A balance
   // can be zero or overdrawn and has the account limit, not the Add limit.
-  const [draft, setDraft] = useState<string | null>("");
-  const raw = draft ?? "";
+  const [raw, setDraft] = useState("");
   const result = readMoneyInput(raw, { allowZero: true, allowNegative: true });
   const amount = "cents" in result ? result.cents : null;
   const gap = amount === null ? 0 : amount - balance;
-  const refusal =
-    draft === "" || raw === "-" || raw === MINUS
-      ? null
-      : "error" in result
-        ? result.error
-        : Math.abs(gap) > MAX_CENTS
-          ? "Montant trop élevé"
-          : null;
-  const typed = refusal ? null : amount;
-  useSheetDraft(draft !== "");
+  // More keys can still make it a balance: nothing is wrong yet.
+  const waiting = isUnfinishedMoney(raw);
+  const refusal = waiting
+    ? null
+    : "error" in result
+      ? result.error
+      : Math.abs(gap) > MAX_CENTS
+        ? "Montant trop élevé"
+        : null;
+  // What was pasted wasn't a balance: said until the next edit, and the one
+  // still there corrects nothing until then (KD3).
+  const [pasted, setPasted] = useState<string | null>(null);
+  const typed = refusal || pasted ? null : amount;
+  const total = useSumTotal(refusal ? "" : raw);
+  useSheetDraft(raw !== "");
   return (
     <form
       noValidate
@@ -611,7 +623,10 @@ function FixForm({
           type="button"
           variant="text"
           aria-label={COMPTES_COPY.sign}
-          onClick={() => setDraft(amountKey(raw, "sign", false))}
+          onClick={() => {
+            setPasted(null);
+            setDraft(amountKey(raw, "sign", false));
+          }}
         >
           ±
         </Button>
@@ -619,22 +634,36 @@ function FixForm({
           <SheetAmountField
             ink
             shown={raw.replace("-", MINUS)}
-            refusal={refusal}
-            onJoined={() => setDraft(null)}
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            ownLine
+            refusal={pasted ?? refusal}
+            unfinished={leftUnfinished(raw)}
+            onSettled={() => setDraft(settledMoneyText)}
+            onJoined={() => setPasted("Indique un montant")}
+            onInput={(event) => {
+              // The balance still there, put back over itself: it counts again.
+              if (event.currentTarget.value === raw.replace("-", MINUS))
+                setPasted(null);
+            }}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              const { inputType = "" } = event.nativeEvent as InputEvent;
+              const refused = pasteRefusal(next, inputType);
+              setPasted(refused);
+              if (!refused) setDraft(next);
+            }}
           />
         </div>
       </div>
-      <p
-        aria-live="polite"
-        className="min-h-5 text-center text-body-medium text-pencil"
-      >
-        {typed === null
-          ? P.inPocket(formatMoney(balance))
-          : gap === 0
-            ? P.same
-            : P.diffPocket(formatMoney(Math.abs(gap)), gap < 0)}
-      </p>
+      <SumLine
+        total={pasted ? null : total}
+        note={
+          typed === null
+            ? P.inPocket(formatMoney(balance))
+            : gap === 0
+              ? P.same
+              : P.diffPocket(formatMoney(Math.abs(gap)), gap < 0)
+        }
+      />
       <Button
         type="submit"
         variant="primary"
@@ -646,6 +675,7 @@ function FixForm({
       </Button>
       <SheetKeypad
         onKey={(key) => {
+          setPasted(null);
           if (key === "clear") setDraft("");
           else if (!refusal || key === "back")
             setDraft(amountKey(raw, key, false));

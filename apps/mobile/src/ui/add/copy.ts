@@ -108,4 +108,6 @@ export const ADD_COPY = {
   // field labels used as spoken prefixes (_Compte : carte titres-restaurant_)
   spokenField: (field: string, value: string) => `${field} : ${value}`,
   ok: "OK",
+  /** TalkBack's action on the amount: the system menu's own word for it. */
+  paste: "Coller",
 } as const;

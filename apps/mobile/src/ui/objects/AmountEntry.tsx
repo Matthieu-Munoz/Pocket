@@ -4,7 +4,11 @@
 // keys type (`SheetKeypad`); the system's keyboard never comes up. A bank
 // balance takes a sign as Comptes' correction does (D15; 09-content §
 // Amount field): the _Changer de signe_ key before the figure, the minus
-// drawn on it, and TalkBack hears one signed amount.
+// drawn on it, and TalkBack hears one signed amount. Holding it opens the
+// system's _Coller_, and a real keyboard types in it (`AmountCatcher`): an
+// amount or a sum's total takes its place, anything else leaves the figure and
+// says why in the line under it; the sheet saves nothing until the next edit
+// (`useSheetAmount`).
 import {
   type Cents,
   COMPTES_COPY,
@@ -13,18 +17,29 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { lock, size, space, type } from "@pocket/tokens";
+import { getStringAsync } from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import {
+  type AccessibilityActionEvent,
   AccessibilityInfo,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import { keypadCents, typedAmountText } from "../add/keypad-input";
+import { AmountCatcher } from "../add/AmountCatcher";
+import { ADD_COPY } from "../add/copy";
+import {
+  type KeypadKey,
+  keypadCents,
+  readPaste,
+  typedAmountText,
+} from "../add/keypad-input";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
+import { amountInputText } from "../system/amount";
 import { CrossFade } from "../system/CrossFade";
+import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { Reveal } from "../system/Reveal";
@@ -73,6 +88,11 @@ export type AmountEntryProps = {
   negative?: boolean;
   /** Shows the _Changer de signe_ key (a bank balance). */
   onSign?: () => void;
+  /** The sheet's keys (`useSheetAmount`'s `entry`): a paste and a real keyboard type with them. */
+  onKey?: (key: KeypadKey) => void;
+  /** Why what was pasted can't be the amount: wins the line under it. */
+  refused?: string | null;
+  onRefused?: (message: string) => void;
 };
 
 export function AmountEntry({
@@ -84,6 +104,9 @@ export function AmountEntry({
   supportingText,
   negative = false,
   onSign,
+  onKey,
+  refused = null,
+  onRefused,
 }: AmountEntryProps) {
   const theme = useTheme();
   const { colors, pocket } = theme;
@@ -91,7 +114,34 @@ export function AmountEntry({
   const { width: window, fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(window - 2 * space[4]);
   const reduced = useReducedMotion();
-  const [edit, settled] = useTypedEdit(text, filled);
+  const [typedEdit, settled] = useTypedEdit(text, filled);
+  // Put there whole by a paste, an amount rises by no digit.
+  const [pasted, setPasted] = useState<string | null>(null);
+  if (pasted !== null && pasted !== text) setPasted(null);
+  const edit = pasted === text ? null : typedEdit;
+  const onPaste = (copied: string) => {
+    if (!onKey) return;
+    const read = readPaste(copied, { signed: onSign !== undefined });
+    if ("error" in read) {
+      haptic("reject");
+      onRefused?.(read.error);
+      return;
+    }
+    const cents = keypadCents(read.text) ?? 0;
+    const total = amountInputText(Math.abs(cents));
+    setPasted(total);
+    // Its sign is the pasted one's, whatever the key said before.
+    if (onSign && cents < 0 !== negative) onSign();
+    // An amount filled in goes with one _Effacer_.
+    const erased = filled ? Math.min(1, text.length) : text.length;
+    for (let i = 0; i < erased; i++) onKey("back");
+    // The comma alone writes the zero before it, and a zero alone.
+    if (total === "0") {
+      onKey(",");
+      onKey("back");
+    } else
+      for (const key of total.replace(/^0(?=,)/, "")) onKey(key as KeypadKey);
+  };
   const leaving = edit !== null && edit.from.length > edit.to.length;
   const count = edit
     ? Math.max(1, Math.abs(edit.from.length - edit.to.length))
@@ -129,7 +179,8 @@ export function AmountEntry({
       </>
     );
   };
-  const below = errorText ?? supportingText ?? null;
+  const error = refused ?? errorText;
+  const below = error ?? supportingText ?? null;
   const typed = keypadCents(text);
   const spoken = spokenEntry(
     label,
@@ -153,17 +204,17 @@ export function AmountEntry({
       {below ? (
         <View
           accessible
-          accessibilityLiveRegion={errorText ? "polite" : "none"}
+          accessibilityLiveRegion={error ? "polite" : "none"}
           style={styles.below}
         >
-          {errorText ? (
+          {error ? (
             <Icon name="error" size={size.iconInline} color={colors.error} />
           ) : null}
           <Text
             style={[
               textStyle("bodyMedium"),
               styles.belowText,
-              { color: errorText ? colors.error : pocket.pencil },
+              { color: error ? colors.error : pocket.pencil },
             ]}
           >
             {widenSeparators(below, [
@@ -198,6 +249,13 @@ export function AmountEntry({
         <View
           accessible
           accessibilityLabel={spoken}
+          {...(onKey && {
+            accessibilityActions: [{ name: "paste", label: ADD_COPY.paste }],
+            onAccessibilityAction: async (e: AccessibilityActionEvent) => {
+              if (e.nativeEvent.actionName !== "paste") return;
+              onPaste(await getStringAsync().catch(() => ""));
+            },
+          })}
           style={[styles.line, styles.figure]}
         >
           {drawn(text, false)}
@@ -212,6 +270,7 @@ export function AmountEntry({
               {drawn(leaving ? edit.from : text, true)}
             </MovingSuffix>
           ) : null}
+          {onKey ? <AmountCatcher onKey={onKey} onPaste={onPaste} /> : null}
         </View>
         {onSign ? <View style={styles.keyRoom} /> : null}
       </View>

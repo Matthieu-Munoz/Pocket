@@ -314,6 +314,7 @@ export function InstalmentDialog({
           <EditorAmount
             id={fieldId("total")}
             label="Montant total"
+            autoFocus={form.total === null}
             value={form.total}
             readOnly={form.mode === "payments"}
             errorText={errors.total}
@@ -331,6 +332,7 @@ export function InstalmentDialog({
               id={fieldId("name")}
               label="Nom"
               hint="Ordinateur"
+              autoFocus={Boolean(prefill) && form.name === ""}
               hintAtRest
               value={form.name}
               autoComplete="off"

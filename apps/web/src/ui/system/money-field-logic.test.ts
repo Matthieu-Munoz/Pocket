@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   formatMoneyInput,
+  leftUnfinished,
   readMoneyInput,
   restingMoneyText,
+  settledMoneyText,
 } from "./money-field-logic";
 
 describe("MoneyField logic", () => {
+  it("left on a blank or a sign, says nothing; on what is unfinished, why", () => {
+    for (const text of ["", " ", "-", "−", "12", "12+3", "12+3,", "abc"])
+      expect(leftUnfinished(text)).toBeNull();
+    expect(leftUnfinished("12+")).toBe("Indique un montant");
+    for (const text of ["1.234", "−1.234"])
+      expect(leftUnfinished(text)).toBe(
+        "Deux chiffres après la virgule au maximum",
+      );
+  });
+
   it("shows cents as editable text: comma, no grouping, no ,00", () => {
     expect(formatMoneyInput(null)).toBe("");
     expect(formatMoneyInput(3500)).toBe("35");
@@ -68,4 +80,22 @@ describe("restingMoneyText (AS-25, RC30: grouped at rest, as read-only amounts)"
 it("reads the complete pasted amount without merging adjacent cells", () => {
   expect(readMoneyInput("€1,234.56")).toEqual({ cents: 123456 });
   expect(readMoneyInput("1\t234")).toEqual({ error: "Indique un montant" });
+});
+
+describe("a sum in a form's amount (PL-41, AC-69)", () => {
+  it("reads as its total, at rest too", () => {
+    expect(readMoneyInput("12+3,50")).toEqual({ cents: 1550 });
+    expect(readMoneyInput("1200+45,30")).toEqual({ cents: 124530 });
+    expect(restingMoneyText("1200+45,30")).toBe("1\u202f245,30");
+    expect(settledMoneyText("1200+45,30")).toBe("1245,30");
+  });
+
+  it("stays as typed while it is worth nothing, and has no sign", () => {
+    for (const text of ["12+", "15-2,5", "-5+10", "12,5"])
+      expect(settledMoneyText(text)).toBe(text);
+    expect(readMoneyInput("12+")).toEqual({ error: "Indique un montant" });
+    expect(readMoneyInput("15-2,5", { allowNegative: true })).toEqual({
+      error: "Indique un montant",
+    });
+  });
 });

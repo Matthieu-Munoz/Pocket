@@ -68,8 +68,9 @@ import { amountFamily, fieldValueStyle, textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { AmountEntry } from "../objects/AmountEntry";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
 import { Unfold } from "../objects/Unfold";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { MoreOptions } from "../plan/PlanEditorParts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -169,6 +170,9 @@ export function TransactionEditor({
   const [lineQuery, setLineQuery] = useState("");
   const [discard, ask] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Why what was pasted isn't an amount: the one still there isn't saved
+  // until it is edited (KD3).
+  const [refused, setRefused] = useState<string | null>(null);
   const [tag, typeTag] = useState("");
   // The name as typed here, until a known one is taken (LG-61).
   const [typedName, setTypedName] = useState("");
@@ -188,7 +192,12 @@ export function TransactionEditor({
       setDraft((d) => ({ ...d, ...patch }));
     }
   };
-  const save = useMemo(() => editorBody(draft, ctx, tx), [draft, ctx, tx]);
+  const save = useMemo<
+    ReturnType<typeof editorBody> | { body?: never; error?: never }
+  >(
+    () => (refused ? {} : editorBody(draft, ctx, tx)),
+    [draft, ctx, tx, refused],
+  );
   const preview = useTodayBundle(
     useCallback(
       (state: LocalState) =>
@@ -387,7 +396,15 @@ export function TransactionEditor({
               <EntryAmountField
                 label={E.amount}
                 text={draft.amount}
-                onChangeText={(amount) => update({ amount })}
+                onChangeText={(amount) => {
+                  setRefused(null);
+                  update({ amount });
+                }}
+                refused={refused}
+                onRefused={(message) => {
+                  haptic("reject");
+                  setRefused(message);
+                }}
                 disabled={busy}
               />
             </Arrive>
@@ -697,6 +714,7 @@ export function TransactionEditor({
                 disabled={busy}
                 onPress={() => {
                   setDraft(start);
+                  setRefused(null);
                   setTypedName("");
                   setError(null);
                   Keyboard.dismiss();
@@ -909,14 +927,14 @@ function Split({
   commit: (action: Action) => void;
   close: () => void;
 }) {
-  const key = useKeypadAmount(null);
+  const key = useSheetAmount(null);
   const amount = key.cents ?? 0;
   const valid = amount > 0 && amount < tx.amount;
   const name = (tx.lineId && ctx.lines.get(tx.lineId)?.name) || C.unplanned;
   return (
     <FormSheet
       title={E.split}
-      dirty={amount > 0 && !busy}
+      dirty={(amount > 0 || key.refused !== null) && !busy}
       cross
       onClose={close}
       keypad={(bottomInset) => (
@@ -926,7 +944,7 @@ function Split({
     >
       <AmountEntry
         label={E.amount}
-        text={key.text}
+        {...key.entry}
         ink
         errorText={key.helper}
         supportingText={

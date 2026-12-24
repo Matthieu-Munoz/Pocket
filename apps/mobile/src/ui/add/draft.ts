@@ -786,6 +786,8 @@ export function closeAsks(
 ): boolean {
   if (editing) return isDirty(draft, start);
   return (
+    // A sum not finished is worth nothing yet, and is typed all the same.
+    draft.amount.includes("+") ||
     (keypadCents(draft.amount) ?? 0) !== (keypadCents(start.amount) ?? 0) ||
     draft.description.trim() !== start.description.trim() ||
     draft.tags.join("\n") !== start.tags.join("\n")

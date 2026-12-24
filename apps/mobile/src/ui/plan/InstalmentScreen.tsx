@@ -26,6 +26,7 @@ import { Unfold } from "../objects/Unfold";
 import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
+import { useFieldChain } from "../system/field-chain";
 import { haptic } from "../system/haptics";
 import { Reveal } from "../system/Reveal";
 import { Screen } from "../system/Screen";
@@ -108,6 +109,14 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(instalmentChanged(start, form));
   const readOnly = save.saving;
+  const each = form.mode === "payments";
+  const typedCount = more || Number(form.count) > 12;
+  const field = useFieldChain<"total" | "name" | "count" | `payment${number}`>([
+    "total",
+    "name",
+    typedCount && "count",
+    ...form.payments.map((_, i) => more && each && (`payment${i}` as const)),
+  ]);
 
   const update = (next: InstalmentForm) => {
     if (readOnly) return;
@@ -222,9 +231,11 @@ function InstalmentEditor({ data }: { data: LocalData }) {
           <InlineFields value={true}>
             <EditorAmount
               field="total"
+              autoFocus={start.total === null}
+              onNext={field("total").onNext}
               label={C.totalAmount}
               value={form.total}
-              disabled={readOnly || form.mode === "payments"}
+              disabled={readOnly || each}
               error={errors.total}
               onChange={(total, totalError) =>
                 update({ ...form, total, totalError })
@@ -233,6 +244,9 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             <Meaning>{meaning}</Meaning>
             <FieldAnchor name="name">
               <TextField
+                {...field("name")}
+                // A purchase tried from Home comes with its price.
+                autoFocus={start.total !== null && start.name === ""}
                 label={C.name}
                 placeholder={PS.instalmentPlaceholder}
                 value={form.name}
@@ -242,8 +256,9 @@ function InstalmentEditor({ data }: { data: LocalData }) {
               />
             </FieldAnchor>
             <FieldAnchor name="count">
-              {more || Number(form.count) > 12 ? (
+              {typedCount ? (
                 <TextField
+                  {...field("count")}
                   label={C.countMode}
                   value={form.count}
                   keyboardType="number-pad"
@@ -321,7 +336,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                   disabled={readOnly}
                   onChange={(mode) => update(setMode(form, mode))}
                 />
-                <Reveal open={form.mode === "payments"}>
+                <Reveal open={each}>
                   <FieldAnchor name="payments">
                     <View style={styles.fields}>
                       {form.payments.map((p, i) => {
@@ -331,6 +346,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                           <AmountField
                             // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, by position
                             key={i}
+                            {...field(`payment${i}`)}
                             label={capitalize(formatMonth(m, "long"))}
                             value={p}
                             disabled={readOnly}

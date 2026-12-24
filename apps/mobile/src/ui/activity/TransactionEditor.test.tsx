@@ -43,13 +43,19 @@ const seen = vi.hoisted(() => ({
   chips: new Map<string, () => void>(),
   fields: new Map<string, { onChangeText: (t: string) => void }>(),
   newLine: null as unknown,
+  amount: null as null | { onChangeText: (t: string) => void; value: string },
+  buttons: new Map<string, { onPress: () => void; disabled?: boolean }>(),
+  run: vi.fn(),
   actions: [] as { label: string; onPress: () => void }[],
 }));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
-    TextInput: () => null,
+    TextInput: (p: { onChangeText: (t: string) => void; value: string }) => {
+      seen.amount = p;
+      return null;
+    },
   })),
 );
 vi.mock("react-native-reanimated", () =>
@@ -67,7 +73,7 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../home/store-data", () => ({ useTodayBundle: () => seen.preview }));
-vi.mock("../home/writes", () => ({ writes: { run: vi.fn() } }));
+vi.mock("../home/writes", () => ({ writes: { run: seen.run } }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("../system/haptics", () => ({ haptic() {} }));
 vi.mock("./back", () => ({ useSearchBack() {} }));
@@ -79,8 +85,15 @@ vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/RingPressable", async () => ({
   RingPressable: (await import("@/test/native-host")).Pressable,
 }));
-vi.mock("../system/BottomBar", () => ({ BottomBar: () => null }));
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/BottomBar", () => ({
+  BottomBar: (p: { children: ReactNode }) => p.children,
+}));
+vi.mock("../system/Button", () => ({
+  Button: (p: { label: string; onPress: () => void; disabled?: boolean }) => {
+    seen.buttons.set(p.label, p);
+    return null;
+  },
+}));
 vi.mock("../system/IconButton", () => ({ IconButton: () => null }));
 vi.mock("expo-router", () => ({
   router: {
@@ -209,6 +222,24 @@ const menuOf = async (label: string) => {
 afterEach(() => {
   seen.preview = null;
   vi.clearAllMocks();
+});
+
+it("a refused paste saves nothing until the amount is edited (KD3)", async () => {
+  seen.run.mockReturnValue(new Promise(() => {}));
+  await open(planned);
+  const type = (text: string) => live(() => seen.amount?.onChangeText(text));
+  const save = () => seen.buttons.get("Enregistrer");
+  await type("12");
+  expect(save()?.disabled).toBeFalsy();
+  await type("bonjour");
+  expect(seen.amount?.value.replace(/\D/g, "")).toBe("12");
+  expect(save()?.disabled).toBe(true);
+  await live(() => save()?.onPress());
+  expect(seen.run).not.toHaveBeenCalled();
+  await type("125");
+  expect(save()?.disabled).toBeFalsy();
+  await live(() => save()?.onPress());
+  expect(seen.run.mock.calls[0]?.[0].action.body.amount).toBe(12500);
 });
 
 describe("TransactionEditor's rows", () => {

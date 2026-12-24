@@ -53,6 +53,7 @@ const ui = vi.hoisted(() => {
   };
   return {
     controls,
+    paste: (_: string) => {},
     reservation: vi.fn(),
     words: new Set<string>(),
     spoken: new Set<string>(),
@@ -74,6 +75,13 @@ const ui = vi.hoisted(() => {
     },
   };
 });
+vi.mock("../add/AmountCatcher", () => ({
+  AmountCatcher: (p: { onPaste: (copied: string) => void }) => {
+    ui.paste = p.onPaste;
+    return null;
+  },
+}));
+vi.mock("expo-clipboard", () => ({}));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );
@@ -466,6 +474,40 @@ it("clears a prefilled balance without making it zero, and reads all rapid keys 
     press("Corriger le solde");
   });
   expect(ui.run.mock.calls[0]?.[0].body.balance).toBe(-1203);
+  await view.unmount();
+});
+
+it("a refused paste saves nothing, on every sheet, until the amount is edited (KD3)", async () => {
+  let view = await mount(sheet({ kind: "correct", id: main }));
+  const words = (text: string) =>
+    [...ui.words].filter((word) => word === text).length;
+  await live(() => {
+    for (const key of ["Effacer", "1", "2"]) press(key);
+  });
+  await live(() => ui.paste("bonjour"));
+  expect(words("Indique un montant")).toBe(1);
+  expect(control("Corriger le solde").disabled).toBe(true);
+  await live(() => press("Corriger le solde"));
+  expect(ui.run).not.toHaveBeenCalled();
+  expect(ui.close).not.toHaveBeenCalled();
+  // The next key goes on with the 12 that stayed.
+  await live(() => press("3"));
+  expect(control("Corriger le solde").disabled).toBe(false);
+  await live(() => press("Corriger le solde"));
+  expect(ui.run.mock.calls[0]?.[0].body.balance).toBe(12300);
+  await view.unmount();
+
+  vi.clearAllMocks();
+  view = await mount(sheet({ kind: "allocate", id: bank }));
+  const pot = () => control("Voyage");
+  expect(pot().disabled).toBe(false);
+  await live(() => ui.paste("bonjour"));
+  expect(pot().disabled).toBe(true);
+  await live(() => pot().onPress());
+  expect(ui.run).not.toHaveBeenCalled();
+  // Its own amount pasted over itself is an edit.
+  await live(() => ui.paste("5"));
+  expect(pot().disabled).toBe(false);
   await view.unmount();
 });
 

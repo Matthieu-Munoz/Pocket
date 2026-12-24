@@ -21,6 +21,7 @@ import {
 import { corner, size, space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import type { KeypadKey } from "../add/keypad-input";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
 import { textStyle } from "../fonts";
@@ -31,7 +32,8 @@ import {
   validateDefaults,
 } from "../home/home-model";
 import { AmountEntry } from "../objects/AmountEntry";
-import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { SheetKeypad } from "../objects/SheetKeypad";
+import { useSheetAmount } from "../objects/useSheetAmount";
 import { writeErrorMessage } from "../plan/useOnline";
 import { DateField } from "../system/DateField";
 import { FormError } from "../system/FormError";
@@ -73,9 +75,13 @@ export function ValidateSheet({
     () => validateDefaults(row.item, ctx),
     [row.item, ctx],
   );
-  const entry = useKeypadAmount(defaults.amount);
+  const entry = useSheetAmount(defaults.amount);
   const amount = entry.cents;
   const [error, setError] = useState<string | null>(null);
+  const onKey = (key: KeypadKey) => {
+    entry.press(key);
+    setError(null);
+  };
   const [date, setDate] = useState<IsoDate>(defaults.date);
   const open = accounts.filter(
     (a) => a.archivedAt === null && a.kind !== "loan",
@@ -141,13 +147,7 @@ export function ValidateSheet({
       cross
       dirty={dirty && !saving}
       keypad={(bottomInset) => (
-        <SheetKeypad
-          onKey={(key) => {
-            entry.press(key);
-            setError(null);
-          }}
-          bottomInset={bottomInset}
-        />
+        <SheetKeypad onKey={onKey} bottomInset={bottomInset} />
       )}
       onClose={onClose}
       action={(close) => (
@@ -168,8 +168,8 @@ export function ValidateSheet({
       <AmountEntry
         ink
         label={HOME_COPY.realAmount}
-        text={entry.text}
-        filled={entry.filled}
+        {...entry.entry}
+        onKey={onKey}
         errorText={error}
         supportingText={
           entry.helper ?? againstPlan(amount, row.item.planned)?.text ?? null
