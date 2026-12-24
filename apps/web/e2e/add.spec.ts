@@ -701,7 +701,7 @@ test.describe("Add", () => {
     );
     await expect(create).toBeVisible();
     // Its guessed emoji, drawn as the Fluent image (quick add § Emoji).
-    await expect(create.locator('img[src="/emoji/1f48a.webp"]')).toBeVisible();
+    await expect(create.locator('[data-emoji="1f48a"]')).toBeVisible();
 
     // The row's emoji button: the picker, a radio grid, 💊 checked.
     const emojiButton = dialog.getByRole("button", {
@@ -746,9 +746,7 @@ test.describe("Add", () => {
     await page.keyboard.type("3,10");
     const remembered = row(again, /^Pharmacie, Hors plan, enregistrer$/);
     await expect(remembered).toBeVisible();
-    await expect(
-      remembered.locator('img[src="/emoji/1f48a.webp"]'),
-    ).toBeVisible();
+    await expect(remembered.locator('[data-emoji="1f48a"]')).toBeVisible();
     await remembered.click();
     await expect(again).toBeHidden();
     const second = (
@@ -768,9 +766,7 @@ test.describe("Add", () => {
       name: /^Pharmacie, 7 euros 40, hors plan, /,
     });
     await expect(activityRow).toBeVisible();
-    await expect(
-      activityRow.locator('img[src="/emoji/1f48a.webp"]'),
-    ).toBeVisible();
+    await expect(activityRow.locator('[data-emoji="1f48a"]')).toBeVisible();
     await activityRow.click();
     await expect(page).toHaveURL(new RegExp(`[?&]tx=${saved.id}`));
     await expect(

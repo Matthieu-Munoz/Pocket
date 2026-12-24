@@ -1,0 +1,14 @@
+/* Every emoji is in this one file, which the build names by its content. */
+.sprite {
+  background-image: url("./sprite.webp");
+  background-repeat: no-repeat;
+  /* As an image, it is printed too. */
+  print-color-adjust: exact;
+}
+/* The sprite's clear corner: asks for the file, draws nothing. */
+.ready {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}

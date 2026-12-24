@@ -4,6 +4,7 @@ import { FirstRunGate } from "@/app/setup/first-run-gate";
 import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
 import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
+import { EmojiReady } from "@/ui/emoji/emoji-ready";
 import { AppNavigation } from "@/ui/home/app-navigation";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { ScreenArrival } from "@/ui/system/screen-arrival";
@@ -31,6 +32,7 @@ export default function AppLayout({
   return (
     <SnackbarProvider>
       <DeletionCancelledSnackbar />
+      <EmojiReady />
       {/* The navigation's Comptes badge, from the store. */}
       <PendingBadgeFeed />
       <AppNavigation banner={<OfflineBanner />} addHref="/add">

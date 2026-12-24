@@ -544,13 +544,19 @@ test.describe("named rows", () => {
     await expect(row).toBeVisible();
     await expect(row).toContainText("hors plan");
     // The emoji is its Fluent image, decorative: never the text, never spoken.
-    const image = row.locator('img[src="/emoji/1f950.webp"]');
+    const image = row.locator('[data-emoji="1f950"]');
     await expect(image).toBeVisible();
-    await expect(image).toHaveAttribute("alt", "");
-    // Visible before it has loaded: its size comes with the file.
-    await expect
-      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
+    await expect(image).toHaveAttribute("aria-hidden", "true");
+    // From the one image that holds them all, which has loaded.
+    expect(
+      await image.evaluate(async (el) => {
+        const url = /url\("(.+)"\)/.exec(getComputedStyle(el).backgroundImage);
+        const sprite = new Image();
+        sprite.src = url?.[1] ?? "";
+        await sprite.decode();
+        return sprite.naturalWidth;
+      }),
+    ).toBeGreaterThan(0);
     await expectAccessible(page, "Activity, a named row with its Fluent emoji");
 
     await row.click();
@@ -573,7 +579,7 @@ test.describe("named rows", () => {
       name: /^Carrefour, 4 euros 20, Courses, /,
     });
     await expect(row).toBeVisible();
-    await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toHaveCount(0);
+    await expect(row.locator('[data-emoji="1f6d2"]')).toHaveCount(0);
     await expect(row).toContainText("Courses");
     await expectAccessible(page, "Activity, a named row on a line");
 
