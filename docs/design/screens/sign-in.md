@@ -12,7 +12,7 @@ Routes: web `/connexion` (public, with `?next=<path>` and `?expired=1`) and `/co
 
 ## Entry points
 
-- Web: any page without a live session goes to `/connexion?next=<path>`; a sign-out lands here.
+- Web: any page without a live session goes to `/connexion?next=<path>`; a sign-out lands here. `next` names a screen with its month, its week and how its list is read, nothing else. The record or the search that was open waits in the browser, and comes back only if the same account signs in.
 - Android: launch without a session token; a sign-out lands here.
 - _Se reconnecter_ on Home's session-expired slip ([home.md](home.md#what-waits)), with sync on.
 

@@ -5,8 +5,8 @@
 import { OWNER_STATE, type Place, placeOfLink, SEARCH_STATE } from "./address";
 
 const KEY = "pocket.return";
-/** The gate's note of the Pocket this browser is signed in to (`@/keys/this-browser`). */
-const HERE = "pocket.keys.here";
+/** The Pocket this browser is signed in to, for the places kept; its own item, read by nothing else. */
+const HERE = "pocket.return.of";
 export type Tab = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const session = (): Tab => window.sessionStorage;
 const local = (): Tab => window.localStorage;
@@ -22,17 +22,18 @@ function attempt<T>(work: () => T): T | null {
 
 /** The Pocket this tab shows; null until its page is through the gate, and once signed out. */
 let owner: string | null = null;
+/** This page's sign-in is over: only a page loaded anew owns places again. */
+let over = false;
 export const placesOwner = () => owner;
-export function ownPlaces(pocketId: string | null): void {
+export function ownPlaces(pocketId: string, items = local): void {
+  if (over) return;
   owner = pocketId;
+  attempt(() => items().setItem(HERE, pocketId));
 }
 
 /** The Pocket this browser is signed in to, or was when its session ended; null once signed out. */
 export function pocketHere(items = local): string | null {
-  return attempt(() => {
-    const id: unknown = JSON.parse(items().getItem(HERE) ?? "null")?.pocketId;
-    return typeof id === "string" ? id : null;
-  });
+  return attempt(() => items().getItem(HERE));
 }
 
 /** Before the sign-in page takes the screen. */
@@ -68,6 +69,7 @@ export function takePlace(tab = session, items = local): Place | null {
 /** This browser signs out: nothing is kept, and no tab keeps anything more. */
 export function forgetPlaces(tab = session, items = local): void {
   owner = null;
+  over = true;
   attempt(() => tab().removeItem(KEY));
   // The other tabs hear it (`followSignOut`).
   attempt(() => items().removeItem(HERE));
@@ -78,7 +80,11 @@ export function followSignOut(win: Window = window): void {
   win.addEventListener("storage", ({ key }) => {
     if (key !== HERE && key !== null) return;
     const items = () => win.localStorage;
-    if (owner !== pocketHere(items)) owner = null;
+    const here = pocketHere(items);
+    if (here === null || (owner !== null && owner !== here)) {
+      owner = null;
+      over = true;
+    }
     dropOthers(win);
   });
 }
@@ -97,6 +103,8 @@ function dropOthers(win: Window): void {
  * entry. An entry of another Pocket's loses its search.
  */
 export function settleAddress(win: Window = window): void {
+  owner = null;
+  over = false;
   const { pathname, search, hash } = win.location;
   if (pathname === "/connexion") {
     dropOthers(win);

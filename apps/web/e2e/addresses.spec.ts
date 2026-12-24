@@ -501,6 +501,94 @@ for (const same of [true, false])
     if (same) await expect(detail).toContainText("Courses");
   });
 
+/** Opened with no session: the page alone in `next`, what it names in the fragment. */
+const SIGNED_OUT_LINKS: [link: string, asks: string, opens: string][] = [
+  [
+    `/accounts/pots/${X.pots.voyage}`,
+    `/connexion?next=%2Faccounts#pot=${X.pots.voyage}`,
+    `/accounts#pot=${X.pots.voyage}`,
+  ],
+  [
+    `/accounts/loans/${X.accounts.pretAuto}`,
+    `/connexion?next=%2Faccounts#loan=${X.accounts.pretAuto}`,
+    `/accounts#loan=${X.accounts.pretAuto}`,
+  ],
+  [
+    `/subscriptions?open=${X.lines.netflix}`,
+    `/connexion?next=%2Fsubscriptions#open=${X.lines.netflix}`,
+    `/subscriptions#open=${X.lines.netflix}`,
+  ],
+  [
+    `/activity?q=${WORDS}`,
+    `/connexion?next=%2Factivity#q=${WORDS}`,
+    "/activity",
+  ],
+];
+
+/** This browser opened its budget, was left, and its session has ended since. */
+async function sessionOver(page: Page) {
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("pocket.return.of")))
+    .not.toBeNull();
+  await page.goto("about:blank");
+  await page.context().clearCookies();
+}
+
+for (const [link, asks, opens] of SIGNED_OUT_LINKS) {
+  const name = link.replace(/[0-9a-f]{8}-[0-9a-f-]+/, "<id>");
+  test(`${name}, opened once the session is over, opens after the same account signs in`, async ({
+    page,
+    context,
+    account,
+    baseURL,
+  }) => {
+    await signsInAs(context, baseURL ?? "", () => account);
+    await sessionOver(page);
+    const { all } = await sentBy(page);
+    await page.goto(link);
+    await expect(page).toHaveURL(asks);
+    // The link's own request, then none that names what it does.
+    await signIn(page);
+    await expect(page).toHaveURL(opens);
+    if (link.includes("?q=")) await expect(searchbox(page)).toHaveValue(WORDS);
+    const sent = await all();
+    const own = `GET ${baseURL}${link} `;
+    expect(sent.filter((r) => r.startsWith(own))).toHaveLength(1);
+    expect(budgetIn(sent.filter((r) => !r.startsWith(own)))).toEqual([]);
+  });
+
+  test(`${name}, opened once the session is over, is the page alone for another account`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const lou = await another(page);
+    await signsInAs(context, baseURL ?? "", () => lou);
+    await sessionOver(page);
+    await page.goto(link);
+    await expect(page).toHaveURL(asks);
+    await signIn(page);
+    await expect(page).toHaveURL(opens.split("#")[0] as string);
+    if (link.includes("?q=")) await expect(searchbox(page)).toHaveValue("");
+  });
+}
+
+test("the sign-in leads to the app's own pages only", async ({
+  page,
+  context,
+  account,
+  baseURL,
+}) => {
+  await signsInAs(context, baseURL ?? "", () => account);
+  for (const next of ["https://example.com/plan", "//example.com", "/api/me"]) {
+    await context.clearCookies();
+    await page.goto(`/connexion?next=${encodeURIComponent(next)}`);
+    await signIn(page);
+    await expect(page).toHaveURL(`${baseURL}/`);
+  }
+});
+
 test("signing out leaves nothing to come back to, in either tab", async ({
   page,
   context,
@@ -509,9 +597,7 @@ test("signing out leaves nothing to come back to, in either tab", async ({
   await searchAndOpen(other);
   // A place kept there by a session that ended before, at another page.
   await other.evaluate(() => {
-    const { pocketId } = JSON.parse(
-      localStorage.getItem("pocket.keys.here") ?? "{}",
-    );
+    const pocketId = localStorage.getItem("pocket.return.of");
     sessionStorage.setItem(
       "pocket.return",
       JSON.stringify({ href: "/activity#tx=a", q: "resto", of: pocketId }),

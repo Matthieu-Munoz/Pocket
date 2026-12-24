@@ -66,7 +66,10 @@ export function placeOfLink(href: string): Place | null {
   const records = new URLSearchParams();
   if (detail) records.set(detail[1] ?? "account", detail[2] as string);
   let q = "";
-  let moved = Boolean(detail);
+  const named = new URLSearchParams(
+    namesRecords(url.hash) ? url.hash.slice(1) : "",
+  );
+  let moved = Boolean(detail) || (path === "/activity" && named.has("q"));
   for (const [key, value] of url.searchParams) {
     if (QUERY.test(key)) {
       query.append(key, value);
@@ -77,9 +80,9 @@ export function placeOfLink(href: string): Place | null {
     else records.append(key, value);
   }
   if (!moved) return null;
-  if (namesRecords(url.hash))
-    for (const [key, value] of new URLSearchParams(url.hash.slice(1)))
-      records.append(key, value);
+  for (const [key, value] of named)
+    if (key === "q" && path === "/activity") q ||= value;
+    else records.append(key, value);
   return { href: hrefOf(path, query, records), q };
 }
 

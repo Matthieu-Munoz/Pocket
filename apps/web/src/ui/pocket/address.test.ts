@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { recordsOfLink } from "@/app/connexion/link-records";
 import { addressParams, placeOfLink } from "./address";
 
 const ID = "01939a00-0000-7000-8000-000000000601";
@@ -66,4 +67,26 @@ it("addressParams reads the query and the records of the fragment", () => {
   ]);
   expect(read("", "#virements")).toEqual([]);
   expect(read("", "")).toEqual([]);
+});
+
+describe("recordsOfLink", () => {
+  it("is what a link from before names, as the fragment of today's form", () => {
+    for (const [link, records] of [
+      [`/accounts/pots/${ID}`, `#pot=${ID}`],
+      [`/accounts/${ID}`, `#account=${ID}`],
+      [`/accounts/loans/${ID}`, `#loan=${ID}`],
+      [`/subscriptions?open=${ID}`, `#open=${ID}`],
+      [`/plan?month=2026-12&line=${ID}`, `#line=${ID}`],
+      [`/activity?q=resto&tx=${ID}`, `#tx=${ID}&q=resto`],
+      ["/plan?month=2026-12&archived=1", ""],
+      ["/reports?month=2026-10", ""],
+    ] as const)
+      expect(recordsOfLink(link), link).toBe(records);
+  });
+
+  it("is read back as the link was", () => {
+    expect(placeOfLink(`/activity#tx=${ID}&q=resto`)).toEqual(
+      placeOfLink(`/activity?q=resto&tx=${ID}`),
+    );
+  });
 });

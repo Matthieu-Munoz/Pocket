@@ -1,6 +1,5 @@
 import type { Id } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { noteThisBrowser } from "@/keys/this-browser";
 import {
   followSignOut,
   forgetPlaces,
@@ -13,6 +12,7 @@ import { placeAfterSignIn } from "./sign-in-place";
 
 const CAMILLE = "camille" as Id;
 const LOU = "lou" as Id;
+const HERE = "pocket.return.of";
 
 function tab() {
   const kept = new Map<string, string>();
@@ -25,17 +25,23 @@ function tab() {
   return () => storage;
 }
 
-/** A browser signed in to `pocketId`, as the gate notes it. */
+/** A browser signed in to `pocketId`, as `ownPlaces` notes it. */
 function browser(pocketId: Id | null = CAMILLE) {
   const items = tab();
-  if (pocketId) noteThisBrowser({ pocketId, deviceId: "d" as Id }, items());
+  if (pocketId) items().setItem(HERE, pocketId);
   return items;
 }
 
 const as = (pocketId: Id) => () => Promise.resolve<string>(pocketId);
 const nobody = () => Promise.reject(new Error("not asked"));
 
-beforeEach(() => ownPlaces(CAMILLE));
+beforeEach(() => {
+  // A page loaded anew.
+  settleAddress({
+    location: { pathname: "/connexion", search: "", hash: "" },
+  } as unknown as Window);
+  ownPlaces(CAMILLE, browser());
+});
 
 describe("placeAfterSignIn", () => {
   const place = { href: "/activity?month=2026-11#tx=a", q: "resto" };
@@ -60,7 +66,7 @@ describe("placeAfterSignIn", () => {
       await placeAfterSignIn("/plan", "#line=a", as(LOU), store, items),
     ).toBe("/plan");
     expect(
-      await placeAfterSignIn("/activity?q=resto", "", as(LOU), store, items),
+      await placeAfterSignIn("/activity", "#q=resto", as(LOU), store, items),
     ).toBe("/activity");
     expect(store().size()).toBe(0);
   });
@@ -92,21 +98,17 @@ describe("placeAfterSignIn", () => {
     expect(await go("#contenu")).toBe("/plan");
   });
 
-  it("gives a next from before its present form", async () => {
+  it("opens what a link from before named, its search kept for the page", async () => {
     const [store, items] = [tab(), browser()];
-    expect(
-      await placeAfterSignIn(
-        "/activity?q=resto",
-        "",
-        as(CAMILLE),
-        store,
-        items,
-      ),
-    ).toBe("/activity");
+    const go = (hash: string) =>
+      placeAfterSignIn("/activity", hash, as(CAMILLE), store, items);
+    expect(await go("#q=resto")).toBe("/activity");
     expect(takePlace(store, items)).toEqual({ href: "/activity", q: "resto" });
-    expect(
-      await placeAfterSignIn("/accounts/pots/a", "", as(CAMILLE), store, items),
-    ).toBe("/accounts#pot=a");
+    expect(await go("#tx=a&q=resto")).toBe("/activity#tx=a");
+    expect(takePlace(store, items)).toEqual({
+      href: "/activity#tx=a",
+      q: "resto",
+    });
   });
 
   it("opens next when the tab's storage is refused", async () => {
@@ -130,6 +132,8 @@ describe("signing out", () => {
     rememberPlace(place, store, items);
     expect(store().size()).toBe(1);
     forgetPlaces(store, items);
+    // The page mounts again before it leaves.
+    ownPlaces(CAMILLE, items);
     rememberPlace(place, store, items);
     expect([store().size(), items().size()]).toEqual([0, 0]);
   });
@@ -147,11 +151,13 @@ describe("signing out", () => {
     rememberPlace(place, store, items);
     heard({ key: "another" });
     expect(store().size()).toBe(1);
-    items().removeItem("pocket.keys.here");
-    heard({ key: "pocket.keys.here" });
+    items().removeItem(HERE);
+    heard({ key: HERE });
     expect(store().size()).toBe(0);
     // Someone signs in again elsewhere: this tab still shows the page before.
-    noteThisBrowser({ pocketId: LOU, deviceId: "d" as Id }, items());
+    items().setItem(HERE, LOU);
+    heard({ key: HERE });
+    ownPlaces(CAMILLE, items);
     rememberPlace(place, store, items);
     expect(store().size()).toBe(0);
   });
