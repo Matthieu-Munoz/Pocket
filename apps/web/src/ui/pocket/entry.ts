@@ -147,9 +147,9 @@ export function startEntries(by: "link" | "signIn" | "back"): void {
     },
     { capture: true },
   );
-  // A page the browser kept whole, shown again to another account.
+  // A page the browser kept whole, shown again signed out or to another account.
   window.addEventListener("pageshow", ({ persisted }) => {
-    if (persisted && (owner || over) && owner !== pocketHere())
+    if (persisted && (over || (owner && owner !== pocketHere())))
       window.location.reload();
   });
 }

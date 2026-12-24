@@ -130,7 +130,7 @@ describe("placeAfterSignIn", () => {
     expect(await placeAfterSignIn(next, "", as(CAMILLE), store, items)).toBe(
       place.href,
     );
-    expect(keptPlace(store, items)).toEqual(place);
+    expect(keptPlace(store, items)).toMatchObject(place);
   });
 
   it("starts another account on the page alone", async () => {
@@ -153,11 +153,13 @@ describe("placeAfterSignIn", () => {
     ).toBe("/plan");
   });
 
-  it("opens the page alone, the place still kept, when the account can't be read in time", async () => {
+  it("opens the page alone, the place forgotten, when the account can't be read in time", async () => {
     const [store, items] = [tab(), browser()];
     rememberPlace(() => place, store, items);
     const fails = () => Promise.reject(new Error("offline"));
     expect(await placeAfterSignIn(next, "", fails, store, items)).toBe(next);
+    expect(store().size()).toBe(0);
+    rememberPlace(() => place, store, items);
     vi.useFakeTimers();
     try {
       const hangs = () => new Promise<string>(() => {});
@@ -167,7 +169,7 @@ describe("placeAfterSignIn", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(keptPlace(store, items)).toEqual(place);
+    expect(store().size()).toBe(0);
   });
 
   it("keeps a part of the page for anyone, a record for its account only", async () => {
@@ -200,9 +202,12 @@ describe("placeAfterSignIn", () => {
     const go = (hash: string) =>
       placeAfterSignIn("/activity", hash, as(CAMILLE), store, items);
     expect(await go("#q=resto")).toBe("/activity");
-    expect(keptPlace(store, items)).toEqual({ href: "/activity", q: "resto" });
+    expect(keptPlace(store, items)).toMatchObject({
+      href: "/activity",
+      q: "resto",
+    });
     expect(await go("#tx=a&q=resto")).toBe("/activity#tx=a");
-    expect(keptPlace(store, items)).toEqual({
+    expect(keptPlace(store, items)).toMatchObject({
       href: "/activity#tx=a",
       q: "resto",
     });
@@ -277,14 +282,41 @@ describe("settleAddress (as a page loads)", () => {
     expect(page.location.reload).toHaveBeenCalledOnce();
   });
 
-  it("gives the page a sign-in came back to its search, once", () => {
+  it("gives the page a sign-in came back to its search, once", async () => {
     const [store, items] = [tab(), browser()];
     rememberPlace(() => ({ href: "/activity", q: "resto" }), store, items);
     open("/connexion?next=%2Factivity", { store, items });
+    await placeAfterSignIn("/activity", "", as(CAMILLE), store, items);
     open("/activity", { store, items });
     expect(searchOfEntry()).toBe("resto");
     open("/activity", { store, items });
     expect(searchOfEntry()).toBe("");
+  });
+
+  it("gives nothing kept before a sign-in that read its account", () => {
+    const [store, items] = [tab(), browser()];
+    rememberPlace(() => ({ href: "/activity", q: "resto" }), store, items);
+    open("/activity", { store, items });
+    ownEntries(LOU);
+    expect(searchOfEntry()).toBe("");
+    expect(store().size()).toBe(0);
+  });
+
+  it("what a sign-in came back to is never another account's", async () => {
+    for (const place of [
+      { href: "/activity", q: "resto" },
+      { href: "/activity#tx=a", q: "" },
+    ]) {
+      const [store, items] = [tab(), browser()];
+      open("/");
+      ownEntries(CAMILLE);
+      rememberPlace(() => place, store, items);
+      await placeAfterSignIn("/activity", "", as(CAMILLE), store, items);
+      open(place.href, { store, items });
+      expect(placeOnScreen()).toEqual(place);
+      ownEntries(LOU);
+      expect(placeOnScreen()).toEqual({ href: "/activity", q: "" });
+    }
   });
 
   it("gives nothing kept for another Pocket, or once signed out", () => {
@@ -418,14 +450,10 @@ describe("a history entry is its Pocket's", () => {
     expect(at.location.reload).not.toHaveBeenCalled();
   });
 
-  it("a page signed out of starts again once someone has signed in", () => {
-    const items = browser();
-    const at = open("/plan", { items });
+  it("a page signed out of starts again, whoever is here", () => {
+    const at = open("/plan");
     ownEntries(CAMILLE);
     forgetPlaces();
-    at.tell("pageshow", { persisted: true });
-    expect(at.location.reload).not.toHaveBeenCalled();
-    items().setItem(HERE, LOU);
     at.tell("pageshow", { persisted: true });
     expect(at.location.reload).toHaveBeenCalledOnce();
   });

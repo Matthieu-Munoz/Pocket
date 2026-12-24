@@ -642,6 +642,52 @@ test("the account can't be read: the sign-in opens the page alone in a few secon
   await expect(page).toHaveURL(/\/activity$/, { timeout: 8000 });
 });
 
+for (const [answers, wait] of [
+  ["fails", 0],
+  ["takes 5 s", 5000],
+] as const)
+  test(`the account's answer ${answers}: another account finds no search, after a reload either`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const lou = await another(page);
+    await signsInAs(context, baseURL ?? "", () => lou);
+    await page.goto("/activity");
+    await searchbox(page).fill("resto");
+    await expectSearched(page, "resto");
+    await sessionEnds(page);
+    let asked = 0;
+    await page.route("**/api/me", async (route) => {
+      if (!page.url().includes("/connexion")) return route.continue();
+      asked++;
+      if (!wait) return route.fulfill({ status: 500, body: "" });
+      await new Promise((done) => setTimeout(done, wait));
+      await route.continue().catch(() => {});
+    });
+    await signIn(page);
+    await expect(page).toHaveURL(/\/activity$/, { timeout: 8000 });
+    expect(asked).toBeGreaterThan(0);
+    const alone = async () => {
+      await expect(
+        page.getByRole("option").filter({ visible: true }).first(),
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(() => localStorage.getItem("pocket.return.of")),
+        )
+        .toBe(lou.pocketId);
+      await expect(searchbox(page)).toHaveValue("");
+      expect(
+        await page.evaluate(() => JSON.stringify(history.state)),
+      ).not.toContain("resto");
+      expect(await inTab(page)).not.toContain("resto");
+    };
+    await alone();
+    await page.reload();
+    await alone();
+  });
+
 /** Opened with no session: the page alone in `next`, what it names in the fragment. */
 const SIGNED_OUT_LINKS: [link: string, asks: string, opens: string][] = [
   [
@@ -727,6 +773,7 @@ test("the sign-in leads to the app's own pages only", async ({
     await page.goto(`/connexion?next=${encodeURIComponent(next)}`);
     await signIn(page);
     await expect(page).toHaveURL(`${baseURL}/`);
+    await page.waitForLoadState();
   }
 });
 
@@ -944,4 +991,31 @@ test("the emoji image comes though another file of the page hangs", async ({
     timeout: 20_000,
   });
   expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
+});
+
+test("an emoji image that never comes is asked for three times, then when the tab is shown", async ({
+  page,
+}) => {
+  let asked = 0;
+  await page.route(/\/sprite\.[\w-]+\.webp$/, (route) => {
+    asked++;
+    return route.abort();
+  });
+  await page.goto("/");
+  await expect.poll(() => asked).toBe(1);
+  for (const [name, times] of [
+    ["Plan", 2],
+    ["Activité", 3],
+    ["Comptes", 3],
+    ["Plan", 3],
+  ] as const) {
+    await visible(page, name).click();
+    await expect.poll(() => asked).toBe(times);
+    await page.waitForTimeout(800);
+    expect(asked).toBe(times);
+  }
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect.poll(() => asked).toBe(4);
 });

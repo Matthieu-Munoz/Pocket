@@ -23,8 +23,8 @@ function soon(work: () => Promise<string>): Promise<string | null> {
  * held: another account, or a browser that had signed out, starts on the page
  * alone. A fragment that names no record (`#appareils`) is the page's own part.
  * `signedIn` reads the Pocket of the account that just signed in; it is asked
- * only when there is something to come back to. Until it answers the place
- * stays kept.
+ * only when there is something to come back to. When it can't be read in time
+ * the place is forgotten.
  */
 export async function placeAfterSignIn(
   next: string,
@@ -47,11 +47,8 @@ export async function placeAfterSignIn(
       ? kept
       : null;
   if (place && here) {
-    const pocket = await soon(signedIn);
-    if (pocket === null) return page;
-    if (pocket === here) {
-      if (place.q) keepPlace(place, here, tab);
-      else dropPlace(tab);
+    if ((await soon(signedIn)) === here) {
+      keepPlace(place, here, tab, true);
       return place.href;
     }
   }

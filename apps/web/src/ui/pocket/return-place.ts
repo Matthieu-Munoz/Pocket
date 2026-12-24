@@ -30,8 +30,14 @@ export function rememberPlace(
   keepPlace(place(), owner, tab);
 }
 
-export function keepPlace(place: Place, of: string, tab = session): void {
-  attempt(() => tab().setItem(KEY, JSON.stringify({ ...place, of })));
+/** `known`: the account signed in was read, and the place is its own. */
+export function keepPlace(
+  place: Place,
+  of: string,
+  tab = session,
+  known = false,
+): void {
+  attempt(() => tab().setItem(KEY, JSON.stringify({ ...place, of, known })));
 }
 
 export function dropPlace(tab = session): void {
@@ -39,11 +45,14 @@ export function dropPlace(tab = session): void {
 }
 
 /** The place kept; another Pocket's is forgotten instead. */
-export function keptPlace(tab = session, items = localItems): Place | null {
+export function keptPlace(
+  tab = session,
+  items = localItems,
+): (Place & { known: boolean }) | null {
   const kept = attempt(() => tab().getItem(KEY));
   if (kept === null) return null;
-  const { href, q, of } = attempt(() => JSON.parse(kept)) ?? {};
-  if (of && of === pocketHere(items)) return { href, q };
+  const { href, q, of, known } = attempt(() => JSON.parse(kept)) ?? {};
+  if (of && of === pocketHere(items)) return { href, q, known };
   dropPlace(tab);
   return null;
 }
@@ -80,18 +89,19 @@ function howLoaded(): Parameters<typeof startEntries>[0] {
 /**
  * As a page loads, before anything reads its address: a link kept from before
  * takes today's form, and the search kept for this page goes in its history
- * entry.
+ * entry, once the sign-in has read whose it is.
  */
 export function settleAddress(): void {
-  startEntries(howLoaded());
   const kept = keptPlace();
   const { pathname, search, hash } = window.location;
+  const here = pathname + search + hash;
+  const cameBack = kept?.known && kept.href === here;
+  startEntries(cameBack ? "signIn" : howLoaded());
   if (pathname === "/connexion") return;
   dropPlace();
-  const here = pathname + search + hash;
   const place = placeOfLink(here);
   if (!place) {
-    if (kept?.href === here && kept.q) writeEntry(kept, { keep: true });
+    if (cameBack && kept.q) writeEntry(kept, { keep: true });
     return;
   }
   // Come back to by another account: the page alone.
