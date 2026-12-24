@@ -3,7 +3,7 @@ import {
   backToNowLabel,
   budgetMonthRange,
   type Group,
-  type LineKind,
+  type LineType,
   type MonthKey,
   monthSwitcherText,
   planBoard,
@@ -57,7 +57,7 @@ import { useShownBoard } from "./shown-board";
 import { useLineActions } from "./use-line-actions";
 import { usePlan } from "./usePlan";
 
-function newLine(group?: string, kind?: LineKind) {
+function newLine(group?: string, kind?: LineType) {
   router.push({
     pathname: "/plan/line/[id]",
     params: { id: "new", group, kind },

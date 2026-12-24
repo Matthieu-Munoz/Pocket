@@ -27,6 +27,7 @@ import {
   searchKey,
   spokenMoney,
   type Transaction,
+  UNDATED_COPY,
   type WhatSuggestion,
 } from "@pocket/shared";
 import { monthInputFor } from "@/data/month-input";
@@ -132,6 +133,14 @@ function rowOf(
       planned: true,
     };
     trailingSpoken = spokenMoney(p.due.planned, { planned: true });
+  } else if (lineProgressOf?.done && lineLeft(lineProgressOf) >= 0) {
+    // One purchase, made: nothing is left of it, whatever it cost less.
+    trailing = { text: UNDATED_COPY.made, over: false };
+    trailingSpoken = UNDATED_COPY.made;
+  } else if (lineProgressOf?.done === false) {
+    const { planned } = lineProgressOf;
+    trailing = { text: formatMoney(planned), over: false, planned: true };
+    trailingSpoken = spokenMoney(planned, { planned: true });
   } else if (lineProgressOf) {
     const left = lineLeft(lineProgressOf);
     // Over its plan: the overspend tag, _20 € de plus_ (round 2, item 7).
@@ -480,7 +489,8 @@ export function savedLineLeft(
 /**
  * What's left on the saved operation's line after it (its own month's
  * figures, the saved row in, an edit's original out): null when the line
- * has no progress (no line, a bill, an income line).
+ * has no progress (no line, a bill, an income line). A purchase with no date
+ * is made by it: null too, unless it cost more than planned.
  */
 export function leftAfterSave(
   input: MonthInput,
@@ -497,7 +507,12 @@ export function leftAfterSave(
   const progress = lineProgress({ ...input, transactions }, today).find(
     (p) => p.lineId === tx.lineId,
   );
-  return progress ? lineLeft(progress) + fromPot : null;
+  if (!progress) return null;
+  if (progress.done) {
+    const under = progress.planned - progress.spent + fromPot;
+    return under < 0 ? under : null;
+  }
+  return lineLeft(progress) + fromPot;
 }
 
 /** The snackbar's money is real money: its cents always show (D12). */

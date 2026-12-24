@@ -7,10 +7,11 @@ import {
   capitalize,
   ERROR_MESSAGES,
   effectiveOverrides,
-  formWithKind,
+  formWithType,
   type Line,
-  type LineKind,
   type LineOverride,
+  type LineType,
+  lineTypeOf,
   type MonthKey,
   monthClosedMessage,
   monthWords,
@@ -159,7 +160,7 @@ export function LineEditorScreen({
 }: {
   id: string;
   groupId?: string;
-  kind?: LineKind;
+  kind?: LineType;
   savingsPot?: string;
   proposed?: Cents;
   /** `month`: a changed amount is for the month shown, unless told otherwise. */
@@ -207,7 +208,7 @@ function initialForm(
   line: Line | null,
   groupId: string | undefined,
   month: MonthKey,
-  kind?: LineKind,
+  kind?: LineType,
   from?: string,
 ): LineForm {
   if (line) {
@@ -225,8 +226,9 @@ function initialForm(
           : line.amount,
     };
   }
-  const preferred = kind
-    ? groupBands(data).find((b) => b.kind === kind)?.groups[0]?.id
+  const band = kind === "undated" ? "spending" : kind;
+  const preferred = band
+    ? groupBands(data).find((b) => b.kind === band)?.groups[0]?.id
     : undefined;
   const group = newLineGroup(data.groups, groupId ?? preferred);
   const copied = from ? data.lines.find((l) => l.id === from) : undefined;
@@ -244,7 +246,9 @@ function initialForm(
   const firstPot = data.pots.find((p) => p.archivedAt === null);
   return {
     ...base,
-    ...(kind ? formWithKind(base, kind, firstPot?.id ?? null) : {}),
+    ...(kind
+      ? formWithType(base, kind, firstPot?.id ?? null, { isNew: true })
+      : {}),
     dueDay: String(data.rules.at(-1)?.startDay ?? 1),
   };
 }
@@ -264,7 +268,7 @@ function LineEditor({
   data: LocalData;
   line: Line | null;
   groupId?: string;
-  kind?: LineKind;
+  kind?: LineType;
   savingsPot?: string;
   proposed?: Cents;
   firstScope: AmountScope;
@@ -614,7 +618,7 @@ function LineEditor({
   return (
     <View style={styles.screen}>
       <Screen
-        title={line?.name ?? KINDS[form.kind].title}
+        title={line?.name ?? KINDS[lineTypeOf(form)].title}
         onBack={close}
         navIcon="back"
         actions={
@@ -679,7 +683,7 @@ function LineEditor({
                       router.dismissTo(SUBSCRIPTIONS_ROUTE)
                     }
                     editor={{
-                      placeholder: KINDS[form.kind].placeholder,
+                      placeholder: KINDS[lineTypeOf(form)].placeholder,
                       groupLabel,
                       nameRef: nameInput,
                       amount: (chained) => (

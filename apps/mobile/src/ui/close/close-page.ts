@@ -31,6 +31,7 @@ import {
   parseMonthKey,
   pocketLevel,
   spokenMoney,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { dayOf as dayAt } from "@/data/today";
 import { captionLines, type SplitCaption } from "../plan/split-captions";
@@ -245,12 +246,24 @@ export function closeCaptions(
 export type CloseSlip =
   | { key: string; kind: "bill"; name: string; item: DueItem }
   | { key: "bills"; kind: "bills"; name: string; items: DueItem[] }
+  | {
+      key: string;
+      kind: "undated";
+      name: string;
+      lineId: Id;
+      planned: Cents;
+    }
   | { key: "left"; kind: "left"; name: string; leftover: LeftoverSlip };
 
-/** What the open month still asks, in order: the front one first. */
+/**
+ * What the open month still asks, in order: the front one first. A purchase
+ * with no date not made is asked about once, unless it was `passed` (_Plus
+ * tard_): the close then leaves it out of the month.
+ */
 export function closeSlips(
   preview: ClosePreview,
   lines: readonly { id: Id; name: string }[],
+  passed?: ReadonlySet<Id>,
 ): CloseSlip[] {
   const nameOf = (lineId: Id) => lines.find((l) => l.id === lineId)?.name ?? "";
   const items = preview.unresolved;
@@ -273,8 +286,17 @@ export function closeSlips(
           name: nameOf(item.lineId),
           item,
         }));
+  const undone = (preview.undone ?? [])
+    .filter((u) => !passed?.has(u.lineId))
+    .map((u) => ({
+      key: `undated:${u.lineId}`,
+      kind: "undated" as const,
+      name: nameOf(u.lineId),
+      ...u,
+    }));
   return [
     ...bills,
+    ...undone,
     { key: "left", kind: "left", name: C.slipLeftover(leftover), leftover },
   ];
 }
@@ -414,6 +436,8 @@ export function closeDetailView(
     unplanned: readonly { id: Id; name: string; amount: Cents }[];
     /** Open: the bills still to confirm, counted at their plan. */
     unresolved: readonly DueItem[];
+    /** Open: the purchases with no date not made yet. */
+    undone?: readonly Id[];
     /** Closed: the bills the close skipped. */
     skipped: readonly Id[];
   },
@@ -424,6 +448,7 @@ export function closeDetailView(
     ctx.lines.find((l) => l.id === lineId)?.name ?? "";
   const waiting = new Map(ctx.unresolved.map((u) => [u.lineId, u]));
   const skipped = new Set(ctx.skipped);
+  const undone = new Set(ctx.undone);
   const lineRows = (kind: MonthSnapshot["lines"][number]["kind"]) =>
     snapshot.lines
       .filter((l) => l.kind === kind)
@@ -442,9 +467,11 @@ export function closeDetailView(
           ? C.toConfirm
           : skipped.has(l.lineId) && l.actual === 0
             ? C.notThisMonth
-            : l.rolloverCarry > 0
-              ? C.carries(formatMoney(l.rolloverCarry), next)
-              : null;
+            : undone.has(l.lineId)
+              ? UNDATED_COPY.notYet.toLowerCase()
+              : l.rolloverCarry > 0
+                ? C.carries(formatMoney(l.rolloverCarry), next)
+                : null;
         const planned = !wait && l.planned !== l.actual ? l.planned : null;
         return {
           key: l.lineId,

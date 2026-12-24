@@ -1,4 +1,9 @@
-import { FAILURE_COPY, OUTLOOK_COPY } from "@pocket/shared";
+import {
+  FAILURE_COPY,
+  type Line,
+  type MonthKey,
+  OUTLOOK_COPY,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +13,8 @@ import { device, render, type Tree } from "@/test/native-host";
 
 const local = vi.hoisted(() => ({
   data: null as unknown,
+  /** Lines added to the example world. */
+  lines: [] as unknown[],
   online: true,
   failed: false,
   open: vi.fn(),
@@ -85,6 +92,13 @@ vi.mock("../home/store-data", async () => {
     "@pocket/shared/fixtures/state-from-world"
   );
   const state = stateFromWorld(exampleWorld);
+  const withLines = () =>
+    local.lines.length === 0
+      ? state
+      : stateFromWorld({
+          ...exampleWorld,
+          lines: [...exampleWorld.lines, ...(local.lines as Line[])],
+        });
   return {
     useStoreData: () => ({
       data: local.data,
@@ -98,7 +112,7 @@ vi.mock("../home/store-data", async () => {
         data:
           data.lines.length === 0
             ? { kind: "empty" }
-            : build(state, "2026-12-10"),
+            : build(withLines(), "2026-12-10"),
         failed: false,
       };
     },
@@ -335,6 +349,41 @@ describe("Plan, À venir", () => {
       expect(t.onChoice).toBeUndefined();
       expect(String((t.view as { spoken: string }).spoken)).toMatch(/euros/);
     }
+  });
+
+  it("a purchase with no date says its month in the day's place, spoken too", () => {
+    const data = bootstrapFixture() as LocalData;
+    const like = data.lines.find((l) => l.kind === "spending");
+    if (!like) throw new Error("setup");
+    const barber = {
+      ...like,
+      id: "0193a5b2-7c00-7000-8000-00000000cc11" as typeof like.id,
+      name: "Barbier",
+      amount: 2500,
+      frequency: "once" as const,
+      weekDay: null,
+      rollover: false,
+      anchorMonth: "2027-01" as MonthKey,
+      startMonth: "2027-01" as MonthKey,
+      endMonth: null,
+      undated: true,
+    };
+    local.data = data;
+    local.lines = [barber];
+    local.tickets = [];
+    render(<AheadScreen />);
+    local.lines = [];
+    const mine = local.tickets.find(
+      (t) => (t.view as { name: string }).name === "Barbier",
+    );
+    expect(mine).toMatchObject({
+      date: { number: null, small: "en janvier" },
+      reason: "sans date fixe",
+    });
+    expect(mine?.view).toHaveProperty(
+      "spoken",
+      "Barbier, 25 euros prévus, en janvier 2027, sans date fixe",
+    );
   });
 
   it("ends each month with the shared sentence, a zero part left out (AP-12)", () => {

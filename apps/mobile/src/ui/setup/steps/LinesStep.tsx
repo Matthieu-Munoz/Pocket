@@ -406,6 +406,7 @@ function QuickLineSheet({
       />
       <LineFields
         order="new"
+        isNew={!line}
         form={form}
         update={update}
         errors={errors}

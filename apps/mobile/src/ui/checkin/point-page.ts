@@ -24,6 +24,7 @@ import {
   parseIsoDate,
   spokenMoney,
   type Transaction,
+  UNDATED_COPY,
   type WeekDay,
   weekDayName,
 } from "@pocket/shared";
@@ -81,7 +82,13 @@ export function purchaseView(
   };
 }
 
-type LineRef = { id: Id; name: string; groupId: Id; icon?: string | null };
+type LineRef = {
+  id: Id;
+  name: string;
+  groupId: Id;
+  icon?: string | null;
+  undated?: boolean;
+};
 type GroupRef = { id: Id; icon: string; color: GroupColor };
 
 const lookOf = (
@@ -103,7 +110,7 @@ export type PointChipView = {
   name: string;
   icon: string;
   color: GroupColor;
-  /** _reste 78,20 €_, _dépassé_. */
+  /** _reste 78,20 €_, _dépassé_; _fait_ for a purchase with no date, made. */
   text: string;
   spoken: string;
 };
@@ -117,11 +124,14 @@ export function pointChipViews(
   return chips.map((c) => {
     const look = lookOf(c.lineId, lines, groups);
     const over = c.left <= 0;
+    const made =
+      c.left === 0 && lines.find((l) => l.id === c.lineId)?.undated === true;
+    const end = made ? UNDATED_COPY.made : P.lineOver;
     return {
       lineId: c.lineId,
       ...look,
-      text: over ? P.lineOver : P.lineLeft(formatMoney(c.left)),
-      spoken: `${look.name}, ${over ? P.lineOver : P.lineLeft(spokenMoney(c.left))}`,
+      text: over ? end : P.lineLeft(formatMoney(c.left)),
+      spoken: `${look.name}, ${over ? end : P.lineLeft(spokenMoney(c.left))}`,
     };
   });
 }

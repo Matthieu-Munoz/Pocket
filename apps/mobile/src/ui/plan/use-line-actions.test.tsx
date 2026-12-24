@@ -162,6 +162,44 @@ it("_Pas ce mois-ci_ plans nothing for the month, and Annuler plans it again", a
   await root.unmount();
 });
 
+it("a purchase with no date moves to January or skips the month, until it is made", async () => {
+  const made = await at.world?.store.run<"line.create">({
+    type: "line.create",
+    body: {
+      groupId: X.groups.courses,
+      name: "Barbier",
+      kind: "spending",
+      amount: 2500,
+      frequency: "once",
+      anchorMonth: DEC,
+      startMonth: DEC,
+      undated: true,
+    },
+  });
+  if (!made || "error" in made) throw new Error("not made");
+  const { id } = made.result;
+  const root = await mount(<Host month={DEC} />);
+  const l = labels(id);
+  expect(l.indexOf("Pas ce mois-ci")).toBe(
+    l.indexOf("Déplacer en janvier") + 1,
+  );
+  await press(id, "Pas ce mois-ci");
+  await said();
+  expect(at.said[0]?.message).toBe("Retiré de ce mois-ci");
+  await undo();
+  await live(() =>
+    vi.waitFor(() => expect(labels(id)).toContain("Déplacer en janvier")),
+  );
+  await press(id, "Déplacer en janvier");
+  await said(2);
+  expect(at.said[1]?.message).toBe("Déplacé en janvier");
+  expect(line(id).startMonth).toBe(JAN);
+  await undo();
+  await live(() => vi.waitFor(() => expect(line(id).startMonth).toBe(DEC)));
+  expect(labels(X.lines.sorties).join()).not.toContain("Déplacer en");
+  await root.unmount();
+});
+
 it("asks first when the line's editor has changes", async () => {
   const root = await mount(<Host month={JAN} dirty />);
   await press(X.lines.loyer, "Pas ce mois-ci");

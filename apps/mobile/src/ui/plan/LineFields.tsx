@@ -21,22 +21,25 @@ import {
   FREQUENCIES,
   FREQUENCY_LABELS,
   type Frequency,
-  formWithKind,
+  formWithType,
   type Group,
   genreOfKind,
-  kindOfGenre,
-  kindOfTiming,
   LINE_GENRES,
-  LINE_KIND_LABELS,
+  LINE_TYPES,
   type LineGenre,
   type LineKind,
+  type LineType,
+  lineTypeLabel,
+  lineTypeOf,
   type MonthKey,
   monthName,
   monthsBetween,
   NBSP,
   type PotWithBalance,
   TIMING_LEGEND,
-  timingOfKind,
+  timingOfType,
+  typeOfGenre,
+  typeOfTiming,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -77,8 +80,8 @@ const DAY_LABELS: Partial<Record<LineKind, string>> = {
 };
 
 /** Weekly is for day-to-day spending only (plan.md § Fields by kind). */
-function frequencyOptions(kind: LineKind) {
-  return FREQUENCIES.filter((f) => f !== "weekly" || kind === "spending").map(
+function frequencyOptions(type: LineType) {
+  return FREQUENCIES.filter((f) => f !== "weekly" || type === "spending").map(
     (f) => ({ value: f, label: FREQUENCY_LABELS[f] }),
   );
 }
@@ -101,6 +104,8 @@ export type LineFieldsProps = {
   /** `existing`: amount first, _Genre_ collapsed; `new`: _Nom_, _Genre_, _Groupe_ first. */
   order: LineFieldOrder;
   form: LineForm;
+  /** Not saved yet, so another type may choose its rhythm (`formWithType`). */
+  isNew?: boolean;
   update: (patch: Partial<LineForm>) => void;
   errors: LineErrors;
   readOnly: boolean;
@@ -145,6 +150,7 @@ const DEFAULT = "default";
 export function LineFields({
   order,
   form,
+  isNew = order === "new",
   update,
   errors,
   readOnly,
@@ -240,9 +246,10 @@ export function LineFields({
       />
     </FieldAnchor>
   );
-  const setKind = (kind: LineKind) =>
-    set(formWithKind(form, kind, usablePots[0]?.id ?? null));
-  const timing = timingOfKind(form.kind);
+  const type = lineTypeOf(form);
+  const setType = (to: LineType) =>
+    set(formWithType(form, to, usablePots[0]?.id ?? null, { isNew }));
+  const timing = timingOfType(type);
   const kindRadio = (
     <View style={stack}>
       <RadioGroup<LineGenre>
@@ -253,7 +260,7 @@ export function LineFields({
         disabled={readOnly}
         options={LINE_GENRES}
         value={genreOfKind(form.kind)}
-        onChange={(genre) => setKind(kindOfGenre(genre, form))}
+        onChange={(genre) => setType(typeOfGenre(genre, form))}
       />
       <Reveal open={timing !== null} gap={gap}>
         {timing ? (
@@ -262,7 +269,7 @@ export function LineFields({
             disabled={readOnly}
             options={EXPENSE_TIMINGS}
             value={timing}
-            onChange={(when) => setKind(kindOfTiming(when))}
+            onChange={(when) => setType(typeOfTiming(when))}
           />
         ) : null}
       </Reveal>
@@ -273,13 +280,13 @@ export function LineFields({
     // opens the kinds in place, as _Changer_ does in a sheet.
     <FieldRow
       label={C.kind}
-      value={LINE_KIND_LABELS[form.kind]}
+      value={lineTypeLabel(form)}
       disabled={readOnly}
       onPress={() => setKindOpen(true)}
     />
   ) : (
     <KindRow
-      kind={form.kind}
+      label={lineTypeLabel(form)}
       disabled={readOnly}
       onChange={() => setKindOpen(true)}
     />
@@ -376,7 +383,7 @@ export function LineFields({
         <SelectField<Frequency>
           label={editor ? PS.when : C.frequency}
           value={form.frequency}
-          options={frequencyOptions(form.kind)}
+          options={frequencyOptions(type)}
           errorText={errors.frequency ?? null}
           disabled={readOnly}
           onChange={(frequency) =>
@@ -585,7 +592,7 @@ export function LineFields({
                 </View>
               </Reveal>
               {bills}
-              <Reveal open={form.kind === "spending"}>
+              <Reveal open={type === "spending"}>
                 <Switch
                   label={C.rollover}
                   checked={form.rollover}
@@ -594,14 +601,12 @@ export function LineFields({
                 />
               </Reveal>
               {accountField}
-              <SelectField<LineKind>
+              <SelectField<LineType>
                 label={C.kind}
-                value={form.kind}
-                options={(Object.keys(LINE_KIND_LABELS) as LineKind[]).map(
-                  (value) => ({ value, label: LINE_KIND_LABELS[value] }),
-                )}
+                value={type}
+                options={LINE_TYPES}
                 disabled={readOnly}
-                onChange={setKind}
+                onChange={setType}
               />
             </View>
           </Unfold>
@@ -681,7 +686,7 @@ export function LineFields({
                 onChange={(automatic) => set({ automatic })}
               />
             </Reveal>
-            <Reveal open={form.kind === "spending"} gap={gap}>
+            <Reveal open={type === "spending"} gap={gap}>
               <Switch
                 label={C.rollover}
                 checked={form.rollover}
@@ -704,11 +709,12 @@ export function LineFields({
  * le genre_.
  */
 function KindRow({
-  kind,
+  label,
   disabled,
   onChange,
 }: {
-  kind: LineKind;
+  /** The type in full. */
+  label: string;
   disabled: boolean;
   onChange: () => void;
 }) {
@@ -723,14 +729,14 @@ function KindRow({
       </Text>
       <View style={styles.kindRow}>
         <Text
-          accessibilityLabel={`${C.kind}${NBSP}: ${LINE_KIND_LABELS[kind]}`}
+          accessibilityLabel={`${C.kind}${NBSP}: ${label}`}
           style={[
             fieldValueStyle(),
             styles.kindName,
             { color: colors.onSurface },
           ]}
         >
-          {LINE_KIND_LABELS[kind]}
+          {label}
         </Text>
         <Button
           variant="text"

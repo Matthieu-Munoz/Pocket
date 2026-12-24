@@ -1,5 +1,6 @@
 import {
   formWithKind,
+  formWithType,
   type Id,
   type Line,
   type MonthKey,
@@ -239,6 +240,38 @@ describe("lineFormFromLine", () => {
       null,
     );
     expect(formChanged(courses, back)).toBe(false);
+  });
+
+  it("_Sans date fixe_: sent when on, and once more when turned off", () => {
+    const saved: Line = {
+      ...byName("Courses"),
+      frequency: "once",
+      weekDay: null,
+      rollover: false,
+      anchorMonth: DEC,
+      startMonth: DEC,
+    };
+    const start = lineFormFromLine(saved);
+    expect("undated" in lineBody(start)).toBe(false);
+    // One choice for a saved _Une seule fois_: its rhythm stays.
+    const on = formWithType(start, "undated", null, { isNew: false });
+    expect(lineBody(on)).toMatchObject({ undated: true, frequency: "once" });
+    expect(formChanged(start, on)).toBe(true);
+
+    const stored = lineFormFromLine({ ...saved, undated: true });
+    expect(stored.undated).toBe(true);
+    const off = formWithType(stored, "spending", null, { isNew: false });
+    expect(lineBody(off).undated).toBe(false);
+    expect(formChanged(stored, off)).toBe(true);
+    expect(
+      formChanged(stored, formWithType(off, "undated", null, { isNew: false })),
+    ).toBe(false);
+    // _Dupliquer_ keeps the type, and has nothing stored to turn off.
+    const copy = duplicateLineForm({ ...saved, undated: true }, DEC);
+    expect(lineBody(copy).undated).toBe(true);
+    expect(
+      "undated" in lineBody(formWithType(copy, "bill", null, { isNew: true })),
+    ).toBe(false);
   });
 
   it("formChanged ignores a value typed back to the original", () => {

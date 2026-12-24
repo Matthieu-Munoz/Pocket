@@ -798,3 +798,65 @@ describe("onceAtATime (Review focus 3: a tap that lands twice)", () => {
     expect(failing).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("a purchase with no date", () => {
+  const one = (over: Partial<LineProgress>) =>
+    new Map([
+      [
+        L.sorties,
+        {
+          lineId: L.sorties,
+          month: DEC,
+          planned: 2500,
+          spent: 0,
+          over: 0,
+          carriedIn: 0,
+          done: false,
+          ...over,
+        } as LineProgress,
+      ],
+    ]);
+  const row = (over: Partial<LineProgress>) =>
+    whatRows(
+      [
+        {
+          kind: "line",
+          line: line(L.sorties),
+          due: false,
+          planned: 2500,
+        } as WhatSuggestion,
+      ],
+      one(over),
+      W.groups,
+      optsFor(fresh),
+    )[0]?.trailing;
+
+  it("its plan until it is made, then _fait_, never what is left", () => {
+    expect(row({})).toMatchObject({ planned: true });
+    expect(row({ done: true, spent: 2200 })).toEqual({
+      text: "fait",
+      over: false,
+    });
+    expect(row({ done: true, spent: 3000 })?.over).toBe(true);
+  });
+
+  it("saved: no _reste_, but what it cost too much", () => {
+    const undated = {
+      ...input,
+      lines: input.lines.map((l) =>
+        l.id === L.coiffeur ? { ...l, undated: true } : l,
+      ),
+    };
+    const bought = (amount: number) =>
+      ({
+        ...W.transactions.find((t) => t.lineId === L.sorties),
+        id: "0193a5b2-7c00-7000-8000-00000000cc09",
+        lineId: L.coiffeur,
+        amount,
+        paidFromPotId: null,
+        type: "expense",
+      }) as Transaction;
+    expect(leftAfterSave(undated, bought(2200), TODAY)).toBeNull();
+    expect(leftAfterSave(undated, bought(3000), TODAY)).toBe(-500);
+  });
+});

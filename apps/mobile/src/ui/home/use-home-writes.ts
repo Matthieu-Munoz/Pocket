@@ -18,6 +18,7 @@ import {
   type MonthKey,
   movedMessage,
   transferDoneMessage,
+  UNDATED_COPY,
 } from "@pocket/shared";
 import { useMemo, useRef } from "react";
 import { deviceToday } from "@/data/today";
@@ -96,6 +97,26 @@ export function useHomeWrites(data: LocalData) {
             say(dueSkippedMessage(nameOf(lineId)), () =>
               writes.undoSkip(receipt),
             );
+          },
+          refused,
+        ),
+      /** _Déplacer en janvier_: a purchase with no date, not made yet. */
+      postpone: (lineId: Id, month: MonthKey) =>
+        once(
+          `skip:${lineId}:${month}`,
+          async () => {
+            const { result, undo } = await writes.postpone(lineId, month);
+            say(UNDATED_COPY.moved(result.month), undo);
+          },
+          refused,
+        ),
+      /** _Pas ce mois-ci_ on one. */
+      skipUndated: (lineId: Id, month: MonthKey) =>
+        once(
+          `skip:${lineId}:${month}`,
+          async () => {
+            const { undo } = await writes.skipUndated(lineId, month);
+            say(UNDATED_COPY.skipped, undo);
           },
           refused,
         ),

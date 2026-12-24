@@ -126,6 +126,8 @@ export function lineMenu({
   addExpense?: Action;
   takeFrom?: Action;
   skip?: Action;
+  /** _Déplacer en janvier_: a purchase with no date, not made yet. */
+  postpone?: { label: string; onPress: () => void } | null;
   /** The pot or the loan the line pays, in Comptes. */
   places?: readonly { name: string; open: () => void }[];
   rename?: Action;
@@ -152,6 +154,7 @@ export function lineMenu({
     ...item(M.operations, a.operations),
     ...item(M.addExpense, a.addExpense),
     ...item(M.takeFrom, a.takeFrom),
+    ...(a.postpone ? [a.postpone] : []),
     ...item(M.skip, a.skip),
     ...(a.places ?? []).flatMap(({ name, open }) => item(M.see(name), open)),
   ];

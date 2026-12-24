@@ -9,6 +9,7 @@ import {
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
+  type PlanAheadStart,
   parseIsoDate,
 } from "@pocket/shared";
 import { router } from "expo-router";
@@ -18,7 +19,15 @@ import { emptyLineForm, type LineForm } from "./line-form";
 
 export type PurchasePrefill =
   /** _Maintenant_, _En janvier_: once, in that month. */
-  | { kind: "once"; amount: Cents; month: MonthKey; accountId: Id | null }
+  | {
+      kind: "once";
+      amount: Cents;
+      month: MonthKey;
+      accountId: Id | null;
+      /** From Add (_Prévois-le_), which knows them. */
+      name?: string;
+      groupId?: Id | null;
+    }
   /** _En 3 fois_: from this month, on today's day. */
   | {
       kind: "three";
@@ -27,6 +36,11 @@ export type PurchasePrefill =
       month: MonthKey;
       accountId: Id | null;
     };
+
+const NEW_LINE = {
+  pathname: "/plan/line/[id]",
+  params: { id: "new" },
+} as const;
 
 const waiting = sessionStore<PurchasePrefill | null>(null);
 
@@ -57,7 +71,14 @@ export function prefillOf(
 export function openPrefilled(fill: PurchasePrefill): void {
   waiting.set(fill);
   if (fill.kind === "three") router.push("/plan/instalment/new");
-  else router.push({ pathname: "/plan/line/[id]", params: { id: "new" } });
+  else router.push(NEW_LINE);
+}
+
+/** _Pas encore acheté ? Prévois-le_: the form takes Add's place. */
+export function planAhead(start: PlanAheadStart, accountId: Id | null): void {
+  const { amount, name, groupId, startMonth: month } = start;
+  waiting.set({ kind: "once", amount, month, accountId, name, groupId });
+  router.replace(NEW_LINE);
 }
 
 /** The prefill of the form that opens; read as it mounts, then let go. */
@@ -71,17 +92,19 @@ export const purchasePrefill = {
   done: () => waiting.set(null),
 };
 
-/** A line of _Dépenses au fil du mois_, _Une seule fois_; no group yet. */
+/** A _Dépense sans date fixe_, _Une seule fois_; no group yet, unless told. */
 export function onceForm(fill: Extract<PurchasePrefill, { kind: "once" }>) {
   return {
     ...emptyLineForm({
-      groupId: "",
+      groupId: fill.groupId ?? "",
       kind: "spending",
       startMonth: fill.month,
       defaultAccountId: fill.accountId,
     }),
-    amount: fill.amount,
+    name: fill.name ?? "",
+    amount: fill.amount > 0 ? fill.amount : null,
     frequency: "once",
+    undated: true,
   } satisfies LineForm;
 }
 

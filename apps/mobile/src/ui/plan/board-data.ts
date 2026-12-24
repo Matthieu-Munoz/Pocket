@@ -2,7 +2,7 @@ import {
   type Cents,
   formatMoney,
   type IsoDate,
-  type LineKind,
+  type LineType,
   type LocalState,
   type MonthKey,
   type MonthStartRule,
@@ -28,7 +28,7 @@ export function usePlanInput(
 }
 
 export const KINDS: Record<
-  LineKind,
+  LineType,
   { label: string; title: string; placeholder: string }
 > = {
   income: { label: "Revenu", title: "Nouveau revenu", placeholder: "Salaire" },
@@ -36,6 +36,11 @@ export const KINDS: Record<
     label: "Dépense à date fixe",
     title: "Nouvelle dépense à date fixe",
     placeholder: "Loyer",
+  },
+  undated: {
+    label: "Dépense sans date fixe",
+    title: "Nouvelle dépense sans date fixe",
+    placeholder: "Coiffeur",
   },
   spending: {
     label: "Dépense au fil du mois",

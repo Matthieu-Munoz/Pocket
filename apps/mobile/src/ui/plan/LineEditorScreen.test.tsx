@@ -47,6 +47,7 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("expo-router", () => ({
   router: {
     push: (to: unknown) => at.went.push(to),
+    replace: (to: unknown) => at.went.push(to),
     back: at.back,
     canGoBack: () => true,
   },
@@ -185,7 +186,7 @@ vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");
-const { openPrefilled } = await import("./purchase-prefill");
+const { openPrefilled, planAhead } = await import("./purchase-prefill");
 
 it("names the month chosen in the form", async () => {
   at.haptic.mockClear();
@@ -212,6 +213,49 @@ it("names the month chosen in the form", async () => {
   expect(at.said).toEqual(["Ajouté au plan de janvier"]);
   expect(at.haptic.mock.calls).toEqual([["confirm"]]);
   await root.unmount();
+});
+
+it("both ways in make a purchase with no date, once, in its month", async () => {
+  at.world = await worldStore("2026-12-10" as IsoDate);
+  const month = "2027-01" as MonthKey;
+  const formNow = () => at.fields.form as LineForm;
+  openPrefilled({ kind: "once", amount: 55000, month, accountId: null });
+  let root = await mount(<LineEditorScreen id="new" />);
+  expect(formNow()).toMatchObject({ undated: true, groupId: "", name: "" });
+  await root.unmount();
+
+  planAhead(
+    {
+      name: "Coiffeur",
+      kind: "spending",
+      groupId: X.groups.courses,
+      startMonth: month,
+      dueDay: null,
+      undated: true,
+      amount: 2500,
+    },
+    null,
+  );
+  root = await mount(<LineEditorScreen id="new" />);
+  expect(formNow()).toMatchObject({
+    undated: true,
+    name: "Coiffeur",
+    amount: 2500,
+    groupId: X.groups.courses,
+    frequency: "once",
+    onceMonth: month,
+  });
+  await root.unmount();
+
+  sharedMonth.set(month);
+  root = await mount(<LineEditorScreen id="new" kind="undated" />);
+  expect(formNow()).toMatchObject({
+    undated: true,
+    frequency: "once",
+    onceMonth: month,
+  });
+  await root.unmount();
+  sharedMonth.set(null);
 });
 
 // Seen on the emulator, 23 December: a new expense without a name opened

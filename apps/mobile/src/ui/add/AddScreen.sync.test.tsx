@@ -4,7 +4,13 @@
 // its screen and doesn't leave; on screen 2 the open line picker stays open
 // through the next pull. The store and `useStoreData` are the app's own; the
 // controls are recorders (their last props).
-import { formatMoney, type Id, type IsoDate, newId } from "@pocket/shared";
+import {
+  formatMoney,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  newId,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -186,6 +192,7 @@ vi.mock("./sheets", () => ({
 }));
 
 const { AddScreen } = await import("./AddScreen");
+const { purchasePrefill } = await import("../plan/purchase-prefill");
 const { addIntentPath } = await import("./deep-link");
 const { snackbarPanels } = await import("../system/snackbar/panel");
 const { keypadHeight } = await import("./keypad-size");
@@ -969,4 +976,102 @@ it("a shared text opens Add on its amount, over no draft kept from before (SY-76
   // It is typed now: another link leaves it alone.
   expect(addIntentPath("pocket://ajouter?type=income")).toBe("");
   await root.unmount();
+});
+
+describe("a purchase with no date (_Sans date fixe_)", () => {
+  const DEC = "2026-12" as MonthKey;
+  const barber = async (over = {}) => {
+    const made = await seen.world?.store.run<"line.create">({
+      type: "line.create",
+      body: {
+        groupId: ids.groups.courses,
+        name: "Barbier",
+        kind: "spending",
+        amount: 2500,
+        frequency: "once",
+        anchorMonth: DEC,
+        startMonth: DEC,
+        undated: true,
+        ...over,
+      },
+    });
+    if (!made || "error" in made) throw new Error("not made");
+    return made.result.id;
+  };
+
+  it("opened on it, its amount is there; a typed one is kept", async () => {
+    const line = await barber();
+    const root = await mount(<AddScreen params={{ line }} />);
+    expect(props("amount")).toMatchObject({ text: "", prefill: 2500 });
+    await call("keypad", "onSave");
+    expect(seen.saved[0]).toMatchObject({ lineId: line, amount: 2500 });
+    await root.unmount();
+  });
+
+  it("from Clôture, the amount of the month its day is in", async () => {
+    const NOV = "2026-11" as MonthKey;
+    const line = await barber({ anchorMonth: NOV, startMonth: NOV });
+    // The screens' data is memoized by version, which the test before shares.
+    await pull();
+    await pull();
+    const params = { line, date: "2026-12-04" };
+    const root = await mount(<AddScreen params={params} />);
+    expect(props("amount").prefill).toBe(2500);
+    await root.unmount();
+  });
+
+  it("made, it fills nothing", async () => {
+    const line = await barber();
+    await seen.world?.store.run({
+      type: "transaction.upsert",
+      id: newId(),
+      body: upsertBody({ date: TODAY, lineId: line, amount: 2200 }),
+    });
+    const root = await mount(<AddScreen params={{ line }} />);
+    expect(props("amount").prefill).toBeNull();
+    await root.unmount();
+  });
+
+  it("_Prévois-le_ takes what was typed to a line of January", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await typeAndGo("2", "5");
+    await call("what", "onQuery", "Coiffeur ");
+    const date = async () => {
+      const chips = props("what").options as {
+        key: string;
+        onPress: () => void;
+      }[];
+      await live(() => chips.find((c) => c.key === "date")?.onPress());
+    };
+    await date();
+    await call("date", "onPlanAhead");
+    expect(seen.saved).toEqual([]);
+    expect(seen.left).toEqual(["replace"]);
+    expect(purchasePrefill.get("once")).toMatchObject({
+      name: "Coiffeur",
+      amount: 2500,
+      month: "2027-01",
+    });
+    purchasePrefill.done();
+    await root.unmount();
+  });
+
+  it("not on an income, a refund or an edit", async () => {
+    for (const params of [
+      { type: "income" as const },
+      { refund: exampleIds.transactions.coursesMardi },
+      { edit: exampleIds.transactions.coursesMardi },
+    ]) {
+      const root = await mount(<AddScreen params={params} />);
+      if (params.type) await typeAndGo("5");
+      const chips = props("what").options as {
+        key: string;
+        onPress: () => void;
+      }[];
+      await live(() => chips.find((c) => c.key === "date")?.onPress());
+      expect(props("date").onPlanAhead).toBeNull();
+      await root.unmount();
+      seen.props = {};
+    }
+  });
 });

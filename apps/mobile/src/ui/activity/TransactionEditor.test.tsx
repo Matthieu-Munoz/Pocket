@@ -357,6 +357,30 @@ describe("TransactionEditor's rows", () => {
     expect(tree.parentOf(tree.text(formatMoney(2_500))).id).toBe(note.id);
   });
 
+  it("a purchase with no date it makes is _fait_, never _il reste 0 €_", () => {
+    seen.preview = { line: { remaining: 0, planned: 2_500 } };
+    const lines = data.lines.map((l) =>
+      l.id === planned.lineId
+        ? {
+            ...l,
+            undated: true,
+            frequency: "monthly" as const,
+            weekDay: null,
+            rollover: false,
+          }
+        : l,
+    );
+    const tree = render(
+      <TransactionEditor
+        transaction={planned}
+        data={{ ...data, lines }}
+        leave={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    expect(tree.text("Courses\u00a0: fait")).toBeDefined();
+  });
+
   it("the menu refunds the purchase in Add (LG-57)", async () => {
     await open(planned);
     expect(seen.actions.map((a) => a.label)).toEqual([

@@ -1,11 +1,6 @@
 // FV-10: Plan's add menu leads each item with web's icon.
-import { describe, expect, it, vi } from "vitest";
-
-// board-data's store hooks load Expo; the menu needs only its kind labels.
-vi.mock("./pocket-store", () => ({}));
-vi.mock("./plan-data", () => ({}));
-
-const { planAddMenu } = await import("./add-menu");
+import { describe, expect, it } from "vitest";
+import { planAddMenu } from "./add-menu";
 
 const noop = () => {};
 
@@ -22,6 +17,7 @@ describe("planAddMenu", () => {
         [
           ["Revenu", "payments"],
           ["Dépense à date fixe", "event_repeat"],
+          ["Dépense sans date fixe", "shopping_bag"],
           ["Dépense au fil du mois", "shopping_cart"],
           ["Épargne", "savings"],
           ["Achat en plusieurs fois", "call_split"],
@@ -40,7 +36,7 @@ describe("planAddMenu", () => {
       setAside: noop,
       groups: noop,
     });
-    for (const item of adds?.slice(0, 4) ?? []) item.onPress();
-    expect(kinds).toEqual(["income", "bill", "spending", "savings"]);
+    for (const item of adds?.slice(0, 5) ?? []) item.onPress();
+    expect(kinds).toEqual(["income", "bill", "undated", "spending", "savings"]);
   });
 });
