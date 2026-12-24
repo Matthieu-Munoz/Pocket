@@ -5854,10 +5854,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; captures act-gaps and act-setup at 390 and 1280, light and dark. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
+    "reason": "Merge of two reviewed changes: where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes, with motion-round's focus fix for Safari; entrance, exit and their data-out checks are untouched",
+    "evidence": "On the merged revision: dialog-focus wiring test (6 cases, Chromium) and e2e dialogs, setup-edits, first-month and first-load on a production build pass. Safari's engine not run again after the merge. Full and reduced motion timings not filmed again: nothing in them changed. No Android change.",
     "area": "controls",
-    "digest": "e68d7cb11ac1ba2991c2ebb40263ccbad503c0cca7dbdf47de559ae6bb799f6b"
+    "digest": "62704d2a72f346c45a2e7b9b37e0b27de0ff01e3cb713c591edab93a9b489b97"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
