@@ -193,7 +193,9 @@ test("no account, pot or loan detail scrolls sideways at 390 px", async ({
     page.getByRole("link", { name: /^Compte courant,/ }),
   ).toBeVisible();
   const details = await page
-    .locator('main a[href*="#account="], main a[href*="#pot="]')
+    .locator(
+      'main a[href^="/accounts#account="], main a[href^="/accounts#pot="]',
+    )
     .evaluateAll((links) => [
       ...new Set(links.map((a) => a.getAttribute("href") ?? "")),
     ]);

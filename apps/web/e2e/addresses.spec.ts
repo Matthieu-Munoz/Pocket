@@ -150,7 +150,9 @@ test("from page to page by their links, and Back", async ({ page }) => {
   await visible(page, "Plan").click();
   await expect(page).toHaveURL(/\/plan$/);
   await visible(page, "Activité").click();
-  await page.getByRole("option").first().click();
+  await expect(page).toHaveURL(/\/activity$/);
+  // Plan, kept hidden, has rows too.
+  await page.getByRole("option").filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/activity#tx=/);
   await visible(page, "À venir").click();
   await expect(page).toHaveURL(/\/ahead/);

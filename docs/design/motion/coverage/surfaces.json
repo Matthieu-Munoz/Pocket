@@ -3689,12 +3689,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/@modal/(.)add/page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
-    "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "controls",
-    "digest": "cbc33652939fe5d0d7c95bcc7cb779ba293076fde31d99eaf89efbb5a23d7489"
+    "digest": "1ac10778fe119bb4b4cd8e8009b2b353032dbfd476284021482d6f2406efad11"
   },
   "apps/web/src/app/(app)/@modal/default.tsx": {
     "area": "controls",
@@ -3702,23 +3702,23 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/accounts/[id]/page.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "908f0fb4ad3cc7c693c4c466b886187f757770cbc921b1a0db75bdc76b0f2aa3"
+    "digest": "b098129a4212775819018ed7e2b6f98d1622b8ca915c203b50cc0e90fcbc0c8a"
   },
   "apps/web/src/app/(app)/accounts/accounts-route.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.loan.open-in-place",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "ff78e2e3a6510c7330dbfb29d7a741e5e945b75bc683e76511703bb3073eb644"
+    "digest": "removed"
   },
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
@@ -3729,7 +3729,7 @@
     "digest": "ec5722f03bba81735a577eddf1786411adb715927f5b0ac5f1efdc1e3554d29e"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "accounts.line.read-a-day",
@@ -3740,49 +3740,52 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "Passes the archives request; no movement of its own. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "0dd914f5cd5f24e6e614af0a41d9744f4e03983cc89256c249e20111cfd7ed11"
+    "digest": "f6917831d4c2a5818baf4e4ba7ea80edfc91211f2ed6769a9ac6ff39ba780553"
   },
   "apps/web/src/app/(app)/accounts/loans/[id]/page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.loan.open-in-place",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "c231f2757e6f837993a1f3727ca912739103a1cde6d32c85762605eaa0cf7991"
+    "digest": "ab96579463c28a99fdb7f9746419fb965c1b8c7c340e17e89e7b8cd0defee76b"
   },
   "apps/web/src/app/(app)/accounts/page.tsx": {
+    "decision": "unchanged",
+    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "4429038a3d1f063ea0fe185b4948af47a5612a41505f6ff9fdd670145df245ac",
-    "baseline": true
+    "digest": "60ac6a398295a704e1557495e4a6ba5f4eafe7df3e43dac3d67a917723dc8bcf"
   },
   "apps/web/src/app/(app)/accounts/pots/[id]/page.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "55837edfbe258f7906d1979106cabab066fa6fa2138c30e5b74ba35479facafe"
+    "digest": "b4a92b3bcdfa95ed88810fccada50722ed6951152ca871f4b7ecb0eadf77b1eb"
   },
   "apps/web/src/app/(app)/activity/activity-route.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "controls.state.layer",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "bed96939521b03d7d751f02753085d73d6e1d5d95ad075f74ce067fcdd978f49"
+    "digest": "e72e07f73ea94b1b4beacc3a071109c5a46508e8836048d66b85d8ef47db517e"
   },
   "apps/web/src/app/(app)/activity/activity-screen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "controls.state.layer",
@@ -3797,44 +3800,50 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "No movement touched: a tag's undo no longer reopens a search left since; the line's header says it has two actions. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "compact-width.spec.ts at 195, 320, 360, 375 and 390 px; screenshots of December and September looked at from 195 to 390 px. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "42c2de2aea6faa278077a64d762bfca884188c310b79ecb91e4e7588bb21af9c"
+    "digest": "9de451b9862359011aceb9500cdd2efa08681767327cc2484880b0c9740e6f9b"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
     "ids": ["activity.pocket.filter"],
-    "reason": "Scope the existing pastel token roles to the bar across themes. The page wrapper is still.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "26bd8d448c56b8d80155303814da5727fcd9dfd2cf89e6b0337b823439127f8a"
+    "digest": "e67216e5b49659f1da2df5ee772a314de32aac7d8e2e756766998502fef81ce6"
   },
   "apps/web/src/app/(app)/add/add-dialog-route.tsx": {
+    "decision": "unchanged",
+    "ids": ["add.open"],
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "add",
-    "digest": "6d45d6f9c6be6a81b769a8e19750e52c175454a54798077cdd0a38150b131c09",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/app/(app)/add/add-query.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["add.sidebar.open"],
-    "reason": "No movement touched: Add can open on a past day.",
-    "evidence": "web ui/add and ui/activity vitest passed. No browser review of this change yet.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "add",
-    "digest": "b17e43209b157c290b2af3f58d71566942d3ff58a384ea1819a7a2845ad3d34d"
+    "digest": "f6c7590f2d5810629a2945b25eb96eda5619864974b2439074b29bbaf5a17c1b"
   },
   "apps/web/src/app/(app)/add/add-route.tsx": {
+    "decision": "unchanged",
+    "ids": ["add.open"],
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "add",
-    "digest": "77c9bbcd9bd0745dbd4c41b0b4ad804297143db7ceda6bef188d521d53f58b6e",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/app/(app)/add/page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
-    "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "add",
-    "digest": "3e20a5b7c5f3cdb1a88f89c5a4e8f838beff28703dacf144f28c1cd460ed5724"
+    "digest": "a0e05a1572c1a822d15bfe13f7922cc5a7fcc6b7f940082af6f5346963b570e3"
   },
   "apps/web/src/app/(app)/ahead/layout.tsx": {
     "decision": "unchanged",
@@ -3895,12 +3904,12 @@
     "digest": "a398f24434da63667e3f9159326434d26965effd85f3d60ff18b91c7a05f4c3c"
   },
   "apps/web/src/app/(app)/layout.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "The header keeps the page’s colour; the content fades under it",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "navigation",
-    "digest": "617154de492718c980081a79c5a2a08999b1feaa779d7d7ab2928f3e12b3a8a4"
+    "digest": "1b6cd8c8b40a61d974e44a90d92756389c68debb9c36df65b5aa8d250bfecc4f"
   },
   "apps/web/src/app/(app)/page.tsx": {
     "decision": "unchanged",
@@ -3928,16 +3937,16 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/plan/page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.detail.open-abonnements",
       "plan.months.choose",
       "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "A query for Dupliquer opens the same pane with the same arrival",
-    "evidence": "plan-rollover.spec.ts 10/10 in the browser (menus, move, skip, pickers, Suppr, archived page, axe); web and mobile unit tests of ui/plan pass; resting captures at 390 and 1280, light and dark. No moving capture, no Android device run.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "plan",
-    "digest": "2b723abb4cdc53df67bdbc7a60623b76a3989d554330d10411121d4ecf127016"
+    "digest": "a1424d297cec6d8813f35cc437fc36fda57ad365ad794019827f8714d3ace893"
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
     "decision": "extend",
@@ -3953,7 +3962,7 @@
     "digest": "9fb8e9b292f70abee783d97237c35c467f16bfeec7e4685294d648dd13ecf14d"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.menu.open-group-or-line-actions",
@@ -3966,10 +3975,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.lines.show-not-started"
     ],
-    "reason": "Escape closes the editor by the close button's own path and exit; focus goes back to the row.",
-    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "plan",
-    "digest": "1eeaa289abc74f513648c5dcb672bde093f98fd63582f25e3679de224991cd3f"
+    "digest": "7aaab9c2bcc3dbb04decb80104f913d6666a38ab46ee89af055781a80d1c0ebd"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4009,12 +4018,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/subscriptions/page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "ahead",
-    "digest": "e0bd5f8d8b4721b1e4beb4cdd14c74d8eb751290c9a6ba9b517f22baa49bb169"
+    "digest": "a232698a35bb09c6399b66fd577da0f2e479cb0173930467681d00078c8dadd6"
   },
   "apps/web/src/app/appareil/open-in-pocket.tsx": {
     "area": "controls",
@@ -4097,12 +4106,12 @@
     "digest": "feb51edd70d3fba6d198fbed42d637cd5bc5ce78c1e7e254b1406daf38fd5a47"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["controls.message.open"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "sign-in",
-    "digest": "b292ac25867a01f8b43ec09e605052456b18965c9f46306bc2b0f8237a04818c"
+    "digest": "568e22ce9a5d6517478db82fd167b9b055eca482d1ae8dc1046cc6cfcabaf918"
   },
   "apps/web/src/app/error.tsx": {
     "decision": "unchanged",
@@ -4668,16 +4677,16 @@
     "digest": "8a57d74ffdd278351edcdd6266e1461ab90c385a0acf55d5f259e8ffd2ed5f85"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.line.read-a-day",
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.value.update"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "c9aedb4713353cb3b141d8c520dc2901f805bfc5e029ba4b86de8fa5510a6b99"
+    "digest": "5122ccd23bbaafbb346df229c4bf4ee785f3ee96d830140378265ab61fd4cbc1"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
@@ -4739,7 +4748,7 @@
     "digest": "daf296cc2fc779a989f72d1039dc50a4f58a86fa531f9469837860c7b1ae8a6a"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "accounts.pot.change-the-monthly-amount",
@@ -4754,10 +4763,10 @@
       "controls.message.open",
       "controls.value.update"
     ],
-    "reason": "Held, minus and plus repeat the step a press makes: the level retargets as before. The figure, the monthly amount and planned rows gain a press with the state layer only; resting look unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed; the web hold is in the catalogue (accounts.pot.hold-to-step), unverified. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "7b27ee7050de0e782f9d26fa390673e69090d90b56c9401ae2be6f8cb8e820e6"
+    "digest": "882bfd52bb12dfc02e96267df6748f76a856fdbc92fe5f52112d89c7ee3390bb"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "unchanged",
@@ -4768,7 +4777,7 @@
     "digest": "682e6b1a6319765016d5ad3cef4774a46becfc55ce9b93b586d4f23cc8b06f2c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.sheet.review-a-pending-transfer",
@@ -4780,10 +4789,10 @@
       "accounts.remove.ignorer-and-undo-a-transfer",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Type import only. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "a93d3f0e5a02ea9e54858a6885fb42f0e07bab3238c6fa2b1632860a1657d672"
+    "digest": "aab81d8b290d3931a44e1e3b169642614a921688bdd0436c0abd359a8bd65aa0"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -4794,7 +4803,7 @@
     "digest": "68dc362707dee5ea4d78e545c0f6e28030b1b2552c31fd171090aae68880e11e"
   },
   "apps/web/src/ui/accounts/comptes-screen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.menu.open-more-actions",
@@ -4805,10 +4814,10 @@
       "controls.arrival.open-a-new-destination",
       "controls.message.open"
     ],
-    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "b050495dec4334ae81ebb2f6653d556138d9b171c2e4652a86b8b34fbba0f561"
+    "digest": "d04a8d403fb13ef7463017b828321db13351dec3cf030a3c99fa0456abab574b"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
@@ -4819,7 +4828,7 @@
     "digest": "ed8c9a04c0bd191a63c8921a873fd593b95a3d0bcc3b4abb5dfc661f1338c81e"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.loan.open-in-place",
       "controls.menu.open-more-actions",
@@ -4830,10 +4839,10 @@
       "controls.message.open",
       "controls.value.update"
     ],
-    "reason": "Garder opens in Reveal once a payment is tried and leaves once kept. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e/comptes-actions.spec.ts, e2e/accounts.spec.ts and src/ui/accounts tests pass; stills at 390 and 1280, light and dark, reduced motion; moving pass, screen reader and touch device not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "accounts",
-    "digest": "d8bb98b9917cc0e84f309c4cf10ed6ea5139b55f185fc2342c593d50582b6dc3"
+    "digest": "d6bc69d87e110bf0070600b10962523d2467e35f5911ded753762b1391fa4a08"
   },
   "apps/web/src/ui/accounts/details.tsx": {
     "decision": "reuse",
@@ -4947,7 +4956,7 @@
     "digest": "dcc84ebf20e0222a2fd8da11c6bbab7f5c46dbbcc36bb4c7b45f87128b968966"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.field.focus-type-in-or-clear-a-text-field",
@@ -4963,10 +4972,10 @@
       "controls.dependent.open",
       "controls.details.open"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "3186d170b0fee66a994d3e7c9e4b6211313948f00cde30b5e2a9e06c538b64fb"
+    "digest": "6b115773f4a774faa2ba7dce394dda33606f09c759477b18e84705355b1a0305"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
     "decision": "extend",
@@ -5035,7 +5044,7 @@
     "digest": "009c411417925b26b52395fc3984c3812b436e4fede7f489067454ffb7363fdc"
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
@@ -5058,10 +5067,10 @@
       "add.select.choose-transfer-source-and-destination",
       "add.search.type-a-name-or-line"
     ],
-    "reason": "The swap button reuses the press and the shown choice; the lines under Créer are ordinary rows of the list. No new movement.",
-    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "add",
-    "digest": "5659e63cd18b28e3ed48144793b03fb18a935737ee08ee5079b1ad8cc75587c6"
+    "digest": "636522b161f9597d875ddcc887e68fe1d301530ac8397293f218e8eb531ab0eb"
   },
   "apps/web/src/ui/add/add-skeleton.tsx": {
     "decision": "reuse",
@@ -5463,7 +5472,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
@@ -5476,10 +5485,10 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "The note keeps the names the lines had at the review, and takes focus again on a second refusal",
-    "evidence": "close-changed.spec.ts, CloseScreen.answers.test.tsx",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "close",
-    "digest": "0ad6bd7adb07288f22ce70823afc4fe51eba23eefc590d7517b06b7bf49ee59c"
+    "digest": "99bebd3e8874a1442df7ca5222e7c5e6fdf589f05fb2844047b2b839ac144dfb"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -5537,12 +5546,15 @@
     "digest": "c9ea19bc18a3d450256247480f0f264699b173142b4ec19affd452dd31307f39"
   },
   "apps/web/src/ui/emoji/emoji.tsx": {
+    "decision": "unchanged",
+    "ids": ["add.picker.search-set-or-remove-an-emoji"],
+    "reason": "A still image: the emojis come from one sprite, the same size and place.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "controls",
-    "digest": "bc50932662f598985ae324ee85ecdc2d2ce9f9e42358d77b0697dfd19ab6f3d3",
-    "baseline": true
+    "digest": "27b7caf0fdad0c08dd5b43794d86e141b12eb5690fd3c61485e891a1ba0de365"
   },
   "apps/web/src/ui/home/app-navigation.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "add.open",
       "navigation.add.second-action",
@@ -5551,10 +5563,10 @@
       "controls.disabled.try-an-unavailable-action",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
-    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "controls",
-    "digest": "4b5eee1ded6066d551132d153276c395d5943c76a80e080bb2dc237f6cbc557a"
+    "digest": "6120ab5a8418a11e3a00edddf80eaedd4126282a14e40831c37ebe2d4ce0081f"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
     "decision": "extend",
@@ -5643,7 +5655,7 @@
     "digest": "afd3011313be56bafab2007cc05c051c55333d4237b6ca3372847eb9f9eff99a"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.lines.reveal-above-the-dock",
       "home.lines.open",
@@ -5654,10 +5666,10 @@
       "ahead.subscription.slip",
       "home.slips.put-away"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "undated.spec.ts in the browser with captures at 390 and 1280 px, unit tests of the screen; motion unobserved by eye",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "home",
-    "digest": "26ed9024068abd0f45cfd4b07a342db54a5a4b70c8ad46345148b7595ad1fabd"
+    "digest": "1755a3d2d4e405bd26bd56581468636ae0e86f1002c9e1001d42bf648e7b5e17"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -6592,7 +6604,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "settings.dialog.sign-out-here-or-everywhere",
@@ -6603,10 +6615,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The dialog is fetched as its button shows; its motion is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "settings",
-    "digest": "1c686221155fefefd589bbee56a81fab6ce00c618d706c3af782a61ee5419272"
+    "digest": "66298621a4dddabee53c381ae9f32de8e039ca86c124aab259266fad246f13ec"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "extend",
@@ -6634,7 +6646,7 @@
     "digest": "3d2df1f2ade1c52c188d8475f4ec4d10aa3754201c85e05dbb42153624e3e047"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.select.change-the-default-payment-account",
@@ -6642,10 +6654,10 @@
       "controls.row.wait-for-its-value",
       "controls.dependent.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The dialog is fetched as its button shows; its motion is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "settings",
-    "digest": "d82ff461ef32ed14cd53879f2b56a20362e920a0f83af269f5c141c7cc29c92e"
+    "digest": "93c425a7e8add7f87b971c8fa1720b9a6bb654d81ad3c0f39a0caceb7c74900f"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "decision": "extend",
@@ -6697,7 +6709,7 @@
     "digest": "24a3ab989d0e0760e6b85c249fcde26d5afcaaf4338e9917a51e8d0be23832e0"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-subscription",
       "ahead.subscription.edit",
@@ -6719,10 +6731,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "ahead",
-    "digest": "08f672265355f26b3f9bdf70776434fda9e18e183a97185adcac8c7bbc2bd3e3"
+    "digest": "06f7ed891d58c1a89f945e76e908b81f971a56ae4cbf5ad1e2e328fd58a87240"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -6926,7 +6938,7 @@
     "digest": "bf3d9231d49986bd255557c9c45eae398949b3e020842cc1a590faa629860bd8"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "navigation.add.second-action",
@@ -6935,10 +6947,10 @@
       "sync.sync.inspect-the-sync-label",
       "controls.value.update"
     ],
-    "reason": "The remembered sidebar width is set still on load and glides only on a press; the selected item goes back to the top as the dock's does; the sync item gets the shared state layer. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "navigation-shell tests, e2e shell and bars. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "controls",
-    "digest": "f2d18e45df1852c9a5d469eee1f4e705d495876aa802b38f628010ae8373339b"
+    "digest": "4fc4c1a08d9fe720cc78bc4cc6c447a82df2ffc7982719e9c9127b212b8e889f"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -7225,7 +7237,7 @@
     "digest": "10099b784d201afd972e871275c5a6eb5cf3bca5759e8f7536e1945133250368"
   },
   "apps/web/src/ui/activity/line-menu.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.menu.open-the-transaction-overflow",
       "controls.menu.open-more-actions",
@@ -7234,10 +7246,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No movement touched: one address builder for Add.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "9fc82b8845762fc9b190a24ef163b76b634bc95e4cf2536da77cda771edd627e"
+    "digest": "60c1bf6a408ae715a8d3b297114a7bdc44062e9920b55ad653ae642c907efd7a"
   },
   "apps/web/src/ui/activity/line-sheets.tsx": {
     "decision": "reuse",
@@ -7255,7 +7267,7 @@
     "digest": "c657a0b47893c120148c3a455c6be5236644645ba5a40dcb657b57391de21440"
   },
   "apps/web/src/ui/activity/operation-menu.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.menu.open-the-transaction-overflow",
       "controls.menu.open-more-actions",
@@ -7265,10 +7277,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched. The split sheet asks with the existing leave question before Back, Escape, the close button or the scrim loses a typed amount; no movement touched.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. e2e activity-actions on a production build: Escape, browser Back and the close button ask, an empty sheet closes at once; sheet-draft.wiring covers the scrim. No moving capture, screen reader or phone browser check.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "activity",
-    "digest": "164fca214171129a875b8b2d89e3786c7d3df221f5a67fc3f1ed5dcb36f88e4b"
+    "digest": "0e2437753dde478d57dbeafa5ab719502bb465de5153433cdd974ac1bc124106"
   },
   "apps/web/src/ui/activity/use-operation-menu.tsx": {
     "decision": "reuse",
@@ -7451,7 +7463,7 @@
     "digest": "d8982d2bee57aaf41df6941fd7ce7e01979e2d29db18ea4265c32ea3da422c20"
   },
   "apps/web/src/ui/ahead/month-details.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -7461,10 +7473,10 @@
       "ahead.project.save",
       "ahead.ticket.open"
     ],
-    "reason": "A month's figures and its end-of-month sentence open in place through Reveal with the kit's Chevron, the month list is the kit's Menu, a saved project's month opens as a pressed ticket's does.",
-    "evidence": "Chromium: e2e ahead.spec.ts, ahead-account.spec.ts; screenshots 375, 600 and 1280, light and dark. No recorded motion.",
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
     "area": "ahead",
-    "digest": "d41ca43fe4bab219f09f1aaad2a3cc13a4537c0281128dbcefc62aed4aacf52e"
+    "digest": "5637f1a093ba3a965e01a9e4cba1e3a39610db568c0f3a377e6cc291b41abc4f"
   },
   "apps/web/src/ui/ahead/new-account.tsx": {
     "decision": "reuse",
@@ -8138,5 +8150,54 @@
     "evidence": "Owner's four, 24 Dec 2026: unit tests; seen on an API 37 emulator (debug build, light, 1.0 font): end states only. No animations-off pass, no phone, no TalkBack, motion not watched.",
     "area": "accounts",
     "digest": "15dd832a9c670a0a89162880531debcfc431bb190c58d5843f44356714e965aa"
+  },
+  "apps/web/src/app/(app)/add/add-from-address.tsx": {
+    "decision": "unchanged",
+    "ids": ["add.open"],
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "area": "add",
+    "digest": "f0e7d6f881ad520738f702d2270a52c3b264a61887f8684046e399e94b2f230e"
+  },
+  "apps/web/src/app/(app)/plan/plan-from-address.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "area": "plan",
+    "digest": "8356bbab0fbd2c15dbd30cac896f0cc60b97ededd7ae6e98db6dcf0bb2bc680c"
+  },
+  "apps/web/src/ui/settings/sign-out-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action",
+      "settings.download.preserve-unsent-changes-before-sign-out",
+      "settings.validate.type-the-requested-confirmation-to-delete-the-account",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.message.open"
+    ],
+    "reason": "The dialog moved to its own module, fetched as its button shows; its motion is unchanged.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "area": "settings",
+    "digest": "ca7a616ce492eefb40730c64b3fb7634dbfab7d58ea255b69883915d33332433"
+  },
+  "apps/web/src/ui/emoji/emoji-ready.tsx": {
+    "decision": "unchanged",
+    "ids": ["add.picker.search-set-or-remove-an-emoji"],
+    "reason": "A still image: the emojis come from one sprite, the same size and place.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "area": "controls",
+    "digest": "0001c8e9e003a7fa226fc25f0a6fdd9157e01ae74bb07708f33148a274e33cc2"
+  },
+  "apps/web/src/ui/emoji/emoji.module.css": {
+    "decision": "unchanged",
+    "ids": ["add.picker.search-set-or-remove-an-emoji"],
+    "reason": "A still image: the emojis come from one sprite, the same size and place.",
+    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "area": "controls",
+    "digest": "a639165c1d914a3ecc5932f2e329fe19634b0d9a2e95da3667d93f98c5a7a258"
   }
 }

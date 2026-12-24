@@ -176,7 +176,7 @@ export function queryOf({
 }): ActivityQuery {
   const all: Record<string, string[]> = Object.create(null);
   for (const key of params.keys()) all[key] = params.getAll(key);
-  return parseActivityQuery({ ...all, q });
+  return parseActivityQuery(q ? { ...all, q } : all);
 }
 
 /**

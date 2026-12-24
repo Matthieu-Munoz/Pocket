@@ -460,8 +460,6 @@ test("250 € from Voyage, C’est fait with undo, edit on another device and ig
       body: { amount: 20000 },
     });
     await page.goto(`/accounts#pending=${REPAY_ID}`);
-    // Same page, another fragment: the reload brings the other device's edit.
-    await page.reload();
     await expect(
       main(page).getByRole("button", { name: /^C’est fait, 200 euros/ }),
     ).toBeFocused();

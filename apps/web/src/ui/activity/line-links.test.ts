@@ -223,5 +223,8 @@ describe("an old line link (line=, one line, the counted month)", () => {
     });
     const now = linkQuery(lineActivityHref(COURSES, DEC));
     expect(old).toEqual(now);
+    expect(
+      linkQuery(`/activity?month=${DEC}&period=counted#line=${COURSES}`),
+    ).toEqual(now);
   });
 });
