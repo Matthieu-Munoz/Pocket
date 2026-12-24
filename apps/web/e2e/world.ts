@@ -142,7 +142,14 @@ async function startServer(
   env.POCKET_DEV_SIGN_IN = dev ? "1" : "";
   const child = spawn(
     process.execPath,
-    [nextBin, dev ? "dev" : "start", "--port", String(port)],
+    [
+      nextBin,
+      dev ? "dev" : "start",
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
     { cwd: appDir, env, stdio: ["ignore", "ignore", "pipe"] },
   );
   children.add(child);

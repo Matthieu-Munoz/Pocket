@@ -1,12 +1,15 @@
-# syntax=docker/dockerfile:1
-FROM node:26-alpine AS builder
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# Same image and build tools as the repository's Dockerfile.
+ARG NODE_IMAGE=node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
-ENV CI=1 NEXT_TELEMETRY_DISABLED=1
-RUN npm install -g pnpm@12.25.1 turbo@2.11.14 && apk add --no-cache libc6-compat
+ENV PATH=/opt/build-tools/node_modules/.bin:$PATH CI=1 NEXT_TELEMETRY_DISABLED=1
+COPY deploy/build-tools/ /opt/build-tools/
+RUN npm ci --prefix /opt/build-tools --no-audit --no-fund && apk add --no-cache libc6-compat
 COPY . /src
 RUN cd /src && turbo prune @pocket/admin --docker --out-dir /out
 RUN cp -a /out/json/. . && cp /out/pnpm-lock.yaml . && pnpm install --frozen-lockfile && cp -a /out/full/. . && pnpm --filter @pocket/admin build
-FROM node:26-alpine
+FROM ${NODE_IMAGE}
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/apps/admin/.next/standalone ./

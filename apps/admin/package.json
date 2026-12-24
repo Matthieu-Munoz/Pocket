@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3501",
+    "dev": "next dev --hostname 127.0.0.1 --port 3501",
     "build": "next build",
-    "start": "next start --port 3501",
+    "start": "next start --hostname 127.0.0.1 --port 3501",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test"

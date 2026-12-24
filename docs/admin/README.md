@@ -29,6 +29,8 @@ scripts/swarm/test-db.sh up
 pnpm --filter @pocket/admin test
 pnpm --filter @pocket/admin build
 pnpm --filter @pocket/admin e2e
+deploy/admin/deploy.test.sh
+bash deploy/admin/jobs.test.sh
 ```
 
 The browser tests use disposable databases, a virtual WebAuthn authenticator and a local test transport. They save desktop and mobile captures under the admin workspace's ignored test-results directory. The regular runtime refuses access without production settings and a valid signed identity. There is no local login switch.

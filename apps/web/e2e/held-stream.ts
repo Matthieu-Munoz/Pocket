@@ -69,7 +69,7 @@ export async function heldStream(target: string): Promise<HeldStream> {
     to.on("close", () => up.destroy());
     from.pipe(up);
   });
-  await new Promise<void>((resolve) => server.listen(0, resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     hold() {

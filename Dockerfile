@@ -1,13 +1,17 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Production images for Pocket.
 #   docker build --target web     -t pocket-web .
 #   docker build --target migrate -t pocket-migrate .
 
-ARG NODE_VERSION=26
-FROM node:${NODE_VERSION}-alpine AS base
-# Node 25+ no longer ships corepack, so pin pnpm explicitly.
-RUN npm install -g pnpm@12.25.1 turbo@2.11.14 && apk add --no-cache libc6-compat
-ENV PNPM_HOME=/pnpm CI=1 NEXT_TELEMETRY_DISABLED=1
+# The tags' digests on 24 December 2026, here and in deploy/admin/Dockerfile.
+# To update: `docker buildx imagetools inspect node:26-alpine`, then its digest.
+ARG NODE_IMAGE=node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+FROM ${NODE_IMAGE} AS base
+# Node 25+ no longer ships corepack: pnpm and turbo come from a lockfile of
+# their own, whose hashes npm ci checks.
+COPY deploy/build-tools/ /opt/build-tools/
+RUN npm ci --prefix /opt/build-tools --no-audit --no-fund && apk add --no-cache libc6-compat
+ENV PATH=/opt/build-tools/node_modules/.bin:$PATH PNPM_HOME=/pnpm CI=1 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 # --- Prune the monorepo down to what each image needs ----------------------
@@ -25,7 +29,7 @@ ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 RUN turbo run build --filter=@pocket/web
 
-FROM node:${NODE_VERSION}-alpine AS web
+FROM ${NODE_IMAGE} AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 ARG APP_VERSION=dev
@@ -54,7 +58,7 @@ COPY apps/web/src/server/services/purge-users.ts apps/web/src/server/services/ac
 COPY apps/web/src/server/legacy/tables.ts apps/web/src/server/legacy/owner-email.ts src/server/legacy/
 CMD ["node", "scripts/purge-accounts.ts"]
 
-FROM node:${NODE_VERSION}-alpine AS migrate
+FROM ${NODE_IMAGE} AS migrate
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=migrate-build /app ./
