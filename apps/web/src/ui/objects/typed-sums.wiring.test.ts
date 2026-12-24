@@ -84,6 +84,15 @@ describe.each([
     const page = await harness.open(query, 500);
     const field = page.getByLabel("Montant");
     await field.focus();
+    // The box has taken its focused border: what is under it is where it stays.
+    await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      await document.fonts.ready;
+      await frame();
+      await frame();
+      await Promise.all(document.getAnimations().map((a) => a.finished));
+      await frame();
+    });
     return { page, field };
   };
 

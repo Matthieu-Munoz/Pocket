@@ -16,6 +16,7 @@ vi.mock("react-native-reanimated", () =>
 );
 vi.mock("../add/AmountCatcher", () => ({ AmountCatcher: () => null }));
 vi.mock("expo-clipboard", () => ({}));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");

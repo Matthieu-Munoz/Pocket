@@ -1,10 +1,10 @@
-// The unseen text field over a typed figure, Add's and the sheets'. The figure is drawn, not typed in
-// (pocket-components § Amount entry: no caret on Android), so this is what
-// gives it a text field's own behaviour: holding it opens the system's menu
-// (_Coller_), and a real keyboard's digits, comma, ⌫ and Enter work as the
-// keypad's keys (LG-10, AN-33). It never brings up the on-screen keyboard,
+// The unseen text field over a typed figure, Add's and the sheets'. The
+// figure is drawn, not typed in (pocket-components § Amount entry: no caret
+// on Android), so this is what gives it a text field's own behaviour:
+// holding it opens the system's menu (_Coller_), and a real keyboard's
+// digits, comma, ⌫ and Enter work as the keypad's keys (LG-10, AN-33). It never brings up the on-screen keyboard,
 // draws nothing, and is no TalkBack stop: the figure under it is.
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, TextInput } from "react-native";
 import { haptic } from "../system/haptics";
 import { useTheme } from "../theme";
@@ -28,13 +28,17 @@ export function AmountCatcher({
   autoFocus?: boolean;
 }) {
   const unseen = unseenText(useTheme());
+  // Held there only until it has the focus: held longer, the selection a
+  // long press makes would be undone, and the system's menu closed with it.
+  const [placed, setPlaced] = useState(false);
   const last = useRef({ text: CATCHER, at: 0 });
   return (
     <TextInput
       autoFocus={autoFocus}
       showSoftInputOnFocus={false}
       value={CATCHER}
-      selection={AFTER}
+      selection={placed ? undefined : AFTER}
+      onFocus={() => setPlaced(true)}
       onChangeText={(next) => {
         const now = Date.now();
         const change = caught(next, last.current, now);

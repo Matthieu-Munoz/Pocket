@@ -177,6 +177,10 @@ it("a real keyboard types in the figure, and the system's menu pastes in it (AN-
     // The menu needs the caret: it is there, unseen.
     expect(field.props.caretHidden).toBeUndefined();
     expect(field.props.contextMenuHidden).toBeUndefined();
+    // Its caret is placed once: held, the menu's selection would be undone.
+    expect(field.props.selection).toEqual({ start: 1, end: 1 });
+    await live(() => (field.props.onFocus as () => void)());
+    expect(field.props.selection).toBeUndefined();
     await change(`${CATCHER}4`);
     await change(`${CATCHER}.`);
     await change("");

@@ -216,5 +216,10 @@ describe("caught: a keyboard's keys and the menu's paste", () => {
     expect(caught(`${CATCHER}56`, last, 1040)).toEqual({ keys: ["6"] });
     expect(caught(CATCHER, last, 1040)).toEqual({ keys: ["back"] });
     expect(caught(`${CATCHER}56`, last, 3000)).toEqual({ pasted: "56" });
+    // Emptied in between: the same key twice, or a digit after a backspace.
+    expect(caught(`${CATCHER}5`, last, 1040)).toEqual({ keys: ["5"] });
+    const back = { text: "", at: 1000 };
+    expect(caught(`${CATCHER}5`, back, 1040)).toEqual({ keys: ["5"] });
+    expect(caught("5", back, 1040)).toEqual({ keys: ["5"] });
   });
 });

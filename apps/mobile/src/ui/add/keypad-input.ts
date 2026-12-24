@@ -123,7 +123,8 @@ export function caught(
 ): { keys: readonly (KeypadKey | null)[] } | { pasted: string } {
   if (next === "" || next === CATCHER) return { keys: ["back"] };
   const burst =
-    last.text !== CATCHER &&
+    last.text.length > CATCHER.length &&
+    next.length > last.text.length &&
     now - last.at < BURST_MS &&
     next.startsWith(last.text);
   const typed = burst
