@@ -1,7 +1,14 @@
 import { motion } from "@pocket/tokens";
 import { beforeEach, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
-import { animatedView, moves, reset } from "@/test/motion-host";
+import {
+  animatedView,
+  asked,
+  drawn,
+  isDriven,
+  moves,
+  reset,
+} from "@/test/motion-host";
 
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
@@ -17,9 +24,9 @@ const layer = (state: object = {}) => (
 
 beforeEach(reset);
 
-it("is clear at rest, over the whole face, and never takes the touch", async () => {
+it("starts clear, over the whole face, and never takes the touch", async () => {
   const root = await mount(layer());
-  expect(moves).toEqual([]);
+  await root.rerender(layer({ pressed: true }));
   expect(animatedView()).toMatchObject({
     pointerEvents: "none",
     style: {
@@ -29,6 +36,19 @@ it("is clear at rest, over the whole face, and never takes the touch", async () 
       borderRadius: 12,
     },
   });
+  await root.unmount();
+});
+
+// Every row of a long list has one: at rest it costs nothing.
+it("is there from the first press on, not before", async () => {
+  const driven = () => isDriven(drawn.at(-1)?.props ?? {});
+  const root = await mount(layer());
+  expect(drawn).toEqual([]);
+  expect(asked.styles).toBe(0);
+  await root.rerender(layer({ pressed: true }));
+  expect(driven()).toBe(true);
+  await root.rerender(layer());
+  expect(driven()).toBe(true);
   await root.unmount();
 });
 

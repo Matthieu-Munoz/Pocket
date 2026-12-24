@@ -14,7 +14,11 @@ export function useMovingRows(
   scope: string,
   items: readonly ReactElement[],
 ): { rows: ReactElement[]; headers: number[] } {
-  const rows = useRowMotion({ scope, children: items });
+  const rows = useRowMotion({
+    scope,
+    children: items,
+    stays: (key) => !HEADER.test(key),
+  });
   const headers = rows.flatMap((row, i) =>
     HEADER.test(String(row.key).slice(scope.length + 1)) ? [i] : [],
   );

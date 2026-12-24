@@ -2,7 +2,18 @@ import { motion } from "@pocket/tokens";
 import { Text } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { drawn, moves, phone, played, reset } from "@/test/motion-host";
+import {
+  asked,
+  drawn,
+  isDriven,
+  layOut,
+  leavingTexts,
+  moves,
+  phone,
+  played,
+  reset,
+  shownTexts,
+} from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
 import { themeFor } from "../theme-map";
@@ -53,9 +64,32 @@ describe("CrossFade", () => {
     const root = await mount(amount(100));
     await root.rerender(amount(100));
     expect(moves).toEqual([]);
-    expect(layers(1)[0]).toMatchObject({
-      hidden: false,
-      style: { opacity: 1 },
+    expect(drawn.at(-1)?.props.importantForAccessibility).toBeUndefined();
+    await root.unmount();
+  });
+
+  // Each amount of a long list would cost every icon's drawing one more.
+  it("a value at rest is a plain view, animated once it changes", async () => {
+    const driven = () =>
+      drawn
+        .filter((d) => d.type === "Animated.View")
+        .map((d) => isDriven(d.props));
+    const root = await mount(amount(100));
+    expect(driven()).toEqual([]);
+    expect(asked.styles).toBe(0);
+    await root.rerender(amount(250));
+    expect(driven().slice(-2)).toEqual([true, true]);
+    await root.unmount();
+  });
+
+  it("a value that was at rest leaves with its own words, at its own width", async () => {
+    const root = await mount(amount(100));
+    await layOut(20, 72);
+    await root.rerender(amount(250));
+    expect(leavingTexts()).toEqual(["100"]);
+    expect(layers(2)[0]?.style).toMatchObject({
+      position: "absolute",
+      width: 72,
     });
     await root.unmount();
   });
@@ -141,7 +175,8 @@ describe("CrossFade", () => {
     drawn.length = 0;
     await root.rerender(amount(250, { scope: "2027-01" }));
     expect(moves).toEqual([]);
-    expect(layers(5)).toHaveLength(1);
+    expect(leavingTexts()).toEqual([]);
+    expect(shownTexts().at(-1)).toBe("250");
     await root.unmount();
   });
 });

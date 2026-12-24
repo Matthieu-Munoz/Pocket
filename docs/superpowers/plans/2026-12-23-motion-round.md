@@ -21,6 +21,7 @@ Round name `motion`, base branch `motion-round`, cut from main d81cee0d, with `k
 - **M12. Two bar timings, each with a name.** The pocket's big split and level bars keep the locks' 450 ms (`budget.plan`) with one named curve; every other bar uses standard.spatial.default. Where a lock gives no 450 ms, it is the second.
 - **M13. No View Transitions on web this round.** `ScreenArrival` stays the one owner of a page's entrance; the principles are corrected to say so.
 - **M14. Segments, chips, dock and tabs change their icon, colour and label on effects springs**, never at once.
+- **M15. A long list costs no more than before the round (Android).** From the 24th place on a row has no arrival, and what is at rest in a row is a plain view. A filter keeps the old list until the new rows are drawn, then those fade in.
 
 ## Files shared with other work
 
@@ -59,3 +60,19 @@ Nothing is merged into main, pushed or deployed without the owner's word.
   - What is typed shows at once.
   - A title that follows the text being typed changes with it.
   - The slip behind leaves as the next one rises.
+- **Safari's engine** (WebKit 27.2, the build the repo's Playwright expects; no real Safari, no iPhone, no tab left behind): no movement of this round jumps, stays half open or stays on screen. Dialogs, sheets, menus and `<details>` close there without their movement and land at rest: accepted, `overlay` isn't supported there. `plan.spec.ts` stops at line 735 in WebKit, so its later steps never ran there. Older faults, in d81cee0d too, to fix apart:
+  - Back with unsaved changes, then _Abandonner_, stays on the page: WebKit refuses `navigation.traverseTo()` to the entry whose step was just cancelled (`ui/pocket/leave-guard.tsx`).
+  - A sheet opened with the mouse shows the focus ring and the _Fermer_ tooltip.
+  - A click in _Montant_ puts the caret in the text instead of selecting it all.
+- **Chromium, at the very bottom of Comptes**, a loan pressed under an open one still slides (246 px) instead of holding its place, much as in d81cee0d; `useBarHold` was meant to stop it.
+- **Android, older than this round** (same code or behaviour in d81cee0d), seen on the emulator:
+  - Turning sync off with the backup ticked (the default) always fails: `data/local-store/startup.ts` gives `localDataPortOf` no `saveBackup`. _Sauvegarder maintenant_ works.
+  - After a refused restore, the ✕ doesn't come back in Android's bar.
+  - _Ces mots n'ouvrent pas…_ appears below the visible part, on the words page and on restore.
+  - In _Prévoir un projet_, the keyboard hides the _Nom_ field.
+  - After setup's last step the page is empty for about 0.9 s, and the reminders question opens over it.
+  - With Plan open, changing Android's text size to 200 % cuts the labels under its bar until the app restarts.
+- **Android, small and left as they are:**
+  - A tab left scrolled around its 24th row and chosen again: the rows above that place fade in over 100 to 150 ms, those below are there at once (M15).
+  - As a page opens, a strip of the old one, 15 dp wide, shows at the left edge for about 130 ms. It comes from `react-native-screens`' `default` transition, the system's own, which this round uses instead of `slide_from_right`. Removing it means patching the library or choosing another transition.
+  - Home shows its skeleton at once after sign-in, without the 300 ms wait of the other screens; the same rule is in d81cee0d.

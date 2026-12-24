@@ -124,6 +124,7 @@ const ALLOWED: Record<string, string> = {
   "splash/AnimatedSplash.tsx: zIndex: 10": "above the app while it plays",
   "splash/AnimatedSplash.tsx: const NATIVE_IMAGE_DP = 96":
     "the native splash image's size, set by expo-splash-screen",
+  "system/Arrive.tsx: const BELOW = 24": "a row's place in its list",
   "system/keyboard.ts: const SHEET_MAX_WIDTH = 640":
     "Material's widest sheet, set by Compose",
   "system/keyboard.ts: const SAME = 0.5":

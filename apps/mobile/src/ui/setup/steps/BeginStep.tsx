@@ -9,7 +9,6 @@
 // the step is right for most. A restart's button is _Repartir d’aujourd’hui_,
 // and its snackbar's _Annuler_ gives the old figure back.
 import {
-  type BeginStep as BeginPreview,
   beginPreview,
   beginResult,
   beginStrip,

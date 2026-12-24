@@ -1051,7 +1051,7 @@
     "reason": "The swipe itself is unchanged. The panel under it is drawn only while the row is off its place, so its icon no longer shows through a list that fades in; the menu's place is exported for Comptes.",
     "evidence": "SwipeRow.test.tsx: hidden at rest, drawn from the first move, hidden again once back. Fault seen by the motion round on the emulator; the fix not seen there yet.",
     "area": "controls",
-    "digest": "b85512b3b76aa8a32e0444b615f55744113a6b9c6b2037c2aec4a08a5d6abb86"
+    "digest": "d19ad13afef913ed89ff1d2f5b0acabb321594b6ea4437434072f55bc11413bd"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "unchanged",
@@ -2510,7 +2510,7 @@
     "reason": "Réessayer sends the amounts on screen; nothing drawn changes",
     "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change.",
     "area": "setup",
-    "digest": "36248024a14990245add9088b767c38bc27b4926fb32491063e4c9140e2a70f9"
+    "digest": "dc49085384ca966a66075d24335df6f84d94e70cf9d1b6b5e1dc1de8a74c1223"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
     "decision": "reuse",

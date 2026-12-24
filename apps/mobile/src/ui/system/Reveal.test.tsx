@@ -44,7 +44,7 @@ describe("Reveal", () => {
     const root = await mount(line("Montant requis"));
     await layOut(20);
     expect(moves).toEqual([]);
-    expect(animatedView().style).toEqual({ opacity: 1 });
+    expect(animatedView().style).toEqual({});
     await root.unmount();
   });
 

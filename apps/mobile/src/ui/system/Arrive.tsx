@@ -31,7 +31,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import { type StyleProp, View, type ViewStyle } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -51,6 +51,12 @@ const FADE = fadeFor(motion.expressive.effectsDefault);
 const TOGETHER = timedFadeFor(motion.web.exit.duration);
 /** From the eighth row on, all arrive at once, on one motion. */
 const TAIL = motion.stagger.cap - 1;
+/**
+ * From here on a row is below any phone's screen: a plain view, always at its
+ * place. An animated style per row costs seconds on a month of 200 operations
+ * (`StateLayer` says why).
+ */
+const BELOW = 24;
 
 /**
  * The tabs' own fade, 150 ms, has ended: twice that, as it starts late when
@@ -222,15 +228,20 @@ type ArriveProps = {
 
 /**
  * A month can hold hundreds of rows, nearly all below the screen: those from
- * the eighth on follow one motion, `Arrival`'s. Which kind a row is stays as
- * it mounted, or a row added above would mount it again.
+ * the eighth on follow one motion, `Arrival`'s, and those far below have none
+ * (a tab chosen again where it was scrolled to shows them at their place).
+ * Which kind a row is stays as it mounted, or a row added above would mount
+ * it again.
  */
 export function Arrive(props: ArriveProps) {
   const arrival = use(RunContext);
-  const [shares] = useState(props.index >= TAIL);
-  // Outside an `Arrival`, a plain row.
-  if (!arrival)
-    return <Animated.View style={props.style}>{props.children}</Animated.View>;
+  const [{ still, shares }] = useState(() => ({
+    still: props.index >= BELOW,
+    shares: props.index >= TAIL,
+  }));
+  // Outside an `Arrival`, a plain row too.
+  if (!arrival || still)
+    return <View style={props.style}>{props.children}</View>;
   const Row = shares ? TailRow : OwnRow;
   return <Row {...props} arrival={arrival} />;
 }

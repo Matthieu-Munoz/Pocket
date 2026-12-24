@@ -1,9 +1,11 @@
 import { motion } from "@pocket/tokens";
+import { type ReactElement, useEffect } from "react";
 import { Text } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import {
   drawn,
+  isDriven,
   layOut,
   moves,
   phone,
@@ -26,7 +28,7 @@ vi.mock("./useReducedMotion", () => ({
 }));
 vi.mock("./screen-shown", () => ({ useScreenShown: () => ({ ...screen }) }));
 
-const { RowMotion } = await import("./RowMotion");
+const { RowMotion, useRowMotion } = await import("./RowMotion");
 
 const list = (...names: string[]) => (
   <RowMotion scope="2026-12">
@@ -35,6 +37,20 @@ const list = (...names: string[]) => (
     ))}
   </RowMotion>
 );
+const mounted: string[] = [];
+const Row = ({ name }: { name: string }) => {
+  useEffect(() => void mounted.push(name), [name]);
+  return <Text>{name}</Text>;
+};
+/** A list that keeps its rows from one scope to another, but for `head`. */
+const List = ({ of, names }: { of: string; names: string[] }) => {
+  const rows: ReactElement[] = useRowMotion({
+    scope: of,
+    stays: (key) => key !== ".$head",
+    children: names.map((name) => <Row key={name} name={name} />),
+  });
+  return rows;
+};
 const frames = () => drawn.filter((d) => d.type === "Animated.View");
 /** Longer than anything a row plays. */
 const later = () => live(() => vi.advanceTimersByTime(1000));
@@ -56,6 +72,32 @@ describe("RowMotion", () => {
     const root = await mount(list("a", "b"));
     await root.rerender(list("a", "b"));
     expect(moves).toEqual([]);
+    await root.unmount();
+  });
+
+  // An animated style on every row of a long list costs each icon's drawing
+  // a pass over all of them: seconds, on a month of 200 operations.
+  it("a row at rest is a plain view, animated only once it leaves", async () => {
+    const animated = () => frames().map((d) => isDriven(d.props));
+    const root = await mount(list("a", "b"));
+    await root.rerender(list("a", "b"));
+    expect(new Set(animated())).toEqual(new Set([false]));
+    await layOut(56);
+    drawn.length = 0;
+    noteOwnChange();
+    await root.rerender(list("a"));
+    expect(animated().slice(-2)).toEqual([false, true]);
+    await root.unmount();
+  });
+
+  // Mounting a month's 200 rows again for a filter blanks the list for seconds.
+  it("another scope mounts its rows anew, but for those that stay", async () => {
+    const root = await mount(<List of="" names={["head", "a", "b"]} />);
+    mounted.length = 0;
+    await root.rerender(<List of="outings" names={["head", "b", "c"]} />);
+    expect(mounted.sort()).toEqual(["c", "head"]);
+    expect(moves).toEqual([]);
+    expect(shownTexts().slice(-3)).toEqual(["head", "b", "c"]);
     await root.unmount();
   });
 

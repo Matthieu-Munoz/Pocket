@@ -19,7 +19,6 @@ const seen = vi.hoisted(() => ({
   /** The scroll view's children, by key, and the ones it pins. */
   keys: [] as string[],
   /** How many children each render had, in order. */
-  counts: [] as number[],
   pinned: [] as string[],
   axes: [] as unknown[],
   hidden: [] as boolean[],
@@ -95,7 +94,6 @@ vi.mock("../system/Screen", () => ({
     stickyHeaderIndices: number[];
   }) => {
     seen.keys = p.children.map((c) => String(c.key));
-    seen.counts.push(seen.keys.length);
     seen.pinned = p.stickyHeaderIndices.map((i) => seen.keys[i] ?? "none");
     return p.children;
   },
@@ -161,11 +159,7 @@ it("pins the day headers, and them alone", async () => {
 it("a filter changes the days under the same pocket", async () => {
   const root = await mount(<ActivityScreen />);
   const all = seen.keys.length;
-  seen.counts = [];
   await live(() => seen.pocket?.onFilter("income"));
-  // The old days go under the page first. Read from the renders: on a busy
-  // machine their exit can be over before the press returns.
-  expect(seen.counts[0]).toBe(all);
   await settled();
   expect(seen.keys.length).toBeLessThan(all);
   expect(seen.pinned).toEqual(seen.keys.filter((k) => k.includes("$h-")));

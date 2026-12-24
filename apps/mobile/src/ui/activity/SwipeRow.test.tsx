@@ -16,7 +16,11 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 /** The animated views' `onLayout`, in render order. */
-const hosts = vi.hoisted(() => ({ layout: [] as ((e: object) => void)[] }));
+const hosts = vi.hoisted(() => ({
+  layout: [] as ((e: object) => void)[],
+  /** The panel: the one animated view with a fill. */
+  panel: null as null | Record<string, unknown>,
+}));
 /** Every animated style, read again whenever a test asks. */
 const styles = vi.hoisted(() => ({
   all: [] as (() => {
@@ -24,12 +28,14 @@ const styles = vi.hoisted(() => ({
   })[],
 }));
 vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
+  const { flatten, View } = await import("@/test/native-host");
   const { useState } = await import("react");
   return {
     default: {
-      View: (props: { onLayout?: (e: object) => void }) => {
+      View: (props: { onLayout?: (e: object) => void; style?: unknown }) => {
         if (props.onLayout) hosts.layout.push(props.onLayout);
+        const style = flatten(props.style as never);
+        if (style.backgroundColor) hosts.panel = { ...props, style };
         return View(props);
       },
     },
@@ -113,29 +119,53 @@ beforeEach(() => {
   icons.drawn = [];
   styles.all = [];
   hosts.layout = [];
+  hosts.panel = null;
 });
 
-/** The panel: the one view with a fill. */
-function panelOf(tree: ReturnType<typeof render>) {
-  const filled = tree.nodes.filter((n) => n.style.backgroundColor);
-  if (filled.length !== 1 || !filled[0]) throw new Error("no single panel");
-  return filled[0];
-}
-
 describe("SwipeAction's panel", () => {
-  it("Activity's delete: `delete` in onSurfaceVariant on surfaceContainerHighest, no words", () => {
+  it("comes under the row it takes, on surfaceContainerHighest, no words", async () => {
     const tree = render(
       <SwipeAction onAction={() => {}}>{() => <Text>row</Text>}</SwipeAction>,
     );
-    expect(panelOf(tree).style.backgroundColor).toBe(
-      colors.surfaceContainerHighest,
-    );
-    expect(icons.drawn).toEqual([
-      { name: "delete", color: colors.onSurfaceVariant },
-    ]);
     expect(
       tree.nodes.filter((n) => n.type === "Text").map((n) => n.text),
     ).toEqual(["row"]);
+    expect(hosts.panel).toBeNull();
+    const root = await swiped(() => {});
+    await live(() => move(-20));
+    expect(hosts.panel?.style).toMatchObject({
+      backgroundColor: colors.surfaceContainerHighest,
+    });
+    await root.unmount();
+  });
+
+  // Hidden behind each row of a long list, an icon and its style cost the
+  // screen as much as the row's own (system/StateLayer).
+  it("has its icon, `delete` in onSurfaceVariant, once the row takes the finger", async () => {
+    const root = await swiped(() => {});
+    expect(icons.drawn).toEqual([]);
+    await live(() => move(-10));
+    expect(icons.drawn).toEqual([]);
+    await live(() => move(-20));
+    expect(icons.drawn[0]).toEqual({
+      name: "delete",
+      color: colors.onSurfaceVariant,
+    });
+    await root.unmount();
+  });
+
+  it("the row is drawn once, not again when its width is known", async () => {
+    const draws = vi.fn(() => null);
+    const root = await mount(
+      <SwipeAction onAction={() => {}}>{draws}</SwipeAction>,
+    );
+    await live(() =>
+      hosts.layout.at(-1)?.({
+        nativeEvent: { layout: { width: WIDTH, height: 72 } },
+      }),
+    );
+    expect(draws).toHaveBeenCalledOnce();
+    await root.unmount();
   });
 
   it("accepts no alternate transfer panel on the deletion gesture", () => {
@@ -146,13 +176,14 @@ describe("SwipeAction's panel", () => {
 });
 
 describe("SwipeAction's panel and TalkBack (MP-P3)", () => {
-  it("keeps the delete glyph hidden so only the row supplies the action", () => {
-    const tree = render(
-      <SwipeAction onAction={() => {}}>{() => <Text>row</Text>}</SwipeAction>,
-    );
-    const panel = panelOf(tree);
-    expect(panel.props.importantForAccessibility).toBe("no-hide-descendants");
-    expect(panel.props.accessibilityElementsHidden).toBe(true);
+  it("keeps the delete glyph hidden so only the row supplies the action", async () => {
+    const root = await swiped(() => {});
+    await live(() => move(-20));
+    expect(hosts.panel).toMatchObject({
+      importantForAccessibility: "no-hide-descendants",
+      accessibilityElementsHidden: true,
+    });
+    await root.unmount();
   });
 });
 
@@ -219,7 +250,7 @@ describe("SwipeAction's gesture", () => {
       refused = restore;
     });
     try {
-      move(-220);
+      await live(() => move(-220));
       await live(release);
       expect(gesture.pan.enabled).toBe(false);
       await exited();
@@ -260,7 +291,9 @@ describe("SwipeAction's gesture", () => {
 
   it("is off until the row is measured, and while `enabled` is false", async () => {
     render(<SwipeAction onAction={() => {}}>{() => null}</SwipeAction>);
-    expect(gesture.pan.enabled).toBe(false);
+    gesture.state = "possible";
+    gesture.pan.onTouchesDown(touches([300, 500]));
+    expect(gesture.state).toBe("failed");
     const on = await swiped(() => {});
     expect(gesture.pan.enabled).toBe(true);
     expect(gesture.pan.manualActivation).toBe(true);
@@ -273,7 +306,7 @@ describe("SwipeAction's gesture", () => {
   it("past 40 % and released there, acts once", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);
-    move(-20);
+    await live(() => move(-20));
     expect(gesture.state).toBe("active");
     move(-170);
     expect(offset()).toBe(-170);
@@ -288,8 +321,8 @@ describe("SwipeAction's gesture", () => {
     const root = await swiped(vi.fn());
     const hidden = () =>
       styles.all.some((style) => "opacity" in style() && shade(style()) === 0);
-    expect(hidden()).toBe(true);
-    move(-20);
+    expect(hosts.panel).toBeNull();
+    await live(() => move(-20));
     expect(hidden()).toBe(false);
     move(-120);
     await live(release);
@@ -301,7 +334,7 @@ describe("SwipeAction's gesture", () => {
   it("past 40 %, back to 30 % and released, doesn't act", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);
-    move(-20);
+    await live(() => move(-20));
     move(-200);
     move(-120);
     await live(release);
@@ -314,7 +347,7 @@ describe("SwipeAction's gesture", () => {
   it("released fast at 20 %, doesn't act", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);
-    move(-80);
+    await live(() => move(-80));
     await live(() => {
       gesture.pan.onDeactivate({
         canceled: false,
@@ -343,7 +376,7 @@ describe("SwipeAction's gesture", () => {
     const action = vi.fn();
     const root = await swiped(action);
     try {
-      move(-200);
+      await live(() => move(-200));
       await live(() =>
         gesture.pan.onTouchesMove(touches([90, 500], [120, 500])),
       );
@@ -359,7 +392,7 @@ describe("SwipeAction's gesture", () => {
   it("another finger puts the row back, and nothing acts", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);
-    move(-200);
+    await live(() => move(-200));
     expect(offset()).toBe(-200);
     await live(() =>
       gesture.pan.onTouchesDown(touches([100, 500], [200, 500])),
@@ -374,7 +407,7 @@ describe("SwipeAction's gesture", () => {
   it("the list taking over puts the row back, and nothing acts", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);
-    move(-200);
+    await live(() => move(-200));
     await live(() => {
       gesture.pan.onDeactivate({ canceled: true });
       gesture.pan.onFinalize({ canceled: true });

@@ -50,6 +50,7 @@ export function reset() {
   texts.length = 0;
   moves.length = 0;
   phone.reduced = false;
+  asked.styles = 0;
 }
 
 const animation =
@@ -85,6 +86,17 @@ function sharedValue(initial: number | null) {
   };
 }
 
+/** How many times an animated style was asked for since `reset`: each is one
+ *  more thing Reanimated follows, attached to a view or not. */
+export const asked = { styles: 0 };
+const driving = new WeakSet<object>();
+/** Whether a drawn view has an animated style: Reanimated then writes it
+ *  again at each icon drawn, for every such view of the screen. */
+export const isDriven = (props: Props): boolean =>
+  [props.style]
+    .flat(Number.POSITIVE_INFINITY)
+    .some((s) => typeof s === "object" && s !== null && driving.has(s));
+
 export const reanimated = {
   default: { View: recorded("Animated.View"), Text: host.Text },
   Easing: {
@@ -103,7 +115,12 @@ export const reanimated = {
     ref.current ??= sharedValue(initial);
     return ref.current;
   },
-  useAnimatedStyle: (style: () => unknown) => style(),
+  useAnimatedStyle: (style: () => object) => {
+    asked.styles += 1;
+    const now = style();
+    driving.add(now);
+    return now;
+  },
   withSpring: animation("spring"),
   withTiming: animation("timing"),
   withDelay: (after: number, a: Animation): Animation => ({ ...a, after }),
@@ -137,12 +154,14 @@ export const animatedView = () =>
   lastDrawn((_, type) => type === "Animated.View");
 
 /** The last plain view that listens is laid out this tall. */
-export async function layOut(height: number) {
+export async function layOut(height: number, width?: number) {
   const { onLayout } = lastDrawn(
     (p, type) => type === "View" && typeof p.onLayout === "function",
   );
   await live(() =>
-    (onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height } } }),
+    (onLayout as (e: unknown) => void)({
+      nativeEvent: { layout: { height, width } },
+    }),
   );
 }
 

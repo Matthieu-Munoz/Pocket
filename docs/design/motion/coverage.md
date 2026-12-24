@@ -8,7 +8,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 382 approved interactions across 18 areas. 73 registered components.
 
 - web — 0 verified, 57 partial, 1 missing, 281 unverified.
-- android — 0 verified, 52 partial, 6 missing, 297 unverified.
+- android — 0 verified, 53 partial, 6 missing, 296 unverified.
 
 ## Outside the backlog
 
@@ -5864,12 +5864,13 @@ The default view returns
 Keep the filter in view while the new results settle. Fade the old set out first.
 
 - web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [search-field.tsx](<../../../apps/web/src/ui/system/search-field.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [SearchView.tsx](<../../../apps/mobile/src/ui/activity/SearchView.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- android — custom · partial · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [SearchView.tsx](<../../../apps/mobile/src/ui/activity/SearchView.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the result set as a unit.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Gap — Android keeps the old list until the new rows are drawn, then those fade in: covering it first left the page empty while a long month was drawn. The preview fades the old set out first. The owner has yet to accept the difference.
 
 <a id="interaction-activity.list.filter"></a>
 
