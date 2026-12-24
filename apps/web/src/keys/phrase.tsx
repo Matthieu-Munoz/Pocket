@@ -22,6 +22,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
+import { KEY_ERRORS } from "./key-errors";
 import { phraseChanged, usePhraseOrLeave } from "./use-phrase";
 import { phraseVault } from "./vault";
 
@@ -102,7 +103,9 @@ export function PhraseScreen() {
       >
         {C.phraseTitle}
       </h1>
-      <p className="text-body-large">{C.phraseIntro}</p>
+      <p className="text-body-large">
+        {kept?.doubted ? KEY_ERRORS.wordsMayBeOld : C.phraseIntro}
+      </p>
       {kept ? (
         <WordGrid words={kept.words} />
       ) : (
@@ -119,7 +122,8 @@ export function PhraseScreen() {
       )}
       <Warning />
       <p className="text-body-small text-on-surface-variant">{C.phraseHint}</p>
-      {kept ? (
+      {/* Words to check are neither printed nor noted as the good ones. */}
+      {kept && !kept.doubted ? (
         <div
           data-recovery-actions=""
           className="flex flex-wrap justify-end gap-2"
@@ -165,11 +169,17 @@ export function KitPage() {
     return () => window.removeEventListener("afterprint", done);
   }, [device]);
   useEffect(() => {
-    if (!kept || !device || account === null || printed.current) return;
+    if (!kept || kept.doubted || !device || account === null || printed.current)
+      return;
     printed.current = true;
     window.print();
   }, [kept, device, account]);
-  if (!kept) return null;
+  const router = useRouter();
+  const doubted = kept?.doubted ?? false;
+  useEffect(() => {
+    if (doubted) router.replace("/phrase");
+  }, [doubted, router]);
+  if (!kept || doubted) return null;
   const email = account?.email ?? null;
   const created = dayMonthYear(today);
   return (

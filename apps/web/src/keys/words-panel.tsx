@@ -11,6 +11,7 @@ import {
   dataKeyFromWords,
   NoEnvelopeError,
   notInList,
+  OlderKeyError,
   PhraseError,
   pasteWords,
   resolveWord,
@@ -25,6 +26,7 @@ import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { TextField } from "@/ui/system/text-field";
 import { provider, useKeysDevice } from "./gate";
+import { keysErrorMessage } from "./key-errors";
 import { noteRemember } from "./remember";
 import { SignOutButton } from "./sign-out";
 import type { OnKey } from "./unlock";
@@ -105,22 +107,27 @@ export function WordsPanel({
       const { envelope } = await api.keysEnvelopeGet();
       // The home hasn't put its envelope up yet (sync just turned back on).
       if (!envelope) throw new NoEnvelopeError();
+      const words = typed.map((t) => resolveWord(t) ?? t);
       const dataKey = await dataKeyFromWords(
         provider,
-        typed.map((t) => resolveWord(t) ?? t),
+        words,
         base64urlToBytes(envelope.blob),
         envelope.epoch,
       );
       onUnlocked();
       if (device) noteRemember(device.pocketId, remember);
-      await onKey({ dataKey, epoch: envelope.epoch }, remember);
+      await onKey({ dataKey, epoch: envelope.epoch }, remember, words);
       onOpened();
     } catch (error) {
       if (error instanceof PhraseError && error.index !== null) {
         const at = error.index;
         refuse(typed.map((t, i) => (i === at ? notInList(t.trim()) : null)));
       } else {
-        setNote(wordsEntryNote(error) ?? C.wrongWords);
+        setNote(
+          error instanceof OlderKeyError
+            ? keysErrorMessage(error)
+            : (wordsEntryNote(error) ?? C.wrongWords),
+        );
       }
     } finally {
       setBusy(false);

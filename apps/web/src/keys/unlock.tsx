@@ -9,6 +9,7 @@ import {
   CryptoError,
   type MeResponse,
   maskEmail,
+  OlderKeyError,
   type OpenPairing,
   openPairing,
   percentText,
@@ -30,6 +31,7 @@ import { Reveal } from "@/ui/system/reveal";
 import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
+import { keysErrorMessage } from "./key-errors";
 import { forgetfulKey, noteRemember } from "./remember";
 import { RevokedSignOut, SignOutButton } from "./sign-out";
 
@@ -43,6 +45,8 @@ const NO_WORDS = Array.from({ length: 12 }, () => "");
 export type OnKey = (
   key: { dataKey: Uint8Array; epoch: number },
   remember: boolean,
+  /** The 12 words that gave it. */
+  opened?: readonly string[],
 ) => Promise<void>;
 
 type UnlockProps = {
@@ -258,7 +262,7 @@ function CodePanel({
 }) {
   const device = useKeysDevice();
   const [state, setState] = useState<CodeState>({ kind: "loading" });
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
 
@@ -306,14 +310,15 @@ function CodePanel({
           return;
         }
         if (answer.status === "gone") {
-          setFailed(true);
+          setFailed(C.pairingFailed);
           fresh();
           return;
         }
       } catch (error) {
         if (!live) return;
-        if (error instanceof CryptoError) {
-          setFailed(true);
+        const older = error instanceof OlderKeyError;
+        if (older || error instanceof CryptoError) {
+          setFailed(older ? keysErrorMessage(error) : C.pairingFailed);
           fresh();
           return;
         }
@@ -342,9 +347,9 @@ function CodePanel({
             <li key={step}>{step}</li>
           ))}
         </ol>
-        <Reveal show={failed} className="[--reveal-gap:--spacing(4)]">
+        <Reveal show={failed !== null} className="[--reveal-gap:--spacing(4)]">
           <p role="status" className="text-body-medium text-on-surface-variant">
-            {C.pairingFailed}
+            {failed}
           </p>
         </Reveal>
         {/* The way that needs no camera comes first by keyboard, right

@@ -36,6 +36,7 @@ import { api } from "@/lib/api";
 import { KeyStore, type LocalStoreHandle } from "@/local";
 import { storedKeyMark } from "@/local/adapter";
 import { pageSession } from "@/local/browser-session";
+import { OlderServerKeyError } from "./key-errors";
 import { remembersKey } from "./remember";
 import { rotationKeyId, rotationStateItem } from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
@@ -241,14 +242,6 @@ export function rotationProgress(): number | null {
 export function subscribeRotation(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
-
-/** The Pocket's key is older on the server than the one this browser holds: nothing is rotated, sent or replaced. */
-export class OlderServerKeyError extends Error {
-  constructor() {
-    super("keys: the server names an older key");
-    this.name = "OlderServerKeyError";
-  }
 }
 
 /**

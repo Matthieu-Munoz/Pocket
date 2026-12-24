@@ -6,16 +6,18 @@
 // web lists _Appareils_ as its own section (DevicesSection).
 import {
   KEYS_COPY as C,
+  dayMonthYear,
+  POCKET_TIME_ZONE,
   quarantineLine,
   syncSheetOpens,
   syncSheetView,
   syncStatusMeta,
+  todayIn,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { apiErrorMessage } from "@/lib/api";
-import { useStoreSelect } from "@/local";
+import { useStoreActions, useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
 import { useOpenSyncSheet } from "@/ui/pocket/sync-sheet-host";
 import { useSyncStatus } from "@/ui/pocket/sync-status";
@@ -28,16 +30,22 @@ import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
+import { KEY_ERRORS, keysErrorMessage, useOlderServerKey } from "./key-errors";
 import { remembersKey } from "./remember";
 import { usePhrase } from "./use-phrase";
 import { useWordsCheck } from "./words-check";
+
+/** The relay's date is too far from this browser's to be used unasked (09-content, proposed). */
+const doubtedDateLine = (iso: string): string =>
+  `Le serveur est au ${dayMonthYear(todayIn(POCKET_TIME_ZONE, new Date(iso)))}, pas cet appareil. Si c’est la bonne date, utilise-la.`;
+const USE_DATE = "Utiliser cette date";
 
 export function SyncSection() {
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
   // Words changed on another device stop showing _Notés_ (Y5): checked
   // against the Pocket's envelope now and each time the page comes back;
-  // `usePhrase` reads them again when the check forgets them.
+  // `usePhrase` reads them again when the check marks them (_À vérifier_).
   useWordsCheck(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
@@ -50,6 +58,9 @@ export function SyncSection() {
   // The store's outbox, counted by the leader at every write and sync.
   const unsent = useStoreSelect((s) => s.sync?.unsent ?? 0);
   const quarantined = useStoreSelect((s) => s.sync?.quarantine ?? 0);
+  const doubtedDate = useStoreSelect((s) => s.sync?.doubtedDate ?? null);
+  const { confirmDate } = useStoreActions();
+  const olderServerKey = useOlderServerKey();
 
   const openSheet = useOpenSyncSheet();
   const waits = useSyncStatus();
@@ -66,7 +77,7 @@ export function SyncSection() {
       setAsking(false);
       router.push("/phrase");
     } catch (error) {
-      snackbar.show(apiErrorMessage(error));
+      snackbar.show(keysErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -99,6 +110,31 @@ export function SyncSection() {
           {quarantineLine(quarantined)}
         </p>
       ) : null}
+      {olderServerKey ? (
+        <p className="flex items-start gap-2 text-body-medium text-on-surface-variant">
+          <Icon name="info" />
+          {KEY_ERRORS.olderServerKey}
+        </p>
+      ) : null}
+      {doubtedDate ? (
+        <div className="flex flex-col items-start text-body-medium text-on-surface-variant">
+          <p className="flex items-start gap-2">
+            <Icon name="info" />
+            {doubtedDateLine(doubtedDate)}
+          </p>
+          <Button
+            variant="text"
+            flush="start"
+            onClick={() =>
+              void confirmDate().catch((error: unknown) =>
+                snackbar.show(keysErrorMessage(error)),
+              )
+            }
+          >
+            {USE_DATE}
+          </Button>
+        </div>
+      ) : null}
       {kept ? (
         <Link
           href="/phrase"
@@ -110,12 +146,16 @@ export function SyncSection() {
           <span
             className={cx(
               "ms-auto",
-              kept.noted
+              kept.noted && !kept.doubted
                 ? "text-body-medium text-on-surface-variant"
                 : "text-body-medium font-medium text-on-surface",
             )}
           >
-            {kept.noted ? C.wordsNoted : C.wordsNotNoted}
+            {kept.doubted
+              ? KEY_ERRORS.wordsDoubted
+              : kept.noted
+                ? C.wordsNoted
+                : C.wordsNotNoted}
           </span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </Link>

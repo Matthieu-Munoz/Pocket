@@ -14,17 +14,22 @@
 //   (`SyncModeGate`, `@/sync-mode`), key or not;
 // - a key of an older epoch (another device rotated it): the same pairing
 //   page over the open store; once the new key comes, everything the store
-//   holds goes up under it, then the store starts again (gate-logic.ts).
+//   holds goes up under it, then the store starts again (gate-logic.ts);
+// - a server at an older key than this browser's: nothing is rotated, sent or
+//   replaced, and Réglages › Synchronisation says so (key-errors.ts).
 //
 // The screens stay mounted under the lock (hidden), so nothing they hold is
 // lost when the key arrives.
 import {
   ApiError,
   bytesToBase64url,
+  type HeldKey,
   type Id,
   type IsoDate,
   KEYS_COPY,
   type MeResponse,
+  ownsKey,
+  RotationOvertakenError,
   webCryptoProvider,
 } from "@pocket/shared";
 import {
@@ -65,6 +70,7 @@ import {
   staleKey,
   stoppedCopy,
 } from "./gate-logic";
+import { keysErrorMessage, noteOlderServerKey } from "./key-errors";
 import {
   moveWebStore,
   runWebRotation,
@@ -285,17 +291,21 @@ function Lock({
     (async () => {
       // A rotation past its upload goes on with the key it keeps (then a
       // reload): never the pairing page while this browser holds the new key.
+      // One that can't go on now stays saved and never holds the launch back.
       const saved = await savedRotation(pocketId);
       if (saved && resumeAtLaunch(saved.step, false)) {
-        await runWebRotation({
+        const done = await runWebRotation({
           pocketId,
           from: saved,
           read: () => null,
           store: latest,
           doneNote: null,
           resume: true,
-        });
-        return;
+        }).then(
+          () => true,
+          () => false,
+        );
+        if (done) return;
       }
       const [me, envelope] = await Promise.all([
         api.me(),
@@ -341,26 +351,41 @@ function Lock({
 
   // Open: a rotation left halfway goes on (before the stale check, which
   // it would trip); then the new Pocket's envelope, then whether another
-  // device rotated the key. Again when a push comes back `epoch_stale`.
-  const refused = useStoreSelect((s) => s.sync?.error === "epoch_stale");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a push refused as epoch_stale checks again
+  // device rotated the key. Again when the relay refuses this browser's key.
+  const refused = useStoreSelect((s) => {
+    const code = s.sync?.error;
+    return code === "epoch_stale" || code === "key_refused" ? code : null;
+  });
   useEffect(() => {
     if (!ready) return;
     let live = true;
     (async () => {
       const saved = await savedRotation(pocketId);
       if (saved) {
-        await runWebRotation({
+        // The key this browser holds is shown before the rotation's own; the
+        // relay keeps the last one it was shown. Offline: the launch goes on.
+        const held = await latest().heldKey();
+        if (held) await ownsKey(api, held).catch(() => null);
+        const overtaken = await runWebRotation({
           pocketId,
           from: saved,
           read: latest,
           store: latest,
           doneNote: null,
           resume: true,
-        }).catch((error: unknown) => {
-          if (live) snackbar.show(apiErrorMessage(error));
-        });
-        return;
+        }).then(
+          () => false,
+          (error: unknown) => {
+            // Its key isn't the Pocket's any more: on to the stale check.
+            if (error instanceof RotationOvertakenError) return true;
+            // An older Pocket's key still to be confirmed: nothing to do here.
+            const waits =
+              error instanceof ApiError && error.code === "key_unconfirmed";
+            if (live && !waits) snackbar.show(keysErrorMessage(error));
+            return false;
+          },
+        );
+        if (!overtaken) return;
       }
       const refusedKey = await uploadPendingEnvelope(
         envelopeDeps(),
@@ -372,7 +397,9 @@ function Lock({
         },
         (error: unknown) => changedElsewhere(error),
       );
-      const me = refusedKey ? await api.me() : await staleKeyMe(pocketId);
+      const me = refusedKey
+        ? await api.me()
+        : await staleKeyMe(await latest().heldKey(), refused === "key_refused");
       // A stopped copy never moves: the stopped screen shows instead.
       if (live && me && !stoppedCopy(me)) {
         // The code at once on the pairing page (not the locked panel).
@@ -383,7 +410,7 @@ function Lock({
     return () => {
       live = false;
     };
-  }, [ready, pocketId, refused, snackbar]);
+  }, [ready, pocketId, refused, snackbar, latest]);
 
   // The first sync after a pairing: until the first complete pull.
   const pulling = useStoreSelect(
@@ -405,7 +432,7 @@ function Lock({
   const onUnlocked = useCallback(() => setFirstSync(true), []);
   const stale = view.kind === "stale" && ready;
   const onKey = useCallback<OnKey>(
-    async (key, remember) => {
+    async (key, remember, opened) => {
       if (stale) {
         // Stopped meanwhile (sync went off elsewhere): its old budget never
         // goes up; the stopped screen deletes it first, then it pairs.
@@ -416,11 +443,12 @@ function Lock({
           return;
         }
         // Everything this store holds goes up under the new key, then the
-        // store starts again under it (a reload).
+        // store starts again under it, in place.
         await moveWebStore({
           pocketId,
           key,
           remember,
+          opened,
           read: latest,
         });
         // Switched in place: the store is open under the new key. A
@@ -431,7 +459,7 @@ function Lock({
         setView({ kind: "none" });
         return;
       }
-      await unlockWebStore({ pocketId, key, remember, unlock });
+      await unlockWebStore({ pocketId, key, remember, opened, unlock });
     },
     [stale, pocketId, unlock, recheckMode, latest],
   );
@@ -478,15 +506,23 @@ export function envelopeDeps(): EnvelopeDeps {
   };
 }
 
-/** `GET me` when this browser's kept key is of an older epoch than the Pocket's, else null. */
-async function staleKeyMe(pocketId: Id): Promise<MeResponse | null> {
-  const kept = await new KeyStore().recall(pocketId);
-  if (!kept) return null;
+/**
+ * `GET me` when the key this browser holds isn't the Pocket's any more (an
+ * older epoch's, or refused at the same one), else null. A server at an older
+ * epoch than the key's changes nothing here, and that is noted.
+ */
+async function staleKeyMe(
+  held: HeldKey | null,
+  refused: boolean,
+): Promise<MeResponse | null> {
+  if (!held) return null;
   const me = await api.me();
+  const { keyEpoch, pendingKeyEpoch } = me.pocket;
+  noteOlderServerKey(keyEpoch < held.epoch);
   const stale = staleKey({
-    keptEpoch: kept.epoch,
-    serverEpoch: me.pocket.keyEpoch,
-    pending: me.pocket.pendingKeyEpoch,
+    keptEpoch: held.epoch,
+    serverEpoch: keyEpoch,
+    pending: pendingKeyEpoch,
   });
-  return stale ? me : null;
+  return stale || (refused && keyEpoch === held.epoch) ? me : null;
 }

@@ -18,11 +18,21 @@ vi.mock("./gate", () => ({
   envelopeDeps: () => ({}),
   useKeysDevice: () => ({ pocketId: POCKET, deviceId: "d" }),
 }));
-const noted = vi.hoisted(() => ({ value: true }));
+const noted = vi.hoisted(() => ({ value: true, doubted: false }));
 vi.mock("./use-phrase", () => ({
-  usePhrase: () => ({ words: [], noted: noted.value }),
+  usePhrase: () => ({
+    words: [],
+    noted: noted.value,
+    doubted: noted.doubted,
+  }),
 }));
-vi.mock("@/local", () => ({ useStoreSelect: () => null }));
+const store = vi.hoisted(() => ({
+  sync: null as null | { doubtedDate: string },
+}));
+vi.mock("@/local", () => ({
+  useStoreSelect: (pick: (s: unknown) => unknown) => pick(store),
+  useStoreActions: () => ({ confirmDate: async () => {} }),
+}));
 vi.mock("@/sync-mode", () => ({ SyncSwitch: () => null }));
 const net = vi.hoisted(() => ({ online: true }));
 vi.mock(import("@/ui/pocket/use-online"), async (original) => ({
@@ -59,6 +69,26 @@ describe("the 12-words row (G-15)", () => {
       );
     },
   );
+});
+
+describe("what needs a look", () => {
+  it("words that may no longer open the budget are to check, never _Notés_", () => {
+    noted.value = true;
+    noted.doubted = true;
+    const html = renderToStaticMarkup(<SyncSection />);
+    noted.doubted = false;
+    expect(html).toContain("À vérifier");
+    expect(html).not.toContain("Notés");
+  });
+
+  it("the server's date in doubt: said with its day, and the way to use it", () => {
+    store.sync = { doubtedDate: "2026-12-24T09:00:00.000Z" };
+    const html = renderToStaticMarkup(<SyncSection />);
+    store.sync = null;
+    expect(html).toContain("Le serveur est au 24 décembre 2026");
+    expect(html).toContain("Utiliser cette date");
+    expect(renderToStaticMarkup(<SyncSection />)).not.toContain("Le serveur");
+  });
 });
 
 describe("Changer mes mots offline (SY-18)", () => {

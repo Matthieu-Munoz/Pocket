@@ -1,12 +1,12 @@
 "use client";
 // The words this browser keeps, checked against the Pocket's envelope when
 // Réglages › Synchronisation opens and each time the page comes back
-// (`forgetWordsChangedElsewhere`, Y5): words changed on another device stop
+// (`checkWordsChangedElsewhere`, Y5): words changed on another device stop
 // showing _Notés_. `usePhrase` readers read them again on its
 // `phraseChanged`. Réglages › Synchronisation mounts `useWordsCheck`.
 import type { Id } from "@pocket/shared";
 import { useEffect } from "react";
-import { forgetWordsChangedElsewhere } from "./envelope";
+import { checkWordsChangedElsewhere } from "./envelope";
 import { envelopeDeps } from "./gate";
 
 type Page = {
@@ -44,7 +44,7 @@ export function useWordsCheck(pocketId: Id | null): void {
   useEffect(() => {
     if (!pocketId) return;
     return watchWordsCheck(
-      () => forgetWordsChangedElsewhere(envelopeDeps(), pocketId),
+      () => checkWordsChangedElsewhere(envelopeDeps(), pocketId),
       document,
     );
   }, [pocketId]);

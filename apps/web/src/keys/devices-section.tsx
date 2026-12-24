@@ -48,6 +48,7 @@ import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import { provider, useKeysDevice } from "./gate";
+import { keysErrorMessage } from "./key-errors";
 import {
   catchUp,
   ROTATION_DONE,
@@ -155,7 +156,7 @@ export function DevicesSection() {
       });
       if (switched) snackbar.show(deviceRevoked(row.label, true));
     } catch (error) {
-      snackbar.show(apiErrorMessage(error));
+      snackbar.show(keysErrorMessage(error));
     }
   };
 

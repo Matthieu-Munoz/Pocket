@@ -5,15 +5,16 @@ import {
   dataKeyFromWords,
   envelopeTag,
   type Id,
+  keyProofOf,
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { pushHeld } from "@/local/first-envelope";
 import {
   changeWords,
+  checkWordsChangedElsewhere,
   clearRefusedEnvelope,
   type EnvelopeDeps,
-  forgetWordsChangedElsewhere,
   startNewPocket,
   startNewPocketOnce,
   uploadPendingEnvelope,
@@ -24,18 +25,23 @@ const POCKET = "0193a5b2-7c00-7000-8000-000000000001" as Id;
 
 function world(opts: { failPut?: boolean } = {}) {
   const order: string[] = [];
-  const kept = new Map<Id, { words: string[]; remember: boolean }>();
+  const kept = new Map<
+    Id,
+    { words: string[]; remember: boolean; doubted: boolean }
+  >();
   const keys = new Map<Id, { dataKey: Uint8Array; epoch: number }>();
   const storage = new Map<string, string>();
   let envelope: { epoch: number; blob: string } | null = null;
   let failPut = opts.failPut ?? false;
   const puts: { replaces?: string }[] = [];
+  const proofs: (string | undefined)[] = [];
   const d: EnvelopeDeps = {
     provider,
     api: {
       keysEnvelopePut: async ({ body }) => {
         order.push("put");
         puts.push({ replaces: body.replaces });
+        proofs.push(body.proof);
         if (failPut) {
           failPut = false;
           throw new Error("offline");
@@ -66,11 +72,15 @@ function world(opts: { failPut?: boolean } = {}) {
     vault: {
       read: async (id) => {
         const k = kept.get(id);
-        return k ? { words: k.words, noted: false } : null;
+        return k ? { words: k.words, noted: false, doubted: k.doubted } : null;
       },
       keep: async (id, words, { remember }) => {
         order.push(`keep ${remember ? "remembered" : "tab only"}`);
-        kept.set(id, { words: [...words], remember });
+        kept.set(id, { words: [...words], remember, doubted: false });
+      },
+      doubt: async (id, doubted) => {
+        const k = kept.get(id);
+        if (k) kept.set(id, { ...k, doubted });
       },
       forget: async (id) => {
         kept.delete(id);
@@ -96,6 +106,7 @@ function world(opts: { failPut?: boolean } = {}) {
     keys,
     storage,
     puts,
+    proofs,
     envelope: () => envelope,
     setEnvelope: (e: { epoch: number; blob: string }) => {
       envelope = e;
@@ -323,17 +334,23 @@ describe("words changed on another device (Y5)", () => {
 
   it("the kept words no longer open the Pocket's envelope: never deleted for the relay's answer alone", async () => {
     const { w, other, changes } = await changedElsewhere();
+    const mine = w.envelope();
     w.setEnvelope(other.envelope() as { epoch: number; blob: string });
     const [before, kept] = [changes(), w.kept.get(POCKET)];
-    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(await checkWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    // Kept, marked as to check: no screen says _Notés_.
+    expect(w.kept.get(POCKET)).toEqual({ ...kept, doubted: true });
+    expect(changes()).toBe(before + 1);
+    // They open it again: good again.
+    w.setEnvelope(mine as { epoch: number; blob: string });
+    expect(await checkWordsChangedElsewhere(w.d, POCKET)).toBe(true);
     expect(w.kept.get(POCKET)).toEqual(kept);
-    expect(changes()).toBe(before);
   });
 
   it("the kept words still open it: kept, nobody told", async () => {
     const { w, changes } = await changedElsewhere();
     const before = changes();
-    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(await checkWordsChangedElsewhere(w.d, POCKET)).toBe(true);
     expect(w.kept.get(POCKET)).toBeDefined();
     expect(changes()).toBe(before);
   });
@@ -354,7 +371,7 @@ describe("words changed on another device (Y5)", () => {
     );
     w.d.api = realApi;
     const mine = w.kept.get(POCKET);
-    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(await checkWordsChangedElsewhere(w.d, POCKET)).toBe(true);
     expect(w.kept.get(POCKET)).toEqual(mine);
   });
 
@@ -367,7 +384,83 @@ describe("words changed on another device (Y5)", () => {
         throw new ApiError(0, "network", "down");
       },
     };
-    await expect(forgetWordsChangedElsewhere(w.d, POCKET)).rejects.toThrow();
+    await expect(checkWordsChangedElsewhere(w.d, POCKET)).rejects.toThrow();
     expect(w.kept.get(POCKET)).toBeDefined();
+  });
+});
+
+describe("new words the relay doesn't take", () => {
+  const refusing = async (code: "key_unconfirmed" | "key_refused") => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const { api } = w.d;
+    w.d.api = {
+      ...api,
+      keysEnvelopePut: async () => {
+        w.order.push("put");
+        throw new ApiError(409, code, "refused");
+      },
+    };
+    return { w, api };
+  };
+
+  it.each(["key_unconfirmed", "key_refused"] as const)(
+    "%s: said where it was asked, the words held before back, nothing sent again",
+    async (code) => {
+      const { w } = await refusing(code);
+      const before = w.kept.get(POCKET);
+      w.order.length = 0;
+      await expect(
+        changeWords(w.d, POCKET, { remember: true }),
+      ).rejects.toMatchObject({ code });
+      expect(w.kept.get(POCKET)).toEqual(before);
+      await uploadPendingEnvelope(w.d, POCKET);
+      expect(w.order.filter((o) => o === "put")).toHaveLength(1);
+    },
+  );
+
+  it("the tab closed before the upload: the next open sends them, marked as to check while they can't go", async () => {
+    const { w, api } = await refusing("key_unconfirmed");
+    const refuse = w.d.api;
+    w.d.api = {
+      ...api,
+      keysEnvelopePut: async () => {
+        throw new Error("tab closed");
+      },
+    };
+    await expect(changeWords(w.d, POCKET, { remember: true })).rejects.toThrow(
+      "tab closed",
+    );
+    const words = w.kept.get(POCKET)?.words;
+    w.d.api = refuse;
+    await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toThrow();
+    expect(w.kept.get(POCKET)).toMatchObject({ words, doubted: true });
+    w.d.api = api;
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(w.kept.get(POCKET)).toMatchObject({ words, doubted: false });
+    expect(await checkWordsChangedElsewhere(w.d, POCKET)).toBe(true);
+  });
+
+  it("an envelope older than this browser's key is never replaced", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const before = w.kept.get(POCKET);
+    const key = w.keys.get(POCKET) as { dataKey: Uint8Array };
+    w.keys.set(POCKET, { ...key, epoch: 2 });
+    w.order.length = 0;
+    await expect(
+      changeWords(w.d, POCKET, { remember: true }),
+    ).rejects.toMatchObject({ name: "OlderServerKeyError" });
+    expect(w.order).toEqual([]);
+    expect(w.kept.get(POCKET)).toEqual(before);
+  });
+
+  it("each envelope goes up with the proof of its key", async () => {
+    const w = world();
+    const key = await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(w.proofs).toEqual([await keyProofOf(provider, key.dataKey)]);
   });
 });
