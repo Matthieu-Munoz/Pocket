@@ -146,10 +146,13 @@ export function FoldView({
       : { at: "flow" },
   );
   const [was, setWas] = useState(open);
+  // At rest since it was drawn: a plain view (`StateLayer` says why).
+  const [moves, setMoves] = useState(entrance !== "still");
   const tall = useRef(0);
   const box = useRef<Box>({ top: 0, left: 0, width: 0, height: 0 });
   if (was !== open) {
     setWas(open);
+    setMoves(true);
     setPlace(
       placeAfter(
         place,
@@ -323,7 +326,7 @@ export function FoldView({
                 },
               ]
             : null,
-        frame,
+        moves ? frame : null,
       ]}
     >
       <View

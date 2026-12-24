@@ -2,7 +2,14 @@ import { motion } from "@pocket/tokens";
 import { Text } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { drawn, moves, phone, played, reset } from "@/test/motion-host";
+import {
+  drawn,
+  isDriven,
+  moves,
+  phone,
+  played,
+  reset,
+} from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
 import { themeFor } from "../theme-map";
@@ -53,10 +60,20 @@ describe("CrossFade", () => {
     const root = await mount(amount(100));
     await root.rerender(amount(100));
     expect(moves).toEqual([]);
-    expect(layers(1)[0]).toMatchObject({
-      hidden: false,
-      style: { opacity: 1 },
-    });
+    expect(layers(1)[0]?.hidden).toBe(false);
+    await root.unmount();
+  });
+
+  // Each amount of a long list would cost every icon's drawing one more.
+  it("a value at rest is a plain view, animated once it changes", async () => {
+    const driven = () =>
+      drawn
+        .filter((d) => d.type === "Animated.View")
+        .map((d) => isDriven(d.props));
+    const root = await mount(amount(100));
+    expect(driven()).toEqual([false]);
+    await root.rerender(amount(250));
+    expect(driven().slice(-2)).toEqual([true, true]);
     await root.unmount();
   });
 

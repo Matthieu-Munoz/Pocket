@@ -1,7 +1,13 @@
 import { motion } from "@pocket/tokens";
 import { beforeEach, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
-import { animatedView, moves, reset } from "@/test/motion-host";
+import {
+  animatedView,
+  drawn,
+  isDriven,
+  moves,
+  reset,
+} from "@/test/motion-host";
 
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
@@ -29,6 +35,18 @@ it("is clear at rest, over the whole face, and never takes the touch", async () 
       borderRadius: 12,
     },
   });
+  await root.unmount();
+});
+
+// Every row of a long list has one: at rest it costs nothing.
+it("is animated from the first press on, not before", async () => {
+  const driven = () => isDriven(drawn.at(-1)?.props ?? {});
+  const root = await mount(layer());
+  expect(driven()).toBe(false);
+  await root.rerender(layer({ pressed: true }));
+  expect(driven()).toBe(true);
+  await root.rerender(layer());
+  expect(driven()).toBe(true);
   await root.unmount();
 });
 

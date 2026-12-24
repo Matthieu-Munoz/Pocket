@@ -3,9 +3,15 @@
 // Opacity only, so reduced motion keeps it. The last child of the face it
 // covers, with its corners.
 //
+// Its animated style comes with the first press. Reanimated writes every
+// view that has one again at each icon a screen draws (its pending updates,
+// during a draw): on a month of 200 operations, what each row has at rest is
+// seconds of a frozen screen. So the parts of a row (`FoldView`, `CrossFade`)
+// are plain views until they move.
+//
 //   <StateLayer color={look.content} pressed={pressed} radius={corner.full} />
 import { motion } from "@pocket/tokens";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -38,6 +44,8 @@ export function StateLayer({
     : focused
       ? motion.stateLayer.focus
       : 0;
+  const [used, setUsed] = useState(level > 0);
+  if (level > 0 && !used) setUsed(true);
   const opacity = useSharedValue(level);
   const shown = useRef(level);
   useEffect(() => {
@@ -53,8 +61,11 @@ export function StateLayer({
         StyleSheet.absoluteFill,
         { borderRadius: radius, backgroundColor: color },
         style,
-        fading,
+        styles.clear,
+        used ? fading : null,
       ]}
     />
   );
 }
+
+const styles = StyleSheet.create({ clear: { opacity: 0 } });
