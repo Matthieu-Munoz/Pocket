@@ -106,7 +106,7 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await expect(row).toHaveAttribute("aria-expanded", "true");
   await expect(
     page.getByRole("link", { name: "Modifier" }).and(page.locator(":visible")),
-  ).toHaveAttribute("href", /\/plan\?line=/);
+  ).toHaveAttribute("href", /\/plan#line=/);
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toContainText("13,49");
   await expect(row).toBeFocused();
@@ -148,10 +148,10 @@ test.describe("a subscription paid this month", () => {
       .and(page.locator(":not([inert] *)"));
     await expect(payments).toHaveAttribute(
       "href",
-      new RegExp(`/activity\\?period=all&line=${id}`),
+      new RegExp(`/activity\\?period=all#line=${id}`),
     );
     await payments.click();
-    await expect(page).toHaveURL(/\/activity\?/);
+    await expect(page).toHaveURL(/\/activity[?#]/);
     await page.goBack();
     await expect(row).toHaveAttribute("aria-expanded", "true");
     await row.click({ button: "right" });

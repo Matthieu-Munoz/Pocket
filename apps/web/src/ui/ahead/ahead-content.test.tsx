@@ -123,7 +123,7 @@ describe("what a press opens (actions round)", () => {
     const row = view.timeline.rows.find((r) => r.lineId);
     if (!row) throw Error("no line of its own");
     expect(html()).toContain(
-      `href="/plan?month=${view.timeline.now}&amp;line=${row.lineId}"`,
+      `href="/plan?month=${view.timeline.now}#line=${row.lineId}"`,
     );
   });
 
@@ -147,7 +147,7 @@ describe("what a press opens (actions round)", () => {
     const figures = Object.values(first.lines).filter((l) => l.length).length;
     expect(out.match(/aria-expanded="false"/g)).toHaveLength(figures + 1);
     // The followed pot leads to its page.
-    expect(out).toContain(`/accounts/pots/${view.projections[0]?.id}`);
+    expect(out).toContain(`/accounts#pot=${view.projections[0]?.id}`);
     // Closed, none of the lines is there to be read.
     for (const line of first.lines.income) expect(out).not.toContain(line.id);
     const bare = {

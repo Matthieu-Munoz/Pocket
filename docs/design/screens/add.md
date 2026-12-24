@@ -8,7 +8,7 @@ The most used screen after Home, and the one with the hardest budget: **under fi
 
 The same screen also logs income, refunds and transfers, and edits an existing operation.
 
-Routes: Android `/add` (modal stack route, full screen), web `/add` rendered as a dialog over the current page (full page on compact). Query parameters pre-fill it: `?type=income`, `?type=transfer&from=<accountId>`, `?line=<lineId>`, `?pot=<potId>`, `?refund=<transactionId>`, `?edit=<transactionId>`; `from=<accountId>` also puts an expense or an income on that account, which a line then no longer moves. `addPath` in `@pocket/shared` writes them, the same on both apps.
+Routes: Android `/add` (modal stack route, full screen), web `/add` rendered as a dialog over the current page (full page on compact). Query parameters pre-fill it: `?type=income`, `?type=transfer&from=<accountId>`, `?line=<lineId>`, `?pot=<potId>`, `?refund=<transactionId>`, `?edit=<transactionId>`; `from=<accountId>` also puts an expense or an income on that account, which a line then no longer moves. `addPath` in `@pocket/shared` writes them, the same on both apps; the web puts them after `#` instead of `?` (`addHref`), so they stay in the browser. Older links with `?` still open.
 
 The full flow, including the order of decisions and the ranking, is in [Adding an expense](../patterns.md#adding-an-expense).
 

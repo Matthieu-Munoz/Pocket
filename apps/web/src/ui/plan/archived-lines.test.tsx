@@ -26,7 +26,7 @@ const props: ComponentProps<typeof ArchivedLines> = {
   lines: [line],
   ended: [],
   current: "2026-12" as MonthKey,
-  hrefFor: (l) => `/plan?line=${l.id}`,
+  hrefFor: (l) => `/plan#line=${l.id}`,
   menuFor: (l) => [
     { label: "Voir les opérations", href: `/activity?lines=${l.id}` },
     { label: "Supprimer", destructive: true, onSelect: () => {} },
@@ -78,7 +78,7 @@ describe("ArchivedLines", () => {
         ended={[{ line: ended, last: "2026-06" as MonthKey }]}
       />,
     );
-    expect(page).toContain('href="/plan?line=ended"');
+    expect(page).toContain('href="/plan#line=ended"');
     expect(plain(page)).toContain("Terminé en juin");
     expect(page).not.toContain("Désarchiver");
   });

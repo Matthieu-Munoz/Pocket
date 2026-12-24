@@ -63,6 +63,18 @@ export type StoreOptions = {
   tips: "seen" | "first";
 };
 
+/** Activité's search, kept with the history entry and out of the address. */
+export async function expectSearched(page: Page, text: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (history.state as { pocketSearch?: string }).pocketSearch ?? "",
+      ),
+    )
+    .toBe(text);
+  expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+}
+
 export const test = base.extend<
   {
     app: Page;

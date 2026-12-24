@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: SUBSCRIPTIONS_COPY.title };
 /**
  * Abonnements (subscriptions.md): what the subscriptions cost per month and
  * per year, then each one, next payment first; a row opens
- * the line in Plan (`/plan?line=<id>`). Read from the browser's local store.
+ * the line in Plan (`/plan#line=<id>`). Read from the browser's local store.
  */
 export default function SubscriptionsPage() {
   return <SubscriptionsRoute />;

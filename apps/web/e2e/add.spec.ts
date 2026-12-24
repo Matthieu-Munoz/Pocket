@@ -17,6 +17,7 @@ import {
 import {
   expect,
   expectAccessible,
+  expectSearched,
   shotsDir,
   skipShots,
   tabTo,
@@ -542,7 +543,7 @@ test.describe("Add", () => {
     account,
   }) => {
     const expense = { id: COURSES_1290, lineId: lineId("Courses") };
-    await page.goto(`/add?edit=${expense.id}`);
+    await page.goto(`/add#edit=${expense.id}`);
     await expect(
       page.getByRole("heading", { name: "Modifier la dépense" }),
     ).toBeVisible();
@@ -562,7 +563,7 @@ test.describe("Add", () => {
     for (let i = 1; i < count; i++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect(row(page, NONE)).toHaveAttribute("aria-selected", "true");
-    await expect(page).toHaveURL(/\/add\?edit=/);
+    await expect(page).toHaveURL(/\/add#edit=/);
     // And back to Courses with a click.
     await page.keyboard.press("Escape");
     await options.first().click();
@@ -768,7 +769,7 @@ test.describe("Add", () => {
     await expect(activityRow).toBeVisible();
     await expect(activityRow.locator('[data-emoji="1f48a"]')).toBeVisible();
     await activityRow.click();
-    await expect(page).toHaveURL(new RegExp(`[?&]tx=${saved.id}`));
+    await expect(page).toHaveURL(new RegExp(`[#&]tx=${saved.id}`));
     await expect(
       page.getByRole("heading", { name: "Pharmacie", level: 2 }),
     ).toBeVisible();
@@ -778,14 +779,14 @@ test.describe("Add", () => {
     await page
       .getByRole("searchbox", { name: "Rechercher une opération" })
       .fill("pharm");
-    await expect(page).toHaveURL(/[?&]q=pharm(&|$)/);
+    await expectSearched(page, "pharm");
     await expect(list.getByRole("option")).toHaveCount(2);
     await expect(list.locator("mark").first()).toHaveText("Pharm");
 
     // An edit gives it a line: a new name with Ligne…, picked in the
     // sheet, selected; Enregistrer les modifications saves it.
     // Loaded directly, /add is a full page, not the dialog.
-    await page.goto(`/add?edit=${saved.id}`);
+    await page.goto(`/add#edit=${saved.id}`);
     const options = page
       .getByRole("listbox", { name: "C’était quoi ?" })
       .getByRole("option");
@@ -832,7 +833,7 @@ test.describe("Add", () => {
     expect((await page.request.get(`/add?edit=${COURSES_1290}`)).status()).toBe(
       200,
     );
-    await page.goto("/add?edit=00000000-0000-4000-8000-0000000000ff");
+    await page.goto("/add#edit=00000000-0000-4000-8000-0000000000ff");
     await expect(page.getByText("Cette page n’existe pas.")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Aller au plan" }),
@@ -1564,7 +1565,7 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
     await page.locator(`#operation-${CARREFOUR}`).click();
     await page.getByRole("button", { name: "Plus d’actions" }).click();
     await page.getByRole("menuitem", { name: "Rembourser" }).click();
-    await expect(page).toHaveURL(new RegExp(`/add\\?refund=${CARREFOUR}`));
+    await expect(page).toHaveURL(new RegExp(`/add#refund=${CARREFOUR}`));
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("textbox", { name: /^Montant/ })).toHaveValue(
       "45,90",
@@ -1597,7 +1598,7 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/add?refund=${CARREFOUR}`);
+    await page.goto(`/add#refund=${CARREFOUR}`);
     await expect(row(page, /^Carrefour/)).toHaveAttribute(
       "aria-selected",
       "true",
@@ -1613,7 +1614,7 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
     page,
   }) => {
     for (const type of ["expense", "income"]) {
-      await page.goto(`/add?type=${type}&from=${exampleIds.accounts.livretA}`);
+      await page.goto(`/add#type=${type}&from=${exampleIds.accounts.livretA}`);
       await expect(page.getByRole("combobox", { name: "Compte" })).toHaveValue(
         exampleIds.accounts.livretA,
       );
@@ -1657,7 +1658,7 @@ test.describe("Add makes, moves and pays back (actions round)", () => {
   test("LG-58: an edit reaches the months around its day, a closed one named so", async ({
     page,
   }) => {
-    await page.goto(`/add?edit=${OLD}`);
+    await page.goto(`/add#edit=${OLD}`);
     await page.getByRole("button", { name: "Plus d’options" }).click();
     const month = page.getByRole("combobox", { name: /^Compte pour/ });
     const labels = await month.getByRole("option").allTextContents();

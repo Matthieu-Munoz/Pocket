@@ -278,14 +278,14 @@ describe("what a sheet names opens it", () => {
       .locator("details a[href]")
       .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toContain(
-      `/activity?month=2026-12&focus=${X.lines.sorties}&period=counted`,
+      `/activity?month=2026-12&period=counted#focus=${X.lines.sorties}`,
     );
     const loose = W.transactions.filter(
       (t) => t.type === "expense" && t.lineId === null,
     );
     expect(
       hrefs.filter((href) =>
-        loose.some((t) => href === `/activity?month=2026-12&tx=${t.id}`),
+        loose.some((t) => href === `/activity?month=2026-12#tx=${t.id}`),
       ).length,
     ).toBeGreaterThan(0);
   });

@@ -10,7 +10,14 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, shotsDir, tabTo, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  expectSearched,
+  shotsDir,
+  tabTo,
+  test,
+} from "./fixtures";
 import { quietWorld, relayState, runOnRelay, worldTransaction } from "./store";
 
 const CROQUETTES = "0000e2e1-0000-4000-8000-000000000001";
@@ -49,7 +56,7 @@ test("search by amount, delete, then Annuler puts the row back", async ({
   await page
     .getByRole("searchbox", { name: "Rechercher une opération" })
     .fill("12,9");
-  await expect(page).toHaveURL(/[?&]q=12%2C9/);
+  await expectSearched(page, "12,9");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAccessibleName(/Croquettes, 12 euros 90/);
   await expect(list.getByRole("status")).toHaveText(/1 opération, 12,90\s€/);
@@ -117,7 +124,7 @@ test.describe("the spending pocket", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const courses = exampleIds.lines.courses;
-    await page.goto(`/activity?month=2026-12&focus=${courses}&period=counted`);
+    await page.goto(`/activity?month=2026-12&period=counted#focus=${courses}`);
     const bar = page.getByRole("group", { name: "Par ligne" }).first();
     const parts = bar.getByRole("button");
     // Every line of the month, as on /activity (6 parts), not one.
@@ -307,13 +314,13 @@ test("keyboard only: search Pharmacie, open, edit and undo", async ({
     page.getByRole("searchbox", { name: "Rechercher une opération" }),
   );
   await page.keyboard.type("Pharmacie");
-  await expect(page).toHaveURL(/[?&]q=Pharmacie/);
+  await expectSearched(page, "Pharmacie");
   await expect(rows).toHaveCount(1);
 
   // The row (roving focus), Enter: its detail, focus in it.
   await tabTo(page, rows.first());
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`[?&]tx=${PHARMACIE}`));
+  await expect(page).toHaveURL(new RegExp(`[#&]tx=${PHARMACIE}`));
   const detail = page.getByRole("region", { name: "Détail" });
   await expect(detail).toContainText("Pharmacie");
 
@@ -373,7 +380,7 @@ test("replacing a search re-evaluates every word and clears the old selection", 
   await input.fill("croq 12,90");
   await expect(page.getByRole("option")).toHaveCount(1);
   await expect(page.getByRole("option")).toHaveAccessibleName(/^Croquettes/);
-  await expect(page).toHaveURL(/[?&]q=croq[+%].*12%2C90/);
+  await expectSearched(page, "croq 12,90");
   await input.fill("croq 7,40");
   await expect(page.getByRole("option")).toHaveCount(0);
   await page
@@ -436,7 +443,7 @@ test("Supprimer in the expense menu returns to the list and Annuler restores it"
   await page.getByRole("menuitem", { name: "Supprimer" }).click();
   await expect(page.getByText("Dépense supprimée")).toBeVisible();
   await expect(rows).toHaveCount(2);
-  await expect(page).not.toHaveURL(/[?&]tx=/);
+  await expect(page).not.toHaveURL(/[#&]tx=/);
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(rows).toHaveCount(3);
 });
@@ -456,12 +463,12 @@ test("Annuler after a later filter change keeps the current URL", async ({
   await page
     .getByRole("searchbox", { name: "Rechercher une opération" })
     .fill("Pharm");
-  await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
+  await expectSearched(page, "Pharm");
   await expect(list.getByRole("option")).toHaveCount(1);
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
+  await expectSearched(page, "Pharm");
 });
 
 test("Annuler after leaving Activity restores without pulling you back", async ({
@@ -630,7 +637,7 @@ test.describe("correcting a receipt", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const { lines, transactions } = exampleIds;
-    await page.goto(`/activity?focus=${lines.sorties}`);
+    await page.goto(`/activity#focus=${lines.sorties}`);
     const row = page.locator(`#operation-${transactions.sortiesCine}`);
     await row.click();
     const form = page.getByRole("article");

@@ -316,7 +316,7 @@ test("other figures are not a change: a header's other line, and a dialog's tota
 }) => {
   // A line's one-line state (WT2), then another line's, no page load between.
   const lineMonth = (id: string) =>
-    `/activity?month=2026-12&focus=${id}&period=counted`;
+    `/activity?month=2026-12&period=counted#focus=${id}`;
   await page.goto(lineMonth(exampleIds.lines.sorties));
   const pocket = page.locator(".obj-pocket").filter({ visible: true }).first();
   await expect(pocket).toContainText("Sorties");

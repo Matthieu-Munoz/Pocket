@@ -3,7 +3,6 @@ import {
   activityEditPreview,
   addBundle,
   addedText,
-  addPath,
   type CommandInput,
   countsForMonths,
   createLineLabel,
@@ -32,7 +31,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
-import { accountHref } from "@/ui/accounts/accounts-view";
+import { accountHref } from "@/ui/accounts/account-href";
+import { addHref } from "@/ui/add/add-href";
 import { addDataFrom } from "@/ui/add/add-local";
 import { plannedByLine } from "@/ui/add/add-view";
 import {
@@ -443,7 +443,7 @@ export function Editor({
       onSelect: () =>
         leave(() => {
           reset();
-          router.push(addPath({ refund: tx.id }));
+          router.push(addHref({ refund: tx.id }));
         }),
     },
     line: { icon: "edit_note", onSelect: () => picker.show(true) },

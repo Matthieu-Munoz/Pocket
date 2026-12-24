@@ -1,7 +1,6 @@
 // The one menu of an account, a pot, a loan or a split purchase: its ⋮ and a
 // right click. Which items, their order and words: the shared `comptesMenu`.
 import {
-  addPath,
   archiveChoice,
   type ComptesAction,
   type ComptesMenuItem,
@@ -15,6 +14,7 @@ import {
   type LocalState,
   loanRemoval,
 } from "@pocket/shared";
+import { addHref } from "@/ui/add/add-href";
 import type { IconName } from "@/ui/system/icon-names";
 import type { MenuItem, MenuSection } from "@/ui/system/menu";
 import { accountActivity } from "./comptes-links";
@@ -64,14 +64,14 @@ function iconOf({ action, label }: ComptesMenuItem): IconName {
 function hrefOf({ kind, id }: ComptesSubject, action: ComptesAction) {
   switch (action.kind) {
     case "pay":
-      return `/add?pot=${id}`;
+      return `/add#pot=${id}`;
     case "add":
-      return addPath({ type: action.type, from: id });
+      return addHref({ type: action.type, from: id });
     case "payments":
       return accountActivity({ kind: "line", id: action.lineId });
     case "line":
     case "editLine":
-      return `/plan?line=${action.lineId}`;
+      return `/plan#line=${action.lineId}`;
     case "monthsAhead":
       return `/ahead#${kind}-${id}`;
     default:
@@ -142,12 +142,13 @@ export function subjectOf(
 ): { subject: ComptesSubject; row: HTMLElement } | null {
   // Another link, or the menu itself, keeps the browser's own.
   const link = target.closest<HTMLElement>("a, [popover]");
-  const [, pot, id] =
-    /^\/accounts\/(pots\/)?([^/?#]+)$/.exec(link?.getAttribute("href") ?? "") ??
-    [];
+  const [, kind, id] =
+    /^\/accounts#(account|pot)=([^&]+)$/.exec(
+      link?.getAttribute("href") ?? "",
+    ) ?? [];
   if (link && id)
     return {
-      subject: { kind: pot ? "pot" : "account", id: id as Id },
+      subject: { kind: kind as "account" | "pot", id: id as Id },
       row: link,
     };
   if (link) return null;

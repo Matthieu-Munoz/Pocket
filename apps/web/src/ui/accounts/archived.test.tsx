@@ -80,11 +80,9 @@ describe("ArchivedDialog", () => {
 
   it("leads from each row to its operations (AC-83)", () => {
     expect(html).toContain(
-      `href="/activity?period=all&amp;account=${X.accounts.especes}"`,
+      `href="/activity?period=all#account=${X.accounts.especes}"`,
     );
-    expect(html).toContain(
-      `href="/activity?period=all&amp;pot=${X.pots.voyage}"`,
-    );
+    expect(html).toContain(`href="/activity?period=all#pot=${X.pots.voyage}"`);
     expect(html).toContain("Voir les opérations");
     // The active account that only heads its pots leads nowhere from here.
     expect(html).not.toContain(`account=${X.accounts.livretA}`);

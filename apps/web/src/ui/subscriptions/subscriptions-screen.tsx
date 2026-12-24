@@ -93,7 +93,7 @@ function focusLine(id: Id) {
 /** Where a row's action leads; none for what it does here. */
 const actionHref = (kind: SubscriptionActionKind, id: Id) =>
   kind === "edit"
-    ? `/plan?line=${id}&source=subscriptions`
+    ? `/plan#line=${id}&source=subscriptions`
     : kind === "operations"
       ? accountActivity({ kind: "line", id })
       : undefined;

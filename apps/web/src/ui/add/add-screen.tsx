@@ -241,7 +241,7 @@ export type AddScreenProps = {
 
 /**
  * Add (add.md): new expense, income, refund or transfer, and edit mode
- * (`?edit=<id>`). Medium and up with a fine pointer: one 560px dialog, the
+ * (`#edit=<id>`). Medium and up with a fine pointer: one 560px dialog, the
  * amount a real input focused on open, then _C’était quoi ?_ under it.
  * With the keypad (compact, or a coarse pointer): two steps, the amount
  * then _C’était quoi ?_. A row of _C’était quoi ?_ saves (new operations)
@@ -335,7 +335,7 @@ function AddForm({
   // its error, as DateField keeps it (`stepDate`).
   const [dateDraft, setDateDraft] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
-  // A pot set when Add opens (`?pot=`, an edit) shows among the set extras,
+  // A pot set when Add opens (`#pot=`, an edit) shows among the set extras,
   // after the date; otherwise the option waits in _Plus d’options_.
   const [potInline] = useState(() => start.paidFromPotId !== null);
   // A day typed past today stays in the date field, refused: no saving then.
@@ -1987,7 +1987,7 @@ function goBack(
     router.back();
     return;
   }
-  router.replace(edit ? `/activity?tx=${edit.id}` : "/plan");
+  router.replace(edit ? `/activity#tx=${edit.id}` : "/plan");
 }
 
 /** Whether this tab has an entry to go back to (a new tab has none). */

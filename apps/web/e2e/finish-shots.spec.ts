@@ -87,7 +87,7 @@ const APP: Shot[] = [
   },
   {
     slug: "activity-expense",
-    url: "/activity?tx=01939a00-0000-7000-8000-00000000060d",
+    url: "/activity#tx=01939a00-0000-7000-8000-00000000060d",
   },
   {
     slug: "activity-empty-month",
@@ -95,7 +95,7 @@ const APP: Shot[] = [
     phoneOnly: true,
   },
   { slug: "plan", url: "/plan", dark: true },
-  { slug: "plan-line", url: `/plan?line=${X.lines.courses}` },
+  { slug: "plan-line", url: `/plan#line=${X.lines.courses}` },
   {
     slug: "plan-menu",
     url: "/plan",
@@ -111,9 +111,9 @@ const APP: Shot[] = [
   },
   { slug: "subscriptions", url: "/subscriptions" },
   { slug: "accounts", url: "/accounts", dark: true },
-  { slug: "account", url: `/accounts/${X.accounts.compteCourant}` },
-  { slug: "pot", url: `/accounts/pots/${X.pots.voyage}` },
-  { slug: "loan", url: `/accounts/loans/${X.accounts.pretAuto}` },
+  { slug: "account", url: `/accounts#account=${X.accounts.compteCourant}` },
+  { slug: "pot", url: `/accounts#pot=${X.pots.voyage}` },
+  { slug: "loan", url: `/accounts#loan=${X.accounts.pretAuto}` },
   { slug: "ahead", url: "/ahead" },
   { slug: "ahead-lines", url: "/ahead#lines", phoneOnly: true },
   { slug: "reports", url: "/reports" },

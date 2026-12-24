@@ -76,7 +76,9 @@ export function returnAfterClose(
   const query = new URLSearchParams(
     [...url.searchParams].filter(([key]) => RETURN_QUERY.has(key)),
   ).toString();
-  return query ? `${screen}?${query}` : screen;
+  // An account is a screen of its own, which the fragment names.
+  const place = screen === "/accounts" ? url.hash : "";
+  return `${screen}${query && `?${query}`}${place}`;
 }
 
 /** The query a screen is returned to with: which month, period and range. */

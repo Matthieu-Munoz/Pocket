@@ -11,9 +11,9 @@ The example data is listed in [README.md](README.md#example-data). Locked by the
 | Screen                                    | Android                                         | Web                    |
 | ----------------------------------------- | ----------------------------------------------- | ---------------------- |
 | Comptes                                   | `/(tabs)/accounts`                              | `/accounts`            |
-| Account                                   | `/accounts/[id]`                                | `/accounts/[id]`       |
-| Pot                                       | `/pots/[id]`                                    | `/accounts/pots/[id]`  |
-| A loan, open in its place                 | `/accounts?loan=[id]` (new), from `/loans/[id]` | `/accounts/loans/[id]` |
+| Account                                   | `/accounts/[id]`                                | `/accounts#account=<id>` |
+| Pot                                       | `/pots/[id]`                                    | `/accounts#pot=<id>` |
+| A loan, open in its place                 | `/accounts?loan=[id]` (new), from `/loans/[id]` | `/accounts#loan=<id>` |
 | Archived accounts                         | `/accounts/archived`                            | dialog                 |
 | New or edit account, pot, loan            | `/accounts/new?type=…`, `/pots/new`, `…/edit`   | dialog                 |
 | Correct a balance, transfer, sort savings | sheet                                           | dialog                 |

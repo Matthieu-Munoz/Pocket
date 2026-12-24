@@ -4,6 +4,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
+import { addressParams } from "@/ui/pocket/address";
 import {
   type ActivityQuery,
   activityHref,
@@ -16,6 +17,7 @@ import {
   monthQuery,
   noResults,
   parseActivityQuery,
+  queryOf,
   withoutFilters,
 } from "./query";
 
@@ -93,14 +95,14 @@ describe("activityHref", () => {
       line: L.sorties,
     });
     expect(activityHref(q)).toBe(
-      `/activity?month=2026-11&q=resto&line=${L.sorties}&tag=${G.anniversaireLea}`,
+      `/activity?month=2026-11#line=${L.sorties}&tag=${G.anniversaireLea}`,
     );
     expect(activityHref(EMPTY_QUERY)).toBe("/activity");
     expect(activityHref({ ...q, tx: TX.croquettes }, { tx: null })).toBe(
-      `/activity?month=2026-11&q=resto&line=${L.sorties}&tag=${G.anniversaireLea}`,
+      `/activity?month=2026-11#line=${L.sorties}&tag=${G.anniversaireLea}`,
     );
     expect(activityHref(EMPTY_QUERY, { tx: TX.croquettes })).toBe(
-      `/activity?tx=${TX.croquettes}`,
+      `/activity#tx=${TX.croquettes}`,
     );
   });
 
@@ -115,10 +117,30 @@ describe("activityHref", () => {
       from: "2026-12-01",
       to: "2026-12-07",
     });
-    const search = new URLSearchParams(activityHref(q).split("?")[1]);
-    const params: Record<string, string[]> = {};
-    for (const [k, v] of search) params[k] = [...(params[k] ?? []), v];
-    expect(parseActivityQuery(params)).toEqual(q);
+    const { search, hash } = new URL(activityHref(q), "https://pocket.test");
+    // What is searched goes beside the address, never in it.
+    expect(search + hash).not.toContain("12%2C9");
+    expect(queryOf({ params: addressParams(search, hash), q: q.q })).toEqual(q);
+  });
+
+  it("asks the server for no record, nor what kind it is", () => {
+    const { pathname, search } = new URL(
+      activityHref({
+        ...EMPTY_QUERY,
+        month: "2026-11" as MonthKey,
+        period: "counted",
+        focus: L.courses,
+        lines: [L.courses],
+        tags: [G.anniversaireLea],
+        accounts: [A.livretA],
+        pots: [P.voyage],
+        types: ["refund"],
+        tx: TX.croquettes,
+        q: "resto",
+      }),
+      "https://pocket.test",
+    );
+    expect(pathname + search).toBe("/activity?month=2026-11&period=counted");
   });
 });
 
@@ -357,17 +379,17 @@ describe("monthQuery (LG-41)", () => {
 
   it("keeps the pocket's filter in a month that has rows for it", () => {
     expect(at({ focus: line }, november)).toBe(
-      `/activity?month=2026-11&focus=${line}`,
+      `/activity?month=2026-11#focus=${line}`,
     );
     expect(at({ focus: "bills", month: november }, current)).toBe(
-      "/activity?focus=bills",
+      "/activity#focus=bills",
     );
   });
 
   it("keeps a line's month one, the current month said too", () => {
     expect(
       at({ focus: line, month: november, period: "counted" }, current),
-    ).toBe(`/activity?month=2026-12&focus=${line}&period=counted`);
+    ).toBe(`/activity?month=2026-12&period=counted#focus=${line}`);
   });
 
   it("shows the whole month when it has none, and never keeps a search", () => {

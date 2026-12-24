@@ -86,7 +86,7 @@ const APP_PAGES = [
   "/",
   "/plan",
   "/accounts",
-  `/accounts/${exampleIds.accounts.compteCourant}`,
+  `/accounts#account=${exampleIds.accounts.compteCourant}`,
   "/activity",
   "/subscriptions",
   "/ahead",

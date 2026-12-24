@@ -28,7 +28,7 @@ import {
   dayPointer,
   resetDay,
 } from "./account-day-reader-logic";
-import { accountHref } from "./accounts-view";
+import { accountHref } from "./account-href";
 
 /**
  * _aujourd’hui_ centred under its dot, kept inside the pocket's padding

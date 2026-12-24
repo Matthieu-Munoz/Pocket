@@ -199,7 +199,7 @@ test("a remote visibility change is quiet, local changes offer Undo and work wit
   page,
   account,
 }) => {
-  await page.goto(`/accounts/${exampleIds.accounts.livretA}`);
+  await page.goto(`/accounts#account=${exampleIds.accounts.livretA}`);
   const menu = actions(page, "Livret A");
   const choice = visibility(page);
   await menu.click();

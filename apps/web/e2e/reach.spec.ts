@@ -119,7 +119,12 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
       await page.goto(saved);
       await expect(car).toHaveAttribute("aria-expanded", "true");
       await expect(payment).toBeChecked();
-      led.push(saved);
+      await expect(page).toHaveURL(/\/accounts#loan=/);
+      led.push(
+        saved,
+        `/accounts/${exampleIds.accounts.compteCourant}`,
+        `/accounts/pots/${exampleIds.pots.voyage}`,
+      );
     }
     // The previous year link lands on the inline timeline.
     if (url === "/ahead") {

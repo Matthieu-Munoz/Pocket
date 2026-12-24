@@ -36,16 +36,16 @@ it("leads elsewhere by a link, so a new tab can open it", () => {
       items(subject).flatMap((i) => (i.href ? [[i.label, i.href]] : [])),
     );
   const pot = links({ kind: "pot", id: X.pots.voyage });
-  expect(pot["Payer avec cette poche"]).toBe(`/add?pot=${X.pots.voyage}`);
+  expect(pot["Payer avec cette poche"]).toBe(`/add#pot=${X.pots.voyage}`);
   expect(pot[copy.monthsAhead]).toBe(`/ahead#pot-${X.pots.voyage}`);
   const current = links({ kind: "account", id: X.accounts.compteCourant });
   expect(current[copy.addExpense]).toContain(X.accounts.compteCourant);
-  expect(current[copy.addExpense]).toContain("/add?");
+  expect(current[copy.addExpense]).toContain("/add#");
   const loan = links({ kind: "loan", id: X.accounts.pretAuto });
   expect(loan[copy.monthsAhead]).toBe(`/ahead#loan-${X.accounts.pretAuto}`);
-  expect(Object.values(loan)).toContain(`/plan?line=${X.lines.pretAuto}`);
+  expect(Object.values(loan)).toContain(`/plan#line=${X.lines.pretAuto}`);
   const split = links({ kind: "instalment", id: X.lines.ordinateur });
-  expect(Object.values(split)).toContain(`/plan?line=${X.lines.ordinateur}`);
+  expect(Object.values(split)).toContain(`/plan#line=${X.lines.ordinateur}`);
 });
 
 it("runs the rest with the item itself, a refused one included", () => {
@@ -83,11 +83,11 @@ it("knows the account, the pot or the bar under the pointer", () => {
           : bar && { getAttribute: () => bar, querySelector: () => null },
     } as unknown as Element)?.subject ?? null;
   const { livretA, pretAuto } = X.accounts;
-  expect(under(`/accounts/${livretA}`, null)).toEqual({
+  expect(under(`/accounts#account=${livretA}`, null)).toEqual({
     kind: "account",
     id: livretA,
   });
-  expect(under(`/accounts/pots/${X.pots.voyage}`, null)).toEqual({
+  expect(under(`/accounts#pot=${X.pots.voyage}`, null)).toEqual({
     kind: "pot",
     id: X.pots.voyage,
   });

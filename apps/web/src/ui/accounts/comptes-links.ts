@@ -2,7 +2,7 @@ import { type ComptesSelection, type Id, idSchema } from "@pocket/shared";
 import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 
 export function transferHref(id?: Id) {
-  return id ? `/accounts?pending=${id}#virements` : "/accounts#virements";
+  return id ? `/accounts#pending=${id}` : "/accounts#virements";
 }
 
 export function requestedPending(params: Pick<URLSearchParams, "get">) {

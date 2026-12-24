@@ -240,7 +240,7 @@ describe("closing novembre as locked", () => {
       /Reste de novembre<\/span><b[^>]*num-pencil[^>]*>129,60 €/,
     );
     expect(html.match(/href="\/activity[^"]*"/g)).toEqual([
-      'href="/activity?month=2026-11&amp;tx=t1"',
+      'href="/activity?month=2026-11#tx=t1"',
     ]);
     expect(html).not.toContain("<table");
   });
@@ -395,14 +395,14 @@ describe("a closed month as locked", () => {
     expect(html).toContain(
       "Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre.",
     );
-    expect(html).toContain('href="/activity?month=2026-11&amp;tx=p1"');
+    expect(html).toContain('href="/activity?month=2026-11#tx=p1"');
   });
 
   it("the pot leads to its page, unless it is put away (HZ-73)", () => {
     const at = (archived: Id[]) =>
       render(
         <ClosedSummary data={data(NOV)} extras={{ ...extras, archived }} />,
-      ).includes(`href="/accounts/pots/${voyage.id}"`);
+      ).includes(`href="/accounts#pot=${voyage.id}"`);
     expect(at([])).toBe(true);
     expect(at([voyage.id])).toBe(false);
   });

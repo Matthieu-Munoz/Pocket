@@ -61,29 +61,27 @@ const stubs: Record<string, string> = {
 };
 
 const ENTRY = `
-  import { createElement as h, useRef } from "react";
+  import { createElement as h } from "react";
   import { createRoot } from "react-dom/client";
-  import { usePathname, useSearchParams } from "next/navigation";
+  import { usePathname } from "next/navigation";
   import { addBundle } from "@pocket/shared";
   import { ActivityScreen } from "@/app/(app)/activity/activity-screen";
   import { useBundle, today } from "@/local/react";
   import { activityOnStore } from "@/ui/activity/activity-local";
-  import { parseActivityQuery } from "@/ui/activity/query";
+  import { queryOf } from "@/ui/activity/query";
   import { addDataFrom } from "@/ui/add/add-local";
   import { AddScreen } from "@/ui/add/add-screen";
   import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
+  import { useAddress } from "@/ui/pocket/use-address";
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
   function Activity() {
-    // Under Add, the page keeps the URL it had.
-    const path = usePathname();
-    const search = useSearchParams().toString();
-    const kept = useRef(search);
-    if (path === "/activity") kept.current = search;
-    const params = {};
-    new URLSearchParams(kept.current).forEach((v, k) => { (params[k] ??= []).push(v); });
-    const query = parseActivityQuery(params);
-    const data = useBundle((s) => activityOnStore(s, query, today), [kept.current]);
+    // Under Add, the page keeps the address it had.
+    const address = useAddress("/activity");
+    return address && h(Listed, { query: queryOf(address) });
+  }
+  function Listed({ query }) {
+    const data = useBundle((s) => activityOnStore(s, query, today), [JSON.stringify(query)]);
     return h(ActivityScreen, { query, data });
   }
   function Add() {

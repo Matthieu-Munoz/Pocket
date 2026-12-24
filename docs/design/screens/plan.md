@@ -13,7 +13,7 @@ Open Plan from the main navigation. Existing links to a line open its editor. Ba
 | Destination                       | Android                               | Web                                   |
 | --------------------------------- | ------------------------------------- | ------------------------------------- |
 | Plan                              | `/(tabs)/plan`                        | `/plan`                               |
-| Line                              | `/plan/line/[id]` or `/plan/line/new` | `/plan?line=<id>` or `/plan?line=new` |
+| Line                              | `/plan/line/[id]` or `/plan/line/new` | `/plan#line=<id>` or `/plan#line=new` |
 | Groups                            | `/plan/groups`                        | `/plan?panel=groups`                  |
 | Purchase                          | `/plan/instalment/new`                | `/plan?panel=split`                   |
 | Set-aside                         | `/plan/set-aside/new`                 | `/plan?panel=provision`               |

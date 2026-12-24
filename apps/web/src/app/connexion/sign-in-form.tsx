@@ -4,6 +4,7 @@ import type { SignInResponse } from "@pocket/shared";
 import { type FormEvent, useState } from "react";
 import { api, trackedFetch } from "@/lib/api";
 import { useSearchParams } from "@/lib/route";
+import { placeAfterSignIn } from "@/ui/pocket/sign-in-place";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
@@ -29,7 +30,7 @@ export function SignInNote({ text }: { text: string }) {
  * The sign-in card's door (sign-in.md § States): the note slot, the dev
  * sign-in when the server allows it, Google's button. Reads `?next` and
  * `?expired`; a sign-in that went through goes to `next` (a full load, so the
- * app starts on the new session).
+ * app starts on the new session), on the record that was open there.
  */
 export function SignInForm({
   googleClientId,
@@ -55,7 +56,7 @@ export function SignInForm({
     try {
       finishSignIn(await request(), window.sessionStorage);
       // Stays busy while the next page loads.
-      window.location.replace(next);
+      window.location.replace(placeAfterSignIn(next, window.location.hash));
     } catch (error) {
       setBusy(false);
       setNote(signInNote(error));
