@@ -74,7 +74,7 @@ describe("Point de la semaine, the example week", () => {
     // Its name opens the operation.
     expect(html).toMatch(
       new RegExp(
-        `<h2[^>]*data-slip-title[^>]*><a[^>]*href="/activity\\?month=2026-12&amp;tx=${X.transactions.pharmacie}"[^>]*>Pharmacie</a></h2>`,
+        `<h2[^>]*data-slip-title[^>]*><a[^>]*href="/activity\\?month=2026-12#tx=${X.transactions.pharmacie}"[^>]*>Pharmacie</a></h2>`,
       ),
     );
     expect(html).toContain("Mercredi 9, pas dans ton plan");
@@ -95,7 +95,7 @@ describe("Point de la semaine, the example week", () => {
   it("what it names opens it: a purchase its operation, a line its month's operations", () => {
     const list = html.slice(html.indexOf("Tes achats"));
     const rows = [
-      ...list.matchAll(/<a[^>]*href="\/activity\?month=(\S+?)&amp;tx=(\S+?)"/g),
+      ...list.matchAll(/<a[^>]*href="\/activity\?month=(\S+?)#tx=(\S+?)"/g),
     ];
     const bought = week.point.days.flatMap((d) => d.transactionIds);
     expect(rows.map((m) => m[2])).toEqual(bought);

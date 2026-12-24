@@ -21,7 +21,7 @@ import {
 import { buildPlanView } from "@/ui/plan/plan-view";
 import type { PlanScreenProps, PlanSelection } from "./plan-screen";
 
-/** /plan's query: `?month=`, `?all=1`, `?archived=1`, `?line=<id>|new&group=<id>&from=<id>`. */
+/** /plan's address: `?month=`, `?all=1`, `?archived=1`, `#line=<id>|new&group=<id>&from=<id>`. */
 export type PlanParams = {
   month?: string;
   all?: string;

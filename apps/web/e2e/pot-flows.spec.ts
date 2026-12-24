@@ -156,7 +156,7 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   await page.goto("/");
   const before = await forecastCents(page);
 
-  await page.goto(`/add?pot=${exampleIds.pots.provision}`);
+  await page.goto(`/add#pot=${exampleIds.pots.provision}`);
   const amount = page.getByRole("textbox", { name: /^Montant/ });
   await expect(amount).toBeFocused();
   await expect(

@@ -23,9 +23,10 @@ import {
 } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { closeTable } from "@/ui/close/close-view";
+import { addressParams } from "@/ui/pocket/address";
 import { activityOnStore } from "./activity-local";
 import { lineActivityHref, linesActivityHref } from "./links";
-import { EMPTY_QUERY, parseActivityQuery } from "./query";
+import { EMPTY_QUERY, parseActivityQuery, queryOf } from "./query";
 import { rowView, segmentsText } from "./rows";
 
 const DEC = "2026-12" as MonthKey;
@@ -85,15 +86,14 @@ const worlds: [string, LocalState][] = [
   ],
 ];
 
+/** What Activité reads of a link. */
+function linkQuery(href: string) {
+  const { search, hash } = new URL(href, "https://pocket.test");
+  return queryOf({ params: addressParams(search, hash), q: "" });
+}
+
 describe.each(worlds)("Courses' links, %s", (_name, state) => {
-  const open = (href: string) =>
-    activityOnStore(
-      state,
-      parseActivityQuery(
-        Object.fromEntries(new URLSearchParams(href.split("?")[1])),
-      ),
-      TODAY,
-    );
+  const open = (href: string) => activityOnStore(state, linkQuery(href), TODAY);
   const spentIn = (month: MonthKey): Cents | undefined =>
     lineHeaderBundle(state, { today: TODAY, lineId: COURSES, month })?.progress
       .spent;
@@ -196,7 +196,7 @@ describe("a group's link, several lines", () => {
 describe("the links' shape", () => {
   it("Home's, the check-in's and the close's name the line as the pocket's focus, never line=", () => {
     expect(lineActivityHref("a" as Id, DEC)).toBe(
-      "/activity?month=2026-12&focus=a&period=counted",
+      "/activity?month=2026-12&period=counted#focus=a",
     );
     expect(lineActivityHref("a" as Id, DEC)).not.toContain("line=");
     // One line from a group: the same one-line state.
@@ -207,7 +207,7 @@ describe("the links' shape", () => {
 
   it("several lines (Rapports, the year) name the month by the rows it counts, then the lines", () => {
     expect(linesActivityHref(["a" as Id, "b" as Id], DEC)).toBe(
-      "/activity?month=2026-12&period=counted&line=a&line=b",
+      "/activity?month=2026-12&period=counted#line=a&line=b",
     );
     // A group or a total with no line: the month's own list.
     expect(linesActivityHref([], DEC)).toBe("/activity?month=2026-12");
@@ -221,11 +221,10 @@ describe("an old line link (line=, one line, the counted month)", () => {
       period: "counted",
       line: COURSES,
     });
-    const now = parseActivityQuery(
-      Object.fromEntries(
-        new URLSearchParams(lineActivityHref(COURSES, DEC).split("?")[1]),
-      ),
-    );
+    const now = linkQuery(lineActivityHref(COURSES, DEC));
     expect(old).toEqual(now);
+    expect(
+      linkQuery(`/activity?month=${DEC}&period=counted#line=${COURSES}`),
+    ).toEqual(now);
   });
 });

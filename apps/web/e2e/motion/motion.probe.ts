@@ -417,7 +417,7 @@ screen(
     });
     await p.part(
       "split",
-      `/activity?tx=${X.transactions.sortiesResto}`,
+      `/activity#tx=${X.transactions.sortiesResto}`,
       async () => {
         await button(page, "Plus d’actions", true).click();
         await p.settle();
@@ -467,7 +467,7 @@ screen(
         p.tap("line: undo", u, { for: 1200 }),
       );
     });
-    await p.part("line fields", `/plan?line=${X.lines.courses}`, async () => {
+    await p.part("line fields", `/plan#line=${X.lines.courses}`, async () => {
       const when = shown(page.getByLabel("Quand", { exact: true }));
       await p.run("line: Quand to chaque mois", () =>
         when.selectOption({ index: 0 }),
@@ -486,7 +486,7 @@ screen(
       await p.settle();
       await p.back("line: back");
     });
-    await p.part("line menu", `/plan?line=${X.lines.cadeaux}`, async () => {
+    await p.part("line menu", `/plan#line=${X.lines.cadeaux}`, async () => {
       const more = button(page, "Plus d’actions", true);
       await p.tap("line menu: open", more);
       await p.tap(
@@ -497,7 +497,7 @@ screen(
     });
     await p.part(
       "override",
-      `/plan?line=${X.lines.stockageEnLigne}`,
+      `/plan#line=${X.lines.stockageEnLigne}`,
       async () => {
         await sheet(
           p,
@@ -657,7 +657,7 @@ screen(
     });
     await p.part(
       "account",
-      `/accounts/${X.accounts.compteCourant}`,
+      `/accounts#account=${X.accounts.compteCourant}`,
       async () => {
         const pane = page.getByRole("region", {
           name: "Compte courant",
@@ -685,7 +685,7 @@ screen(
         await p.key("account: Modifier, close", "Escape");
       },
     );
-    await p.part("pot", `/accounts/pots/${X.pots.voyage}`, async () => {
+    await p.part("pot", `/accounts#pot=${X.pots.voyage}`, async () => {
       const pane = page.getByRole("region", { name: "Voyage", exact: true });
       await p.tap("pot: 10 € more", button(pane, "10 euros de plus"));
       await p.tap("pot: 10 € more again", button(pane, "10 euros de plus"));

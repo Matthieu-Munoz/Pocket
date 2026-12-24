@@ -6,7 +6,9 @@
 //    out elsewhere, account deleted) adds `expired=1` and is cleared. The
 //    public pages (/connexion, /confidentialite, /compte/supprimer,
 //    /appareil) stay open, and a signed-in visitor of /connexion goes on to `next`. The API
-//    checks its own sessions (withViewer).
+//    checks its own sessions (withViewer). `next` names a screen, never what
+//    was open on it: a link from before that names a record hands it to the
+//    sign-in page in the fragment, which the browser keeps to itself.
 // 2. Before /add?edit= renders: an edit that isn't an id is an HTTP 404
 //    (add.md § Routes). Pages stream their shell with a 200 under Cache
 //    Components, so a notFound() in the page comes too late for the status;
@@ -37,6 +39,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createDb, type Db, schema, sql } from "@pocket/db";
 import { idSchema, SESSION_COOKIE } from "@pocket/shared";
 import { type NextRequest, NextResponse } from "next/server";
+import { recordsOfLink } from "./app/connexion/link-records";
 import {
   isPublicPath,
   SIGN_IN_PATH,
@@ -51,7 +54,7 @@ export const config = {
     // serves, by name: public/, the metadata icons, the APK. Any other path
     // with a dot is a page (the not-found one at least) and gets the policy.
     // proxy.test.ts checks this list against the files on disk.
-    "/((?!api/|_next/static/|_next/image$|emoji/[^/]+\\.(?:webp|txt)$|\\.well-known/assetlinks\\.json$|icon-(?:192|512|maskable-512)\\.png$|robots\\.txt$|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|manifest\\.webmanifest$|pocket\\.apk$).*)",
+    "/((?!api/|_next/static/|_next/image$|emoji/LICENSE\\.txt$|\\.well-known/assetlinks\\.json$|icon-(?:192|512|maskable-512)\\.png$|robots\\.txt$|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|manifest\\.webmanifest$|pocket\\.apk$).*)",
   ],
 };
 
@@ -201,7 +204,7 @@ function here(request: NextRequest, href: string): URL {
   const target = new URL(href, "http://pocket.invalid");
   url.pathname = target.pathname;
   url.search = target.search;
-  url.hash = "";
+  url.hash = target.hash;
   return url;
 }
 
@@ -232,7 +235,8 @@ export async function proxy(request: NextRequest) {
     const href = signInHref(`${pathname}${search}`, {
       expired: token !== null,
     });
-    const response = NextResponse.redirect(here(request, href));
+    const records = recordsOfLink(`${pathname}${search}`);
+    const response = NextResponse.redirect(here(request, href + records));
     if (token !== null) response.cookies.delete(SESSION_COOKIE);
     return response;
   }

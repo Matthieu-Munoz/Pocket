@@ -142,14 +142,14 @@ describe("under the pocket", () => {
     expect(s(rows.find((r) => r.name === "Pharmacie"))).toMatchObject({
       tag: "à ranger",
       amount: "7,40 €",
-      href: `/activity?month=2026-12&tx=${X.transactions.pharmacie}`,
+      href: `/activity?month=2026-12#tx=${X.transactions.pharmacie}`,
     });
   });
 
   it("Budget de la semaine: Courses, 22 € of 35 €, reste 13 €", () => {
     const bars = weekBars(data);
     expect(bars[0]?.operations).toBe(
-      `/activity?month=2026-12&focus=${bars[0]?.id}&period=counted`,
+      `/activity?month=2026-12&period=counted#focus=${bars[0]?.id}`,
     );
     expect(s(bars[0]?.end)).toBe("reste 13 €");
     expect(s(bars[0]?.name)).toBe("Courses");

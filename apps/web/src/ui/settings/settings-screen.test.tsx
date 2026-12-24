@@ -3,6 +3,7 @@ import {
   exampleIds,
   exampleWorld as W,
 } from "@pocket/shared/fixtures/example-world";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LocalStoreProvider } from "@/local";
@@ -10,6 +11,7 @@ import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { SettingsRoute, SettingsScreen } from "./settings-screen";
 import { type SettingsData, settingsAccounts } from "./settings-view";
+import { StartDayDialog } from "./start-day-dialog";
 
 const online = vi.hoisted(() => ({ value: true }));
 vi.mock("@/ui/pocket/use-online", async (original) => ({
@@ -40,6 +42,10 @@ const data: SettingsData = {
 };
 
 function render(d: SettingsData = data) {
+  return inApp(<SettingsScreen data={d} version="0.1.0" />, d);
+}
+
+function inApp(node: ReactNode, d: SettingsData = data) {
   return renderToStaticMarkup(
     <LocalStoreProvider
       pocketId={"p" as Id}
@@ -47,9 +53,7 @@ function render(d: SettingsData = data) {
       pinnedToday={d.today}
     >
       <MonthsStore>
-        <SnackbarProvider>
-          <SettingsScreen data={d} version="0.1.0" />
-        </SnackbarProvider>
+        <SnackbarProvider>{node}</SnackbarProvider>
       </MonthsStore>
     </LocalStoreProvider>,
   );
@@ -193,10 +197,14 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   });
 
   it("the start day dialog: the three choices, the live sentence above _Annuler_ and _Enregistrer_", () => {
-    const dialog =
-      [...html.matchAll(/<dialog[^>]*>[\s\S]*?<\/dialog>/g)]
-        .map((m) => m[0])
-        .find((d) => d.includes(">Début du mois</h1>")) ?? "";
+    const dialog = inApp(
+      <StartDayDialog
+        open={false}
+        rules={data.rules}
+        today={data.today}
+        onClose={() => {}}
+      />,
+    );
     expect(dialog).toContain(">Début du mois</h1>");
     const dt = text(dialog);
     expect(dt).toContain("Le 1er du mois");

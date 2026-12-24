@@ -1,6 +1,6 @@
-// Activity's query string (activity.md § Search and filters; patterns §
-// Filters): the month, the search, the filter chips (tags by id) and the
-// selection, so a filtered view can be reloaded, linked and undone with Back.
+// Activity's address (activity.md § Search and filters; patterns § Filters):
+// the month, the filter chips (tags by id) and the selection, and the search
+// kept beside it, so a filtered view can be reloaded and undone with Back.
 // Also the no-results state.
 // Pure.
 import {
@@ -20,6 +20,7 @@ import {
   type TransactionsListQuery,
   type TransactionTypeFilter,
 } from "@pocket/shared";
+import { hrefOf } from "@/ui/pocket/address";
 
 /**
  * _Période_'s quick choices (09-content § Search), or two dates; or, from a
@@ -108,7 +109,7 @@ function isoDate(value: string | undefined): IsoDate | null {
     : null;
 }
 
-/** The page's `searchParams` (or the URL's) as Activity's query; what can't be read is dropped. */
+/** The address's params, with the search as `q`, as Activity's query; what can't be read is dropped. */
 export function parseActivityQuery(params: Params): ActivityQuery {
   const focus =
     oneOf(
@@ -165,31 +166,47 @@ export function parseActivityQuery(params: Params): ActivityQuery {
   };
 }
 
-/** The URL of `query` with `patch` applied, keys in one stable order. */
+/** What Activité's address asks for, repeated filters included. */
+export function queryOf({
+  params,
+  q,
+}: {
+  params: URLSearchParams;
+  q: string;
+}): ActivityQuery {
+  const all: Record<string, string[]> = Object.create(null);
+  for (const key of params.keys()) all[key] = params.getAll(key);
+  return parseActivityQuery(q ? { ...all, q } : all);
+}
+
+/**
+ * The address of `query` with `patch` applied, keys in one stable order: the
+ * records and what they are in the fragment, the search in neither (`goTo`
+ * keeps it with the history entry).
+ */
 export function activityHref(
   query: ActivityQuery,
   patch: Partial<ActivityQuery> = {},
 ): string {
   const q = { ...query, ...patch };
   const search = new URLSearchParams();
+  const records = new URLSearchParams();
   if (q.month) search.set("month", q.month);
-  if (q.focus) search.set("focus", q.focus);
+  if (q.focus) records.set("focus", q.focus);
   if (q.afterClose) search.set("afterClose", "1");
-  if (q.q) search.set("q", q.q);
   if (q.period && q.period !== "custom") search.set("period", q.period);
   if (q.period === "custom") {
-    if (q.from) search.set("from", q.from);
-    if (q.to) search.set("to", q.to);
+    if (q.from) records.set("from", q.from);
+    if (q.to) records.set("to", q.to);
   }
-  for (const id of q.lines) search.append("line", id);
+  for (const id of q.lines) records.append("line", id);
   if (q.unplanned) search.set("unplanned", "1");
-  for (const id of q.tags) search.append("tag", id);
-  for (const id of q.accounts) search.append("account", id);
-  for (const id of q.pots) search.append("pot", id);
-  for (const type of q.types) search.append("type", type);
-  if (q.tx) search.set("tx", q.tx);
-  const text = search.toString();
-  return text ? `/activity?${text}` : "/activity";
+  for (const id of q.tags) records.append("tag", id);
+  for (const id of q.accounts) records.append("account", id);
+  for (const id of q.pots) records.append("pot", id);
+  for (const type of q.types) records.append("type", type);
+  if (q.tx) records.set("tx", q.tx);
+  return hrefOf("/activity", search, records);
 }
 
 /**

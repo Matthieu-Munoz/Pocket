@@ -185,7 +185,7 @@ test("a loan: its bar's right click, and the payment tried is kept", async ({
 test("a past row: its menu, and Suppr takes it out with Annuler", async ({
   page,
 }) => {
-  await page.goto(`/accounts/${compteCourant}`);
+  await page.goto(`/accounts#account=${compteCourant}`);
   const rows = region(page, "Compte courant").locator("[data-past]");
   await expect(rows.first()).toBeVisible();
   const [first, second] = await rows.evaluateAll((all) =>
@@ -212,7 +212,7 @@ test("a past row: its menu, and Suppr takes it out with Annuler", async ({
 test("Suppr held, or pressed again too soon, takes out one past row", async ({
   page,
 }) => {
-  await page.goto(`/accounts/${compteCourant}`);
+  await page.goto(`/accounts#account=${compteCourant}`);
   const rows = region(page, "Compte courant").locator("[data-past]");
   await expect(rows.first()).toBeVisible();
   const [first, second, third] = await rows.evaluateAll((all) =>
@@ -264,7 +264,7 @@ test("a past row on a phone: a short swipe comes back, a full one deletes it", a
   page,
 }) => {
   await page.setViewportSize(PHONE);
-  await page.goto(`/accounts/${compteCourant}`);
+  await page.goto(`/accounts#account=${compteCourant}`);
   const rows = region(page, "Compte courant").locator("[data-past]");
   await rows.first().scrollIntoViewIfNeeded();
   const id = await rows.first().getAttribute("data-past");
@@ -292,7 +292,9 @@ test("a past row on a phone: a short swipe comes back, a full one deletes it", a
   await swipe(45);
   await expect(row).toBeVisible();
   await expect(row).toHaveCSS("translate", "none");
-  await expect(page).toHaveURL(new RegExp(`/accounts/${compteCourant}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/accounts#account=${compteCourant}$`),
+  );
   await swipe(150, "past-swipe");
   await expect(row).toHaveCount(0);
   await undo(page, /supprimée/);
@@ -300,12 +302,12 @@ test("a past row on a phone: a short swipe comes back, a full one deletes it", a
 });
 
 test("a planned row opens its line at that month (AC-46)", async ({ page }) => {
-  await page.goto(`/accounts/${compteCourant}`);
+  await page.goto(`/accounts#account=${compteCourant}`);
   const planned = region(page, "Compte courant").locator(
     'a[href^="/plan?month="]',
   );
   const href = await planned.first().getAttribute("href");
-  expect(href).toMatch(/^\/plan\?month=\d{4}-\d\d&line=/);
+  expect(href).toMatch(/^\/plan\?month=\d{4}-\d\d#line=/);
   await planned.first().click();
   await expect(page).toHaveURL(/\/plan\?/);
   await page.goBack();
@@ -313,7 +315,7 @@ test("a planned row opens its line at that month (AC-46)", async ({ page }) => {
 });
 
 test("a pocket's monthly amount: typed, or − held down", async ({ page }) => {
-  await page.goto(`/accounts/pots/${voyage}`);
+  await page.goto(`/accounts#pot=${voyage}`);
   const pot = region(page, "Voyage");
   const monthly = pot.getByRole("button", { name: /^Chaque mois, 200 euros/ });
   await monthly.click();
@@ -352,7 +354,7 @@ test("a typed amount asks before it goes: Escape, × and Back", async ({
   await main(page)
     .getByRole("link", { name: /^Compte courant,/ })
     .click();
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   // The figure itself opens it (AC-36).
   await region(page, "Compte courant")
     .getByRole("button", { name: "1482 euros 35", exact: true })
@@ -387,14 +389,14 @@ test("a typed amount asks before it goes: Escape, × and Back", async ({
   await expect(asks).toHaveCount(1);
   await asks.getByRole("button", { name: "Abandonner", exact: true }).click();
   await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/accounts#(account|loan)=[0-9a-f-]+$/);
   await expect(region(page, "Compte courant")).toContainText("1 482,35 €");
 });
 
 test("a pot's transfer puts money in, and turns round by its button or a place", async ({
   page,
 }) => {
-  await page.goto(`/accounts/pots/${voyage}`);
+  await page.goto(`/accounts#pot=${voyage}`);
   await more(page, "Voyage");
   await item(page, "Virement").click();
   const sheet = page.getByRole("dialog", { name: "Virement" });
@@ -424,7 +426,7 @@ test("a pot's transfer puts money in, and turns round by its button or a place",
 test("an edit says what it did; its type and its name come back together", async ({
   page,
 }) => {
-  await page.goto(`/accounts/${especes}`);
+  await page.goto(`/accounts#account=${especes}`);
   await more(page, "Espèces");
   await item(page, "Modifier").click();
   const form = page.getByRole("dialog", { name: "Modifier le compte" });
@@ -442,7 +444,7 @@ test("an edit says what it did; its type and its name come back together", async
 test("a type an account can't take: the refused save goes to it", async ({
   page,
 }) => {
-  await page.goto(`/accounts/${livretA}`);
+  await page.goto(`/accounts#account=${livretA}`);
   await more(page, "Livret A");
   await item(page, "Modifier").click();
   const form = page.getByRole("dialog", { name: "Modifier le compte" });
@@ -467,7 +469,7 @@ test("the archives: each row's operations, both back at once, and an old address
     main(page).getByRole("button", { name: "Comptes archivés" }),
   ).toBeVisible();
   await expect(potLink(page, "Voyage")).toHaveCount(0);
-  await page.goto(`/accounts/pots/${voyage}`);
+  await page.goto(`/accounts#pot=${voyage}`);
   await expect(page).toHaveURL(/\/accounts\?archived=1$/);
   const list = page.getByRole("dialog", { name: "Comptes archivés" });
   await expect(list).toBeVisible();
@@ -484,10 +486,10 @@ test("the archives: each row's operations, both back at once, and an old address
   ).toBeVisible();
   await list.getByRole("link", { name: /^Livret A/ }).click();
   await expect(page).toHaveURL(
-    new RegExp(`/activity\\?period=all&account=${livretA}`),
+    new RegExp(`/activity\\?period=all#account=${livretA}`),
   );
-  await page.goto(`/accounts/${pretAuto}`);
-  await expect(page).toHaveURL(new RegExp(`/accounts/loans/${pretAuto}$`));
+  await page.goto(`/accounts#account=${pretAuto}`);
+  await expect(page).toHaveURL(new RegExp(`/accounts#loan=${pretAuto}$`));
   await expect(
     main(page).getByRole("button", { name: /^Prêt auto, reste/ }),
   ).toHaveAttribute("aria-expanded", "true");

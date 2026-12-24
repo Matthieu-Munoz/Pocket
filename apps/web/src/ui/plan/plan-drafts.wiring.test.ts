@@ -271,7 +271,7 @@ describe("a month's amount put back by Annuler", () => {
     await open("Carburant");
     await removed(0);
     await page.evaluate(
-      'world.useRouter().push("/plan?month=2027-01&line=" + world.idOf("Carburant"))',
+      'world.useRouter().push("/plan?month=2027-01#line=" + world.idOf("Carburant"))',
     );
     await rest();
     await amount().fill("77");

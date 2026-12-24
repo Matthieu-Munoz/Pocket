@@ -8,7 +8,7 @@
 
 - The dock and web sidebar open the selected budget month. Keep the deployed month heading, range, chevrons, month picker and return to today. The heading shrinks against the page colour. Search takes the settings slot on a phone. Desktop has a search field in the header.
 - Home, Plan, Reports and the year grid can open a counted month and line or _Hors plan_. Preserve existing links for accounts, pots, loan history and changes after close. A transaction link from history, check-in or a notice opens the same operation.
-- Android routes are `/(tabs)/activity` and `/transaction/[id]`. Web uses `/activity`, `?month=2026-12`, `?focus=<id>`, `?q=…` and `?tx=<id>`. Selection keeps the surrounding context. Existing structured links retain their scope.
+- Android routes are `/(tabs)/activity` and `/transaction/[id]`. Web uses `/activity`, `?month=2026-12`, `#focus=<id>` and `#tx=<id>`: the records stay in the fragment, and the search in the history entry, so neither is in an address asked of the server. Links with `?focus=`, `?q=` or `?tx=` still open. Selection keeps the surrounding context. Existing structured links retain their scope.
 - _Faire le point_ stays available through Home’s weekly slip. It leaves Activité.
 
 ## Android layout

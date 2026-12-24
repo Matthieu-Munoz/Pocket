@@ -1,14 +1,17 @@
-// An emoji as Pocket draws it (quick add § Emoji): the Fluent 3D image
-// served from `/emoji/<emojiFile>.webp`, generated for the allowed set by
-// scripts/emoji/build.mjs. The stored value stays the Unicode emoji; one the
-// pack has no image for (an old row, a set that grew since) falls back to
-// the system font. Decorative: whatever shows it names it.
+// An emoji as Pocket draws it (quick add § Emoji): the Fluent 3D image, from
+// the one sprite that holds the allowed set (scripts/emoji/sprite.mjs). The
+// stored value stays the Unicode emoji; one the pack has no image for (an old
+// row, a set that grew since) falls back to the system font. Decorative:
+// whatever shows it names it.
 import { EXPENSE_EMOJIS, emojiFile } from "@pocket/shared";
-import Image from "next/image";
 import { cx } from "@/ui/system/cx";
+import styles from "./emoji.module.css";
+import { spritePlace } from "./sprite";
 
-/** The images the app serves: one per emoji of the set. */
-const FLUENT: ReadonlySet<string> = new Set(EXPENSE_EMOJIS.map(emojiFile));
+/** Each emoji's place in the sprite. */
+const FLUENT: ReadonlyMap<string, number> = new Map(
+  EXPENSE_EMOJIS.map((emoji, i) => [emojiFile(emoji), i]),
+);
 
 export function Emoji({
   emoji,
@@ -21,7 +24,8 @@ export function Emoji({
   className?: string;
 }) {
   const file = emojiFile(emoji);
-  if (!FLUENT.has(file)) {
+  const index = FLUENT.get(file);
+  if (index === undefined) {
     return (
       <span
         aria-hidden
@@ -33,15 +37,15 @@ export function Emoji({
     );
   }
   return (
-    // 96 × 96 WebP, already small: served as they are, no optimizer.
-    <Image
-      src={`/emoji/${file}.webp`}
-      alt=""
-      width={size}
-      height={size}
-      unoptimized
-      draggable={false}
-      className={cx("shrink-0 select-none", className)}
+    <span
+      aria-hidden
+      data-emoji={file}
+      className={cx("block shrink-0 select-none", styles.sprite, className)}
+      style={{
+        width: size,
+        height: size,
+        ...spritePlace(index, EXPENSE_EMOJIS.length),
+      }}
     />
   );
 }

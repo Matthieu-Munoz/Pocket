@@ -1,6 +1,8 @@
 // Which link clicks leave a screen with unsaved changes (patterns § Leaving
 // unsaved changes, Web: in-app navigation is intercepted).
 
+import { namesRecords } from "./address";
+
 export type LinkClick = {
   /** The link's href attribute. */
   href: string;
@@ -25,7 +27,14 @@ export function leavingHref(click: LinkClick, current: string): string | null {
   const from = new URL(current);
   const to = new URL(click.href, from);
   if (to.origin !== from.origin) return null;
-  if (to.pathname === from.pathname && to.search === from.search) return null;
+  if (
+    to.pathname === from.pathname &&
+    to.search === from.search &&
+    // Another record on the same page, or none: the open form goes.
+    (to.hash === from.hash ||
+      !(namesRecords(to.hash) || (to.hash === "" && namesRecords(from.hash))))
+  )
+    return null;
   return `${to.pathname}${to.search}${to.hash}`;
 }
 

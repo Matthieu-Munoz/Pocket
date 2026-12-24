@@ -126,7 +126,7 @@ test.describe("on the browser's store", () => {
       await expect(page.getByRole("region", { name: "Liste" })).toBeVisible();
       await snap(page, `activity-${size}`);
       await page.locator(`[id="operation-${ids[0]}"]`).click();
-      await expect(page).toHaveURL(/[?&]tx=/);
+      await expect(page).toHaveURL(/[#&]tx=/);
       await snap(page, `activity-detail-${size}`);
 
       await page.goto("/activity");

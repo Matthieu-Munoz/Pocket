@@ -6,7 +6,7 @@ import {
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { accountHref } from "./accounts-view";
+import { accountHref } from "./account-href";
 import { ComptesPocket, slipActions } from "./comptes-pocket";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

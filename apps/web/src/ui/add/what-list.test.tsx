@@ -214,7 +214,7 @@ describe("WhatList", () => {
       ) as WhatRow[];
       const b = button(html({ rows }));
       expect(b).not.toContain("add_reaction");
-      expect(b).toMatch(/<img[^>]*alt=""/);
+      expect(b).toContain('data-emoji="1f355"');
     });
   });
 

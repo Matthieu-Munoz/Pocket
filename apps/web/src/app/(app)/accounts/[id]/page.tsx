@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { AccountsRoute } from "../accounts-route";
+import { AccountsSkeleton } from "../accounts-skeleton";
 
 export const metadata: Metadata = { title: "Comptes" };
 
-// The id is request data, and the shell above reads the path (its navigation):
-// a detail renders per request, so this route may block (no static shell).
+// The shell above reads the path (its navigation), which is request data.
 export const instant = false;
 
-/** An account's detail (accounts.md § Account detail): the pane from large, a page below. */
+/** An account's address from before: the browser goes to today's (`settleAddress`). */
 export default function Page() {
-  return <AccountsRoute kind="account" />;
+  return <AccountsSkeleton />;
 }

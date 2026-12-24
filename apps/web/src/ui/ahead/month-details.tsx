@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { loanHref, potHref } from "@/ui/accounts/account-href";
 import { lineEditHref } from "@/ui/activity/action-links";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
@@ -24,7 +25,7 @@ type Month = Outlook["months"][number];
 
 /** A pot's or a loan's page in Comptes. */
 export const placeHref = ({ kind, id }: Pick<MonthPlace, "kind" | "id">) =>
-  `/accounts/${kind === "pot" ? "pots" : "loans"}/${id}`;
+  kind === "pot" ? potHref(id) : loanHref(id);
 
 /** What a figure or the sentence opens on: a name, its amount, its page. */
 function Rows({

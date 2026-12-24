@@ -24,7 +24,7 @@ export function homeHref(month: MonthKey, current: MonthKey): string {
  * purchases): there it can be given a line. Beside its month from large.
  */
 export function operationHref(id: Id, month: MonthKey): string {
-  return `/activity?month=${month}&tx=${id}`;
+  return `/activity?month=${month}#tx=${id}`;
 }
 
 /** A line that can give, drawn as its bar (pocket-components § Move money sheet). */

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
+import { EmojiReady } from "@/ui/emoji/emoji-ready";
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { SnackbarProvider } from "@/ui/system/snackbar";
@@ -23,6 +24,7 @@ export const metadata: Metadata = { title: "Premiers pas" };
 export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
+      <EmojiReady />
       <StreamedPages fallback={<div className="min-h-dvh bg-surface" />}>
         <KeyRoot>
           <LeaveGuardProvider>

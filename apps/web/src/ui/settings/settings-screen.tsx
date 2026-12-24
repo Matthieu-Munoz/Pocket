@@ -14,6 +14,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useLocalPocketId, useToday as useStoreToday } from "@/local/react";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
+import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
@@ -44,7 +45,8 @@ import {
   shownDefaultAccount,
   showsStartDay,
 } from "./settings-view";
-import { StartDayDialog } from "./start-day-dialog";
+
+const loadStartDay = () => import("./start-day-dialog");
 
 /**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
@@ -64,7 +66,14 @@ export function SettingsScreen({
   /** Pocket's version: the footer keeps it while the store's rows wait. */
   version: string;
 }) {
+  const snackbar = useSnackbar();
   const [startDayOpen, setStartDayOpen] = useState(false);
+  // Fetched as Réglages shows, so it opens offline too.
+  const startDayDialog = useLoaded(loadStartDay, startDayOpen, (error) => {
+    if (!startDayOpen) return;
+    setStartDayOpen(false);
+    snackbar.show(apiErrorMessage(error));
+  });
   // `/settings#appareils` (from /devices): the browser looked for it before
   // the store's rows showed, so it comes on screen once they do.
   const loaded = data !== null;
@@ -140,8 +149,8 @@ export function SettingsScreen({
       exports={<ExportButtons today={data.today} />}
       footer={data.footer}
     >
-      {startDay ? (
-        <StartDayDialog
+      {startDay && startDayDialog ? (
+        <startDayDialog.StartDayDialog
           open={startDayOpen}
           rules={data.rules}
           today={data.today}

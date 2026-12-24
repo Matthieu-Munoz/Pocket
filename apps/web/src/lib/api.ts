@@ -7,7 +7,9 @@ import {
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
 import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
+import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
+import { rememberPlace } from "@/ui/pocket/return-place";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";
 
 /**
@@ -70,10 +72,12 @@ export function signInOnExpiry(
     go = (href: string) => window.location.assign(href),
     here = () => window.location,
     held = () => redirectHolds > 0,
+    leave = () => rememberPlace(placeOnScreen),
   }: {
     go?: (href: string) => void;
     here?: () => { pathname: string; search: string };
     held?: () => boolean;
+    leave?: () => void;
   } = {},
 ): FetchLike {
   return async (url, init) => {
@@ -93,6 +97,8 @@ export function signInOnExpiry(
     if (errorCodeOf(text) === "device_revoked") {
       if (pathname !== "/unlock") go(REVOKED_HREF);
     } else {
+      // What was open on it waits in this tab (`placeAfterSignIn`).
+      leave();
       go(signInHref(`${pathname}${search}`, { expired: true }));
     }
     return out;

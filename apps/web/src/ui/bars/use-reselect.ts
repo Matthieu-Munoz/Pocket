@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { searchOfEntry, writeEntry } from "@/ui/pocket/entry";
 import { reducedMotion } from "@/ui/system/web-motion";
 import { reselectAction } from "./bars-logic";
 
@@ -14,18 +14,24 @@ export function useReselect(
   href: string,
   selected: boolean,
 ): (event: { preventDefault: () => void }) => void {
-  const router = useRouter();
   return (event) => {
     if (!selected || window.location.pathname !== href) return;
     const next = reselectAction({
       href,
       scrollY: window.scrollY,
       search: window.location.search,
+      hash: window.location.hash,
     });
-    if (next.action === "navigate" && next.to === href) return;
+    const q = searchOfEntry();
+    if (next.action === "navigate" && next.to === href && !q) return;
     event.preventDefault();
-    if (next.action === "navigate") router.push(next.to);
-    else if (next.action === "scroll")
+    if (next.action === "navigate") {
+      // The router would open the list without its search, where it was. As
+      // `goTo` does, without its weight on every page: the page on screen,
+      // which has it, follows the history.
+      writeEntry({ href: next.to, q });
+      window.scrollTo(0, 0);
+    } else if (next.action === "scroll")
       window.scrollTo({
         top: 0,
         behavior: reducedMotion() ? "auto" : "smooth",

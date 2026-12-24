@@ -112,9 +112,9 @@ export type Side = { account: Id } | { pot: Id };
 export type AddParams = {
   type?: AddType;
   lineId?: Id;
-  /** `?from=`: the account it is on; a transfer's _De_. */
+  /** `#from=`: the account it is on; a transfer's _De_. */
   from?: Id;
-  /** `?pot=`: _Payer avec cette poche_ (Comptes), an expense paid from it. */
+  /** `#pot=`: _Payer avec cette poche_ (Comptes), an expense paid from it. */
   pot?: Id;
   /** `?date=`: a past month's last day (Activité's empty month, a line). */
   date?: string;

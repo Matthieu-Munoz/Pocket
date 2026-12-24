@@ -10,7 +10,7 @@ describe("RowAvatarView (pocket-components § Avatars)", () => {
   it("a group: its icon on the group's fill", () => {
     const out = html({ kind: "group", color: "abricot", icon: "local_bar" });
     expect(out).toContain("local_bar");
-    expect(out).not.toContain("<img");
+    expect(out).not.toContain("data-emoji");
   });
 
   it("a named operation on a line: its emoji's Fluent image on the group's fill, in place of the icon", () => {
@@ -18,9 +18,9 @@ describe("RowAvatarView (pocket-components § Avatars)", () => {
       { kind: "group", color: "abricot", icon: "local_bar", emoji: "🛒" },
       "row",
     );
-    expect(out).toContain('src="/emoji/1f6d2.webp"');
+    expect(out).toContain('data-emoji="1f6d2"');
     // Sized like the icon it replaces: 24px in a 40px row avatar.
-    expect(out).toContain('width="24"');
+    expect(out).toContain("width:24px");
     expect(out).not.toContain("local_bar");
     // The group's fill stays: the same classes as without the emoji.
     const plain = html({ kind: "group", color: "abricot", icon: "local_bar" });
@@ -34,14 +34,14 @@ describe("RowAvatarView (pocket-components § Avatars)", () => {
   it("with no line: the emoji's image in the dashed circle", () => {
     const out = html({ kind: "unplanned", emoji: "💊" });
     expect(out).toContain("border-dashed");
-    expect(out).toContain('src="/emoji/1f48a.webp"');
-    expect(out).toContain('width="20"');
+    expect(out).toContain('data-emoji="1f48a"');
+    expect(out).toContain("width:20px");
     expect(out).not.toContain("more_horiz");
   });
 
   it("an emoji the pack has no image for: the system emoji as text", () => {
     const out = html({ kind: "unplanned", emoji: "🦄" });
-    expect(out).not.toContain("<img");
+    expect(out).not.toContain("data-emoji");
     expect(out).toContain("🦄");
     const onLine = html({
       kind: "group",

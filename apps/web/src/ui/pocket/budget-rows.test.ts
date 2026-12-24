@@ -42,10 +42,10 @@ const item = (over: Partial<DueItem> = {}): DueItem => ({
 describe("planLineHref (home.md § Interactions)", () => {
   it("opens the line editor in Plan, on the month shown", () => {
     expect(planLineHref(LINE, m("2026-12"), m("2026-12"))).toBe(
-      `/plan?line=${LINE}`,
+      `/plan#line=${LINE}`,
     );
     expect(planLineHref(LINE, m("2027-01"), m("2026-12"))).toBe(
-      `/plan?month=2027-01&line=${LINE}`,
+      `/plan?month=2027-01#line=${LINE}`,
     );
   });
 });

@@ -1,5 +1,6 @@
 // Home's States table (home.md § States), each row on the example world or a
 // change of it: what is drawn and, above all, what isn't.
+
 import {
   type IsoDate,
   type LocalState,
@@ -16,6 +17,7 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
+import { addressParams } from "@/ui/pocket/address";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { type HomeMonth, homeData, homeMonthParam } from "./home-data";
 import { HomeBeforeSetup, HomeScreen } from "./home-screen";
@@ -201,7 +203,7 @@ describe("Home, this month", () => {
       read({ lines: exampleWorld.lines.filter((l) => l.kind !== "spending") }),
     );
     expect(html).toContain(OBJECTS_COPY.noLines);
-    expect(html).toContain('href="/plan?line=new"');
+    expect(html).toContain('href="/plan#line=new"');
   });
 
   it("nothing left to come: the sentence, then the last ticket", () => {
@@ -270,7 +272,9 @@ describe("what Home names opens it", () => {
       const url = new URL(href ?? "", "http://x");
       expect(url.pathname).toBe("/activity");
       expect(url.searchParams.get("month")).toBe("2026-12");
-      expect(unplanned.map((t) => t.id)).toContain(url.searchParams.get("tx"));
+      expect(unplanned.map((t) => t.id)).toContain(
+        addressParams(url.search, url.hash).get("tx"),
+      );
     }
     expect(bar).toContain(">Opérations<");
   });

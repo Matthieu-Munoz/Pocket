@@ -177,7 +177,7 @@ test("décembre: the figure, what waits, the lines, what comes and the accounts"
   await expect(accounts).toContainText("52,80 €");
   await expect(accounts.getByRole("link", { name: /^Voyage/ })).toHaveAttribute(
     "href",
-    `/accounts/pots/${exampleIds.pots.voyage}`,
+    `/accounts#pot=${exampleIds.pots.voyage}`,
   );
   await expectAccessible(page, "Home, décembre");
   await shoot(page, "current", [320, 390, 768, 1024, 1440]);
@@ -487,7 +487,7 @@ test("at 768 only the ticket strip draws its focus inside, and a lifted ticket s
       getComputedStyle(el).outlineOffset,
     ]),
   ).toEqual([true, "-2px"]);
-  const pot = page.locator('a.obj-object[href*="/accounts/pots/"]').first();
+  const pot = page.locator('a.obj-object[href*="/accounts#pot="]').first();
   await pot.scrollIntoViewIfNeeded();
   await pot.focus();
   expect(
@@ -689,7 +689,7 @@ test("the figure, the pace, an account: each opens its sheet, and Back finds Hom
   await shoot(page, "sheet-account");
   await account.getByRole("button", { name: "Voir les opérations" }).click();
   await expect(page).toHaveURL(
-    `/accounts/${exampleIds.accounts.compteCourant}`,
+    `/accounts#account=${exampleIds.accounts.compteCourant}`,
   );
   await page.goBack();
   await expect(homeForecast(page)).toBeVisible();
@@ -786,7 +786,7 @@ test("a bar opens on its sentence; Rattraper takes from one line, once, then Ann
     .click();
   // The pocket's one-line state on the rows that count for the month (WT2).
   await expect(page).toHaveURL(
-    `/activity?month=2026-12&focus=${exampleIds.lines.sorties}&period=counted`,
+    `/activity?month=2026-12&period=counted#focus=${exampleIds.lines.sorties}`,
   );
 });
 
@@ -901,7 +901,7 @@ test("a ticket: its sheet, Pas ce mois-ci, Annuler, Modifier", async ({
   await expect(homeForecast(page)).toContainText("507,85 €");
   await provision.click();
   await sheet.getByRole("button", { name: "Modifier" }).click();
-  await expect(page).toHaveURL(/\/plan\?.*line=/);
+  await expect(page).toHaveURL(/\/plan.*#line=/);
 });
 
 test("a transfer: done from its slip, ignored from its detail, each with Annuler", async ({
@@ -999,7 +999,7 @@ test("what Home names opens it, and Back finds Home without the sheet", async ({
   await row.locator("summary").click();
   await shoot(page, "sheet-rest-open");
   await row.locator("a[href]").first().click();
-  await expect(page).toHaveURL(/\/activity\?month=2026-12&/);
+  await expect(page).toHaveURL(/\/activity\?month=2026-12/);
   await page.goBack();
   await expect(homeForecast(page)).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
@@ -1008,7 +1008,7 @@ test("what Home names opens it, and Back finds Home without the sheet", async ({
   await bar.getByRole("button", { name: /^Hors plan/ }).click();
   await shoot(page, "unplanned-open");
   await bar.getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/activity\?month=2026-12&tx=/);
+  await expect(page).toHaveURL(/\/activity\?month=2026-12#tx=/);
   await page.goBack();
   await bar.getByRole("button", { name: "Opérations" }).click();
   await expect(page).toHaveURL(/unplanned=1/);

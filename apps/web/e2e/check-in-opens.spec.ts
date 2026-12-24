@@ -117,11 +117,11 @@ test("a weekly line opens its operations, a payment its line, the slip its opera
   await shoot(page, "point-bar-open");
   await bar.getByRole("button", { name: "Opérations" }).click();
   await expect(page).toHaveURL(
-    new RegExp(`month=2026-12&focus=${X.lines.courses}`),
+    new RegExp(`month=2026-12&period=counted#focus=${X.lines.courses}`),
   );
   await page.goBack();
   await page.locator("[data-ticket]").first().click();
-  await expect(page).toHaveURL(/\/plan\?.*line=/);
+  await expect(page).toHaveURL(/\/plan.*#line=/);
   await page.goBack();
   await front(page).getByRole("link", { name: "Pharmacie" }).click();
   await expect(page).toHaveURL(new RegExp(`tx=${X.transactions.pharmacie}`));
