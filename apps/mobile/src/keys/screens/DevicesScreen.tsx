@@ -17,7 +17,7 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
@@ -38,7 +38,9 @@ import { keysErrorNote } from "../error-note";
 import { Note, PAGE_GAP, Page } from "../parts";
 import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
+import { WordsToNoteError } from "../rotation-words";
 import {
+  changeWaitsForWords,
   ensureClaimed,
   keysApi,
   phoneKeyIsStale,
@@ -124,6 +126,15 @@ export function DevicesScreen() {
             router.replace("/pair");
             return;
           }
+          // The device has gone; the key changes once the new words are noted.
+          if (error instanceof WordsToNoteError) {
+            if (label) {
+              haptic("confirm");
+              snackbar.show({ message: deviceRevoked(label, false) });
+            }
+            router.push("/phrase?after=back");
+            return;
+          }
           if (label) haptic("reject");
           setNote(keysErrorNote(error));
         },
@@ -132,15 +143,18 @@ export function DevicesScreen() {
     [load, snackbar],
   );
 
-  // A rotation left halfway (the app was closed): it goes on.
-  useEffect(() => {
-    settleRotation().then(
-      (saved) => {
-        if (saved) rotate(null);
-      },
-      () => {},
-    );
-  }, [rotate]);
+  // A rotation left halfway (the app was closed), or whose new words have
+  // just been noted: it goes on. While they aren't, it waits.
+  useFocusEffect(
+    useCallback(() => {
+      settleRotation().then(
+        async (saved) => {
+          if (saved && !(await changeWaitsForWords())) rotate(null);
+        },
+        () => {},
+      );
+    }, [rotate]),
+  );
 
   const rows = me
     ? tellApart(

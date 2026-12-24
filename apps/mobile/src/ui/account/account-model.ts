@@ -66,6 +66,8 @@ export type SignOutDialog = {
   backup: string | null;
   /** _Exporter mes données_ (the plain export), for unsent changes. */
   exportData: string | null;
+  /** _Note tes 12 mots_: words nobody noted, shown before they go. */
+  noteWords: string | null;
 };
 
 export function signOutDialog(plan: SignOutPlan): SignOutDialog {
@@ -78,22 +80,41 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
       typed: true,
       backup: plan.canBackUp ? C.saveBackup : null,
       exportData: null,
+      noteWords: null,
     };
   // Unsent changes exist nowhere else: listed, the plain export offered, and
   // removed only with SUPPRIMER typed (Review Focus 4; `signOut` refuses
   // without it).
   const unsent = plan.unsent > 0;
   const kept = plan.keptOn ? signOutBodyKept(plan.keptOn) : C.signOutBody;
+  const words = plan.words === true;
   return {
     title: C.signOutTitle,
-    body: unsent ? [kept, unsentParagraph(plan.unsent)] : [kept],
+    body: [
+      kept,
+      ...(unsent ? [unsentParagraph(plan.unsent)] : []),
+      ...(words ? [C.wordsUnnoted] : []),
+    ],
     confirm: C.signOut,
-    confirmIsError: unsent,
-    typed: unsent,
+    confirmIsError: unsent || words,
+    typed: unsent || words,
     backup: null,
     exportData: unsent && plan.canExport ? C.exportData : null,
+    noteWords: words ? C.noteWords : null,
   };
 }
+
+/** After the account's deletion, the data here asked to go with 12 words nobody noted. */
+export const FORGET_WORDS_DIALOG: SignOutDialog = {
+  title: C.keepDataTitle,
+  body: [C.wordsUnnoted],
+  confirm: C.remove,
+  confirmIsError: true,
+  typed: true,
+  backup: null,
+  exportData: null,
+  noteWords: C.noteWords,
+};
 
 type Row = { disabled: boolean };
 

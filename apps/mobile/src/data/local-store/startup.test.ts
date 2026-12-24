@@ -40,6 +40,7 @@ vi.mock("expo-secure-store", () => ({
 vi.mock("expo-crypto", () => ({}));
 // The keys' services reach the native modules: what a sign-out asks of them.
 vi.mock("@/keys/services", () => ({
+  unnotedWords: async () => false,
   provider: {},
   keysApi: {},
   currentKey: async () => null,

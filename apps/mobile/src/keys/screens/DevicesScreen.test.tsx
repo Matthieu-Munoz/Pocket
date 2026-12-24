@@ -29,11 +29,13 @@ const world = vi.hoisted(() => ({
   unsent: 0,
   /** A key change left halfway. */
   halfway: null as object | null,
+  /** Its new words aren't noted yet. */
+  wordsWait: false,
   /** What the relay says of this phone's key. */
   claim: "held" as string,
   revoked: 0,
   sentTo: [] as string[],
-  rotate: async () => ({ newWords: false }),
+  rotate: async (): Promise<unknown> => ({ newWords: false }),
 }));
 const device = (
   id: string,
@@ -58,7 +60,10 @@ vi.mock("react-native", () =>
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
   return {
-    router: { replace: (to: string) => void world.sentTo.push(to) },
+    router: {
+      replace: (to: string) => void world.sentTo.push(to),
+      push: (to: string) => void world.sentTo.push(to),
+    },
     // Focused as it mounts, and again when the test says so.
     useFocusEffect: (fn: () => void) =>
       useEffect(() => {
@@ -157,10 +162,12 @@ vi.mock("../services", () => ({
   },
   rotateFromPhone: () => world.rotate(),
   settleRotation: async () => world.halfway,
+  changeWaitsForWords: async () => world.wordsWait,
   phoneKeyIsStale: async () => world.claim === "other",
   ensureClaimed: async () => world.claim,
 }));
 
+const { WordsToNoteError } = await import("../rotation-words");
 const { DevicesScreen } = await import("./DevicesScreen");
 
 const DEVICES = [
@@ -179,6 +186,7 @@ beforeEach(() => {
   world.refused = null;
   world.unsent = 0;
   world.halfway = null;
+  world.wordsWait = false;
   world.claim = "held";
   world.revoked = 0;
   world.sentTo = [];
@@ -341,6 +349,35 @@ describe("Retirer cet appareil: felt once per outcome", () => {
     expect(world.revoked).toBe(1);
     expect(rotated).toBe(false);
     expect(world.sentTo).toEqual(["/pair"]);
+  });
+
+  it("lost, its key change needing new words: the device goes, the words are shown, and it goes on once back", async () => {
+    let asked = 0;
+    world.rotate = async () => {
+      asked++;
+      if (world.wordsWait) throw new WordsToNoteError();
+      return { newWords: null };
+    };
+    world.wordsWait = true;
+    const root = await mount(<DevicesScreen />);
+    await live(() => said.rows.at(-2)?.onPress?.());
+    await live(() =>
+      said.rows
+        .findLast((r) => r.label === "Retirer cet appareil")
+        ?.onPress?.(),
+    );
+    await live(() => said.revoke?.(true));
+    expect(world.revoked).toBe(1);
+    expect(world.sentTo).toEqual(["/phrase?after=back"]);
+    expect(said.haptics).toEqual(["confirm"]);
+    // Left without noting them: it waits.
+    world.halfway = { step: "begin" } as never;
+    await focusAgain();
+    expect(asked).toBe(1);
+    world.wordsWait = false;
+    await focusAgain();
+    expect(asked).toBe(2);
+    await root.unmount();
   });
 
   it("a key change that goes on by itself is not felt, done or failed", async () => {

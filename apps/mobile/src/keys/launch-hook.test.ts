@@ -19,6 +19,11 @@ const world = vi.hoisted(() => ({
   wordsResumed: 0,
   settled: 0,
   offline: false,
+  /** The stale check's failures left. */
+  checkFails: 0,
+  checks: 0,
+  /** The saved change's new words aren't noted yet. */
+  wordsWait: false,
   /** What a resumed rotation ends with; null: it goes on. */
   ends: null as null | Error,
 }));
@@ -54,7 +59,12 @@ vi.mock("./services", async () => {
       return world.saved;
     },
     migrationState: async () => world.migration,
-    phoneKeyIsStale: async () => world.stale,
+    changeWaitsForWords: async () => world.wordsWait,
+    phoneKeyIsStale: async () => {
+      world.checks++;
+      if (world.checkFails-- > 0) throw new Error("offline");
+      return world.stale;
+    },
     resumePhoneWords: async () => {
       world.wordsResumed++;
     },
@@ -68,6 +78,7 @@ vi.mock("./services", async () => {
 const { renderHook } = await import("./test-hooks");
 const { keyWork } = await import("./key-work");
 const { RotationRefusedError } = await import("./rotation-refused");
+const { WordsToNoteError } = await import("./rotation-words");
 const { useKeysRedirect } = await import("./launch-hook");
 
 beforeEach(() => {
@@ -86,6 +97,9 @@ beforeEach(() => {
     wordsResumed: 0,
     settled: 0,
     offline: false,
+    checkFails: 0,
+    checks: 0,
+    wordsWait: false,
     ends: null,
   });
 });
@@ -133,6 +147,27 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual([]);
     expect(world.resumed).toEqual([]);
     hook.unmount();
+  });
+
+  it("tries the stale-key check again, further apart, until the relay has answered", async () => {
+    vi.useFakeTimers();
+    world.stale = true;
+    world.checkFails = 2;
+    const hook = renderHook(() => useKeysRedirect(true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(world.checks).toBe(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(world.checks).toBe(2);
+    expect(world.replace).toEqual([]);
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(world.checks).toBe(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(world.replace).toEqual(["/pair"]);
+    // Answered: not asked again.
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(world.checks).toBe(3);
+    hook.unmount();
+    vi.useRealTimers();
   });
 
   it("still sends a phone with no key to the first run, and a stale one to pairing", async () => {
@@ -327,6 +362,34 @@ describe("useKeysRedirect", () => {
       world.saved = { step: "switch" };
       world.ends = new Error("offline");
       const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      expect(world.replace).toEqual([]);
+      hook.unmount();
+    });
+
+    it("waits, unasked, while its new words aren't noted, and goes on once they are", async () => {
+      world.saved = { step: "begin" };
+      world.wordsWait = true;
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toEqual([]);
+      expect(world.replace).toEqual([]);
+      // Noted on their page: back on Home, it goes on.
+      world.wordsWait = false;
+      world.pathname = "/";
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      hook.unmount();
+    });
+
+    it("whose words turn out to be noted first isn't tried in a loop", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new WordsToNoteError();
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      hook.rerender();
       await settle();
       expect(world.resumed).toHaveLength(1);
       expect(world.replace).toEqual([]);

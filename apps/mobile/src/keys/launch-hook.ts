@@ -11,7 +11,9 @@ import {
 } from "@/data/local-store";
 import { launchAction } from "./launch";
 import { RotationRefusedError } from "./rotation-refused";
+import { WordsToNoteError } from "./rotation-words";
 import {
+  changeWaitsForWords,
   keyWork,
   migrationState,
   phoneKeyIsStale,
@@ -22,6 +24,9 @@ import {
 
 /** Waits before a saved rotation is looked at again. */
 const LOOK_AGAIN_MS = [30_000, 120_000, 600_000];
+
+/** Waits before the stale-key check is tried again. */
+const CHECK_AGAIN_MS = [5_000, 15_000, 60_000, 300_000, 600_000];
 
 /**
  * The keys at launch (launch.ts), the root layout calls it: a rotation left
@@ -94,17 +99,23 @@ export function useKeysRedirect(signedIn: boolean): void {
     let live = true;
     if (wait.current) setRotation("later");
     else
-      settleRotation().then(
-        (saved) => {
-          if (live) setRotation(saved?.step ?? null);
-        },
-        () => {
-          // The relay couldn't be asked: as if there were none, for now.
-          if (!live) return;
-          setRotation(null);
-          lookLater();
-        },
-      );
+      settleRotation()
+        // Its new words not noted yet: it waits for them (Home's slip, or
+        // Réglages), and the phone goes on as it was.
+        .then(async (saved) =>
+          saved && !(await changeWaitsForWords()) ? saved.step : null,
+        )
+        .then(
+          (step) => {
+            if (live) setRotation(step);
+          },
+          () => {
+            // The relay couldn't be asked: as if there were none, for now.
+            if (!live) return;
+            setRotation(null);
+            lookLater();
+          },
+        );
     migrationState().then(
       (state) => {
         if (live) setMigration(state);
@@ -157,6 +168,11 @@ export function useKeysRedirect(signedIn: boolean): void {
               go("/pair");
               return;
             }
+            // Its words are to be noted first: read again once they are.
+            if (error instanceof WordsToNoteError) {
+              setRotation(null);
+              return;
+            }
             // Kept as it is: another try, not at once.
             lookLater();
             setRotation("later");
@@ -171,17 +187,27 @@ export function useKeysRedirect(signedIn: boolean): void {
     else if (action === "pair") go("/pair");
     else if (action === "checkStale") {
       let live = true;
-      // New words whose envelope didn't land go up again first (their tag).
-      resumePhoneWords()
-        .then(() => phoneKeyIsStale())
-        .then(
-          (stale) => {
-            if (live && stale) go("/pair");
-          },
-          () => {},
-        );
+      let again: ReturnType<typeof setTimeout> | undefined;
+      // Until the relay has answered: another key may be the Pocket's.
+      const check = (tried: number) => {
+        // New words whose envelope didn't land go up again first (their tag).
+        resumePhoneWords()
+          .then(() => phoneKeyIsStale())
+          .then(
+            (stale) => {
+              if (live && stale) go("/pair");
+            },
+            () => {
+              if (!live) return;
+              const delay = CHECK_AGAIN_MS[tried] ?? CHECK_AGAIN_MS.at(-1);
+              again = setTimeout(() => check(tried + 1), delay);
+            },
+          );
+      };
+      check(0);
       return () => {
         live = false;
+        clearTimeout(again);
       };
     }
   }, [

@@ -123,6 +123,7 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: false,
       backup: null,
       exportData: null,
+      noteWords: null,
     });
   });
 
@@ -156,6 +157,22 @@ describe("_Se déconnecter_'s dialog", () => {
       ],
       typed: true,
       exportData: null,
+      noteWords: null,
+    });
+  });
+
+  it("with 12 words nobody noted: they can be noted from there, else SUPPRIMER typed", () => {
+    expect(
+      signOutDialog({ kind: "cloud", unsent: 0, canExport: true, words: true }),
+    ).toMatchObject({
+      body: [
+        expect.any(String),
+        "Tes 12 mots ne sont pas encore notés. Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
+      ],
+      typed: true,
+      confirmIsError: true,
+      exportData: null,
+      noteWords: "Note tes 12 mots",
     });
   });
 
@@ -170,6 +187,7 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: true,
       backup: "Enregistrer une sauvegarde",
       exportData: null,
+      noteWords: null,
     });
     expect(signOutDialog({ kind: "dataHome", canBackUp: false })).toMatchObject(
       {

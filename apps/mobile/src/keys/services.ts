@@ -82,9 +82,20 @@ import {
   createMigrationProgress,
   migrationStateOf,
 } from "./migration-progress";
-import { createPhraseVault, type PhraseVault } from "./phrase-vault";
+import {
+  createPhraseVault,
+  type KeptPhrase,
+  type PhraseVault,
+} from "./phrase-vault";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 import { createRotationStore } from "./rotation-store";
+import {
+  noteShownWords,
+  onlyNoted,
+  shownWords,
+  waitingWords,
+  withWords,
+} from "./rotation-words";
 import { settleSavedRotation } from "./saved-rotation";
 import { createDeviceKeyVault, ensurePhoneDevice } from "./this-device";
 import {
@@ -525,6 +536,12 @@ async function runRotation(
     saved ?? startRotation(provider, { pocketId, epoch: key?.epoch ?? 1 });
   // Its envelope refused, or another key passed it: another device holds the
   // new key; this phone pairs (`RotationRefusedError`).
+  // The new key's words noted first, when it needs new ones.
+  const ready = await withWords(
+    { provider, api: job.api, vault, rotations },
+    from,
+    pocketId,
+  ).finally(wordsMoved);
   const done = await rotateUnlessRefused(
     () =>
       rotateKey(
@@ -540,7 +557,7 @@ async function runRotation(
           catchUp: () => refreshLocal(),
           save: (state) => rotations.save(state),
           words: async () => (await vault.read(pocketId))?.words ?? null,
-          keepWords: (words) => vault.keep(pocketId, words),
+          keepWords: (words) => onlyNoted(vault, pocketId, words),
           switchKey: async (next, seed) => {
             await controller.switchKey(
               { pocketId, deviceId, ...next },
@@ -550,7 +567,7 @@ async function runRotation(
           },
           onProgress,
         },
-        from,
+        ready,
       ),
     async () => {
       const refused = await rotations.read();
@@ -559,7 +576,40 @@ async function runRotation(
   );
   // The new key shown at once: the relay then knows this phone holds it.
   await ensureClaimed({ again: true }).catch(() => {});
-  return done;
+  wordsMoved();
+  // Words of a change an earlier Pocket committed: still to show.
+  const kept = await vault.read(pocketId);
+  return { newWords: kept?.noted ? null : done.newWords };
+}
+
+const wordsAt = (pocketId: Id) => ({
+  rotations: createRotationStore(secureStore),
+  vault: phraseVault,
+  pocketId,
+});
+
+/** Whether a saved key change waits for its new words to be noted: nothing of it goes on before. */
+export async function changeWaitsForWords(): Promise<boolean> {
+  const key = await currentKey();
+  return key !== null && (await waitingWords(wordsAt(key.pocketId))) !== null;
+}
+
+/** The words this phone shows: a waiting key change's, else those kept (`rotation-words.ts`). */
+export const wordsShown = (pocketId: Id): Promise<KeptPhrase | null> =>
+  shownWords(wordsAt(pocketId));
+
+/** _C’est noté_, or the kit printed: the words shown are noted. */
+export const noteWords = (pocketId: Id): Promise<void> =>
+  noteShownWords(wordsAt(pocketId)).finally(wordsMoved);
+
+/**
+ * Whether signing out would lose words nobody noted: the Pocket's, on a
+ * phone that syncs. Not a waiting change's, which open nothing yet.
+ */
+export async function unnotedWords(): Promise<boolean> {
+  const key = await currentKey();
+  const kept = key && (await phraseVault.read(key.pocketId));
+  return !!kept && !kept.noted && !kept.doubted;
 }
 
 export const migrationProgress = createMigrationProgress(secureStore);
@@ -708,11 +758,11 @@ export async function printRecoveryKit(): Promise<void> {
   const key = await currentKey();
   if (!key) throw new Error("keys: no key on this phone");
   await printKit({
-    words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
+    words: async () => (await wordsShown(key.pocketId))?.words ?? null,
     email: async () => (await keysApi.me()).user.email,
     today: () => deviceToday(),
     print: printPage,
-    markNoted: () => phraseVault.markNoted(key.pocketId),
+    markNoted: () => noteWords(key.pocketId),
   });
 }
 
@@ -741,6 +791,9 @@ export const changePhoneWords = (): Promise<string[]> =>
   });
 
 const keptWordsListeners = new Set<() => void>();
+function wordsMoved(): void {
+  for (const listener of keptWordsListeners) listener();
+}
 
 /**
  * Told when `resumePhoneWords` marked the kept words (changed on another

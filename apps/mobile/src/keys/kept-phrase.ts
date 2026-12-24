@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useRelaySync } from "@/data/local-store";
-import { currentKey, phraseVault, subscribeKeptWords } from "./services";
+import { currentKey, subscribeKeptWords, wordsShown } from "./services";
 
 /** `doubted`: they don't open the Pocket's envelope as the relay gives it. */
 export type ShownPhrase = { noted: boolean; doubted: boolean };
@@ -39,7 +39,7 @@ export function useKeptPhrase(): ShownPhrase | null | undefined {
       void front;
       void lastSyncedAt;
       currentKey()
-        .then((key) => (key ? phraseVault.read(key.pocketId) : null))
+        .then((key) => (key ? wordsShown(key.pocketId) : null))
         .then(
           (phrase) => {
             if (!live) return;

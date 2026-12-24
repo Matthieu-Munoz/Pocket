@@ -19,6 +19,7 @@ import {
   SignOutNeedsConfirmation,
   type SignOutPlan,
   useSession,
+  WordsNeedNoting,
 } from "@/data/auth";
 import { textStyle } from "../fonts";
 import { useOnline } from "../plan/useOnline";
@@ -33,13 +34,19 @@ import {
   KeepDataDialog,
   SignOutDialog,
 } from "./AccountDialogs";
-import { accountRows, fileActionNote, signOutDialog } from "./account-model";
+import {
+  accountRows,
+  FORGET_WORDS_DIALOG,
+  fileActionNote,
+  signOutDialog,
+} from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
 
 type Stage =
   | { step: "signOut"; plan: SignOutPlan; everywhere: boolean }
   | { step: "delete" }
   | { step: "keepData" }
+  | { step: "words" }
   | null;
 
 function toSignIn() {
@@ -119,15 +126,21 @@ export function AccountSection() {
     }
   };
 
-  const forgetThisPhone = async () => {
+  const forgetThisPhone = async (confirm = "") => {
     setStage(null);
     try {
-      await auth.forgetThisPhone();
+      await auth.forgetThisPhone({ confirm });
       haptic("confirm");
       toSignIn();
     } catch (error) {
-      failed(error);
+      if (error instanceof WordsNeedNoting) setStage({ step: "words" });
+      else failed(error);
     }
+  };
+
+  const noteWords = () => {
+    setStage(null);
+    router.push("/phrase?after=back");
   };
 
   return (
@@ -202,6 +215,17 @@ export function AccountSection() {
           onConfirm={(typed) => void signOut(stage.everywhere, typed)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
+          onNoteWords={noteWords}
+          onClose={() => setStage(null)}
+        />
+      ) : null}
+      {stage?.step === "words" ? (
+        <SignOutDialog
+          dialog={FORGET_WORDS_DIALOG}
+          onConfirm={(typed) => void forgetThisPhone(typed)}
+          onBackup={() => {}}
+          onExport={() => {}}
+          onNoteWords={noteWords}
           onClose={() => setStage(null)}
         />
       ) : null}

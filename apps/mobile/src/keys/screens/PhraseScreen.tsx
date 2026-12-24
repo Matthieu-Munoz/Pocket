@@ -20,7 +20,12 @@ import { FadeTo } from "@/ui/system/FadeTo";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
-import { currentKey, phraseVault, printRecoveryKit } from "../services";
+import {
+  currentKey,
+  noteWords,
+  printRecoveryKit,
+  wordsShown,
+} from "../services";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -73,7 +78,7 @@ export function PhraseScreen() {
     secured.ready
       .then(currentKey)
       .then(async (key) => {
-        const phrase = key ? await phraseVault.read(key.pocketId) : null;
+        const phrase = key ? await wordsShown(key.pocketId) : null;
         if (!live) return;
         if (key && phrase) {
           setKept({ pocketId: key.pocketId, words: phrase.words });
@@ -108,7 +113,7 @@ export function PhraseScreen() {
         save: () => void saveBackupNow(snackbar),
       });
     // Not kept as noted: on all the same, Home's reminder asks again.
-    phraseVault.markNoted(kept.pocketId).then(
+    noteWords(kept.pocketId).then(
       () => goOn(true),
       () => goOn(false),
     );

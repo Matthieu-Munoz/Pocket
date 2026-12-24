@@ -122,16 +122,21 @@ export function SignOutDialog({
   onConfirm,
   onBackup,
   onExport,
+  onNoteWords,
   onClose,
 }: {
   dialog: SignOutDialogView;
   onConfirm: (typed: string) => void;
   onBackup: () => void;
   onExport: () => void;
+  onNoteWords: () => void;
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
   const links: SheetLink[] = [
+    ...(dialog.noteWords
+      ? [{ label: dialog.noteWords, onPress: onNoteWords }]
+      : []),
     ...(dialog.backup ? [{ label: dialog.backup, onPress: onBackup }] : []),
     ...(dialog.exportData
       ? [{ label: dialog.exportData, onPress: onExport }]

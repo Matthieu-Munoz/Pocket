@@ -98,17 +98,15 @@ vi.mock("../parts", () => ({
 }));
 vi.mock("../services", () => ({
   currentKey: async () => ({ pocketId: "p" }),
-  phraseVault: {
-    read: async () => {
-      await seen.read;
-      return seen.kept;
-    },
-    markNoted: (pocketId: string) => {
-      seen.done.push(`noted ${pocketId}`);
-      return seen.markFails
-        ? Promise.reject(new Error("keystore"))
-        : Promise.resolve();
-    },
+  wordsShown: async () => {
+    await seen.read;
+    return seen.kept;
+  },
+  noteWords: (pocketId: string) => {
+    seen.done.push(`noted ${pocketId}`);
+    return seen.markFails
+      ? Promise.reject(new Error("keystore"))
+      : Promise.resolve();
   },
   printRecoveryKit: async () => {
     seen.done.push("print");

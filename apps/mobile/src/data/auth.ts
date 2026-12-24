@@ -79,6 +79,8 @@ export type LocalDataPort = {
     keptOn?: string;
     locked?: boolean;
   }>;
+  /** The Pocket's 12 words are here and nobody noted them: removing them could close the budget for good. */
+  unnotedWords?(): Promise<boolean>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
   /**
@@ -484,8 +486,11 @@ export function createAuth(deps: AuthDeps) {
     },
 
     /** _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. */
-    async forgetThisPhone(): Promise<void> {
+    async forgetThisPhone(options: { confirm?: string } = {}): Promise<void> {
       const local = deps.local();
+      // The account can still come back within its 30 days: its words too.
+      if (!isConfirmWord(options.confirm ?? "") && (await wordsUnnoted(local)))
+        throw new WordsNeedNoting();
       const reopen = local.closeKeys?.();
       try {
         await local.wipe();
@@ -541,16 +546,26 @@ export type SignOutPlan =
       canExport: boolean;
       /** Sync off, the home elsewhere: the phone that keeps the budget. */
       keptOn?: string;
+      /** Its 12 words were never noted: shown first, or `SUPPRIMER`. */
+      words?: true;
     }
   | { kind: "dataHome"; canBackUp: boolean };
 
 /**
- * Signing out would delete what exists nowhere else: unsent changes, or the
- * data home's only copy. Then only `SUPPRIMER` typed lets it (Global
+ * Signing out would delete what exists nowhere else: unsent changes, the
+ * data home's only copy, or 12 words nobody noted. Then only `SUPPRIMER` typed lets it (Global
  * Constraints: the outbox is never wiped without a typed confirmation).
  */
 export function needsTypedConfirmation(plan: SignOutPlan): boolean {
-  return plan.kind === "dataHome" || plan.unsent > 0;
+  return plan.kind === "dataHome" || plan.unsent > 0 || plan.words === true;
+}
+
+/** `forgetThisPhone` refused: 12 words nobody noted would go with the budget. */
+export class WordsNeedNoting extends Error {
+  constructor() {
+    super("the 12 words first, or SUPPRIMER");
+    this.name = "WordsNeedNoting";
+  }
 }
 
 /** `signOut` refused: what would be lost, for the dialog to ask again. */
@@ -592,8 +607,15 @@ export async function planSignOut(
     ...(mode.syncMode === "local" && mode.keptOn
       ? { keptOn: mode.keptOn }
       : {}),
+    ...(mode.syncMode === "cloud" && (await wordsUnnoted(port))
+      ? { words: true as const }
+      : {}),
   };
 }
+
+/** Words that can't be read count as not noted: it asks, never drops them unsaid. */
+const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>
+  (await port.unnotedWords?.().catch(() => true)) ?? false;
 
 const BASE64URL =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

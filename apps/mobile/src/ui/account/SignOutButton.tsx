@@ -85,6 +85,10 @@ export function SignOutButton({
           onConfirm={(typed) => void signOut(typed)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
+          onNoteWords={() => {
+            setPlan(null);
+            router.push("/phrase?after=back");
+          }}
           onClose={() => setPlan(null)}
         />
       ) : null}

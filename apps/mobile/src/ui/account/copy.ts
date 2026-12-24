@@ -62,6 +62,10 @@ export const ACCOUNT_COPY = {
   remove: "Supprimer",
   keepDataTitle: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
   keep: "Garder",
+  /** Proposed (security round): 12 words nobody noted, before they go; the button is Home's slip title. */
+  wordsUnnoted:
+    "Tes 12 mots ne sont pas encore notés. Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
+  noteWords: "Note tes 12 mots",
 } as const;
 
 /**

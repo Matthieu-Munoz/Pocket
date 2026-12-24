@@ -23,6 +23,7 @@ import {
   heldKey,
   keysApi,
   provider,
+  unnotedWords,
 } from "@/keys/services";
 import { forgetDeviceKey } from "@/keys/this-device";
 import { createPendingWords } from "@/keys/words-change";
@@ -128,6 +129,7 @@ bindLocalData(
       // True once saved; false when the picker is cancelled; `NeedWordsError`
       // when the 12 words come first.
       saveBackup: async () => (await saveBackup()) === "saved",
+      unnotedWords,
     },
     {
       prepare: async () => {

@@ -31,8 +31,11 @@ const UNREADABLE_OLD_QUEUE = 1;
 export function localDataPortOf(
   controller: () => LocalController,
   oldCache?: OldCachePort,
-  /** The files a sign-out offers first (local-only's plain export; device-safety's backup). */
-  files: Pick<LocalDataPort, "exportPlain" | "saveBackup"> = {},
+  /** What a sign-out offers or shows first (local-only's plain export; device-safety's backup; the 12 words). */
+  files: Pick<
+    LocalDataPort,
+    "exportPlain" | "saveBackup" | "unnotedWords"
+  > = {},
   /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
   beside?: {
     /** Before the wipe, while the key is still here; what it returns runs after. */

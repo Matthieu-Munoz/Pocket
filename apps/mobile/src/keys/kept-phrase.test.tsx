@@ -37,11 +37,9 @@ vi.mock("@/data/local-store", () => ({
 }));
 vi.mock("./services", () => ({
   currentKey: async () => ({ pocketId: "p" }),
-  phraseVault: {
-    read: async () => {
-      seen.reads++;
-      return seen.kept ? { words: [], ...seen.kept } : null;
-    },
+  wordsShown: async () => {
+    seen.reads++;
+    return seen.kept ? { words: [], ...seen.kept } : null;
   },
   subscribeKeptWords: (fn: () => void) => {
     seen.told.add(fn);

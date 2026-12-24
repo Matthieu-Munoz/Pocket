@@ -30,6 +30,7 @@ const {
   revokedRoute,
   SignOutNeedsConfirmation,
   UNBOUND_LOCAL_DATA,
+  WordsNeedNoting,
 } = await import("./auth");
 type LocalDataPort = import("./auth").LocalDataPort;
 type AuthDeps = import("./auth").AuthDeps;
@@ -694,6 +695,22 @@ describe("Deleting the account", () => {
     expect(auth.getState()).toEqual({ status: "signedOut" });
   });
 
+  it("with 12 words nobody noted: nothing goes until they are, or SUPPRIMER is typed", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe, unnotedWords: async () => true }),
+    });
+    await auth.restore();
+    await auth.deleteAccount();
+    await expect(auth.forgetThisPhone()).rejects.toBeInstanceOf(
+      WordsNeedNoting,
+    );
+    expect(wipe).not.toHaveBeenCalled();
+    await auth.forgetThisPhone({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
+  });
+
   it("leaves the session alone when the server refuses", async () => {
     const refusal = new ApiError(0, "network", "Pocket ne répond pas.");
     const { auth, store } = setup({
@@ -743,6 +760,30 @@ describe("Planning a sign-out by mode", () => {
         canPush: true,
       }),
     ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
+  });
+
+  it("words nobody noted, sync on: SUPPRIMER, also when they can't be read; not with sync off", async () => {
+    const words = async (over: Partial<LocalDataPort>) =>
+      planSignOut(port(over), { canPush: false });
+    expect(await words({ unnotedWords: async () => true })).toMatchObject({
+      words: true,
+    });
+    expect(
+      await words({
+        unnotedWords: async () => {
+          throw new Error("keystore");
+        },
+      }),
+    ).toMatchObject({ words: true });
+    expect(await words({ unnotedWords: async () => false })).not.toHaveProperty(
+      "words",
+    );
+    expect(
+      await words({
+        mode: async () => ({ syncMode: "local", dataHome: false }),
+        unnotedWords: async () => true,
+      }),
+    ).not.toHaveProperty("words");
   });
 
   it("without its key: SUPPRIMER for the only copy, and no file offered that can't be made", async () => {
