@@ -244,6 +244,8 @@ Over motion `800d58df` (two faults in Safari's engine). Three lanes side by side
 - **Navigation (web):** Back closes the open dialog and leaves the page where it was; swipe the whole month heading; the dates open the month list, which closes when dragged down; the current item goes back to the top; the wordmark goes to Accueil; the sidebar stays as it was left; Pocket can be installed; each account, pot and setup step has its page title.
 - **Sync (both apps):** open what waits to be sent; retry the first step of turning sync off; a failed pull no longer reads _à jour_; on web, an export's message shows over the data home.
 - **Android, needs a native build, never compiled:** launcher shortcuts _Revenu_ and _Virement_; a text shared to Pocket opens Add with its words, and its amount when it names one; Android's notification settings open Réglages.
+- **Amounts:** type a sum on web, and paste one in both apps: _12+3,50_ reads 15,50 and _1.234,56_ reads 1 234,56. The text stays as typed, with its total under it. A pasted text that is no amount says why, and nothing is saved until the field is edited.
+- **Android's forms:** hold the big amount to paste; type on a real keyboard in Add; _Suivant_ goes from field to field and _Terminé_ ends; a new object opens on its first empty field.
 
 **Ruled while merging:** _Supprimer_ is red and last, after a divider, in every menu (system-components.md, and what every Android menu does). The inventory said "no red" on a wrong reading; Plan keeps its red and web Activité takes it. 02-color.md now says so.
 
@@ -254,7 +256,10 @@ Over motion `800d58df` (two faults in Safari's engine). Three lanes side by side
 - When Pocket is the first page of the tab, a Back that leaves the site can't be held.
 - In WebKit's test build, a right click on a Plan row once showed no menu item. Not traced: to look at in Safari.
 
-**Checked (`e64b2b09`, before `act-amounts`):** lint and typechecks; shared 3483, Android 4506 (2 skipped) and web 3504 unit tests; 23 browser specs (478 tests). **Not checked:** a device, the emulator, a native build, TalkBack, Safari, the full gate.
+- One digit pasted from Android's own menu counts as a key press.
+- Until the last wave, two Android setup fields (a pot's target, a loan's payment) still save without the amount after a refused paste.
+
+**Checked.** `e64b2b09`, before `act-amounts`: lint and typechecks; shared 3483, Android 4506 (2 skipped) and web 3504 unit tests; 23 browser specs (478 tests). `0c8cd862`, with it: shared 3485, Android 4558 (2 skipped), web 3572. `559ebfd3`, with motion's final Android code (`21f3fd28`): Android 4568 (2 skipped). The browser specs are still owed on `0c8cd862` and later: Docker stopped answering during the run and took the test database with it. **Not checked:** a device, the emulator, a native build, TalkBack, Safari, the full gate.
 
 ## Gate
 
