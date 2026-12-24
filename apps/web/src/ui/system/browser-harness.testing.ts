@@ -63,11 +63,17 @@ export async function browserHarness({
   name,
   entry,
   sources,
+  replace = {},
 }: {
   name: string;
   entry: string;
   sources: readonly string[];
+  /** Modules of ours the test plays itself, by their `@/` name. */
+  replace?: Readonly<Record<string, string>>;
 }): Promise<BrowserHarness> {
+  const modules: Record<string, string> = { ...stubs };
+  for (const [id, code] of Object.entries(replace))
+    modules[id.replace(/^@/, resolve(web, "src"))] = code;
   const require = createRequire(resolve(web, "package.json"));
   /** In the page before its first render, as the app's is. */
   let css = "";
@@ -97,11 +103,11 @@ export async function browserHarness({
         name: `${name}-harness`,
         enforce: "pre",
         resolveId: (id) =>
-          id === "virtual:harness" || id in stubs ? `\0${id}` : null,
+          id === "virtual:harness" || id in modules ? `\0${id}` : null,
         load: (id) =>
           id === "\0virtual:harness"
             ? entry
-            : (stubs[id.replace("\0", "")] ?? null),
+            : (modules[id.replace("\0", "")] ?? null),
         configureServer: (vite) => {
           vite.middlewares.use((req, res, next) => {
             if (!req.url?.startsWith("/harness")) return next();

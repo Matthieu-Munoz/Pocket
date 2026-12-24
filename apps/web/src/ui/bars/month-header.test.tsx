@@ -60,7 +60,7 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("makes the month heading the page's h1, a button that opens the month list", () => {
     const html = home();
     expect(html).toMatch(
-      /<h1[^>]*><span[^>]*><button[^>]*aria-haspopup="listbox"/,
+      /<h1[^>]*>(?:<span[^>]*>){2}<button[^>]*aria-haspopup="listbox"/,
     );
     expect(headingButton(html)).toContain(
       'aria-label="Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois."',
@@ -90,7 +90,7 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     const html = home();
     expect(html).toMatch(
       // `.month-range` closes its height under data-compact (globals.css).
-      /month-range[^>]*>5 déc\. → 4 janv\./,
+      /month-range[^>]*><span aria-hidden="true"[^>]*>5 déc\. → 4 janv\./,
     );
   });
 
@@ -103,7 +103,7 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     expect(inside).toContain("Décembre");
     expect(inside).not.toContain("5 déc.");
     expect(html).toMatch(
-      /<\/button><span aria-hidden="true"[^>]*>5 déc\. → 4 janv\./,
+      /<\/button><span class="[^"]*month-range[^>]*><span aria-hidden="true"[^>]*>5 déc\. → 4 janv\./,
     );
   });
 
@@ -270,7 +270,7 @@ describe("TitleHeader (bars spec § Header, Comptes)", () => {
         <TitleHeader title="Comptes" subtitle="Soldes au 10 déc." />,
       ),
     ).toContain(
-      '>Soldes au 10 déc.<span class="m-fade"> · hors ligne</span></p>',
+      '>Soldes au 10 déc.</span><span class="m-fade shrink-0 whitespace-pre"> · hors ligne</span></p>',
     );
   });
 });

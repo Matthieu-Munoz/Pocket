@@ -4,7 +4,7 @@
 // deletion brings on itself doesn't skip _Supprimer aussi les données de ce
 // navigateur ?_ for /connexion. On the example world, its store unlocked.
 import type { Page } from "@playwright/test";
-import { expect, openSettings, test } from "./fixtures";
+import { browserBack, expect, openSettings, test } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
 import { quietWorld, relayState, unlockStore, unsent } from "./store";
 import { E2E_DATA_KEY, seedEncrypted } from "./world";
@@ -529,4 +529,49 @@ test("choosing Supprimer keeps Garder unavailable until the local wipe finishes"
   }
   await expect(page).toHaveURL(/\/connexion$/);
   expect(await storeKept(page, account.pocketId)).toBe(false);
+});
+
+test("Back closes the dialog open over the page, asking about what was typed in it (WB-30, WB-31)", async ({
+  app: page,
+}) => {
+  await page.getByRole("link", { name: "Réglages", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  const here = page.url();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByLabel("Nom de l’appareil");
+  const question = page.getByRole("alertdialog", {
+    name: `Abandonner les modifications${NNB}?`,
+  });
+  const open = async () => {
+    await page
+      .getByRole("region", { name: "Appareils" })
+      .getByRole("button", { name: /^Plus d’actions pour/ })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: "Renommer" }).click();
+    await expect(dialog).toBeVisible();
+  };
+
+  // Nothing typed: Back closes it, the page stays.
+  await open();
+  await browserBack(page);
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(here);
+
+  // Typed: it asks; Back again is _Continuer_, and nothing is lost.
+  await open();
+  await name.fill("Jardin");
+  await browserBack(page);
+  await expect(question).toBeVisible();
+  await browserBack(page);
+  await expect(question).toBeHidden();
+  await expect(name).toHaveValue("Jardin");
+  await browserBack(page);
+  await question.getByRole("button", { name: "Abandonner" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(here);
+
+  // Nothing is open any more: Back is the browser's again.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/settings/);
 });

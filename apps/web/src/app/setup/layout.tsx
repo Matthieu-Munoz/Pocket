@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
+import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
@@ -16,14 +17,17 @@ export const metadata: Metadata = { title: "Premiers pas" };
  * Surligneur bar and the wordmark in Encre, 20px) and _Terminer plus tard_ on
  * top. _Aller au contenu_ comes first, as in the app shell. The steps read
  * and write the tab's one local store, opened behind the browser's key
- * (`KeyRoot`, as in the app): going on to the app keeps it open.
+ * (`KeyRoot`, as in the app): going on to the app keeps it open. Back closes
+ * a dialog first, and what is typed in one is asked about, as in the app.
  */
 export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
       <StreamedPages fallback={<div className="min-h-dvh bg-surface" />}>
         <KeyRoot>
-          <SetupPage>{children}</SetupPage>
+          <LeaveGuardProvider>
+            <SetupPage>{children}</SetupPage>
+          </LeaveGuardProvider>
         </KeyRoot>
       </StreamedPages>
     </SnackbarProvider>

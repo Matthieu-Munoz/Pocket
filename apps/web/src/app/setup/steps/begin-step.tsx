@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
 import { potOptionLabel } from "@/ui/add/draft";
 import { useLoadedBundle, useRun } from "@/ui/plan/local-data";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { noteRestarted } from "@/ui/pocket/restarted";
 import { ResultStrip } from "@/ui/pocket/result-strip";
@@ -21,7 +22,8 @@ import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
-import { useInvalidSubmit } from "@/ui/system/form-feedback";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { useDialogGuard, useInvalidSubmit } from "@/ui/system/form-feedback";
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import { Reveal } from "@/ui/system/reveal";
@@ -503,8 +505,15 @@ function AmountForm({
   const [amount, setAmount] = useState(initial);
   const [parseError, setParseError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [asking, setAsking] = useState(false);
+  // Something typed, even unreadable: closing asks first.
+  const dirty = amount !== initial || parseError !== null;
+  useLeaveGuard(dirty);
+  useDialogGuard(form, dirty, () => setAsking(true));
   return (
     <form
+      ref={form}
       noValidate
       className="flex flex-col gap-2 text-on-surface"
       onSubmit={(event) => {
@@ -532,11 +541,22 @@ function AmountForm({
         }}
       />
       <div className="mt-4 flex justify-end gap-2">
-        <Button variant="text" onClick={onClose}>
+        <Button
+          variant="text"
+          onClick={() => (dirty ? setAsking(true) : onClose())}
+        >
           Annuler
         </Button>
         <Button type="submit">Enregistrer</Button>
       </div>
+      <DiscardDialog
+        open={asking}
+        onContinue={() => setAsking(false)}
+        onDiscard={() => {
+          setAsking(false);
+          onClose();
+        }}
+      />
     </form>
   );
 }

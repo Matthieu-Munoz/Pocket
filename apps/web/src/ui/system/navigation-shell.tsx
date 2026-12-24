@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -18,7 +19,9 @@ import {
   ON_ICON,
   usePendingBadge,
 } from "@/ui/bars/pending-badge";
+import { useReselect } from "@/ui/bars/use-reselect";
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
+import { SyncSheetHost, useSyncSheet } from "@/ui/pocket/sync-sheet-host";
 import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "./add-button";
 import type { AddOffer } from "./add-button-second";
@@ -43,6 +46,22 @@ import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
 const SYNC_NAME = "Synchronisation";
+
+/** Whether the sidebar is hidden, kept in this browser. */
+const SIDEBAR_KEY = "pocket.sidebar";
+function sidebarHidden(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === "hidden";
+  } catch {
+    return false;
+  }
+}
+function keepSidebarHidden(hidden: boolean) {
+  try {
+    if (hidden) window.localStorage.setItem(SIDEBAR_KEY, "hidden");
+    else window.localStorage.removeItem(SIDEBAR_KEY);
+  } catch {}
+}
 
 /**
  * Where the Add button goes; without either it is shown disabled (and flat).
@@ -78,6 +97,9 @@ export function NavigationShell({
   const sync = useNavSync();
   const badge = usePendingBadge();
   const [collapsed, setCollapsed] = useState(false);
+  // As the person left it in this browser: there at once, nothing moves.
+  const [moves, setMoves] = useState(false);
+  useLayoutEffect(() => setCollapsed(sidebarHidden()), []);
   // Focus follows the sidebar's toggle: the button that hid it goes inert
   // with it (WCAG 2.4.3), so focus moves to the one that brings it back.
   const openRef = useRef<HTMLButtonElement>(null);
@@ -89,69 +111,74 @@ export function NavigationShell({
   }, [collapsed]);
   const toggle = (next: boolean) => {
     toggled.current = true;
+    setMoves(true);
     setCollapsed(next);
+    keepSidebarHidden(next);
   };
 
   return (
     <LeaveGuardProvider>
-      <div className="min-h-dvh medium:flex">
-        <a
-          href="#contenu"
-          className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
-        >
-          Aller au contenu
-        </a>
+      <SyncSheetHost>
+        <div className="min-h-dvh medium:flex">
+          <a
+            href="#contenu"
+            className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+          >
+            Aller au contenu
+          </a>
 
-        <Sidebar
-          active={active}
-          sync={sync}
-          collapsed={collapsed}
-          onCollapse={() => toggle(true)}
-          collapseRef={closeRef}
-          add={{ addHref, onAdd, offers }}
-          badge={badge}
-        />
-        <Rail
-          active={active}
-          sync={sync}
-          add={{ addHref, onAdd, offers }}
-          badge={badge}
-        />
+          <Sidebar
+            active={active}
+            sync={sync}
+            collapsed={collapsed}
+            still={!moves}
+            onCollapse={() => toggle(true)}
+            collapseRef={closeRef}
+            add={{ addHref, onAdd, offers }}
+            badge={badge}
+          />
+          <Rail
+            active={active}
+            sync={sync}
+            add={{ addHref, onAdd, offers }}
+            badge={badge}
+          />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Reveal show={collapsed}>
-            <div className="hidden px-8 pt-4 expanded:block">
-              <IconButton
-                ref={openRef}
-                icon="left_panel_open"
-                label="Afficher la barre latérale"
-                aria-expanded={false}
-                aria-controls="barre-laterale"
-                onClick={() => toggle(false)}
-              />
-            </div>
-          </Reveal>
-          {banner}
-          {/* Below 600px the last line clears the dock by 24px: the bottom
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Reveal show={collapsed} atOnce={moves ? undefined : "both"}>
+              <div className="hidden px-8 pt-4 expanded:block">
+                <IconButton
+                  ref={openRef}
+                  icon="left_panel_open"
+                  label="Afficher la barre latérale"
+                  aria-expanded={false}
+                  aria-controls="barre-laterale"
+                  onClick={() => toggle(false)}
+                />
+              </div>
+            </Reveal>
+            {banner}
+            {/* Below 600px the last line clears the dock by 24px: the bottom
             inset + 16 + the dock + 24, and 12 + 40 more while the
             back-to-now accessory shows (bars spec § Content padding). */}
-          <main
-            id="contenu"
-            tabIndex={-1}
-            className="group/main has-[[data-plan-detail]]:pb-0 has-[[data-activity-full]]:pb-0 flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+var(--dock-lift))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule)+var(--dock-lift))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
-          >
-            {children}
-          </main>
-        </div>
+            <main
+              id="contenu"
+              tabIndex={-1}
+              className="group/main has-[[data-plan-detail]]:pb-0 has-[[data-activity-full]]:pb-0 flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+var(--dock-lift))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule)+var(--dock-lift))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
+            >
+              {children}
+            </main>
+          </div>
 
-        <Dock
-          active={active}
-          addHref={addHref}
-          onAdd={onAdd}
-          offers={offers}
-          badge={badge}
-        />
-      </div>
+          <Dock
+            active={active}
+            addHref={addHref}
+            onAdd={onAdd}
+            offers={offers}
+            badge={badge}
+          />
+        </div>
+      </SyncSheetHost>
     </LeaveGuardProvider>
   );
 }
@@ -209,10 +236,70 @@ function SyncIcon({
   );
 }
 
+/** The sidebar's item: it opens what waits (`SyncSheet`) when something does. */
+function SidebarSync({ view }: { view: NavSyncView }) {
+  const open = useSyncSheet();
+  const row =
+    "flex h-web-sidebar-item w-full items-center gap-2 ps-3 text-label-large text-on-surface";
+  const says = (
+    <>
+      <SyncIcon view={view} size={20} />
+      {SYNC_NAME}
+    </>
+  );
+  if (!open)
+    return (
+      <p role="img" aria-label={view.label} className={row}>
+        {says}
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      aria-label={view.label}
+      aria-haspopup="dialog"
+      onClick={open}
+      className={cx(
+        row,
+        "state-layer focus-inset rounded-full text-start pointer-coarse:h-touch-target",
+      )}
+    >
+      {says}
+    </button>
+  );
+}
+
+/** The rail's icon and its tooltip, pressed like the sidebar's item. */
+function RailSync({ view }: { view: NavSyncView }) {
+  const open = useSyncSheet();
+  const tooltip = <PlainTooltip label={view.label} placement="end" />;
+  if (!open)
+    return (
+      <>
+        <SyncIcon view={view} label={view.label} />
+        {tooltip}
+      </>
+    );
+  return (
+    <button
+      type="button"
+      aria-label={view.label}
+      aria-haspopup="dialog"
+      onClick={open}
+      // 24px, as the icon alone; the press reaches past it.
+      className="state-layer flex rounded-full after:absolute after:-inset-2.5"
+    >
+      <SyncIcon view={view} />
+      {tooltip}
+    </button>
+  );
+}
+
 function Sidebar({
   active,
   sync,
   collapsed,
+  still,
   onCollapse,
   collapseRef,
   add,
@@ -221,6 +308,8 @@ function Sidebar({
   active: string | null;
   sync: NavSyncView | null;
   collapsed: boolean;
+  /** Not hidden nor shown by a press yet: its width is set at once. */
+  still: boolean;
   onCollapse: () => void;
   collapseRef: Ref<HTMLButtonElement>;
   add: AddAction;
@@ -231,6 +320,7 @@ function Sidebar({
   return (
     <div
       id="barre-laterale"
+      data-still={still ? "" : undefined}
       className={cx(
         "pocket-sidebar sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-surface-container-low expanded:block",
         collapsed ? "w-0" : "w-web-sidebar",
@@ -241,11 +331,15 @@ function Sidebar({
       <div className="flex h-full w-web-sidebar flex-col px-3 pt-4 pb-3">
         <div className="flex h-10 items-center justify-between ps-2">
           {/* The pocket mark with its Surligneur bar, then the wordmark, both
-            Encre and 20px (07-iconography § Wordmark). */}
-          <span className="flex items-center gap-2">
+            Encre and 20px (07-iconography § Wordmark): home. */}
+          <Link
+            href="/"
+            aria-label="Pocket"
+            className="flex items-center gap-2 rounded-small"
+          >
             <PocketGlyph bar className="size-wordmark-sidebar" />
             <Wordmark tone="primary" />
-          </span>
+          </Link>
           <IconButton
             ref={collapseRef}
             icon="left_panel_close"
@@ -280,16 +374,7 @@ function Sidebar({
           </ul>
           <ul className="mt-auto flex flex-col gap-0.5">
             <Reveal as="li" fade show={sync !== null} swap={sync?.label}>
-              {sync ? (
-                <p
-                  role="img"
-                  aria-label={sync.label}
-                  className="flex h-web-sidebar-item items-center gap-2 ps-3 text-label-large text-on-surface"
-                >
-                  <SyncIcon view={sync} size={20} />
-                  {SYNC_NAME}
-                </p>
-              ) : null}
+              {sync ? <SidebarSync view={sync} /> : null}
             </Reveal>
             {[APP_DOWNLOAD, ...bottom].map((item) => (
               <li key={item.href}>
@@ -308,8 +393,9 @@ function NavLink({
   item,
   ...props
 }: { item: NavItem } & Omit<ComponentProps<"a">, "href">) {
+  const reselect = useReselect(item.href, props["aria-current"] !== undefined);
   if (item.download) return <a href={item.href} download {...props} />;
-  return <Link href={item.href} {...props} />;
+  return <Link href={item.href} onNavigate={reselect} {...props} />;
 }
 
 /** Comptes carries the virements à faire (system-components § Badges). */
@@ -400,12 +486,7 @@ function Rail({
             swap={sync?.label}
             className={cx(TOOLTIP_TRIGGER, "relative mb-1 flex")}
           >
-            {sync ? (
-              <>
-                <SyncIcon view={sync} label={sync.label} />
-                <PlainTooltip label={sync.label} placement="end" />
-              </>
-            ) : null}
+            {sync ? <RailSync view={sync} /> : null}
           </Reveal>
           {[APP_DOWNLOAD, ...bottom].map((item) => (
             <li key={item.href}>

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -34,7 +35,8 @@ const Draft = createContext<((typed: boolean) => void) | null>(null);
  */
 export function useSheetDraft(typed: boolean): void {
   const tell = useContext(Draft);
-  useEffect(() => {
+  // Before the next press: one right after a key would close it unasked.
+  useLayoutEffect(() => {
     tell?.(typed);
     return () => tell?.(false);
   }, [tell, typed]);
@@ -84,6 +86,7 @@ export function ObjectSheet({
   useModalDialog(ref, open, {
     onClose,
     dismissible: !typed,
+    asks: typed,
     scrimCloses: true,
     // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
     onOpen: (dialog) =>

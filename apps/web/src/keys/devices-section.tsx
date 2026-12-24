@@ -30,6 +30,7 @@ import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { useLocalPocketId, useRecordRevision, useToday } from "@/local/react";
 import { useSyncMode } from "@/sync-mode";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Bone } from "@/ui/settings/bone";
@@ -38,6 +39,8 @@ import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { Menu } from "@/ui/system/menu";
 import { Reveal } from "@/ui/system/reveal";
@@ -312,6 +315,11 @@ function RenameDialog({
   const online = useOnline();
   const formId = useId();
   const field = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [asking, setAsking] = useState(false);
+  const dirty = row !== null && label !== row.label && !busy;
+  useLeaveGuard(dirty);
+  useDialogGuard(form, dirty, () => setAsking(true));
   useEffect(() => {
     if (row) {
       setLabel(row.label);
@@ -348,7 +356,10 @@ function RenameDialog({
       form
       actions={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button
+            variant="text"
+            onClick={() => (dirty ? setAsking(true) : onClose())}
+          >
             {C.cancel}
           </Button>
           <Button
@@ -364,6 +375,7 @@ function RenameDialog({
       }
     >
       <form
+        ref={form}
         id={formId}
         noValidate
         onSubmit={(event) => {
@@ -380,6 +392,14 @@ function RenameDialog({
           onChange={(event) => setLabel(event.target.value)}
         />
       </form>
+      <DiscardDialog
+        open={asking}
+        onContinue={() => setAsking(false)}
+        onDiscard={() => {
+          setAsking(false);
+          onClose();
+        }}
+      />
     </Dialog>
   );
 }

@@ -16,6 +16,7 @@ import { listboxMove } from "@/ui/system/listbox";
 import { typeAheadIndex } from "@/ui/system/menu-logic";
 import type { MonthListRow } from "./month-list-logic";
 import { HIGHLIGHTED } from "./month-parts";
+import { useDragDown } from "./use-drag-down";
 
 export type MonthListProps = {
   open: boolean;
@@ -72,6 +73,8 @@ export function MonthList({
     },
   });
 
+  const drag = useDragDown(ref);
+
   const moveTo = (i: number) => {
     setActive(i);
     document.getElementById(optionId(i))?.scrollIntoView({ block: "nearest" });
@@ -112,24 +115,30 @@ export function MonthList({
       style={anchor ? ({ positionAnchor: anchor } as CSSProperties) : undefined}
     >
       <div className="flex max-h-[inherit] flex-col">
-        <div className="flex h-12 shrink-0 items-center justify-center medium:hidden">
-          <span
-            aria-hidden
-            className="h-drag-handle-height w-drag-handle-width rounded-full bg-on-surface-variant"
-          />
-        </div>
-        <div className="flex shrink-0 items-center gap-2 ps-6 pe-3 pb-2 medium:hidden">
-          <h2
-            id={titleId}
-            className="flex-1 text-headline-small text-on-surface"
-          >
-            {title}
-          </h2>
-          <IconButton
-            icon="close"
-            label="Fermer"
-            onClick={() => ref.current?.close()}
-          />
+        {/* Dragged down, it closes; _Fermer_ and Escape do too. */}
+        <div
+          className="shrink-0 touch-none select-none medium:hidden"
+          {...drag}
+        >
+          <div className="flex h-12 items-center justify-center">
+            <span
+              aria-hidden
+              className="h-drag-handle-height w-drag-handle-width rounded-full bg-on-surface-variant"
+            />
+          </div>
+          <div className="flex items-center gap-2 ps-6 pe-3 pb-2">
+            <h2
+              id={titleId}
+              className="flex-1 text-headline-small text-on-surface"
+            >
+              {title}
+            </h2>
+            <IconButton
+              icon="close"
+              label="Fermer"
+              onClick={() => ref.current?.close()}
+            />
+          </div>
         </div>
         {onBack ? (
           <button

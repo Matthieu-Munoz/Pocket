@@ -4,6 +4,7 @@
 // the restart's for good.
 import { type MonthKey, TIPS, type Tip } from "@pocket/shared";
 import { useMemo, useSyncExternalStore } from "react";
+import { useSyncStatus } from "@/ui/pocket/sync-status";
 
 const KEYS = {
   tips: "pocket.home.tips",
@@ -78,16 +79,19 @@ export function useHomeDevice(month: MonthKey) {
     () => window.matchMedia(MOUSE).matches,
     () => false,
   );
+  // What a sync couldn't send, as the phone says it (TD-10).
+  const status = useSyncStatus();
+  const unsent = status.state === "failed" ? status.unsent : 0;
   const device = useMemo(() => {
     const seen = listOf(tips);
     return {
-      // The web signs in again on its own page and keeps no 12 words.
-      sync: null,
+      // The web signs in again on its own page and keeps no 12 words here.
+      sync: { words: false, unsent, expired: false },
       tipsSeen: TIPS.filter((tip) => seen.includes(tip)),
       mouse,
       later: [...listOf(later), ...(restart === month ? ["restart"] : [])],
     };
-  }, [tips, later, restart, mouse, month]);
+  }, [tips, later, restart, mouse, month, unsent]);
   return {
     device,
     tipSeen: (tip: Tip) => add("tips", tip),

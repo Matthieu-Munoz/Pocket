@@ -25,6 +25,7 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -460,6 +461,7 @@ function OverrideSheet({
   const options = pool.filter((o) => offered.months.includes(o.value));
   const dirty = m !== start || amount !== null;
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
+  useLeaveGuard(open && dirty && !saving);
   useDialogGuard(formRef, open && dirty && !saving, () =>
     setConfirmLeave(true),
   );

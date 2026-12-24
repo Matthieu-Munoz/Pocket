@@ -418,3 +418,11 @@ export async function slipInFront(page: Page, title: string): Promise<Locator> {
   await expect(front).toContainText(title);
   return front;
 }
+
+/**
+ * The browser's Back where the page may keep it (a dialog closes instead):
+ * `goBack` waits for a navigation that never comes.
+ */
+export async function browserBack(page: Page): Promise<void> {
+  await page.goBack({ timeout: 1000 }).catch(() => null);
+}

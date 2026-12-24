@@ -2,7 +2,6 @@
 
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AddButton } from "@/ui/system/add-button";
 import type { AddOffer } from "@/ui/system/add-button-second";
 import { cx } from "@/ui/system/cx";
@@ -11,9 +10,9 @@ import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
 import { usePagePath } from "@/ui/system/use-page-path";
 import { useSlidingMarker } from "@/ui/system/use-sliding-marker";
-import { reducedMotion } from "@/ui/system/web-motion";
-import { reselectAction, showsAdd } from "./bars-logic";
+import { showsAdd } from "./bars-logic";
 import { BadgeSuffix, NavBadge, ON_ICON } from "./pending-badge";
+import { useReselect } from "./use-reselect";
 
 export const DOCK_LABEL = "Navigation principale";
 
@@ -150,25 +149,7 @@ function DockLink({
       <NavBadge label={badge?.label} className={ON_ICON} />
     </span>
   );
-  // Reselect (bars spec § Dock): Link calls this for client navigations
-  // only, so a modifier-click still opens a new tab.
-  const router = useRouter();
-  const onNavigate = (e: { preventDefault: () => void }) => {
-    if (!selected || window.location.pathname !== item.href) return;
-    const next = reselectAction({
-      href: item.href,
-      scrollY: window.scrollY,
-      search: window.location.search,
-    });
-    if (next.action === "navigate" && next.to === item.href) return;
-    e.preventDefault();
-    if (next.action === "navigate") router.push(next.to);
-    else if (next.action === "scroll")
-      window.scrollTo({
-        top: 0,
-        behavior: reducedMotion() ? "auto" : "smooth",
-      });
-  };
+  const onNavigate = useReselect(item.href, selected);
   if (selected) {
     return (
       <Link

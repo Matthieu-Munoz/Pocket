@@ -100,15 +100,17 @@ export {
   withDe,
 } from "./schedule";
 export {
-  couldNotSend,
-  notSentYet,
   SYNC_SHEET_COPY,
   type SyncSheetLine,
-  type SyncSheetStatus,
   type SyncSheetView,
-  syncSheetOpens,
   syncSheetView,
 } from "./sync-sheet";
+export {
+  couldNotSend,
+  notSentYet,
+  type SyncSheetStatus,
+  syncSheetOpens,
+} from "./sync-waits";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 

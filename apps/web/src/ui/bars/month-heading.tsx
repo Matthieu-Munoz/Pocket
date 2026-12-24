@@ -25,6 +25,7 @@ import { Reveal } from "@/ui/system/reveal";
 import { sharedAxis } from "@/ui/system/shared-axis";
 import { monthMark, rangeSyncIcon, swipeStep } from "./bars-logic";
 import { MonthName } from "./month-name";
+import { SyncSegment } from "./sync-segment";
 import { useRangeSyncState } from "./use-range-sync";
 
 /** Which month a page shows and where the others are (bars spec § Header). */
@@ -98,8 +99,8 @@ const VARIANT = {
 /**
  * The month heading (bars spec § Header): the name with its state and the
  * range line under it, a button that opens the month list (_Choisir un
- * mois_). A horizontal swipe of 40px or more steps the month: right is the
- * previous one, left the next.
+ * mois_), the dates too. A horizontal swipe of 40px or more, anywhere on it,
+ * steps the month: right is the previous one, left the next.
  */
 export function MonthHeading({
   nav,
@@ -159,14 +160,10 @@ export function MonthHeading({
   });
 
   return (
-    // The negative start margin lives here, not on the button: on a column
-    // item it would take 6px off the max-content width and cut the name.
-    <span className="-ms-1.5 flex max-w-full min-w-0 flex-col items-start">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={text.spoken}
+    <>
+      {/* The whole cell takes the swipe, the name and what is beside it (TD-50). */}
+      <span
+        className="flex min-w-0 flex-1 touch-pan-y select-none"
         onPointerDown={(e) => {
           start.current = { x: e.clientX, y: e.clientY };
           swiped.current = false;
@@ -184,49 +181,79 @@ export function MonthHeading({
           const target = addMonths(month, step);
           if (target >= min && target <= max) go(target);
         }}
-        onClick={() => {
-          // A swipe ends on a click: it stepped the month, it doesn't open the list.
-          if (swiped.current) {
-            swiped.current = false;
-            return;
-          }
-          setOpen(true);
-        }}
-        className={cx(
-          "state-layer flex max-w-full min-w-0 touch-pan-y select-none flex-col items-start rounded-medium px-1.5 py-0.5 text-start text-on-surface",
-          className,
-        )}
-        style={{ anchorName: anchor } as CSSProperties}
       >
-        <span ref={name} className={cx("flex max-w-full min-w-0", styles.name)}>
-          <MonthName
-            title={text.title}
-            mark={monthMark(month, current, closed)}
-            swipe={variant !== "home"}
-            // The strip's range never hides: its words are enough.
-            syncIcon={variant === "home" ? syncIcon : null}
-          />
-        </span>
-      </button>
-      {/* Under the button, not in it: the label says the dates in words
-          (_du 5 décembre au 4 janvier_), so the short form is for the eye
-          only and the button's visible text stays the start of its name
-          (WCAG 2.5.3; axe counts aria-hidden text inside a control). */}
-      {text.range !== null || status !== null ? (
+        {/* The negative start margin lives here, not on the button: on a column
+            item it would take 6px off the max-content width and cut the name.
+            The dates open the months as the name does (TD-50): the button's
+            own click, a key's included, comes up here. */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: the button in it is the control */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the button in it takes the keys */}
         <span
-          ref={range}
-          aria-hidden
-          className={cx(
-            "max-w-full truncate ps-1.5 text-on-surface-variant",
-            styles.range,
-          )}
+          className="-ms-1.5 flex max-w-full min-w-0 cursor-pointer flex-col items-start"
+          onClick={(e) => {
+            // A swipe ends on a click: it stepped the month, it doesn't open
+            // the list. A key's click (`detail` 0) follows no swipe.
+            const afterSwipe = swiped.current && e.detail > 0;
+            swiped.current = false;
+            if (!afterSwipe) setOpen(true);
+          }}
         >
-          {text.range}
-          <Reveal as="span" fade show={status !== null} swap={status ?? ""}>
-            {text.range === null ? status : ` · ${status}`}
-          </Reveal>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-label={text.spoken}
+            className={cx(
+              "state-layer flex max-w-full min-w-0 flex-col items-start rounded-medium px-1.5 py-0.5 text-start text-on-surface",
+              className,
+            )}
+            style={{ anchorName: anchor } as CSSProperties}
+          >
+            <span
+              ref={name}
+              className={cx("flex max-w-full min-w-0", styles.name)}
+            >
+              <MonthName
+                title={text.title}
+                mark={monthMark(month, current, closed)}
+                swipe={variant !== "home"}
+                // The strip's range never hides: its words are enough.
+                syncIcon={variant === "home" ? syncIcon : null}
+              />
+            </span>
+          </button>
+          {/* Under the button, not in it: the label says the dates in words
+              (_du 5 décembre au 4 janvier_), so the short form is for the eye
+              only and the button's visible text stays the start of its name
+              (WCAG 2.5.3; axe counts aria-hidden text inside a control). The
+              sync's words are a button of their own when they open something. */}
+          {text.range !== null || status !== null ? (
+            <span
+              ref={range}
+              className={cx(
+                "flex max-w-full ps-1.5 whitespace-nowrap text-on-surface-variant",
+                styles.range,
+              )}
+            >
+              {text.range === null ? null : (
+                <span aria-hidden className="truncate">
+                  {text.range}
+                </span>
+              )}
+              <Reveal
+                as="span"
+                fade
+                show={status !== null}
+                swap={status ?? ""}
+                className="shrink-0 whitespace-pre"
+              >
+                {text.range === null ? null : <span aria-hidden>{" · "}</span>}
+                <SyncSegment said>{status}</SyncSegment>
+              </Reveal>
+            </span>
+          ) : null}
         </span>
-      ) : null}
+      </span>
       <MonthList
         open={open}
         onClose={() => setOpen(false)}
@@ -236,6 +263,6 @@ export function MonthHeading({
         onBack={text.isCurrent ? undefined : () => go(current)}
         anchor={anchor}
       />
-    </span>
+    </>
   );
 }

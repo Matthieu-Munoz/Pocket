@@ -1742,6 +1742,8 @@ function AddDialog({
     };
   }, [ref]);
   useModalDialog(ref, true, {
+    // Add is a page: Back goes to the one under it.
+    backLeaves: true,
     // `close` arrives a task later: the dialog may be open again by then
     // (Strict Mode's second mount, Activity showing Add again); the hook
     // tells only a dialog really closed.

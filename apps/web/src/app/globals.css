@@ -922,7 +922,7 @@ dialog::backdrop {
   }
 
   /* The sidebar's edge: over its content, never past its place. */
-  .pocket-sidebar {
+  .pocket-sidebar:not([data-still]) {
     transition: width var(--duration-standard-spatial-default)
       var(--easing-standard-spatial-default);
 
@@ -1747,8 +1747,10 @@ body:has([data-plan-detail], [data-activity-full]) .pocket-dock-away {
       }
     }
   }
-  .month-header[data-compact] .month-range {
+  /* Not while a key is on its sync button. */
+  .month-header[data-compact] .month-range:not(:has(:focus-visible)) {
     height: 0;
+    overflow: hidden;
     opacity: 0;
   }
   .month-header[data-still],

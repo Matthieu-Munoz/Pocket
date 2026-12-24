@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/ui/system/cx";
 import { Reveal } from "@/ui/system/reveal";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
+import { SyncSegment } from "./sync-segment";
 import { useRangeSync } from "./use-range-sync";
 
 /**
@@ -33,10 +34,19 @@ export function TitleHeader({
         <h1 className="truncate max-compact-small:whitespace-normal text-headline-small text-on-surface medium:text-headline-large">
           {title}
         </h1>
-        <p className="truncate max-compact-small:whitespace-normal text-body-small text-on-surface-variant medium:text-body-medium">
-          {subtitle}
-          <Reveal as="span" fade show={status !== null} swap={status ?? ""}>
-            {` · ${status}`}
+        <p className="flex whitespace-nowrap max-compact-small:flex-wrap max-compact-small:whitespace-normal text-body-small text-on-surface-variant medium:text-body-medium">
+          <span className="min-w-0 truncate max-compact-small:whitespace-normal">
+            {subtitle}
+          </span>
+          <Reveal
+            as="span"
+            fade
+            show={status !== null}
+            swap={status ?? ""}
+            className="shrink-0 whitespace-pre"
+          >
+            {" · "}
+            <SyncSegment>{status}</SyncSegment>
           </Reveal>
         </p>
       </div>

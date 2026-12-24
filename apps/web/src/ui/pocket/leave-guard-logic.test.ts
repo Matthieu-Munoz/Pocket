@@ -196,6 +196,28 @@ describe("TraversalGuard (browser back and forward with unsaved changes)", () =>
     });
   });
 
+  describe("with a dialog open over a page with nothing unsaved (WB-30)", () => {
+    it("cancels a Back, never a Forward", () => {
+      const guard = new TraversalGuard(1, history(1, 2));
+      const step = { navigationType: "traverse", cancelable: true };
+      expect(guard.cancels({ ...step, to: 0 }, false, true)).toBe(true);
+      expect(guard.cancels({ ...step, to: -1 }, false, true)).toBe(true);
+      expect(guard.cancels({ ...step, to: 2 }, false, true)).toBe(false);
+      expect(guard.cancels({ ...step, to: 0 }, false, false)).toBe(false);
+    });
+
+    it("undoes a Back it couldn't cancel, and lets a Forward through", () => {
+      const h = history(0, 2);
+      const guard = new TraversalGuard(1, h);
+      expect(typeof guard.popped(0, false, true)).toBe("object");
+      expect(h.calls).toEqual([1]);
+      expect(guard.popped(h.index, false, false)).toBe("swallow");
+      h.index = 2;
+      expect(guard.popped(2, false, true)).toBe("pass");
+      expect(h.calls).toEqual([1]);
+    });
+  });
+
   it("falls back to undoing a Back when the browser gives no index", () => {
     const h = history(0, 1);
     const guard = new TraversalGuard(null, h);

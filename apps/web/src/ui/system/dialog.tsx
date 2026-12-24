@@ -98,8 +98,40 @@ export function closedBy(
   };
 }
 
+/** The modals shown, the last on top, and whether Back is their page's own. */
+const openModals: {
+  dialog: ModalElement;
+  backLeaves: boolean;
+  latest: { readonly current: DialogCallbacks };
+}[] = [];
+const topModal = () => openModals.findLast(({ dialog }) => dialog.open);
+
+/**
+ * Whether the browser's Back closes a dialog first, not the page (WB-30). One
+ * that waits for an answer from the network can't close: Back leaves its page,
+ * as nothing else would.
+ */
+export function backClosesModal(): boolean {
+  const top = topModal();
+  if (!top || top.backLeaves) return false;
+  const { dismissible, asks } = top.latest.current;
+  return dismissible !== false || asks === true;
+}
+
+/**
+ * Asks the top modal to close, as its own Escape does: a `cancel` it may
+ * answer by asking about what was typed.
+ */
+export function closeTopModal(): void {
+  const dialog = topModal()?.dialog;
+  if (dialog?.dispatchEvent(new Event("cancel", { cancelable: true })))
+    dialog.close();
+}
+
 type DialogCallbacks = {
   dismissible?: boolean;
+  /** Not dismissible because it asks about what was typed (the object sheet). */
+  asks?: boolean;
   onClose: () => void;
   onOpen?: (dialog: HTMLDialogElement) => void;
 };
@@ -188,7 +220,12 @@ export function showWhileOpen(
   {
     latest,
     scrimCloses,
-  }: { latest: { readonly current: DialogCallbacks }; scrimCloses: boolean },
+    backLeaves = false,
+  }: {
+    latest: { readonly current: DialogCallbacks };
+    scrimCloses: boolean;
+    backLeaves?: boolean;
+  },
 ): () => void {
   const page = dialog.ownerDocument;
   if (!dialog.open) {
@@ -224,6 +261,8 @@ export function showWhileOpen(
     event.preventDefault();
     if (latest.current.dismissible !== false) dialog.close();
   };
+  const modal = { dialog, backLeaves, latest };
+  openModals.push(modal);
   dialog.addEventListener("cancel", cancel);
   dialog.addEventListener("click", scrim);
   page.addEventListener("keydown", onEscape);
@@ -232,6 +271,7 @@ export function showWhileOpen(
     dialog.removeEventListener("click", scrim);
     page.removeEventListener("keydown", onEscape);
     if (dialog.open) dialog.close();
+    openModals.splice(openModals.indexOf(modal), 1);
   };
 }
 
@@ -249,6 +289,8 @@ export function showWhileOpen(
  *   from a dialog inside it is ignored: `closedBy`), so a screen shown again
  *   doesn't open it by itself (`listenForClose`).
  * - `scrimCloses`: a click on the backdrop closes it.
+ * - The browser's Back closes it and leaves the page (`leave-guard.tsx`),
+ *   except a dialog that is a page of its own (`backLeaves`: Add).
  * - Escape closes it even when focus has left it (Tab past its last
  *   control lands on the page's body, where the dialog's own cancel never
  *   fires), when it is the top modal.
@@ -260,11 +302,18 @@ export function useModalDialog(
     onClose,
     onOpen,
     dismissible,
+    asks,
     scrimCloses = false,
-  }: DialogCallbacks & { scrimCloses?: boolean },
+    backLeaves = false,
+  }: DialogCallbacks & { scrimCloses?: boolean; backLeaves?: boolean },
 ): void {
-  const latest = useRef<DialogCallbacks>({ onClose, onOpen, dismissible });
-  latest.current = { onClose, onOpen, dismissible };
+  const latest = useRef<DialogCallbacks>({
+    onClose,
+    onOpen,
+    dismissible,
+    asks,
+  });
+  latest.current = { onClose, onOpen, dismissible, asks };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -275,8 +324,8 @@ export function useModalDialog(
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || !open) return;
-    return showWhileOpen(dialog, { latest, scrimCloses });
-  }, [open, ref, scrimCloses]);
+    return showWhileOpen(dialog, { latest, scrimCloses, backLeaves });
+  }, [open, ref, scrimCloses, backLeaves]);
 }
 
 /** Whether the modal around this one is on its way out. */

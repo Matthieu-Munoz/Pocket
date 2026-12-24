@@ -60,6 +60,7 @@ import { useNewLine } from "@/ui/add/use-new-line";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { groupVars, iconOf } from "@/ui/objects/look";
 import { PickRow } from "@/ui/objects/pick-row";
+import { SheetDraft } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { NEW_OPTION } from "@/ui/plan/creations";
 import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -889,6 +890,7 @@ export function Editor({
         onClose={() => setSplit(false)}
         title="Séparer une partie"
       >
+        <SheetDraft typed={split && part !== "" && !busy} />
         <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready

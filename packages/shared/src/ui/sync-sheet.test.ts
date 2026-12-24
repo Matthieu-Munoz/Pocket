@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { syncSheetOpens, syncSheetView } from "./sync-sheet";
+import { syncSheetView } from "./sync-sheet";
+import { syncSheetOpens } from "./sync-waits";
 
 const status = (s: Partial<Parameters<typeof syncSheetView>[0]>) => ({
   state: "idle" as string | null,
