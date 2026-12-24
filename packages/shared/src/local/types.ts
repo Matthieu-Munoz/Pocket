@@ -74,6 +74,13 @@ export type LocalRecord<K extends RecordKind = RecordKind> =
         id: Id;
         v: number;
         hlc: Hlc;
+        /**
+         * The clock of the edit it holds, when `hlc` isn't it: the record was
+         * sent again above a row that couldn't stand (`repaired` in
+         * `merge.ts`). Absent on an edit, whose own clock says when it was
+         * made. An older app ignores it.
+         */
+        origin?: Hlc;
         /** First posting order of an edited pot movement. Legacy records derive it. */
         potOrder?: string;
         deletedAt: IsoDateTime | null;
@@ -143,6 +150,12 @@ export type ClockAnchor = {
   boot: number;
 };
 
+/** A clock the store can count on from the device's own: an offset, and an anchor where there is one. */
+export type HeldClock = {
+  clockOffsetMs: number;
+  clockAnchor?: ClockAnchor | null;
+};
+
 /** What the store keeps besides rows, written in the same transaction as them. */
 export type StoreMeta = {
   /** Paired with the cursor, never exported or shared between devices. */
@@ -169,6 +182,25 @@ export type StoreMeta = {
    * the first relay date and in a store written before it.
    */
   clockAnchor?: ClockAnchor | null;
+  /**
+   * The clock as it was last sure, when the corrected clock has moved a
+   * little from it since: how far a relay date may take it is counted from
+   * here, never from the last date. Null or absent: the corrected clock
+   * itself.
+   */
+  clockBase?: HeldClock | null;
+  /**
+   * A relay date too far from what this device knows (`LocalStore`'s
+   * `doubtedDate`): kept for the person to confirm, used for nothing.
+   */
+  clockDoubt?: HeldClock | null;
+  /**
+   * Relay rows this key couldn't open where a readable version is held, by
+   * slot (hex): the row's clock, and the cursor to pull from to read it
+   * again. A row in it at the open was first seen in an earlier session
+   * (`LocalStore.pullFrom`).
+   */
+  unreadRows?: Record<string, { hlc: Hlc; from: number }>;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
   /**
@@ -249,3 +281,34 @@ export interface PersistenceAdapter {
   /** Deletes everything: only after an explicit, typed confirmation (`SUPPRIMER`, `RECOMMENCER`). */
   wipe(): Promise<void>;
 }
+
+/** A record as its writer sealed it: fields this version doesn't know are still in it. */
+export type RawRecord = { kind: string; id: Id; hlc: Hlc } & Record<
+  string,
+  unknown
+>;
+
+/** Rows set aside unread, of one kind and for one reason; `kind` null when nothing here opens them. */
+export type AsideCount = {
+  kind: string | null;
+  reason: QuarantineReason;
+  count: number;
+};
+
+/** All a store holds, for a new key (`LocalStore.carried`, `sealSeed`). */
+export type CarriedRows = {
+  /** Every record, tombstones included. */
+  records: RawRecord[];
+  /** Records kept aside that this key opens and this version can't read. */
+  aside: { record: RawRecord; reason: QuarantineReason }[];
+  /**
+   * Rows kept aside that no key here opens, as they are. None of a later
+   * epoch: the relay has those, and the new key's store pulls them.
+   */
+  unread: QuarantinedRow[];
+  /** The records still in the outbox, as `kind:id`: edits the relay never took. */
+  unsent?: string[];
+  /** The records whose own stored row didn't open just now, as `kind:id`: read from memory. Absent when that isn't known. */
+  fromMemory?: string[];
+  meta: StoreMeta;
+};

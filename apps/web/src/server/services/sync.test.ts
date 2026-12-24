@@ -195,7 +195,7 @@ describe("runSync: applying the queue", () => {
 describe("runSync: the same op twice", () => {
   it("a resent op answers its stored result without writing again", async () => {
     const id = newId();
-    const ops = [upsert(id), upsert(newId(), { date: "2999-01-01" })];
+    const ops = [upsert(id), upsert(newId(), { date: "2199-01-01" })];
     const first = await sync(ops);
     // Changed on the web meanwhile: the replay must not write over it.
     await upsertTransaction(t.db, id, body({ amount: 2000 }), { today });
@@ -237,7 +237,7 @@ describe("runSync: rejected ops", () => {
   it("a rejected op answers its code and French reason; the next ops still run", async () => {
     const later = newId();
     const ops = [
-      upsert(newId(), { date: "2999-01-01" }),
+      upsert(newId(), { date: "2199-01-01" }),
       upsert(newId(), { accountId: newId() }),
       upsert(later),
     ];

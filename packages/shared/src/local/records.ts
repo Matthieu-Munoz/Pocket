@@ -29,6 +29,7 @@ import { idSchema } from "../domain/primitives";
 import { monthStartRuleRowSchema, settingsSchema } from "../domain/settings";
 import { tagSchema, transactionSchema } from "../domain/transactions";
 import { pendingTransferSchema } from "../domain/transfers";
+import { originOf } from "./hlc";
 import { type LocalRecord, RECORD_KINDS, type RecordKind } from "./types";
 
 /** `Hlc`'s shape (`local/types.ts`): 13-digit millis, 4 hex digits, a device id. */
@@ -144,12 +145,22 @@ export const RECORD_VERSION = {
 } as const satisfies Record<RecordKind, number>;
 
 /**
+ * Raised when a schema takes fewer values than before (2: the budget's years
+ * and 120 instalments at most): a snapshot from before is rebuilt once, so a
+ * value now refused is set aside from it as from the journal.
+ */
+export const RECORD_CHECKS = 2;
+
+/**
  * Every kind's version as one string, `settings:1,monthStartRule:1,…` in
- * `RECORD_KINDS` order: a snapshot written under other versions is rebuilt
+ * `RECORD_KINDS` order, then `checks:2` (`RECORD_CHECKS`): a snapshot written under other versions is rebuilt
  * from the journal (`SealedSnapshot.recordVersions`).
  */
 export function recordVersionsKey(): string {
-  return RECORD_KINDS.map((k) => `${k}:${RECORD_VERSION[k]}`).join(",");
+  return [
+    ...RECORD_KINDS.map((k) => `${k}:${RECORD_VERSION[k]}`),
+    `checks:${RECORD_CHECKS}`,
+  ].join(",");
 }
 
 const isRecordKind = (kind: string): kind is RecordKind =>
@@ -161,6 +172,7 @@ export const recordEnvelopeSchema = z.object({
   id: idSchema,
   v: z.int().min(1),
   hlc: hlcSchema,
+  origin: hlcSchema.optional(),
   potOrder: z
     .string()
     .regex(/^\d{13}-[0-9a-f]{4}$/)
@@ -184,7 +196,8 @@ export type ParsedRecord =
 export function parseRecord(input: unknown): ParsedRecord {
   const envelope = recordEnvelopeSchema.safeParse(input);
   if (!envelope.success) return { ok: false, reason: "schema" };
-  const { kind, id, v, hlc, deletedAt, data } = envelope.data;
+  const { kind, id, v, hlc, origin, deletedAt, data } = envelope.data;
+  const clock = origin ? { hlc, origin } : { hlc };
   if (!isRecordKind(kind) || v > RECORD_VERSION[kind]) {
     return { ok: false, reason: "version" };
   }
@@ -192,7 +205,7 @@ export function parseRecord(input: unknown): ParsedRecord {
     if (deletedAt === null) return { ok: false, reason: "schema" };
     return {
       ok: true,
-      record: { kind, id, v, hlc, deletedAt, data: null } as LocalRecord,
+      record: { kind, id, v, ...clock, deletedAt, data: null } as LocalRecord,
     };
   }
   const parsed = recordSchemas[kind].safeParse(data);
@@ -205,7 +218,7 @@ export function parseRecord(input: unknown): ParsedRecord {
       kind,
       id,
       v,
-      hlc,
+      ...clock,
       deletedAt,
       data: parsed.data,
       ...(kind === "transaction" && envelope.data.potOrder
@@ -228,9 +241,9 @@ export function potOrderOf(record?: LocalRecord | null): string | undefined {
   if (record.potOrder) return record.potOrder;
   if (
     row.createdAt === row.updatedAt &&
-    !record.hlc.startsWith("0000000000000")
+    !originOf(record).startsWith("0000000000000")
   )
-    return record.hlc.slice(0, 18);
+    return originOf(record).slice(0, 18);
   const at = Date.parse(row.createdAt);
   return at >= 0 && at < 1e13
     ? `${String(at).padStart(13, "0")}-0000`

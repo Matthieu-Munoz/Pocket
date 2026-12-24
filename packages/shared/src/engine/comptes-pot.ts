@@ -1,7 +1,13 @@
 // Comptes, decision 6. Only a draft changes the plan read by potTargetPace.
 import { MAX_CENTS } from "../domain/common";
 import type { Line } from "../domain/lines";
-import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  LAST_MONTH,
+  type MonthKey,
+} from "../domain/primitives";
 import { countedMonthOf, lineMonthOf } from "./account-months";
 import { potBalance } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
@@ -56,7 +62,8 @@ function firstAdjustable(
   }
   let month = own < current ? own : current;
   if (month < line.startMonth) month = line.startMonth;
-  while (last === null || month <= last) {
+  const end = last ?? LAST_MONTH;
+  while (month <= end) {
     if (!fixed.has(month) && plannedIn(line, month, input)) return month;
     month = addMonths(month, 1);
   }

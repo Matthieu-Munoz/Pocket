@@ -4,14 +4,14 @@ import { z } from "zod";
 import type { MonthStartRule } from "../engine/calendar";
 import { rowFields, timeOfDaySchema, timestampSchema } from "./common";
 import { firstMonthStartSchema, paidOccurrenceSchema } from "./months";
-import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
+import { idSchema, isoWeekdaySchema, ruleMonthSchema } from "./primitives";
 
 /**
  * From `fromMonth` on, budget months start on `startDay`. The type is
  * `MonthStartRule` from `engine/calendar`; this is its schema.
  */
 export const monthStartRuleSchema = z.object({
-  fromMonth: monthKeySchema,
+  fromMonth: ruleMonthSchema,
   startDay: z.int().min(1).max(31),
   /**
    * What the budget's first month starts from, on its first rule only. Its

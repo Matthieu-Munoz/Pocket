@@ -2,6 +2,7 @@
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
 import {
   type Frequency,
+  INSTALMENT_COUNT_MAX,
   isUndated,
   type Line,
   type LineOverride,
@@ -180,7 +181,10 @@ export function instalmentMonths(
   const months: MonthKey[] = [];
   // Every frequency occurs at least once a year: 12 months a payment bound
   // the walk, and one more for each change of day.
-  const bound = count * 12 + 12 + lineRules(line, ctx).length;
+  const bound =
+    Math.min(count, INSTALMENT_COUNT_MAX) * 12 +
+    12 +
+    lineRules(line, ctx).length;
   for (let i = 0; months.length < count && i < bound; i += 1) {
     const month = addMonths(line.startMonth, i);
     if (last !== null && month > last) break;
@@ -208,7 +212,7 @@ export function instalmentDraftCalendar(
     !ctx ||
     !Number.isInteger(count) ||
     count < 2 ||
-    count > 120 ||
+    count > INSTALMENT_COUNT_MAX ||
     !Number.isInteger(dueDay) ||
     dueDay < 1 ||
     dueDay > 31

@@ -520,8 +520,12 @@ export type CommandResults = {
   "month.begin": MonthBeginResponse;
   "month.undoRestart": Record<string, never>;
   "future.save": { undo: FutureUndo | null; message: string };
-  /** How many automatic entries it wrote (0: nothing due). */
-  "automatic.materialize": { logged: number };
+  /**
+   * How many automatic entries it wrote (0: nothing due). `more`: one pass
+   * did its share and another may find some; `LocalStore.run` goes on by
+   * itself and answers the total.
+   */
+  "automatic.materialize": { logged: number; more?: true };
   /** How many groups, pots and lines got their new icon (0: nothing left). */
   "icons.move": { moved: number };
   /** How many records the import wrote. */

@@ -73,6 +73,9 @@ const text = (value: string | number | null | undefined): string =>
 const money = (cents: number | null): string =>
   cents === null ? "" : csvAmount(cents);
 
+/** An amount as `csvAmount` writes it. */
+const AMOUNT = /^-?\d+,\d{2}$/;
+
 /**
  * A cell a spreadsheet would read as a formula (`=`, `+`, `-`, `@`, a tab or
  * a carriage return first) gets a leading `'`, so a name like `=HYPERLINK(…)`
@@ -81,15 +84,19 @@ const money = (cents: number | null): string =>
  * its minus. The JSON file is never touched.
  */
 function neutralised(value: string): string {
-  if (!/^[=+\-@\t\r]/.test(value)) return value;
-  if (/^-\d+,\d{2}$/.test(value)) return value;
+  if (!/^[=+\-@\t\r]/.test(value) || AMOUNT.test(value)) return value;
   return `'${value}`;
 }
 
-/** A cell quoted when it holds `;`, `"` or a line break; quotes doubled. */
+/**
+ * A cell quoted when it holds `"`, a line break or a separator (`;`, or the
+ * comma or tab another spreadsheet may split on); quotes doubled. An amount
+ * keeps its plain comma.
+ */
 export function csvCell(value: string): string {
+  if (AMOUNT.test(value)) return value;
   const safe = neutralised(value);
-  return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  return /[;,\t"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 /** A whole file: BOM, header row, rows, CRLF after each. */

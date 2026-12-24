@@ -128,7 +128,7 @@ async function x25519(scalar: Uint8Array) {
 
 // ---- inputs ----
 
-/** As `RECORD_KINDS` and `RECORD_VERSION` (`src/local/records.ts`); a test checks they agree. */
+/** As `recordVersionsKey()` (`src/local/records.ts`); a test checks they agree. */
 const RECORD_VERSIONS = [
   "settings",
   "monthStartRule",
@@ -150,6 +150,7 @@ const RECORD_VERSIONS = [
   "unplannedKept",
 ]
   .map((k) => `${k}:1`)
+  .concat("checks:2")
   .join(",");
 
 const dataKey = seq(32, 1);
@@ -196,6 +197,7 @@ const record = {
 
 const recordKey = await hkdf(dataKey, "pocket/record/v1");
 const slotKey = await hkdf(dataKey, "pocket/slot/v1");
+const relayProof = await hkdf(dataKey, "pocket/relay-proof/v1");
 const hmacKey = await subtle.importKey(
   "raw",
   slotKey,
@@ -334,6 +336,7 @@ const out = {
   hkdfSalt: hex(ZERO_SALT),
   recordKey: hex(recordKey),
   slotKey: hex(slotKey),
+  relayProof: b64url(relayProof),
   record: {
     kind: "transaction",
     id: recordId,

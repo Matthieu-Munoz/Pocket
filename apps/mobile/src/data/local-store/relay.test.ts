@@ -21,7 +21,8 @@ describe("the relay over the API client", () => {
       },
     });
     const a = row(1);
-    const answer = await relay.push([a]);
+    const answer = await relay.push([a], "proof");
+    expect(sent[0]?.proof).toBe("proof");
     expect(sent[0]?.records[0]).toEqual({
       slot: "oAAAAAAAAAAAAAAAAAAAAQ",
       epoch: 1,

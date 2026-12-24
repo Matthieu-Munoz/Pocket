@@ -23,6 +23,7 @@ vi.mock("../../../../../packages/shared/src/crypto/envelope", () => {
     deriveKeys: async (_: unknown, _label: unknown, epoch: number) => ({
       epoch,
     }),
+    keyProofOf: async () => "next proof",
     slotOf: async (_: unknown, _k: unknown, kind: string, id: Id) => {
       const key = kind + id;
       if (!labels.has(key)) labels.set(key, labels.size + 1);
@@ -184,6 +185,11 @@ function phone() {
               )
             : null;
         },
+        carried: async () => {
+          const p = c.getPhase();
+          return p.phase === "ready" ? p.store.carried() : null;
+        },
+        held: async () => saved && { epoch: saved.epoch, proof: "proof" },
         save: async (state) => {
           step = state;
         },
@@ -197,6 +203,9 @@ function phone() {
           keysRotate: unexpected,
           keysEnvelopeGet: unexpected,
           keysEnvelopePut: unexpected,
+          syncPull: unexpected,
+          // A resumed switch asks first that its key is still the Pocket's.
+          devicesKey: async () => ({ confirmed: true, allUpdated: true }),
           syncPush: async ({ body }) => {
             fail("upload");
             uploaded.push(...body.records.map((r) => r.epoch));

@@ -4,6 +4,8 @@ import {
   type Id,
   type LocalRecord,
   newPhrase,
+  OlderKeyError,
+  type RawRecord,
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
@@ -48,6 +50,7 @@ async function world(opts: {
         log.push(`push ${body.records.length}`);
         return { seq: 1, superseded: [] };
       },
+      syncPull: async () => ({ records: [], seq: 1, more: false }),
       keysEnvelopeGet: async () => ({
         envelope: {
           kind: "recovery" as const,
@@ -60,7 +63,30 @@ async function world(opts: {
     work,
     device: async () => ({ pocketId: POCKET, deviceId: DEVICE }),
     currentKey: async () =>
-      opts.open ? { pocketId: POCKET, epoch: opts.openEpoch ?? 1 } : null,
+      opts.open
+        ? {
+            pocketId: POCKET,
+            epoch: opts.openEpoch ?? 1,
+            dataKey: new Uint8Array(32).fill(3),
+          }
+        : null,
+    carried: async () =>
+      opts.open
+        ? {
+            records: [tag as unknown as RawRecord],
+            aside: [],
+            unread: [],
+            meta: {
+              pocketId: POCKET,
+              deviceId: DEVICE,
+              epoch: opts.openEpoch ?? 1,
+              lastHlc: tag.hlc,
+              clockOffsetMs: 0,
+              lastPulledAt: null,
+              tombstonesWipedOn: null,
+            },
+          }
+        : null,
     firstEnvelopeRefused: () => opts.refused ?? false,
     openRecords: () => (opts.open ? [tag] : null),
     vault: {
@@ -88,18 +114,18 @@ async function world(opts: {
 }
 
 describe("takeHandover", () => {
-  it("moves a stale store under the new key, forgetting words that don't open its envelope, as key work", async () => {
+  it("moves a stale store under the new key, keeping words that don't open its envelope, as key work", async () => {
     const w = await world({ held: newPhrase(provider), open: true });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["push 1", "forget", "switch 2"]);
+    expect(w.log).toEqual(["push 1", "switch 2"]);
     expect(w.busyDuring).toEqual([true]);
     expect(w.work.busy()).toBe(false);
   });
 
-  it("opens the store with the key, and forgets stale words there too", async () => {
+  it("opens the store with the key, and keeps words that don't open the envelope there too", async () => {
     const w = await world({ held: newPhrase(provider), open: false });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["forget", "start 2"]);
+    expect(w.log).toEqual(["start 2"]);
   });
 
   it("moves a store whose first envelope was refused, at the same epoch: everything it wrote goes up under the Pocket's key", async () => {
@@ -110,7 +136,7 @@ describe("takeHandover", () => {
       refused: true,
     });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["push 1", "forget", "switch 2"]);
+    expect(w.log).toEqual(["push 1", "switch 2"]);
   });
 
   it("keeps words that open the envelope", async () => {
@@ -127,7 +153,7 @@ describe("takeHandover", () => {
       stopped: true,
     });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["forget", "aside 2"]);
+    expect(w.log).toEqual(["aside 2"]);
     expect(w.busyDuring).toEqual([true]);
   });
 
@@ -147,5 +173,18 @@ describe("takeHandover", () => {
     const w = await world({ held: null, open: false, stopped: true });
     await takeHandover(w.deps, key);
     expect(w.log).toEqual(["start 2"]);
+  });
+
+  it("refuses a key older than the one it holds: nothing sent, nothing moved", async () => {
+    const w = await world({
+      held: null,
+      open: true,
+      openEpoch: 3,
+      refused: true,
+    });
+    await expect(takeHandover(w.deps, key)).rejects.toBeInstanceOf(
+      OlderKeyError,
+    );
+    expect(w.log).toEqual([]);
   });
 });

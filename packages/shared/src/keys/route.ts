@@ -44,3 +44,23 @@ export function keyIsStale(s: {
   if (s.keptEpoch === null || s.pending !== null) return false;
   return s.keptEpoch < s.serverEpoch;
 }
+
+/** A key of an earlier epoch than the one this device holds: refused, nothing changed. */
+export class OlderKeyError extends Error {
+  constructor() {
+    super("keys: a key older than this device's");
+    this.name = "OlderKeyError";
+  }
+}
+
+/**
+ * A device never goes back to an earlier epoch's key: the server only ever
+ * raises a Pocket's. Called with the key held for the same Pocket (null:
+ * none) before a key that came is kept, opened or sent under.
+ */
+export function refuseOlderKey(
+  held: { epoch: number } | null,
+  next: { epoch: number },
+): void {
+  if (held !== null && next.epoch < held.epoch) throw new OlderKeyError();
+}

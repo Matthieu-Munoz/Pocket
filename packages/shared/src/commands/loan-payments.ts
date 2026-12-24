@@ -7,6 +7,7 @@ import { loanRemaining } from "../engine/balances";
 import type { MonthStartRule } from "../engine/calendar";
 import { isCounted } from "../engine/first-month";
 import { dueDate, scheduledIn } from "../engine/schedule";
+import { originOf } from "../local/hlc";
 import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
 
@@ -14,7 +15,8 @@ function untouched(state: LocalState, row: Transaction, line: Line): boolean {
   const record = state.record("transaction", row.id);
   const month = row.occurrenceMonth;
   return (
-    !!record?.hlc.startsWith("0000000000000-0000-") &&
+    !!record &&
+    originOf(record).startsWith("0000000000000-0000-") &&
     record.data?.tags.length === 0 &&
     month !== null &&
     row.countsFor === month &&

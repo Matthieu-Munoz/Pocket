@@ -42,6 +42,9 @@ export const DATED_LINE_KINDS: readonly LineKind[] = [
   "savings",
 ];
 
+/** The most payments a line in instalments can have (the instalment request's own limit). */
+export const INSTALMENT_COUNT_MAX = 120;
+
 export const lineFields = {
   groupId: idSchema,
   name: z
@@ -76,7 +79,11 @@ export const lineFields = {
   /** Loan payment line: the loan account it pays down. */
   loanAccountId: idSchema.nullable(),
   instalmentTotal: positiveCentsSchema.nullable(),
-  instalmentCount: z.int().min(1, M.instalmentCountMin).nullable(),
+  instalmentCount: z
+    .int()
+    .min(1, M.instalmentCountMin)
+    .max(INSTALMENT_COUNT_MAX)
+    .nullable(),
   sortOrder: sortOrderSchema,
 };
 

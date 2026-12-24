@@ -95,10 +95,13 @@ describe("cells", () => {
     expect(csvTime(null)).toBe("");
   });
 
-  it("quotes only a cell holding ;, a quote or a line break", () => {
+  it("quotes a cell holding a separator (; , or a tab), a quote or a line break", () => {
     expect(csvCell("Courses")).toBe("Courses");
     expect(csvCell('a;"b"')).toBe('"a;""b"""');
     expect(csvCell("a\nb")).toBe('"a\nb"');
+    expect(csvCell("Pain, =1+1")).toBe('"Pain, =1+1"');
+    expect(csvCell("a\tb")).toBe('"a\tb"');
+    expect(csvCell("12,50")).toBe("12,50");
   });
 });
 

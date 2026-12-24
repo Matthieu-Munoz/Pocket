@@ -3187,9 +3187,12 @@
     "digest": "636a13e1a5888f0671df6e1c76ac21d7d6db592424aeb71e3228034d4fdfab08"
   },
   "apps/mobile/src/ui/sync/StoreBench.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.row.receive"],
+    "reason": "A development bench passes the key's proof with each push. No rendered element, state or movement changes.",
+    "evidence": "Mobile typecheck; no visual change to capture",
     "area": "sync",
-    "digest": "7abbe7930ac2e5da4be8b04b23d679149213076d7a07740be79e95b562623cc2",
-    "baseline": true
+    "digest": "4468731b2d4fa62c7120f490c8890d3dfef9df1f8c452c99af52d4168d6efb15"
   },
   "apps/mobile/src/ui/sync/useRelayRangeSync.tsx": {
     "area": "sync",
@@ -4583,7 +4586,7 @@
     "digest": "a1ff456739b8df6084e6be9e1748cf5fb6efa1b4a21d5330b914a623711710d8"
   },
   "apps/web/src/local/react.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change",
@@ -4591,10 +4594,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "The store passes the existing sign-out decision through to the final write. No new feedback or layout. The settings dialog continues to own the pending interaction.",
-    "evidence": "Local IndexedDB tests cover overwritten and uploaded outbox entries. Chromium leave.spec holds logout while another tab saves, signs back in with the test account and checks the relay. Device evidence remains open.",
+    "reason": "The store handle gains heldKey, which reads the key for a rotation. No rendered element, state or movement changes.",
+    "evidence": "Web typecheck and the src/local and src/keys unit tests; no visual change to capture",
     "area": "controls",
-    "digest": "ecb78d7496b6a3c0ea2241128df9235eb5d0e9b027b740eba45cd545ddc22563"
+    "digest": "aeade4362c7ed54023485a1f33d579c148c8e075952bf5824148c13efbf19c4a"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",

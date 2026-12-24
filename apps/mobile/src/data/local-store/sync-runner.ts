@@ -66,6 +66,8 @@ export type RelayApi = {
   confirmPull?(after: number, receipt?: string): Promise<void>;
   push(
     rows: SealedRow[],
+    /** Of the key that sealed them (`LocalStore.relayProof`). */
+    proof: string,
     active?: () => boolean,
     receipt?: string,
   ): Promise<{
@@ -88,6 +90,7 @@ export type SyncStore = Pick<
   | "quarantineCount"
   | "meta"
   | "firstPullDone"
+  | "relayProof"
   | "subscribe"
 >;
 
@@ -348,7 +351,12 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     if (await store.anchorClock(server)) return;
     const wall = deps.now();
     const corrected = wall + store.meta.clockOffsetMs;
-    if (Math.abs(corrected - server) <= MAX_CLOCK_AHEAD_MS) return;
+    // A date still in doubt is told each time: it may be settled now.
+    if (
+      !store.meta.clockDoubt &&
+      Math.abs(corrected - server) <= MAX_CLOCK_AHEAD_MS
+    )
+      return;
     await store.setClockOffset(server - wall);
   }
 
@@ -359,6 +367,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       if (rows.length === 0) return;
       const answer = await relay.push(
         rows,
+        store.relayProof,
         canSend,
         store.meta.pullReceipt ?? (store.cursor === 0 ? "initial" : undefined),
       );
@@ -531,11 +540,12 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
   return {
     start() {
       if (unsubscribe || stopped) return;
-      unsubscribe = store.subscribe(() => {
+      unsubscribe = store.subscribe((_notes, _more, cause) => {
         void track(
           recount().then((n) => {
             emit();
-            if (n > 0 && canSend()) return trigger();
+            // A clock correction's own changes wait for the next trigger.
+            if (cause !== "clock" && n > 0 && canSend()) return trigger();
           }),
         );
       });

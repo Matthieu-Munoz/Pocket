@@ -45,8 +45,14 @@ export function relayApiOf(
       // The next pull will still start at this cursor if new rows arrived.
       await api.syncPull({ query: { after, ...(receipt ? { receipt } : {}) } });
     },
-    async push(rows, active, receipt) {
-      const answer = await pushSealed(api, rows.map(toWire), active, receipt);
+    async push(rows, proof, active, receipt) {
+      const answer = await pushSealed(
+        api,
+        rows.map(toWire),
+        proof,
+        active,
+        receipt,
+      );
       return {
         seq: answer.seq,
         receipt: answer.receipt,

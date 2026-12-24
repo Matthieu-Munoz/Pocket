@@ -6,6 +6,7 @@ import {
   type CommandType,
   createApiClient,
   type FetchLike,
+  type HeldKey,
   type Id,
   type IsoDate,
   type LocalRecord,
@@ -51,6 +52,8 @@ export type LocalStoreHandle = TabSnapshot & {
   unlock(key: DataKey, options: { remember: boolean }): Promise<void>;
   /** The key rotation's switch: the store starts again under the new key, in place (no reload). */
   switchKey(key: DataKey, options: { remember: boolean }): Promise<void>;
+  /** The key this browser holds for the Pocket, as the relay knows it, or null. */
+  heldKey(): Promise<HeldKey | null>;
   /** This browser's own changes pushed past the home's pull position back among the unsent ones (local-only's turn-off); resolves with the outbox's size. */
   keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
   /** The records no relay has yet (the outbox's), for their plain export. */
@@ -296,6 +299,7 @@ function useActions(context: ContextValue): StoreActions {
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       switchKey: (key: DataKey, options: { remember: boolean }) =>
         tab ? tab.switchKey(key, options) : Promise.reject(new NoLeaderError()),
+      heldKey: () => (tab ? tab.heldKey() : Promise.resolve(null)),
       keepOwnUnsent: (home: { pulledSeq: number }) =>
         tab ? tab.keepOwnUnsent(home) : Promise.reject(new NoLeaderError()),
       unsentRecords: () =>

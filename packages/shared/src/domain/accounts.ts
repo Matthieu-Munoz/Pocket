@@ -9,7 +9,7 @@ import {
   timestampSchema,
 } from "./common";
 import { SCHEMA_MESSAGES } from "./messages";
-import { idSchema, isoDateSchema, monthKeySchema } from "./primitives";
+import { idSchema, isoDateSchema, ruleMonthSchema } from "./primitives";
 
 export const ACCOUNT_KINDS = [
   "current",
@@ -41,7 +41,7 @@ const accountFields = {
  * budget's (owner round 3, design §4). Null: _Comme le budget_.
  */
 export const accountMonthStartSchema = z.object({
-  fromMonth: monthKeySchema,
+  fromMonth: ruleMonthSchema,
   startDay: z.int().min(1).max(31).nullable(),
 });
 export type AccountMonthStart = z.infer<typeof accountMonthStartSchema>;

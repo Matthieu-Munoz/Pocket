@@ -137,7 +137,7 @@ describe.skipIf(!SERVER)("Y3: the other device", () => {
           }),
         );
         for (let i = 0; i < rows.length; i += 100) {
-          await relay.push(rows.slice(i, i + 100));
+          await relay.push(rows.slice(i, i + 100), keys.proof);
         }
         log(`year ${rows.length} records on the relay`);
         // A fresh device has no month rule until the fixture has landed.

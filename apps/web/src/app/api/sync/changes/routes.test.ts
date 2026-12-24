@@ -503,6 +503,8 @@ describe("lossless recovery", () => {
   it("hides interrupted parts and checks the exact ciphertext before assigning one sequence", async () => {
     const w = await world();
     const row = sealed(w.phone, { blob: randomB64(2 * PART_BYTES + 1) });
+    // This Pocket's key isn't confirmed: the relay takes any proof.
+    const proof = randomB64(32);
     const requests: SyncPushRequest[] = [];
     const send = (body: SyncPushRequest) =>
       call("syncPush", {
@@ -517,7 +519,7 @@ describe("lossless recovery", () => {
         return ok("syncPush", await send(body));
       },
     };
-    await expect(pushSealed(api, [row])).rejects.toThrow("disconnect");
+    await expect(pushSealed(api, [row], proof)).rejects.toThrow("disconnect");
     expect(await storedRecords(w.owner.pocketId)).toBe(0);
     const last = requests[2]?.part;
     if (!last) throw new Error("expected last part");
@@ -536,7 +538,7 @@ describe("lossless recovery", () => {
     ).toBe("403 forbidden");
     expect(await storedRecords(w.owner.pocketId)).toBe(0);
     for (let retry = 0; retry < 2; retry++) {
-      expect(await pushSealed(api, [row])).toMatchObject({
+      expect(await pushSealed(api, [row], proof)).toMatchObject({
         seq: 1,
         superseded: [],
         verified: last.digest,
@@ -551,7 +553,7 @@ describe("lossless recovery", () => {
     ).toHaveLength(0);
     const newer = sealed(w.browser, { slot: row.slot });
     await push(w.browser, [newer]);
-    expect((await pushSealed(api, [row])).superseded).toEqual([
+    expect((await pushSealed(api, [row], proof)).superseded).toEqual([
       { slot: row.slot, hlc: newer.hlc },
     ]);
     expect(ok("syncPull", await pull(w.browser, 0)).records).toEqual([newer]);
