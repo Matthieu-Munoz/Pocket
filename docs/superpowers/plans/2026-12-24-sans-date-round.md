@@ -1,6 +1,6 @@
 # Sans date fixe round
 
-Named round `sans-date`, on `claude/sans-date-round-7d781c`, cut from `actions-round` at `30daaa6d`. Ships after Keel, motion and actions, on the owner's word. Follows [phase-sessions.md](../phase-sessions.md).
+Named round `sans-date`, on `claude/sans-date-round-7d781c`, cut from `actions-round` at `30daaa6d`. Keel, motion and actions have shipped; this one waits for the owner's word. Follows [phase-sessions.md](../phase-sessions.md).
 
 **The owner's words (24 December 2026):** "I feel like there's still one type of spending not categorised: let's say I know next month I'll need to go to the coiffeur, that's a one time spent somewhere in the month. Not a budget to spend throughout the month and no fixed date. I'm pretty sure the app doesn't allow that. And if it does, it's not obvious nor intuitive so we must fix that accordingly. Think of everything and fill in all the gaps."
 
@@ -40,3 +40,56 @@ The shared part comes first (engine, commands, copy, views). Then both apps wire
 5. **À venir.** A ticket with no `date`: _en janvier_, spoken too.
 6. **Clôture.** `undone` asked about before closing, with the same choices.
 7. **Rapports** (_Prévoir_), kit pages and any other place that names a line's kind.
+
+## Motion report
+
+Against `actions-round` `9d166588`, since shipped.
+
+- **Coverage:** 27 component files changed, 15 on Android and 12 on web, each with a receipt in `surfaces.json`.
+- **Decisions:** all `reuse`. No new ID, shape or duration. What appears, leaves or changes uses the approved rows, menus, slips, tickets, fields, sheets and snackbars.
+- **Implementation:** the only layout change is Clôture's slip on Android, whose two answers stack when they ask about one of these purchases; on web they stack when a label doesn't fit.
+- **Verification:** `motion:check` and `motion:test` pass. End states seen in browser captures (390 and 1280 px, light and dark) and on an Android emulator (debug build; font at 1.0 and 2.0; dark; animations at 0).
+- **Catalogue:** unchanged.
+- **Gaps:** nobody watched the movement itself: no verdict on smoothness, timing or haptics. No phone, no TalkBack, no Safari.
+
+## Outcome
+
+Built on both apps, 24 December 2026, on `claude/sans-date-round-7d781c`. Not pushed, not merged, not deployed.
+
+**The story, checked.** In the browser (`e2e/undated.spec.ts`, 6 tests) and by hand on an Android emulator:
+
+- A 25 € purchase is planned for January from Plan and from Add, and À venir shows it _en janvier_, _sans date fixe_, with no day.
+- Paying 22 € raises _Reste à dépenser_ by exactly 3 € (482,85 to 485,85 on Android).
+- _Déplacer en janvier_ gives December its money back, and _Annuler_ takes it again. The same from Clôture.
+
+**Found by looking, and fixed:** Android's Clôture counted 25 € too much until the purchase was answered; _Déplacer en …_ overflowed or crowded its button on both apps; Android's snackbar didn't say _c'est fait_; a made purchase wasn't last in Add.
+
+**When it ships.** One new optional field on a line, inside the encrypted records: no migration. An older app keeps working, and drops the flag if it edits such a line, which then reads as _au fil du mois_. Update the phone and reload every open tab.
+
+### Gate
+
+Run locally on 24 December in a clean worktree, the machine shared with other sessions. **No single `pnpm verify --docker` run was green from end to end;** every step passed on `087753e9`, across the runs below, except the web unit tests, which passed whole on `5b7d858d`.
+
+| Step                                                                                       | Result | Commit     |
+| ------------------------------------------------------------------------------------------ | ------ | ---------- |
+| Tokens, motion check, schema, lint, typecheck, web build, no dev door                      | pass   | `087753e9` |
+| Docker images and smoke test, Android bundle, motion previews                              | pass   | `087753e9` |
+| Unit: shared 3549, Android 4706 (2 skipped), db 40, tokens 80, admin 19                    | pass   | `087753e9` |
+| Unit: web 3589, with 4 workers                                                             | pass   | `5b7d858d` |
+| Browser, every spec: 709 passed, 56 skipped (55 only take screenshots, 1 needs `next dev`) | pass   | `087753e9` |
+
+`5b7d858d` adds only `setup-edits.spec.ts` (17 of 17 there), an admin script (its test passes) and a doc. What comes after it is docs.
+
+What failed on the way:
+
+- **Ours, fixed:** two unaligned tables (lint), and `/reports` 149 bytes over its 394 kB. Naming a line's type loaded all of the editor's form logic; it is now in `line-kind-form.ts`, and the page is 0.78 kB lighter.
+- **One failure each, a different test each time, none seen twice:** `PurchaseSheet.test.tsx` (40 ms wait, since fixed in the actions round), `offline-online.test.ts` (30 s database setup), `plan.spec.ts:800` (its detail was lost; 4 of 4 since), `activity.spec.ts:934` (read while _envoi…_ showed), `slip-glide.wiring.test.ts` and `plan-motion.wiring.test.ts` (they catch a short movement as it plays; 6 of 6 alone, each). Read as machine load.
+
+**Not checked:** a real phone, TalkBack, Safari, real sync between two devices with these lines, and on a device: closing the month for real, a recurring one, the form in dark.
+
+### Left
+
+- **_Projet_** still asks for a day it doesn't need (decision 13).
+- Leaving the new line opened from Add loses what was typed on Android, and not on web (decision 16).
+- At 200 % text, Android's Clôture slip cuts the bottom of a _g_ in its title. The title is every slip's, not only this round's.
+- `TransactionEditor.tsx` has a type error once Expo has generated its route types (`addPath`, from `b98fc582`); a clean checkout doesn't show it.
