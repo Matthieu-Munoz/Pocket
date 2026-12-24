@@ -205,7 +205,7 @@ function phone() {
           keysEnvelopePut: unexpected,
           syncPull: unexpected,
           // A resumed switch asks first that its key is still the Pocket's.
-          devicesKey: async () => ({ confirmed: true }),
+          devicesKey: async () => ({ confirmed: true, allUpdated: true }),
           syncPush: async ({ body }) => {
             fail("upload");
             uploaded.push(...body.records.map((r) => r.epoch));
