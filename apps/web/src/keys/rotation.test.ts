@@ -270,7 +270,14 @@ describe("the switch in place (review nit: a browser not remembered keeps its ne
     const dataKey = new Uint8Array(32).fill(3);
     const switched = await runWebRotation({
       pocketId: POCKET,
-      from: { epoch: 7, dataKey, step: "commit", uploaded: 0, newWords: null },
+      from: {
+        pocketId: POCKET,
+        epoch: 7,
+        dataKey,
+        step: "commit",
+        uploaded: 0,
+        newWords: null,
+      },
       read: () => null,
       store: () => store.handle,
       doneNote: "Pixel 6 retiré, nouvelle clé en place",
