@@ -5,15 +5,18 @@
 //   node --env-file-if-exists=../../.env scripts/confirm-key.ts list all-unconfirmed
 //   node --env-file-if-exists=../../.env scripts/confirm-key.ts set <pocketId> <deviceId>
 //   node --env-file-if-exists=../../.env scripts/confirm-key.ts replace <pocketId> <deviceId>
+//   node --env-file-if-exists=../../.env scripts/confirm-key.ts way-back <pocketId> <deviceId>
 //
 // `list` shows the recovery envelope's writer and each device with the start
 // of the key verifier it claims; `set` makes one device's claim the Pocket's
 // key, only when it has none. Until then the Pocket syncs, but its words,
-// its key and its data home can't change. `replace` puts another device's
-// claim in place of the key on record: a wrong `set`, or an owner whose
-// phone can't take its budget back by itself. Both ask to type the claim
-// when it isn't the envelope writer's. Nothing printed is a secret: a
-// verifier opens nothing.
+// its key and its data home can't change. `replace` corrects a wrong
+// `set`, with sync on only. `way-back` is for an owner whose phone can't take
+// its budget back by itself: the Pocket stays as it is, and « Garder les
+// données de cet appareil » then works on that phone. A removed phone first
+// signs in again and opens the app, which shows its key. All but a `set` of
+// the envelope writer's claim ask to type the claim. Nothing printed is a
+// secret: a verifier opens nothing.
 import { registerHooks } from "node:module";
 import { createInterface } from "node:readline";
 
@@ -45,22 +48,25 @@ registerHooks({
 });
 
 const { createDb } = await import("@pocket/db");
-const { confirmClaim, listClaims, previewClaim, shownLabel } = await import(
-  "../src/server/keys/confirm-key"
-);
+const { COMMANDS, confirmClaim, listClaims, previewClaim, shownLabel } =
+  await import("../src/server/keys/confirm-key");
 type PocketId = Parameters<typeof confirmClaim>[2];
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const [command, pocketId = "", deviceId = ""] = process.argv.slice(2);
+const chosen = COMMANDS.find((name) => name === command);
 const listing =
   command === "list" && (pocketId === "all-unconfirmed" || UUID.test(pocketId));
 const choosing =
-  (command === "set" || command === "replace") &&
-  UUID.test(pocketId) &&
-  UUID.test(deviceId);
+  chosen !== undefined && UUID.test(pocketId) && UUID.test(deviceId);
 if (!listing && !choosing) {
   console.error(
-    "usage: confirm-key.ts list <pocketId|all-unconfirmed>\n       confirm-key.ts set <pocketId> <deviceId>\n       confirm-key.ts replace <pocketId> <deviceId>",
+    [
+      "usage: confirm-key.ts list <pocketId|all-unconfirmed>",
+      ...COMMANDS.map(
+        (c) => `       confirm-key.ts ${c} <pocketId> <deviceId>`,
+      ),
+    ].join("\n"),
   );
   process.exit(2);
 }
@@ -84,9 +90,9 @@ async function typeLine(question: string): Promise<string> {
 
 const db = createDb(url, { max: 1 });
 try {
-  if (command === "set" || command === "replace") {
+  if (chosen) {
     const ids = [pocketId as PocketId, deviceId as PocketId] as const;
-    const seen = await previewClaim(db, command, ...ids);
+    const seen = await previewClaim(db, chosen, ...ids);
     let refusal: string | null = seen.ok ? null : seen.reason;
     if (seen.ok) {
       let typed: string | null = null;
@@ -95,12 +101,17 @@ try {
         typed = await typeLine(`Type ${seen.claim} to go on: `);
         console.log("");
       }
-      const done = await confirmClaim(db, command, ...ids, {
+      const done = await confirmClaim(db, chosen, ...ids, {
         claim: seen.claim,
         typed,
       });
-      if (done.ok) console.log(`done: ${pocketId} has key ${done.claim}`);
-      else refusal = done.reason;
+      if (done.ok) {
+        console.log(
+          chosen === "way-back"
+            ? `done: ${deviceId} may take its budget back with key ${done.claim}`
+            : `done: ${pocketId} has key ${done.claim}`,
+        );
+      } else refusal = done.reason;
     }
     if (refusal !== null) {
       console.error(`nothing changed: ${refusal}`);
@@ -119,7 +130,7 @@ try {
       );
       for (const d of pocket.devices) {
         console.log(
-          `  ${d.id}  ${d.platform}  ${d.state}  key ${d.claim ?? "none"}  rows ${d.rows}  created ${d.createdAt.toISOString()}  seen ${d.lastSeenAt.toISOString()}  ${shownLabel(d.label)}`,
+          `  ${d.id}  ${d.platform}  ${d.state}  key ${d.claim ?? "none"}${d.home ? `  home key ${d.home.key ?? "not shown yet"} since epoch ${d.home.epoch}` : ""}  rows ${d.rows}  created ${d.createdAt.toISOString()}  seen ${d.lastSeenAt.toISOString()}  ${shownLabel(d.label)}`,
         );
       }
     }

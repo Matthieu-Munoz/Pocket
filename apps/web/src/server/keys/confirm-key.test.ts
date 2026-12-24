@@ -4,13 +4,21 @@ import { fileURLToPath } from "node:url";
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import type { Id } from "@pocket/shared";
-import { afterAll, beforeAll, expect, it } from "vitest";
-import { createTestAccount } from "@/server/auth/testing";
-import { addDevice, verifier } from "@/server/relay/testing";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createTestAccount, type TestAccount } from "@/server/auth/testing";
+import {
+  addDevice,
+  call,
+  confirmKey,
+  failure,
+  ok,
+  verifier,
+} from "@/server/relay/testing";
 import { shownLabel } from "./confirm-key";
 
 const web = fileURLToPath(new URL("../../../", import.meta.url));
 let t: TestDb;
+vi.mock("@/server/db", () => ({ getDb: () => t.db }));
 beforeAll(async () => {
   t = await createTestDb();
 });
@@ -122,7 +130,7 @@ it("asks to type a claim that isn't the envelope writer's, and replaces a key on
   const { deviceId: tablet } = await addDevice(t.db, owner, "android", "Tab");
   const keys = {
     phone: keyBytes("A".repeat(43)),
-    tablet: keyBytes("B".repeat(42) + "A"),
+    tablet: keyBytes(`${"B".repeat(42)}A`),
   };
   const start = (key: Uint8Array) =>
     Buffer.from(key).toString("hex").slice(0, 8);
@@ -180,8 +188,8 @@ it("asks to type a claim that isn't the envelope writer's, and replaces a key on
   expect(await pocket()).toEqual({ key: start(keys.phone), epoch: 1 });
   expect((await right()).text).toContain("already the Pocket's");
 
-  // Sync off, nothing stored: the other key gets a number of its own, and
-  // the phone that had the replaced one as the home has no way back to it.
+  // Nothing stored: the other key gets a number of its own, and the phone
+  // that had the replaced one as the home has no way back to it.
   await t.db
     .delete(schema.keyEnvelopes)
     .where(sql`${schema.keyEnvelopes.pocketId} = ${owner.pocketId}`);
@@ -209,7 +217,161 @@ it("asks to type a claim that isn't the envelope writer's, and replaces a key on
     [null, null],
     [null, null],
   ]);
+  await t.db
+    .update(schema.pockets)
+    .set({ syncMode: "local", homeDeviceId: tablet })
+    .where(sql`${schema.pockets.id} = ${owner.pocketId}`);
+  expect((await run("replace", owner.pocketId, phone)).text).toContain(
+    "sync is off: use way-back",
+  );
 }, 60_000);
+
+describe("way-back", () => {
+  const K = {
+    phone: "A".repeat(43),
+    middle: `${"B".repeat(42)}A`,
+    now: `${"C".repeat(42)}A`,
+  };
+  const start = (proof: string) =>
+    Buffer.from(keyBytes(proof)).toString("hex").slice(0, 8);
+  const post = (
+    route: "pocketSyncMode" | "pocketHome" | "devicesKey",
+    device: { bearer: Record<string, string> },
+    body: object,
+  ) => call(route, { headers: device.bearer, body });
+
+  /** The phone's budget, then the tablet's, which the Pocket has now; the phone was removed and signed in again. */
+  async function removedAndBack(mode: "cloud" | "local") {
+    const owner = await createTestAccount(t.db, {
+      client: "mobile",
+      device: { platform: "android", label: "Tab" },
+    });
+    const tablet = { deviceId: owner.deviceId as Id, bearer: owner.bearer };
+    const old = await addDevice(t.db, owner, "android", "Pixel 8");
+    await confirmKey(t.db, owner.pocketId, K.phone);
+    ok(
+      "pocketSyncMode",
+      await post("pocketSyncMode", old, {
+        mode: "local",
+        homeDeviceId: old.deviceId,
+        proof: K.phone,
+      }),
+    );
+    ok("pocketHome", await post("pocketHome", tablet, { proof: K.now }));
+    if (mode === "cloud") {
+      ok(
+        "pocketSyncMode",
+        await post("pocketSyncMode", tablet, { mode, proof: K.now }),
+      );
+    }
+    ok(
+      "devicesRevoke",
+      await call("devicesRevoke", {
+        headers: tablet.bearer,
+        id: old.deviceId,
+      }),
+    );
+    const phone = await addDevice(t.db, owner, "android", "Pixel 8");
+    // The app shows the key it holds: refused, and noted.
+    expect(
+      failure(await post("devicesKey", phone, { proof: K.phone, epoch: 1 })),
+    ).toBe("409 epoch_stale");
+    return { pocketId: owner.pocketId, tablet, phone };
+  }
+  const pocketOf = async (pocketId: Id) => {
+    const [row] = await t.db
+      .select()
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
+    return row;
+  };
+  /** « Garder les données de cet appareil », as the app sends it (sync-mode/flows.ts). */
+  const keepThisPhone = (
+    mode: "cloud" | "local",
+    phone: { deviceId: Id; bearer: Record<string, string> },
+  ) =>
+    mode === "local"
+      ? post("pocketHome", phone, { proof: K.phone })
+      : post("pocketSyncMode", phone, {
+          mode: "local",
+          homeDeviceId: phone.deviceId,
+          proof: K.phone,
+        });
+
+  it.each(["cloud", "local"] as const)(
+    "with sync %s, changes nothing until the owner keeps that phone's data",
+    async (mode) => {
+      const { pocketId, tablet, phone } = await removedAndBack(mode);
+      const before = await pocketOf(pocketId);
+      if (mode === "cloud") {
+        expect(failure(await keepThisPhone(mode, phone))).toBe(
+          "403 key_refused",
+        );
+      }
+      const typed = `${start(K.phone)}\n`;
+      const command = ["way-back", pocketId, phone.deviceId] as const;
+      expect((await run(...command)).code).toBe(1);
+      const given = await runTyping(typed, ...command);
+      expect(given.text).toContain("Nothing changes until its owner chooses");
+      expect(given.code).toBe(0);
+      expect(await pocketOf(pocketId)).toEqual(before);
+      expect((await run("list", pocketId)).text).toContain(
+        `home key ${start(K.phone)} since epoch 0`,
+      );
+
+      const kept = await keepThisPhone(mode, phone);
+      const info = ok(mode === "local" ? "pocketHome" : "pocketSyncMode", kept);
+      expect(info).toMatchObject({ syncMode: "local", keyEpoch: 3 });
+      expect(info.homeDevice?.id).toBe(phone.deviceId);
+      ok(
+        "pocketSyncMode",
+        await post("pocketSyncMode", phone, { mode: "cloud", proof: K.phone }),
+      );
+      // The tablet's budget came after: it can't take its place again.
+      expect(
+        failure(
+          await post("pocketSyncMode", tablet, {
+            mode: "local",
+            homeDeviceId: tablet.deviceId,
+            proof: K.now,
+          }),
+        ),
+      ).toBe("403 key_refused");
+    },
+    60_000,
+  );
+
+  it("is for a live Android device with a claim of its own", async () => {
+    const { pocketId, tablet, phone } = await removedAndBack("cloud");
+    const owner = await pocketOf(pocketId);
+    const [user] = await t.db
+      .select({ userId: schema.devices.userId })
+      .from(schema.devices)
+      .where(sql`${schema.devices.id} = ${phone.deviceId}`);
+    const browser = await addDevice(
+      t.db,
+      { pocketId, userId: user?.userId } as TestAccount,
+      "web",
+      "Firefox",
+    );
+    const silent = await addDevice(
+      t.db,
+      { pocketId, userId: user?.userId } as TestAccount,
+      "android",
+      "Pixel 4",
+    );
+    for (const [device, reason] of [
+      [browser.deviceId, "only an Android device"],
+      [silent.deviceId, "claimed no key"],
+      [tablet.deviceId, "already the Pocket's"],
+    ] as const) {
+      const refused = await run("way-back", pocketId, device);
+      expect(refused.code).toBe(1);
+      expect(refused.text).toContain(reason);
+    }
+    expect(await pocketOf(pocketId)).toEqual(owner);
+  }, 60_000);
+});
 
 it("keeps French names readable", () => {
   expect(shownLabel("Téléphone d’Élise")).toBe('"Téléphone d’Élise"');

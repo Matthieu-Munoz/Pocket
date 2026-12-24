@@ -19,6 +19,8 @@ export type DeviceClaim = {
   state: "live" | "stopped" | "removed";
   /** The first 8 hex digits of the claimed key's verifier; null without a claim. */
   claim: string | null;
+  /** The home it may take the budget back as: its key's start and first epoch. */
+  home: { key: string | null; epoch: number } | null;
   /** The relay's rows this device wrote last. */
   rows: number;
 };
@@ -95,6 +97,13 @@ export async function listClaims(
             ? "stopped"
             : "live",
         claim: claimOf(device.keyVerifier),
+        home:
+          device.homeKeyEpoch === null
+            ? null
+            : {
+                key: claimOf(device.homeKeyVerifier),
+                epoch: device.homeKeyEpoch,
+              },
         rows,
       })),
     });
@@ -102,10 +111,20 @@ export async function listClaims(
   return out;
 }
 
+/**
+ * `set`: the claim becomes the key of a Pocket that has none. `replace`: it
+ * takes the place of a wrong `set`. `way-back`: the Pocket stays as it is,
+ * and the device may take its own budget back from the app.
+ */
+export const COMMANDS = ["set", "replace", "way-back"] as const;
+export type Command = (typeof COMMANDS)[number];
+
 export type Refusal =
   | "no such Pocket"
   | "already confirmed: use replace"
   | "not confirmed yet: use set"
+  | "sync is off: use way-back"
+  | "only an Android device can be the data home"
   | "that key is already the Pocket's"
   | "no such device in this Pocket"
   | "the device was removed"
@@ -122,7 +141,7 @@ export type Choice =
 
 async function choose(
   db: Db | Tx,
-  command: "set" | "replace",
+  command: Command,
   pocketId: Id,
   deviceId: Id,
   lock: boolean,
@@ -140,6 +159,9 @@ async function choose(
   if (command === "replace" && !pocket.keyVerifier) {
     return no("not confirmed yet: use set");
   }
+  if (command === "replace" && pocket.syncMode !== "cloud") {
+    return no("sync is off: use way-back");
+  }
   const [device] = await db
     .select()
     .from(devices)
@@ -148,6 +170,9 @@ async function choose(
     );
   if (!device) return no("no such device in this Pocket");
   if (device.revokedAt) return no("the device was removed");
+  if (command === "way-back" && device.platform !== "android") {
+    return no("only an Android device can be the data home");
+  }
   const verifier = device.keyVerifier;
   const claim = claimOf(verifier);
   if (!verifier || !claim) return no("the device has claimed no key");
@@ -167,19 +192,22 @@ async function choose(
     : [];
   const writersOwn =
     writer?.claim && Buffer.from(writer.claim).toString("hex") === hex;
-  const ask =
-    command === "replace"
-      ? "This replaces the key on record: devices with the old one are refused from then on."
-      : writersOwn
-        ? null
-        : "This isn't the key claimed by the device that wrote the recovery envelope.";
+  const ask = {
+    set: writersOwn
+      ? null
+      : "This isn't the key claimed by the device that wrote the recovery envelope.",
+    replace:
+      "Only to correct a wrong set: this replaces the key on record, and devices with the old one are refused from then on.",
+    "way-back":
+      "This lets the device take its own budget back in place of the one the Pocket has now. Nothing changes until its owner chooses to keep that phone's data in the app; the present budget's server copy is then deleted.",
+  }[command];
   return { ok: true as const, claim, ask, pocket, verifier };
 }
 
-/** What `set` or `replace` would do, for the operator to confirm. */
+/** What `command` would do, for the operator to confirm. */
 export async function previewClaim(
   db: Db,
-  command: "set" | "replace",
+  command: Command,
   pocketId: Id,
   deviceId: Id,
 ): Promise<Choice> {
@@ -190,21 +218,23 @@ export async function previewClaim(
 }
 
 /**
- * Makes the key `deviceId` claims the Pocket's: `set` only while it has
- * none, `replace` only over another. `typed` is the claim as the operator
- * typed it, needed when the preview asks. Checked again with the Pocket
- * locked: a claim that changed since the preview changes nothing.
+ * Runs `command` for the key `deviceId` claims. `typed` is the claim as the
+ * operator typed it, needed when the preview asks. Checked again with the
+ * Pocket locked: a claim that changed since the preview changes nothing.
  *
- * A replaced key raises the epoch when nothing is stored under the current
- * one, so two keys never share a number; with a server copy the epoch stays,
- * since its rows and its envelope are of that epoch. A rotation under way
- * ends, and what it stored goes. The chosen device's copy is the one that
- * counts: a stopped mark on it goes, and homes that had the replaced key
- * can't take the Pocket back.
+ * `replace` keeps the epoch while a server copy is stored, since its rows
+ * and its envelope are of that epoch, else raises it, so two keys never
+ * share a number. A rotation under way ends, and what it stored goes. A
+ * stopped mark on the chosen device goes, and homes that had the replaced
+ * key can't take the Pocket back.
+ *
+ * `way-back` records the claim as the device's home key, before every other
+ * home's: the server then takes « Garder les données de cet appareil » from
+ * it, with sync on or off, as from any former home (pocket.ts).
  */
 export async function confirmClaim(
   db: Db,
-  command: "set" | "replace",
+  command: Command,
   pocketId: Id,
   deviceId: Id,
   expected: { claim: string; typed: string | null },
@@ -220,6 +250,14 @@ export async function confirmClaim(
       (ask !== null && expected.typed?.trim().toLowerCase() !== claim)
     ) {
       return { ok: false, reason: "not confirmed" };
+    }
+    if (command === "way-back") {
+      await tx.execute(
+        sql`update devices set home_key_verifier = key_verifier, home_key_epoch =
+            least(${pocket.keyEpoch}::int, (select min(home_key_epoch) from devices where pocket_id = ${pocketId})) - 1
+          where id = ${deviceId}`,
+      );
+      return { ok: true, claim };
     }
     const set: Partial<typeof pockets.$inferInsert> = { keyVerifier: verifier };
     if (command === "replace") {
