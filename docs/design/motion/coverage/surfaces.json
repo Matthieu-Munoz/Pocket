@@ -1997,10 +1997,10 @@
       "controls.row.remove",
       "controls.value.update"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "tickets-motion.test.tsx (7), Unfold.test.tsx and RowMotion.test.tsx; mobile suite 4357 pass. Filmed on the emulator, optimised bundle: a ticket leaving and coming back, the only ticket, reduced motion; resting captures match. No physical phone, no TalkBack.",
     "area": "controls",
-    "digest": "80dc14205c53b85e12b13ccbf3e654adb5192badffac003b8f19cd664d9480e3"
+    "digest": "3bda46b0a1e9b87463fca6925af23c6e23d73a8f5041ac4440b6f30475401f41"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
@@ -2008,12 +2008,15 @@
       "home.lines.open",
       "home.bar.record-spending-against-a-line",
       "home.lines.reveal-above-the-dock",
-      "controls.details.open"
+      "controls.details.open",
+      "controls.row.remove",
+      "controls.row.add",
+      "controls.row.receive"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "tickets-motion.test.tsx (7), Unfold.test.tsx and RowMotion.test.tsx; mobile suite 4357 pass. Filmed on the emulator, optimised bundle: a ticket leaving and coming back, the only ticket, reduced motion; resting captures match. No physical phone, no TalkBack.",
     "area": "controls",
-    "digest": "df1133f4062d8a67c18284b86e5455c306639c6da0133e83196a6c797078f6f5"
+    "digest": "9d9f90766f523952d9499d07e7566b9810d42712f0c1a2cbf897530ef1cf02ad"
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "extend",
@@ -3934,10 +3937,10 @@
       "controls.value.update",
       "navigation.header.keep-the-page-colour"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "home-motion.wiring.test.ts in Chromium (50, 6 new): own change, sync, reduced motion, Back, Annuler midway; 15 resting comparisons identical from 320 to 1280. Not yet seen in the whole app with its database.",
     "area": "controls",
-    "digest": "ea33c642b57b7246afaf4fca5d98cd8327347b4b46bc63fe06ad4bbd3ab3bea6",
+    "digest": "5f3492c5a7ce5684afa124bbf58e3e348550c4ad22e528c5fbe98455a4d2b3c0",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -5577,12 +5580,13 @@
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions",
-      "home.upcoming.show-all"
+      "home.upcoming.show-all",
+      "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "home-motion.wiring.test.ts in Chromium (50, 6 new): own change, sync, reduced motion, Back, Annuler midway; 15 resting comparisons identical from 320 to 1280. Not yet seen in the whole app with its database.",
     "area": "controls",
-    "digest": "f004daa0a518e85ec093ad77cf89a79c2c93936c3e67602bd1631961c7f42ac2"
+    "digest": "6f35ad0496bff4121db521a181f6c14e9bfaab090f177cecf411f419c24280f9"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
     "decision": "reuse",
@@ -5907,12 +5911,13 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.save.save-a-line-or-group",
       "plan.margin.preview",
-      "plan.slip.fall-short"
+      "plan.slip.fall-short",
+      "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "home-motion.wiring.test.ts in Chromium (50, 6 new): own change, sync, reduced motion, Back, Annuler midway; 15 resting comparisons identical from 320 to 1280. Not yet seen in the whole app with its database.",
     "area": "plan",
-    "digest": "5cba3484d66c01f8b42b6ab4be1e9963ac237df69221ad656aa25d5089d6bc4f"
+    "digest": "7430b070584cb716e5cc9a36d251612f0034489f4d8bf533b9a9409080679fc5"
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
     "decision": "reuse",
@@ -7007,10 +7012,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. 24 Dec 2026, actions round: a strip's frame had a width of exactly 0, which Yoga gives its content too, so an arriving ticket stayed shut (undone Pas ce mois-ci, a line added in Plan). Fixed and seen on the emulator, debug build: both tickets come back; end state only, no verdict on smoothness.",
+    "reason": "Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
+    "evidence": "tickets-motion.test.tsx (7), Unfold.test.tsx and RowMotion.test.tsx; mobile suite 4357 pass. Filmed on the emulator, optimised bundle: a ticket leaving and coming back, the only ticket, reduced motion; resting captures match. No physical phone, no TalkBack.",
     "area": "controls",
-    "digest": "ff8ec4d556d517114d739cf77062cd1a1738d5e23b47dedf2e1d0169eef57c12"
+    "digest": "31f1ce767bed4cd3c3a215c154ad130a927717eb506ce2f00668adf162b9363a"
   },
   "apps/mobile/src/ui/system/list-fade.tsx": {
     "decision": "extend",
