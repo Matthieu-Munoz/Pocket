@@ -37,7 +37,12 @@ import { RenameDialog, RevokeDialog } from "../dialogs";
 import { Note, PAGE_GAP, Page } from "../parts";
 import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
-import { keysApi, rotateFromPhone, rotations } from "../services";
+import {
+  ensureClaimed,
+  keysApi,
+  rotateFromPhone,
+  settleRotation,
+} from "../services";
 
 type Open =
   | { kind: "sheet"; row: DeviceRow }
@@ -127,7 +132,7 @@ export function DevicesScreen() {
 
   // A rotation left halfway (the app was closed): it goes on.
   useEffect(() => {
-    rotations.read().then(
+    settleRotation().then(
       (saved) => {
         if (saved) rotate(null);
       },
@@ -146,7 +151,14 @@ export function DevicesScreen() {
     setOpen(null);
     try {
       if (lost) {
-        // Caught up first: the store is emptied when the new key comes.
+        // This phone's key must be the Pocket's: another one couldn't read
+        // what it would seal again. The lost device leaves all the same.
+        if ((await ensureClaimed({ again: true })) === "other") {
+          await keysApi.devicesRevoke({ params: { id: row.id } });
+          router.replace("/pair");
+          return;
+        }
+        // Caught up first: everything goes under the new key.
         await syncLocalNow();
         if ((await localController().unsentCount()) > 0) {
           haptic("reject");

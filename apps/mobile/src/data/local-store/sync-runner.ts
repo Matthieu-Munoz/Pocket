@@ -88,6 +88,7 @@ export type SyncStore = Pick<
   | "wipeTombstoneData"
   | "cursor"
   | "quarantineCount"
+  | "toSend"
   | "meta"
   | "firstPullDone"
   | "relayProof"
@@ -169,6 +170,11 @@ export type SyncRunnerDeps = {
   monoNow?: () => number;
   /** Sync turned off elsewhere, with this many unsent records. */
   onSyncOff?: (unsent: number) => void;
+  /**
+   * Before anything of a sync: this phone's key shown to the relay
+   * (keys/claim.ts). Rejecting, the sync ends there with its error.
+   */
+  beforeSync?: () => Promise<unknown>;
   /** The relay answered 401: the session must be renewed. */
   /** A 401: `unauthorized` (the session expired) or `device_revoked` (this phone was removed). */
   onUnauthorized?: (code: string) => void;
@@ -209,6 +215,13 @@ const RETRY_DELAYS = [5_000, 30_000, 120_000];
 /** Push rounds in one sync, so a writer that never stops can't hold it forever. */
 const MAX_PUSH_ROUNDS = 50;
 
+/** Refusals that the same sync, sent again, would only meet again. */
+const WAITS: ReadonlySet<string> = new Set([
+  "epoch_stale",
+  "key_refused",
+  "too_large",
+]);
+
 function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
   return new ApiError(0, "network", "network");
@@ -233,6 +246,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   let running: Promise<void> | null = null;
   let again = false;
+  /** The run already synced once more for what its own pull made ready. */
+  let sentMore = false;
   let lastError: ApiError | null = null;
   let attempt = 0;
   let retryTimer: unknown = null;
@@ -407,12 +422,12 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
         const seq = page.seq;
         await session.apply(page);
         if (!page.more) {
-          if (
-            session.repairing &&
-            !deps.holdPush?.() &&
-            (await deps.outboxCount())
-          )
+          // Rows that waited for one the pull brought go now, once: what
+          // still waits after that stays for a later sync.
+          if (!sentMore && !deps.holdPush?.() && store.toSend > 0) {
+            sentMore = true;
             again = true;
+          }
           if ((seq > after || session.repairing) && canSend())
             await relay.confirmPull?.(seq, page.receipt);
           return;
@@ -457,6 +472,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     try {
       for (;;) {
         try {
+          await deps.beforeSync?.();
+          if (!canSend()) return null;
           await pushAll();
           await pullAll();
           break;
@@ -490,15 +507,22 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
         off = true;
         const n = await recount();
         if (!stopped && off) deps.onSyncOff?.(n);
-      } else if (err.code === "unauthorized" || err.code === "device_revoked") {
+      } else if (
+        err.code === "unauthorized" ||
+        err.code === "device_revoked" ||
+        // The session is another account's: nothing goes there, the outbox
+        // stays for this Pocket's own.
+        err.code === "wrong_pocket"
+      ) {
         expired = true;
         deps.onUnauthorized?.(err.code);
       } else if (err.status === 0) {
         scheduleRetry();
       } else {
         failure = err;
-        // A stale epoch waits for the new key (keys-ux), not for a timer.
-        if (err.code !== "epoch_stale")
+        // These wait for a trigger, not for a timer: another key to get, no
+        // room for the rows.
+        if (!WAITS.has(err.code))
           scheduleRetry(err.status >= 500 && err.status < 600);
       }
       return err;
@@ -519,6 +543,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       again = true;
       return running;
     }
+    sentMore = false;
     running = (async () => {
       do {
         again = false;
@@ -542,10 +567,11 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       if (unsubscribe || stopped) return;
       unsubscribe = store.subscribe((_notes, _more, cause) => {
         void track(
-          recount().then((n) => {
+          recount().then(() => {
             emit();
             // A clock correction's own changes wait for the next trigger.
-            if (cause !== "clock" && n > 0 && canSend()) return trigger();
+            if (cause !== "clock" && store.toSend > 0 && canSend())
+              return trigger();
           }),
         );
       });

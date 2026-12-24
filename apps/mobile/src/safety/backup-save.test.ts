@@ -1,14 +1,7 @@
 // _Sauvegarder maintenant_ (backup.md § Saving): the 12 words first when
 // they aren't noted, then the system's folder picker, the file written, the
 // date kept for Réglages and the close.
-import {
-  bytesToBase64url,
-  envelopeForWords,
-  type IsoDate,
-  type LocalRecord,
-  newPhrase,
-  readFileHeader,
-} from "@pocket/shared";
+import { type IsoDate, type LocalRecord, newPhrase } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import {
@@ -51,7 +44,6 @@ function deps(over: Partial<SaveDeps> = {}) {
       quarantineCount: 0,
     }),
     words: async () => ({ words: WORDS, noted: true }),
-    relayEnvelope: async () => null,
     syncMode: async () => "cloud",
     keepNewWords: async () => {},
     pickFolder: async () => "content://folder",
@@ -100,51 +92,24 @@ describe("saving a backup", () => {
     expect(picked).toBe(false);
   });
 
-  it("without the words on this phone, takes the relay's envelope of this epoch", async () => {
-    const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 2);
-    const { d, written } = deps({
-      words: async () => null,
-      relayEnvelope: async () => ({
-        epoch: 2,
-        blob: bytesToBase64url(envelope),
-      }),
-    });
-    expect(await saveBackupFile(d)).toBe("saved");
-    const bytes = written[0]?.bytes as Uint8Array;
-    expect(readFileHeader(bytes).envelope).toEqual(envelope);
-    expect((await openBackup(provider, WORDS, bytes)).rows).toHaveLength(1);
-  });
-
-  it("never with another epoch's envelope (the words would open an older key, not this file)", async () => {
-    const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
-    const { d, written } = deps({
-      words: async () => null,
-      relayEnvelope: async () => ({
-        epoch: 1,
-        blob: bytesToBase64url(envelope),
-      }),
-    });
-    await expect(saveBackupFile(d)).rejects.toBeInstanceOf(NeedWordsError);
+  it("sync on, without the words on this phone: the words first, never the relay's envelope, which nothing here can check", async () => {
+    const { d, written } = deps({ words: async () => null });
+    await expect(saveBackupFile(d)).rejects.toMatchObject({ kept: false });
     expect(written).toEqual([]);
   });
 
-  it("without words here and the relay unreachable or off: the words first", async () => {
-    const { d } = deps({
-      words: async () => null,
-      relayEnvelope: async () => {
-        throw new Error("sync_off");
-      },
+  it("words to check (they don't open the Pocket's envelope): asked for again, no file", async () => {
+    const { d, written } = deps({
+      words: async () => ({ words: WORDS, noted: true, doubted: true }),
     });
     await expect(saveBackupFile(d)).rejects.toMatchObject({ kept: false });
+    expect(written).toEqual([]);
   });
 
   it("sync off with no words on this phone (a Pocket made here, on this phone only): new words for this key are kept, then the words' screen", async () => {
     const kept: { pocketId: string; epoch: number }[] = [];
     const { d, written } = deps({
       words: async () => null,
-      relayEnvelope: async () => {
-        throw new Error("sync_off");
-      },
       syncMode: async () => "local",
       keepNewWords: async (key) => {
         kept.push({ pocketId: key.pocketId, epoch: key.epoch });
@@ -155,13 +120,10 @@ describe("saving a backup", () => {
     expect(written).toEqual([]);
   });
 
-  it("sync on, offline, no words here: never new words (they would leave the relay's envelope behind)", async () => {
+  it("sync on, offline, no words here: never new words (they would leave the Pocket's envelope behind)", async () => {
     let made = false;
     const { d } = deps({
       words: async () => null,
-      relayEnvelope: async () => {
-        throw new Error("offline");
-      },
       keepNewWords: async () => {
         made = true;
       },

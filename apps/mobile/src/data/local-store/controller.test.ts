@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLocalController,
   HOME_LABEL_PREF,
+  KeyJobStoppedError,
   type LocalController,
   SYNC_STOPPED_PREF,
 } from "./controller";
@@ -13,6 +14,7 @@ import { createSqliteAdapter, type SqliteAdapter } from "./sqlite-adapter";
 import {
   FakeRelay,
   provider,
+  seedOf,
   TEST_DATA_KEY,
   TEST_DEVICE_ID,
   TEST_POCKET_ID,
@@ -73,6 +75,30 @@ afterEach(() => {
   for (const c of live.splice(0)) c.sync()?.stop();
 });
 
+function failing() {
+  const fail = { readMeta: false, removeStore: false, removeEverything: false };
+  const wrap = (a: SqliteAdapter): SqliteAdapter => ({
+    ...a,
+    readMeta: async () => {
+      if (fail.readMeta) throw new Error("disk");
+      return a.readMeta();
+    },
+    removeStore: async (change) => {
+      if (fail.removeStore) throw new Error("disk");
+      return a.removeStore(change);
+    },
+    removeEverything: async () => {
+      if (fail.removeEverything) throw new Error("disk");
+      return a.removeEverything();
+    },
+  });
+  return { fail, wrap };
+}
+const openStore = (c: LocalController) => {
+  const phase = c.getPhase();
+  if (phase.phase !== "ready") throw new Error(phase.phase);
+  return phase.store;
+};
 const account = {
   type: "account.create",
   body: {
@@ -829,21 +855,6 @@ describe("the local controller", () => {
   });
   describe("a key's store that fails to open after the old one closed (R6)", () => {
     /** An adapter whose `readMeta` (the new key's open) or `removeStore` throws while `fail` says so. */
-    function failing() {
-      const fail = { readMeta: false, removeStore: false };
-      const wrap = (a: SqliteAdapter): SqliteAdapter => ({
-        ...a,
-        readMeta: async () => {
-          if (fail.readMeta) throw new Error("disk");
-          return a.readMeta();
-        },
-        removeStore: async () => {
-          if (fail.removeStore) throw new Error("disk");
-          return a.removeStore();
-        },
-      });
-      return { fail, wrap };
-    }
     const phases = (c: LocalController) => {
       const seen: string[] = [];
       c.subscribe(() => seen.push(c.getPhase().phase));
@@ -896,7 +907,10 @@ describe("the local controller", () => {
       await store.run(account);
       fail.removeStore = true;
       const seen = phases(c);
-      await expect(c.switchKey({ ...entry, epoch: 2 })).rejects.toThrow("disk");
+      const to = { ...entry, epoch: 2 };
+      await expect(c.switchKey(to, await seedOf(store, to))).rejects.toThrow(
+        "disk",
+      );
       fail.removeStore = false;
       // Opened again by the controller itself, no screen asking.
       await vi.waitFor(() => expect(c.getPhase().phase).toBe("ready"));
@@ -934,11 +948,8 @@ describe("the local controller", () => {
       const foreign = { ...row, epoch: 7 };
       await a.replaceAsideOutbox(aside.name, [foreign]);
 
-      await c.switchKey({
-        ...entry,
-        epoch: 2,
-        dataKey: new Uint8Array(32).fill(7),
-      });
+      const to = { ...entry, epoch: 2, dataKey: new Uint8Array(32).fill(7) };
+      await c.switchKey(to, await seedOf(openStore(c), to));
       expect(hex(await a.readAsideOutbox(aside.name))).toEqual(hex([foreign]));
       expect(await c.unsentCount()).toBe(1);
       expect(log).toContain(
@@ -981,11 +992,8 @@ describe("the local controller", () => {
       if (!missing) throw new Error("no key_missing aside");
       expect(await a.readAsideOutbox(missing.name)).not.toEqual([]);
 
-      await c.switchKey({
-        ...entry,
-        epoch: 2,
-        dataKey: new Uint8Array(32).fill(7),
-      });
+      const to = { ...entry, epoch: 2, dataKey: new Uint8Array(32).fill(7) };
+      await c.switchKey(to, await seedOf(openStore(c), to));
       // Its outbox only, under another key, would leave its journal under
       // the old one: a restore would open half of it.
       expect(resealed).not.toContain(missing.name);
@@ -1035,9 +1043,112 @@ it("retains a command already queued when the key switch snapshot was taken", as
   const c = controller(new DatabaseSync(":memory:"), secure());
   const store = await c.startWithKey(entry);
   await c.setSyncMode("local");
+  const to = { ...entry, epoch: 2 };
+  const seed = await seedOf(store, to);
   const pending = store.run(account);
-  await expect(c.switchKey({ ...entry, epoch: 2 })).rejects.toThrow("changed");
+  await expect(c.switchKey(to, seed)).rejects.toThrow("changed");
   await pending;
   expect(store.state.all("account")).toHaveLength(1);
   expect(c.getPhase().phase).toBe("ready");
+});
+
+describe("key changes around a sign-out", () => {
+  const next = { ...entry, epoch: 2, dataKey: new Uint8Array(32).fill(7) };
+
+  it("one asked before the sign-out changes nothing after it", async () => {
+    const s = secure();
+    const c = controller(new DatabaseSync(":memory:"), s);
+    const store = await c.startWithKey(entry);
+    const at = c.generation();
+    const seed = await seedOf(store, next);
+    await c.wipe();
+    await expect(c.startWithKey(entry, undefined, at)).rejects.toBeInstanceOf(
+      KeyJobStoppedError,
+    );
+    await expect(c.switchKey(next, seed, at)).rejects.toBeInstanceOf(
+      KeyJobStoppedError,
+    );
+    await expect(c.setAside(next, at)).rejects.toBeInstanceOf(
+      KeyJobStoppedError,
+    );
+    await expect(
+      c.setFirstEnvelope(entry.pocketId, "pending", at),
+    ).rejects.toBeInstanceOf(KeyJobStoppedError);
+    expect(c.getPhase()).toEqual({ phase: "noKey" });
+    expect(s.items.size).toBe(0);
+  });
+
+  it("none starts while the sign-out runs, and the queue already asked for doesn't land", async () => {
+    const c = controller(new DatabaseSync(":memory:"), secure());
+    const queued = c.startWithKey(entry);
+    const reopen = c.closeKeys();
+    await expect(queued).rejects.toBeInstanceOf(KeyJobStoppedError);
+    await expect(c.startWithKey(entry)).rejects.toBeInstanceOf(
+      KeyJobStoppedError,
+    );
+    reopen();
+    reopen();
+    await c.startWithKey(entry);
+    expect(c.getPhase().phase).toBe("ready");
+  });
+
+  it("a sign-out that fails leaves the budget open and key changes possible again", async () => {
+    const { fail, wrap } = failing();
+    const c = controller(
+      new DatabaseSync(":memory:"),
+      secure(),
+      new FakeRelay(),
+      [],
+      wrap,
+    );
+    await c.startWithKey(entry);
+    const reopen = c.closeKeys();
+    fail.removeEverything = true;
+    await expect(c.wipe()).rejects.toThrow("disk");
+    fail.removeEverything = false;
+    reopen();
+    expect((await c.open()).phase).toBe("ready");
+    await c.switchKey(next, await seedOf(openStore(c), next));
+    expect(openStore(c).meta.epoch).toBe(2);
+  });
+});
+
+it("a key that opens nothing of the store on this phone never replaces the one that does", async () => {
+  const s = secure();
+  const c = controller(new DatabaseSync(":memory:"), s);
+  const store = await c.startWithKey(entry);
+  await store.run(account);
+  const kept = new Map(s.items);
+  await expect(
+    c.startWithKey({ ...entry, dataKey: new Uint8Array(32).fill(8) }),
+  ).rejects.toThrow("another key");
+  expect(s.items).toEqual(kept);
+  expect(openStore(c).state.all("account")).toHaveLength(1);
+});
+
+it("the data home takes the Pocket's higher epoch with its own key, its records, unsent changes and mode", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const s = secure();
+  const relay = new FakeRelay();
+  const c = controller(raw, s, relay);
+  const store = await c.startWithKey(entry, "local");
+  await store.run(account);
+  await c.setPocketPref("homeLabel", "Pixel 8");
+  const unsent = await c.unsentCount();
+  expect(unsent).toBeGreaterThan(0);
+  await c.adoptEpoch(4);
+  expect(openStore(c).meta.epoch).toBe(4);
+  expect(openStore(c).state.all("account")).toHaveLength(1);
+  expect(await c.unsentCount()).toBe(unsent);
+  expect(await c.syncMode()).toBe("local");
+  expect(await c.pocketPref("homeLabel")).toBe("Pixel 8");
+  await c.sync()?.settled();
+  expect(relay.pushes).toEqual([]);
+  await expect(c.adoptEpoch(3)).rejects.toThrow("lower");
+  c.sync()?.stop();
+  openStore(c).close();
+  const again = controller(raw, s, relay);
+  await again.open();
+  expect(openStore(again).meta.epoch).toBe(4);
+  expect(openStore(again).state.all("account")).toHaveLength(1);
 });

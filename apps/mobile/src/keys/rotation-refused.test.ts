@@ -1,9 +1,9 @@
-import { ApiError } from "@pocket/shared";
+import { ApiError, RotationOvertakenError } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 
 describe("a rotation whose new envelope the relay refuses", () => {
-  it("409 conflict (another device holds the Pocket's new key): the saved rotation goes, never resumed, and the phone pairs", async () => {
+  it("409 conflict (another device holds the Pocket's new key): the saved rotation is put away, never resumed, and the phone pairs", async () => {
     const drop = vi.fn(async () => {});
     const rotate = vi.fn(async () => {
       throw new ApiError(409, "conflict", "changed");
@@ -13,6 +13,15 @@ describe("a rotation whose new envelope the relay refuses", () => {
     );
     expect(rotate).toHaveBeenCalledOnce();
     expect(drop).toHaveBeenCalledOnce();
+  });
+
+  it("another key passed it on the way: the phone pairs", async () => {
+    const away = vi.fn(async () => {});
+    await expect(
+      rotateUnlessRefused(async () => {
+        throw new RotationOvertakenError();
+      }, away),
+    ).rejects.toBeInstanceOf(RotationRefusedError);
   });
 
   it("anything else stays saved for the resume", async () => {

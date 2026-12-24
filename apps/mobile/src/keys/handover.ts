@@ -3,9 +3,9 @@
 // device rotated the key) or under this phone's own key whose first envelope
 // the relay refused (another device's first run made the Pocket's key at the
 // same moment), everything it holds goes up under the new key first
-// (`moveToNewKey`). Words this phone keeps that don't open the
-// Pocket's envelope are forgotten either way: another device's rotation made
-// new ones, and _Mots de récupération_ must never show these as noted.
+// (`moveToNewKey`). Words this phone keeps that don't open the Pocket's
+// envelope are marked as to check, so _Mots de récupération_ never shows them
+// as noted; they go only when the person has just typed the ones that do.
 // A stopped copy (sync went off with another home: the store's mark or the
 // server's `stoppedAt`) never moves: as on the stopped screen, its old
 // budget never reaches the new one. It goes aside, its unsent changes kept
@@ -15,15 +15,20 @@
 // and opens it again, and the launch hook must not redirect meanwhile.
 import {
   type ApiClient,
+  base64urlToBytes,
   type CarriedRows,
+  CryptoError,
   type CryptoProvider,
+  deriveKeys,
   forgetWordsThatDontOpen,
   type HeldKey,
   type Id,
   keyProofOf,
   type LocalRecord,
   moveToNewKey,
+  openRecord,
   refuseOlderKey,
+  type StoreSeed,
 } from "@pocket/shared";
 import type { KeyWork } from "./key-work";
 import { handoverPath } from "./launch";
@@ -32,6 +37,16 @@ import type { PhraseVault } from "./phrase-vault";
 export type HandoverDeps = {
   provider: CryptoProvider;
   api: Pick<ApiClient, "syncPush" | "syncPull" | "keysEnvelopeGet">;
+  /** Throws once a sign-out began: nothing is kept or sent after. */
+  check?(): void;
+  /** The 12 words that just opened the envelope, when the key came by them. */
+  opened?: readonly string[] | null;
+  /** The key opens the Pocket's rows (`keyReadsPocket`), asked before it is kept. */
+  reads?(key: {
+    pocketId: Id;
+    dataKey: Uint8Array;
+    epoch: number;
+  }): Promise<boolean>;
   work: KeyWork;
   /** This phone registered as a device of the Pocket. */
   device(): Promise<{ pocketId: Id; deviceId: Id }>;
@@ -51,9 +66,9 @@ export type HandoverDeps = {
   copyStopped(): Promise<boolean>;
   /** The open copy moved aside (never resumed), then the key's store opened empty. */
   setAside(entry: KeyEntry): Promise<void>;
-  vault: Pick<PhraseVault, "read" | "forget">;
-  /** The store wiped, then opened under the new key. */
-  switchStore(entry: KeyEntry): Promise<void>;
+  vault: Pick<PhraseVault, "read" | "forget" | "doubt">;
+  /** The store replaced by the same records under the new key (`seed`), then opened. */
+  switchStore(entry: KeyEntry, seed: StoreSeed | null): Promise<void>;
   /** The store opened with the key. */
   startWithKey(entry: KeyEntry): Promise<void>;
 };
@@ -64,6 +79,52 @@ type KeyEntry = {
   dataKey: Uint8Array;
   epoch: number;
 };
+
+/** The key that came opens none of the Pocket's rows: it isn't kept. */
+export class WrongKeyError extends Error {
+  constructor() {
+    super("keys: this key doesn't open the Pocket");
+    this.name = "WrongKeyError";
+  }
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/**
+ * Whether `key` opens one of the relay's rows of its epoch; true with none
+ * to try (a Pocket with nothing in it yet).
+ */
+export async function keyReadsPocket(
+  provider: CryptoProvider,
+  api: Pick<ApiClient, "syncPull">,
+  key: { pocketId: Id; dataKey: Uint8Array; epoch: number },
+): Promise<boolean> {
+  const keys = await deriveKeys(provider, key.dataKey, key.epoch);
+  let after = 0;
+  let tried = 0;
+  for (;;) {
+    const page = await api.syncPull({ query: { after } });
+    for (const row of page.records) {
+      if (row.epoch !== key.epoch) continue;
+      tried++;
+      const slot = base64urlToBytes(row.slot);
+      try {
+        await openRecord(
+          provider,
+          keys,
+          { pocketId: key.pocketId, slot, hlc: row.hlc },
+          base64urlToBytes(row.blob),
+        );
+        return true;
+      } catch (error) {
+        if (!(error instanceof CryptoError)) throw error;
+      }
+    }
+    if (!page.more || page.seq <= after) return tried === 0;
+    after = page.seq;
+  }
+}
 
 /** `key` as the relay knows it, when it is `pocketId`'s. */
 export async function heldKeyOf(
@@ -88,6 +149,11 @@ export function takeHandover(
     const forgetWords = () => deps.vault.forget();
     const kept = await deps.currentKey();
     if (kept?.pocketId === pocketId) refuseOlderKey(kept, handover);
+    if ((await deps.reads?.({ pocketId, ...handover })) === false)
+      throw new WrongKeyError();
+    deps.check?.();
+    const doubtWords = () => deps.vault.doubt(pocketId, true);
+    const { opened } = deps;
     const open = deps.openRecords() !== null && kept ? kept : null;
     const refused = deps.firstEnvelopeRefused();
     if (open?.pocketId === pocketId && (await deps.copyStopped())) {
@@ -95,14 +161,21 @@ export function takeHandover(
         provider: deps.provider,
         api: deps.api,
         words,
+        opened,
         forgetWords,
+        doubtWords,
       });
       await deps.setAside({ pocketId, deviceId, ...handover });
       return;
     }
     if (
-      handoverPath({ open, pocketId, epoch: handover.epoch, refused }) ===
-      "move"
+      handoverPath({
+        open,
+        pocketId,
+        epoch: handover.epoch,
+        refused,
+        sameKey: open ? sameBytes(open.dataKey, handover.dataKey) : false,
+      }) === "move"
     ) {
       await moveToNewKey(
         {
@@ -113,8 +186,11 @@ export function takeHandover(
           carried: deps.carried,
           held: () => heldKeyOf(deps.provider, kept, pocketId),
           words,
+          opened,
           forgetWords,
-          switchKey: (key) => deps.switchStore({ pocketId, deviceId, ...key }),
+          doubtWords,
+          switchKey: (key, seed) =>
+            deps.switchStore({ pocketId, deviceId, ...key }, seed),
         },
         handover,
       );
@@ -124,7 +200,9 @@ export function takeHandover(
       provider: deps.provider,
       api: deps.api,
       words,
+      opened,
       forgetWords,
+      doubtWords,
     });
     await deps.startWithKey({ pocketId, deviceId, ...handover });
   });

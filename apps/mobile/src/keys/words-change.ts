@@ -15,9 +15,10 @@
 // but lost its answer is no refusal: the new words open what the relay
 // holds, so they stay.
 //
-// Words changed on another device: the ones kept here then open nothing;
-// `forgetWordsChangedElsewhere` forgets them (at launch, when Réglages
-// shows, when the app comes back), unless this phone's own change waits.
+// Words that don't open the relay's envelope: changed on another device, or
+// the relay's answer is wrong, and the phone can't tell. `checkKeptWords`
+// marks them as to check (at launch, when Réglages shows, when the app comes
+// back), unless this phone's own change waits; it never deletes them.
 import {
   type ApiClient,
   ApiError,
@@ -28,11 +29,12 @@ import {
   dataKeyFromWords,
   envelopeForWords,
   envelopeTag,
-  forgetWordsThatDontOpen,
   type Id,
+  keyProofOf,
   newPhrase,
   PhraseError,
   WrongWordsError,
+  wordsOpenEnvelope,
 } from "@pocket/shared";
 import type { SecureStoreLike } from "@/data/local-store/key-store";
 import type { KeptPhrase, PhraseVault } from "./phrase-vault";
@@ -97,7 +99,7 @@ export type WordsChangeDeps = {
   api: Pick<ApiClient, "keysEnvelopeGet" | "keysEnvelopePut">;
   /** The data key this phone holds, or null. */
   key(): Promise<{ pocketId: Id; dataKey: Uint8Array; epoch: number } | null>;
-  vault: Pick<PhraseVault, "read" | "keep" | "forget">;
+  vault: Pick<PhraseVault, "read" | "keep" | "forget" | "doubt">;
   pending: PendingWordsStore;
 };
 
@@ -160,6 +162,7 @@ export async function uploadPendingWords(
         kind: "recovery",
         epoch: key.epoch,
         blob: bytesToBase64url(blob),
+        proof: await keyProofOf(d.provider, key.dataKey),
         ...(pending.replaces === null ? {} : { replaces: pending.replaces }),
       },
     });
@@ -170,12 +173,15 @@ export async function uploadPendingWords(
       await d.pending.clear();
       return "sent";
     }
+    // Refused, and nothing says the relay's envelope is right: the words
+    // before are back, or with none before the new ones stay, to check.
     if (pending.previous) {
       await d.vault.keep(key.pocketId, pending.previous.words, {
         noted: pending.previous.noted,
       });
+      if (pending.previous.doubted) await d.vault.doubt(key.pocketId, true);
     } else {
-      await d.vault.forget();
+      await d.vault.doubt(key.pocketId, true);
     }
     await d.pending.clear();
     throw new WordsChangedElsewhereError();
@@ -210,45 +216,25 @@ export async function changeWords(d: WordsChangeDeps): Promise<string[]> {
 }
 
 /**
- * The words kept on this phone forgotten when they no longer open the
- * Pocket's envelope (`GET keys/envelope`): another device changed them, or
- * rotated the key, so Réglages stops saying _Notés_ (Y5). Not while this
- * phone's own change is pending: its new words aren't on the relay yet.
- * Whether it forgot them; offline, the error goes up and nothing changes.
+ * The words kept on this phone checked against the Pocket's envelope (`GET
+ * keys/envelope`), and marked as to check while they don't open it, so
+ * Réglages stops saying _Notés_ (Y5). Not while this phone's own change is
+ * pending: its new words aren't on the relay yet. Whether the mark changed;
+ * offline, the error goes up and nothing changes.
  */
-export async function forgetWordsChangedElsewhere(
-  d: WordsChangeDeps,
-): Promise<boolean> {
+export async function checkKeptWords(d: WordsChangeDeps): Promise<boolean> {
   const key = await d.key();
   if (!key) return false;
   if ((await d.pending.read(key.pocketId)) !== null) return false;
-  let forgot = false;
-  let tested: readonly string[] | null = null;
-  await forgetWordsThatDontOpen({
-    provider: d.provider,
-    api: d.api,
-    words: async () => {
-      tested = (await d.vault.read(key.pocketId))?.words ?? null;
-      return tested;
-    },
-    forgetWords: async () => {
-      // Only the words it tested (C-4): a change this phone started while
-      // the GET was out keeps its new words, and they aren't these.
-      if ((await d.pending.read(key.pocketId)) !== null) return;
-      const now = (await d.vault.read(key.pocketId))?.words ?? null;
-      if (!sameWords(now, tested)) return;
-      await d.vault.forget();
-      forgot = true;
-    },
-  });
-  return forgot;
+  const tested = await d.vault.read(key.pocketId);
+  if (!tested) return false;
+  const doubted = !(await wordsOpenEnvelope(d.provider, d.api, tested.words));
+  if (doubted === (tested.doubted === true)) return false;
+  // Only the words it tested (C-4): a change this phone started while the
+  // GET was out keeps its new words, and they aren't these.
+  if ((await d.pending.read(key.pocketId)) !== null) return false;
+  const now = (await d.vault.read(key.pocketId))?.words;
+  if (!now || now.join(" ") !== tested.words.join(" ")) return false;
+  await d.vault.doubt(key.pocketId, doubted);
+  return true;
 }
-
-const sameWords = (
-  a: readonly string[] | null,
-  b: readonly string[] | null,
-): boolean =>
-  a !== null &&
-  b !== null &&
-  a.length === b.length &&
-  a.every((word, i) => word === b[i]);

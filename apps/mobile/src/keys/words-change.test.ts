@@ -15,8 +15,8 @@ import type { SecureStoreLike } from "@/data/local-store/key-store";
 import { createPhraseVault } from "./phrase-vault";
 import {
   changeWords,
+  checkKeptWords,
   createPendingWords,
-  forgetWordsChangedElsewhere,
   uploadPendingWords,
   WordsChangedElsewhereError,
 } from "./words-change";
@@ -202,16 +202,29 @@ describe("Changer mes mots de récupération (the phone)", () => {
 });
 
 describe("words changed on another device (Y5)", () => {
-  it("the kept words no longer open the Pocket's envelope: never deleted for the relay's answer alone", async () => {
+  it("the kept words no longer open the Pocket's envelope: kept, marked as to check", async () => {
     const w = await world();
     await w.changeElsewhere();
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
-    expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
+    expect(await checkKeptWords(w.deps)).toBe(true);
+    expect(await w.deps.vault.read(POCKET)).toEqual({
+      words: w.old,
+      noted: true,
+      doubted: true,
+    });
+    // Asked again, the same answer changes nothing.
+    expect(await checkKeptWords(w.deps)).toBe(false);
+  });
+
+  it("marked words that open the envelope again are as they were", async () => {
+    const w = await world();
+    await w.deps.vault.doubt(POCKET, true);
+    expect(await checkKeptWords(w.deps)).toBe(true);
+    expect((await w.deps.vault.read(POCKET))?.doubted).not.toBe(true);
   });
 
   it("the kept words still open it: kept, noted as they were", async () => {
     const w = await world();
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect(await checkKeptWords(w.deps)).toBe(false);
     expect(await w.deps.vault.read(POCKET)).toEqual({
       words: w.old,
       noted: true,
@@ -235,22 +248,22 @@ describe("words changed on another device (Y5)", () => {
       reads++;
       return realGet();
     };
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect(await checkKeptWords(w.deps)).toBe(false);
     expect(reads).toBe(0);
     expect(await w.deps.vault.read(POCKET)).toEqual(mine);
   });
 
-  it("offline: nothing forgotten, the error goes up", async () => {
+  it("offline: nothing marked, the error goes up", async () => {
     const w = await world();
     await w.changeElsewhere();
     w.setOffline(true);
-    await expect(forgetWordsChangedElsewhere(w.deps)).rejects.toMatchObject({
+    await expect(checkKeptWords(w.deps)).rejects.toMatchObject({
       code: "network",
     });
     expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
   });
 
-  it("this phone changes its words during the check (C-4): only the tested words are forgotten, the new ones stay", async () => {
+  it("this phone changes its words during the check (C-4): the new ones aren't marked", async () => {
     const w = await world();
     await w.changeElsewhere();
     const realGet = w.deps.api.keysEnvelopeGet;
@@ -266,11 +279,14 @@ describe("words changed on another device (Y5)", () => {
       await w.deps.vault.keep(POCKET, fresh);
       return answer;
     };
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
-    expect((await w.deps.vault.read(POCKET))?.words).toEqual(fresh);
+    expect(await checkKeptWords(w.deps)).toBe(false);
+    expect(await w.deps.vault.read(POCKET)).toEqual({
+      words: fresh,
+      noted: false,
+    });
   });
 
-  it("other words kept during the check, nothing pending: the tested words only are forgotten", async () => {
+  it("other words kept during the check, nothing pending: the new ones aren't marked", async () => {
     const w = await world();
     await w.changeElsewhere();
     const realGet = w.deps.api.keysEnvelopeGet;
@@ -280,13 +296,16 @@ describe("words changed on another device (Y5)", () => {
       await w.deps.vault.keep(POCKET, fresh);
       return answer;
     };
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
-    expect((await w.deps.vault.read(POCKET))?.words).toEqual(fresh);
+    expect(await checkKeptWords(w.deps)).toBe(false);
+    expect(await w.deps.vault.read(POCKET)).toEqual({
+      words: fresh,
+      noted: false,
+    });
   });
 
   it("no words kept: nothing to check", async () => {
     const w = await world();
     await w.deps.vault.forget();
-    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect(await checkKeptWords(w.deps)).toBe(false);
   });
 });

@@ -29,6 +29,10 @@ const world = vi.hoisted(() => ({
   unsent: 0,
   /** A key change left halfway. */
   halfway: null as object | null,
+  /** What the relay says of this phone's key. */
+  claim: "held" as string,
+  revoked: 0,
+  sentTo: [] as string[],
   rotate: async () => ({ newWords: false }),
 }));
 const device = (
@@ -54,7 +58,7 @@ vi.mock("react-native", () =>
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
   return {
-    router: {},
+    router: { replace: (to: string) => void world.sentTo.push(to) },
     // Focused as it mounts, and again when the test says so.
     useFocusEffect: (fn: () => void) =>
       useEffect(() => {
@@ -148,10 +152,12 @@ vi.mock("../services", () => ({
     },
     devicesRevoke: async () => {
       if (world.refused) throw world.refused;
+      world.revoked++;
     },
   },
   rotateFromPhone: () => world.rotate(),
-  rotations: { read: async () => world.halfway },
+  settleRotation: async () => world.halfway,
+  ensureClaimed: async () => world.claim,
 }));
 
 const { DevicesScreen } = await import("./DevicesScreen");
@@ -172,6 +178,9 @@ beforeEach(() => {
   world.refused = null;
   world.unsent = 0;
   world.halfway = null;
+  world.claim = "held";
+  world.revoked = 0;
+  world.sentTo = [];
   world.rotate = async () => ({ newWords: false });
   said.revoke = null;
   said.haptics = [];
@@ -318,6 +327,19 @@ describe("Retirer cet appareil: felt once per outcome", () => {
     };
     await (await revoke(true)).unmount();
     expect(said.haptics).toEqual(["reject"]);
+  });
+
+  it("lost, this phone's own key no longer the Pocket's: the device goes, no key is changed, the phone pairs", async () => {
+    world.claim = "other";
+    let rotated = false;
+    world.rotate = async () => {
+      rotated = true;
+      return { newWords: false };
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(rotated).toBe(false);
+    expect(world.sentTo).toEqual(["/pair"]);
   });
 
   it("a key change that goes on by itself is not felt, done or failed", async () => {

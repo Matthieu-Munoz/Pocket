@@ -1,20 +1,18 @@
 // _Sauvegarder maintenant_ (backup.md § Saving): the recovery envelope of
-// the phone's epoch first (the 12 words kept here and noted, else the
-// relay's of this epoch; else the words come first: `NeedWordsError`, with
-// new words kept here when sync is off and there are none), then
+// the phone's epoch first, made here from the 12 words kept and noted (else
+// the words come first: `NeedWordsError`, with new words kept here when sync
+// is off and there are none), then
 // the file sealed and checked, then the system's folder picker, the file
 // written and the day kept. Cancelling the picker saves nothing.
 //
-// `sealFile` can't tell whether the envelope is the key's epoch's (Outcome
-// of wave LA): an envelope made here from the words is opened back with
-// them before anything is written; the relay's is taken only when it says
-// it is this epoch's.
+// `sealFile` can't tell what the envelope opens (Outcome of wave LA): it is
+// always made here, and opened back with the words before anything is
+// written. The relay's is never put in a file: nothing here could check it.
 //
 // The store's quarantine goes in too, its rows as they are: with sync off
 // the file is the only other copy. A list that doesn't match the store's
 // count gets no file rather than one that leaves rows out unsaid.
 import {
-  base64urlToBytes,
   type CryptoProvider,
   envelopeForWords,
   type IsoDate,
@@ -59,8 +57,6 @@ export type SaveDeps = {
   open: () => OpenStore | null;
   /** The 12 words kept on this phone for the Pocket. */
   words: (pocketId: DataKeyEntry["pocketId"]) => Promise<KeptPhrase | null>;
-  /** `GET keys/envelope` (throws offline, and with sync off: there is none). */
-  relayEnvelope: () => Promise<{ epoch: number; blob: string } | null>;
   /** The open Pocket's sync mode as last known. */
   syncMode: () => Promise<"cloud" | "local">;
   /**
@@ -77,21 +73,17 @@ export type SaveDeps = {
 
 type BuildDeps = Pick<
   SaveDeps,
-  | "provider"
-  | "key"
-  | "open"
-  | "words"
-  | "relayEnvelope"
-  | "syncMode"
-  | "keepNewWords"
+  "provider" | "key" | "open" | "words" | "syncMode" | "keepNewWords"
 >;
 
 async function envelopeOf(
   d: BuildDeps,
   key: DataKeyEntry,
-): Promise<{ envelope: Uint8Array; words: string[] | null }> {
+): Promise<{ envelope: Uint8Array; words: string[] }> {
   const kept = await d.words(key.pocketId);
   if (kept) {
+    // To check: the person may have others written down.
+    if (kept.doubted) throw new NeedWordsError(false);
     if (!kept.noted) throw new NeedWordsError(true);
     return {
       envelope: await envelopeForWords(
@@ -102,10 +94,6 @@ async function envelopeOf(
       ),
       words: kept.words,
     };
-  }
-  const relay = await d.relayEnvelope().catch(() => null);
-  if (relay && relay.epoch === key.epoch) {
-    return { envelope: base64urlToBytes(relay.blob), words: null };
   }
   // Sync off, a Pocket made on this phone only has no words yet: they are
   // made now, for this key, and noted first (backup.md § Saving, step 1).
@@ -138,12 +126,10 @@ export async function buildBackup(
     open.records,
     quarantined,
   );
-  if (words) {
-    // The words open what is about to be written, or nothing is.
-    const back = await openBackup(d.provider, words, bytes);
-    if (back.rows.length !== open.records.length + quarantined.length) {
-      throw new Error("backup: the file doesn't hold every record");
-    }
+  // The words open what is about to be written, or nothing is.
+  const back = await openBackup(d.provider, words, bytes);
+  if (back.rows.length !== open.records.length + quarantined.length) {
+    throw new Error("backup: the file doesn't hold every record");
   }
   return { key, bytes };
 }
@@ -157,7 +143,6 @@ export async function saveBackupFile(
     key: d.key,
     open: d.open,
     words: d.words,
-    relayEnvelope: d.relayEnvelope,
     syncMode: d.syncMode,
     keepNewWords: d.keepNewWords,
   });

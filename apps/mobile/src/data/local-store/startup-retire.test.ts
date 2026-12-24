@@ -17,6 +17,14 @@ vi.mock("expo-secure-store", () => ({
   },
 }));
 vi.mock("expo-crypto", () => ({}));
+// The keys' services reach the native modules: what a sign-out asks of them.
+vi.mock("@/keys/services", () => ({
+  provider: {},
+  keysApi: {},
+  currentKey: async () => null,
+  heldKey: async () => null,
+  ensureClaimed: async () => "none",
+}));
 vi.mock("../../../modules/google-sign-in", () => ({
   signInWithGoogle: vi.fn(),
   clearGoogleCredential: vi.fn(async () => {}),
@@ -24,10 +32,12 @@ vi.mock("../../../modules/google-sign-in", () => ({
 const controller = vi.hoisted(() => ({
   unsentCount: async () => 0,
   wipe: async () => {},
+  closeKeys: () => () => {},
   sync: () => null,
   syncMode: async () => "cloud" as const,
 }));
 vi.mock("./device", () => ({
+  setBeforeSync: vi.fn(),
   localController: () => controller,
   setLocalSession: vi.fn(),
 }));

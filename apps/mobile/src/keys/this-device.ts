@@ -43,6 +43,10 @@ export function createDeviceKeyVault(secure: SecureStoreLike): DeviceKeyVault {
   };
 }
 
+/** The session has gone: a next one registers this phone with a pair of its own. */
+export const forgetDeviceKey = (secure: SecureStoreLike): Promise<void> =>
+  secure.deleteItemAsync(DEVICE_KEY_ITEM, OPTIONS);
+
 /** The kept pair, or a new one made and kept now. */
 export async function phonePair(
   p: CryptoProvider,

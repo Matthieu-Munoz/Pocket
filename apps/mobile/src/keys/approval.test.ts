@@ -50,6 +50,7 @@ const meOf = (devices: Device[], epoch = 1) =>
 const good = (over: Partial<ApprovalFacts> = {}): ApprovalFacts => ({
   signedIn: true,
   keyEpoch: 1,
+  stopped: false,
   setupDone: true,
   me: meOf([device({})]),
   ...over,
@@ -57,7 +58,7 @@ const good = (over: Partial<ApprovalFacts> = {}): ApprovalFacts => ({
 const note = (text: string) => ({ kind: "note", text });
 
 describe("approvalState", () => {
-  it("asks, with the device's name, or with none when no device has the code's key", () => {
+  it("asks, with the device's name; a code no device of the Pocket has the key of can't be answered", () => {
     expect(approvalState(CODE, good())).toEqual({
       kind: "ask",
       label: "Firefox sur Mac",
@@ -66,10 +67,9 @@ describe("approvalState", () => {
       kind: "ask",
       label: "Firefox sur Mac",
     });
-    expect(approvalState(CODE, good({ me: meOf([]) }))).toEqual({
-      kind: "ask",
-      label: null,
-    });
+    expect(approvalState(CODE, good({ me: meOf([]) }))).toEqual(
+      note(C.codeUsed),
+    );
   });
 
   it("has one sentence per case", () => {

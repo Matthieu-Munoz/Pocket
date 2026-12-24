@@ -81,6 +81,13 @@ export type LocalDataPort = {
   }>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
+  /**
+   * No key change starts or lands until the returned function runs: held
+   * from before the wipe until the session has gone too.
+   */
+  closeKeys?(): () => void;
+  /** The session goes too: this phone's own pair, which names it to the Pocket. */
+  forgetDevice?(): Promise<void>;
   withWritesPaused?(work: () => Promise<void>): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
   saveBackup?: () => Promise<boolean>;
@@ -277,6 +284,48 @@ export function createAuth(deps: AuthDeps) {
     };
   }
 
+  /** The end of `signOut`, no key change under way: the budget, then the session. */
+  async function finishSignOut(
+    local: LocalDataPort,
+    options: { everywhere?: boolean; confirm?: string },
+    current: string | null,
+  ): Promise<void> {
+    const remove = async () => {
+      if (!isConfirmWord(options.confirm ?? "")) {
+        const latest = await planSignOut(local, { canPush: false });
+        if (needsTypedConfirmation(latest))
+          throw new SignOutNeedsConfirmation(latest);
+      }
+      await local.wipe();
+    };
+    try {
+      if (local.withWritesPaused) await local.withWritesPaused(remove);
+      else await remove();
+    } catch (error) {
+      // Signed out everywhere already: this session is gone on the server too.
+      if (error instanceof CleanupAfterWipeError) {
+        // The old cache may still belong to this user. Retain the owner,
+        // invalidate the session, and surface the error for a retry.
+        expire();
+        await saving;
+        await deps.vault
+          .delete(TOKEN_KEY)
+          .catch(() => deps.vault.set(TOKEN_KEY, ""));
+      } else if (options.everywhere) expire();
+      throw error;
+    }
+    await forgetSession();
+    await local.forgetDevice?.().catch(() => {});
+    set({ status: "signedOut" });
+    if (current && !options.everywhere)
+      await deps
+        .client(current)
+        .authLogout()
+        // Offline: the server's session dies on its own; this phone forgot it.
+        .catch(() => {});
+    await deps.forgetGoogle?.().catch(() => {});
+  }
+
   return {
     getState: (): SessionState => state,
 
@@ -409,39 +458,12 @@ export function createAuth(deps: AuthDeps) {
           throw error;
         }
       }
-      const remove = async () => {
-        if (!isConfirmWord(options.confirm ?? "")) {
-          const latest = await planSignOut(local, { canPush: false });
-          if (needsTypedConfirmation(latest))
-            throw new SignOutNeedsConfirmation(latest);
-        }
-        await local.wipe();
-      };
+      const reopen = local.closeKeys?.();
       try {
-        if (local.withWritesPaused) await local.withWritesPaused(remove);
-        else await remove();
-      } catch (error) {
-        // Signed out everywhere already: this session is gone on the server too.
-        if (error instanceof CleanupAfterWipeError) {
-          // The old cache may still belong to this user. Retain the owner,
-          // invalidate the session, and surface the error for a retry.
-          expire();
-          await saving;
-          await deps.vault
-            .delete(TOKEN_KEY)
-            .catch(() => deps.vault.set(TOKEN_KEY, ""));
-        } else if (options.everywhere) expire();
-        throw error;
+        await finishSignOut(local, options, current);
+      } finally {
+        reopen?.();
       }
-      await forgetSession();
-      set({ status: "signedOut" });
-      if (current && !options.everywhere)
-        await deps
-          .client(current)
-          .authLogout()
-          // Offline: the server's session dies on its own; this phone forgot it.
-          .catch(() => {});
-      await deps.forgetGoogle?.().catch(() => {});
     },
 
     /**
@@ -463,8 +485,15 @@ export function createAuth(deps: AuthDeps) {
 
     /** _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. */
     async forgetThisPhone(): Promise<void> {
-      await deps.local().wipe();
-      await forgetSession();
+      const local = deps.local();
+      const reopen = local.closeKeys?.();
+      try {
+        await local.wipe();
+        await forgetSession();
+        await local.forgetDevice?.().catch(() => {});
+      } finally {
+        reopen?.();
+      }
       set({ status: "signedOut" });
       await deps.forgetGoogle?.().catch(() => {});
     },

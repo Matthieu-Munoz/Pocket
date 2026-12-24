@@ -17,8 +17,11 @@ import {
   phoneKeyIsStale,
   resumePhoneWords,
   rotateFromPhone,
-  rotations,
+  settleRotation,
 } from "./services";
+
+/** Waits before a saved rotation is looked at again. */
+const LOOK_AGAIN_MS = [30_000, 120_000, 600_000];
 
 /**
  * The keys at launch (launch.ts), the root layout calls it: a rotation left
@@ -34,13 +37,34 @@ import {
  */
 export function useKeysRedirect(signedIn: boolean): void {
   const { phase } = useLocalPhase();
-  const refused = useRelaySync().error === "epoch_stale";
+  const { error } = useRelaySync();
+  const refused = error === "epoch_stale" || error === "key_refused";
   // A new Pocket's envelope not sent yet (the first run again), or refused
   // (pairing): the store's push waits meanwhile.
   const firstEnvelope = useFirstEnvelope();
   const busy = useSyncExternalStore(keyWork.subscribe, keyWork.busy);
-  const [rotation, setRotation] = useState<RotationStep | null | undefined>(
-    undefined,
+  const [rotation, setRotation] = useState<
+    RotationStep | "later" | null | undefined
+  >(undefined);
+  // Bumped to look again at a rotation that couldn't be settled or ended.
+  const [look, setLook] = useState(0);
+  const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tries = useRef(0);
+  const lookLater = () => {
+    if (wait.current) return;
+    const delay = LOOK_AGAIN_MS[tries.current] ?? LOOK_AGAIN_MS.at(-1);
+    tries.current++;
+    wait.current = setTimeout(() => {
+      wait.current = null;
+      setLook((n) => n + 1);
+    }, delay);
+  };
+  useEffect(
+    () => () => {
+      if (wait.current) clearTimeout(wait.current);
+      wait.current = null;
+    },
+    [],
   );
   const [migration, setMigration] = useState<
     "begun" | "due" | "no" | undefined
@@ -68,14 +92,19 @@ export function useKeysRedirect(signedIn: boolean): void {
       return;
     }
     let live = true;
-    rotations.read().then(
-      (saved) => {
-        if (live) setRotation(saved?.step ?? null);
-      },
-      () => {
-        if (live) setRotation(null);
-      },
-    );
+    if (wait.current) setRotation("later");
+    else
+      settleRotation().then(
+        (saved) => {
+          if (live) setRotation(saved?.step ?? null);
+        },
+        () => {
+          // The relay couldn't be asked: as if there were none, for now.
+          if (!live) return;
+          setRotation(null);
+          lookLater();
+        },
+      );
     migrationState().then(
       (state) => {
         if (live) setMigration(state);
@@ -88,7 +117,7 @@ export function useKeysRedirect(signedIn: boolean): void {
     return () => {
       live = false;
     };
-  }, [signedIn, phase, pathname, busy]);
+  }, [signedIn, phase, pathname, busy, look]);
 
   // The app coming back: words changed on another device meanwhile stop
   // showing _Notés_ (`resumePhoneWords` checks the kept words, Y5). Not
@@ -117,13 +146,20 @@ export function useKeysRedirect(signedIn: boolean): void {
       resuming.current = true;
       rotateFromPhone(() => {}, { resume: true })
         .then(
-          () => setRotation(null),
+          () => {
+            tries.current = 0;
+            setRotation(null);
+          },
           (error: unknown) => {
             // Another device holds the new key: this phone pairs.
             if (error instanceof RotationRefusedError) {
               setRotation(null);
               go("/pair");
+              return;
             }
+            // Kept as it is: another try, not at once.
+            lookLater();
+            setRotation("later");
           },
         )
         .finally(() => {

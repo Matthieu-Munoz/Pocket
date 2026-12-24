@@ -5,8 +5,10 @@
 // The old cache (`pocket.db`, old-cache.ts) goes with it: its queue's
 // unsent operations count with the store's, and the wipe empties it after
 // the store (local-first, Task RMT1). So do the 12 words kept on the phone
-// (and a pending change's, which holds the words it replaces): once the
-// budget has gone, never before, so a failed wipe keeps the phone as it was.
+// (and a pending change's, which holds the words it replaces), the reminders
+// and what was typed in a search: once the budget has gone, never before, so
+// a failed wipe keeps the phone as it was. A key rotation left halfway is
+// checked before, with the key still here, then dropped or set aside.
 
 import type { LocalDataPort } from "../auth";
 import { CleanupAfterWipeError } from "./cleanup-error";
@@ -31,8 +33,14 @@ export function localDataPortOf(
   oldCache?: OldCachePort,
   /** The files a sign-out offers first (local-only's plain export; device-safety's backup). */
   files: Pick<LocalDataPort, "exportPlain" | "saveBackup"> = {},
-  /** The words kept on the phone (keys/phrase-vault.ts, keys/words-change.ts). */
-  words?: { forget(): Promise<void> },
+  /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
+  beside?: {
+    /** Before the wipe, while the key is still here; what it returns runs after. */
+    prepare(): Promise<() => Promise<void>>;
+    forget(): Promise<void>;
+  },
+  /** This phone's own pair, gone with the session. */
+  forgetDevice?: () => Promise<void>,
 ): LocalDataPort {
   return {
     ...files,
@@ -76,17 +84,24 @@ export function localDataPortOf(
         throw new Error("Store unavailable");
       return work();
     },
+    ...(forgetDevice ? { forgetDevice } : {}),
+    closeKeys: () => controller().closeKeys(),
     wipe: async () => {
-      await controller().wipe();
-      // Both cleanups must run, even if opening the legacy database fails.
+      // No pairing, first run or rotation lands while the budget goes.
+      const reopen = controller().closeKeys();
       try {
-        try {
-          await oldCache?.clear();
-        } finally {
-          await words?.forget();
-        }
-      } catch (error) {
-        throw new CleanupAfterWipeError(error);
+        const settle = (await beside?.prepare()) ?? (async () => {});
+        await controller().wipe();
+        // Every cleanup runs, even if opening the legacy database fails.
+        const results = await Promise.allSettled([
+          oldCache?.clear(),
+          settle(),
+          beside?.forget(),
+        ]);
+        const failed = results.find((r) => r.status === "rejected");
+        if (failed) throw new CleanupAfterWipeError(failed.reason);
+      } finally {
+        reopen();
       }
     },
   };

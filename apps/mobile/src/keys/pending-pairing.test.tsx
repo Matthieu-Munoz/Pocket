@@ -92,11 +92,20 @@ beforeEach(() => {
   w.facts.mockReset().mockResolvedValue({
     signedIn: true,
     keyEpoch: 1,
+    stopped: false,
     setupDone: true,
     me: {
       deviceId: null,
       pocket: { keyEpoch: 1, pendingKeyEpoch: null },
-      devices: [],
+      // The device that shows the code, under the key it carries.
+      devices: [
+        {
+          id: "firefox",
+          label: "Firefox sur Mac",
+          publicKey: CODE.split(":")[3],
+          revokedAt: null,
+        },
+      ],
     },
   });
   w.approve.mockClear();

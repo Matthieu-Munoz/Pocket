@@ -95,6 +95,9 @@ async function world(opts: {
         log.push("forget");
         vault = null;
       },
+      doubt: async (_: Id, doubted: boolean) => {
+        log.push(`doubt ${doubted}`);
+      },
     },
     copyStopped: async () => opts.stopped ?? false,
     setAside: async (e: { epoch: number }) => {
@@ -114,18 +117,18 @@ async function world(opts: {
 }
 
 describe("takeHandover", () => {
-  it("moves a stale store under the new key, keeping words that don't open its envelope, as key work", async () => {
+  it("moves a stale store under the new key, keeping words that don't open its envelope as to check, as key work", async () => {
     const w = await world({ held: newPhrase(provider), open: true });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["push 1", "switch 2"]);
+    expect(w.log).toEqual(["push 1", "doubt true", "switch 2"]);
     expect(w.busyDuring).toEqual([true]);
     expect(w.work.busy()).toBe(false);
   });
 
-  it("opens the store with the key, and keeps words that don't open the envelope there too", async () => {
+  it("opens the store with the key, and keeps words that don't open the envelope as to check there too", async () => {
     const w = await world({ held: newPhrase(provider), open: false });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["start 2"]);
+    expect(w.log).toEqual(["doubt true", "start 2"]);
   });
 
   it("moves a store whose first envelope was refused, at the same epoch: everything it wrote goes up under the Pocket's key", async () => {
@@ -136,7 +139,7 @@ describe("takeHandover", () => {
       refused: true,
     });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["push 1", "switch 2"]);
+    expect(w.log).toEqual(["push 1", "doubt true", "switch 2"]);
   });
 
   it("keeps words that open the envelope", async () => {
@@ -153,7 +156,7 @@ describe("takeHandover", () => {
       stopped: true,
     });
     await takeHandover(w.deps, key);
-    expect(w.log).toEqual(["aside 2"]);
+    expect(w.log).toEqual(["doubt true", "aside 2"]);
     expect(w.busyDuring).toEqual([true]);
   });
 

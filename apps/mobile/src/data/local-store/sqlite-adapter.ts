@@ -81,6 +81,18 @@ export type AsideInfo = {
  * the previous settings. Only a Pocket id and epoch, never key material. */
 export const SWITCH_PREF = "pendingStoreSwitch";
 
+/** A store replaced by the same records under another key. */
+export type StoreSwitch = {
+  /** `SWITCH_PREF`'s value: the key that opens what is written here. */
+  target: string;
+  /** Asides' unsent rows sealed again under the new key. */
+  outboxes: ReadonlyMap<string, readonly SealedRow[]>;
+  /** The new store (`seedCommit`), its unsent rows included. */
+  seed?: StoreCommit;
+  /** The same key at another epoch: the Pocket's prefs stay. */
+  keepPrefs?: boolean;
+};
+
 export type SqliteAdapter = PersistenceAdapter & {
   /** Whether anything was ever written (rows, outbox, quarantine or meta). */
   hasData(): Promise<boolean>;
@@ -125,13 +137,10 @@ export type SqliteAdapter = PersistenceAdapter & {
   /**
    * The store alone (rows, outbox, quarantine, snapshot, cursor, meta) and
    * the prefs, in one transaction; every aside and its tables stay. A key
-   * move (`switchKey`): the store's own changes are on the relay, a stopped
-   * aside's never are and wait for the export.
+   * move (`switchKey`) puts the new store's rows there in the same
+   * transaction (`seed`): a kill leaves one store or the other, whole.
    */
-  removeStore(change?: {
-    target: string;
-    outboxes: ReadonlyMap<string, readonly SealedRow[]>;
-  }): Promise<void>;
+  removeStore(change?: StoreSwitch): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -360,6 +369,71 @@ export function createSqliteAdapter(
     return (row?.n ?? 0) > 0;
   }
 
+  /** One commit's rows and state, inside the caller's transaction. */
+  async function applyCommit(tx: StoreCommit): Promise<void> {
+    const state = await readState();
+    let seq = state.journal_seq;
+
+    const put = lastPerSlot(tx.put ?? []);
+    // Each put takes the next seq, in array order (a slot written twice
+    // in one commit keeps its last version and seq).
+    const seqs = new Map<SealedRow, number>();
+    for (const r of tx.put ?? []) seqs.set(r, ++seq);
+    for (const part of chunks(put)) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO journal (slot, seq, epoch, hlc, blob) VALUES ${marks(part.length, 5)}`,
+        ...part.flatMap((r) => [
+          r.slot,
+          seqs.get(r) ?? seq,
+          r.epoch,
+          r.hlc,
+          r.blob,
+        ]),
+      );
+    }
+
+    for (const part of chunks(lastPerSlot(tx.outboxPut ?? []))) {
+      // A new slot goes last; a slot already waiting keeps its place.
+      const [top] = await db.getAllAsync<{ p: number }>(
+        "SELECT COALESCE(MAX(position), 0) AS p FROM outbox",
+      );
+      let position = top?.p ?? 0;
+      await db.runAsync(
+        `INSERT INTO outbox (slot, position, epoch, hlc, blob) VALUES ${marks(part.length, 5)}
+         ON CONFLICT (slot) DO UPDATE SET epoch = excluded.epoch, hlc = excluded.hlc, blob = excluded.blob`,
+        ...part.flatMap((r) => [r.slot, ++position, r.epoch, r.hlc, r.blob]),
+      );
+    }
+
+    for (const part of chunks(lastPerSlot(tx.quarantinePut ?? []))) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO quarantine (slot, epoch, hlc, blob, reason) VALUES ${marks(part.length, 5)}`,
+        ...part.flatMap((r) => [r.slot, r.epoch, r.hlc, r.blob, r.reason]),
+      );
+    }
+
+    // Puts first, then deletes (as the store reads a commit).
+    for (const slot of tx.outboxDelete ?? []) {
+      await db.runAsync("DELETE FROM outbox WHERE slot = ?", slot);
+    }
+    for (const slot of tx.quarantineDelete ?? []) {
+      await db.runAsync("DELETE FROM quarantine WHERE slot = ?", slot);
+    }
+
+    const meta =
+      tx.meta === undefined
+        ? state.meta
+        : JSON.stringify({
+            ...(state.meta === null ? {} : JSON.parse(state.meta)),
+            ...tx.meta,
+          });
+    await writeState({
+      journal_seq: seq,
+      cursor: tx.cursor ?? state.cursor,
+      meta,
+    });
+  }
+
   const journalAfter = (seq: number) =>
     launchRead<RowCols>(
       "SELECT slot, epoch, hlc, blob FROM journal WHERE seq > ? ORDER BY seq",
@@ -428,75 +502,7 @@ export function createSqliteAdapter(
     },
 
     commit(tx: StoreCommit) {
-      return inTransaction(async () => {
-        const state = await readState();
-        let seq = state.journal_seq;
-
-        const put = lastPerSlot(tx.put ?? []);
-        // Each put takes the next seq, in array order (a slot written twice
-        // in one commit keeps its last version and seq).
-        const seqs = new Map<SealedRow, number>();
-        for (const r of tx.put ?? []) seqs.set(r, ++seq);
-        for (const part of chunks(put)) {
-          await db.runAsync(
-            `INSERT OR REPLACE INTO journal (slot, seq, epoch, hlc, blob) VALUES ${marks(part.length, 5)}`,
-            ...part.flatMap((r) => [
-              r.slot,
-              seqs.get(r) ?? seq,
-              r.epoch,
-              r.hlc,
-              r.blob,
-            ]),
-          );
-        }
-
-        for (const part of chunks(lastPerSlot(tx.outboxPut ?? []))) {
-          // A new slot goes last; a slot already waiting keeps its place.
-          const [top] = await db.getAllAsync<{ p: number }>(
-            "SELECT COALESCE(MAX(position), 0) AS p FROM outbox",
-          );
-          let position = top?.p ?? 0;
-          await db.runAsync(
-            `INSERT INTO outbox (slot, position, epoch, hlc, blob) VALUES ${marks(part.length, 5)}
-             ON CONFLICT (slot) DO UPDATE SET epoch = excluded.epoch, hlc = excluded.hlc, blob = excluded.blob`,
-            ...part.flatMap((r) => [
-              r.slot,
-              ++position,
-              r.epoch,
-              r.hlc,
-              r.blob,
-            ]),
-          );
-        }
-
-        for (const part of chunks(lastPerSlot(tx.quarantinePut ?? []))) {
-          await db.runAsync(
-            `INSERT OR REPLACE INTO quarantine (slot, epoch, hlc, blob, reason) VALUES ${marks(part.length, 5)}`,
-            ...part.flatMap((r) => [r.slot, r.epoch, r.hlc, r.blob, r.reason]),
-          );
-        }
-
-        // Puts first, then deletes (as the store reads a commit).
-        for (const slot of tx.outboxDelete ?? []) {
-          await db.runAsync("DELETE FROM outbox WHERE slot = ?", slot);
-        }
-        for (const slot of tx.quarantineDelete ?? []) {
-          await db.runAsync("DELETE FROM quarantine WHERE slot = ?", slot);
-        }
-
-        const meta =
-          tx.meta === undefined
-            ? state.meta
-            : JSON.stringify({
-                ...(state.meta === null ? {} : JSON.parse(state.meta)),
-                ...tx.meta,
-              });
-        await writeState({
-          journal_seq: seq,
-          cursor: tx.cursor ?? state.cursor,
-          meta,
-        });
-      });
+      return inTransaction(() => applyCommit(tx));
     },
 
     wipe() {
@@ -690,10 +696,10 @@ export function createSqliteAdapter(
 
     removeStore(change) {
       return inTransaction(async () => {
-        await db.runAsync("DELETE FROM prefs");
+        if (!change?.keepPrefs) await db.runAsync("DELETE FROM prefs");
         if (change) {
           await db.runAsync(
-            "INSERT INTO prefs (key, value) VALUES (?, ?)",
+            "INSERT OR REPLACE INTO prefs (key, value) VALUES (?, ?)",
             SWITCH_PREF,
             change.target,
           );
@@ -701,6 +707,7 @@ export function createSqliteAdapter(
             await replaceOutbox(name, rows);
         }
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
+        if (change?.seed) await applyCommit(change.seed);
       });
     },
 

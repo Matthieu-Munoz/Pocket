@@ -41,9 +41,9 @@ import {
   type Id,
   type KeyEnvelope,
   keyProofOf,
-  type LocalRecord,
   newDataKey,
   newPhrase,
+  type OfferedRecord,
   offerRecords,
   type SyncMode,
 } from "@pocket/shared";
@@ -69,14 +69,16 @@ export type TurnOnDeps = {
   api: FlowApi;
   provider: CryptoProvider;
   pocketId: Id;
-  /** This phone's data key. */
-  key: { dataKey: Uint8Array; epoch: number };
+  /** This phone's data key, as it is now. */
+  key(): Promise<{ dataKey: Uint8Array; epoch: number }>;
+  /** The Pocket is at another epoch: the store and its key go to it (`LocalController.adoptEpoch`). */
+  adoptEpoch(epoch: number): Promise<void>;
   /** The 12 words kept here, or null. */
   words(): Promise<string[] | null>;
   /** Keeps new words (before their envelope goes up). */
   keepWords(words: string[]): Promise<void>;
-  /** Every record this phone holds, tombstones included. */
-  records(): readonly LocalRecord[];
+  /** Every record this phone holds, tombstones and those set aside included. */
+  records(): Promise<readonly OfferedRecord[]>;
   /** The upload is running (kept: a kill resumes it at the next launch). */
   setUploading(on: boolean): Promise<void>;
   setSyncMode(mode: SyncMode): Promise<void>;
@@ -94,8 +96,13 @@ export async function turnSyncOn(
   // (another phone is the home) lifts it: nothing to resume. Offline, it
   // stays: the request may have landed.
   await deps.setUploading(true);
+  const proof = await keyProofOf(deps.provider, (await deps.key()).dataKey);
+  let epoch: number;
   try {
-    await deps.api.pocketSyncMode({ body: { mode: "cloud" } });
+    const info = await deps.api.pocketSyncMode({
+      body: { mode: "cloud", proof },
+    });
+    epoch = info.keyEpoch;
   } catch (error) {
     if (
       error instanceof ApiError &&
@@ -107,6 +114,9 @@ export async function turnSyncOn(
     throw error;
   }
 
+  // Before anything is sealed: what goes up is under the Pocket's epoch.
+  await deps.adoptEpoch(epoch);
+  const key = await deps.key();
   let words = await deps.words();
   let newWords: string[] | null = null;
   const { envelope } = await deps.api.keysEnvelopeGet();
@@ -115,7 +125,7 @@ export async function turnSyncOn(
     // phone's key). Another device's: another phone made the Pocket `cloud`
     // with its budget; the mark goes, so this phone reads as no longer the
     // home (`notHome`) instead of coming back here.
-    if (!words || !(await opensOnto(deps, words, envelope))) {
+    if (!words || !(await opensOnto(deps.provider, key, words, envelope))) {
       await deps.setUploading(false);
       throw new AnotherEnvelopeError();
     }
@@ -128,25 +138,22 @@ export async function turnSyncOn(
     const blob = await envelopeForWords(
       deps.provider,
       words,
-      deps.key.dataKey,
-      deps.key.epoch,
+      key.dataKey,
+      key.epoch,
     );
     // No `replaces`: with sync off the server deleted every envelope.
     await deps.api.keysEnvelopePut({
       body: {
         kind: "recovery",
-        epoch: deps.key.epoch,
+        epoch: key.epoch,
         blob: bytesToBase64url(blob),
+        proof,
       },
     });
   }
 
-  const records = deps.records();
-  const keys = await deriveKeys(
-    deps.provider,
-    deps.key.dataKey,
-    deps.key.epoch,
-  );
+  const records = await deps.records();
+  const keys = await deriveKeys(deps.provider, key.dataKey, key.epoch);
   let sent = 0;
   deps.onProgress?.(records.length === 0 ? 1 : 0);
   await offerRecords(
@@ -171,20 +178,21 @@ export async function turnSyncOn(
 
 /** Whether `words` open `envelope` onto this phone's own data key. */
 async function opensOnto(
-  deps: Pick<TurnOnDeps, "provider" | "key">,
+  provider: CryptoProvider,
+  own: { dataKey: Uint8Array },
   words: readonly string[],
   envelope: KeyEnvelope,
 ): Promise<boolean> {
   try {
     const key = await dataKeyFromWords(
-      deps.provider,
+      provider,
       words,
       base64urlToBytes(envelope.blob),
       envelope.epoch,
     );
     return (
-      key.length === deps.key.dataKey.length &&
-      key.every((b, i) => b === deps.key.dataKey[i])
+      key.length === own.dataKey.length &&
+      key.every((b, i) => b === own.dataKey[i])
     );
   } catch {
     // Wrong words, or not a phrase at all: not this phone's envelope.
@@ -206,6 +214,10 @@ export async function turnSyncOff(deps: {
   api: Pick<FlowApi, "pocketSyncMode">;
   home: Pick<Device, "id" | "lastSeenAt">;
   deviceId: Id;
+  /** What shows this phone's key (`PocketKeys.proof`). */
+  proof: string;
+  /** As `TurnOnDeps.adoptEpoch`. */
+  adoptEpoch(epoch: number): Promise<void>;
   /** Sends this phone's outbox and pulls; false when not everything went or it isn't caught up. */
   sendFirst(): Promise<boolean>;
   setSyncMode(mode: SyncMode): Promise<void>;
@@ -214,7 +226,11 @@ export async function turnSyncOff(deps: {
   /** This phone's own changes pushed past the home's pull position back among the unsent ones. */
   keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
 }): Promise<"done" | "notCaughtUp" | HomeRefusal> {
-  const body = { mode: "local" as const, homeDeviceId: deps.home.id };
+  const body = {
+    mode: "local" as const,
+    homeDeviceId: deps.home.id,
+    proof: deps.proof,
+  };
   // The server refuses a home that hasn't pulled everything, or one that was
   // stopped: nothing changed, the step says so.
   type Answer =
@@ -234,6 +250,7 @@ export async function turnSyncOff(deps: {
     const answer = await ask();
     if ("refused" in answer) return answer.refused;
     await deps.setSyncMode("local");
+    if (answer.info) await deps.adoptEpoch(answer.info.keyEpoch);
     return "done";
   }
   const answer = await ask();
@@ -287,12 +304,14 @@ export async function keepThisPhone(
   // `POST pocket/home` only takes a Pocket with sync off; with sync back on
   // (the other phone turned it on with its budget), turning it off with
   // this phone as the home deletes that budget's copy the same way.
-  const proof = await keyProofOf(deps.provider, deps.key.dataKey);
-  if (deps.mode === "local") await deps.api.pocketHome({ body: { proof } });
-  else {
-    await deps.api.pocketSyncMode({
-      body: { mode: "local", homeDeviceId: deps.deviceId, proof },
-    });
-  }
+  const proof = await keyProofOf(deps.provider, (await deps.key()).dataKey);
+  const info =
+    deps.mode === "local"
+      ? await deps.api.pocketHome({ body: { proof } })
+      : await deps.api.pocketSyncMode({
+          body: { mode: "local", homeDeviceId: deps.deviceId, proof },
+        });
+  // The key took over from another one: the server may have raised its epoch.
+  await deps.adoptEpoch(info.keyEpoch);
   return turnSyncOn(deps);
 }

@@ -2,9 +2,10 @@
 // the relay lets the device that wrote an envelope replace it). Refused (409
 // `conflict`): another device put the new epoch's envelope, so its key is
 // the Pocket's and this phone's new key opens nothing for the others. The
-// saved rotation goes (a resume would only be refused again) and the phone
-// pairs (`/pair`): the key it gets moves what it holds (`handover.ts`).
-import { ApiError } from "@pocket/shared";
+// saved rotation is set aside (a resume would only be refused again) and the
+// phone pairs (`/pair`): the key it gets moves what it holds
+// (`handover.ts`). The same when another key passed it on the way.
+import { ApiError, RotationOvertakenError } from "@pocket/shared";
 
 export class RotationRefusedError extends Error {
   constructor() {
@@ -13,20 +14,23 @@ export class RotationRefusedError extends Error {
   }
 }
 
-/** Runs the rotation; a refused envelope drops it (`drop`) and throws `RotationRefusedError`. */
+/** Runs the rotation; a refused envelope puts it away (`away`) and throws `RotationRefusedError`. */
 export async function rotateUnlessRefused<T>(
   rotate: () => Promise<T>,
-  drop: () => Promise<void>,
+  away: () => Promise<void>,
 ): Promise<T> {
   try {
     return await rotate();
   } catch (error) {
+    // `rotateKey` has dropped it: its key is no one's.
+    if (error instanceof RotationOvertakenError)
+      throw new RotationRefusedError();
     if (
       error instanceof ApiError &&
       error.status === 409 &&
       error.code === "conflict"
     ) {
-      await drop();
+      await away();
       throw new RotationRefusedError();
     }
     throw error;

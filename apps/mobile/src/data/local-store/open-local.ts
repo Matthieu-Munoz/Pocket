@@ -85,13 +85,16 @@ export type LocalOpen =
 export const switchTarget = (entry: DataKeyEntry) =>
   `${entry.pocketId}:${entry.epoch}`;
 
+const isTarget = (pending: string, entry: DataKeyEntry) =>
+  pending === switchTarget(entry) ||
+  pending === `confirm:${switchTarget(entry)}`;
+
 /** An explicit owner-authorized retry can complete even a same-epoch
  * replacement (the refused first envelope), where the saved epoch alone
  * cannot distinguish the two copies. */
 export async function checkSwitchTarget(a: SqliteAdapter, entry: DataKeyEntry) {
   const pending = await a.readPref(SWITCH_PREF);
-  const target = switchTarget(entry);
-  if (pending && pending !== target && pending !== `confirm:${target}`)
+  if (pending && !isTarget(pending, entry))
     throw new Error("rotation: another switch is pending");
   return pending;
 }
@@ -99,10 +102,17 @@ export async function checkSwitchTarget(a: SqliteAdapter, entry: DataKeyEntry) {
 /** Opens the store with the key it was sealed with; see the file's head for each case. */
 export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   const startedAt = deps.startedAt ?? (deps.perfNow ?? Date.now)();
-  const entry = await (deps.keyRead ?? deps.keys.read());
+  let entry = await (deps.keyRead ?? deps.keys.read());
   const pending = await deps.adapter.readPref(SWITCH_PREF);
+  let moved = false;
   if (pending && (!entry || pending !== switchTarget(entry))) {
-    return { status: "keyMissing" };
+    // The store already moved to its next key, the app closed before that
+    // key was kept: kept now.
+    const next = await deps.keys.staged();
+    if (!next || !isTarget(pending, next)) return { status: "keyMissing" };
+    await deps.keys.save(next);
+    entry = next;
+    moved = true;
   }
   if (entry === null) {
     if (await deps.adapter.hasData()) {
@@ -116,7 +126,9 @@ export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
       ? { status: "keyMissing", aside: waiting.name }
       : { status: "noKey" };
   }
-  return openWithKey({ ...deps, startedAt }, entry, pending);
+  const opened = await openWithKey({ ...deps, startedAt }, entry, pending);
+  if (moved) await deps.keys.unstage().catch(() => {});
+  return opened;
 }
 
 /** Opens (or starts) the store of `entry`'s Pocket; another Pocket's store is moved aside first. */

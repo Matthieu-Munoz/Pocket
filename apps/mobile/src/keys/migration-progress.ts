@@ -20,6 +20,7 @@ export function createMigrationProgress(secure: SecureStoreLike) {
     save(next: MigrationStep | "done"): Promise<void> {
       return secure.setItemAsync(MIGRATION_ITEM, next, OPTIONS);
     },
+    clear: (): Promise<void> => secure.deleteItemAsync(MIGRATION_ITEM, OPTIONS),
   };
 }
 

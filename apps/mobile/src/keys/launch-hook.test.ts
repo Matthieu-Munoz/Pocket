@@ -2,7 +2,7 @@
 // on this phone (a rotation from Appareils or resumed, a key that came by
 // pairing moving the store), its phase and saved step change under it, and
 // it redirects nowhere until the work ends.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react", async () => (await import("./test-hooks")).hooks);
 
@@ -17,6 +17,10 @@ const world = vi.hoisted(() => ({
   resumed: [] as unknown[],
   firstEnvelope: null as null | "pending" | "refused",
   wordsResumed: 0,
+  settled: 0,
+  offline: false,
+  /** What a resumed rotation ends with; null: it goes on. */
+  ends: null as null | Error,
 }));
 
 const appState = vi.hoisted(() => ({
@@ -44,7 +48,11 @@ vi.mock("./services", async () => {
   const { keyWork } = await import("./key-work");
   return {
     keyWork,
-    rotations: { read: async () => world.saved },
+    settleRotation: async () => {
+      world.settled++;
+      if (world.offline) throw new Error("offline");
+      return world.saved;
+    },
     migrationState: async () => world.migration,
     phoneKeyIsStale: async () => world.stale,
     resumePhoneWords: async () => {
@@ -52,13 +60,14 @@ vi.mock("./services", async () => {
     },
     rotateFromPhone: (...args: unknown[]) => {
       world.resumed.push(args);
-      return new Promise(() => {});
+      return world.ends ? Promise.reject(world.ends) : new Promise(() => {});
     },
   };
 });
 
 const { renderHook } = await import("./test-hooks");
 const { keyWork } = await import("./key-work");
+const { RotationRefusedError } = await import("./rotation-refused");
 const { useKeysRedirect } = await import("./launch-hook");
 
 beforeEach(() => {
@@ -75,6 +84,9 @@ beforeEach(() => {
     resumed: [],
     firstEnvelope: null,
     wordsResumed: 0,
+    settled: 0,
+    offline: false,
+    ends: null,
   });
 });
 
@@ -270,5 +282,64 @@ describe("useKeysRedirect", () => {
     const live = appState.listeners.size;
     hook.unmount();
     expect(appState.listeners.size).toBe(live - 1);
+  });
+
+  describe("a rotation saved here", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const settle = () => vi.advanceTimersByTimeAsync(0);
+
+    it("that can't be checked offline holds nothing up, and is looked at again later", async () => {
+      world.offline = true;
+      world.saved = { step: "upload" };
+      world.stale = true;
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      // Offline, the launch goes on as if there were none.
+      expect(world.resumed).toEqual([]);
+      expect(world.replace).toEqual(["/pair"]);
+      const asked = world.settled;
+      world.offline = false;
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(world.settled).toBeGreaterThan(asked);
+      expect(world.resumed).toHaveLength(1);
+      hook.unmount();
+    });
+
+    it("that fails waits before it is tried again", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new Error("offline");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(world.resumed).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(world.resumed).toHaveLength(2);
+      hook.unmount();
+    });
+
+    it("past its commit, with the store gone, no other key is asked while it waits", async () => {
+      world.phase = "noKey";
+      world.pathname = "/";
+      world.saved = { step: "switch" };
+      world.ends = new Error("offline");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      expect(world.replace).toEqual([]);
+      hook.unmount();
+    });
+
+    it("that another key passed leads to pairing", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new RotationRefusedError();
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.replace).toEqual(["/pair"]);
+      hook.unmount();
+    });
   });
 });

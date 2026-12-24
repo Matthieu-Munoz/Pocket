@@ -5,9 +5,10 @@ import type { RelaySyncState } from "@/data/local-store/sync-runner";
 
 export function wordsToNote(s: {
   /** The words kept on this phone; undefined while read, null when none. */
-  kept: { noted: boolean } | null | undefined;
+  kept: { noted: boolean; doubted?: boolean } | null | undefined;
   syncState: RelaySyncState;
 }): boolean {
-  if (!s.kept || s.kept.noted) return false;
+  // To check first (Réglages): noting words that may open nothing is no help.
+  if (!s.kept || s.kept.noted || s.kept.doubted) return false;
   return s.syncState !== "local";
 }

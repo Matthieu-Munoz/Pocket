@@ -9,7 +9,7 @@ import { live, mount } from "@/test/live-render";
 
 const seen = vi.hoisted(() => ({
   reads: 0,
-  kept: { noted: true } as { noted: boolean } | null,
+  kept: { noted: true } as { noted: boolean; doubted?: true } | null,
   lastSyncedAt: null as string | null,
   appState: [] as ((state: string) => void)[],
   told: new Set<() => void>(),
@@ -40,7 +40,7 @@ vi.mock("./services", () => ({
   phraseVault: {
     read: async () => {
       seen.reads++;
-      return seen.kept ? { words: [], noted: seen.kept.noted } : null;
+      return seen.kept ? { words: [], ...seen.kept } : null;
     },
   },
   subscribeKeptWords: (fn: () => void) => {
@@ -69,7 +69,14 @@ describe("useKeptPhrase (Y5)", () => {
   it("reads the kept words when the screen shows", async () => {
     const root = await mount(createElement(Probe));
     expect(seen.reads).toBe(1);
-    expect(last()).toEqual({ noted: true });
+    expect(last()).toEqual({ noted: true, doubted: false });
+    await root.unmount();
+  });
+
+  it("words to check aren't noted ones", async () => {
+    seen.kept = { noted: true, doubted: true };
+    const root = await mount(createElement(Probe));
+    expect(last()).toEqual({ noted: false, doubted: true });
     await root.unmount();
   });
 

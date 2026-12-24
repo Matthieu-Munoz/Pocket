@@ -147,7 +147,7 @@ vi.mock("../services", () => ({
     }),
     devicesRevoke: async () => {},
   },
-  rotations: { read: async () => null },
+  settleRotation: async () => null,
   rotateFromPhone: async () => ({ newWords: false }),
 }));
 

@@ -55,6 +55,7 @@ import {
   FakeRelay,
   OTHER_DEVICE_ID,
   provider,
+  seedOf,
   TEST_DATA_KEY,
   TEST_DEVICE_ID,
   TEST_POCKET_ID,
@@ -346,6 +347,7 @@ describe("two phones make the Pocket's key at the same moment (first envelope, 4
             forget: async () => {
               b.words = null;
             },
+            doubt: async () => {},
           },
           switchStore: async (entry) => {
             await b.c.wipe();
@@ -773,7 +775,7 @@ describe("a stopped copy set aside (Android)", () => {
         epoch: 2,
         dataKey: new Uint8Array(32).fill(7),
       };
-      await c.switchKey(rotated);
+      await c.switchKey(rotated, await seedOf(ready(c), rotated));
       await c.sync()?.settled();
       expect(await c.unsentCount()).toBe(3);
       const unsent = await c.unsentRecords();

@@ -5,20 +5,26 @@ import {
   ApiError,
   CAUGHT_UP_MS,
   type Id,
-  type LocalRecord,
+  keyProofOf,
   type MeResponse,
-  RECORD_KINDS,
+  type OfferedRecord,
+  ownsEpoch,
 } from "@pocket/shared";
-import * as SecureStore from "expo-secure-store";
 import { localDataPort } from "@/data/auth";
-import { startLocalWithKey } from "@/data/local-store";
 import {
   HOME_LABEL_PREF,
   SYNC_OFF_PENDING_PREF,
   SYNC_STOPPED_PREF,
 } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
-import { currentKey, keysApi, phraseVault, provider } from "@/keys/services";
+import { createPhraseVault } from "@/keys/phrase-vault";
+import {
+  currentKey,
+  ensureClaimed,
+  keysApi,
+  newKeyJob,
+  provider,
+} from "@/keys/services";
 import { keepThisPhone, startFresh, turnSyncOff, turnSyncOn } from "./flows";
 import {
   modeFollowUp,
@@ -28,23 +34,12 @@ import {
   STOPPED_HERE,
   stoppedFrom,
 } from "./mode";
+import { isUploading, setUploading } from "./upload-mark";
 
 export { exportPlainNow, exportUnsentNow } from "./export-plain";
 
 /** `GET me`: the Pocket's mode, its home and its devices. */
 export const loadMe = (): Promise<MeResponse> => keysApi.me();
-
-/** SecureStore's key of a Pocket's running upload (its keys allow `.`, `-`, `_`). */
-const uploadingKey = (pocketId: Id): string => `pocket.syncUpload.${pocketId}`;
-
-async function isUploading(pocketId: Id): Promise<boolean> {
-  return (await SecureStore.getItemAsync(uploadingKey(pocketId))) === "1";
-}
-
-async function setUploading(pocketId: Id, on: boolean): Promise<void> {
-  if (on) await SecureStore.setItemAsync(uploadingKey(pocketId), "1");
-  else await SecureStore.deleteItemAsync(uploadingKey(pocketId));
-}
 
 export type ModeRead = {
   me: MeResponse;
@@ -136,6 +131,9 @@ export async function readMode(
 ): Promise<ModeRead> {
   const canRecover = !changing;
   const c = localController();
+  // This phone's key shown first: whatever is chosen next, the relay then
+  // knows whose budget it keeps.
+  await ensureClaimed();
   const me = await keysApi.me();
   check(me.pocket.id);
   const phase = c.getPhase();
@@ -229,6 +227,23 @@ export async function followMode(): Promise<string | null> {
         await c.setPocketPref(SYNC_STOPPED_PREF, null);
       }
     }
+    if (screen === "home" && phase.phase === "ready") {
+      // The Pocket went to another epoch while the budget stayed here.
+      const key = await currentKey();
+      if (
+        key &&
+        me.pocket.keyEpoch > key.epoch &&
+        (await ownsEpoch(provider, keysApi, {
+          epoch: me.pocket.keyEpoch,
+          dataKey: key.dataKey,
+        })) === true
+      ) {
+        check();
+        if (setMode) await c.setSyncMode(setMode);
+        await c.adoptEpoch(me.pocket.keyEpoch);
+        return route;
+      }
+    }
     if (setMode && phase.phase === "ready") {
       // Only when it changes something: `cloud` after a refused push lifts it.
       if (setMode !== keptMode || c.getSyncStatus().state === "syncOff") {
@@ -244,28 +259,41 @@ export async function followMode(): Promise<string | null> {
   }
 }
 
-/** Every record of the open store, tombstones included. */
-function openRecords(): LocalRecord[] {
+/** Every record of the open store, tombstones and those kept aside included. */
+async function openRecords(): Promise<OfferedRecord[]> {
   const phase = localController().getPhase();
-  if (phase.phase !== "ready") return [];
-  return RECORD_KINDS.flatMap((kind) =>
-    phase.store.state.records(kind),
-  ) as LocalRecord[];
+  if (phase.phase !== "ready") throw new Error("sync-mode: no store open");
+  // Rows this phone can't open stay kept here: there is no record to seal.
+  const { records, aside } = await phase.store.carried();
+  return [...records, ...aside.map((a) => a.record)] as OfferedRecord[];
 }
 
 async function turnOnDeps(onProgress: (fraction: number) => void) {
-  const check = guardStore();
+  let check = guardStore();
+  const job = newKeyJob();
+  const vault = createPhraseVault(job.secure);
   const key = await currentKey();
   check(key?.pocketId);
   if (!key) throw new Error("sync-mode: no key on this phone");
   const c = localController();
   return {
-    api: keysApi,
+    api: job.api,
     provider,
     pocketId: key.pocketId,
-    key: { dataKey: key.dataKey, epoch: key.epoch },
-    words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
-    keepWords: (words: string[]) => phraseVault.keep(key.pocketId, words),
+    key: async () => {
+      const now = await currentKey();
+      if (now?.pocketId !== key.pocketId)
+        throw new ChangedStore("sync-mode: store changed");
+      return { dataKey: now.dataKey, epoch: now.epoch };
+    },
+    adoptEpoch: async (epoch: number) => {
+      check();
+      await c.adoptEpoch(epoch, job.at);
+      // The store opened again at that epoch: this work goes on with it.
+      check = guardStore();
+    },
+    words: async () => (await vault.read(key.pocketId))?.words ?? null,
+    keepWords: (words: string[]) => vault.keep(key.pocketId, words),
     records: () => {
       check();
       return openRecords();
@@ -283,7 +311,10 @@ async function turnOnDeps(onProgress: (fraction: number) => void) {
 export async function turnOnHere(
   onProgress: (fraction: number) => void,
 ): Promise<{ newWords: string[] | null }> {
-  return changeMode(async () => turnSyncOn(await turnOnDeps(onProgress)));
+  return changeMode(async () => {
+    await ensureClaimed();
+    return turnSyncOn(await turnOnDeps(onProgress));
+  });
 }
 
 /** _Garder les données de cet appareil_ (the old phone), sync off or back on. */
@@ -292,6 +323,7 @@ export async function keepThisPhoneData(
 ): Promise<{ newWords: string[] | null }> {
   return changeMode(async () => {
     const check = guardStore();
+    await ensureClaimed();
     const me = await keysApi.me();
     check(me.pocket.id);
     if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
@@ -337,6 +369,21 @@ export async function turnOffWith(
     const home = me.devices.find((d) => d.id === homeId);
     if (!me.deviceId || !home) return "notCaughtUp";
     const c = localController();
+    const claim = await ensureClaimed({ again: true });
+    const key = await currentKey();
+    const phase = c.getPhase();
+    // The server then deletes its copy: this phone must read all of it, with
+    // the Pocket's own key.
+    if (
+      claim === "other" ||
+      !key ||
+      phase.phase !== "ready" ||
+      key.epoch !== me.pocket.keyEpoch ||
+      me.pocket.pendingKeyEpoch !== null ||
+      phase.store.quarantineCount > 0
+    )
+      return "notCaughtUp";
+    const proof = await keyProofOf(provider, key.dataKey);
     const pending = await c.pocketPref(SYNC_OFF_PENDING_PREF);
     check();
     if (pending) {
@@ -387,6 +434,11 @@ export async function turnOffWith(
       },
       home,
       deviceId: me.deviceId,
+      proof,
+      adoptEpoch: (epoch) => {
+        check();
+        return c.adoptEpoch(epoch);
+      },
       sendFirst: async () => {
         const sent = await sentAndCaughtUp();
         check();
@@ -421,17 +473,21 @@ export async function turnOffWith(
 export async function startFreshHere(): Promise<void> {
   return changeMode(async () => {
     const check = guardStore();
+    const job = newKeyJob();
+    // A budget still kept here would lose its place: its key is shown first,
+    // or nothing starts (offline too).
+    await ensureClaimed();
     const me = await keysApi.me();
     check(me.pocket.id);
     if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
     await startFresh({
-      api: keysApi,
+      api: job.api,
       provider,
       pocketId: me.pocket.id,
       deviceId: me.deviceId,
       startWithKey: (entry, mode) => {
         check();
-        return startLocalWithKey(entry, mode);
+        return localController().startWithKey(entry, mode, job.at);
       },
     });
   });
