@@ -2,16 +2,17 @@
 // local-first route handler as a client would, and give an account more
 // devices on the same Pocket. The test file mocks `@/server/db` itself.
 import { randomBytes } from "node:crypto";
-import { type Db, schema } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
 import {
   type ApiErrorBody,
   type ApiRouteName,
   apiRoutes,
   type DevicePlatform,
   type Id,
+  keyVerifier,
 } from "@pocket/shared";
 import type { z } from "zod";
-import { createSession } from "@/server/auth/sessions";
+import { createSession, hashToken } from "@/server/auth/sessions";
 import type { TestAccount } from "@/server/auth/testing";
 
 const MODULES = {
@@ -19,6 +20,7 @@ const MODULES = {
   devicesRegister: () => import("@/app/api/devices/route"),
   devicesUpdate: () => import("@/app/api/devices/[id]/route"),
   devicesRevoke: () => import("@/app/api/devices/[id]/route"),
+  devicesKey: () => import("@/app/api/devices/key/route"),
   pocketSyncMode: () => import("@/app/api/pocket/sync-mode/route"),
   pocketHome: () => import("@/app/api/pocket/home/route"),
   syncPull: () => import("@/app/api/sync/changes/route"),
@@ -109,12 +111,37 @@ export const b64 = (bytes: Uint8Array): string =>
   Buffer.from(bytes).toString("base64url");
 export const randomB64 = (n: number): string => b64(randomBytes(n));
 
+/** The relay proof of the test Pockets' data key (random: no test holds a key). */
+export const PROOF = randomB64(32);
+/** A proof's verifier, as the wire carries it. */
+export const verifier = keyVerifier;
+const verifierBytes = (proof: string) =>
+  new Uint8Array(Buffer.from(keyVerifier(proof), "base64url"));
+
+/** The Pocket's key is `proof`'s, and every device it has so far has shown it. */
+export async function confirmKey(
+  db: Db,
+  pocketId: Id,
+  proof: string = PROOF,
+): Promise<void> {
+  const key = { keyVerifier: verifierBytes(proof) };
+  await db
+    .update(schema.pockets)
+    .set(key)
+    .where(sql`${schema.pockets.id} = ${pocketId}`);
+  await db
+    .update(schema.devices)
+    .set(key)
+    .where(sql`${schema.devices.pocketId} = ${pocketId}`);
+}
+
 /** A well-formed HLC at `millis` for `deviceId`. */
 export const hlcAt = (millis: number, deviceId: Id, counter = "0000") =>
   `${String(millis).padStart(13, "0")}-${counter}-${deviceId}`;
 
 export type TestDevice = {
   deviceId: Id;
+  sessionId: Id;
   token: string;
   bearer: { Authorization: string };
   cookie: { Cookie: string };
@@ -145,8 +172,14 @@ export async function addDevice(
     new Date(),
     device.id,
   );
+  const [session] = await db
+    .select({ id: schema.sessions.id })
+    .from(schema.sessions)
+    .where(sql`${schema.sessions.tokenHash} = ${hashToken(token)}`);
+  if (!session) throw new Error("addDevice: no session");
   return {
     deviceId: device.id,
+    sessionId: session.id,
     token,
     bearer: { Authorization: `Bearer ${token}` },
     cookie: { Cookie: `pocket_session=${token}` },

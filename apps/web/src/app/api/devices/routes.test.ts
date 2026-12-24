@@ -9,9 +9,11 @@ import { createTestAccount, type TestAccount } from "@/server/auth/testing";
 import {
   addDevice,
   call,
+  confirmKey,
   failure,
   hlcAt,
   ok,
+  PROOF,
   randomB64,
   type TestDevice,
 } from "@/server/relay/testing";
@@ -49,12 +51,14 @@ async function world(): Promise<World> {
   });
   const pixel8: TestDevice = {
     deviceId: owner.deviceId as Id,
+    sessionId: owner.sessionId as Id,
     token: owner.token,
     bearer: owner.bearer,
     cookie: owner.cookie,
   };
   const pixel6 = await addDevice(t.db, owner, "android", "Pixel 6");
   const firefox = await addDevice(t.db, owner, "web", "Firefox sur Mac");
+  await confirmKey(t.db, owner.pocketId);
   return { owner, pixel8, pixel6, firefox };
 }
 
@@ -105,10 +109,19 @@ function sealed(device: TestDevice, epoch = 1): SealedRecordWire {
 const push = (device: TestDevice, n = 1) =>
   call("syncPush", {
     headers: device.bearer,
-    body: { records: Array.from({ length: n }, () => sealed(device)) },
+    body: {
+      records: Array.from({ length: n }, () => sealed(device)),
+      proof: PROOF,
+    },
   });
 const pull = (device: TestDevice, after: number) =>
   call("syncPull", { headers: device.bearer, query: { after: String(after) } });
+/** The device deleted its frozen copy and starts a new one. */
+const restart = (device: TestDevice, epoch = 1, proof = PROOF) =>
+  call("devicesKey", {
+    headers: device.bearer,
+    body: { epoch, proof, restart: true },
+  });
 
 /** Each device's label, stoppedAt (set or not) and caughtUp, as GET me says. */
 async function devicesSeen(by: TestDevice) {
@@ -124,7 +137,7 @@ async function devicesSeen(by: TestDevice) {
 const turnOff = (by: TestDevice, home: TestDevice) =>
   call("pocketSyncMode", {
     headers: by.bearer,
-    body: { mode: "local", homeDeviceId: home.deviceId },
+    body: { mode: "local", homeDeviceId: home.deviceId, proof: PROOF },
   });
 
 describe("POST devices", () => {
@@ -249,6 +262,45 @@ describe("POST devices", () => {
   });
 });
 
+describe("a call that names its Pocket and device", () => {
+  it("runs for its session's own, and answers wrong_pocket for another's, with nothing changed", async () => {
+    const w = await world();
+    const other = await world();
+    const send = (pocketId: string, deviceId: string) =>
+      call("syncPush", {
+        headers: {
+          ...w.firefox.cookie,
+          "X-Pocket-Id": pocketId,
+          "X-Pocket-Device": deviceId,
+        },
+        body: { records: [sealed(w.firefox)], proof: PROOF },
+      });
+    ok("syncPush", await send(w.owner.pocketId, w.firefox.deviceId));
+    for (const [pocket, device] of [
+      [other.owner.pocketId, other.firefox.deviceId],
+      [w.owner.pocketId, w.pixel6.deviceId],
+      [other.owner.pocketId, w.firefox.deviceId],
+    ] as const) {
+      expect(failure(await send(pocket, device))).toBe("409 wrong_pocket");
+    }
+    expect((await relayCounts(w.owner.pocketId))?.records).toBe(1);
+  });
+
+  it("answers wrong_pocket too when the other account's session has no device yet", async () => {
+    const w = await world();
+    const other = await createTestAccount(t.db, { client: "web" });
+    const res = await call("syncPull", {
+      headers: {
+        ...other.cookie,
+        "X-Pocket-Id": w.owner.pocketId,
+        "X-Pocket-Device": w.firefox.deviceId,
+      },
+      query: { after: "0" },
+    });
+    expect(failure(res)).toBe("409 wrong_pocket");
+  });
+});
+
 describe("GET me", () => {
   it("lists the user, the Pocket's sync mode and epochs, and its devices", async () => {
     const w = await world();
@@ -302,6 +354,30 @@ describe("PATCH devices/[id]", () => {
       body: { label: "  " },
     });
     expect(failure(empty)).toBe("400 invalid");
+  });
+
+  it("refuses a name with control or reordering characters, at registration too", async () => {
+    const w = await world();
+    const account = await createTestAccount(t.db, { client: "web" });
+    for (const label of ["Pixel\n8", "Pixel\u001b[2K8", "8 lexiP\u202e"]) {
+      const renamed = await call("devicesUpdate", {
+        headers: w.pixel8.bearer,
+        id: w.pixel6.deviceId,
+        body: { label },
+      });
+      expect(failure(renamed)).toBe("400 invalid");
+      const registered = await call("devicesRegister", {
+        headers: account.cookie,
+        body: { platform: "web", label, publicKey: randomB64(32) },
+      });
+      expect(failure(registered)).toBe("400 invalid");
+    }
+    // One stored earlier still reads.
+    await t.db
+      .update(schema.devices)
+      .set({ label: "Pixel\t6" })
+      .where(sql`${schema.devices.id} = ${w.pixel6.deviceId}`);
+    ok("me", await call("me", { headers: w.pixel8.bearer }));
   });
 });
 
@@ -405,7 +481,7 @@ describe("DELETE devices/[id]", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel6.bearer,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     const res = await call("devicesRevoke", {
@@ -441,7 +517,7 @@ describe("POST pocket/sync-mode", () => {
 
     const res = await call("pocketSyncMode", {
       headers: w.firefox.cookie,
-      body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+      body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
     });
     const info = ok("pocketSyncMode", res);
     expect(info.syncMode).toBe("local");
@@ -467,7 +543,7 @@ describe("POST pocket/sync-mode", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.firefox.cookie,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     // Rows that reached the server after sync went off (an older build's
@@ -477,7 +553,7 @@ describe("POST pocket/sync-mode", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     expect(again).toMatchObject({
@@ -491,7 +567,7 @@ describe("POST pocket/sync-mode", () => {
     // Another home still goes through POST pocket/home.
     const other = await call("pocketSyncMode", {
       headers: w.pixel6.bearer,
-      body: { mode: "local", homeDeviceId: w.pixel6.deviceId },
+      body: { mode: "local", homeDeviceId: w.pixel6.deviceId, proof: PROOF },
     });
     expect(failure(other)).toBe("403 forbidden");
   });
@@ -501,12 +577,16 @@ describe("POST pocket/sync-mode", () => {
     const other = await world();
     const browser = await call("pocketSyncMode", {
       headers: w.pixel8.bearer,
-      body: { mode: "local", homeDeviceId: w.firefox.deviceId },
+      body: { mode: "local", homeDeviceId: w.firefox.deviceId, proof: PROOF },
     });
     expect(failure(browser)).toBe("403 forbidden");
     const foreign = await call("pocketSyncMode", {
       headers: w.pixel8.bearer,
-      body: { mode: "local", homeDeviceId: other.pixel8.deviceId },
+      body: {
+        mode: "local",
+        homeDeviceId: other.pixel8.deviceId,
+        proof: PROOF,
+      },
     });
     expect(failure(foreign)).toBe("404 not_found");
     await call("devicesRevoke", {
@@ -515,7 +595,7 @@ describe("POST pocket/sync-mode", () => {
     });
     const revoked = await call("pocketSyncMode", {
       headers: w.pixel8.bearer,
-      body: { mode: "local", homeDeviceId: w.pixel6.deviceId },
+      body: { mode: "local", homeDeviceId: w.pixel6.deviceId, proof: PROOF },
     });
     expect(failure(revoked)).toBe("404 not_found");
     expect(
@@ -530,13 +610,13 @@ describe("POST pocket/sync-mode", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     for (const device of [w.pixel6, w.firefox]) {
       const res = await call("pocketSyncMode", {
         headers: device.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       });
       expect(failure(res)).toBe("403 forbidden");
     }
@@ -544,14 +624,14 @@ describe("POST pocket/sync-mode", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     expect(on).toMatchObject({ syncMode: "cloud", homeDevice: null });
     // Already on: answers the Pocket as it is, from any device.
     const again = await call("pocketSyncMode", {
       headers: w.firefox.cookie,
-      body: { mode: "cloud" },
+      body: { mode: "cloud", proof: PROOF },
     });
     expect(ok("pocketSyncMode", again).syncMode).toBe("cloud");
   });
@@ -564,12 +644,15 @@ describe("POST pocket/home", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     const info = ok(
       "pocketHome",
-      await call("pocketHome", { headers: w.pixel6.bearer }),
+      await call("pocketHome", {
+        headers: w.pixel6.bearer,
+        body: { proof: PROOF },
+      }),
     );
     expect(info).toMatchObject({
       syncMode: "local",
@@ -580,17 +663,27 @@ describe("POST pocket/home", () => {
   it("refuses a browser, and a Pocket whose sync is on", async () => {
     const w = await world();
     expect(
-      failure(await call("pocketHome", { headers: w.pixel6.bearer })),
+      failure(
+        await call("pocketHome", {
+          headers: w.pixel6.bearer,
+          body: { proof: PROOF },
+        }),
+      ),
     ).toBe("403 forbidden");
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId, proof: PROOF },
       }),
     );
     expect(
-      failure(await call("pocketHome", { headers: w.firefox.cookie })),
+      failure(
+        await call("pocketHome", {
+          headers: w.firefox.cookie,
+          body: { proof: PROOF },
+        }),
+      ),
     ).toBe("403 forbidden");
   });
 });
@@ -677,7 +770,7 @@ describe("each device's pull position (local-only contract request 1)", () => {
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     // Pixel 6 froze when sync went off: it can't keep the budget now.
@@ -690,24 +783,27 @@ describe("each device's pull position (local-only contract request 1)", () => {
     ).toBe("cloud");
   });
 
-  it("refuses a stopped device's push (sync_off); its pull from the start, a new copy, clears the mark", async () => {
+  it("refuses a stopped device's push and every pull (sync_off) until it says its old copy is gone (restart)", async () => {
     const w = await world();
     ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel8.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: PROOF },
       }),
     );
     ok("syncPush", await push(w.pixel8, 2));
     // The old copy, resumed: its changes never reach the new budget.
     expect(failure(await push(w.firefox))).toBe("409 sync_off");
-    ok("syncPull", await pull(w.firefox, 1));
+    for (const after of [1, 0]) {
+      expect(failure(await pull(w.firefox, after))).toBe("409 sync_off");
+    }
     expect((await devicesSeen(w.pixel8))["Firefox sur Mac"]?.stopped).toBe(
       true,
     );
-    // Deleted and paired again: it pulls from 0, and is a device like any.
+    // Deleted: it says so, pulls from 0, and is a device like any.
+    ok("devicesKey", await restart(w.firefox));
     const fresh = ok("syncPull", await pull(w.firefox, 0));
     ok("syncPull", await pull(w.firefox, fresh.seq));
     expect((await devicesSeen(w.pixel8))["Firefox sur Mac"]).toEqual({
@@ -717,53 +813,63 @@ describe("each device's pull position (local-only contract request 1)", () => {
     ok("syncPush", await push(w.firefox));
   });
 
-  it("{local} for itself: a phone holding none of the relay's rows keeps its own budget (Garder), one that pulled part of them must catch up", async () => {
+  it("{local} for itself: a former home takes its own budget back over another's (Garder); one that pulled part of it catches up first", async () => {
     const w = await world();
+    const fresh = randomB64(32);
     ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
-    // Pixel 6 starts again (it was stopped: its new budget clears that),
-    // turns sync on and uploads.
-    ok("pocketHome", await call("pocketHome", { headers: w.pixel6.bearer }));
+    // Pixel 6 starts again with a new key (it was stopped: its new budget
+    // clears that), turns sync on and uploads.
+    const started = ok(
+      "pocketHome",
+      await call("pocketHome", {
+        headers: w.pixel6.bearer,
+        body: { proof: fresh },
+      }),
+    );
+    expect(started.keyEpoch).toBe(2);
     expect((await devicesSeen(w.pixel8))["Pixel 6"]?.stopped).toBe(false);
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.pixel6.bearer,
-        body: { mode: "cloud" },
+        body: { mode: "cloud", proof: fresh },
       }),
     );
-    ok("syncPush", await push(w.pixel6, 3));
-    // Pixel 8 pulled none of Pixel 6's budget: _Garder les données de cet
-    // appareil_ replaces it.
+    const upload = () =>
+      call("syncPush", {
+        headers: w.pixel6.bearer,
+        body: { records: [sealed(w.pixel6, 2)], proof: fresh },
+      });
+    ok("syncPush", await upload());
+    const second = ok("syncPush", await upload());
+    // Part of the other budget pulled: not a home that holds either.
+    ok("syncPull", await pull(w.pixel8, second.seq - 1));
+    expect(failure(await turnOff(w.pixel8, w.pixel8))).toBe(
+      "409 home_not_caught_up",
+    );
+    ok("syncPull", await pull(w.pixel8, 0));
+    // Pixel 8 pulled none of it: _Garder les données de cet appareil_
+    // replaces it, under its own key and a new epoch.
     const kept = ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
     expect(kept.homeDevice?.id).toBe(w.pixel8.deviceId);
+    expect(kept.keyEpoch).toBe(3);
     expect(await relayCounts(w.owner.pocketId)).toEqual({
       records: 0,
       envelopes: 0,
     });
-
-    // Back on, Pixel 8 uploads and pulls; Firefox pushes after that pull.
-    ok(
-      "pocketSyncMode",
-      await call("pocketSyncMode", {
-        headers: w.pixel8.bearer,
-        body: { mode: "cloud" },
-      }),
-    );
-    const up = ok("syncPush", await push(w.pixel8, 2));
-    ok("syncPull", await pull(w.pixel8, up.seq - 2));
-    ok("syncPull", await pull(w.pixel8, up.seq));
-    ok("syncPull", await pull(w.pixel6, 0)); // a new copy: no longer stopped
-    ok("syncPush", await push(w.pixel6));
-    expect(failure(await turnOff(w.pixel8, w.pixel8))).toBe(
-      "409 home_not_caught_up",
-    );
   });
 
   it("POST pocket/home clears the new home's stopped mark: its budget starts again", async () => {
     const w = await world();
     ok("pocketSyncMode", await turnOff(w.firefox, w.pixel8));
     expect((await devicesSeen(w.pixel8))["Pixel 6"]?.stopped).toBe(true);
-    ok("pocketHome", await call("pocketHome", { headers: w.pixel6.bearer }));
+    ok(
+      "pocketHome",
+      await call("pocketHome", {
+        headers: w.pixel6.bearer,
+        body: { proof: PROOF },
+      }),
+    );
     expect(await devicesSeen(w.pixel8)).toMatchObject({
       "Pixel 8": { stopped: false },
       "Pixel 6": { stopped: false },
@@ -785,35 +891,6 @@ describe("each device's pull position (local-only contract request 1)", () => {
       }),
     );
     expect(device).toMatchObject({ stoppedAt: null, caughtUp: true });
-  });
-});
-
-describe("the key epoch when the budget is replaced (local-only contract request 2)", () => {
-  // Left as it is on purpose: the phone's `startFresh` seals under the
-  // epoch it read before `POST pocket/home`, and `keepThisPhone` uploads
-  // its envelope and records under its own epoch; a bump would make both
-  // stale (keyIsStale moves the new store aside, the envelope gets
-  // epoch_stale), and the web's stale-key path would move a stopped
-  // browser's old budget into the new one. `stopped_at` tells a device
-  // that missed the `local` window instead.
-  it("keeps the epoch through POST pocket/home and {local} with another phone's data kept", async () => {
-    const w = await world();
-    ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
-    const fresh = ok(
-      "pocketHome",
-      await call("pocketHome", { headers: w.pixel6.bearer }),
-    );
-    expect(fresh.keyEpoch).toBe(1);
-    ok(
-      "pocketSyncMode",
-      await call("pocketSyncMode", {
-        headers: w.pixel6.bearer,
-        body: { mode: "cloud" },
-      }),
-    );
-    const kept = ok("pocketSyncMode", await turnOff(w.pixel8, w.pixel8));
-    expect(kept.keyEpoch).toBe(1);
-    expect(kept.pendingKeyEpoch).toBeNull();
   });
 });
 

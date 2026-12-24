@@ -1,14 +1,16 @@
 // The encrypted relay (local-first design §7.2). Each call counts against
 // the device's relay limit; a refusal is logged with its code only.
 import { sql } from "@pocket/db";
-import { apiRoutes } from "@pocket/shared";
-import { json, parseJson, parseQuery } from "@/server/api";
+import { apiRoutes, PUSH_MAX_RECORDS } from "@pocket/shared";
+import { z } from "zod";
+import { json, parseJson, parseQuery, validate } from "@/server/api";
 import { getDb } from "@/server/db";
 import {
   type DeviceViewer,
   deviceRoute,
   LocalFirstError,
   rateLimited,
+  tooLarge,
 } from "@/server/relay/http";
 import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
@@ -69,7 +71,13 @@ async function count(event: "push" | "pull", failed: boolean, ms: number) {
 export const GET = deviceRoute(async (request, viewer) =>
   relayed("pull", viewer, async () => {
     const { after, receipt } = await parseQuery(request, syncPull.query);
-    const page = await pullForDevice(getDb(), viewer, after, receipt);
+    const page = await pullForDevice(
+      getDb(),
+      viewer,
+      after,
+      receipt,
+      request.signal,
+    );
     relayLog("pull", {
       pocket: viewer.pocketId,
       device: viewer.deviceId,
@@ -82,14 +90,33 @@ export const GET = deviceRoute(async (request, viewer) =>
   }),
 );
 
+/**
+ * The count comes first: checking each of a million small records takes far
+ * longer than refusing them (413, as `checkPush`).
+ */
+async function pushBody(request: Request) {
+  const body = await parseJson(request, z.unknown());
+  const records = (body as { records?: unknown } | null)?.records;
+  if (Array.isArray(records) && records.length > PUSH_MAX_RECORDS) {
+    throw tooLarge();
+  }
+  return validate(syncPush.request, body);
+}
+
 export const POST = deviceRoute(async (request, viewer) =>
   relayed("push", viewer, async () => {
-    const { records, part, receipt } = await parseJson(
-      request,
-      syncPush.request,
-    );
+    const { records, part, receipt, proof } = await pushBody(request);
     return json(
-      await pushChanges(getDb(), viewer, records, new Date(), part, receipt),
+      await pushChanges(
+        getDb(),
+        viewer,
+        records,
+        new Date(),
+        part,
+        receipt,
+        proof,
+        request.signal,
+      ),
       syncPush.response,
     );
   }),

@@ -102,7 +102,14 @@ export async function deleteUserSessions(
   db: Db | Tx,
   userId: Id,
 ): Promise<void> {
-  await db.delete(sessions).where(sql`${sessions.userId} = ${userId}`);
+  // The account's row first, as a device's removal does: two requests that
+  // end several of its sessions take turns.
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select 1 from ${schema.users} where ${schema.users.id} = ${userId} for update`,
+    );
+    await tx.delete(sessions).where(sql`${sessions.userId} = ${userId}`);
+  });
 }
 
 /** Every session of a device: a revoke (design §6.6) cuts it off at once. */

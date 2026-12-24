@@ -10,11 +10,14 @@ import {
   ERROR_MESSAGES,
   type Id,
   SCHEMA_MESSAGES,
+  tooManyDevicesMessage,
 } from "@pocket/shared";
 import type { z } from "zod";
 import { conflict, notFound } from "@/server/api";
 import { hashToken, revokeDeviceSessions } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
+import { deletePendingCopy, NO_ROTATION } from "@/server/keys/proof";
+import { type DeviceRow, pocketWrite, type Tx } from "@/server/pocket/guard";
 import {
   type DeviceViewer,
   LocalFirstError,
@@ -22,10 +25,11 @@ import {
   toBase64url,
 } from "@/server/relay/http";
 
-const { devices, pairings, pockets, sessions, syncRecords, users } = schema;
+const { devices, pairings, pockets, sessions, syncParts, syncRecords, users } =
+  schema;
 
-type DeviceRow = typeof devices.$inferSelect;
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** Devices of a Pocket at once, removed ones aside. */
+export const LIVE_DEVICES_MAX = 50;
 
 /**
  * The device as its Pocket sees it. `newestSeq`: the relay's newest row's
@@ -81,7 +85,11 @@ export async function listDevices(
 }
 
 /** The Pocket's device `id`, or 404 (another Pocket's device is not found, never forbidden). */
-async function pocketDevice(db: Db, pocketId: Id, id: Id): Promise<DeviceRow> {
+async function pocketDevice(
+  db: Db | Tx,
+  pocketId: Id,
+  id: Id,
+): Promise<DeviceRow> {
   const [row] = await db
     .select()
     .from(devices)
@@ -97,9 +105,10 @@ async function pocketDevice(db: Db, pocketId: Id, id: Id): Promise<DeviceRow> {
  * per session even when it asks several times at once (a browser's first
  * page and its server render, two tabs): the session's row is locked while
  * it is read, so the later asks see the device the first one made. The
- * user's row comes first, the order the console's commands lock in
- * (`admin.account_command`), so a suspension never deadlocks with it; a
- * session it ended meanwhile registers nothing.
+ * user's row comes first, then the Pocket's, the order every write locks in
+ * (pocket/guard.ts), so a suspension or a removal never deadlocks with it; a
+ * session one of them ended meanwhile registers nothing. A Pocket with
+ * `LIVE_DEVICES_MAX` devices takes no more (409).
  */
 export async function registerDevice(
   db: Db,
@@ -125,6 +134,11 @@ export async function registerDevice(
       .from(users)
       .where(sql`${users.id} = ${viewer.userId}`)
       .for("update");
+    await tx
+      .select({ id: pockets.id })
+      .from(pockets)
+      .where(sql`${pockets.id} = ${viewer.pocketId}`)
+      .for("update");
     const [session] = await tx
       .select({ deviceId: sessions.deviceId })
       .from(sessions)
@@ -142,6 +156,15 @@ export async function registerDevice(
         );
       if (!kept) throw notFound();
       return same(kept);
+    }
+    const [live] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(devices)
+      .where(
+        sql`${devices.pocketId} = ${viewer.pocketId} and ${devices.revokedAt} is null`,
+      );
+    if ((live?.n ?? 0) >= LIVE_DEVICES_MAX) {
+      throw conflict(tooManyDevicesMessage(LIVE_DEVICES_MAX));
     }
     const [row] = await tx
       .insert(devices)
@@ -172,21 +195,28 @@ export async function renameDevice(
   id: Id,
   label: string,
 ): Promise<Device> {
-  await pocketDevice(db, viewer.pocketId, id);
-  const [row] = await db
-    .update(devices)
-    .set({ label })
-    .where(sql`${devices.id} = ${id}`)
-    .returning();
-  if (!row) throw notFound();
-  return deviceOut(row, (await relaySeqs(db, viewer.pocketId)).newest);
+  return pocketWrite(db, viewer, async (tx) => {
+    await pocketDevice(tx, viewer.pocketId, id);
+    const [row] = await tx
+      .update(devices)
+      .set({ label })
+      .where(sql`${devices.id} = ${id}`)
+      .returning();
+    if (!row) throw notFound();
+    return deviceOut(row, (await relaySeqs(tx, viewer.pocketId)).newest);
+  });
 }
 
 /**
  * `DELETE devices/[id]` (_Retirer cet appareil_, design §6.6): sets
- * `revoked_at`, deletes the device's sessions at once and its open pairings.
- * Not this device (signing out is how it leaves) nor the data home (with
- * sync off it is the only one). Revoking twice changes nothing.
+ * `revoked_at`, deletes the device's sessions at once, its open pairings and
+ * unfinished uploads. The user's sessions that have no device yet end too:
+ * nothing lists them, and coming back takes a new sign-in. A rotation the
+ * device began ends with it, and what it stored under the next key goes, so
+ * another device can change the key. Not this device (signing out is how it
+ * leaves) nor the data home (with sync off it is the only one), read with
+ * the Pocket locked: a device that has just become the home stays. Revoking
+ * twice changes nothing.
  */
 export async function revokeDevice(
   db: Db,
@@ -194,23 +224,37 @@ export async function revokeDevice(
   id: Id,
   now: Date = new Date(),
 ): Promise<void> {
-  const row = await pocketDevice(db, viewer.pocketId, id);
-  if (id === viewer.deviceId) throw refused();
-  const [pocket] = await db
-    .select({ homeDeviceId: pockets.homeDeviceId })
-    .from(pockets)
-    .where(sql`${pockets.id} = ${viewer.pocketId}`);
-  if (pocket?.homeDeviceId === id) throw refused();
-  await db.transaction(async (tx) => {
-    if (row.revokedAt === null) {
-      await tx
-        .update(devices)
-        .set({ revokedAt: now })
-        .where(sql`${devices.id} = ${id}`);
-    }
-    // Its sessions go, their hashes kept: its next request says it was
-    // removed (401 device_revoked).
-    await revokeDeviceSessions(tx, id, now);
-    await tx.delete(pairings).where(sql`${pairings.createdByDevice} = ${id}`);
-  });
+  await pocketWrite(
+    db,
+    viewer,
+    async (tx, { pocket }) => {
+      const row = await pocketDevice(tx, pocket.id, id);
+      if (id === viewer.deviceId) throw refused();
+      if (pocket.homeDeviceId === id) throw refused();
+      if (row.revokedAt === null) {
+        await tx
+          .update(devices)
+          .set({ revokedAt: now })
+          .where(sql`${devices.id} = ${id}`);
+        await tx
+          .delete(sessions)
+          .where(
+            sql`${sessions.userId} = ${row.userId} and ${sessions.deviceId} is null`,
+          );
+      }
+      // Its sessions go, their hashes kept: its next request says it was
+      // removed (401 device_revoked).
+      await revokeDeviceSessions(tx, id, now);
+      await tx.delete(pairings).where(sql`${pairings.createdByDevice} = ${id}`);
+      await tx.delete(syncParts).where(sql`${syncParts.deviceId} = ${id}`);
+      if (pocket.pendingKeyDeviceId === id) {
+        await deletePendingCopy(tx, pocket);
+        await tx
+          .update(pockets)
+          .set(NO_ROTATION)
+          .where(sql`${pockets.id} = ${pocket.id}`);
+      }
+    },
+    { lockUser: true },
+  );
 }

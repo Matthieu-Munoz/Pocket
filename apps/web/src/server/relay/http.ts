@@ -14,12 +14,13 @@ import {
   type Id,
   rateLimitedMessage,
 } from "@pocket/shared";
-import { ServiceError } from "@/server/api";
-import { withViewer } from "@/server/auth/request";
+import { pgCode, ServiceError } from "@/server/api";
+import { namesAnotherViewer, withViewer } from "@/server/auth/request";
 import type { Viewer } from "@/server/auth/viewer";
 
 export type LocalFirstCode =
   | "unauthorized"
+  | "device_revoked"
   | "forbidden"
   | "sync_off"
   | "epoch_stale"
@@ -27,7 +28,10 @@ export type LocalFirstCode =
   | "clock_skew"
   | "rate_limited"
   | "home_not_caught_up"
-  | "home_stopped";
+  | "home_stopped"
+  | "key_refused"
+  | "key_unconfirmed"
+  | "wrong_pocket";
 
 /** A refusal with one of the local-first codes; deviceRoute answers it. */
 export class LocalFirstError extends Error {
@@ -68,6 +72,14 @@ export class LocalFirstError extends Error {
 /** Developer-only: a call no screen makes (a browser as data home, revoking oneself). */
 export const refused = () =>
   new LocalFirstError("forbidden", "Not allowed for this device");
+export const deviceRevoked = () =>
+  new LocalFirstError("device_revoked", ERROR_MESSAGES.device_revoked);
+/** The proof is missing or another key's: the device gets the key by pairing or the words. */
+export const keyRefused = () =>
+  new LocalFirstError("key_refused", ERROR_MESSAGES.key_refused);
+/** A Pocket from before proofs, until `scripts/confirm-key.ts` sets its key. */
+export const keyUnconfirmed = () =>
+  new LocalFirstError("key_unconfirmed", ERROR_MESSAGES.key_unconfirmed);
 export const syncOff = () =>
   new LocalFirstError("sync_off", ERROR_MESSAGES.sync_off);
 export const epochStale = () =>
@@ -147,9 +159,16 @@ export async function withoutBlobs<T>(
   }
 }
 
+/**
+ * What PostgreSQL ends when a transaction waits or runs too long, or meets
+ * another's locks: lock_timeout, statement_timeout, deadlock, serialization.
+ * Nothing was written; the same request may simply be sent again.
+ */
+const RETRYABLE = new Set(["55P03", "57014", "40P01", "40001"]);
+
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
-/** withViewer, also answering a thrown LocalFirstError. */
+/** withViewer, also answering a thrown LocalFirstError, and 429 for a busy database. */
 export function viewerRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (
     request: Req,
@@ -162,12 +181,18 @@ export function viewerRoute<Req extends Request = Request, Ctx = unknown>(
       return await handler(request, viewer, context);
     } catch (error) {
       if (error instanceof LocalFirstError) return error.response();
+      if (RETRYABLE.has(pgCode(error) ?? "")) return rateLimited(2).response();
       throw error;
     }
   });
 }
 
-/** viewerRoute for a registered device only (403 `forbidden` before `POST devices`). */
+/**
+ * viewerRoute for a registered device only (403 `forbidden` before `POST
+ * devices`), and only for the Pocket and device the call names
+ * (`X-Pocket-Id`, `X-Pocket-Device`), when it names them: else 409
+ * `wrong_pocket`.
+ */
 export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (
     request: Req,
@@ -176,6 +201,9 @@ export function deviceRoute<Req extends Request = Request, Ctx = unknown>(
   ) => Response | Promise<Response>,
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
   return viewerRoute<Req, Ctx>((request, viewer, context) => {
+    if (namesAnotherViewer(request, viewer)) {
+      throw new LocalFirstError("wrong_pocket", ERROR_MESSAGES.wrong_pocket);
+    }
     const deviceId = requireDevice(viewer);
     return handler(request, { ...viewer, deviceId }, context);
   });
