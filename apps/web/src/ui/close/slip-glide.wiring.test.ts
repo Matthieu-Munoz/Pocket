@@ -384,4 +384,17 @@ describe("the detail's rows once their bills are paid (M4)", () => {
     expect(await left("write()")).toEqual({ told: true, notes: 0 });
     expect(await left("back()")).toEqual({ told: true, notes: 2 });
   });
+  it("a group closed while they leave: they are out of the page all the same", async () => {
+    // Reduced: the group closes at once, over their fade.
+    const p = await at("detail", true);
+    const notes = await p.evaluate(`(async () => {
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      write();
+      await wait(50);
+      document.querySelector("details").open = false;
+      await wait(1500);
+      return document.querySelectorAll("details small").length;
+    })()`);
+    expect(notes).toBe(0);
+  });
 });

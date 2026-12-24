@@ -153,9 +153,19 @@ class FakeDialog extends EventTarget {
   open = false;
   isConnected = true;
   ownerDocument = Object.assign(new EventTarget(), {
-    activeElement: null,
+    activeElement: null as unknown as Element | null,
     querySelectorAll: () => [] as unknown as NodeListOf<Element>,
   });
+  controls: { focus: () => void }[] = [];
+  /** Its styles are up to date: until then no control takes the focus. */
+  measured = false;
+  getBoundingClientRect() {
+    this.measured = true;
+    return {} as DOMRect;
+  }
+  querySelectorAll() {
+    return this.controls as unknown as NodeListOf<Element>;
+  }
   showModal() {
     this.open = true;
   }
@@ -193,6 +203,52 @@ it("keeps a busy modal open across a cancel, scrim or Escape outside, then allow
   dialog.ownerDocument.dispatchEvent(escapeKey());
   expect(dialog.open).toBe(false);
   dispose();
+});
+
+describe("the focus as it opens", () => {
+  /** Opens it where the browser left the focus; what is focused then. */
+  function opened(left: "dialog" | "amount", controls = ["off", "amount"]) {
+    const dialog = new FakeDialog();
+    const page = dialog.ownerDocument;
+    // `off`: it can't take the focus (disabled, or not drawn).
+    const named = controls.map((name) => {
+      const control = {
+        name,
+        focus: () => {
+          if (name !== "off" && dialog.measured)
+            page.activeElement = control as unknown as Element;
+        },
+      };
+      return control;
+    });
+    dialog.controls = named;
+    dialog.showModal = () => {
+      dialog.open = true;
+      page.activeElement = (left === "dialog"
+        ? dialog
+        : { name: left }) as unknown as Element;
+    };
+    let told: unknown;
+    const latest = {
+      current: {
+        onClose: noop,
+        onOpen: () => {
+          told = page.activeElement;
+        },
+      },
+    };
+    showWhileOpen(dialog, { latest, scrimCloses: false })();
+    return told === dialog ? "dialog" : (told as { name: string }).name;
+  }
+
+  it("left on the dialog itself (Safari, while the page moves), goes to its first control, before onOpen", () => {
+    expect(opened("dialog")).toBe("amount");
+    expect(opened("dialog", ["off"])).toBe("dialog");
+  });
+
+  it("already on a control, stays there", () => {
+    expect(opened("amount", ["first", "amount"])).toBe("amount");
+  });
 });
 
 const nextTask = () => new Promise((done) => setTimeout(done));
