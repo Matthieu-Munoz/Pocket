@@ -5893,10 +5893,10 @@
       "navigation.modal.return",
       "settings.dialog.sign-out-here-or-everywhere"
     ],
-    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
-    "evidence": "dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
+    "reason": "Browser Back closes the top dialog through the same close as Escape, so its own leave plays; joined with the base's first focus in Safari, which moves nothing; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades.",
+    "evidence": "dialog.test (both parts), use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build after the join. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check.",
     "area": "controls",
-    "digest": "56cda3f67f1e5fc52678490220cbcc201be2e1dc681107eac318ed1d0226c879"
+    "digest": "72b889c1c13129009de0df99540c475b1d7562720abe13c4094943403de8b960"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -6277,10 +6277,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "No movement touched: one address builder for Add.",
-    "evidence": "Integration of the four lanes: vitest ui/accounts, ui/add, ui/activity passed on Android; web ui/add and ui/activity passed. No device or browser review of this change yet.",
+    "reason": "The split sheet asks with the existing leave question before Back, Escape, the close button or the scrim loses a typed amount; no movement touched.",
+    "evidence": "e2e activity-actions on a production build: Escape, browser Back and the close button ask, an empty sheet closes at once; sheet-draft.wiring covers the scrim. No moving capture, screen reader or phone browser check.",
     "area": "activity",
-    "digest": "a7f2ff94f4ce090ae215c2db50eae3f02963d999f8f708578c309b86376e069c"
+    "digest": "d2237439102cbda2aeac355acf3cb71e43601a2106b05519079846ef2b5053fb"
   },
   "apps/web/src/ui/activity/use-operation-menu.tsx": {
     "decision": "reuse",
