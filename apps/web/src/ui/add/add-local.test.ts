@@ -1,6 +1,6 @@
-// Add's data from the browser's store (plan, Task WT1; ported from
-// load-add.test.ts): the suggestions look 180 days back, the current month's
-// progress gives what's left, and an edit reads its transaction.
+// Add's data from the browser's store (plan, Task WT1): the
+// suggestions look 180 days back, the current month's progress gives what's
+// left, and an edit reads its transaction.
 import {
   addBundle,
   addDays,

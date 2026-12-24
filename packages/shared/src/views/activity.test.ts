@@ -51,7 +51,7 @@ describe("activityBundle", () => {
 });
 
 describe("addBundle", () => {
-  it("on stateFromWorld(exampleWorld) equals load-add.ts's reads on the seeded database", () => {
+  it("on stateFromWorld(exampleWorld) equals the recorded reads of the seeded database", () => {
     const b = addBundle(state, { today, editId: X.transactions.cadeaux as Id });
     expect(json(b.edit)).toEqual(fixture.transaction);
     expect(json(b.tags)).toEqual(fixture.tags);
