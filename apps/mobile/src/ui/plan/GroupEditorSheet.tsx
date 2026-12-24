@@ -124,6 +124,7 @@ export function GroupEditorSheet({
       <TextField
         label={PLAN_COPY.name}
         value={look.name}
+        autoFocus={isNew && initial.name === ""}
         readOnly={saving}
         errorText={nameError}
         onChangeText={(name) => set({ name })}

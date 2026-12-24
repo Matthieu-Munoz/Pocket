@@ -56,6 +56,9 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+const felt = vi.hoisted(() => vi.fn());
+vi.mock("./haptics", () => ({ haptic: felt }));
+
 const { EntryAmountField } = await import("./EntryAmountField");
 const { themeFor } = await import("../theme-map");
 const { pocket } = themeFor("light");
@@ -164,5 +167,55 @@ describe("EntryAmountField", () => {
     );
     expect(field.props.placeholder).toBe("0");
     expect(field.props.placeholderTextColor).toBe(pocket.pencilLine);
+  });
+});
+
+describe("a sum in the editors' amount (LG-06)", () => {
+  const type = (text: string) =>
+    live(() => (latest.props.onChangeText as (t: string) => void)(text));
+  const focus = () => live(() => (latest.props.onFocus as () => void)());
+  const blur = () => live(() => (latest.props.onBlur as () => void)());
+
+  it("shows as pasted, its total under it, then becomes it", async () => {
+    const seen = vi.fn();
+    const root = await mount(<Typed start="68" onText={seen} />);
+    await focus();
+    await type("12+3,50");
+    expect(latest.props.value).toBe("12+3,50");
+    expect(latest.props.accessibilityHint).toBe("15,50\u00a0€");
+    await blur();
+    expect(seen).toHaveBeenLastCalledWith("15,50");
+    expect(latest.props.accessibilityHint).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("reads a point as the comma, and grouped thousands whole", async () => {
+    const root = await mount(<Typed start="" />);
+    await focus();
+    const shown: unknown[] = [];
+    let text = "";
+    for (const key of "1.234,56") {
+      await type(text + key);
+      text = latest.props.value as string;
+      shown.push(text);
+    }
+    expect(shown.slice(0, 4)).toEqual(["1", "1,", "1,2", "1,23"]);
+    expect(shown.at(-1)).toBe("1234,56");
+    await root.unmount();
+  });
+
+  it("refuses a paste that is no amount: said, felt, nothing changed", async () => {
+    felt.mockClear();
+    const seen = vi.fn();
+    const root = await mount(<Typed start="68" onText={seen} />);
+    await focus();
+    await type("bonjour");
+    expect(seen.mock.calls).toEqual([["68"]]);
+    expect(latest.props.value).toBe("68");
+    expect(latest.props.accessibilityHint).toBe("Indique un montant");
+    expect(felt.mock.calls).toEqual([["reject"]]);
+    await type("685");
+    expect(latest.props.accessibilityHint).toBeUndefined();
+    await root.unmount();
   });
 });

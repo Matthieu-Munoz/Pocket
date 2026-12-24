@@ -431,6 +431,7 @@ function TypedAmount({
       label={label}
       text={entry.text}
       filled={entry.filled}
+      onKey={entry.press}
       supportingText={entry.helper}
     />
   );

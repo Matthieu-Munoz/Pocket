@@ -34,6 +34,7 @@ vi.mock("../theme", async () => {
 });
 vi.mock("../system/BottomBar", () => ({}));
 vi.mock("../system/Button", () => ({}));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", () => ({}));
 vi.mock("../system/PressBase", () => ({}));
 vi.mock("../system/RingPressable", () => ({}));

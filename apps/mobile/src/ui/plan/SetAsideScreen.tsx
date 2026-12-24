@@ -28,6 +28,7 @@ import { Unfold } from "../objects/Unfold";
 import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
 import { InlineFields } from "../system/FieldFrame";
+import { useFieldChain } from "../system/field-chain";
 import { haptic } from "../system/haptics";
 import { Reveal } from "../system/Reveal";
 import { Screen } from "../system/Screen";
@@ -126,6 +127,11 @@ function SetAsideEditor({
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(JSON.stringify(start) !== JSON.stringify(form));
   const readOnly = save.saving || locked;
+  const field = useFieldChain<"billAmount" | "billName" | "monthly">([
+    "billAmount",
+    "billName",
+    more && "monthly",
+  ]);
   const ctx = {
     groups: data.groups,
     lines: data.lines,
@@ -213,6 +219,8 @@ function SetAsideEditor({
           <InlineFields value={true}>
             <EditorAmount
               field="billAmount"
+              autoFocus={start.billAmount === null}
+              onNext={field("billAmount").onNext}
               value={form.billAmount}
               disabled={readOnly}
               error={errors.billAmount}
@@ -227,6 +235,7 @@ function SetAsideEditor({
             </Meaning>
             <FieldAnchor name="billName">
               <TextField
+                {...field("billName")}
                 label={C.name}
                 placeholder={PS.setAsidePlaceholder}
                 value={form.billName}
@@ -295,6 +304,7 @@ function SetAsideEditor({
                 />
                 <FieldAnchor name="monthly">
                   <AmountField
+                    {...field("monthly")}
                     label={C.toSetAside}
                     value={monthlyOf(form)}
                     disabled={readOnly}

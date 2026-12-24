@@ -7,10 +7,27 @@ import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { flatten, render } from "@/test/native-host";
+import { CATCHER } from "../add/keypad-input";
 import { themeFor, unseenText } from "../theme-map";
 import { drawn, motionOff, named } from "./testing";
 
-vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
+/** The unseen field over the figure (`AmountCatcher`), and the clipboard. */
+const field = vi.hoisted(() => ({
+  props: null as null | Record<string, unknown>,
+}));
+const clipboard = vi.hoisted(() => ({ text: "" }));
+vi.mock("react-native", () =>
+  import("./testing").then((m) => ({
+    ...m.reactNative,
+    TextInput: (props: Record<string, unknown>) => {
+      field.props = props;
+      return null;
+    },
+  })),
+);
+vi.mock("expo-clipboard", () => ({
+  getStringAsync: async () => clipboard.text,
+}));
 vi.mock("react-native-reanimated", () =>
   import("./testing").then((m) => m.reanimated()),
 );
@@ -50,6 +67,7 @@ function Sheet({ filled, ink }: { filled: number | null; ink: boolean }) {
         ink={ink}
         text={at.text}
         filled={at.filled}
+        onKey={at.press}
       />
       <SheetKeypad onKey={at.press} bottomInset={0} />
     </>
@@ -279,4 +297,71 @@ it("without onSign there is no sign key, and the amount is never negative", () =
   expect(String(named(/^Montant/).accessibilityLabel)).toBe(
     "Montant : 45 euros 20",
   );
+});
+
+/** The system's menu pastes in the field over the figure. */
+const paste = (text: string) =>
+  live(() =>
+    (field.props as { onChangeText: (t: string) => void }).onChangeText(
+      `${CATCHER}${text}`,
+    ),
+  );
+
+it("a paste over a sheet's amount gives its total at once (AN-33, LG-02)", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  // No keyboard of its own as the sheet opens: the figure is the keypad's.
+  expect(field.props).toMatchObject({
+    autoFocus: false,
+    showSoftInputOnFocus: false,
+  });
+  for (const [copied, text] of [
+    ["12+3,50", "15,50"],
+    ["1.234,56 €", "1234,56"],
+    ["0,05", "0,05"],
+  ] as const) {
+    drawn.length = 0;
+    await paste(copied);
+    expect([at.text, felt]).toEqual([text, []]);
+    // Updated once: no digit rises.
+    expect(drawn.some((d) => d.props.testID === "amount-moving")).toBe(false);
+  }
+  expect(felt).toEqual([]);
+  // The next key is a key again.
+  await type("Effacer");
+  expect(at.text).toBe("0,0");
+  await root.unmount();
+});
+
+it("a paste that is no amount says so, changes nothing, and goes at the next key (LG-06)", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  const says = () =>
+    drawn.some((d) => String(d.props.children).includes("Indique un montant"));
+  drawn.length = 0;
+  await paste("bonjour");
+  expect(says()).toBe(true);
+  expect(at.text).toBe("68");
+  expect(felt).toEqual(["reject"]);
+  await root.rerender(<Sheet ink filled={6800} />);
+  await type("5");
+  expect(at.text).toBe("5");
+  drawn.length = 0;
+  await root.rerender(<Sheet ink filled={6800} />);
+  expect(says()).toBe(false);
+  await root.unmount();
+});
+
+it("TalkBack pastes by the figure's action", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  const figure = named(/^Montant/);
+  expect(figure.accessibilityActions).toEqual([
+    { name: "paste", label: "Coller" },
+  ]);
+  clipboard.text = "42,50";
+  await live(() =>
+    (figure.onAccessibilityAction as (e: object) => unknown)({
+      nativeEvent: { actionName: "paste" },
+    }),
+  );
+  expect(at.text).toBe("42,50");
+  await root.unmount();
 });

@@ -5,9 +5,12 @@
 // middle of the number works (a grouping space under the caret made a
 // backspace do nothing). The lock's 52 steps down for long values and at
 // large text (`entryFigure`). Focused, a 3 dp action line under it. The
-// input is the one TalkBack stop, named by `label`; the € is not.
+// input is the one TalkBack stop, named by `label`; the € is not. A sum
+// shows as typed, its total under it until the field is left; a paste that is
+// no amount changes nothing, and the same line says why until the next key.
+import { formatMoney, MAX_CENTS } from "@pocket/shared";
 import { size, space, type } from "@pocket/tokens";
-import { useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
   type DimensionValue,
   StyleSheet,
@@ -16,13 +19,18 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { amountFamily } from "../fonts";
+import { amountFamily, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { groupedAmountText } from "./amount";
-import { ENTRY_ROW, entryFigure, entryInput } from "./entry-amount";
+import { CrossFade } from "./CrossFade";
+import { ENTRY_ROW, entryFigure } from "./entry-amount";
 import { FocusLine } from "./FocusLine";
 import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
+import { haptic } from "./haptics";
+import { Reveal } from "./Reveal";
+import { refusedPaste, settledAmountText, typedEntry } from "./typed-amount";
+import { useSaidTotal, useSumTotal } from "./useSumTotal";
 
 export type EntryAmountFieldProps = {
   /** TalkBack's name for the figure (_Montant_). */
@@ -37,6 +45,12 @@ export type EntryAmountFieldProps = {
   placeholder?: string;
   /** The row's share when something sits beside it (Plan's steps). */
   maxWidth?: DimensionValue;
+  /** What sits beside it, on its row (Plan's steps): the line under opens below both. */
+  beside?: ReactNode;
+  /** Goes to the next field: the action key is _Suivant_ and the keyboard stays. */
+  onNext?: () => void;
+  /** Has the focus as it opens: a new object's first empty field only (SY-85). */
+  autoFocus?: boolean;
   testID?: string;
 };
 
@@ -53,6 +67,9 @@ export function EntryAmountField({
   disabled = false,
   placeholder = "0",
   maxWidth = "100%",
+  beside,
+  onNext,
+  autoFocus,
   testID,
 }: EntryAmountFieldProps) {
   const theme = useTheme();
@@ -60,9 +77,29 @@ export function EntryAmountField({
   const control = useFieldFocus();
   const { fontScale, width: screen } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  /** The comma there was typed as a point: more digits may make it a group. */
+  const dot = useRef(false);
+  const sum = useSumTotal(focused ? text : "");
+  // What is wrong wins the line; over the maximum there is no total to give.
+  const total =
+    refused || error || sum === null || sum > MAX_CENTS ? null : sum;
+  useSaidTotal(total);
+  const below = refused ?? (total === null ? null : formatMoney(total));
   const shown = focused ? text : groupedAmountText(text);
   const figure = entryFigure(shown || placeholder, { fontScale, screen });
-  return (
+  const onType = (next: string) => {
+    const typed = typedEntry(text, next, dot.current);
+    const refusal = refusedPaste(text, typed.text);
+    setRefused(refusal);
+    if (refusal) {
+      haptic("reject");
+      return;
+    }
+    dot.current = typed.dot;
+    onChangeText(typed.text);
+  };
+  const row = (
     <View
       testID="entry-amount"
       style={[
@@ -76,14 +113,25 @@ export function EntryAmountField({
       <TextInput
         ref={control}
         accessibilityLabel={label}
-        accessibilityHint={error ?? undefined}
+        accessibilityHint={below ?? error ?? undefined}
         accessibilityState={{ disabled }}
         value={shown}
         keyboardType="decimal-pad"
         editable={!disabled}
+        autoFocus={autoFocus}
+        returnKeyType={onNext ? "next" : "done"}
+        submitBehavior={onNext ? "submit" : "blurAndSubmit"}
+        onSubmitEditing={onNext}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChangeText={(next) => onChangeText(entryInput(next))}
+        onBlur={() => {
+          setFocused(false);
+          setRefused(null);
+          dot.current = false;
+          // Saving, what is typed leaves with the page as it stands.
+          const settled = settledAmountText(text);
+          if (!disabled && settled !== text) onChangeText(settled);
+        }}
+        onChangeText={onType}
         // Android also selects on the next layout: armed only until the
         // field has the focus, so the first digit isn't reselected when
         // the figure resizes.
@@ -120,6 +168,36 @@ export function EntryAmountField({
       />
     </View>
   );
+  return (
+    <View>
+      {beside ? (
+        <View style={styles.beside}>
+          {row}
+          {beside}
+        </View>
+      ) : (
+        row
+      )}
+      <Reveal open={below !== null}>
+        <View
+          accessibilityLiveRegion={refused ? "polite" : "none"}
+          importantForAccessibility={refused ? "auto" : "no-hide-descendants"}
+          style={styles.below}
+        >
+          <CrossFade quiet value={below ?? ""}>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: refused ? pocket.ink : pocket.pencil },
+              ]}
+            >
+              {below}
+            </Text>
+          </CrossFade>
+        </View>
+      </Reveal>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -132,6 +210,15 @@ const styles = StyleSheet.create({
     minHeight: ENTRY_ROW,
     borderBottomWidth: FOCUS_LINE,
   },
+  beside: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space["1half"],
+    minHeight: space[16],
+  },
+  below: { paddingTop: space[1] },
   figure: {
     fontFamily: FIGURE,
     flexShrink: 1,

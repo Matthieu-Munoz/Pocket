@@ -58,6 +58,7 @@ function parts(raw: string): { whole: string; comma: boolean; dec: string } {
   return { whole, comma, dec };
 }
 
+const SPACE = /^\s$/;
 /** One amount in Pocket's own form, `1250,5`: what is grouped on screen. */
 const PLAIN = /^\d*(?:,\d*)?$/;
 
@@ -199,8 +200,8 @@ export function readTyping(
     return { reject: "format", text, whole };
   // A space typed after an amount may start its next group (`12 500`), or
   // stand before a `+`: dropped, `12 5` would read 125.
-  if (edit.data === " " && PLAIN.test(step.raw) && /\d $/.test(text))
-    return { raw: `${displayAmount(step.raw)} `, dot: false, whole };
+  if (SPACE.test(edit.data ?? "") && PLAIN.test(step.raw) && /\d\s$/.test(text))
+    return { raw: displayAmount(step.raw) + edit.data, dot: false, whole };
   return {
     raw: step.raw,
     dot:

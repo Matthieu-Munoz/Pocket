@@ -83,6 +83,10 @@ export function MoneyField({
         () => setPasteError("Indique un montant"),
         field,
       )}
+      onInput={(event) => {
+        // The amount still there put back over itself: nothing refused now.
+        if (event.currentTarget.value === text) setPasteError(null);
+      }}
       onChange={(event) => {
         const next = event.target.value;
         const { inputType = "" } = event.nativeEvent as InputEvent;

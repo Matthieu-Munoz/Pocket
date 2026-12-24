@@ -1,6 +1,6 @@
 "use client";
 
-import { type Cents, HOME_COPY } from "@pocket/shared";
+import { HOME_COPY } from "@pocket/shared";
 import {
   type ChangeEventHandler,
   type ComponentProps,
@@ -17,6 +17,7 @@ import {
   rawCents,
   refusalMessage,
   type TypingStep,
+  typeAmount,
   typeInField,
   wasLeft,
 } from "@/ui/add/amount";
@@ -76,9 +77,14 @@ export function AmountEntry({
         // Replacing a displayed comma with a comma keeps the DOM value
         // unchanged. React skips onChange, but the explicit edit counts.
         const input = event.nativeEvent as InputEvent;
-        if (
+        if (event.currentTarget.value !== shown) return;
+        if (refused) {
+          // The amount still there, put back over itself after a paste
+          // refused: it counts again.
+          const kept = typeAmount(raw);
+          if ("raw" in kept) onTyping({ raw: kept.raw, dot, whole: false });
+        } else if (
           dot &&
-          event.currentTarget.value === shown &&
           (input.data === "," ||
             input.inputType === "insertFromPaste" ||
             input.inputType === "insertFromDrop")

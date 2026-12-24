@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   amountLabel,
+  CATCHER,
+  caught,
   type KeypadKey,
   keypadCents,
   MAX_HELPER_MS,
   MAX_TRANSACTION_CENTS,
   maxHelperOnce,
   pressKey,
+  readPaste,
   typedAmountText,
 } from "./keypad-input";
 
@@ -130,5 +133,88 @@ describe("maxHelperOnce", () => {
     const session = { shown: false };
     expect(maxHelperOnce(session)).toBe(true);
     expect(maxHelperOnce(session)).toBe(false);
+  });
+});
+
+describe("a sum pasted (LG-02), held as it reads", () => {
+  it("is worth its total, and shows as typed", () => {
+    expect(keypadCents("12+3,50")).toBe(1550);
+    expect(keypadCents("12+")).toBeNull();
+    expect(typedAmountText("12+3,50")).toBe("12+3,50\u00a0€");
+    expect(amountLabel({ text: "12+3,50", prefill: null })).toBe(
+      "Montant\u00a0: 15 euros 50",
+    );
+    expect(amountLabel({ text: "12+", prefill: 6800 })).toBe(
+      "Montant\u00a0: aucun",
+    );
+  });
+
+  it("takes the keys in its last term, up to the maximum", () => {
+    const key = (text: string, k: Parameters<typeof pressKey>[1]) =>
+      pressKey(text, k);
+    expect(key("12,50+3", ",")).toEqual({ text: "12,50+3,", outcome: "ok" });
+    expect(key("12,50+3,5", "00").text).toBe("12,50+3,50");
+    expect(key("12+3,50", "1").outcome).toBe("reject");
+    expect(key("12+3", "back").text).toBe("12+");
+    expect(key("12+", "back").text).toBe("12");
+    expect(key("12+3", "clear").text).toBe("");
+    expect(key("99999+", "2")).toEqual({ text: "99999+", outcome: "max" });
+  });
+});
+
+describe("readPaste", () => {
+  it.each([
+    ["42,50", "42,50"],
+    [" 1\u202f234,56 € ", "1234,56"],
+    ["1.234,56", "1234,56"],
+    ["12+3,50", "12+3,50"],
+    ["12 € + 3,50 €", "12+3,50"],
+    ["1 234 + 5", "1234+5"],
+  ])("%j is read %s", (copied, text) => {
+    expect(readPaste(copied)).toEqual({ text });
+  });
+
+  it.each([
+    ["bonjour", "Indique un montant"],
+    ["", "Indique un montant"],
+    ["12+", "Indique un montant"],
+    ["12\n+3", "Indique un montant"],
+    ["1.234", "Deux chiffres après la virgule au maximum"],
+    ["0", "Le montant doit être supérieur à 0"],
+    ["-5", "Le montant doit être supérieur à 0"],
+    ["99999+1", "Montant trop élevé"],
+  ])("%j is refused: %s", (copied, error) => {
+    expect(readPaste(copied)).toEqual({ error });
+  });
+});
+
+describe("caught: a keyboard's keys and the menu's paste", () => {
+  const rest = { text: CATCHER, at: 0 };
+  it("a key is the keypad's own, wherever the caret stood", () => {
+    expect(caught(`${CATCHER}5`, rest, 1000)).toEqual({ keys: ["5"] });
+    expect(caught(`5${CATCHER}`, rest, 1000)).toEqual({ keys: ["5"] });
+    for (const comma of [",", "."])
+      expect(caught(CATCHER + comma, rest, 1000)).toEqual({ keys: [","] });
+    expect(caught("", rest, 1000)).toEqual({ keys: ["back"] });
+  });
+
+  it("another key is no key of the amount", () => {
+    for (const key of ["+", "a", "-", " "])
+      expect(caught(CATCHER + key, rest, 1000)).toEqual({ keys: [null] });
+  });
+
+  it("more than one character is a paste, read whole", () => {
+    expect(caught(`${CATCHER}12+3,50`, rest, 1000)).toEqual({
+      pasted: "12+3,50",
+    });
+    // Over the hidden character, once all is selected.
+    expect(caught("42", rest, 1000)).toEqual({ pasted: "42" });
+  });
+
+  it("two keys before the field was emptied are two keys", () => {
+    const last = { text: `${CATCHER}5`, at: 1000 };
+    expect(caught(`${CATCHER}56`, last, 1040)).toEqual({ keys: ["6"] });
+    expect(caught(CATCHER, last, 1040)).toEqual({ keys: ["back"] });
+    expect(caught(`${CATCHER}56`, last, 3000)).toEqual({ pasted: "56" });
   });
 });

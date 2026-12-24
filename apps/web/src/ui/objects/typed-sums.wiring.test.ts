@@ -95,7 +95,7 @@ describe.each([
     expect(await total(page).count()).toBe(0);
     await field.pressSequentially("3,50");
     expect(await field.inputValue()).toBe("12+3,50");
-    await expect.poll(() => total(page).innerText()).toContain("15,50");
+    await expect.poll(() => total(page).textContent()).toContain("15,50");
     expect(await top(page)).toBe(at);
     expect(await page.getByText(/Ce mois-ci|Prévu 68/).count()).toBe(0);
     // Said once the typing pauses, not per key.
@@ -105,7 +105,7 @@ describe.each([
     // Left incomplete again, the last total stays.
     for (let i = 0; i < 4; i++) await field.press("Backspace");
     expect(await field.inputValue()).toBe("12+");
-    await expect.poll(() => total(page).innerText()).toMatch(/^15\s€$/);
+    await expect.poll(() => total(page).textContent()).toMatch(/^15\s€$/);
     await field.press("Backspace");
     await expect.poll(() => total(page).count()).toBe(0);
   });
@@ -118,14 +118,14 @@ describe.each([
       .poll(async () => (await field.inputValue()).replace(/\s/g, ""))
       .toBe("1245,30");
     await page.getByRole("button", { name: "Valider" }).click();
-    expect(await page.locator("output").innerText()).toBe("124530");
+    expect(await page.locator("output").textContent()).toBe("124530");
   });
 
   it("Enter saves the total and leaves what is typed as it stands", async () => {
     const { page, field } = await open();
     await field.pressSequentially("12+3,50");
     await field.press("Enter");
-    expect(await page.locator("output").innerText()).toBe("1550");
+    expect(await page.locator("output").textContent()).toBe("1550");
     expect(await field.inputValue()).toBe("12+3,50");
   });
 
@@ -133,11 +133,11 @@ describe.each([
     const { page, field } = await open();
     await field.pressSequentially("12+3,50");
     await page.getByRole("button", { name: "Valider" }).click();
-    expect(await page.locator("output").innerText()).toBe("1550");
+    expect(await page.locator("output").textContent()).toBe("1550");
   });
 
   it("another window taking the focus settles nothing", async () => {
-    const { page, field } = await open();
+    const { field } = await open();
     await field.pressSequentially("12+");
     await field.evaluate((el) => {
       el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
@@ -168,12 +168,26 @@ describe.each([
       .toBe(0);
   });
 
+  it("takes the same amount put back after a paste refused", async () => {
+    const { page, field } = await open();
+    await field.selectText();
+    await paste(page, "bonjour");
+    await page.getByText("Indique un montant").waitFor();
+    await field.selectText();
+    await paste(page, "68");
+    await expect
+      .poll(() => page.getByText("Indique un montant").count())
+      .toBe(0);
+    await page.getByRole("button", { name: "Valider" }).click();
+    expect(await page.locator("output").textContent()).toBe("6800");
+  });
+
   it("reads a sum pasted", async () => {
     const { page, field } = await open();
     await field.selectText();
     await paste(page, "12+3,50");
     expect(await field.inputValue()).toBe("12+3,50");
-    await expect.poll(() => total(page).innerText()).toContain("15,50");
+    await expect.poll(() => total(page).textContent()).toContain("15,50");
   });
 });
 
@@ -188,6 +202,26 @@ describe("a sheet's amount", () => {
     await page.getByRole("button", { name: "Effacer" }).click();
     expect(await field.inputValue()).toBe("1,23");
     await expect.poll(() => page.getByRole("alert").count()).toBe(0);
+  });
+
+  it("never joins what a typed space parts", async () => {
+    const page = await harness.open("", 500);
+    const field = page.getByLabel("Montant");
+    await field.pressSequentially("1\u202f23");
+    expect(await field.inputValue()).toBe("1\u202f23");
+    expect(
+      await page.getByRole("button", { name: "Valider" }).isDisabled(),
+    ).toBe(true);
+  });
+
+  it("the point erased by the keypad is still a point", async () => {
+    const page = await harness.open("", 500);
+    const field = page.getByLabel("Montant");
+    await field.pressSequentially("1.234");
+    await page.getByRole("button", { name: "Effacer" }).click();
+    await field.press("End");
+    await field.pressSequentially("4,56");
+    expect(await field.inputValue()).toBe("1\u202f234,56");
   });
 
   it("a key goes on with the amount a refused paste left there", async () => {

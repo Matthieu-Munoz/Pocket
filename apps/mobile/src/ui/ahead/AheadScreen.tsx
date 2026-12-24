@@ -858,6 +858,7 @@ export function Project({
             label={OUTLOOK_COPY.price}
             text={keys.text}
             filled={keys.filled}
+            onKey={keys.press}
             supportingText={keys.helper}
           />
         ) : null}

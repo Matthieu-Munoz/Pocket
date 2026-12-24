@@ -871,6 +871,15 @@ function AddForm({
               text: rejected?.text ?? null,
             }),
           )}
+          onInput={(event) => {
+            // The amount still there, put back over itself after a paste
+            // refused: no change to React, and it counts again.
+            if (
+              rejected?.text === null &&
+              event.currentTarget.value === amountShown
+            )
+              amountAccepted();
+          }}
           onChange={(event) => {
             const field = event.currentTarget;
             const input = event.nativeEvent as InputEvent;

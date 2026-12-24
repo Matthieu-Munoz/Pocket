@@ -10,7 +10,7 @@ import {
   type DraftContext,
   draftFromTransaction,
 } from "../add/draft";
-import { readAmountInput } from "../system/amount";
+import { readTypedAmount } from "../system/typed-amount";
 
 /** An opening entry is locked. A purchase only dated before the start
  * must remain editable so its date can put it back in the budget. */
@@ -39,7 +39,7 @@ export function editorBody(
 ):
   | { body: TransactionUpsert; error?: never }
   | { body?: never; error: string } {
-  const value = readAmountInput(draft.amount);
+  const value = readTypedAmount(draft.amount);
   if ("error" in value) return { error: value.error };
   const result = buildSave(
     draft,

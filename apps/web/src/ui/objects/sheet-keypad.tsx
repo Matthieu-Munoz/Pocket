@@ -38,6 +38,9 @@ export function useSheetKeys(): boolean {
   );
 }
 
+/** One point in the digits: shown as the comma, it was typed as a point. */
+const DOTTED = /^\d*\.\d*$/;
+
 /** What the field shows and refuses. `text`: as it stands on screen. */
 export type RefusedAmount = { text: string; message: string };
 
@@ -82,14 +85,15 @@ export function useSheetAmount(start: string) {
       else if (key === "back") {
         const left = refused.text.slice(0, -1);
         const step = typeAmount(left);
-        if ("raw" in step)
-          set(step.raw, /^\d*\.\d+$/.test(left) || left.endsWith("."), null);
+        if ("raw" in step) set(step.raw, DOTTED.test(left), null);
         else set("", false, { text: left, message: refusalMessage(left) });
       }
       return;
     }
     const step = pressKey(fresh ? "" : raw, key);
-    if ("raw" in step) set(step.raw, dot && step.raw.includes(","), null);
+    // Back from `1.234`, the comma is still the point that was typed.
+    const point = dot || (key === "back" && DOTTED.test(raw.slice(0, -1)));
+    if ("raw" in step) set(step.raw, point && step.raw.includes(","), null);
     else if (fresh && key === "back") onRaw("");
   };
   /** An amount put there by a button: the next key replaces it, as at the start. */
