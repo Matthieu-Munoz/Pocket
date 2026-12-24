@@ -175,6 +175,9 @@ export async function catchUp(read: () => LocalStoreHandle): Promise<void> {
   throw new ApiError(0, "network", ERROR_MESSAGES.network);
 }
 
+/** Names this tab in the clock of a record a rotation sends again: the store's own device id is the leader's. */
+const tabDevice = crypto.randomUUID() as Id;
+
 /** This browser's side of a store that a new key takes over (`KeySwitchStore`). */
 function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
   const records = () => {
@@ -199,7 +202,7 @@ function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
         // The leader's own values stand: a tab knows only the last clock.
         meta: {
           pocketId,
-          deviceId: pocketId,
+          deviceId: tabDevice,
           epoch: 0,
           lastHlc: all.reduce<Hlc>(
             (last, r) => (compareHlc(r.hlc, last) > 0 ? r.hlc : last),

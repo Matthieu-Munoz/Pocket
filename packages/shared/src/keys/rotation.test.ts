@@ -35,14 +35,18 @@ import {
   type RotationState,
   RotationStoppedError,
   RotationUnsureError,
+  recognisedRotation,
   rotateKey,
   rotationPocket,
+  savedRotationAction,
+  setRotationAside,
   startRotation,
 } from "./rotation";
 import { OlderKeyError } from "./route";
 
 const POCKET = "0193c7a2-5a1b-7c3d-8e4f-123456789abc" as Id;
 const DEVICE = "0193c7a2-5a1b-7c3d-8e4f-0000000000aa" as Id;
+const OTHER_DEVICE = "0193c7a2-5a1b-7c3d-8e4f-0000000000bb" as Id;
 
 const records = (n: number): LocalRecord[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -838,9 +842,42 @@ describe("a record the relay holds a newer row for", () => {
     const first = records(1)[0] as LocalRecord;
     const row = await rowOver(state.dataKey, first, "unreadable");
     server.rows.set(row.slot, row);
-    await rotateKey(quiet(server), state);
+    let saved: RotationState | null = state;
+    const deps = {
+      ...quiet(server),
+      ...held(() => records(2), { fromMemory: [] }),
+      deviceId: OTHER_DEVICE,
+      save: async (s: RotationState | null) => {
+        saved = s;
+      },
+    };
+    // The launch that sees it first keeps it with the rotation and stops,
+    // however often it tries.
+    for (let i = 0; i < 2; i++)
+      await expect(
+        rotateKey({ ...deps, launch: "first" }, saved as RotationState),
+      ).rejects.toThrow(/can't be read/);
+    expect(server.rows.get(row.slot)).toEqual(row);
+    // Nor at a later one, when this device's own row was only in memory.
+    await expect(
+      rotateKey(
+        {
+          ...deps,
+          ...held(() => records(2), {
+            fromMemory: [`${first.kind}:${first.id}`],
+          }),
+          launch: "second",
+        },
+        saved as RotationState,
+      ),
+    ).rejects.toThrow(/can't be read/);
+    expect(server.epoch()).toBe(1);
+    await rotateKey({ ...deps, launch: "third" }, saved as RotationState);
+    expect(server.epoch()).toBe(2);
     const kept = server.rows.get(row.slot) as SealedRecordWire;
     expect(kept.hlc > row.hlc).toBe(true);
+    // The clock names the device that sent it again, the origin the edit's.
+    expect(kept.hlc.slice(19)).toBe(OTHER_DEVICE);
     const keys = await deriveKeys(node, state.dataKey, 2);
     expect(
       await openRecord(
@@ -854,6 +891,33 @@ describe("a record the relay holds a newer row for", () => {
         base64urlToBytes(kept.blob),
       ),
     ).toEqual({ ...first, hlc: kept.hlc, origin: first.hlc });
+  });
+
+  it("a device that takes the new key keeps its record under a row that doesn't open, and an unsent edit still to send", async () => {
+    const server = fakeServer();
+    const dataKey = new Uint8Array(32).fill(7);
+    await server.seed(2, dataKey);
+    const all = records(2);
+    const over = await Promise.all(
+      all.map((r) => rowOver(dataKey, r, "unreadable")),
+    );
+    for (const row of over) server.rows.set(row.slot, row);
+    let seed: StoreSeed | null = null;
+    await moveToNewKey(
+      {
+        ...quiet(server),
+        ...held(() => all, { unsent: [`tag:${all[0]?.id}`] }),
+        forgetWords: async () => {},
+        switchKey: async (_key, s) => {
+          seed = s;
+        },
+      },
+      { dataKey, epoch: 2 },
+    );
+    for (const row of over) expect(server.rows.get(row.slot)).toEqual(row);
+    const got = seed as unknown as StoreSeed;
+    expect(got.rows).toHaveLength(2);
+    expect(got.outbox).toEqual([got.rows[0]]);
   });
 
   it("stops before the commit, the store untouched, when the relay's row can't be read at all", async () => {
@@ -1316,4 +1380,93 @@ it("a pass goes on after a sync brought back the rows it sent under the next key
   const got = seed as unknown as StoreSeed;
   expect([got.rows.length, got.quarantine.length]).toEqual([3, 0]);
   store.close();
+});
+
+describe("a saved rotation at launch", () => {
+  const THEIRS = new Uint8Array(32).fill(5);
+  const state = (
+    step: RotationState["step"],
+    pocketId: Id | null = null,
+  ): RotationState => ({
+    ...startRotation(node, { pocketId: POCKET, epoch: 1 }),
+    pocketId,
+    step,
+  });
+  const action = async (
+    server: ReturnType<typeof fakeServer>,
+    saved: RotationState,
+    dataKey: Uint8Array | null = OLD_KEY,
+  ) =>
+    savedRotationAction(
+      { provider: node, api: server.api, pocketId: POCKET },
+      saved,
+      dataKey && { epoch: 1, proof: await proofOf(dataKey) },
+    );
+
+  it("is resumed when it names this Pocket, set aside when it names another", async () => {
+    const server = fakeServer();
+    expect(await action(server, state("upload", POCKET))).toBe("resume");
+    expect(await action(server, state("commit", POCKET))).toBe("resume");
+    expect(await action(server, state("begin", OTHER_DEVICE))).toBe("setAside");
+  });
+
+  it.each(["begin", "upload", "envelope"] as const)(
+    "naming no Pocket, at %s, goes once the relay knows this device's key",
+    async (step) => {
+      const server = fakeServer();
+      expect(await action(server, state(step))).toBe("drop");
+      expect(await action(server, state(step), THEIRS)).toBe("setAside");
+      expect(await action(server, state(step), null)).toBe("setAside");
+      server.confirm(false);
+      expect(await action(server, state(step))).toBe("setAside");
+    },
+  );
+
+  it.each(["commit", "switch"] as const)(
+    "naming no Pocket, at %s, is never dropped",
+    async (step) => {
+      const server = fakeServer();
+      const saved = state(step);
+      expect(await action(server, saved)).toBe("setAside");
+      await server.seed(2, saved.dataKey);
+      expect(await action(server, saved, null)).toBe("resume");
+    },
+  );
+
+  it("stays where it is when the relay can't be asked", async () => {
+    const server = fakeServer();
+    const api: RotationApi = {
+      ...server.api,
+      devicesKey: async () => {
+        throw new ApiError(0, "network", "down");
+      },
+    };
+    await expect(
+      action({ ...server, api }, state("commit")),
+    ).rejects.toMatchObject({
+      code: "network",
+    });
+  });
+
+  it("set aside, is kept beside the others and comes back once its key is the Pocket's", async () => {
+    const [a, b, other] = [
+      state("commit"),
+      state("switch"),
+      state("switch", OTHER_DEVICE),
+    ] as const;
+    let aside: RotationState[] = [];
+    for (const s of [a, b, other, { ...a, step: "switch" as const }])
+      aside = setRotationAside(aside, s);
+    expect(aside).toEqual([b, other, { ...a, step: "switch" }]);
+    const server = fakeServer();
+    const deps = { provider: node, api: server.api, pocketId: POCKET };
+    expect(await recognisedRotation(deps, aside)).toBeNull();
+    await server.seed(2, other.dataKey);
+    expect(await recognisedRotation(deps, aside)).toBeNull();
+    await server.seed(2, b.dataKey);
+    expect(await recognisedRotation(deps, aside)).toEqual({
+      state: { ...b, pocketId: POCKET },
+      aside: [other, { ...a, step: "switch" }],
+    });
+  });
 });

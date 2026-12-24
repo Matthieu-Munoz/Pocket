@@ -55,7 +55,7 @@ import {
   type PocketKeys,
 } from "../crypto/types";
 import type { Id } from "../domain/primitives";
-import { compareHlc, hlcNow } from "../local/hlc";
+import { compareHlc, hlcNow, hlcZero } from "../local/hlc";
 import { compareAge, compareVersions, repaired } from "../local/merge";
 import { type StoreSeed, sealSeed } from "../local/seed";
 import type {
@@ -107,7 +107,7 @@ export class RotationUnsureError extends Error {
   }
 }
 
-/** A saved rotation of another Pocket, by the id it names: never resumed here, and left as saved for the caller to drop. */
+/** A saved rotation of another Pocket, by the id it names: never resumed here; the caller sets it aside (`savedRotationAction`). */
 export class RotationOfAnotherPocketError extends Error {
   constructor() {
     super("rotation: another Pocket's");
@@ -148,6 +148,8 @@ export type KeySwitchStore = {
   records(): readonly LocalRecord[] | null;
   /** The same store's `LocalStore.carried`, or null when it isn't open. */
   carried(): Promise<CarriedRows | null>;
+  /** This device, for the clock of a record sent again; else `carried`'s. */
+  deviceId?: Id;
   /** The key this device keeps for the Pocket now, or null. */
   held(): Promise<HeldKey | null>;
   /**
@@ -184,6 +186,8 @@ export type RotationDeps = KeySwitchStore & {
   keepWords(words: string[]): Promise<void>;
   /** 0 → 1 over the upload (_Nouvelle clé : ton budget est chiffré à nouveau… 42 %_). */
   onProgress?(fraction: number): void;
+  /** The app's launch, when the caller names it (`RotationState.unread`). */
+  launch?: string;
   /** Records per push (the relay takes 500 records or 1 MB). */
   batchSize?: number;
 };
@@ -316,23 +320,33 @@ async function openWire(
 /** What stands over an offered record: a row that holds an earlier edit, or one that doesn't open. */
 type Winner = Superseded<RawRecord> & { unread: boolean };
 
-/** One read of the relay: the offered records whose winning row can't stay, with its clock. */
+/**
+ * One read of the relay: the offered records whose winning row can't stay,
+ * with its clock; `reads`, whether this device opened another row meanwhile
+ * (or, with no other there, one sealed here).
+ */
 async function wrongWinners(
   deps: ReadBackDeps,
   keys: PocketKeys,
   superseded: readonly Superseded<RawRecord>[],
-): Promise<Winner[]> {
-  if (superseded.length === 0) return [];
+): Promise<{ winners: Winner[]; reads: boolean }> {
+  let opened = 0;
+  let closed = 0;
   const waiting = new Map<string, Winner>(
     superseded.map((s) => [s.slot, { ...s, unread: true }]),
   );
   await eachRow(deps.api, async (row) => {
     const lost = waiting.get(row.slot);
-    if (!lost) return true;
+    if (!lost) {
+      if (opened === 0 && row.epoch === keys.epoch)
+        (await openWire(deps, keys, row)) ? opened++ : closed++;
+      return true;
+    }
     const { record } = lost;
     const won = (await openWire(deps, keys, row)) as RawRecord | null;
     const same =
       won?.kind === record.kind && won.id === record.id && won.hlc === row.hlc;
+    won ? opened++ : closed++;
     if (won && same && compareRaw(won, record) >= 0) waiting.delete(row.slot);
     else {
       const hlc = compareHlc(row.hlc, lost.hlc) > 0 ? row.hlc : lost.hlc;
@@ -340,7 +354,26 @@ async function wrongWinners(
     }
     return waiting.size > 0;
   });
-  return [...waiting.values()];
+  const reads = opened > 0 || (closed === 1 && (await opensOwn(deps, keys)));
+  return { winners: [...waiting.values()], reads };
+}
+
+/** A record sealed and opened here and now: this device's crypto works. */
+async function opensOwn(
+  deps: Pick<OfferDeps, "provider" | "pocketId">,
+  keys: PocketKeys,
+): Promise<boolean> {
+  const hlc = hlcZero(deps.pocketId);
+  const probe = { kind: "meta", id: deps.pocketId, hlc };
+  const slot = await slotOf(deps.provider, keys, "meta", deps.pocketId);
+  const ctx = { pocketId: deps.pocketId, slot, hlc };
+  try {
+    const blob = await sealRecord(deps.provider, keys, ctx, probe);
+    const back = await openRecord(deps.provider, keys, ctx, blob);
+    return JSON.stringify(back) === JSON.stringify(probe);
+  } catch {
+    return false;
+  }
 }
 
 /** `compareVersions` reads only the fields every record has. */
@@ -351,33 +384,47 @@ const compareRaw = (a: RawRecord, b: RawRecord) =>
 const MAX_READS = 4;
 
 /**
- * The offered records to send again: a row that holds an earlier edit won,
- * or one that doesn't open, the same on two separate reads (one failed open
- * says nothing about the row).
+ * The offered records that didn't get through: a row that holds an earlier
+ * edit won, or one that doesn't open, the same on two separate reads (one
+ * failed open says nothing about the row).
  */
 async function wonWrongly(
   deps: ReadBackDeps,
   keys: PocketKeys,
   superseded: readonly Superseded<RawRecord>[],
-): Promise<Winner[]> {
+): Promise<{ winners: Winner[]; reads: boolean }> {
+  let reads = true;
   const settled: Winner[] = [];
   let doubted = new Map<string, Hlc>();
   let left = superseded;
   for (let read = 0; left.length > 0; read++) {
     if (read === MAX_READS) throw unreadableCopy();
     const again: Winner[] = [];
-    for (const won of await wrongWinners(deps, keys, left)) {
+    const seen = await wrongWinners(deps, keys, left);
+    reads &&= seen.reads;
+    for (const won of seen.winners) {
       const sure = !won.unread || doubted.get(won.slot) === won.hlc;
       (sure ? settled : again).push(won);
     }
     doubted = new Map(again.map((w) => [w.slot, w.hlc]));
     left = again;
   }
-  return settled;
+  return { winners: settled, reads };
 }
 
 const unreadableCopy = () =>
   new Error("rotation: the relay's copy can't be read");
+
+/** This launch of the app: a row is answered only when an earlier one saw it. */
+const LAUNCH = `${Date.now()}-${Math.random()}`;
+
+/** The rows a rotation couldn't open, kept with its state between launches. */
+type UnreadRows = {
+  /** Of these rows, those an earlier launch noted at the same clock. */
+  known(slot: string, hlc: Hlc): boolean;
+  /** Keeps them for a later launch. */
+  note(rows: readonly { slot: string; hlc: Hlc }[]): Promise<void>;
+};
 
 /**
  * A store's records on their way to the relay under a new key, pass after
@@ -388,32 +435,60 @@ function newKeyUpload(
   keys: PocketKeys,
   onBatch?: (offered: number, of: number) => Promise<void> | void,
   check?: () => void,
+  unreadRows?: UnreadRows,
 ) {
+  // Records under a row that doesn't open: left to the new key's store.
+  const left = new Set<string>();
   // Record → the clock it was offered with, once the relay holds it readable.
   const sent = new Map<string, Hlc>();
   const asideSent = new Map<string, Hlc>();
   const closed = () => new Error("rotation: the store isn't open");
 
-  /** Offers `records`; each is on the relay, or a later edit that opens is, when it resolves. */
-  const offer = async (records: readonly RawRecord[]) => {
-    const lost = await wonWrongly(
-      deps,
-      keys,
-      await offerRecords(deps, keys, records, (batch) =>
-        onBatch?.(batch.length, records.length),
-      ),
-    );
+  /**
+   * Offers `records`; each is on the relay, or a later edit that opens is,
+   * when it resolves. Under a row that doesn't open, a record goes up again
+   * only on the terms of `LocalStore`'s own repairs: the row was there at an
+   * earlier launch, this device opened its own stored row and others of the
+   * relay. Until then a rotation stops before its commit, saved; a device
+   * that takes the new key keeps the record in its new store, which answers
+   * the row by the same terms.
+   */
+  const offer = async (records: readonly RawRecord[], carried: CarriedRows) => {
+    const stored = (r: RawRecord) =>
+      carried.fromMemory?.includes(recordKey(r)) === false;
+    const refusedOf = async (offered: readonly RawRecord[]) => {
+      const { winners, reads } = await wonWrongly(
+        deps,
+        keys,
+        await offerRecords(deps, keys, offered, (batch) =>
+          offered === records
+            ? onBatch?.(batch.length, records.length)
+            : undefined,
+        ),
+      );
+      const unread = winners.filter((w) => w.unread);
+      if (!unreadRows) {
+        for (const { record } of unread) left.add(recordKey(record));
+        return winners.filter((w) => !w.unread);
+      }
+      const sure = unread.every(
+        (w) => reads && stored(w.record) && unreadRows.known(w.slot, w.hlc),
+      );
+      if (!sure) {
+        await unreadRows.note(unread);
+        throw unreadableCopy();
+      }
+      return winners;
+    };
+    const lost = await refusedOf(records);
     if (lost.length === 0) return;
-    // The same edit again, just above the row's clock, with its own.
+    // The same edit again, just above the row's clock, with its own. The
+    // clock names this device: no other gives the same one.
+    const by = deps.deviceId ?? carried.meta.deviceId;
     const again = lost.map(({ record, hlc }) =>
-      repaired(record, hlcNow(hlc, 0, record.hlc.slice(19) as Id)),
+      repaired(record, hlcNow(hlc, 0, by)),
     );
-    const still = await wonWrongly(
-      deps,
-      keys,
-      await offerRecords(deps, keys, again),
-    );
-    if (still.length > 0) throw unreadableCopy();
+    if ((await refusedOf(again)).length > 0) throw unreadableCopy();
   };
 
   /** Sends what of `all` and of the rows kept aside isn't sent yet; how many. */
@@ -438,7 +513,7 @@ function newKeyUpload(
         return sealed?.hlc === r.hlc ? sealed : asRaw(r);
       });
     if (todo.length + asideTodo.length === 0) return 0;
-    await offer([...records, ...asideTodo]);
+    await offer([...records, ...asideTodo], carried);
     for (const r of todo) sent.set(recordKey(r), r.hlc);
     for (const r of asideTodo) asideSent.set(recordKey(r), r.hlc);
     return todo.length + asideTodo.length;
@@ -475,6 +550,7 @@ function newKeyUpload(
           keys,
           deps.pocketId,
           carried,
+          new Set(carried.unsent?.filter((key) => left.has(key))),
         );
         const clocks = new Map(
           carried.records.map((r) => [recordKey(r), r.hlc]),
@@ -525,7 +601,7 @@ export async function moveToNewKey(
  * Runs the rotation from `state.step` to the end; resolves with the new words
  * when it made some. Throws `RotationOvertakenError` (saved state dropped),
  * `RotationOfAnotherPocketError`, `RotationUnsureError` (the caller keeps the
- * state and tries later) or `RotationStoppedError` (nothing changed),
+ * state and tries later: `savedRotationAction` says where) or `RotationStoppedError` (nothing changed),
  * or the failure of a step, which stays saved for a resume.
  */
 export async function rotateKey(
@@ -651,7 +727,19 @@ async function runSteps(
     await advance(now().step, { uploaded: now().uploaded + offered });
     deps.onProgress?.(done / Math.max(done, of));
   };
-  const upload = newKeyUpload(deps, keys, onBatch, check);
+  const launch = deps.launch ?? LAUNCH;
+  const upload = newKeyUpload(deps, keys, onBatch, check, {
+    known: (slot, hlc) => {
+      const seen = now().unread?.[slot];
+      return seen?.hlc === hlc && seen.launch !== launch;
+    },
+    note: async (rows) => {
+      const unread = { ...now().unread };
+      for (const { slot, hlc } of rows)
+        if (unread[slot]?.hlc !== hlc) unread[slot] = { hlc, launch };
+      await advance(now().step, { unread });
+    },
+  });
 
   if (now().step === "begin") {
     const held = await deps.held();

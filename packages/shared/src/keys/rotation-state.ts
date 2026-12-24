@@ -2,7 +2,7 @@
 // device has no work to upload.
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
-import { base64urlToBytes } from "../crypto/bytes";
+import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 import { keyProofOf } from "../crypto/envelope";
 import {
   type CryptoProvider,
@@ -35,6 +35,11 @@ export type RotationState = {
   uploaded: number;
   /** New words made at the envelope step (already kept by the platform). */
   newWords: string[] | null;
+  /**
+   * Rows of the new epoch this device couldn't open, by slot, with their
+   * clock and the launch that saw them first: answered at a later one only.
+   */
+  unread?: Record<string, { hlc: string; launch: string }>;
 };
 
 /** A new rotation from the current epoch. */
@@ -176,4 +181,70 @@ export async function rotationPocket(
   if (held?.proof === proof) return "this";
   const known = await ownsKey(deps.api, { epoch: state.epoch, proof });
   return known === true ? "this" : "unsure";
+}
+
+type PocketDeps = Parameters<typeof rotationPocket>[0];
+
+/**
+ * What to do with a saved rotation before anything else at launch, so that
+ * none ever stands in the way of pairing, the first run, the stale-key check
+ * or a new rotation:
+ * - `resume`: it is this Pocket's;
+ * - `drop`: it named no Pocket and hadn't reached its commit, so its key was
+ *   never a Pocket's, and the relay knows the key this device holds as the
+ *   Pocket's. The person can start another one;
+ * - `setAside`: another Pocket's, or nothing proves whose. It may hold the
+ *   only copy of a key: `setRotationAside`, never deleted.
+ *
+ * Throws when the relay can't be asked (offline): the caller leaves the state
+ * where it is, goes on with the launch as if there were none, and asks again
+ * later.
+ */
+export async function savedRotationAction(
+  deps: PocketDeps,
+  state: RotationState,
+  held: HeldKey | null,
+): Promise<"resume" | "drop" | "setAside"> {
+  const whose = await rotationPocket(deps, state, held);
+  if (whose === "this") return "resume";
+  if (whose === "other") return "setAside";
+  const committing = state.step === "commit" || state.step === "switch";
+  if (committing || held === null) return "setAside";
+  return (await ownsKey(deps.api, held)) === true ? "drop" : "setAside";
+}
+
+/**
+ * The rotations set aside, `state` with them. The platform keeps the list in
+ * an item of its own, apart from the rotation under way, written before that
+ * one is removed: a new rotation never replaces what is in it. The same one
+ * twice is kept once, as it is now.
+ */
+export function setRotationAside(
+  aside: readonly RotationState[],
+  state: RotationState,
+): RotationState[] {
+  const key = bytesToBase64url(state.dataKey);
+  return [...aside.filter((s) => bytesToBase64url(s.dataKey) !== key), state];
+}
+
+/**
+ * The rotation set aside whose key the relay knows as this Pocket's, to
+ * resume now, and the others, still aside; null when there is none. Asked at
+ * launch, when no rotation is under way and this device doesn't hold the
+ * Pocket's key. The platform saves `state` as the rotation under way, then
+ * writes `aside`.
+ */
+export async function recognisedRotation(
+  deps: PocketDeps,
+  aside: readonly RotationState[],
+): Promise<{ state: RotationState; aside: RotationState[] } | null> {
+  for (const saved of aside) {
+    if (saved.pocketId !== null && saved.pocketId !== deps.pocketId) continue;
+    if ((await ownsEpoch(deps.provider, deps.api, saved)) !== true) continue;
+    return {
+      state: { ...saved, pocketId: deps.pocketId },
+      aside: aside.filter((s) => s !== saved),
+    };
+  }
+  return null;
 }
