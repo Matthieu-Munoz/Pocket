@@ -172,7 +172,10 @@ test.describe("with few groups, the step shorter than the window", () => {
           .evaluate((el) => innerHeight - el.getBoundingClientRect().bottom);
       // The bar is at the end of the content, not at the window's foot.
       expect(await foot()).toBeGreaterThan(0);
-      await button(page.getByRole("dialog"), "Supprimer").click();
+      const sheet = page.getByRole("dialog");
+      await button(sheet, "Supprimer").click();
+      // While it closes, its own _Annuler_ is still there.
+      await expect(sheet).toBeHidden();
       await expect(said(page, "Ligne supprimée")).toBeVisible();
       await expect(line).toHaveCount(0);
       await expectAboveMargin(page);
