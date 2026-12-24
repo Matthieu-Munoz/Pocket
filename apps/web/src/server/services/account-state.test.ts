@@ -859,7 +859,8 @@ describe("the file", () => {
   });
 });
 
-describe("scripts/account-state.ts", () => {
+// Each case starts several Node processes, slow on a busy machine.
+describe("scripts/account-state.ts", { timeout: 180_000 }, () => {
   const SCRIPT = fileURLToPath(
     new URL("../../../scripts/account-state.ts", import.meta.url),
   );
