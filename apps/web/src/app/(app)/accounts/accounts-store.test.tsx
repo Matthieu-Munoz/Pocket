@@ -8,18 +8,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { AccountsFromStore, AccountsFromUrl } from "./accounts-store";
+import { AccountsFromAddress, AccountsFromStore } from "./accounts-store";
 
-const url = vi.hoisted(() => ({ id: undefined as string | undefined }));
+const at = vi.hoisted(() => ({ hash: null as string | null }));
 
+vi.mock("@/ui/pocket/use-address", () => ({
+  useAddress: () =>
+    at.hash === null
+      ? null
+      : { params: new URLSearchParams(at.hash), anchor: "", q: "" },
+}));
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: url.id }),
-  notFound: () => {
-    throw new Error("NOT_FOUND");
-  },
   usePathname: () => "/accounts",
+  useSelectedLayoutSegments: () => ["accounts"],
   useRouter: () => ({ push() {}, replace() {} }),
-  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/ui/plan/local-data", async (original) => ({
   ...(await original<typeof import("@/ui/plan/local-data")>()),
@@ -43,18 +45,19 @@ it("shows the live list and one projection on a savings detail", () => {
   expect(html).toContain("obj-pocket");
 });
 
-it("only an id that is there and malformed is a 404", () => {
-  const draw = (id: string | undefined) => {
-    url.id = id;
+it("shows what its address names; an id that can't be one is no page", () => {
+  const draw = (hash: string | null) => {
+    at.hash = hash;
     return renderToStaticMarkup(
       <WithLocalStore>
         <SnackbarProvider>
-          <AccountsFromUrl kind="pot" />
+          <AccountsFromAddress />
         </SnackbarProvider>
       </WithLocalStore>,
     );
   };
-  expect(() => draw("voyage")).toThrow("NOT_FOUND");
-  expect(() => draw(undefined)).not.toThrow();
-  expect(draw(X.pots.voyage)).toContain('data-pot-size="detail"');
+  expect(draw("pot=voyage")).toContain("Cette page n’existe pas.");
+  expect(draw(null)).toContain("data-skeleton");
+  expect(draw(`pot=${X.pots.voyage}`)).toContain('data-pot-size="detail"');
+  expect(draw("")).not.toContain("Cette page n’existe pas.");
 });

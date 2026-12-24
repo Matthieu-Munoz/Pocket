@@ -74,7 +74,7 @@ test("a finger holds Add, slides onto Virement or Revenu, and Add opens on it", 
   await home(page, 390);
   await holdAndSlide(page, "Virement", "hold-390");
   await expect(addDialog(page, "Nouveau virement")).toBeVisible();
-  await expect(page).toHaveURL(/\/add\?type=transfer$/);
+  await expect(page).toHaveURL(/\/add#type=transfer$/);
   await page.goBack();
   await expect(addDialog(page, "Nouveau virement")).toBeHidden();
 
@@ -219,5 +219,5 @@ test("with unsaved changes, Revenu asks before it leaves, like Add", async ({
   await add(page).hover();
   await pill(page, "Revenu").click();
   await asks.getByRole("button", { name: "Abandonner" }).click();
-  await expect(page).toHaveURL(/\/add\?type=income$/);
+  await expect(page).toHaveURL(/\/add#type=income$/);
 });

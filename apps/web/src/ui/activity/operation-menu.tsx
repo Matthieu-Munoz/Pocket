@@ -4,7 +4,6 @@
 // Which items, their order and words: the shared `operationMenu`. Loaded on
 // the first press (`use-operation-menu.tsx`): no page carries it.
 import {
-  addPath,
   type CommandInput,
   formatMoney,
   type Id,
@@ -20,6 +19,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle } from "@/local/react";
+import { addHref } from "@/ui/add/add-href";
 import { rawCents } from "@/ui/add/amount";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { SheetDraft } from "@/ui/objects/sheet";
@@ -159,7 +159,7 @@ export function useOperationActions(
             ),
         };
       case "refund":
-        return { ...base, href: addPath({ refund: id }) };
+        return { ...base, href: addHref({ refund: id }) };
       case "changeLine":
         return { ...base, onSelect: () => leave(id, () => setSheet("line")) };
       case "split":

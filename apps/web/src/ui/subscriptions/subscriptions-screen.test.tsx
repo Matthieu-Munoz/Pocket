@@ -87,9 +87,9 @@ describe("what a row opens (actions round)", () => {
     expect(html).toMatch(
       /<button type="button" aria-expanded="false"[^>]*><strong/,
     );
-    expect(html).toContain(`/activity?period=all&amp;line=${row.line.id}`);
+    expect(html).toContain(`/activity?period=all#line=${row.line.id}`);
     expect(html).toContain(
-      `/plan?line=${row.line.id}&amp;source=subscriptions`,
+      `/plan#line=${row.line.id}&amp;source=subscriptions`,
     );
     expect(html).toContain(`>${C.resume}<`);
   });

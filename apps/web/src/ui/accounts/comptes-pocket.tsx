@@ -16,7 +16,7 @@ import { ObjectSheet } from "@/ui/objects/sheet";
 import { SlipList, SlipStack } from "@/ui/objects/slip-stack";
 import { Button } from "@/ui/system/button";
 import { AccountDayReader } from "./account-day-reader";
-import { accountHref } from "./accounts-view";
+import { accountHref } from "./account-href";
 import styles from "./comptes-pocket.module.css";
 import type { ComptesPocketProps } from "./comptes-screen";
 import type { PendingAction } from "./pending-write";

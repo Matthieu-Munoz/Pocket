@@ -200,7 +200,7 @@ test("Noter l’achat: 22 € paid puts 3 € back", async ({ app: page }) => {
     .getByRole("button", { name: /^Barbier, pas encore fait/ })
     .click();
   await page.getByRole("button", { name: "Noter l’achat" }).click();
-  await expect(page).toHaveURL(/\/add\?line=/);
+  await expect(page).toHaveURL(/\/add#line=/);
   const dialog = page.getByRole("dialog", {
     name: "Nouvelle dépense",
     exact: true,

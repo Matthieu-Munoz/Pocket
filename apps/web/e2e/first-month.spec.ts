@@ -221,7 +221,7 @@ test.describe("setup's last step", () => {
   }) => {
     await openStep(page);
     await begin(page, "881,00 €");
-    await page.goto(`/add?line=${L.courses}`);
+    await page.goto(`/add#line=${L.courses}`);
     const note = page.getByText(
       "Avant le 15 décembre, c’est déjà dans tes soldes",
     );
@@ -241,7 +241,7 @@ test.describe("setup's last step", () => {
     // Listed, as from before Pocket; not in its line's list.
     await page.goto("/activity");
     await expect(main(page)).toContainText("Avant Pocket");
-    await page.goto(`/activity?month=${DEC}&period=counted&line=${L.courses}`);
+    await page.goto(`/activity?month=${DEC}&period=counted#line=${L.courses}`);
     await expect(main(page)).toContainText("Courses");
     await expect(main(page)).not.toContainText("42,00 €");
   });
@@ -273,7 +273,7 @@ test.describe("setup's last step", () => {
 
     // On a bill still to come: it no longer is, whatever was paid.
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(`/add?line=${L.telephone}`);
+    await page.goto(`/add#line=${L.telephone}`);
     await date.selectOption({ label: "Hier" });
     const settled = page.getByText(
       "tes comptes ne changent pas, et Téléphone n’est plus à payer en décembre.",
@@ -289,7 +289,7 @@ test.describe("setup's last step", () => {
       .all("transaction")
       .filter((t) => t.lineId === L.telephone);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/add?edit=${row?.id}`);
+    await page.goto(`/add#edit=${row?.id}`);
     await settled.scrollIntoViewIfNeeded();
     await expect(settled).toBeInViewport({ ratio: 1 });
     await expectNoSidewaysScroll(page, "the edit form, a bill settled", 390);
@@ -301,7 +301,7 @@ test.describe("setup's last step", () => {
   }) => {
     await openStep(page);
     await begin(page, "881,00 €");
-    await page.goto(`/add?pot=${exampleIds.pots.epargneGenerale}`);
+    await page.goto(`/add#pot=${exampleIds.pots.epargneGenerale}`);
     await page.getByLabel("Montant").first().fill("42");
     const repay = page.getByText(/à reprendre de la poche/);
     await expect(repay).toBeVisible();

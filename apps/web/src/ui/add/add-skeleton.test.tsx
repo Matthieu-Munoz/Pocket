@@ -18,13 +18,10 @@ describe("AddSkeleton", () => {
   it("is the fallback of the page, the dialog and the store's gate", () => {
     const at = (path: string) =>
       readFileSync(new URL(path, import.meta.url), "utf8");
-    expect(at("../../app/(app)/add/page.tsx")).toContain(
-      "fallback={<AddSkeleton",
-    );
-    expect(at("../../app/(app)/@modal/(.)add/page.tsx")).toContain(
-      "fallback={<AddSkeleton",
+    // The page shows it until its address is read; the dialog comes with it.
+    expect(at("../../app/(app)/add/add-from-address.tsx")).toContain(
+      'container === "page" ? <AddSkeleton />',
     );
     expect(at("./add-on-store.tsx")).toContain("fallback={<AddSkeleton");
-    expect(at("../../app/(app)/add/page.tsx")).not.toContain("fallback={null}");
   });
 });

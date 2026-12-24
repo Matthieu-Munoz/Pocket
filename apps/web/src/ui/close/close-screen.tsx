@@ -45,6 +45,7 @@ import {
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
+import { potHref } from "@/ui/accounts/account-href";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { skipMonth, type Undo, undoably } from "@/ui/plan/plan-writes";
@@ -961,7 +962,7 @@ export function ClosedSummary({
                 href={
                   extras.archived.includes(tile.id as Id)
                     ? null
-                    : `/accounts/pots/${tile.id}`
+                    : potHref(tile.id)
                 }
               >
                 <PocketDrawing pot={tile} size="detail" />

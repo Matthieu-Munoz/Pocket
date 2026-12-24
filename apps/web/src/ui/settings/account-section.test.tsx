@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 
 const { AccountView, DeleteAccountDialog, DeleteLocalDataDialog } =
   await import("./account-actions");
-const { SignOutDialog, signOutUnsent } = await import("./account-section");
+const { SignOutDialog, signOutUnsent } = await import("./sign-out-dialog");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
 const { LocalStoreProvider } = await import("@/local/react");

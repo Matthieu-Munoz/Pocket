@@ -118,7 +118,7 @@ describe("Où sont passés tes 2 580 €", () => {
   it("overview links have no implicit monthly scope", () => {
     const html = where(rapportsView(months, null), "everyday");
     expect(html).toContain("/activity?unplanned=1");
-    expect(html).toContain("/activity?line=");
+    expect(html).toContain("/activity#line=");
     expect(html).not.toContain("period=counted");
   });
 

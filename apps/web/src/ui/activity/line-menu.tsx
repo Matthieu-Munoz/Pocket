@@ -3,7 +3,6 @@
 // Its items are the shared `lineActivityMenu`; the two sheets come on press
 // (`line-sheets.tsx`), Plan's own.
 import {
-  addPath,
   type Id,
   type IsoDate,
   type LineActivityItem,
@@ -12,6 +11,7 @@ import {
 } from "@pocket/shared";
 import { lazy, Suspense, useState } from "react";
 import { useBundle } from "@/local/react";
+import { addHref } from "@/ui/add/add-href";
 import type { IconName } from "@/ui/system/icon-names";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { lineEditHref } from "./action-links";
@@ -55,7 +55,7 @@ export function LineMenu({
       case "add":
         return {
           ...base,
-          href: addPath({ type: action.type, line: lineId, date: action.date }),
+          href: addHref({ type: action.type, line: lineId, date: action.date }),
         };
       case "edit":
         return { ...base, href: lineEditHref(lineId, month) };

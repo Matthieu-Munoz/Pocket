@@ -2,6 +2,7 @@
 // heading's swipe, the dock's reselect, where Add shows).
 import type { MonthKey, RangeSyncState } from "@pocket/shared";
 import type { SyncStatus } from "@/local/sync";
+import { addressOf, addressParams } from "@/ui/pocket/address";
 import type { IconName } from "@/ui/system/icon-names";
 
 /**
@@ -35,12 +36,14 @@ export function swipeStep(dx: number, dy = 0): -1 | 0 | 1 {
 }
 
 /**
- * The query parameters that open a tab's detail over its list: a
- * transaction on Activité (`tx`), a line or the archived lines on Plan.
+ * What opens a tab's detail over its list, in its address: a transaction on
+ * Activité (`tx`), a line or the archived lines on Plan, an account, a pot or
+ * a loan on Comptes.
  */
 const DETAIL_PARAMS: Readonly<Record<string, readonly string[]>> = {
   "/activity": ["tx"],
-  "/plan": ["line", "group", "archived"],
+  "/plan": ["line", "group", "kind", "pot", "from", "source", "archived"],
+  "/accounts": ["account", "pot", "loan"],
 };
 
 export type Reselect =
@@ -59,13 +62,13 @@ export function reselectAction(at: {
   href: string;
   scrollY: number;
   search: string;
+  hash?: string;
 }): Reselect {
-  const params = new URLSearchParams(at.search);
+  const params = addressParams(at.search, at.hash ?? "");
   const detail = (DETAIL_PARAMS[at.href] ?? []).filter((k) => params.has(k));
   if (detail.length > 0) {
     for (const k of detail) params.delete(k);
-    const rest = params.toString();
-    return { action: "navigate", to: rest ? `${at.href}?${rest}` : at.href };
+    return { action: "navigate", to: addressOf(at.href, params) };
   }
   if (at.scrollY > 0) return { action: "scroll" };
   if (at.href === "/" && params.has("month"))

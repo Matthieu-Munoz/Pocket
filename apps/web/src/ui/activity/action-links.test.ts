@@ -7,13 +7,13 @@ const month = "2026-11" as MonthKey;
 
 it("leads from an operation to its line's month, its account, pot or loan", () => {
   expect(targetHref({ kind: "line", id, month })).toBe(
-    `/activity?month=2026-11&focus=${id}&period=counted`,
+    `/activity?month=2026-11&period=counted#focus=${id}`,
   );
-  expect(targetHref({ kind: "account", id })).toBe(`/accounts/${id}`);
-  expect(targetHref({ kind: "pot", id })).toBe(`/accounts/pots/${id}`);
-  expect(targetHref({ kind: "loan", id })).toBe(`/accounts/loans/${id}`);
+  expect(targetHref({ kind: "account", id })).toBe(`/accounts#account=${id}`);
+  expect(targetHref({ kind: "pot", id })).toBe(`/accounts#pot=${id}`);
+  expect(targetHref({ kind: "loan", id })).toBe(`/accounts#loan=${id}`);
 });
 
 it("opens a line's editor in the month shown", () => {
-  expect(lineEditHref(id, month)).toBe(`/plan?month=2026-11&line=${id}`);
+  expect(lineEditHref(id, month)).toBe(`/plan?month=2026-11#line=${id}`);
 });

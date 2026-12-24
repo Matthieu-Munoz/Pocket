@@ -12,7 +12,7 @@ import {
   dayKey,
   dayPointer,
 } from "./account-day-reader-logic";
-import { accountHref } from "./accounts-view";
+import { accountHref } from "./account-href";
 
 const view = comptesRead(stateFromWorld(W), W.today);
 function fixture(v: ComptesView) {

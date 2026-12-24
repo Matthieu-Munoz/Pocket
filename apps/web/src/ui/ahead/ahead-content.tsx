@@ -46,6 +46,7 @@ import { Spoken } from "@/ui/objects/spoken";
 import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
 import { late, useLate } from "@/ui/plan/late-dialog";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { hashOfEntry } from "@/ui/pocket/entry";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { BarFill } from "@/ui/system/bar-fill";
 import { Button } from "@/ui/system/button";
@@ -244,7 +245,7 @@ function Year({
   }, [reveal]);
   useEffect(() => {
     const follow = () => {
-      setHash(location.hash);
+      setHash(hashOfEntry());
       if (location.hash === "#lines")
         document.getElementById("lines")?.scrollIntoView();
     };

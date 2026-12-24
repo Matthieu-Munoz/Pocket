@@ -4,6 +4,7 @@ import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import {
   type ComponentProps,
+  type MouseEvent,
   type ReactNode,
   type Ref,
   useEffect,
@@ -73,6 +74,14 @@ type AddAction = {
   offers?: readonly AddOffer[];
 };
 
+/** _Aller au contenu_, without taking the fragment: it names what is open. */
+function skipToContent(event: MouseEvent) {
+  event.preventDefault();
+  const main = document.getElementById("contenu");
+  main?.focus({ preventScroll: true });
+  main?.scrollIntoView();
+}
+
 /**
  * The app's navigation at every window class (04-layout § Web; bars spec §
  * Web): the floating dock with Add beside it below 600px, the rail from 600
@@ -120,8 +129,10 @@ export function NavigationShell({
     <LeaveGuardProvider>
       <SyncSheetHost>
         <div className="min-h-dvh medium:flex">
+          {/* biome-ignore lint/a11y/useValidAnchor: a link to a place on the page, which must leave the address as it is */}
           <a
             href="#contenu"
+            onClick={skipToContent}
             className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
           >
             Aller au contenu

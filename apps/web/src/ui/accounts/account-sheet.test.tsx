@@ -463,6 +463,6 @@ it("lets a savings account at zero receive a transfer, not send one (AC-41)", ()
 it("opens the purchase behind a pending transfer (AC-04)", () => {
   const tx = store.get("pendingTransfer", pending)?.sourceTransactionId;
   expect(render({ kind: "pending", id: pending })).toMatch(
-    new RegExp(`<a[^>]*href="/activity\\?period=all&amp;tx=${tx}"`),
+    new RegExp(`<a[^>]*href="/activity\\?period=all#tx=${tx}"`),
   );
 });

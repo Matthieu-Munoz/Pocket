@@ -3,6 +3,8 @@
 // the browser's session is now another account's, whose page then opens its
 // own store. A full load either way: nothing of the budget stays in memory.
 import { SIGN_IN_PATH } from "@/app/connexion/next-path";
+import { disownEntries } from "@/ui/pocket/entry";
+import { dropPlace } from "@/ui/pocket/return-place";
 import type { TabEnd } from "./tabs";
 
 const AGAIN = "pocket.reopened";
@@ -13,6 +15,9 @@ export function leaveBudget(
   win: Pick<Window, "location" | "sessionStorage" | "setTimeout"> = window,
 ): void {
   if (why === "signedOut") {
+    // Nothing to come back to for whoever signs in next in this tab.
+    disownEntries();
+    dropPlace(() => win.sessionStorage);
     win.location.replace(SIGN_IN_PATH);
     return;
   }

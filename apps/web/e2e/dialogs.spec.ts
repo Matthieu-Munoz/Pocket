@@ -393,7 +393,7 @@ async function newGroup(page: Page) {
 const MORE = /^Plus d’actions$/;
 const { accounts, pots, lines } = exampleIds;
 /** Décembre's line page in Plan. */
-const linePage = (id: string) => `/plan?line=${id}&month=2026-12`;
+const linePage = (id: string) => `/plan?month=2026-12#line=${id}`;
 
 /** Changes the form's _Nom_, then asks to leave. */
 async function leaving(page: Page, dialog: Locator) {
@@ -509,12 +509,12 @@ const PLAN: Opening[] = [
 const ACTIVITY: Opening[] = [
   {
     name: "receipt-split",
-    url: `/activity?tx=${exampleIds.transactions.sortiesResto}`,
+    url: `/activity#tx=${exampleIds.transactions.sortiesResto}`,
     open: (page) => fromMenu(page, MORE, "Séparer une partie"),
   },
   {
     name: "receipt-discard",
-    url: `/activity?tx=${exampleIds.transactions.sortiesResto}`,
+    url: `/activity#tx=${exampleIds.transactions.sortiesResto}`,
     open: async (page) => {
       await page
         .getByRole("textbox", { name: /^Montant/ })
@@ -556,7 +556,7 @@ const ACCOUNTS: Opening[] = [
   },
   {
     name: "pot-edit",
-    url: `/accounts/pots/${pots.epargneGenerale}`,
+    url: `/accounts#pot=${pots.epargneGenerale}`,
     open: (page) =>
       fromMenu(
         page,
@@ -567,7 +567,7 @@ const ACCOUNTS: Opening[] = [
   },
   {
     name: "account-edit",
-    url: `/accounts/${accounts.compteCourant}`,
+    url: `/accounts#account=${accounts.compteCourant}`,
     open: (page) =>
       fromMenu(
         page,
@@ -578,7 +578,7 @@ const ACCOUNTS: Opening[] = [
   },
   {
     name: "correct",
-    url: `/accounts/${accounts.especes}`,
+    url: `/accounts#account=${accounts.especes}`,
     open: async (page) => {
       await button(page, "Corriger le solde").click();
       return dialogOf(page);

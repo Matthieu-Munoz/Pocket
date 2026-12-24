@@ -92,25 +92,26 @@ export function reportsData(
 
 // ---- where a row leads ----
 
-/** Every month shown: Activité's search, from the first of them. */
-const everyMonth = (query: string, since: IsoDate | null) =>
-  `/activity?${query}${since ? `&from=${since}` : ""}`;
+// With no month read: Activité's search, from the first of those shown.
 
 /** _Hors plan_'s operations, of the month read or of all those shown. */
 export const unplannedHref = (
   { since }: Pick<ReportsData, "since">,
   month: MonthKey | null,
-) => (month ? unplannedActivityHref(month) : everyMonth("unplanned=1", since));
+) =>
+  month
+    ? unplannedActivityHref(month)
+    : `/activity?unplanned=1${since ? `#from=${since}` : ""}`;
 
 /** Lines' operations over every month shown. */
 export const linesHref = (
   { since }: Pick<ReportsData, "since">,
   ids: readonly Id[],
-) => everyMonth(`line=${ids.join("&line=")}`, since);
+) => `/activity#line=${ids.join("&line=")}${since ? `&from=${since}` : ""}`;
 
 /** One operation, open in its month. */
 const operationHref = (id: string, month: MonthKey) =>
-  `/activity?month=${month}&tx=${id}`;
+  `/activity?month=${month}#tx=${id}`;
 
 const money = (cents: number) => formatMoney(cents);
 

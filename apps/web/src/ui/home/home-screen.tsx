@@ -23,7 +23,7 @@ import {
   useReducer,
   useRef,
 } from "react";
-import { accountHref, potHref } from "@/ui/accounts/accounts-view";
+import { accountHref, potHref } from "@/ui/accounts/account-href";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { afterCloseHref } from "@/ui/activity/query";
 import { HomeHeader } from "@/ui/bars/month-header";
@@ -254,10 +254,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         leave(closeHref(action.month));
         break;
       case "note":
-        leave(`/add?line=${action.lineId}`);
+        leave(`/add#line=${action.lineId}`);
         break;
       case "renewal":
-        leave(`/subscriptions?open=${action.lineId}`);
+        leave(`/subscriptions#open=${action.lineId}`);
         break;
       case "checkIn":
         leave(checkInBannerTarget(action.week).href);
@@ -344,7 +344,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   };
   const onBar = (id: Id, action: BarAction) => {
     if (action.kind === "cover") void cover(id);
-    else if (action.kind === "add") router.push(`/add?line=${id}`);
+    else if (action.kind === "add") router.push(`/add#line=${id}`);
     else {
       const of = summary.lines.find((p) => p.lineId === id)?.month ?? month;
       if (action.kind === "postpone") quietly(writes.postpone(id, of));
@@ -479,7 +479,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                     flush="start"
                     variant="text"
                     icon="add"
-                    href="/plan?line=new"
+                    href="/plan#line=new"
                   >
                     {OBJECTS_COPY.addLine}
                   </Button>

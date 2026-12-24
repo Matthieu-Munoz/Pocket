@@ -26,6 +26,7 @@ import { Menu, type MenuHandle, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
 import { useObjectTitle } from "@/ui/system/use-object-title";
+import { loanHref } from "./account-href";
 import type { AccountSheetRequest, SheetClose } from "./account-sheet";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
@@ -108,7 +109,7 @@ export function ComptesScreen({
   useEffect(() => {
     if (!missing || leaving.current || writing.current) return;
     leaving.current = true;
-    if (toLoan) router.replace(`/accounts/loans/${toLoan}`);
+    if (toLoan) router.replace(loanHref(toLoan));
     else if (to === "archived" && !seen.current) router.replace(ARCHIVES_HREF);
     else {
       bar.show(missing);
@@ -322,7 +323,7 @@ export function ComptesScreen({
               onCreatePot={newPot}
               onBack={navigation.back}
               onCreateLine={(id) =>
-                router.push(`/plan?line=new&kind=savings&pot=${id}`)
+                router.push(`/plan#line=new&kind=savings&pot=${id}`)
               }
               drawPot={(p, trial) => drawPot(p, true, trial)}
             />

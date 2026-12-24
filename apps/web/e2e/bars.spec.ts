@@ -327,7 +327,7 @@ test.describe("compact (375 px)", () => {
     await page.goto("/activity?month=2026-11");
     await settle(page);
     await page.getByRole("option").first().click();
-    await expect(page).toHaveURL(/[?&]tx=/);
+    await expect(page).toHaveURL(/[#&]tx=/);
     await expect(dock(page)).toBeHidden();
     await page
       .getByRole("button", { name: /^Retour/ })
@@ -339,7 +339,7 @@ test.describe("compact (375 px)", () => {
     await page.goto("/plan");
     await settle(page);
     await page.getByRole("option").first().click();
-    await expect(page).toHaveURL(/[?&]line=/);
+    await expect(page).toHaveURL(/[#&]line=/);
     await expect(dock(page)).toBeHidden();
     await page.getByRole("button", { name: "Retour au plan" }).click();
     await expect(page).toHaveURL(/\/plan$/);
@@ -649,7 +649,7 @@ test("opening Add or Modifier over a screen doesn't play its arrival again", asy
   await expect.poll(arrivals).toBe(1);
   const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
   await rows.first().click();
-  await expect(page).toHaveURL(/[?&]tx=/);
+  await expect(page).toHaveURL(/[#&]tx=/);
   await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeVisible();
   await page.waitForTimeout(500);
   expect(await arrivals()).toBe(1);

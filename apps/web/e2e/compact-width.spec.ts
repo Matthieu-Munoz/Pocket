@@ -193,7 +193,9 @@ test("no account, pot or loan detail scrolls sideways at 390 px", async ({
     page.getByRole("link", { name: /^Compte courant,/ }),
   ).toBeVisible();
   const details = await page
-    .locator('main a[href^="/accounts/"]')
+    .locator(
+      'main a[href^="/accounts#account="], main a[href^="/accounts#pot="]',
+    )
     .evaluateAll((links) => [
       ...new Set(links.map((a) => a.getAttribute("href") ?? "")),
     ]);
@@ -203,10 +205,10 @@ test("no account, pot or loan detail scrolls sideways at 390 px", async ({
     expect.arrayContaining([
       ...exampleWorld.accounts
         .filter((a) => a.kind !== "loan" && !a.archivedAt)
-        .map((a) => `/accounts/${a.id}`),
+        .map((a) => `/accounts#account=${a.id}`),
       ...exampleWorld.pots
         .filter((p) => !p.archivedAt)
-        .map((p) => `/accounts/pots/${p.id}`),
+        .map((p) => `/accounts#pot=${p.id}`),
     ]),
   );
   for (const url of details) {
@@ -221,7 +223,7 @@ test("no account, pot or loan detail scrolls sideways at 390 px", async ({
   for (const loan of exampleWorld.accounts.filter(
     (a) => a.kind === "loan" && !a.archivedAt,
   )) {
-    const url = `/accounts/loans/${loan.id}`;
+    const url = `/accounts#loan=${loan.id}`;
     await settled(page, url);
     await expect(
       page.getByRole("group", { name: loan.name, exact: true }),
@@ -293,17 +295,17 @@ const ZOOMED: Record<string, string> = {
   "home-past": "/?month=2026-11",
   "home-ahead": "/?month=2027-01",
   plan: "/plan",
-  "plan-line": `/plan?line=${X.lines.courses}`,
+  "plan-line": `/plan#line=${X.lines.courses}`,
   accounts: "/accounts",
-  account: `/accounts/${X.accounts.compteCourant}`,
-  pot: `/accounts/pots/${X.pots.voyage}`,
-  loan: `/accounts/loans/${X.accounts.pretAuto}`,
+  account: `/accounts#account=${X.accounts.compteCourant}`,
+  pot: `/accounts#pot=${X.pots.voyage}`,
+  loan: `/accounts#loan=${X.accounts.pretAuto}`,
   activity: "/activity",
-  "activity-line": `/activity?month=2026-12&period=counted&line=${X.lines.courses}`,
+  "activity-line": `/activity?month=2026-12&period=counted#line=${X.lines.courses}`,
   "activity-hors-plan": "/activity?month=2026-12&period=counted&unplanned=1",
-  "activity-operation": `/activity?tx=${X.transactions.horsPlanApresCloture}`,
+  "activity-operation": `/activity#tx=${X.transactions.horsPlanApresCloture}`,
   add: "/add",
-  "add-line": `/add?line=${X.lines.courses}`,
+  "add-line": `/add#line=${X.lines.courses}`,
   subscriptions: "/subscriptions",
   "check-in": "/check-in",
   ahead: "/ahead",
@@ -472,7 +474,7 @@ test.describe("at 200 % zoom", () => {
     },
     {
       name: "account-correct",
-      url: `/accounts/${X.accounts.compteCourant}`,
+      url: `/accounts#account=${X.accounts.compteCourant}`,
       open: (page) =>
         page.getByRole("button", { name: "Corriger le solde" }).click(),
     },
@@ -619,7 +621,7 @@ test("a line's ⋮ leaves the longest month whole on every phone", async ({
     await page.setViewportSize({ width, height: 640 });
     await settled(
       page,
-      `/activity?month=2026-09&period=counted&line=${X.lines.courses}`,
+      `/activity?month=2026-09&period=counted#line=${X.lines.courses}`,
     );
     await expect(
       page.getByRole("button", { name: "Plus d’actions" }).first(),

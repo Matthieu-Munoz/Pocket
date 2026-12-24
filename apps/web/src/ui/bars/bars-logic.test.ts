@@ -70,18 +70,34 @@ describe("reselectAction", () => {
         reselectAction({
           href: "/activity",
           scrollY,
-          search: "?month=2026-11&tag=3&tx=42",
+          search: "?month=2026-11",
+          hash: "#tag=3&tx=42",
         }),
-      ).toEqual({ action: "navigate", to: "/activity?month=2026-11&tag=3" });
+      ).toEqual({ action: "navigate", to: "/activity?month=2026-11#tag=3" });
       expect(
-        reselectAction({ href: "/plan", scrollY, search: "?line=7" }),
+        reselectAction({
+          href: "/plan",
+          scrollY,
+          search: "",
+          hash: "#line=7&source=subscriptions",
+        }),
       ).toEqual({ action: "navigate", to: "/plan" });
+      for (const kind of ["account", "pot", "loan"])
+        expect(
+          reselectAction({
+            href: "/accounts",
+            scrollY,
+            search: "",
+            hash: `#${kind}=7`,
+          }),
+        ).toEqual({ action: "navigate", to: "/accounts" });
     }
     expect(
       reselectAction({
         href: "/plan",
         scrollY: 0,
-        search: "?month=2027-01&line=new&group=2",
+        search: "?month=2027-01",
+        hash: "#line=new&group=2",
       }),
     ).toEqual({ action: "navigate", to: "/plan?month=2027-01" });
     expect(

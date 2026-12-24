@@ -139,7 +139,7 @@ test("a new group opens on its name, a new account on its balance", async ({
 test("a pot's monthly amount keeps its last total while the sum goes on", async ({
   page,
 }) => {
-  await page.goto(`/accounts/pots/${exampleIds.pots.voyage}`);
+  await page.goto(`/accounts#pot=${exampleIds.pots.voyage}`);
   await page.getByRole("button", { name: /^Chaque mois, 200 euros/ }).click();
   const sheet = page.getByRole("dialog", { name: "Chaque mois" });
   const field = sheet.getByRole("textbox", { name: "Montant" });
@@ -164,7 +164,7 @@ test("Comptes: a refused paste corrects no balance until it is edited", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  await page.goto(`/accounts#account=${exampleIds.accounts.compteCourant}`);
   const main = page.getByRole("main");
   await main
     .getByRole("region", { name: "Compte courant", exact: true })

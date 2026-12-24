@@ -5,7 +5,7 @@ import {
   TraversalGuard,
 } from "./leave-guard-logic";
 
-const here = "https://pocket.test/plan?line=3";
+const here = "https://pocket.test/plan#line=3";
 const click = (over: Partial<LinkClick> = {}): LinkClick => ({
   href: "/accounts",
   button: 0,
@@ -22,8 +22,15 @@ describe("leavingHref (patterns § Leaving unsaved changes, Web)", () => {
     );
   });
 
+  it("catches another record on the same page, and its list", () => {
+    expect(leavingHref(click({ href: "/plan#line=4" }), here)).toBe(
+      "/plan#line=4",
+    );
+    expect(leavingHref(click({ href: "/plan" }), here)).toBe("/plan");
+  });
+
   it("lets through what doesn't leave the screen in this tab", () => {
-    expect(leavingHref(click({ href: "/plan?line=3" }), here)).toBeNull();
+    expect(leavingHref(click({ href: "/plan#line=3" }), here)).toBeNull();
     expect(leavingHref(click({ href: "#contenu" }), here)).toBeNull();
     expect(leavingHref(click({ target: "_blank" }), here)).toBeNull();
     expect(leavingHref(click({ download: true }), here)).toBeNull();

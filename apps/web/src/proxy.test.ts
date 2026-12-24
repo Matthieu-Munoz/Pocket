@@ -85,13 +85,37 @@ describe("proxy matcher: files", () => {
         (e) =>
           `/${relative(dir("../public"), join(e.parentPath, e.name)).split(sep).join("/")}`,
       );
-    expect(files.length).toBeGreaterThan(10);
+    expect(files).toContain("/robots.txt");
+    expect(files).toContain("/.well-known/assetlinks.json");
     const metadata = readdirSync(dir("./app"))
       .filter((name) => /\.(png|ico|svg)$/.test(name))
       .map((name) => `/${name}`);
     expect(metadata.length).toBeGreaterThanOrEqual(3);
     for (const path of [...files, ...metadata, "/manifest.webmanifest"]) {
       expect(matches(path), path).toBe(false);
+      // The file alone: a name beside it, or under it, is a page's.
+      for (const other of [`${path}x`, `${path}/x`, `/x${path}`])
+        expect(matches(other), other).toBe(true);
+    }
+  });
+
+  it("runs on every page of app/, and gives each the policy", async () => {
+    const { token } = await createTestAccount(t.db);
+    const pages = readdirSync(dir("./app"), {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .filter((file) => /(^|\/)page\.tsx$/.test(file) && !/@|\(\./.test(file))
+      .map((file) => `/${file.replace(/\(app\)\/|\/?page\.tsx$/g, "")}`)
+      .map((path) => path.replace(/\[\w+\]/, "2026-11"));
+    expect(pages).toContain("/plan");
+    for (const path of pages) {
+      expect(matches(path), path).toBe(true);
+      // The sign-in sends a signed-in visitor on.
+      const res = await run(path, path === "/connexion" ? undefined : token);
+      expect(res.headers.get("content-security-policy"), path).toContain(
+        "default-src 'self'",
+      );
     }
   });
 
@@ -103,6 +127,8 @@ describe("proxy matcher: files", () => {
       "/pocket.apk.old",
       "/x/pocket.apk",
       "/emoji/x/y.webp",
+      "/emoji/1f17f.webp",
+      "/emoji/LICENSE.md",
     ]) {
       expect(matches(path), path).toBe(true);
     }
@@ -122,7 +148,40 @@ describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
   it("keeps the search and the records' ids out of next", async () => {
     expect(
       getRedirectUrl(await run("/activity?q=loyer&line=abc&month=2026-12")),
-    ).toBe(`${ORIGIN}/connexion?next=%2Factivity%3Fmonth%3D2026-12`);
+    ).toBe(
+      `${ORIGIN}/connexion?next=%2Factivity%3Fmonth%3D2026-12#line=abc&q=loyer`,
+    );
+  });
+
+  it("hands what a link from before names to the sign-in's fragment, never to next", async () => {
+    const id = "01939a00-0000-7000-8000-0000000000aa";
+    for (const [link, next, records] of [
+      [`/accounts/pots/${id}`, "/accounts", `#pot=${id}`],
+      [`/accounts/${id}`, "/accounts", `#account=${id}`],
+      [`/accounts/loans/${id}`, "/accounts", `#loan=${id}`],
+      [`/subscriptions?open=${id}`, "/subscriptions", `#open=${id}`],
+      ["/activity?q=loyer", "/activity", "#q=loyer"],
+      ["/plan?month=2026-12&all=1", "/plan?month=2026-12&all=1", ""],
+    ] as const)
+      expect(getRedirectUrl(await run(link)), link).toBe(
+        `${ORIGIN}/connexion?next=${encodeURIComponent(next)}${records}`,
+      );
+  });
+
+  it("names the screen alone from the unlock page, the setup and a session that ended", async () => {
+    const id = "01939a00-0000-7000-8000-0000000000aa";
+    const next = async (path: string, token?: string) =>
+      new URL(getRedirectUrl(await run(path, token)) ?? "").search;
+    expect(await next(`/unlock?line=${id}&etat=${id}`)).toBe("?next=%2Funlock");
+    expect(await next(`/setup/groups?group=${id}`)).toBe(
+      "?next=%2Fsetup%2Fgroups",
+    );
+    expect(await next(`/accounts/pots/${id}`, "not-a-live-token")).toBe(
+      "?next=%2Faccounts&expired=1",
+    );
+    expect(await next(`/plan?line=${id}&month=2026-12`, "not-live")).toBe(
+      "?next=%2Fplan%3Fmonth%3D2026-12&expired=1",
+    );
   });
 
   it("sends a signed-in visitor of /connexion to a page only, never to a file or the API", async () => {
@@ -287,7 +346,7 @@ describe("proxy: /add?edit= (add.md § Routes)", () => {
 
   it("asks for a session first", async () => {
     expect(getRedirectUrl(await run("/add?edit=not-an-id"))).toBe(
-      `${ORIGIN}/connexion?next=%2Fadd`,
+      `${ORIGIN}/connexion?next=%2Fadd#edit=not-an-id`,
     );
   });
 });

@@ -15,14 +15,15 @@ const entry = `
   const root = createRoot(document.getElementById("root"));
   root.render(h("p", null, "…"));
   window.start = async () => {
-    const [{ PlanRoute }, { SnackbarProvider }, { LeaveGuardProvider }, world] =
+    const [{ PlanRoute }, { SnackbarProvider }, { LeaveGuardProvider }, world, { addressParams }] =
       await Promise.all([
         import("@/app/(app)/plan/plan-route"),
         import("@/ui/system/snackbar"),
         import("@/ui/pocket/leave-guard"),
         import("@/ui/plan/plan-world.testing"),
+        import("@/ui/pocket/address"),
       ]);
-    const params = () => Object.fromEntries(new URLSearchParams(location.search));
+    const params = () => Object.fromEntries(addressParams(location.search, location.hash));
     window.sync = (command) => flushSync(() => world.sync(command));
     window.world = world;
     // The router's own links (the harness has plain ones).

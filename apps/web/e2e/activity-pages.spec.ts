@@ -52,7 +52,7 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await expect(day).toBeInViewport();
   await expect(day).toHaveAccessibleName(/77 euros 70 dépensés/);
 
-  // Selecting rows (a click, arrow keys from large) changes only `?tx=`:
+  // Selecting rows (a click, arrow keys from large) changes only `#tx=`:
   // the loaded pages stay, nothing is listed again (nor asked of the server).
   let lists = 0;
   page.on("request", (r) => {
@@ -62,7 +62,7 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   });
   const last = rows.last();
   await last.click();
-  await expect(page).toHaveURL(/[?&]tx=/);
+  await expect(page).toHaveURL(/[#&]tx=/);
   await expect(last).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
@@ -93,7 +93,7 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   const row = page.locator(`[id="operation-${id}"]`);
   await row.scrollIntoViewIfNeeded();
   await row.click();
-  await expect(page).toHaveURL(new RegExp(`[?&]tx=${id}`));
+  await expect(page).toHaveURL(new RegExp(`[#&]tx=${id}`));
   // History can update while the previous row's editor is still visible.
   await expect(row).toHaveAttribute("aria-selected", "true");
   const edit = page.locator("article");
@@ -115,7 +115,7 @@ test("a line's link from Home is the pocket's one-line state: its name, what's l
   page,
 }) => {
   const courses = exampleIds.lines.courses;
-  await page.goto(`/activity?month=2026-12&focus=${courses}&period=counted`);
+  await page.goto(`/activity?month=2026-12&period=counted#focus=${courses}`);
   const pocket = page.locator(".obj-pocket");
   await expect(pocket).toContainText("Courses");
   await expect(pocket).toContainText(/il reste|de trop/);
@@ -143,7 +143,7 @@ test.describe("activity pocket at doubled text size", () => {
   });
 
   test("the overage keeps its euro sign with the amount", async ({ page }) => {
-    await page.goto(`/activity?focus=${exampleIds.lines.courses}`);
+    await page.goto(`/activity#focus=${exampleIds.lines.courses}`);
     await page.addStyleTag({ content: "html { font-size: 32px !important; }" });
     const hint = page.locator(".obj-pocket span.obj-note");
     await expect(hint).toHaveText(/1\s?407,50\s€ de trop/);

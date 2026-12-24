@@ -27,7 +27,7 @@ async function open(path: string, width = 390) {
   return page;
 }
 const where = (p: Page) =>
-  p.evaluate(() => location.pathname + location.search);
+  p.evaluate(() => location.pathname + location.search + location.hash);
 const act = (p: Page, what: (w: Control) => void) =>
   p.evaluate(`(${what.toString()})(window)`);
 const focused = (p: Page) => p.evaluate(() => document.activeElement?.id);
@@ -214,7 +214,7 @@ describe("the person's own change", () => {
 
 it("Tout afficher keeps the focus once a line has nothing left", async () => {
   const p = await open(
-    `/activity?month=2026-12&focus=${exampleIds.lines.cadeaux}&period=counted`,
+    `/activity?month=2026-12&period=counted#focus=${exampleIds.lines.cadeaux}`,
   );
   while (await p.getByRole("option").count()) {
     const n = await p.getByRole("option").count();
