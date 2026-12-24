@@ -41,7 +41,7 @@ import {
   useOptionalStoreSelect,
 } from "@/local";
 import { useLocalPocketId } from "@/local/react";
-import { DataHome } from "./data-home";
+import { LateDataHome } from "./data-home-late";
 import { beforeModeRead, browserScreen, recoverTurnOff } from "./logic";
 
 type SyncModeValue = {
@@ -144,7 +144,7 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   return (
     <SyncModeContext.Provider value={mode}>
       {me ? (
-        <DataHome
+        <LateDataHome
           open={away}
           me={me}
           recheck={recheck}

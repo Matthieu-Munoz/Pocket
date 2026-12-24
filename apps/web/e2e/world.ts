@@ -19,10 +19,12 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { schema, sql } from "@pocket/db";
 import {
+  base64urlToBytes,
   bytesToBase64url,
   deriveKeys,
   hexToBytes,
   type Id,
+  keyVerifier,
   webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
@@ -252,13 +254,34 @@ export const E2E_DATA_KEY = hexToBytes(CRYPTO_VECTORS.dataKey);
 /** The same key as POCKET_DEV_KEY takes it (base64url), for the server's env. */
 export const E2E_DEV_KEY = bytesToBase64url(E2E_DATA_KEY);
 
+/** The Pocket's key on record, as its first device leaves it; a key already there stays. */
+async function keyOnRecord(
+  db: Pick<Awaited<ReturnType<typeof fileDb>>, "update">,
+  pocketId: string,
+  key: Uint8Array,
+): Promise<void> {
+  const { proof } = await deriveKeys(
+    webCryptoProvider(globalThis.crypto),
+    key,
+    1,
+  );
+  await db
+    .update(schema.pockets)
+    .set({ keyVerifier: base64urlToBytes(keyVerifier(proof)) })
+    .where(
+      sql`${schema.pockets.id} = ${pocketId} and ${schema.pockets.keyVerifier} is null`,
+    );
+}
+
 /**
  * The envelope a new Pocket's first run leaves before anything else: the
  * relay takes no row before it. Its bytes open nothing (these specs unlock
  * with the test key).
  */
 export async function putFirstEnvelope(pocketId: string): Promise<void> {
-  await (await fileDb())
+  const db = await fileDb();
+  await keyOnRecord(db, pocketId, E2E_DATA_KEY);
+  await db
     .insert(schema.keyEnvelopes)
     .values({
       pocketId: pocketId as Id,
@@ -296,6 +319,7 @@ export async function seedEncrypted(
   const provider = webCryptoProvider(globalThis.crypto);
   const keys = await deriveKeys(provider, key, relay.epoch);
   const rows = await sealedWorld(provider, keys, pocketId, world);
+  await keyOnRecord(db, pocketId, key);
   await db.transaction(async (tx) => {
     let seq = relay.lastSeq;
     for (const row of rows) {

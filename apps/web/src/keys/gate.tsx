@@ -29,7 +29,6 @@ import {
   KEYS_COPY,
   type MeResponse,
   ownsKey,
-  RotationOvertakenError,
   webCryptoProvider,
 } from "@pocket/shared";
 import {
@@ -83,6 +82,9 @@ import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 
 export const provider = webCryptoProvider(globalThis.crypto);
+
+/** `RotationOvertakenError`, by its name: its module comes with the rotation, never with every page. */
+const OVERTAKEN = "RotationOvertakenError";
 
 /** Set when a stale key was just forgotten (sessionStorage). */
 export const STALE_KEY = "pocket.keys.stale";
@@ -352,10 +354,17 @@ function Lock({
   // Open: a rotation left halfway goes on (before the stale check, which
   // it would trip); then the new Pocket's envelope, then whether another
   // device rotated the key. Again when the relay refuses this browser's key.
-  const refused = useStoreSelect((s) => {
+  // A sync on its way says nothing yet: the last answer stands, or each try
+  // would drop the check the one before it started.
+  const answer = useStoreSelect((s) => {
+    if (s.sync?.state === "syncing") return undefined;
     const code = s.sync?.error;
     return code === "epoch_stale" || code === "key_refused" ? code : null;
   });
+  const [refused, setRefused] = useState<"epoch_stale" | "key_refused" | null>(
+    null,
+  );
+  if (answer !== undefined && answer !== refused) setRefused(answer);
   useEffect(() => {
     if (!ready) return;
     let live = true;
@@ -377,7 +386,7 @@ function Lock({
           () => false,
           (error: unknown) => {
             // Its key isn't the Pocket's any more: on to the stale check.
-            if (error instanceof RotationOvertakenError) return true;
+            if (error instanceof Error && error.name === OVERTAKEN) return true;
             // An older Pocket's key still to be confirmed: nothing to do here.
             const waits =
               error instanceof ApiError && error.code === "key_unconfirmed";

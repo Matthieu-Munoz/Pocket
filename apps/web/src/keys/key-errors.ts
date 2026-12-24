@@ -1,6 +1,6 @@
 // What the screens say of a key that can't be used here or changed yet
 // (09-content § Keys, § Settings, proposed lines).
-import { OlderKeyError, RotationUnsureError } from "@pocket/shared";
+import { OlderKeyError } from "@pocket/shared";
 import { useSyncExternalStore } from "react";
 import { apiErrorMessage } from "@/lib/api";
 
@@ -28,7 +28,10 @@ export class OlderServerKeyError extends Error {
 export function keysErrorMessage(error: unknown): string {
   if (error instanceof OlderKeyError) return KEY_ERRORS.olderKey;
   if (error instanceof OlderServerKeyError) return KEY_ERRORS.olderServerKey;
-  if (error instanceof RotationUnsureError) return KEY_ERRORS.rotationUnsure;
+  // By its name: its module comes with the rotation, never with every page.
+  if (error instanceof Error && error.name === "RotationUnsureError") {
+    return KEY_ERRORS.rotationUnsure;
+  }
   return apiErrorMessage(error);
 }
 
