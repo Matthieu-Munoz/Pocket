@@ -36,6 +36,7 @@ import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
 import { EDITOR_COPY, PLAN_COPY } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
+import { useHeldSteps } from "./held-steps";
 
 /** _le 1er_ … _le 31_ (RW7, 09-content: day 1 is _1er_). */
 const dayOption = (day: number) => `le ${dayOrdinal(day)}`;
@@ -126,7 +127,6 @@ function Entry({
   onNext,
   autoFocus,
 }: Parameters<typeof EditorAmount>[0]) {
-  const { pocket } = useTheme();
   const [typed, type, { refused, refuse }] = useAmountText(value, onChange, {
     allowZero,
   });
@@ -154,38 +154,55 @@ function Entry({
               {([-1, 1] as const).map((dir) => {
                 const next = stepAmount(from, dir);
                 return (
-                  <PressBase
+                  <Step
                     key={dir}
-                    variant="key"
-                    radius={corner.medium}
-                    stateLayer={pocket.ink}
-                    accessibilityLabel={
-                      dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
+                    dir={dir}
+                    can={
+                      !disabled &&
+                      next <= MAX_CENTS &&
+                      next !== from &&
+                      (allowZero || next !== 0)
                     }
-                    disabled={
-                      disabled ||
-                      next > MAX_CENTS ||
-                      next === from ||
-                      (!allowZero && next === 0)
-                    }
-                    onPress={() => onChange(next, null)}
-                    minTarget={size.touchTarget}
-                    objectStyle={[
-                      styles.step,
-                      { backgroundColor: pocket.field },
-                    ]}
-                  >
-                    <Icon
-                      color={pocket.ink}
-                      name={dir === 1 ? "add" : "remove"}
-                    />
-                  </PressBase>
+                    onStep={() => onChange(next, null)}
+                  />
                 );
               })}
             </View>
           ) : null
         }
       />
+    </View>
+  );
+}
+
+/** − or +: a press is one step, held it goes on (PL-40). */
+function Step({
+  dir,
+  can,
+  onStep,
+}: {
+  dir: 1 | -1;
+  can: boolean;
+  onStep: () => void;
+}) {
+  const { pocket } = useTheme();
+  const held = useHeldSteps(onStep, can);
+  return (
+    // A press down has no "up" of its own to stop on (`PressBase`).
+    <View onTouchEnd={held.stop} onTouchCancel={held.stop}>
+      <PressBase
+        variant="key"
+        radius={corner.medium}
+        stateLayer={pocket.ink}
+        accessibilityLabel={dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less}
+        disabled={!can}
+        onPress={onStep}
+        onLongPress={held.start}
+        minTarget={size.touchTarget}
+        objectStyle={[styles.step, { backgroundColor: pocket.field }]}
+      >
+        <Icon color={pocket.ink} name={dir === 1 ? "add" : "remove"} />
+      </PressBase>
     </View>
   );
 }
@@ -250,6 +267,7 @@ export function LineMeaning({
   carried,
   only,
   onSet,
+  onMonth,
   disabled,
 }: {
   loanBalance?: number;
@@ -261,6 +279,8 @@ export function LineMeaning({
   carried: number;
   only: boolean;
   onSet: (value: Cents) => void;
+  /** A past month's column pressed: its operations. Absent on a new line. */
+  onMonth?: (month: MonthKey) => void;
   disabled: boolean;
 }) {
   const { pocket, group } = useTheme();
@@ -295,11 +315,14 @@ export function LineMeaning({
         ...history.months.map((m) => ({
           label: monthLabel(m.month, true),
           value: m.spent,
+          month: m.month as MonthKey | null,
         })),
-        { label: EDITOR_COPY.planned, value: planned },
+        { label: EDITOR_COPY.planned, value: planned, month: null },
       ]
     : [];
   const max = Math.max(1, ...columns.map((c) => c.value));
+  const say = (c: (typeof columns)[number]) =>
+    `${c.label} ${spokenMoney(c.value as Cents)}`;
   const color = group(
     input.groups.find((g) => g.id === line.groupId)?.color ?? "bleuet",
   ).fill;
@@ -321,51 +344,73 @@ export function LineMeaning({
       </Meaning>
       {loanSentence ? <Meaning>{loanSentence}</Meaning> : null}
       {history ? (
+        // Pressed one by one, said one by one; else one figure.
         <View
-          accessible
-          accessibilityLabel={columns
-            .map((c) => `${c.label} ${spokenMoney(c.value as Cents)}`)
-            .join(", ")}
+          accessible={!onMonth}
+          accessibilityLabel={onMonth ? undefined : columns.map(say).join(", ")}
           style={styles.history}
         >
-          {columns.map(({ label, value }) => (
-            <View key={label} style={styles.column}>
-              <MoneyInText
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={[
-                  amountTextStyle(
-                    "small",
-                    label === EDITOR_COPY.planned ? "planned" : "real",
-                  ),
-                  { color: pocket.pencil },
-                ]}
+          {columns.map((column) => {
+            const { label, value, month: past } = column;
+            const drawn = (
+              <>
+                <MoneyInText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[
+                    amountTextStyle("small", past ? "real" : "planned"),
+                    { color: pocket.pencil },
+                  ]}
+                >
+                  {formatMoney(value as Cents, { centsMode: "euro" })}
+                </MoneyInText>
+                <View
+                  style={[
+                    styles.bar,
+                    {
+                      height: Math.max(
+                        size.hairline,
+                        (columnHeight * value) / max,
+                      ),
+                    },
+                    past
+                      ? { backgroundColor: color }
+                      : {
+                          borderWidth: size.hairline,
+                          borderStyle: "dashed",
+                          borderColor: pocket.pencilLine,
+                        },
+                  ]}
+                />
+                <Text
+                  style={[textStyle("bodySmall"), { color: pocket.pencil }]}
+                >
+                  {label}
+                </Text>
+              </>
+            );
+            return onMonth && past ? (
+              <RingPressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={say(column)}
+                ring={{ radius: corner.small }}
+                onPress={() => onMonth(past)}
+                style={[styles.column, styles.pressed]}
               >
-                {formatMoney(value as Cents, { centsMode: "euro" })}
-              </MoneyInText>
+                {drawn}
+              </RingPressable>
+            ) : (
               <View
-                style={[
-                  styles.bar,
-                  {
-                    height: Math.max(
-                      size.hairline,
-                      (columnHeight * value) / max,
-                    ),
-                  },
-                  label === EDITOR_COPY.planned
-                    ? {
-                        borderWidth: size.hairline,
-                        borderStyle: "dashed",
-                        borderColor: pocket.pencilLine,
-                      }
-                    : { backgroundColor: color },
-                ]}
-              />
-              <Text style={[textStyle("bodySmall"), { color: pocket.pencil }]}>
-                {label}
-              </Text>
-            </View>
-          ))}
+                key={label}
+                accessible={!!onMonth}
+                accessibilityLabel={onMonth ? say(column) : undefined}
+                style={styles.column}
+              >
+                {drawn}
+              </View>
+            );
+          })}
         </View>
       ) : null}
       {goal || history ? (
@@ -508,6 +553,8 @@ const styles = StyleSheet.create({
     gap: space["1half"],
   },
   column: { flex: 1, alignItems: "center", gap: space[1] },
+  // A month with little spent is low: it is still pressed as easily.
+  pressed: { minHeight: size.touchTarget, justifyContent: "flex-end" },
   bar: {
     width: "100%",
     borderTopLeftRadius: corner.extraSmall,

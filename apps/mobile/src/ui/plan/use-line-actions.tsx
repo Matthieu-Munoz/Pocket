@@ -106,7 +106,10 @@ export function useLineActions({
     });
   };
   const unarchive = async (line: Line, group: Group | undefined) =>
-    done(M.lineUnarchived, await api.undoably(unarchiveCommand(line, group)));
+    done(
+      M.lineUnarchived,
+      asking(await api.undoably(unarchiveCommand(line, group))),
+    );
   /** Without operations: deleted with Annuler. With: once asked, without. */
   const remove = async (line: Line, asked: boolean) => {
     let undo: Undo | undefined;
@@ -121,15 +124,22 @@ export function useLineActions({
     if (count > 0) setDeleteAsk({ line, count });
     else run(remove(line, false));
   };
+  /** An _Annuler_ that writes on a line whose editor may be open: asked too. */
+  const asking =
+    (undo: Undo): Undo =>
+    async () =>
+      unlessDirty(() => run(undo()));
   const skip = async (line: Line, amount: number) =>
     done(
       dueSkippedMessage(line.name),
-      await api.undoably({
-        type: "lineOverride.put",
-        lineId: line.id,
-        month,
-        body: { amount },
-      }),
+      asking(
+        await api.undoably({
+          type: "lineOverride.put",
+          lineId: line.id,
+          month,
+          body: { amount },
+        }),
+      ),
     );
   const reorder = async (
     drawn: readonly Line[],
@@ -148,9 +158,12 @@ export function useLineActions({
       toLineId: to.id,
     });
     const from = data?.lines.find((l) => l.id === move.fromLineId)?.name ?? "";
-    done(movedMessage(move.amount, from, to.name), async () => {
-      await writes.undoMove(previous);
-    });
+    done(
+      movedMessage(move.amount, from, to.name),
+      asking(async () => {
+        await writes.undoMove(previous);
+      }),
+    );
   };
 
   const menu = (line: Line): MenuSection[] => {

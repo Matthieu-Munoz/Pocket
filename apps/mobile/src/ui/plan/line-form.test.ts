@@ -11,6 +11,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
+  duplicateLineForm,
   emptyLineForm,
   formChanged,
   LINE_FIELD_ORDER,
@@ -439,4 +440,43 @@ it("opens Mettre de côté for the selected pot without creating or pricing a li
     subscription: false,
   });
   expect(potLineForm(exampleWorld, "stale", DEC, null)).toBeNull();
+});
+
+describe("duplicateLineForm (Dupliquer)", () => {
+  it("copies the line from the month shown, and drops an end already past", () => {
+    const loyer = { ...byName("Loyer"), endMonth: "2026-06" as MonthKey };
+    expect(duplicateLineForm(loyer, DEC)).toMatchObject({
+      name: "Loyer",
+      amount: loyer.amount,
+      dueDay: String(loyer.dueDay),
+      groupId: loyer.groupId,
+      startMonth: DEC,
+      endMonth: null,
+    });
+    const later = { ...loyer, endMonth: "2027-06" as MonthKey };
+    expect(duplicateLineForm(later, DEC).endMonth).toBe("2027-06");
+  });
+
+  it("keeps the rhythm of a line every three months", () => {
+    const quarterly = {
+      ...byName("Loyer"),
+      frequency: "every3" as const,
+      anchorMonth: "2026-01" as MonthKey,
+    };
+    expect(duplicateLineForm(quarterly, DEC).firstMonth).toBe("2027-01");
+  });
+
+  it("is no second payment of the same loan or purchase", () => {
+    const loan = {
+      ...byName("Loyer"),
+      loanAccountId: "loan" as Id,
+      instalmentTotal: 120000,
+      instalmentCount: 4,
+    };
+    expect(duplicateLineForm(loan, DEC)).toMatchObject({
+      loanAccountId: null,
+      instalmentTotal: null,
+      instalmentCount: null,
+    });
+  });
 });

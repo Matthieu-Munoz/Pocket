@@ -18,6 +18,8 @@ export const PLAN_MENU_COPY = {
   /** Said when a group with lines can't be deleted. */
   groupHasLines: "Déplace ou supprime ses lignes d’abord.",
   lineUnarchived: "Ligne désarchivée",
+  /** A save that changed several months, or made several lines. */
+  planEdited: "Plan modifié",
   /** A group brought back, as on the web. */
   saved: "Modification enregistrée",
   archivedGroups: "Groupes archivés",

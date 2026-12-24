@@ -70,6 +70,8 @@ export function GroupEditorSheet({
   const nameError = submitted ? groupNameError(look.name) : null;
   const dirty = groupLookChanged(initial, look);
   const lastClose = useRef<() => void>(() => {});
+  /** The sheet's own close, for the keyboard's _Terminé_. */
+  const sheetClose = useRef<() => void>(() => {});
 
   const save = async (close: () => void) => {
     if (saving) return;
@@ -101,14 +103,17 @@ export function GroupEditorSheet({
       dirty={dirty}
       saving={saving}
       onClose={onClose}
-      action={(close) => (
-        <SheetButton
-          label={PLAN_COPY.save}
-          loading={saving}
-          disabled={disabledNote !== null}
-          onPress={() => void save(close)}
-        />
-      )}
+      action={(close) => {
+        sheetClose.current = close;
+        return (
+          <SheetButton
+            label={PLAN_COPY.save}
+            loading={saving}
+            disabled={disabledNote !== null}
+            onPress={() => void save(close)}
+          />
+        );
+      }}
     >
       <FormError message={disabledNote} icon="cloud_off" gap={FIELDS_GAP} />
       <FormError
@@ -128,6 +133,15 @@ export function GroupEditorSheet({
         readOnly={saving}
         errorText={nameError}
         onChangeText={(name) => set({ name })}
+        // A new group is its name: its icon and colour are chosen already.
+        onSubmit={
+          isNew
+            ? () => {
+                if (disabledNote === null && !groupNameError(look.name))
+                  void save(sheetClose.current);
+              }
+            : undefined
+        }
       />
       <IconGrid
         legend={PLAN_COPY.icon}

@@ -10,6 +10,7 @@ import type {
   MonthKey,
 } from "@pocket/shared";
 import { formatMoney, monthWords } from "@pocket/shared";
+import { sameMonthAmount } from "./editor-month";
 import { type LineBody, type LineForm, lineBody } from "./line-form";
 
 /** _Changer pour ce mois seulement_ / _Changer pour tous les mois_. */
@@ -131,4 +132,22 @@ export function overrideAmountLabel(
   current: MonthKey,
 ): string {
   return `Montant différent pour ${monthWords(month, current)}`;
+}
+
+/**
+ * Whether a save changes what several months plan (_Plan modifié_, with
+ * _Annuler_: they can't be put back by hand). A name, an account, one month's
+ * amount or a one-off's stay silent: the row says it, and is edited again.
+ */
+export function changesSeveralMonths(
+  start: LineForm,
+  now: LineForm,
+  monthOnly: boolean,
+): boolean {
+  if (monthOnly || sameMonthAmount(start, now)) return false;
+  return !(
+    start.frequency === "once" &&
+    now.frequency === "once" &&
+    start.onceMonth === now.onceMonth
+  );
 }

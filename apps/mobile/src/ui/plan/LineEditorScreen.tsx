@@ -17,9 +17,10 @@ import {
   newId,
   planOverrideAmount,
   previewPlan,
+  spokenMoney,
   startingKind,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -27,12 +28,14 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { openOperations } from "../home/line-routes";
 import { Unfold } from "../objects/Unfold";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
@@ -40,12 +43,13 @@ import { useSharedMonth } from "../shared-month";
 import { SUBSCRIPTIONS_ROUTE } from "../subscriptions/row-tap";
 import { Arrival, Arrive } from "../system/Arrive";
 import { Button } from "../system/Button";
-import { ConfirmDialog, DiscardDialog } from "../system/ConfirmDialog";
+import { DiscardDialog } from "../system/ConfirmDialog";
 import { InlineFields } from "../system/FieldFrame";
 import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
+import { RingPressable } from "../system/RingPressable";
 import { RowMotion } from "../system/RowMotion";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
@@ -64,10 +68,12 @@ import {
   PLAN_SCREENS_COPY as PS,
 } from "./copy";
 import { createOrPatch } from "./create-or-patch";
+import { useCreations } from "./creations";
 import { editorLine, lineEditorKey } from "./editor-line";
 import { editorMonth } from "./editor-month";
 import {
   type AmountScope,
+  changesSeveralMonths,
   dropsOverrides,
   overrideDefaultMonth,
   shownScope,
@@ -81,6 +87,7 @@ import { InstalmentProgress } from "./InstalmentProgress";
 import { instalmentViewOf } from "./instalments";
 import { LineFields } from "./LineFields";
 import {
+  duplicateLineForm,
   emptyLineForm,
   formChanged,
   LINE_FIELD_ORDER,
@@ -93,6 +100,7 @@ import {
   potLineForm,
   validateLineForm,
 } from "./line-form";
+import type { Undo } from "./local-api";
 import { newLineGroup } from "./new-line-group";
 import { OverrideSheet } from "./OverrideSheet";
 import { overrideOffered } from "./override-sheet";
@@ -104,17 +112,6 @@ import {
   MoreOptions,
 } from "./PlanEditorParts";
 import {
-  countLineOperations,
-  groupArchiveAsk,
-  lineMenu,
-  recreateLineBody,
-} from "./plan-actions";
-import {
-  archiveGroupTitle,
-  deleteLineBody,
-  deleteLineTitle,
-} from "./plan-copy";
-import {
   buildPlanContext,
   monthBounds,
   planContextOf,
@@ -122,15 +119,17 @@ import {
   planView,
   rulesOrDefault,
 } from "./plan-data";
+import { PLAN_MENU_COPY as M } from "./plan-menu-copy";
 import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
 import { onceForm, purchasePrefill } from "./purchase-prefill";
 import { offersSetAside } from "./set-aside-form";
 import { backFromEditor, useEditorExit } from "./use-editor-exit";
+import { useLineActions } from "./use-line-actions";
+import { usePlanUndo } from "./use-plan-undo";
 import { writeErrorMessage } from "./useOnline";
 
 /** The store shows a write at once: nothing to fetch once the editor has gone. */
 const refreshBehind = () => Promise.resolve();
-const noop = () => {};
 
 /**
  * Whether _Plus d’options_ hides this field (`LineFields`' places): a new
@@ -152,12 +151,21 @@ export function LineEditorScreen({
   kind,
   savingsPot,
   proposed,
+  scope,
+  from,
+  rename,
 }: {
   id: string;
   groupId?: string;
   kind?: LineKind;
   savingsPot?: string;
   proposed?: Cents;
+  /** `month`: a changed amount is for the month shown, unless told otherwise. */
+  scope?: AmountScope;
+  /** _Dupliquer_: the line a new one is filled from. */
+  from?: string;
+  /** _Renommer_: opens on _Nom_. */
+  rename?: boolean;
 }) {
   const { data } = usePocketData(deviceToday());
   // The last row seen: a delete refreshes the cache before the editor leaves,
@@ -182,6 +190,9 @@ export function LineEditorScreen({
       kind={kind}
       savingsPot={savingsPot}
       proposed={proposed}
+      firstScope={proposed === 0 ? "month" : (scope ?? "all")}
+      from={from}
+      rename={rename}
     />
   );
 }
@@ -192,6 +203,7 @@ function initialForm(
   groupId: string | undefined,
   month: MonthKey,
   kind?: LineKind,
+  from?: string,
 ): LineForm {
   if (line) {
     // A split has no month scope. Its field edits the regular rate, while
@@ -212,6 +224,12 @@ function initialForm(
     ? groupBands(data).find((b) => b.kind === kind)?.groups[0]?.id
     : undefined;
   const group = newLineGroup(data.groups, groupId ?? preferred);
+  const copied = from ? data.lines.find((l) => l.id === from) : undefined;
+  if (copied)
+    return {
+      ...duplicateLineForm(copied, month),
+      groupId: group?.id ?? copied.groupId,
+    };
   const base = emptyLineForm({
     groupId: group?.id ?? "",
     ...startingKind(group ?? { name: "" }),
@@ -233,6 +251,9 @@ function LineEditor({
   kind,
   savingsPot,
   proposed,
+  firstScope,
+  from,
+  rename,
 }: {
   data: LocalData;
   line: Line | null;
@@ -240,11 +261,15 @@ function LineEditor({
   kind?: LineKind;
   savingsPot?: string;
   proposed?: Cents;
+  firstScope: AmountScope;
+  from?: string;
+  rename?: boolean;
 }) {
   const theme = useTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
   const snackbar = useSnackbar();
+  const { done } = usePlanUndo();
   const today = deviceToday();
   const rules = rulesOrDefault(data.rules, today);
   const bounds = monthBounds(data.rules, today);
@@ -270,16 +295,15 @@ function LineEditor({
     return editorMonth(planView(month, ctx), shownLineId, ctx);
   }, [bundle, data, today, month, shownLineId]);
   const order = line ? "existing" : "new";
-  const lineGroup = line
-    ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
-    : undefined;
 
   // A purchase tested from Home (_Ajouter au plan_): its price and its month.
   const [bought] = useState(() =>
     line || savingsPot ? null : purchasePrefill.get("once"),
   );
   useEffect(() => purchasePrefill.done, []);
-  const [start] = useState(() =>
+  // _Dupliquer_ starts from the month shown, never in the past.
+  const startMonth = from ? ([month, current].sort()[1] ?? current) : month;
+  const [start, setStart] = useState(() =>
     bought
       ? onceForm(bought)
       : ((!line && savingsPot
@@ -289,7 +313,7 @@ function LineEditor({
               current,
               data.settings.defaultAccountId,
             )
-          : null) ?? initialForm(data, line, groupId, month, kind)),
+          : null) ?? initialForm(data, line, groupId, startMonth, kind, from)),
   );
   const [form, setForm] = useState(() =>
     line && proposed !== undefined ? { ...start, amount: proposed } : start,
@@ -299,17 +323,15 @@ function LineEditor({
   const anchors = useFieldAnchors(scrollRef);
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  /** _Plus d’options_, and who opened it. */
-  const [opened, setOpened] = useState<"tap" | "save" | null>(null);
+  /** _Plus d’options_, and who opened it: a save or _Renommer_ goes to its field itself. */
+  const [opened, setOpened] = useState<"tap" | "save" | "rename" | null>(
+    rename && line ? "rename" : null,
+  );
   const moreOpen = opened !== null;
   const onMoreOpen = (open: boolean) => setOpened(open ? "tap" : null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [overrideOpen, setOverrideOpen] = useState(false);
-  const [deleteAsk, setDeleteAsk] = useState<number | null>(null);
-  const [groupAsk, setGroupAsk] = useState<{
-    name: string;
-    lines: number;
-  } | null>(null);
+  /** _Changer pour un mois_, on this month. */
+  const [overrideMonth, setOverrideMonth] = useState<MonthKey | null>(null);
   // A new line's id, chosen once: a second press after a lost answer patches it.
   const [newLineId] = useState(newId);
   // The month whose override is being deleted: its button is off meanwhile.
@@ -318,9 +340,7 @@ function LineEditor({
     line &&
     !line.instalmentCount &&
     (line.frequency === "monthly" || line.frequency === "weekly");
-  const [scope, setScope] = useState<AmountScope>(
-    proposed === 0 ? "month" : "all",
-  );
+  const [scope, setScope] = useState<AmountScope>(firstScope);
   const scopeShown =
     !!recurring &&
     !closed &&
@@ -339,6 +359,40 @@ function LineEditor({
     keep,
   } = useEditorExit(dirty);
   const readOnly = saving;
+  // An untouched line shows what the store has: a month skipped or money moved
+  // from its menu, their _Annuler_, another device's change.
+  const stored = useMemo(
+    () => (line ? initialForm(data, line, undefined, month) : null),
+    [data, line, month],
+  );
+  if (stored && !dirty && !saving && formChanged(start, stored)) {
+    setStart(stored);
+    setForm(stored);
+  }
+  const resetDraft = () => {
+    setForm(start);
+    setErrors({});
+    setSubmitted(false);
+    setFormError(null);
+    setScope(firstScope);
+  };
+  // A write from the menu, or its _Annuler_, while the draft has changes.
+  const [asking, setAsking] = useState<(() => void) | null>(null);
+  const draftHeld = useRef(false);
+  useEffect(() => {
+    draftHeld.current = dirty;
+    // Gone, there is no draft to ask about.
+    return () => {
+      draftHeld.current = false;
+    };
+  }, [dirty]);
+  const creations = useCreations();
+  const nameInput = useRef<TextInputInstance>(null);
+  const goRename = () => {
+    if (!moreOpen) setOpened("rename");
+    // Closed, the field takes the focus as it comes.
+    else nameInput.current?.focus();
+  };
   const show = form.frequency === "once" ? form.onceMonth : month;
   const input = usePlanInput(data.rules, today, show);
   // The local store publishes each write. A separate list of our edits
@@ -420,18 +474,32 @@ function LineEditor({
     setErrors({});
     startSave();
     const write = async () => {
+      let undo: Undo | undefined;
       if (line) {
         if (zero && input)
           await api.lineOverridesPut({
             params: { id: line.id, month },
             body: { amount: planOverrideAmount(input, draft) as Cents },
           });
-        else
-          await api.linesPatch({
-            params: { id: line.id },
-            body: result.body,
-            ...(scopeShown ? { scope: { month, only: monthOnly } } : {}),
-          });
+        else {
+          const scoped = scopeShown
+            ? { scope: { month, only: monthOnly } }
+            : null;
+          // Several months can't be put back by hand: Annuler does (PL-49).
+          if (changesSeveralMonths(start, form, monthOnly))
+            undo = await api.undoably<"line.patch">({
+              type: "line.patch",
+              id: line.id,
+              body: result.body,
+              ...scoped,
+            });
+          else
+            await api.linesPatch({
+              params: { id: line.id },
+              body: result.body,
+              ...scoped,
+            });
+        }
       } else {
         const body = result.body;
         const lineId = newLineId;
@@ -444,6 +512,7 @@ function LineEditor({
       }
       noteSaved(line?.id ?? newLineId);
       haptic("confirm");
+      return undo;
     };
     try {
       // Closes on the write (~50 ms); Plan catches up when the refresh lands.
@@ -451,7 +520,15 @@ function LineEditor({
       // turns the guard off itself, and resetting the form or `saving` here
       // re-rendered it for a frame or two (fields on, the scope's radios
       // over _Fréquence_) before the pop.
-      await writeThenLeave(write, leave, refreshBehind);
+      let undo: Undo | undefined;
+      await writeThenLeave(
+        async () => {
+          undo = await write();
+        },
+        leave,
+        refreshBehind,
+      );
+      if (undo) done(M.planEdited, undo);
       if (bought)
         snackbar.show({
           message: addedToPlanMessage(
@@ -475,104 +552,20 @@ function LineEditor({
     }
   };
 
-  /** `asked`: its dialog confirmed it, so the phone says it is done. */
-  const archive = async (target: Line, asked = false) => {
-    try {
-      await writeThenLeave(
-        async () => {
-          await api.linesArchive({ params: { id: target.id } });
-          if (asked) haptic("confirm");
-        },
-        leave,
-        refreshBehind,
-      );
-      snackbar.show({
-        message: C.lineArchived,
-        action: {
-          label: C.undo,
-          onPress: () => {
-            api.linesUnarchive({ params: { id: target.id } }).then(
-              () => refreshBehind().catch(noop),
-              (e) => snackbar.show({ message: writeErrorMessage(e) }),
-            );
-          },
-        },
-      });
-    } catch (error) {
-      haptic("reject");
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-
-  /** Without history: deleted with undo. With: only after the dialog, no undo. */
-  const remove = async (target: Line, withUndo: boolean) => {
-    const saved = overrides;
-    try {
-      await writeThenLeave(
-        async () => {
-          await api.linesDelete({ params: { id: target.id } });
-          if (!withUndo) haptic("confirm");
-        },
-        leave,
-        refreshBehind,
-      );
-      if (!withUndo) return;
-      snackbar.show({
-        message: C.lineDeleted,
-        action: {
-          label: C.undo,
-          onPress: () => {
-            api
-              .linesCreate({ body: recreateLineBody(target) })
-              .then(() =>
-                Promise.all(
-                  saved.map((o) =>
-                    api.lineOverridesPut({
-                      params: { id: target.id, month: o.month },
-                      body: { amount: o.amount },
-                    }),
-                  ),
-                ),
-              )
-              .then(
-                () => refreshBehind().catch(noop),
-                (e) => snackbar.show({ message: writeErrorMessage(e) }),
-              );
-          },
-        },
-      });
-    } catch (error) {
-      haptic("reject");
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-
-  const askDelete = async (target: Line) => {
-    try {
-      const count = await countLineOperations(data.transactions, target.id);
-      if (count === 0) await remove(target, true);
-      else setDeleteAsk(count);
-    } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-
-  /** The group's _Archiver le groupe_ from the menu: its line goes with it. */
-  const archiveGroup = async (groupId: string, asked = false) => {
-    try {
-      await writeThenLeave(
-        async () => {
-          await api.groupsArchive({ params: { id: groupId } });
-          if (asked) haptic("confirm");
-        },
-        leave,
-        refreshBehind,
-      );
-    } catch (error) {
-      haptic("reject");
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
+  // A one-off is in its own month, whichever Plan shows.
+  const at = start.frequency === "once" ? start.onceMonth : month;
+  const actions = useLineActions({
+    data,
+    today,
+    month: at,
+    input: show === at ? input : null,
+    leaving: (work) => writeThenLeave(work, leave, refreshBehind),
+    unlessDirty: (work) => {
+      if (draftHeld.current) setAsking(() => work);
+      else work();
+    },
+    rename: goRename,
+  });
 
   const removeOverride = async (target: Line, o: LineOverride) => {
     if (!canEdit() || removing || isClosed(o.month)) return;
@@ -654,16 +647,33 @@ function LineEditor({
                     pots={data.pots}
                     current={current}
                     moreOpen={moreOpen}
-                    openedBySave={opened === "save"}
+                    openedBySave={opened !== "tap"}
                     onMoreOpen={onMoreOpen}
+                    // A new line opens on its first empty field (SY-85).
+                    focusFirst={
+                      line
+                        ? opened === "rename"
+                          ? "name"
+                          : undefined
+                        : start.amount === null
+                          ? "amount"
+                          : start.name === ""
+                            ? "name"
+                            : undefined
+                    }
+                    onNewGroup={creations.group}
+                    onNewPot={creations.pot}
+                    onNewAccount={creations.account}
                     onShowSubscriptions={() =>
                       router.dismissTo(SUBSCRIPTIONS_ROUTE)
                     }
                     editor={{
                       placeholder: KINDS[form.kind].placeholder,
                       groupLabel,
-                      amount: (
+                      nameRef: nameInput,
+                      amount: (chained) => (
                         <EditorAmount
+                          {...chained}
                           steps={!!line}
                           disabled={readOnly}
                           value={form.amount}
@@ -717,11 +727,20 @@ function LineEditor({
                             onSet={(amount) =>
                               update({ amount, amountError: null })
                             }
+                            onMonth={
+                              line
+                                ? (m) => openOperations(line.id, m)
+                                : undefined
+                            }
                           />
                         ) : null}
                         {instalment && instalmentGroup ? (
                           <InstalmentProgress
                             view={instalment}
+                            current={current}
+                            onPayment={(m) =>
+                              line && openOperations(line.id, m)
+                            }
                             accent={theme.group(instalmentGroup.color).accent}
                           />
                         ) : null}
@@ -757,22 +776,31 @@ function LineEditor({
                   >
                     {shownOverrides.map((o) => (
                       <View key={o.month} style={styles.overrideRow}>
-                        <Text
-                          style={[
-                            textStyle("bodyLarge"),
-                            styles.overrideMonth,
-                            { color: colors.onSurface },
-                          ]}
+                        <RingPressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${capitalize(monthWords(o.month, current))}, ${spokenMoney(o.amount, { planned: true })}`}
+                          disabled={readOnly || isClosed(o.month)}
+                          ring={{ radius: corner.small }}
+                          onPress={() => setOverrideMonth(o.month)}
+                          style={styles.override}
                         >
-                          {capitalize(monthWords(o.month, current))}
-                        </Text>
-                        <MoneyText
-                          cents={o.amount}
-                          kind="planned"
-                          sign={
-                            line.frequency === "weekly" ? "ledger" : undefined
-                          }
-                        />
+                          <Text
+                            style={[
+                              textStyle("bodyLarge"),
+                              styles.overrideMonth,
+                              { color: colors.onSurface },
+                            ]}
+                          >
+                            {capitalize(monthWords(o.month, current))}
+                          </Text>
+                          <MoneyText
+                            cents={o.amount}
+                            kind="planned"
+                            sign={
+                              line.frequency === "weekly" ? "ledger" : undefined
+                            }
+                          />
+                        </RingPressable>
                         <IconButton
                           icon="delete"
                           label={
@@ -800,7 +828,9 @@ function LineEditor({
                         variant="text"
                         icon="edit_calendar"
                         label={C.changeForMonth}
-                        onPress={() => setOverrideOpen(true)}
+                        onPress={() =>
+                          setOverrideMonth(overrideDefaultMonth(month, current))
+                        }
                       />
                     </View>
                   ) : null}
@@ -824,11 +854,7 @@ function LineEditor({
                 leave();
                 return;
               }
-              setForm(start);
-              setErrors({});
-              setSubmitted(false);
-              setFormError(null);
-              setScope("all");
+              resetDraft();
             }}
             scope={
               scopeShown ? (
@@ -849,45 +875,21 @@ function LineEditor({
           />
         ) : null}
       </Screen>
-      {line ? (
+      {line && menuOpen ? (
         <OverflowMenu
-          open={menuOpen}
+          open
           onClose={() => setMenuOpen(false)}
           anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-          groups={lineMenu({
-            archiveLine: () => void archive(line),
-            deleteLine: () => void askDelete(line),
-            group:
-              shownMonth?.onlyRow && lineGroup
-                ? {
-                    edit: () =>
-                      router.push({
-                        pathname: "/plan/group/[id]",
-                        params: { id: lineGroup.id },
-                      }),
-                    move: shownMonth.groupMoves
-                      ? () => router.push("/plan/groups")
-                      : null,
-                    archive: () => {
-                      const ask = groupArchiveAsk(lineGroup, data.lines);
-                      if (ask)
-                        setGroupAsk({
-                          name: ask.group.name,
-                          lines: ask.lines,
-                        });
-                      else void archiveGroup(lineGroup.id);
-                    },
-                  }
-                : null,
-          })}
+          groups={actions.menu(line)}
         />
       ) : null}
-      {line && overrideOpen ? (
+      {actions.dialogs}
+      {line && overrideMonth ? (
         <OverrideSheet
           line={line}
-          month={overrideDefaultMonth(month, current)}
+          month={overrideMonth}
           current={current}
-          onClose={() => setOverrideOpen(false)}
+          onClose={() => setOverrideMonth(null)}
           onSave={async (m: MonthKey, amount: Cents) => {
             await api.lineOverridesPut({
               params: { id: line.id, month: m },
@@ -898,37 +900,14 @@ function LineEditor({
           }}
         />
       ) : null}
-      {line && deleteAsk !== null ? (
-        <ConfirmDialog
-          title={deleteLineTitle(line.name)}
-          body={deleteLineBody(deleteAsk)}
-          alternative={{
-            label: C.archive,
-            onPress: () => {
-              setDeleteAsk(null);
-              void archive(line, true);
-            },
+      {asking ? (
+        <DiscardDialog
+          onDiscard={() => {
+            resetDraft();
+            setAsking(null);
+            asking();
           }}
-          confirm={C.remove}
-          destructive
-          cancel={C.cancel}
-          onClose={() => setDeleteAsk(null)}
-          onConfirm={() => {
-            setDeleteAsk(null);
-            void remove(line, false);
-          }}
-        />
-      ) : null}
-      {groupAsk && lineGroup ? (
-        <ConfirmDialog
-          title={archiveGroupTitle(groupAsk.name, groupAsk.lines)}
-          confirm={C.archive}
-          cancel={C.cancel}
-          onConfirm={() => {
-            setGroupAsk(null);
-            void archiveGroup(lineGroup.id, true);
-          }}
-          onClose={() => setGroupAsk(null)}
+          onKeep={() => setAsking(null)}
         />
       ) : null}
       {discard ? <DiscardDialog onDiscard={discard} onKeep={keep} /> : null}
@@ -948,6 +927,13 @@ const styles = StyleSheet.create({
   fields: { gap: space[4] },
   overrides: { gap: space[1], marginTop: space[4] },
   overrideRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+    gap: space[2],
+  },
+  override: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     minHeight: size.touchTarget,
