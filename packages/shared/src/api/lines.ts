@@ -9,6 +9,7 @@ import {
 } from "../domain/common";
 import {
   frequencySchema,
+  INSTALMENT_COUNT_MAX,
   lineOverrideSchema,
   lineSchema,
 } from "../domain/lines";
@@ -44,8 +45,12 @@ export const instalmentRequestSchema = z
       .min(1, { message: SCHEMA_MESSAGES.lineName }),
     groupId: idSchema,
     total: positiveCentsSchema,
-    count: z.int().min(2).max(120).optional(),
-    payments: z.array(positiveCentsSchema).min(2).max(120).optional(),
+    count: z.int().min(2).max(INSTALMENT_COUNT_MAX).optional(),
+    payments: z
+      .array(positiveCentsSchema)
+      .min(2)
+      .max(INSTALMENT_COUNT_MAX)
+      .optional(),
     firstMonth: monthKeySchema,
     dueDay: dayOfMonthSchema,
     accountId: idSchema.nullable(),

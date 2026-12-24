@@ -196,6 +196,7 @@ const record = {
 
 const recordKey = await hkdf(dataKey, "pocket/record/v1");
 const slotKey = await hkdf(dataKey, "pocket/slot/v1");
+const relayProof = await hkdf(dataKey, "pocket/relay-proof/v1");
 const hmacKey = await subtle.importKey(
   "raw",
   slotKey,
@@ -334,6 +335,7 @@ const out = {
   hkdfSalt: hex(ZERO_SALT),
   recordKey: hex(recordKey),
   slotKey: hex(slotKey),
+  relayProof: b64url(relayProof),
   record: {
     kind: "transaction",
     id: recordId,

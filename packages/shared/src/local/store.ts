@@ -143,6 +143,13 @@ type Opened =
   | { ok: true; record: LocalRecord }
   | { ok: false; reason: QuarantineReason };
 
+type RunOptions = {
+  beforeRun?: () =>
+    | Extract<CommandOutcome<never>, { error: unknown }>
+    | undefined;
+  beforeEmit?: () => void;
+};
+
 /** A merge's outcome, applied to memory only once its commit has landed. */
 type Plan = {
   records: Map<string, LocalRecord>;
@@ -313,15 +320,36 @@ export class LocalStore {
    * A `plan.move` whose id already ran writes nothing (R2): it answers the
    * first run's result, which undo needs, or, once the store has been opened
    * again, `conflict` with `CONFLICT_MESSAGES.moveDone`.
+   *
+   * `automatic.materialize` runs until nothing is due, one saved pass after
+   * another; `beforeRun` and `beforeEmit` are called for each.
    */
-  run<T extends CommandType>(
+  async run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
-    options: {
-      beforeRun?: () =>
-        | Extract<CommandOutcome<never>, { error: unknown }>
-        | undefined;
-      beforeEmit?: () => void;
-    } = {},
+    options: RunOptions = {},
+  ): Promise<CommandOutcome<ResultOf<T>>> {
+    let outcome = await this.runOnce<T>(command, options);
+    if (command.type !== "automatic.materialize") return outcome;
+    // A long catch-up lands pass by pass, each saved before the next, with
+    // room between two for the person's own commands.
+    type Logged = ResultOf<"automatic.materialize">;
+    let logged = 0;
+    while (!("error" in outcome)) {
+      const result = outcome.result as Logged;
+      if (!result.more) {
+        if (logged === 0) return outcome;
+        const total: Logged = { logged: logged + result.logged };
+        return { ...outcome, result: total as ResultOf<T> };
+      }
+      logged += result.logged;
+      outcome = await this.runOnce<T>(command, options);
+    }
+    return outcome;
+  }
+
+  private runOnce<T extends CommandType>(
+    command: Extract<CommandInput, { type: T }>,
+    options: RunOptions,
   ): Promise<CommandOutcome<ResultOf<T>>> {
     if (this.paused)
       return Promise.resolve({

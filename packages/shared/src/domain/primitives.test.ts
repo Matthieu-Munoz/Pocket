@@ -6,7 +6,9 @@ import {
   isoDateSchema,
   isoWeekday,
   lastDayOfMonth,
+  type MonthKey,
   monthKeySchema,
+  monthNumber,
   monthOf,
   newId,
   todayIn,
@@ -27,6 +29,20 @@ describe("primitives", () => {
     expect(monthKeySchema.safeParse("2026-12").success).toBe(true);
     expect(monthKeySchema.safeParse("2026-00").success).toBe(false);
     expect(monthKeySchema.safeParse("2026-12-01").success).toBe(false);
+  });
+
+  it("keeps dates and months to a budget's years, 1970 to 2199", () => {
+    for (const year of ["1970", "1999", "2026", "2199"]) {
+      expect(isoDateSchema.safeParse(`${year}-06-15`).success).toBe(true);
+      expect(monthKeySchema.safeParse(`${year}-06`).success).toBe(true);
+    }
+    for (const year of ["0000", "0999", "1969", "2200", "9999"]) {
+      expect(isoDateSchema.safeParse(`${year}-06-15`).success).toBe(false);
+      expect(monthKeySchema.safeParse(`${year}-06`).success).toBe(false);
+    }
+    expect(monthNumber("2027-01" as MonthKey)).toBe(
+      monthNumber("2026-12" as MonthKey) + 1,
+    );
   });
 
   it("does date arithmetic across months and years", () => {

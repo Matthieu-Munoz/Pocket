@@ -273,6 +273,20 @@ describe("parseRecord", () => {
     ],
     ["data of another id", lineRecord({ id: X.lines.netflix })],
     ["a live record without data", lineRecord({ data: null })],
+    [
+      "a line that starts before 1970",
+      lineRecord({ data: { ...loyer(), startMonth: "0000-01" } }),
+    ],
+    [
+      "a line that ends after 2199",
+      lineRecord({ data: { ...loyer(), endMonth: "2200-01" } }),
+    ],
+    [
+      "a line paid in more than 120 times",
+      lineRecord({
+        data: { ...loyer(), instalmentCount: 121, instalmentTotal: 121_000 },
+      }),
+    ],
   ])("quarantines %s as schema", (_name, input) => {
     expect(parseRecord(input)).toEqual({ ok: false, reason: "schema" });
   });

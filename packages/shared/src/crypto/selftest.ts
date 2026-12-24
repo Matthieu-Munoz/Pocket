@@ -7,6 +7,7 @@ import type { Id } from "../domain/primitives";
 import { bytesToHex, hexToBytes, utf8Decode, utf8Encode } from "./bytes";
 import {
   deriveKeys,
+  keyProofOf,
   openRecord,
   padPlaintext,
   sealRecord,
@@ -111,6 +112,10 @@ export async function runCryptoSelfTest(
       "hkdf slot key",
       async () =>
         same(await p.hkdfSha256(dataKey, "pocket/slot/v1", 32), V.slotKey),
+    ],
+    [
+      "relay proof",
+      async () => (await keyProofOf(p, dataKey)) === V.relayProof,
     ],
     [
       "slot hmac",

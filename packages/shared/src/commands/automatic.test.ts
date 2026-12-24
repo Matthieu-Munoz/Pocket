@@ -5,9 +5,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
-import { recordsFromWorld } from "../fixtures/state-from-world";
+import { fixtureRecord, recordsFromWorld } from "../fixtures/state-from-world";
 import { idFor } from "../local/ids";
-import { materializeAutomatic } from "./automatic";
+import {
+  AUTOMATIC_BATCH,
+  AUTOMATIC_MONTHS,
+  materializeAutomatic,
+} from "./automatic";
 import { DEC, DEVICE_B, Ledger, NOV, OCT } from "./ledger.testkit";
 
 const A = X.accounts;
@@ -386,5 +390,56 @@ describe("a pot-paid bill logged automatically writes its potRepay", () => {
     ledger.edit("pot", P.provision, { archivedAt: "2026-12-10T10:00:00.000Z" });
     on("2026-12-11");
     expect(assuranceRows()[0]?.paidFromPotId).toBeNull();
+  });
+});
+
+describe("a budget with years to catch up", () => {
+  /** Only Loyer, automatic since 1986, no month closed and nothing logged. */
+  const since1986 = () => {
+    const from = "1986-12" as MonthKey;
+    const rent = W.lines.find((l) => l.id === L.loyer);
+    if (!rent) throw new Error("no Loyer");
+    const at = "2026-12-01T08:00:00.000Z";
+    const rule = idFor("monthStartRule", [from]);
+    const records = recordsFromWorld(W).filter(
+      (r) =>
+        r.kind === "account" || r.kind === "settings" || r.kind === "group",
+    );
+    return new Ledger([
+      ...records,
+      fixtureRecord("monthStartRule", {
+        id: rule,
+        createdAt: at,
+        updatedAt: at,
+        fromMonth: from,
+        startDay: 1,
+      }),
+      fixtureRecord("line", {
+        ...rent,
+        startMonth: from,
+        anchorMonth: null,
+        endMonth: null,
+        automatic: true,
+      }),
+    ]);
+  };
+
+  it("looks at the last ten years, a batch at a time, the oldest first", () => {
+    ledger = since1986();
+    const months = () =>
+      ledger
+        .transactions()
+        .map((t) => t.occurrenceMonth as MonthKey)
+        .sort();
+    const passes: number[] = [];
+    for (let more = true; more; ) {
+      const result = ledger.ok({ type: "automatic.materialize" });
+      passes.push(result.logged);
+      more = result.more === true;
+    }
+    expect(passes).toEqual([AUTOMATIC_BATCH, AUTOMATIC_BATCH, 0]);
+    expect(months()).toHaveLength(AUTOMATIC_MONTHS);
+    expect(months()[0]).toBe("2017-01");
+    expect(months().at(-1)).toBe(DEC);
   });
 });
