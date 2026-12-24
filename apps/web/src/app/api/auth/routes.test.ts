@@ -432,6 +432,23 @@ describe("a sign-in that sets the web cookie (login CSRF)", () => {
     expect(await count("sessions")).toBe(sessions);
   });
 
+  it("counts nothing for another site's posts: the address still signs in", async () => {
+    const ip = { "cf-connecting-ip": "203.0.113.55" };
+    const before = await count("auth_attempts");
+    for (let i = 0; i < 21; i++) {
+      const res = await googleToken(
+        post("/api/auth/google/token", undefined, {
+          ...ip,
+          origin: "https://other.example",
+          "content-type": "text/plain",
+        }),
+      );
+      expect(res.status).toBe(403);
+    }
+    expect(await count("auth_attempts")).toBe(before);
+    expect((await googleToken(tokenRequest({}, ip))).status).toBe(200);
+  });
+
   it("refuses a form's Content-Type, even when the body is JSON", async () => {
     for (const type of [
       "text/plain",

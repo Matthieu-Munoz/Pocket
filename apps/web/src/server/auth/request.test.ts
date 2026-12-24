@@ -73,6 +73,7 @@ describe("requireViewer", () => {
     expect(viewer).toEqual({
       userId: a.userId,
       pocketId: a.pocketId,
+      sessionId: a.sessionId,
       deviceId: null,
     });
   });
@@ -122,7 +123,12 @@ describe("withViewer", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       id: "42",
-      viewer: { userId: b.userId, pocketId: b.pocketId, deviceId: b.deviceId },
+      viewer: {
+        userId: b.userId,
+        pocketId: b.pocketId,
+        sessionId: b.sessionId,
+        deviceId: b.deviceId,
+      },
       url: URL_,
     });
   });
@@ -218,6 +224,30 @@ describe("withViewer", () => {
     expect((await failed.json()).error.code).toBe("server");
     expect(String(logged.mock.calls[0]?.[0])).not.toContain("boom");
     logged.mockRestore();
+  });
+});
+
+describe("withViewer's answers", () => {
+  it("are kept by no cache, errors included; a handler's own rule stays", async () => {
+    const cache = async (headers: HeadersInit, own?: HeadersInit) => {
+      const GET = withViewer(() => Response.json({}, { headers: own }));
+      const res = await GET(new Request(URL_, { headers }));
+      return res.headers.get("cache-control");
+    };
+    expect(await cache(a.bearer)).toBe("private, no-store");
+    expect(await cache({})).toBe("private, no-store");
+    expect(await cache(a.bearer, { "Cache-Control": "no-store" })).toBe(
+      "no-store",
+    );
+  });
+
+  it("does nothing for a request its client already gave up", async () => {
+    const handler = vi.fn(() => Response.json({}));
+    const res = await withViewer(handler)(
+      new Request(URL_, { headers: a.bearer, signal: AbortSignal.abort() }),
+    );
+    expect(res.status).toBe(499);
+    expect(handler).not.toHaveBeenCalled();
   });
 });
 

@@ -6,9 +6,10 @@ import { readToken, unauthorized, withViewer } from "@/server/auth/request";
 import { readSession } from "@/server/auth/sessions";
 import { publicUser } from "@/server/auth/sign-in";
 import { getDb } from "@/server/db";
+import { sessionPool } from "@/server/pools";
 
 export const GET = withViewer(async (request, viewer) => {
-  const db = getDb();
+  const db = sessionPool(getDb());
   const token = readToken(request);
   const current = token ? await readSession(db, token) : null;
   const [user] = await db

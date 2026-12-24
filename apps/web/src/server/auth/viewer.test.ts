@@ -35,6 +35,7 @@ describe("resolveViewer", () => {
     expect(await viewerFor(a.token)).toEqual({
       userId: a.userId,
       pocketId: a.pocketId,
+      sessionId: a.sessionId,
       deviceId: null,
     });
   });
@@ -46,6 +47,7 @@ describe("resolveViewer", () => {
     expect(await viewerFor(a.token)).toEqual({
       userId: a.userId,
       pocketId: a.pocketId,
+      sessionId: a.sessionId,
       deviceId: a.deviceId,
     });
   });
