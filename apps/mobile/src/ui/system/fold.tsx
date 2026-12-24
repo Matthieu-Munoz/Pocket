@@ -11,6 +11,8 @@
 //   as what takes its place comes.
 //
 // `across`: beside others in a strip, it is the width that opens and closes.
+// Once open it has its content's own width again: a day's strip follows the
+// tickets that open and close in it without waiting for JS to measure them.
 //
 // Asked back on its way out, it turns round from where it is. The end of an
 // exit is a JS timer: an animation's callback has been seen not to reach JS
@@ -118,6 +120,8 @@ export type FoldViewProps = {
   across?: boolean;
   /** Once per opening, with the height it opens to; never drawn open. */
   onOpened?: (height: number) => void;
+  /** Held by `later`, it has its size: played now, it starts at once. */
+  onReady?: () => void;
   /** Its exit has ended: stop drawing it. */
   onGone: () => void;
   children: ReactNode;
@@ -134,6 +138,7 @@ export function FoldView({
   cell,
   across = false,
   onOpened,
+  onReady,
   onGone,
   children,
 }: FoldViewProps) {
@@ -230,7 +235,10 @@ export function FoldView({
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: when it opens or leaves, and when that can be seen
   useEffect(() => {
-    if (plays === "later") return;
+    if (plays === "later") {
+      if (open && played.current !== true && tall.current > 0) onReady?.();
+      return;
+    }
     if (open) {
       if (played.current !== true) enter();
       return;
@@ -259,7 +267,8 @@ export function FoldView({
     if (!open || next === tall.current) return;
     tall.current = next;
     if (played.current !== true) {
-      if (plays !== "later") enter();
+      if (plays === "later") onReady?.();
+      else enter();
       return;
     }
     tell();
@@ -275,7 +284,10 @@ export function FoldView({
   };
 
   const folded = place.at === "fold";
+  const free = across && place.at === "fold" && place.opened === true;
   const frame = useAnimatedStyle(() => {
+    // Said, not left out: Reanimated keeps the last width it was given.
+    if (free) return { opacity: opacity.value, width: "auto", marginRight: 0 };
     if (!folded || height.value < 0) return { opacity: opacity.value };
     const size = across ? { width: height.value } : { height: height.value };
     if (gap === 0) return { opacity: opacity.value, ...size };
@@ -307,8 +319,8 @@ export function FoldView({
               place.opened ? null : styles.folded,
               across
                 ? {
-                    width: place.height,
-                    marginRight: place.height === 0 ? -gap : 0,
+                    width: free ? "auto" : place.height,
+                    marginRight: !free && place.height === 0 ? -gap : 0,
                   }
                 : {
                     height: place.height,
@@ -347,11 +359,20 @@ export function FoldView({
   );
 }
 
-/** Content that is there or not: mounted while it is open or leaving. */
+/**
+ * Content that is there or not: mounted while it is open or leaving. One that
+ * `waits` opens only once it no longer does: of two that trade places, the
+ * other starts to close in the same render, and the sum of their heights goes
+ * straight from one to the other.
+ */
 export function Fold({
   open,
+  waits = false,
   ...rest
-}: Omit<FoldViewProps, "entrance" | "onGone" | "quiet" | "tracked" | "plays">) {
+}: Omit<
+  FoldViewProps,
+  "entrance" | "onGone" | "quiet" | "tracked" | "plays"
+> & { waits?: boolean }) {
   // Drawn open, there is nothing to open from.
   const [{ kept, still }, set] = useState({ kept: open, still: open });
   if (open && !kept) set({ kept: true, still: false });
@@ -360,6 +381,7 @@ export function Fold({
     <FoldView
       {...rest}
       open={open}
+      plays={waits ? "later" : "now"}
       entrance={still ? "still" : "opens"}
       onGone={() => set({ kept: false, still: false })}
     />
