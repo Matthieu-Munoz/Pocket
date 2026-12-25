@@ -18,6 +18,7 @@ import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "@playwright/test";
 import { schema, sql } from "@pocket/db";
 import {
+  answerPairing,
   bytesToBase64url,
   createApiClient,
   deriveKeys,
@@ -30,6 +31,7 @@ import {
   phraseEntropy,
   readBackupRows,
   recoveryKeyOf,
+  rosterFrom,
   webCryptoProvider,
 } from "@pocket/shared";
 import { storeDatabaseName } from "../src/local/adapter";
@@ -689,6 +691,88 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   ).toBeVisible();
   await expect(title).toBeHidden();
   expect((await serverSide(account.pocketId)).records).toBe(1);
+});
+
+test("a stopped browser added again with its code, read by a phone: closed before the budget came, the next opening has it all, never an empty one", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
+  await seedEncrypted(account.pocketId);
+  await phone.showKey();
+  await unlockStore(page, account.pocketId);
+  await page.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(page, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await phone.setSync(false);
+  await phone.setSync(true);
+  // The phone puts its budget back.
+  await seedEncrypted(account.pocketId);
+  const stopped = async () => {
+    const { devices } = await phone.api.me();
+    return devices.some((d) => d.platform === "web" && d.stoppedAt !== null);
+  };
+  expect(await stopped()).toBe(true);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Ajouter ce navigateur" }).click();
+  await page
+    .getByRole("alertdialog", { name: /^Ajouter ce navigateur/ })
+    .getByRole("button", { name: "Ajouter", exact: true })
+    .click();
+  const add = page.getByRole("heading", {
+    name: "Ajoute cet appareil à ton Pocket",
+  });
+  await expect(add).toBeVisible();
+  // Its rows don't come before the tab is closed.
+  await page.route("**/api/sync/changes*", (route) =>
+    route.request().method() === "GET" ? route.abort() : route.continue(),
+  );
+  const code = page.locator("[data-pairing-code]");
+  await expect(code).toBeVisible();
+  const asked = page.waitForResponse("**/api/devices/key");
+  await answerPairing(
+    provider,
+    phone.api,
+    (await code.getAttribute("data-pairing-code")) as string,
+    {
+      dataKey: E2E_DATA_KEY,
+      epoch: 1,
+      roster: rosterFrom((await phone.api.me()).devices),
+    },
+  );
+  await expect(add).toBeHidden({ timeout: 15_000 });
+  // It said it starts again with the key it was given.
+  expect((await asked).request().postDataJSON()).toMatchObject({
+    restart: true,
+  });
+  await expect(page.getByText("Premiers pas")).toHaveCount(0);
+  expect(await pulledOnce(page, account.pocketId)).toBe(false);
+  const context = page.context();
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(next, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await expect(
+    next.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
+  ).toBeHidden();
+  await expect(
+    next
+      .getByRole("main")
+      .getByText(/\d(,\d{2})?\s*€/)
+      .first(),
+  ).toBeVisible();
+  expect(await stopped()).toBe(false);
+  await context.close();
 });
 
 test("sync back on, nothing waiting: Ajouter ce navigateur asks first, offers the whole export, and Annuler keeps the old copy", async ({

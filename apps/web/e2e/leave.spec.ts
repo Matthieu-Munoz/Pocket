@@ -622,6 +622,44 @@ test("a sign-out that couldn't empty the browser says so on the sign-in page, on
   await expect(said).toHaveCount(0);
 });
 
+test("a tab closed while the browser is being emptied: the next page finishes it", async ({
+  page,
+  account,
+}) => {
+  await openSettings(page);
+  await waitForPush(page, account.pocketId);
+  // A deletion that never ends in this tab.
+  await page.evaluate(() => {
+    IDBFactory.prototype.deleteDatabase = () =>
+      new EventTarget() as IDBOpenDBRequest;
+  });
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  const out = page.waitForResponse("**/api/auth/logout");
+  await page
+    .getByRole("alertdialog", { name: `Se déconnecter${NNB}?` })
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  await out;
+  const marked = (p: Page) =>
+    p.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
+  await expect.poll(() => marked(page)).toBe(true);
+  // The browser, as a page without the app sees it.
+  const beside = await page.context().newPage();
+  await beside.goto("/api/health");
+  await page.close();
+  expect(await marked(beside)).toBe(true);
+  expect(await storeKept(beside, account.pocketId)).toBe(true);
+
+  const next = await beside.context().newPage();
+  await next.goto("/plan");
+  await expect(next).toHaveURL(/\/connexion/);
+  await expect.poll(() => storeKept(beside, account.pocketId)).toBe(false);
+  await expect.poll(() => marked(beside)).toBe(false);
+});
+
 test("Back closes the dialog open over the page, asking about what was typed in it (WB-30, WB-31)", async ({
   app: page,
 }) => {
