@@ -24,7 +24,7 @@ import {
   wordsWait,
 } from "./services";
 
-/** Waits before a saved rotation is looked at again. */
+/** Waits before a saved rotation is looked at again: from the second on, a sync doesn't shorten them. */
 const LOOK_AGAIN_MS = [30_000, 120_000, 600_000];
 
 /** Waits before the stale-key check is tried again. */
@@ -79,6 +79,8 @@ export function useKeysRedirect(signedIn: boolean): void {
   >(undefined);
   const resuming = useRef(false);
   const pathname = usePathname();
+  /** The screen a change was on when it stopped for its new words. */
+  const toNoteFrom = useRef<string | null>(null);
   // Signing in: the sign-in screen leaves by itself once the session is
   // there (back, or Home) while the gate's routes change. Nothing is sent
   // anywhere until it has gone: a redirect made meanwhile would be undone by
@@ -100,6 +102,7 @@ export function useKeysRedirect(signedIn: boolean): void {
       return;
     }
     let live = true;
+    if (toNoteFrom.current !== pathname) toNoteFrom.current = null;
     if (wait.current) setRotation("later");
     else
       settleRotation()
@@ -110,7 +113,12 @@ export function useKeysRedirect(signedIn: boolean): void {
         )
         .then(
           (step) => {
-            if (live) setRotation(step);
+            if (!live) return;
+            if (step === null) tries.current = 0;
+            // Read while a try was failing: that one waits its turn.
+            if (step !== null && wait.current) setRotation("later");
+            // Its words are noted on another screen: not again before.
+            else setRotation(toNoteFrom.current === pathname ? null : step);
           },
           () => {
             // The relay couldn't be asked: as if there were none, for now.
@@ -134,14 +142,20 @@ export function useKeysRedirect(signedIn: boolean): void {
   }, [signedIn, phase, pathname, busy, look]);
 
   // The connection back, or a sync that went through: what waits for the
-  // server is tried again at once, new words noted here with it. Not for a
-  // sync of the try's own (no wait is set while it runs).
+  // server is tried again at once, new words noted here with it. A change of
+  // key that failed twice keeps its wait through the syncs (a try may send
+  // the budget again); the connection back still ends it. Not for a sync of
+  // the try's own (no wait is set while it runs).
+  const connected = useRef(online);
   const doing = useRef(busy);
   doing.current = busy;
   useEffect(() => {
+    const back = online && !connected.current;
+    connected.current = online;
     if (!signedIn || !online || doing.current) return;
     void lastSyncedAt;
     if (wait.current) {
+      if (!back && tries.current > 1) return;
       clearTimeout(wait.current);
       wait.current = null;
       setLook((n) => n + 1);
@@ -178,6 +192,7 @@ export function useKeysRedirect(signedIn: boolean): void {
     if (action === "resumeRotation") {
       if (resuming.current) return;
       resuming.current = true;
+      const at = pathname;
       rotateFromPhone(() => {}, { resume: true })
         .then(
           () => {
@@ -193,6 +208,7 @@ export function useKeysRedirect(signedIn: boolean): void {
             }
             // Its words are to be noted first: read again once they are.
             if (error instanceof WordsToNoteError) {
+              toNoteFrom.current = at;
               setRotation(null);
               return;
             }

@@ -79,12 +79,17 @@ vi.mock("./services", async () => {
     },
     rotateFromPhone: (...args: unknown[]) => {
       world.resumed.push(args);
-      return world.ends ? Promise.reject(world.ends) : new Promise(() => {});
+      const { ends } = world;
+      // Key work, as the real one; a change another key passed is put aside.
+      if (ends instanceof RotationRefusedError) world.saved = null;
+      return ends
+        ? keyWork.run(() => Promise.reject(ends))
+        : new Promise(() => {});
     },
   };
 });
 
-const { renderHook } = await import("./test-hooks");
+const { renderHook: render } = await import("./test-hooks");
 const { keyWork } = await import("./key-work");
 const { RotationRefusedError } = await import("./rotation-refused");
 const { WordsToNoteError } = await import("./rotation-words");
@@ -114,6 +119,17 @@ beforeEach(() => {
     notedWait: null,
     ends: null,
   });
+});
+
+/** The hooks of a test leave with it: key work tells every one of them. */
+const mounted: ReturnType<typeof render>[] = [];
+const renderHook: typeof render = (hook) => {
+  const one = render(hook);
+  mounted.push(one);
+  return one;
+};
+afterEach(() => {
+  for (const hook of mounted.splice(0)) hook.unmount();
 });
 
 describe("useKeysRedirect", () => {
@@ -405,6 +421,37 @@ describe("useKeysRedirect", () => {
         hook.unmount();
       },
     );
+
+    it("that keeps failing while syncs go through: once more at the first sync, then its waits grow; the connection back tries at once", async () => {
+      world.saved = { step: "commit" };
+      world.ends = new Error("a 503");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      const minute = async (minutes: number) => {
+        // A sync every 15 s.
+        for (let i = 0; i < minutes * 4; i++) {
+          await vi.advanceTimersByTimeAsync(15_000);
+          world.synced = new Date(Date.now()).toISOString();
+          hook.rerender();
+          await settle();
+        }
+      };
+      await minute(1);
+      expect(world.resumed).toHaveLength(2);
+      await minute(2);
+      expect(world.resumed).toHaveLength(3);
+      await minute(7);
+      expect(world.resumed).toHaveLength(3);
+      world.online = false;
+      hook.rerender();
+      await settle();
+      world.online = true;
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(4);
+      hook.unmount();
+    });
 
     it("past its commit, with the store gone, no other key is asked while it waits", async () => {
       world.phase = "noKey";
