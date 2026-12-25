@@ -61,7 +61,7 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 
 - Web: `/phrase/kit` opens the browser's print dialog.
 - Android: the same page goes to Android's print dialog, which prints it or saves it as a PDF.
-- Printing the kit of words in use counts as noting them: the slip leaves and the status reads _Notés_. Printing new words' kit doesn't put them in place of the old ones: only _C’est noté_ does, and the kit page says so and leads back to it (web; 09-content § Keys, proposed).
+- Printing the kit of words in use counts as noting them: the slip leaves and the status reads _Notés_. Printing new words' kit doesn't put them in place of the old ones: only _C’est noté_ does, and the kit page says so on screen, never on paper, and leads back to it (web; 09-content § Keys, proposed).
 
 ## States
 

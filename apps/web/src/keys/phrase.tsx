@@ -328,10 +328,13 @@ export function KitPage({ fresh = false }: { fresh?: boolean }) {
           {C.printKit}
         </Button>
       </div>
-      <NotInPlace
-        note={waiting ? NEW_WORDS.printed : null}
-        className={cx("print:hidden", waiting && "mb-4")}
-      />
+      {/* A Reveal sets its own display: hidden on paper from around it. */}
+      <div className="print:hidden">
+        <NotInPlace
+          note={waiting ? NEW_WORDS.printed : null}
+          className={waiting ? "mb-4" : ""}
+        />
+      </div>
       <p className="flex items-center gap-2">
         <PocketGlyph tone="onSurface" className="h-6 w-auto" />
         <Wordmark tone="onSurface" className="h-6" decorative />

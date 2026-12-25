@@ -89,6 +89,17 @@ async function showTestWords(page: Page) {
   );
 }
 
+/** Paper outlives what is only true for now: the words and their date, nothing the screen says around them. */
+async function expectPaperKit(page: Page) {
+  const forNow = page.getByText(/Ces mots ne remplacent pas encore/);
+  await expect(forNow).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/^Créé le /)).toBeVisible();
+  await expect(forNow).toBeHidden();
+  await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();
+  await page.emulateMedia({ media: null });
+}
+
 test.describe("a browser's first sign-in", () => {
   test("registers it once, with two tabs opened together", async ({
     browser,
@@ -401,6 +412,7 @@ test.describe("the 12 words", () => {
       ),
     ).toBeVisible();
     await expectAccessible(page, "the new words' kit");
+    await expectPaperKit(page);
     // No saved image holds a Pocket's own words.
     await page.locator(".pocket-kit ol").evaluate((list) => {
       for (const cell of list.children)
@@ -955,6 +967,13 @@ test.describe("devices", () => {
     const made = labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
     await expectAccessible(second, "the new words");
     await shoot(second, "phrase-to-note");
+    await second
+      .getByRole("link", { name: "Imprimer le kit de récupération" })
+      .click();
+    await expect(second).toHaveURL(/\/phrase\/kit$/);
+    await expectPaperKit(second);
+    await second.getByRole("link", { name: "Retour" }).click();
+    await expect(second).toHaveURL(/\/phrase$/);
     // Noted while the server doesn't answer: the page stays, and it, Réglages
     // and the sign-out say that the old ones count.
     const envelopes = "**/api/keys/envelope";
