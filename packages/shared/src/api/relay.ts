@@ -92,9 +92,10 @@ export const sealedRecordWireSchema = z.object({
 });
 export type SealedRecordWire = z.infer<typeof sealedRecordWireSchema>;
 
-/** One sent up: its clock's counter is hexadecimal, as every client writes it. Pulls also read what is stored already. */
+/** A clock sent up: its counter is hexadecimal, as every client writes it. Pulls also read what is stored already. */
+export const hlcPushSchema = hlcWireSchema.regex(/^\d{13}-[0-9a-fA-F]{4}-/);
 const sealedRecordPushSchema = sealedRecordWireSchema.extend({
-  hlc: hlcWireSchema.regex(/^\d{13}-[0-9a-fA-F]{4}-/),
+  hlc: hlcPushSchema,
 });
 
 /** The relay's cursor: the Pocket's `last_seq` when a page was read. */

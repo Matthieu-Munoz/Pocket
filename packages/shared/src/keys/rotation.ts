@@ -45,7 +45,11 @@
 // (`forgetWordsThatDontOpen`).
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
-import { BLOB_MAX_BYTES, type SealedRecordWire } from "../api/relay";
+import {
+  BLOB_MAX_BYTES,
+  hlcPushSchema,
+  type SealedRecordWire,
+} from "../api/relay";
 import { bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import { newPhrase } from "../crypto/phrase";
@@ -484,6 +488,8 @@ function newKeyUpload(
     const read = new Map(all.map((r) => [recordKey(r), r]));
     const aside = carried.aside
       .map(({ record }) => record)
+      // One with a clock no push takes stays in the store only.
+      .filter((r) => hlcPushSchema.safeParse(r.hlc).success)
       .filter((r) => {
         const own = read.get(recordKey(r));
         return own === undefined || compareAge(r, own) > 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/errors";
-import type { SealedRecordWire } from "../api/relay";
+import { type SealedRecordWire, syncPushRequestSchema } from "../api/relay";
 import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 import {
   deriveKeys,
@@ -150,6 +150,9 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
     async syncPush({ body }) {
       pushes++;
       if (opts.failPushAt === pushes) throw new ApiError(0, "network", "down");
+      // As the client and the server both check it.
+      if (!syncPushRequestSchema.safeParse(body).success)
+        throw new ApiError(0, "invalid", "invalid");
       calls.push(`push ${body.records.length}`);
       const superseded: { slot: string; hlc: string }[] = [];
       for (const row of body.records) {
@@ -1407,6 +1410,40 @@ describe("what the new store starts from", () => {
       pulledOnce: true,
     });
   });
+});
+
+it("a record kept aside whose clock no push takes stays here, and the key still changes", async () => {
+  const server = fakeServer();
+  const [first, second] = records(2) as [LocalRecord, LocalRecord];
+  // One has no version here that can be read, the other an older one.
+  const odd = [first, records(3)[2] as LocalRecord].map((r) => ({
+    record: {
+      ...r,
+      hlc: `1765620001000-zzzz-${DEVICE}`,
+    } as unknown as RawRecord,
+    reason: "schema" as const,
+  }));
+  let seed: StoreSeed | null = null;
+  await rotateKey(
+    {
+      ...quiet(server),
+      ...held(() => [first, second], { aside: odd }),
+      switchKey: async (_key, s) => {
+        seed = s;
+      },
+    },
+    startRotation(node, { pocketId: POCKET, epoch: 1 }),
+  );
+  expect(server.calls).toContain("push 2");
+  expect([...server.rows.values()].map((r) => r.hlc)).toEqual([
+    first.hlc,
+    second.hlc,
+  ]);
+  const got = seed as unknown as StoreSeed;
+  expect(got.rows).toHaveLength(2);
+  expect(got.quarantine.map((q) => q.hlc)).toEqual(
+    odd.map((o) => o.record.hlc),
+  );
 });
 
 it("a pass goes on after a sync brought back the rows it sent under the next key", async () => {
