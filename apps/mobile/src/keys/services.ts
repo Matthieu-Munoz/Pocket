@@ -543,6 +543,8 @@ function wordsNotTaken(): void {
  */
 let rotating: Promise<{ newWords: string[] | null }> | null = null;
 const rotationListeners = new Set<(fraction: number) => void>();
+/** Told at each step a change of key saves. */
+const changeListeners = new Set<() => void>();
 
 /** One rotation at a time (the launch and Appareils may both resume it): a second call follows the first. */
 export function rotateFromPhone(
@@ -607,6 +609,7 @@ async function runRotation(
       const before = lost && state === null ? await store.read() : null;
       if (before && mayHoldKey(before)) await store.setAside(before);
       else await store.save(state);
+      for (const listener of changeListeners) listener();
       if (lost && state === null) wordsNotTaken();
     },
   };
@@ -1026,6 +1029,16 @@ export function subscribeKeptWords(listener: () => void): () => void {
   keptWordsListeners.add(listener);
   return () => {
     keptWordsListeners.delete(listener);
+  };
+}
+
+/** Told when what is said of the words may have changed: `subscribeKeptWords`', and each step of a change of key. */
+export function watchWords(listener: () => void): () => void {
+  const stop = subscribeKeptWords(listener);
+  changeListeners.add(listener);
+  return () => {
+    stop();
+    changeListeners.delete(listener);
   };
 }
 

@@ -26,6 +26,7 @@ import {
   otherDevices,
   provider,
   unnotedWords,
+  watchWords,
   wordsWait,
 } from "@/keys/services";
 import { forgetDeviceKey } from "@/keys/this-device";
@@ -136,6 +137,15 @@ bindLocalData(
       wordsWait,
       finishWords,
       otherDevices,
+      watch: (listener) => {
+        const stops = [
+          localController().subscribe(listener),
+          watchWords(listener),
+        ];
+        return () => {
+          for (const stop of stops) stop();
+        };
+      },
     },
     {
       prepare: async () => {

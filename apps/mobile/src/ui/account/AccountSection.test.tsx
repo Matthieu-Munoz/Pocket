@@ -21,6 +21,7 @@ vi.mock("@/data/auth", () => ({
   auth: { check: async () => {} },
   localDataPort: () => ({}),
   planSignOut: async () => null,
+  sameStakes: () => true,
   SignOutNeedsConfirmation: class extends Error {},
   useSession: () => ({
     status: "signedIn",

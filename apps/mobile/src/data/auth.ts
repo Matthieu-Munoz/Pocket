@@ -85,6 +85,8 @@ export type LocalDataPort = {
   wordsWait?(): Promise<"unchanged" | "unsure" | null>;
   /** Puts them in place first, if it can; never rejects. */
   finishWords?(): Promise<void>;
+  /** Told when something a question counts may have moved: a change written or sent, words. */
+  watch?(listener: () => void): () => void;
   /** Rows under an older key kept aside in the open store: no relay has them any more. */
   keptAside?(): Promise<number>;
   /** Changes in copies set aside that nothing sends any more. */
@@ -308,15 +310,11 @@ export function createAuth(deps: AuthDeps) {
   /** The end of `signOut`, no key change under way: the budget, then the session. */
   async function finishSignOut(
     local: LocalDataPort,
-    options: { everywhere?: boolean; confirm?: string },
+    options: { everywhere?: boolean; confirm?: string; shown?: SignOutPlan },
     current: string | null,
   ): Promise<void> {
     const remove = async () => {
-      if (!isConfirmWord(options.confirm ?? "")) {
-        const latest = await planSignOut(local, { canPush: false });
-        if (needsTypedConfirmation(latest))
-          throw new SignOutNeedsConfirmation(latest);
-      }
+      agreed(await planSignOut(local, { canPush: false }), options);
       await local.wipe();
     };
     try {
@@ -449,20 +447,23 @@ export function createAuth(deps: AuthDeps) {
      * confirmed. Unsent changes, or the only copy of the budget (the data
      * home with sync off), are removed only with `SUPPRIMER` typed (`confirm`);
      * otherwise nothing moves and `SignOutNeedsConfirmation` says what is at
-     * stake. _Se déconnecter partout_ ends every session on the server first:
+     * stake. The same, typed or not, when that isn't what the person was
+     * asked about (`shown`). _Se déconnecter partout_ ends every session on the server first:
      * if that fails, everything stays here and the error is thrown, since the
      * other devices would still be signed in. Then this phone's budget is
      * removed (a failure keeps it and throws), then the session here; a plain
      * sign-out tells the server last, best effort.
      */
     async signOut(
-      options: { everywhere?: boolean; confirm?: string } = {},
+      options: {
+        everywhere?: boolean;
+        confirm?: string;
+        shown?: SignOutPlan;
+      } = {},
     ): Promise<void> {
       await restore();
       const local = deps.local();
-      const plan = await planSignOut(local, { canPush: false });
-      if (needsTypedConfirmation(plan) && !isConfirmWord(options.confirm ?? ""))
-        throw new SignOutNeedsConfirmation(plan);
+      agreed(await planSignOut(local, { canPush: false }), options);
       const current = token;
       if (options.everywhere) {
         if (!current)
@@ -507,21 +508,15 @@ export function createAuth(deps: AuthDeps) {
     /**
      * _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. What
      * exists nowhere else (`needsTypedConfirmation`) goes only with
-     * `SUPPRIMER` typed: `SignOutNeedsConfirmation` otherwise.
+     * `SUPPRIMER` typed, and only as `shown`: `SignOutNeedsConfirmation`
+     * otherwise.
      */
-    async forgetThisPhone(options: { confirm?: string } = {}): Promise<void> {
+    async forgetThisPhone(
+      options: { confirm?: string; shown?: SignOutPlan } = {},
+    ): Promise<void> {
       const local = deps.local();
       const remove = async () => {
-        if (!isConfirmWord(options.confirm ?? "")) {
-          const plan = await planSignOut(local, { canPush: false });
-          // The account can still come back within its 30 days: its words too.
-          if (plan.kind === "cloud" && (await wordsUnnoted(local)))
-            plan.words = true;
-          const waits = await wordsWaitIn(local);
-          if (plan.kind === "cloud" && waits) plan.waits = waits;
-          if (needsTypedConfirmation(plan))
-            throw new SignOutNeedsConfirmation(plan);
-        }
+        agreed(await planForget(local), options);
         await local.wipe();
       };
       const reopen = local.closeKeys?.();
@@ -620,6 +615,54 @@ export class SignOutNeedsConfirmation extends Error {
     this.name = "SignOutNeedsConfirmation";
     this.plan = plan;
   }
+}
+
+/** Whether two plans take away the same things (which files can be made first, or who else holds the budget, aside). */
+export function sameStakes(a: SignOutPlan, b: SignOutPlan): boolean {
+  if ((a.aside ?? 0) !== (b.aside ?? 0)) return false;
+  if (a.kind === "dataHome" || b.kind === "dataHome") return a.kind === b.kind;
+  return (
+    a.unsent === b.unsent &&
+    a.keptOn === b.keptOn &&
+    a.words === b.words &&
+    a.waits === b.waits
+  );
+}
+
+/** A plan read again offline, with what only the server said before: whether another device holds the budget. */
+export const replanned = (
+  latest: SignOutPlan,
+  shown: SignOutPlan | undefined,
+): SignOutPlan =>
+  latest.kind === "cloud" &&
+  shown?.kind === "cloud" &&
+  shown.others !== undefined
+    ? { others: shown.others, ...latest }
+    : latest;
+
+/** The person agreed to this: what was shown, and `SUPPRIMER` typed when something would be lost. Throws the question to ask otherwise. */
+function agreed(
+  plan: SignOutPlan,
+  given: { confirm?: string; shown?: SignOutPlan },
+): void {
+  const typed = isConfirmWord(given.confirm ?? "");
+  if (
+    (needsTypedConfirmation(plan) && !typed) ||
+    (given.shown && !sameStakes(given.shown, plan))
+  )
+    throw new SignOutNeedsConfirmation(replanned(plan, given.shown));
+}
+
+/** What _Supprimer aussi les données de ce téléphone ?_ would take: the account can still come back within its 30 days, its words count too. */
+export async function planForget(port: LocalDataPort): Promise<SignOutPlan> {
+  const plan = await planSignOut(port, { canPush: false });
+  if (plan.kind === "dataHome") return plan;
+  const waits = await wordsWaitIn(port);
+  return {
+    ...plan,
+    ...((await wordsUnnoted(port)) ? { words: true as const } : {}),
+    ...(waits ? { waits } : {}),
+  };
 }
 
 /**

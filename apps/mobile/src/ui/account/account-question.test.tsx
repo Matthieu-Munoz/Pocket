@@ -26,6 +26,7 @@ vi.mock("@/data/auth", () => ({
     new Promise((resolve) => {
       world.plan = resolve;
     }),
+  sameStakes: () => true,
   SignOutNeedsConfirmation: class extends Error {},
   useSession: () => ({
     status: "signedIn",

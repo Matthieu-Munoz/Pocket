@@ -33,6 +33,7 @@ const {
 } = await import("./auth");
 type LocalDataPort = import("./auth").LocalDataPort;
 type AuthDeps = import("./auth").AuthDeps;
+type SignOutPlan = import("./auth").SignOutPlan;
 
 const OWNER: User = {
   id: "00000000-0000-4000-8000-000000000001" as Id,
@@ -586,6 +587,94 @@ describe("Signing out (design §8.5)", () => {
     await auth.signOut({ confirm: "SUPPRIMER" });
     expect(wipe).toHaveBeenCalledOnce();
     expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it.each([
+    [
+      "more unsent changes",
+      { unsent: async () => 3 },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { unsent: 3 },
+    ],
+    [
+      "a change set aside",
+      { unsent: async () => 2, keptAside: async () => 1 },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { aside: 1 },
+    ],
+    [
+      "new words in place since",
+      {},
+      { kind: "cloud", unsent: 0, canExport: false, waits: "unchanged" },
+      { unsent: 0 },
+    ],
+    [
+      "new words nobody noted",
+      { unsent: async () => 2, unnotedWords: async () => true },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { words: true },
+    ],
+    [
+      "the only copy of the budget",
+      { mode: async () => ({ syncMode: "local", dataHome: true }) },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { kind: "dataHome" },
+    ],
+  ] as [string, Partial<LocalDataPort>, SignOutPlan, object][])(
+    "SUPPRIMER typed for another question than what is here now (%s): asked again, nothing gone",
+    async (_what, here, shown, plan) => {
+      for (const action of ["signOut", "forgetThisPhone"] as const) {
+        const wipe = vi.fn(async () => {});
+        const { auth } = setup({
+          stored: STORED_OWNER,
+          local: port({ wipe, ...here }),
+        });
+        await auth.restore();
+        const confirm = "SUPPRIMER";
+        const refused = await auth[action]({ confirm, shown }).then(
+          () => null,
+          (error: unknown) => error,
+        );
+        expect(refused).toBeInstanceOf(SignOutNeedsConfirmation);
+        const said = (refused as { plan: SignOutPlan }).plan;
+        expect(said).toMatchObject(plan);
+        expect(said).not.toHaveProperty("waits");
+        expect(wipe).not.toHaveBeenCalled();
+        // Asked again as it is now, and typed: it goes.
+        await auth[action]({ confirm, shown: said });
+        expect(wipe).toHaveBeenCalledOnce();
+      }
+    },
+  );
+
+  it("a change written between SUPPRIMER and the removal is asked about first", async () => {
+    const wipe = vi.fn(async () => {});
+    let reads = 0;
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ unsent: async () => (reads++ === 0 ? 2 : 3), wipe }),
+    });
+    await auth.restore();
+    await expect(
+      auth.signOut({
+        confirm: "SUPPRIMER",
+        shown: { kind: "cloud", unsent: 2, canExport: false },
+      }),
+    ).rejects.toMatchObject({ plan: { unsent: 3 } });
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it("the question asked again keeps what only the server said: another device holds the budget", async () => {
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ unsent: async () => 1 }),
+    });
+    await auth.restore();
+    await expect(
+      auth.signOut({
+        shown: { kind: "cloud", unsent: 0, canExport: false, others: true },
+      }),
+    ).rejects.toMatchObject({ plan: { unsent: 1, others: true } });
   });
 
   it("never removes the only copy (data home, sync off) without SUPPRIMER typed", async () => {

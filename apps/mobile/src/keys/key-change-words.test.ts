@@ -130,6 +130,36 @@ it.each([
   },
 );
 
+it("the sign-out's question open while the change ends by itself: SUPPRIMER typed for the older one removes nothing", async () => {
+  const { account, app, other, words } = await joined();
+  await app.keys.keysApi.devicesRevoke({ params: { id: other.deviceId } });
+  const made = await newWords(app, account.pocketId as never);
+  server.fault = () => "cut";
+  expect((await app.keys.noteKeyChange(made)).landed).toBe(false);
+  const shown = await app.signOutPlan(false);
+  expect(shown).toMatchObject({ waits: "unchanged" });
+  // The question listens to what it counts.
+  const { localDataPort } = await import("@/data/auth");
+  let told = 0;
+  const stop = localDataPort().watch?.(() => told++);
+
+  server.fault = null;
+  await app.keys.rotateFromPhone(() => {}, { resume: true });
+  stop?.();
+  expect(told).toBeGreaterThan(0);
+  expect(await open(app, words)).toBe(false);
+  expect(await open(app, made)).toBe(true);
+  const refused = await app.auth
+    .signOut({ confirm: "SUPPRIMER", shown })
+    .then(() => null)
+    .catch((error) => error);
+  expect(refused).toMatchObject({ name: "SignOutNeedsConfirmation" });
+  expect(refused.plan).not.toHaveProperty("waits");
+  expect(await app.keys.currentKey()).not.toBeNull();
+  await app.auth.signOut({ shown: refused.plan });
+  expect(await app.keys.currentKey()).toBeNull();
+});
+
 it("a commit nobody heard the answer of lands later: still not known after another try, then the new ones", async () => {
   const { account, app, words } = await joined();
   const made = await newWords(app, account.pocketId as never);

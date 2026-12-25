@@ -560,22 +560,28 @@ export function discardUnsent(): Promise<number> {
  * _Supprimer les données de cet appareil_, and _Ajouter cet appareil_ on a
  * stopped phone: the store, the copies set aside, the key, the prefs.
  * Counted again now: with something that exists nowhere else, only
- * `SUPPRIMER` typed (`confirm`) lets it; `DeletionNeedsConfirmation`
+ * `SUPPRIMER` typed (`confirm`) lets it, and only as `shown`; `DeletionNeedsConfirmation`
  * otherwise, nothing removed.
  */
-export async function deleteThisPhoneData(confirm = ""): Promise<void> {
+export async function deleteThisPhoneData(
+  confirm = "",
+  shown?: Deletion,
+): Promise<void> {
   const port = localDataPort();
   const remove = async () => {
-    if (!isConfirmWord(confirm)) {
-      const deletion = await deletionHere();
-      if (
-        deletion.unsent > 0 ||
-        deletion.aside > 0 ||
-        deletion.words ||
-        deletion.waits
-      )
-        throw new DeletionNeedsConfirmation(deletion);
-    }
+    // Not countable for the sheet either, and the word typed: as asked.
+    if (!shown && isConfirmWord(confirm)) return port.wipe();
+    const now = await deletionHere();
+    const lost =
+      now.unsent > 0 || now.aside > 0 || now.words || Boolean(now.waits);
+    const same =
+      !shown ||
+      (shown.unsent === now.unsent &&
+        shown.aside === now.aside &&
+        shown.words === now.words &&
+        (shown.waits ?? null) === (now.waits ?? null));
+    if ((lost && !isConfirmWord(confirm)) || !same)
+      throw new DeletionNeedsConfirmation(now);
     await port.wipe();
   };
   if (port.withWritesPaused) await port.withWritesPaused(remove);

@@ -23,7 +23,13 @@
 import { brandPocket, seenMeta } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { CONFIRM_WORD } from "@/data/auth";
 import { deviceToday } from "@/data/today";
@@ -87,6 +93,8 @@ export function ElsewhereScreen() {
     aside: 0,
     words: false,
   });
+  /** What it did count: nothing else goes. Null while it can't be counted. */
+  const counted = useRef<Deletion | null>(null);
   /** The last deletion removed nothing: said in its sheet. */
   const [failed, setFailed] = useState(false);
 
@@ -178,17 +186,24 @@ export function ElsewhereScreen() {
   // No route of its own: the store gone, the keys' launch hook sends this
   // phone to the first run or pairing (a replace to Home here came after it
   // and left Home without a store; emulator, LO2).
-  const removeCopy = async (confirm = "") => {
+  const count = (deletion: Deletion) => {
+    counted.current = deletion;
+    setToDelete(deletion);
+  };
+  const removeCopy = async (confirm = "", shown?: Deletion) => {
     setAsking(null);
     setBusy(true);
     try {
-      await deleteThisPhoneData(confirm);
+      await deleteThisPhoneData(confirm, shown);
       return;
     } catch (error) {
       if (error instanceof DeletionNeedsConfirmation) {
-        setToDelete(error.deletion);
+        count(error.deletion);
         setFailed(false);
-      } else setFailed(true);
+      } else {
+        counted.current = null;
+        setFailed(true);
+      }
       setAsking("delete");
     } finally {
       setBusy(false);
@@ -211,7 +226,9 @@ export function ElsewhereScreen() {
         field={C.typeToConfirm}
         matches={deleteConfirmed}
         confirm={C.remove}
-        onConfirm={() => void removeCopy(CONFIRM_WORD)}
+        onConfirm={() =>
+          void removeCopy(CONFIRM_WORD, counted.current ?? undefined)
+        }
         onClose={() => setAsking(null)}
       />
     ) : null;
@@ -221,8 +238,9 @@ export function ElsewhereScreen() {
       onPress={() => {
         setFailed(false);
         // Can't be counted: the sheet asks for the word all the same.
+        counted.current = null;
         void deletionHere()
-          .then(setToDelete, () => {})
+          .then(count, () => {})
           .then(() => setAsking("delete"));
       }}
     />

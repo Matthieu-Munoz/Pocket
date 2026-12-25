@@ -70,9 +70,9 @@ export const ACCOUNT_COPY = {
   /** Proposed (security round, the web's words): 12 words nobody noted, before they go. */
   wordsUnnoted:
     "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
-  /** Proposed (security round, the web's words): new words noted here haven't replaced the older ones. */
+  /** Proposed (security round, the web's words): new words noted here haven't replaced the older ones yet. */
   wordsNotReplaced:
-    "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+    "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
   /** … nobody can say whether they have. */
   wordsUnsure: WORDS_UNSURE,
   showWords: "Voir mes mots",

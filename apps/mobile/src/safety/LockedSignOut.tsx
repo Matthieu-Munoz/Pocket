@@ -12,6 +12,7 @@ import {
 } from "@/data/auth";
 import { SignOutDialog } from "@/ui/account/AccountDialogs";
 import { lockedSignOutDialog, removalNote } from "@/ui/account/account-model";
+import { useLivePlan } from "@/ui/account/live-plan";
 
 /** The button's action, its dialog, and what the lock screen says of a try that failed. */
 export function useLockedSignOut(done: () => void): {
@@ -36,11 +37,16 @@ export function useLockedSignOut(done: () => void): {
       setBusy(false);
     }
   };
-  const signOut = async (confirm: string) => {
+  useLivePlan(
+    plan,
+    () => planSignOut(localDataPort(), { canPush: false }),
+    setPlan,
+  );
+  const signOut = async (confirm: string, shown: SignOutPlan) => {
     setPlan(null);
     setBusy(true);
     try {
-      await auth.signOut({ confirm });
+      await auth.signOut({ confirm, shown });
       done();
     } catch (error) {
       if (error instanceof SignOutNeedsConfirmation) setPlan(error.plan);
@@ -56,7 +62,7 @@ export function useLockedSignOut(done: () => void): {
     dialog: plan ? (
       <SignOutDialog
         dialog={lockedSignOutDialog(plan)}
-        onConfirm={(typed) => void signOut(typed)}
+        onConfirm={(typed) => void signOut(typed, plan)}
         onBackup={() => {}}
         onExport={() => {}}
         onClose={() => setPlan(null)}

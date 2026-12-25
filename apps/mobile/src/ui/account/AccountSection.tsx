@@ -15,6 +15,7 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   auth,
   localDataPort,
+  planForget,
   planSignOut,
   SignOutNeedsConfirmation,
   type SignOutPlan,
@@ -42,6 +43,7 @@ import {
   signOutDialog,
 } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
+import { useLivePlan } from "./live-plan";
 
 type Stage =
   | { step: "signOut"; plan: SignOutPlan; everywhere: boolean }
@@ -79,6 +81,18 @@ export function AccountSection({
   useEffect(() => {
     void auth.check();
   }, []);
+  const asked = stage?.step === "signOut" || stage?.step === "forget";
+  useLivePlan(
+    asked ? stage.plan : null,
+    () =>
+      stage?.step === "forget"
+        ? planForget(localDataPort())
+        : planSignOut(localDataPort(), { canPush: false }),
+    (plan) =>
+      setStage((s) =>
+        s?.step === "signOut" || s?.step === "forget" ? { ...s, plan } : s,
+      ),
+  );
   if (state.status !== "signedIn" && state.status !== "expired") return null;
   const { user } = state;
   const rows = accountRows(state, { online });
@@ -105,14 +119,18 @@ export function AccountSection({
     }
   };
 
-  const signOut = async (everywhere: boolean, confirm: string) => {
+  const signOut = async (
+    everywhere: boolean,
+    confirm: string,
+    shown: SignOutPlan,
+  ) => {
     setStage(null);
     try {
-      await auth.signOut({ everywhere, confirm });
+      await auth.signOut({ everywhere, confirm, shown });
       haptic("confirm");
       toSignIn();
     } catch (error) {
-      // Changes came in since the dialog opened: ask again, with SUPPRIMER.
+      // Not what the dialog said any more: ask again.
       if (error instanceof SignOutNeedsConfirmation)
         setStage({ step: "signOut", plan: error.plan, everywhere });
       // Everywhere and the server refused, or something here didn't go.
@@ -144,10 +162,10 @@ export function AccountSection({
     }
   };
 
-  const forgetThisPhone = async (confirm = "") => {
+  const forgetThisPhone = async (confirm = "", shown?: SignOutPlan) => {
     setStage(null);
     try {
-      await auth.forgetThisPhone({ confirm });
+      await auth.forgetThisPhone({ confirm, shown });
       haptic("confirm");
       toSignIn();
     } catch (error) {
@@ -237,7 +255,9 @@ export function AccountSection({
       {stage?.step === "signOut" ? (
         <SignOutDialog
           dialog={signOutDialog(stage.plan)}
-          onConfirm={(typed) => void signOut(stage.everywhere, typed)}
+          onConfirm={(typed) =>
+            void signOut(stage.everywhere, typed, stage.plan)
+          }
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
           onShowWords={showWords}
@@ -247,7 +267,7 @@ export function AccountSection({
       {stage?.step === "forget" ? (
         <SignOutDialog
           dialog={forgetDialog(stage.plan)}
-          onConfirm={(typed) => void forgetThisPhone(typed)}
+          onConfirm={(typed) => void forgetThisPhone(typed, stage.plan)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
           onShowWords={showWords}

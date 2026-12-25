@@ -18,6 +18,7 @@ import { useSnackbar } from "../system/snackbar";
 import { SignOutDialog } from "./AccountDialogs";
 import { fileActionNote, removalNote, signOutDialog } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
+import { useLivePlan } from "./live-plan";
 
 export function SignOutButton({
   canPush,
@@ -48,10 +49,16 @@ export function SignOutButton({
     }
   };
 
-  const signOut = async (confirm: string) => {
+  useLivePlan(
+    plan,
+    () => planSignOut(localDataPort(), { canPush: false }),
+    setPlan,
+  );
+
+  const signOut = async (confirm: string, shown: SignOutPlan) => {
     setPlan(null);
     try {
-      await auth.signOut({ confirm });
+      await auth.signOut({ confirm, shown });
       haptic("confirm");
       router.replace("/sign-in");
     } catch (error) {
@@ -85,7 +92,7 @@ export function SignOutButton({
       {plan ? (
         <SignOutDialog
           dialog={signOutDialog(plan)}
-          onConfirm={(typed) => void signOut(typed)}
+          onConfirm={(typed) => void signOut(typed, plan)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
           onClose={() => setPlan(null)}

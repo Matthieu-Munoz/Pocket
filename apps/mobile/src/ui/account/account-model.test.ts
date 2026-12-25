@@ -245,7 +245,7 @@ describe("_Se déconnecter_'s dialog", () => {
   it.each([
     [
       "unchanged",
-      "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
     ],
     [
       "unsure",

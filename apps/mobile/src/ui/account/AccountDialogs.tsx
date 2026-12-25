@@ -61,19 +61,20 @@ export function TypedConfirmSheet({
   const onTyped = setHeld ?? setOwn;
   // The button closes the sheet (its slide down), then confirms: a caller
   // that drops the sheet in `onConfirm` doesn't rip it off the screen.
-  const confirmed = useRef(false);
+  // What was on it at the press is what is confirmed, whatever moves since.
+  const confirmed = useRef<(() => void) | null>(null);
   return (
     <FormSheet
       title={title}
       dirty={false}
       prose
-      onClose={() => (confirmed.current ? onConfirm() : onClose())}
+      onClose={() => (confirmed.current ?? onClose)()}
       action={(close) => (
         <SheetButton
           label={confirm}
           disabled={!matches(typed)}
           onPress={() => {
-            confirmed.current = true;
+            confirmed.current = onConfirm;
             close();
           }}
         />
@@ -134,6 +135,13 @@ export function SignOutDialog({
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
+  // The question changed under the word: it is typed for what is read now.
+  const said = dialog.body.join("\n");
+  const [typedFor, setTypedFor] = useState(said);
+  if (typedFor !== said) {
+    setTypedFor(said);
+    setTyped("");
+  }
   const links: SheetLink[] = [
     ...(dialog.showWords && onShowWords
       ? [{ label: dialog.showWords, onPress: onShowWords }]
