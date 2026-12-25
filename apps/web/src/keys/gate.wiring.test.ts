@@ -42,7 +42,8 @@ const entry = `
       window.meAsked = (window.meAsked ?? 0) + 1;
       if (window.meFails-- > 0) throw new TypeError("offline");
     }
-    if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
+    if (path.endsWith("/api/me")) window.meRead = (window.meRead ?? 0) + 1;
+    if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: window.epoch ?? 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
     if (path.endsWith("/api/pairings")) return json({ id: ID(7), expiresAt: new Date(Date.now() + 300_000).toISOString() });
     if (path.includes("/api/pairings/")) {
       // The phone's side, from the code on the page.
@@ -241,6 +242,20 @@ describe("words noted here whose change of key isn't through", () => {
       p.evaluate(
         `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:0${minute}:00.000Z" } })`,
       );
+    // A server that answers nothing for a while, then does, is no return of
+    // the connection: the page was never offline.
+    await p.evaluate(`{
+      window.realFetch = window.fetch;
+      window.pings = 0;
+      window.fetch = async (url, init) => {
+        if (String(url).endsWith("/api/health")) window.pings++;
+        return window.realFetch(url, init);
+      };
+    }`);
+    await expect
+      .poll(() => p.evaluate("window.pings"), { timeout: 20_000 })
+      .toBeGreaterThan(0);
+    expect(await still()).toBe(online);
     // Two failures: each try may send every record, so not at once.
     await synced(5);
     expect(await still()).toBe(online);
@@ -253,6 +268,35 @@ describe("words noted here whose change of key isn't through", () => {
     await p.waitForTimeout(6_000);
     expect(await commits()).toBe(last);
   }, 30_000);
+});
+
+describe("another device changed the key, and there is nothing to send here", () => {
+  it("the page shown again reads it, and asks to be added", async () => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    const p = page;
+    await p.locator("[data-pairing-code]").waitFor();
+    const shown = () =>
+      p.evaluate(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const reads = () => p.evaluate("window.meRead") as Promise<number>;
+    await p.evaluate(`{
+      window.heldKey = { epoch: 2, proof: "${"A".repeat(43)}" };
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await p.locator("#budget").waitFor();
+    await p.waitForTimeout(500);
+    const before = await reads();
+    await shown();
+    await expect.poll(reads).toBe(before + 1);
+    await p.waitForTimeout(300);
+    // The same key: one read, no check.
+    expect(await reads()).toBe(before + 1);
+    expect(await p.locator("#budget").isVisible()).toBe(true);
+    await p.evaluate("window.epoch = 3");
+    await shown();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+  });
 });
 
 describe("a key the relay refuses", () => {

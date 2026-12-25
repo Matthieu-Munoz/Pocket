@@ -4501,10 +4501,10 @@
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "Only when a waiting change is tried again; nothing shown changes",
-    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
+    "reason": "The usual page of a browser to add again, sooner; nothing new moves",
+    "evidence": "Read against the offline previews; gate.wiring.test.ts and stakes.wiring.test.ts in Chromium; key-watch.test.ts; e2e tabs",
     "area": "devices",
-    "digest": "d899fa1944f74cb612dede2e70fe0c5e4a38487582c9f7d337cae2f233292391"
+    "digest": "11bb0b682672c8de61833805e05a28dbbf2d08979a0ad985349419d911c044ce"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",

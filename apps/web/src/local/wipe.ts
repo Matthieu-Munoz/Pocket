@@ -247,12 +247,16 @@ async function wipeNow({ pocketId, through, confirmed }: Wiping) {
 async function emptyWhole({ pocketId, through, confirmed, asked }: Wiping) {
   const idb = defaultIndexedDb();
   let here: ThisBrowser | null = null;
+  let kept: Error = new StoreKeptError();
   try {
     if (!confirmed) requireKept(pocketId);
-    if (asked && Date.now() - asked.at >= SURE_MS) throw new StoreKeptError();
-    // Looked at first: the other tabs close their store only to have it go.
-    if (asked && (await revisionIn(pocketId, idb)) !== asked.seen)
-      throw new StoreKeptError();
+    if (asked) {
+      // Looked at first: the other tabs close their store only to have it go.
+      const now = await revisionIn(pocketId, idb);
+      // Only the key and the words are left to keep.
+      if (now === null) kept = new Error("local store: gone already");
+      if (now !== asked.seen || Date.now() - asked.at >= SURE_MS) throw kept;
+    }
     here = await thisBrowser();
     // As the tab that asked would have: the other ones hear it (`noteChanged`).
     forgetHere();
@@ -266,7 +270,7 @@ async function emptyWhole({ pocketId, through, confirmed, asked }: Wiping) {
   } catch {
     if (here?.deviceId)
       noteThisBrowser({ pocketId: here.pocketId, deviceId: here.deviceId });
-    throw new StoreKeptError();
+    throw kept;
   }
   // Closed from here on, the rest still goes: its store is no reason to stay.
   note({ pocketId, through, confirmed: true });

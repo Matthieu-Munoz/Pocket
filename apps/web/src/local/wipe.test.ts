@@ -409,7 +409,7 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     expect(await left()).toEqual(ALL);
   });
 
-  it("its store gone since, nobody knows how: the key and the words stay, and that is said", async () => {
+  it("its store gone since, nobody knows how: the key and the words stay, and the budget isn't said to", async () => {
     const { left, marked, told, idb } = await asked();
     for (const { name } of await idb.databases())
       if (name === storeDatabaseName(POCKET)) idb.deleteDatabase(name);
@@ -417,7 +417,7 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     await finishWipe();
     expect(await left()).toEqual({ ...ALL, store: false });
     expect(marked()).toBe(false);
-    expect(told.get("pocket.wipe.failed")).toBe("kept");
+    expect(told.get("pocket.wipe.failed")).toBe("part");
   });
 
   it("closed once the store is gone, before the key: the next page ends it", async () => {

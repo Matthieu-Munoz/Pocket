@@ -49,7 +49,6 @@ import {
 } from "@/local";
 import { OtherStoreKeyError } from "@/local/tabs";
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { LateScreen } from "@/ui/system/late-screen";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -283,7 +282,8 @@ function Lock({
   const device = useKeysDevice() as KeysDevice;
   const snackbar = useSnackbar();
   // The mode read again: a stopped copy's screen shows.
-  const recheckMode = useSyncMode()?.recheck;
+  const mode = useSyncMode();
+  const recheckMode = mode?.recheck;
   const [view, setView] = useState<LockView>({ kind: "none" });
   const [firstSync, setFirstSync] = useState(false);
   const [lockedTry, setTry] = useState(0);
@@ -445,10 +445,46 @@ function Lock({
   useEffect(() => {
     if (answer || synced) next(answer ? undefined : "well");
   }, [answer, synced, next]);
-  const online = useOnline();
+  // The connection's own return: a server that answers again isn't one.
   useEffect(() => {
-    if (online) next("online");
-  }, [online, next]);
+    const back = () => next("online");
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [next]);
+  // Another device changed the key, and nothing goes up from here to be told:
+  // the epoch `GET me` reads as the page is shown, or while it stays so, moved.
+  const epoch = mode?.me?.pocket.keyEpoch;
+  const known = useRef(epoch);
+  useEffect(() => {
+    if (known.current && epoch !== known.current) setRound((n) => n + 1);
+    known.current = epoch;
+  }, [epoch]);
+  const watching =
+    useStoreSelect(
+      (s) =>
+        s.phase === "ready" &&
+        !!s.sync &&
+        !["offline", "off", "signedOut"].includes(s.sync.state),
+    ) && mode?.me?.pocket.syncMode === "cloud";
+  useEffect(() => {
+    if (!watching || !recheckMode) return;
+    let stop: (() => void) | null | undefined;
+    loadLaunch().then(
+      ({ watchKey }) => {
+        if (stop === null) return;
+        stop = watchKey(
+          pocketId,
+          async () => (await recheckMode()).pocket.keyEpoch,
+          () => known.current,
+        );
+      },
+      () => {},
+    );
+    return () => {
+      stop?.();
+      stop = null;
+    };
+  }, [watching, recheckMode, pocketId]);
   const waits = usePhrase(pocketId)?.waits !== undefined;
   useEffect(() => {
     if (waits) setRound((n) => n + 1);

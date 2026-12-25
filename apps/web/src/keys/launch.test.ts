@@ -896,6 +896,29 @@ describe("a rotation the server gives no word on", () => {
   );
 });
 
+describe("a change of key Pocket puts off", () => {
+  it.each(["sync_off", "key_unconfirmed"] as const)(
+    "%s: kept as it was, not concluded, and it ends at a later try",
+    async (code) => {
+      const w = await world();
+      const { p, tab } = await opened(w);
+      const from = startRotation(provider, { pocketId: w.pocketId, epoch: 1 });
+      state.before = (key) => {
+        if (key === "keysRotate")
+          throw new ApiError(409, code, ERROR_MESSAGES[code]);
+      };
+      await expect(rotateFrom(w, p, tab, from)).rejects.toMatchObject({ code });
+      const said: string[] = [];
+      await expect(w.launch(p, tab, said)).rejects.toMatchObject({ code });
+      expect(said).toEqual(code === "sync_off" ? [ERROR_MESSAGES[code]] : []);
+      expect((await p.savedRotation(w.pocketId))?.epoch).toBe(2);
+      state.before = null;
+      expect(await w.launch(p, tab)).toEqual({ stale: undefined });
+      expect((await w.pocket()).keyEpoch).toBe(2);
+    },
+  );
+});
+
 describe("a Pocket whose key isn't confirmed", () => {
   it("makes no words, for a change of key or of words, and says so", async () => {
     const w = await world();

@@ -57,6 +57,8 @@ type LaunchDeps = {
   say(message: string): void;
 };
 
+export { watchKey } from "./key-watch";
+
 /**
  * `stale`: the account's state when this browser needs the Pocket's new key,
  * null when it holds it, undefined when nothing was asked (a rotation is on
@@ -140,10 +142,12 @@ async function resumeRotation(
     }
     // Words noted here wait: the pages about them say so, and it is asked again.
     if (unanswered(error) && rotationWords(pocketId)) throw error;
+    const code = error instanceof ApiError ? error.code : null;
     // An older Pocket's key still to be confirmed: nothing to do here.
-    if (!(error instanceof ApiError && error.code === "key_unconfirmed"))
-      d.say(keysErrorMessage(error));
-    if (unanswered(error)) throw error;
+    if (code !== "key_unconfirmed") d.say(keysErrorMessage(error));
+    // Put off, not refused: asked again too, once syncs go well.
+    if (unanswered(error) || code === "key_unconfirmed" || code === "sync_off")
+      throw error;
     return "ended";
   }
 }
