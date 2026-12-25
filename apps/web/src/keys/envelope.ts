@@ -26,6 +26,7 @@ import {
   newDataKey,
   newPhrase,
 } from "@pocket/shared";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 import type { KeyStore } from "@/local";
 import {
   FIRST_ENVELOPE,
@@ -106,18 +107,16 @@ export async function wordsOpenStored(
  * browser read it.
  */
 export const changedElsewhere = (error: unknown): boolean =>
-  error instanceof ApiError &&
-  error.status === 409 &&
-  error.code === "conflict";
+  isPocketAnswer(error) && error.code === "conflict";
 
 /** The Pocket's key is another one, for sure. */
 export const otherKey = (error: unknown): boolean =>
-  error instanceof ApiError &&
+  isPocketAnswer(error) &&
   (error.code === "key_refused" || error.code === "epoch_stale");
 
 /** The relay won't take the envelope as it is: its key or its Pocket has to change first. */
 export const refusedKey = (error: unknown): boolean =>
-  error instanceof ApiError &&
+  isPocketAnswer(error) &&
   (error.code === "key_unconfirmed" ||
     error.code === "key_refused" ||
     error.code === "epoch_stale");

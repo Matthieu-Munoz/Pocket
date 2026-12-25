@@ -27,21 +27,19 @@ describe("AskAgain", () => {
     expect(again.due(1e9)).toBe(false);
   });
 
-  it("back online it asks at once; after a sync that ends well, at once the first time only", () => {
+  it("back online, or after a sync that ends well: at once the first time, then every five seconds at most, however many failures", () => {
     const again = new AskAgain();
-    expect([again.due(0, "online"), again.due(0, "well")]).toEqual([
-      false,
-      false,
-    ]);
-    again.failed(0);
-    expect([again.due(0, "well"), again.due(0, "well")]).toEqual([true, false]);
-    again.failed(0);
-    expect([again.due(1, "well"), again.due(1, "online")]).toEqual([
-      false,
-      true,
-    ]);
-    again.failed(0);
-    expect(again.due(20_000, "well")).toBe(true);
+    expect([again.due(0, true), again.wait(0)]).toEqual([false, null]);
+    for (let i = 0; i < 12; i++) {
+      again.failed(0);
+      const floor = i === 0 ? 0 : 5_000;
+      expect(again.wait(0)).toBe(floor);
+      if (floor) expect(again.due(floor - 1, true)).toBe(false);
+      expect([again.due(floor, true), again.due(floor, true)]).toEqual([
+        true,
+        false,
+      ]);
+    }
   });
 });
 

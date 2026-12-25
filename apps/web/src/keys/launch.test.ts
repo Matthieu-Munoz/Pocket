@@ -11,6 +11,7 @@ import {
   bytesToBase64url,
   type CommandInput,
   dataKeyFromWords,
+  ERROR_MESSAGES,
   envelopeForWords,
   type Id,
   type IsoDate,
@@ -1170,6 +1171,28 @@ describe("changing the words", () => {
           throw new ApiError(409, code, "La requête est invalide");
       };
       expect(await words.startNewWords(d, w.pocketId)).toEqual({ say: add });
+    },
+  );
+
+  it.each([409, 400, 403])(
+    "a %s that isn't Pocket's own proves nothing: nobody says which ones count, and the new ones stay",
+    async (status) => {
+      const { w, p, words, made, note } = await shown();
+      state.before = (key) => {
+        if (key === "keysEnvelopePut")
+          throw new ApiError(
+            status,
+            status === 409 ? "conflict" : "server",
+            ERROR_MESSAGES.network,
+          );
+      };
+      const error = await note().catch((e: unknown) => e);
+      expect(error).toMatchObject({ unchanged: false });
+      expect(words.newWordsMessage(error)).toMatch(/^Pocket ne sait pas/);
+      expect(await p.phraseVault().next(w.pocketId)).toMatchObject({
+        words: made,
+        sent: true,
+      });
     },
   );
 

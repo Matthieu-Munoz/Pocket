@@ -20,6 +20,7 @@ import {
   keyProofOf,
   newPhrase,
 } from "@pocket/shared";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 import { pendingEnvelopeItem } from "@/local/first-envelope";
 import {
   changedElsewhere,
@@ -61,12 +62,9 @@ export function newWordsMessage(error: unknown): string {
   return `${NEW_WORDS.unchanged} ${why}`;
 }
 
-/** The server answered no: this very request changed nothing, now or later. */
+/** Pocket answered no: this very request changed nothing, now or later. */
 const refusal = (error: unknown): boolean =>
-  error instanceof ApiError &&
-  error.status >= 400 &&
-  error.status !== 408 &&
-  !unanswered(error);
+  isPocketAnswer(error) && !unanswered(error);
 
 function oneAtATime<T>(pocketId: Id, run: () => Promise<T>): Promise<T> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;

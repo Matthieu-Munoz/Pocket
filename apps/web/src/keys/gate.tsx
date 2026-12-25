@@ -430,15 +430,23 @@ function Lock({
   const synced = useStoreSelect((s) =>
     s.sync?.state === "idle" ? s.sync.lastSyncedAt : null,
   );
-  const next = useCallback((on?: "well" | "online") => {
-    if (again.current.due(Date.now(), on)) setRound((n) => n + 1);
+  const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const next = useCallback((good: boolean) => {
+    const now = Date.now();
+    if (again.current.due(now, good)) return setRound((n) => n + 1);
+    if (!good) return;
+    // Too close to the last try: this sign counts a moment later.
+    clearTimeout(soon.current);
+    const wait = again.current.wait(now);
+    if (wait !== null) soon.current = setTimeout(next, wait, true);
   }, []);
+  useEffect(() => () => clearTimeout(soon.current), []);
   useEffect(() => {
-    if (answer || synced) next(answer ? undefined : "well");
+    if (answer || synced) next(!answer);
   }, [answer, synced, next]);
   const online = useOnline();
   useEffect(() => {
-    if (online) next("online");
+    if (online) next(true);
   }, [online, next]);
   const waits = usePhrase(pocketId)?.waits !== undefined;
   useEffect(() => {

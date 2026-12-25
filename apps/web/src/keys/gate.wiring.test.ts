@@ -237,13 +237,14 @@ describe("words noted here whose change of key isn't through", () => {
     await p.context().setOffline(false);
     await expect.poll(commits).toBeGreaterThan(silent);
     const online = await still();
-    await p.evaluate(
-      `{ const now = Date.now; Date.now = () => now() + 3_600_000; }`,
-    );
+    // Seconds after a second failure, not once its grown wait is over.
     await p.evaluate(
       `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:05:00.000Z" } })`,
     );
-    await expect.poll(commits).toBeGreaterThan(online);
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(online);
+    const last = await still();
+    await p.waitForTimeout(6_000);
+    expect(await commits()).toBe(last);
   }, 30_000);
 });
 

@@ -19,31 +19,43 @@ import {
   keyRoute,
   type MeResponse,
 } from "@pocket/shared";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 
 /**
- * When a check that didn't conclude (offline) is asked again: back online, at
- * the first sync that ends well, else at a later sync, once a wait that grows
- * with each failure is over. Nothing is asked by itself.
+ * When a check that didn't conclude (offline) is asked again: back online or
+ * at a sync that ends well, at once the first time and `AGAIN_MS` after each
+ * later failure; else at a later sync, once a wait that grows with each
+ * failure is over. Nothing is asked by itself.
  */
 export class AskAgain {
   private failures = 0;
-  private at: number | null = null;
+  private failedAt: number | null = null;
 
   failed(now: number): void {
-    this.at = now + Math.min(AGAIN_MS * 2 ** this.failures++, AGAIN_MAX_MS);
+    this.failures++;
+    this.failedAt = now;
   }
 
   concluded(): void {
     this.failures = 0;
-    this.at = null;
+    this.failedAt = null;
   }
 
-  /** Once for each failure. `well`: a sync just ended well, `online`: the browser is back online. */
-  due(now: number, on?: "well" | "online"): boolean {
-    if (this.at === null) return false;
-    const atOnce = on === "online" || (on === "well" && this.failures === 1);
-    if (!atOnce && now < this.at) return false;
-    this.at = null;
+  /** How long a good sign still has to wait; null: nothing to ask. */
+  wait(now: number, good = true): number | null {
+    if (this.failedAt === null) return null;
+    const after = good
+      ? this.failures === 1
+        ? 0
+        : AGAIN_MS
+      : Math.min(AGAIN_MS * 2 ** (this.failures - 1), AGAIN_MAX_MS);
+    return Math.max(0, this.failedAt + after - now);
+  }
+
+  /** Once for each failure. `good`: a sync just ended well, or the browser is back online. */
+  due(now: number, good = false): boolean {
+    if (this.wait(now, good) !== 0) return false;
+    this.failedAt = null;
     return true;
   }
 }
@@ -74,7 +86,7 @@ export function stoppedCopy(me: MeResponse): boolean {
   return me.devices.some((d) => d.id === me.deviceId && d.stoppedAt != null);
 }
 
-/** No answer, or none that says anything: asked again later. */
+/** No answer, or none that says anything (not Pocket's own, even a 4xx): asked again later. */
 export const unanswered = (error: unknown): boolean =>
   error instanceof ApiError &&
-  (error.status === 0 || error.status === 429 || error.status >= 500);
+  (error.status === 429 || error.status >= 500 || !isPocketAnswer(error));

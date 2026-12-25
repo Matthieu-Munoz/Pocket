@@ -4111,10 +4111,10 @@
   "apps/web/src/app/connexion/sign-in-form.tsx": {
     "decision": "reuse",
     "ids": ["controls.message.open"],
-    "reason": "The line about data left here uses the same approved reveal, now also when this page is the one that couldn't empty the browser.",
-    "evidence": "e2e/leave.spec.ts: a tab closed before the sign-out answered, reached",
+    "reason": "The one note slot opens as before; it can hold one more sentence, for a sign-out that left everything here.",
+    "evidence": "leave.spec and auth.spec on the production build; screenshots at 390 and 1280, light and dark",
     "area": "sign-in",
-    "digest": "daa01c67e4697f231880a3a82c37e77b1c87239cdaf3b93326e5baa8468d130d"
+    "digest": "9823a7611d82a193e88e706e87cc44c3b1773607f173f9d2f5ceb645d7089c92"
   },
   "apps/web/src/app/error.tsx": {
     "decision": "unchanged",
@@ -4484,10 +4484,10 @@
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "Only when the launch asks again changed; the cover and the lock move as before.",
-    "evidence": "src/keys/gate.wiring.test.ts in Chromium, reduced motion included",
+    "reason": "Only when a check is asked again changed; nothing it draws did.",
+    "evidence": "gate.wiring.test.ts and keys.spec on the production build",
     "area": "devices",
-    "digest": "707492ba27664c7cacdde45e27fe0f3155faffe14de08015b2d89a5a29affb0c"
+    "digest": "5ba0c9212a0df27f8b896a63bf0ebda12c09781d76c90cd6b3e823742166f645"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
@@ -4506,10 +4506,10 @@
       "controls.message.open",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "The line over the buttons and the kit's own use the approved reveal; the button waits with the approved pending state.",
-    "evidence": "e2e/keys.spec.ts and tabs.spec.ts; shots at 390 and 1280, light and dark",
+    "reason": "The kit's note opens the same way on screen; a plain box around it hides it on paper.",
+    "evidence": "keys.spec with print media, both kits, on the production build",
     "area": "recovery",
-    "digest": "ace53b8a587606dc231e2f238b02fdd8e88368f212504967441fa6893113d783"
+    "digest": "85f0fdffa030774a4fda7da945d005a66bde79fc6d551d1fd97468407e272745"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -4540,10 +4540,10 @@
       "controls.button.press",
       "controls.button.cancel"
     ],
-    "reason": "The unlock pages open Reglages own sign-out dialog, its motion unchanged",
-    "evidence": "unlock.spec.ts 6 passed on the production build, src/keys vitest, screenshots compact and expanded, light and dark at rest; moving and reduced captures pending",
+    "reason": "Which failed answer counts as signed out changed; nothing it draws did.",
+    "evidence": "typecheck and unlock.spec on the production build",
     "area": "settings",
-    "digest": "5e823224a9d76af7a20f0dc144ea80c768c29b3648995c86dad92b73bdd258e9"
+    "digest": "63e900353072d5a7cd75e28921b28b3f406f619c86d2daa90c46fb5dfea70d90"
   },
   "apps/web/src/keys/sync-section.tsx": {
     "decision": "reuse",
@@ -4607,10 +4607,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "The store's provider draws nothing; the wipe's code comes later.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "A written edit also settles an earlier failed sign-out; nothing drawn or timed changed.",
+    "evidence": "leave.spec on the production build",
     "area": "controls",
-    "digest": "c5efb71a16c94d2d41a3be0b7b7f3356a425187a5f4c583fd1d00914cd9d0196"
+    "digest": "04632df48a58e01e9a03335679d51fda7dc23587bfef88605d2c5000a11720df"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -8219,10 +8219,10 @@
       "controls.message.open",
       "controls.dependent.open"
     ],
-    "reason": "The words' line in the dialog changes its text only; the dialog and its reveal move as before.",
-    "evidence": "e2e/keys.spec.ts shot sign-out-words-wait; e2e/leave.spec.ts",
+    "reason": "How the sign-out is asked for changed; the dialog, its pending state and its messages are the same.",
+    "evidence": "leave.spec on the production build",
     "area": "settings",
-    "digest": "c13e841e29530aec54e4f101b34017c32a0c08eb6acd23b4ce8cdb9b19e5e7c2"
+    "digest": "3eda6547f82b0798e511ddfcad239cc6b440e974c23db0c0517c04d478628666"
   },
   "apps/web/src/ui/emoji/emoji-ready.tsx": {
     "decision": "unchanged",
