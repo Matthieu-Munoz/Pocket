@@ -164,6 +164,8 @@ export async function shoot(page: Page, name: string) {
       await page.waitForTimeout(200);
       await page.screenshot({
         path: `${dir}/${name}-${width}-${colorScheme}.png`,
+        // Nor the words the page shows.
+        mask: [page.getByRole("list", { name: "Tes 12 mots" })],
       });
     }
   }
