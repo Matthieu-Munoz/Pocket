@@ -12,10 +12,11 @@ import { answered } from "@/ui/pocket/use-online";
 import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { Button } from "./button";
 
-const UPDATED = "Pocket a changé de version. Recharge la page.";
-const RELOAD = "Recharger";
+export const UPDATED = "Pocket a changé de version. Recharge la page.";
+export const RELOAD = "Recharger";
 
-const serverAnswers = () =>
+/** Online, so a file that didn't come is gone. */
+export const serverAnswers = () =>
   fetch("/api/health", { cache: "no-store" }).then(
     (res) => answered(res.status),
     () => false,

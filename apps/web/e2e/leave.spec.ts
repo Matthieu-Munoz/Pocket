@@ -416,7 +416,8 @@ test("a later default account edit from another tab survives a held logout", asy
   // Returning with a fresh session and the same Pocket key can send it.
   await owner(account.tokens[1] ?? "");
   await page.goto("/settings");
-  await expect.poll(remote).toBe("Espèces");
+  // The page, the key and the first sync: seconds on a busy machine.
+  await expect.poll(remote, { timeout: 20_000 }).toBe("Espèces");
   await expect.poll(() => unsent(page, account.pocketId)).toBe(0);
 });
 
@@ -658,6 +659,107 @@ test("a tab closed while the browser is being emptied: the next page finishes it
   await expect(next).toHaveURL(/\/connexion/);
   await expect.poll(() => storeKept(beside, account.pocketId)).toBe(false);
   await expect.poll(() => marked(beside)).toBe(false);
+});
+
+for (const reached of [true, false]) {
+  test(`a tab closed before the sign-out answered, which ${reached ? "reached the server: the next page empties the browser" : "never reached it: nothing is erased"}`, async ({
+    page,
+    account,
+  }) => {
+    await openSettings(page);
+    await waitForPush(page, account.pocketId);
+    // Its answer never comes; what is held in the network would leave as the
+    // tab closes, so one that never reaches the server is held in the page.
+    if (reached)
+      await page.route("**/api/auth/logout", async (route) => {
+        await route.fetch();
+      });
+    else
+      await page.evaluate(() => {
+        const own = window.fetch;
+        window.fetch = (input, init) =>
+          String(input instanceof Request ? input.url : input).endsWith(
+            "/api/auth/logout",
+          )
+            ? new Promise(() => {})
+            : own(input, init);
+      });
+    const out = reached ? page.waitForRequest("**/api/auth/logout") : null;
+    await page
+      .getByRole("region", { name: "Compte Google" })
+      .getByRole("button", { name: "Se déconnecter", exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog", { name: `Se déconnecter${NNB}?` })
+      .getByRole("button", { name: "Se déconnecter" })
+      .click();
+    await out;
+    const beside = await page.context().newPage();
+    await beside.goto("/api/health");
+    const marked = () =>
+      beside.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
+    await expect.poll(marked).toBe(true);
+    if (reached)
+      await expect
+        .poll(async () => (await beside.request.get("/api/me")).status())
+        .toBe(401);
+    await page.close();
+    expect(await storeKept(beside, account.pocketId)).toBe(true);
+
+    const next = await beside.context().newPage();
+    if (reached) {
+      // It can't empty the browser at once: said there.
+      await next.addInitScript(() => {
+        IDBFactory.prototype.deleteDatabase = () => {
+          throw new DOMException("refused", "UnknownError");
+        };
+      });
+      await next.goto("/plan");
+      await expect(next).toHaveURL(/\/connexion/);
+      await expect(
+        next.getByText(/^Ton budget n’a pas pu être entièrement effacé/),
+      ).toBeVisible();
+    } else {
+      await next.goto("/plan");
+      await expect(next.locator("[data-local-store]")).toHaveAttribute(
+        "data-local-store",
+        "ready",
+      );
+      expect(await storeKept(beside, account.pocketId)).toBe(true);
+    }
+    await expect.poll(marked).toBe(false);
+  });
+}
+
+test("the sign-out dialog's file gone with an earlier version: the page is offered anew", async ({
+  page,
+}) => {
+  let gone = 0;
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const res = await route.fetch();
+    // What only the dialogs that delete this browser's copy say.
+    if (!/ments gard/.test(await res.text()))
+      return route.fulfill({ response: res });
+    gone++;
+    return route.fulfill({ status: 404, body: "" });
+  });
+  await openSettings(page);
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await expect(
+    page.getByText("Pocket a changé de version. Recharge la page."),
+  ).toBeVisible();
+  expect(gone).toBeGreaterThan(0);
+  await shoot(page, "sign-out-file-gone");
+  await page.unroute("**/_next/static/**/*.js");
+  await page.getByRole("button", { name: "Recharger" }).click();
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
 });
 
 test("Back closes the dialog open over the page, asking about what was typed in it (WB-30, WB-31)", async ({

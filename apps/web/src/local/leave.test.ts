@@ -59,6 +59,36 @@ describe("signOutAndWipe", () => {
     expect(wipe).not.toHaveBeenCalled();
   });
 
+  it("is noted before it is asked; a failure asks whether the session ended all the same", async () => {
+    const run = async (ended: boolean | null) => {
+      const order: string[] = [];
+      const step = (name: string) => async () => void order.push(name);
+      const end = await signOutAndWipe({
+        unsent: noUnsent,
+        asked: {
+          mark: step("mark"),
+          ended: async () => {
+            order.push("ended");
+            return ended;
+          },
+        },
+        logout: async () => {
+          order.push("logout");
+          throw new ApiError(0, "network", "x");
+        },
+        wipe: step("wipe"),
+      }).then(
+        () => "out",
+        () => "in",
+      );
+      return [...order, end];
+    };
+    const asked = ["mark", "logout", "ended"];
+    expect(await run(true)).toEqual([...asked, "wipe", "out"]);
+    expect(await run(false)).toEqual([...asked, "in"]);
+    expect(await run(null)).toEqual([...asked, "in"]);
+  });
+
   it("a wipe that fails doesn't keep the browser signed in, and is told", async () => {
     const wipeFailed = vi.fn();
     await expect(

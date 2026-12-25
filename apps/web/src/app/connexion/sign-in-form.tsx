@@ -4,7 +4,7 @@ import type { SignInResponse } from "@pocket/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, trackedFetch } from "@/lib/api";
 import { useSearchParams } from "@/lib/route";
-import { takeWipeFailed } from "@/local/wipe-note";
+import { onWipeFailed, takeWipeFailed } from "@/local/wipe-note";
 import { placeAfterSignIn } from "@/ui/pocket/sign-in-place";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
@@ -51,10 +51,15 @@ export function SignInForm({
     return null;
   });
   const [busy, setBusy] = useState(false);
-  // Read once this page is in the browser: the sign-out left it in this tab.
+  // Read once this page is in the browser: the sign-out left it in this tab,
+  // or this page finishes it.
   const [left, setLeft] = useState(false);
   useEffect(() => {
-    if (takeWipeFailed()) setLeft(true);
+    const read = () => {
+      if (takeWipeFailed()) setLeft(true);
+    };
+    read();
+    return onWipeFailed(read);
   }, []);
   // One slot: what is left here first, then what the sign-in itself says.
   const said = left ? [C.wipeFailed, note].filter(Boolean).join(" ") : note;

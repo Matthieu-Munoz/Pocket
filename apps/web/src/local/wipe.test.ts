@@ -13,6 +13,7 @@ import { KeyStore } from "./key";
 import { storedKeyMark } from "./store-info";
 import {
   asideInBrowser,
+  markAsked,
   outboxRevision,
   StoreKeptError,
   unsentInBrowser,
@@ -227,6 +228,81 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     expect(await stored()).toBe(false);
     expect(items.has("pocket.wiping")).toBe(false);
     expect(finishWipe()).toBeNull();
+  });
+
+  /** What the server says of the session as the next page asks. */
+  const session = (answer: () => Promise<Response>) =>
+    vi.stubGlobal("fetch", vi.fn(answer));
+  const mine = "0193a5b2-7c00-7000-8000-0000000000d1";
+  const asked = async () => {
+    const b = await browser();
+    b.items.set(
+      "pocket.keys.here",
+      JSON.stringify({ pocketId: POCKET, deviceId: mine }),
+    );
+    await markAsked(POCKET, 0);
+    expect(b.items.has("pocket.wiping")).toBe(true);
+    return b;
+  };
+
+  it.each([
+    ["ended", async () => new Response("{}", { status: 401 })],
+    ["another one's now", async () => Response.json({ deviceId: "other" })],
+  ])(
+    "asked, then its answer never seen: the session %s, the next page empties the browser",
+    async (_, answer) => {
+      const { items, stored } = await asked();
+      session(answer);
+      await finishWipe();
+      expect(await stored()).toBe(false);
+      expect(items.has("pocket.wiping")).toBe(false);
+      expect(items.has("pocket.keys.here")).toBe(false);
+    },
+  );
+
+  it("asked, and it never reached the server: nothing is erased, and the note goes", async () => {
+    const { items, stored } = await asked();
+    session(async () => Response.json({ deviceId: mine }));
+    await finishWipe();
+    expect(await stored()).toBe(true);
+    expect(items.has("pocket.wiping")).toBe(false);
+    expect(items.has("pocket.keys.here")).toBe(true);
+  });
+
+  it.each([
+    ["offline", async () => Promise.reject(new TypeError("offline"))],
+    ["on a 503", async () => new Response("", { status: 503 })],
+  ])(
+    "asked, and nobody can say %s: nothing is erased, the next page asks again",
+    async (_, answer) => {
+      const { stored } = await asked();
+      session(answer);
+      await finishWipe();
+      expect(await stored()).toBe(true);
+      session(async () => new Response("{}", { status: 401 }));
+      await finishWipe();
+      expect(await stored()).toBe(false);
+    },
+  );
+
+  it("the next page that can't empty it says so", async () => {
+    const { idb } = await browser();
+    const told = new Map<string, string>();
+    const heard = vi.fn();
+    vi.stubGlobal("window", {
+      dispatchEvent: heard,
+      sessionStorage: { setItem: (k: string, v: string) => told.set(k, v) },
+    });
+    void wipeNoted(
+      { pocketId: POCKET, confirmed: false },
+      () => new Promise(() => {}),
+    );
+    idb.deleteDatabase = () => {
+      throw new Error("refused");
+    };
+    await finishWipe();
+    expect(told.get("pocket.wipe.failed")).toBe("1");
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a change written since the person confirmed", async () => {

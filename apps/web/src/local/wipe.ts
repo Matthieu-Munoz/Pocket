@@ -9,6 +9,7 @@
 // relay has it yet).
 import type { Id } from "@pocket/shared";
 import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
+import { forgetHere, thisBrowser } from "@/keys/this-browser";
 import { PhraseVault, phraseVault } from "@/keys/vault";
 import { requireKept, turnedOffKey } from "@/sync-mode/kept-mark";
 import { pendingEnvelopeItem } from "./first-envelope";
@@ -20,7 +21,8 @@ import {
 } from "./idb";
 import { KeyStore } from "./key";
 import { asideIn, storeDatabaseName, unsentIn } from "./store-info";
-import { browserItems, unmark, type Wiping, wiping } from "./wipe-mark";
+import { browserItems, note, unmark, type Wiping, wiping } from "./wipe-mark";
+import { noteWipeFailed } from "./wipe-note";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
 export type SignOutGuard = { through: number };
@@ -100,13 +102,54 @@ export function wipeMarked(
   });
 }
 
-/** The marked wipe a closed tab left. Never fails: what stays is opened by the next sign-in. */
+/** The marked wipe a closed tab left. Never fails: what stays is said, and opened by the next sign-in. */
 export async function finishMarked(pocketId: Id): Promise<void> {
   await alone(pocketId, async () => {
     // The tab that was at it finished meanwhile.
     const now = wiping();
-    if (now) await wipeNow(now).finally(unmark);
-  }).catch(() => {});
+    if (!now || (now.asked !== undefined && !(await askedEnded(now)))) return;
+    await wipeNow(now).finally(unmark);
+  }).catch(() => noteWipeFailed());
+}
+
+/**
+ * The sign-out is about to be asked for: noted first, so a tab closed before
+ * the answer leaves the next page to find out (`askedEnded`).
+ */
+export async function markAsked(pocketId: Id, through: number): Promise<void> {
+  const here = await thisBrowser();
+  const asked = here?.pocketId === pocketId ? here.deviceId : null;
+  note({ pocketId, through, confirmed: false, asked });
+}
+
+const ASK_MS = 5_000;
+
+/**
+ * Whether the session a sign-out was asked for has ended. It hasn't: nothing
+ * goes, nor stays noted. Null, nobody can say: the next page asks again.
+ */
+export async function askedEnded(
+  mark: Pick<Wiping, "pocketId" | "asked"> | null = wiping(),
+): Promise<boolean | null> {
+  if (!mark) return null;
+  let ended: boolean;
+  try {
+    const res = await fetch("/api/auth/session", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(ASK_MS),
+    });
+    if (!res.ok && res.status !== 401) return null;
+    // Signed in again since, this browser is another device.
+    ended =
+      res.status === 401 ||
+      (mark.asked != null && (await res.json()).deviceId !== mark.asked);
+  } catch {
+    return null;
+  }
+  if (!ended) unmark();
+  // As the tab that asked would have: the other ones hear it (`noteChanged`).
+  else forgetHere();
+  return ended;
 }
 
 async function wipeNow({ pocketId, through, confirmed }: Wiping) {

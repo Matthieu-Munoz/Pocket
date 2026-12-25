@@ -5,7 +5,13 @@
 import type { Id } from "@pocket/shared";
 
 const WIPING = "pocket.wiping";
-export type Wiping = { pocketId: Id; through?: number; confirmed: boolean };
+export type Wiping = {
+  pocketId: Id;
+  through?: number;
+  confirmed: boolean;
+  /** The sign-out was asked for and isn't known to be done: this browser's device then, null unknown. */
+  asked?: Id | null;
+};
 
 let loading: Promise<typeof import("./wipe")> | null = null;
 /** The wipe's code; asked for again when it couldn't come. */
@@ -34,6 +40,14 @@ export function wiping(): Wiping | null {
   }
 }
 
+export function note(mark: Wiping): void {
+  try {
+    localStorage.setItem(WIPING, JSON.stringify(mark));
+  } catch {
+    // Storage refused: this tab does it alone.
+  }
+}
+
 export const unmark = () => browserItems()?.removeItem(WIPING);
 
 /**
@@ -45,11 +59,7 @@ export async function wipeNoted(
   mark: Wiping,
   before: () => Promise<void>,
 ): Promise<void> {
-  try {
-    localStorage.setItem(WIPING, JSON.stringify(mark));
-  } catch {
-    // Storage refused: this tab does it alone.
-  }
+  note(mark);
   return (await loadWipe()).wipeMarked(mark, before);
 }
 
