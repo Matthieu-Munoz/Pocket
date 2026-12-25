@@ -5,7 +5,8 @@
 // saved rotation is set aside (a resume would only be refused again) and the
 // phone pairs (`/pair`): the key it gets moves what it holds
 // (`handover.ts`). The same when another key passed it on the way.
-import { ApiError, RotationOvertakenError } from "@pocket/shared";
+import { RotationOvertakenError } from "@pocket/shared";
+import { pocketRefused } from "@/data/own-answer";
 
 export class RotationRefusedError extends Error {
   constructor() {
@@ -26,7 +27,7 @@ export async function rotateUnlessRefused<T>(
     if (error instanceof RotationOvertakenError)
       throw new RotationRefusedError();
     if (
-      error instanceof ApiError &&
+      pocketRefused(error) &&
       error.status === 409 &&
       error.code === "conflict"
     ) {

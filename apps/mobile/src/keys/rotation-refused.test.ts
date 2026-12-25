@@ -1,4 +1,8 @@
-import { ApiError, RotationOvertakenError } from "@pocket/shared";
+import {
+  ApiError,
+  ERROR_MESSAGES,
+  RotationOvertakenError,
+} from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 
@@ -32,6 +36,13 @@ describe("a rotation whose new envelope the relay refuses", () => {
         throw offline;
       }, drop),
     ).rejects.toBe(offline);
+    // A 409 that isn't Pocket's answer, as the client reads it.
+    const page = new ApiError(409, "conflict", ERROR_MESSAGES.network);
+    await expect(
+      rotateUnlessRefused(async () => {
+        throw page;
+      }, drop),
+    ).rejects.toBe(page);
     expect(drop).not.toHaveBeenCalled();
     expect(await rotateUnlessRefused(async () => 7, drop)).toBe(7);
   });
