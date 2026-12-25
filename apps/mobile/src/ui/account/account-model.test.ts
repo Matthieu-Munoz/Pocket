@@ -345,7 +345,7 @@ describe("after the account's deletion", () => {
     expect(
       forgetDialog({ kind: "cloud", unsent: 1, canExport: true }).body,
     ).toEqual([
-      "1 modification n’a pas été envoyée et ne pourra pas être reprise.",
+      "1 modification n’a pas été envoyée. Elle sera effacée avec le reste.",
     ]);
     expect(forgetDialog({ kind: "dataHome", canBackUp: true })).toMatchObject({
       typed: true,
