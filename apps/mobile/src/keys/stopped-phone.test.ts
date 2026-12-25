@@ -118,47 +118,53 @@ it("opened late, it says so once: nothing more is asked, its edit stays counted"
   expect(server.log.slice(asked)).toEqual([]);
 });
 
+// Every kill point, each in one of the runs.
+const RUNS = 4;
 describe.each([
   ["the 12 words, its old copy here", byWords, false],
   ["an approved code, its old copy deleted first", byCode, true],
 ])("stopped at any step while joining with %s", (_how, join, deleted) => {
-  it("shows its own screen or the budget, and joins from there", async () => {
-    let { phone, app, other } = await stopped();
-    for (let n = 0; ; n++) {
-      server.calm();
-      const kept = await app.c.unsentCount();
-      if (deleted) await app.mode.deleteThisPhoneData("SUPPRIMER");
-      app.killIn(n);
-      const done = await app.until(join(app, other).then(() => "done"));
-      app = await phone.launchApp();
-      const { phase } = await app.c.open();
-      if (phase === "ready") {
-        const route = await app.mode.followMode();
-        await app.sync();
-        const { screen } = await app.mode.readMode();
-        // The old copy behind its screen, or the budget as it is now.
-        if (route === null)
-          expect([n, app.names()]).toEqual([n, ["Ailleurs", "Livret"]]);
-        else expect([n, screen]).toEqual([n, "stopped"]);
-      } else expect([n, phase]).toEqual([n, "noKey"]);
-      if (!deleted) expect([n, await app.c.unsentCount()]).toEqual([n, kept]);
-      if (done !== "done") {
-        await join(app, other);
-        expect((await app.sync()).state).toBe("idle");
-        expect(app.names()).toEqual(["Ailleurs", "Livret"]);
-      } else {
-        expect(n).toBeGreaterThan(8);
-        return;
+  it.each(Array.from({ length: RUNS }, (_, run) => run))(
+    "shows its own screen or the budget, and joins from there (run %i of the steps)",
+    async (run) => {
+      let { phone, app, other } = await stopped();
+      for (let n = run; ; n += RUNS) {
+        server.calm();
+        const kept = await app.c.unsentCount();
+        if (deleted) await app.mode.deleteThisPhoneData("SUPPRIMER");
+        app.killIn(n);
+        const done = await app.until(join(app, other).then(() => "done"));
+        app = await phone.launchApp();
+        const { phase } = await app.c.open();
+        if (phase === "ready") {
+          const route = await app.mode.followMode();
+          await app.sync();
+          const { screen } = await app.mode.readMode();
+          // The old copy behind its screen, or the budget as it is now.
+          if (route === null)
+            expect([n, app.names()]).toEqual([n, ["Ailleurs", "Livret"]]);
+          else expect([n, screen]).toEqual([n, "stopped"]);
+        } else expect([n, phase]).toEqual([n, "noKey"]);
+        if (!deleted) expect([n, await app.c.unsentCount()]).toEqual([n, kept]);
+        if (done !== "done") {
+          await join(app, other);
+          expect((await app.sync()).state).toBe("idle");
+          expect(app.names()).toEqual(["Ailleurs", "Livret"]);
+        } else {
+          expect(n).toBeGreaterThan(8);
+          return;
+        }
+        if (!deleted) expect(await app.c.unsentCount()).toBe(kept);
+        // Stopped again, with one more edit.
+        app.c.setOnline(false);
+        await app.add("Écrit ici");
+        await other.turnOff();
+        await other.turnOn();
+        app = await phone.launchApp();
+        await app.c.open();
+        await app.mode.followMode();
       }
-      if (!deleted) expect(await app.c.unsentCount()).toBe(kept);
-      // Stopped again, with one more edit.
-      app.c.setOnline(false);
-      await app.add("Écrit ici");
-      await other.turnOff();
-      await other.turnOn();
-      app = await phone.launchApp();
-      await app.c.open();
-      await app.mode.followMode();
-    }
-  }, 120_000);
+    },
+    120_000,
+  );
 });
