@@ -1,9 +1,11 @@
-import { ApiError } from "@pocket/shared";
+import { ApiError, type Id } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { nameOpenStore } from "@/local/identity";
 import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
 import {
   apiErrorMessage,
   holdSignInRedirect,
+  notesUse,
   signInOnExpiry,
   trackedFetch,
 } from "./api";
@@ -71,6 +73,34 @@ describe("trackedFetch (the API client reports to the online store)", () => {
     );
     await gateway("/api/lines", { method: "GET", headers: {} });
     expect(done.mock.calls).toEqual([["unanswered"], ["unanswered"]]);
+  });
+});
+
+describe("notesUse (a sign-out nobody saw end no longer empties a budget in use)", () => {
+  const is = { pocketId: "one" as Id, deviceId: "browser" as Id };
+  const call = async (url: string, status: number, open = true) => {
+    const used = vi.fn();
+    const unname = open ? nameOpenStore(is, () => {}) : () => {};
+    const answer = {
+      ok: status < 400,
+      status,
+      headers: { get: () => null },
+      text: async () => "",
+    };
+    await notesUse(async () => answer, used)(url, {
+      method: "GET",
+      headers: {},
+    });
+    unname();
+    return used.mock.calls;
+  };
+
+  it("says so on a call its session answered, never on another one", async () => {
+    expect(await call("/api/sync/changes", 200)).toEqual([["one"]]);
+    expect(await call("/api/sync/changes", 401)).toEqual([]);
+    expect(await call("/api/sync/changes", 503)).toEqual([]);
+    expect(await call("/api/auth/logout", 200)).toEqual([]);
+    expect(await call("/api/me", 200, false)).toEqual([]);
   });
 });
 

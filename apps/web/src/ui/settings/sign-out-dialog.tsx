@@ -14,7 +14,7 @@ import {
   useLocalWipe,
   useToday,
 } from "@/local/react";
-import { askedEnded, markAsked, outboxRevision } from "@/local/wipe";
+import { askSignOut, outboxRevision } from "@/local/wipe";
 import { noteWipeFailed } from "@/local/wipe-note";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { useSyncMode } from "@/sync-mode/gate";
@@ -180,20 +180,16 @@ export function SignOutDialog({
         lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
       await signOutAndWipe({
         unsent: () => countUnsent({ push: online }),
-        ...(pocketId
-          ? {
-              asked: {
-                mark: () => markAsked(pocketId, through),
-                ended: askedEnded,
-              },
-            }
-          : {}),
-        logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
+        logout: () => {
+          const out = () =>
+            everywhere ? api.authLogoutAll() : api.authLogout();
+          return pocketId ? askSignOut(pocketId, through, out) : out();
+        },
         wipe: () => {
           forgetPlaces();
           return wipe({ through }).finally(forgetLastRows);
         },
-        wipeFailed: noteWipeFailed,
+        wipeFailed: () => noteWipeFailed(),
         lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });

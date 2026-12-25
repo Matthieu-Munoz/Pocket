@@ -4,8 +4,9 @@ import type { SignInResponse } from "@pocket/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, trackedFetch } from "@/lib/api";
 import { useSearchParams } from "@/lib/route";
+import { budgetUsed, wiping } from "@/local/wipe-mark";
 import { onWipeFailed, takeWipeFailed } from "@/local/wipe-note";
-import { placeAfterSignIn } from "@/ui/pocket/sign-in-place";
+import { placeAfterSignIn, soon } from "@/ui/pocket/sign-in-place";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
@@ -16,6 +17,8 @@ import { SIGN_IN_COPY as C, signInNote } from "./sign-in-copy";
 import { finishSignIn, postGoogleToken } from "./sign-in-flow";
 
 const browserFetch = trackedFetch((url, init) => window.fetch(url, init));
+
+const signedInPocket = () => api.me().then(({ pocket }) => pocket.id);
 
 /** The neutral outlined note in the one slot above the button (never red, never filled). */
 export function SignInNote({ text }: { text: string }) {
@@ -53,16 +56,17 @@ export function SignInForm({
   const [busy, setBusy] = useState(false);
   // Read once this page is in the browser: the sign-out left it in this tab,
   // or this page finishes it.
-  const [left, setLeft] = useState(false);
+  const [left, setLeft] = useState<string | null>(null);
   useEffect(() => {
     const read = () => {
-      if (takeWipeFailed()) setLeft(true);
+      const what = takeWipeFailed();
+      if (what) setLeft(what === "kept" ? C.wipeKept : C.wipeFailed);
     };
     read();
     return onWipeFailed(read);
   }, []);
   // One slot: what is left here first, then what the sign-in itself says.
-  const said = left ? [C.wipeFailed, note].filter(Boolean).join(" ") : note;
+  const said = [left, note].filter(Boolean).join(" ") || null;
 
   async function signIn(request: () => Promise<SignInResponse>) {
     if (busy) return;
@@ -70,9 +74,15 @@ export function SignInForm({
     try {
       finishSignIn(await request(), window.sessionStorage);
       // Stays busy while the next page loads.
-      const place = await placeAfterSignIn(next, window.location.hash, () =>
-        api.me().then(({ pocket }) => pocket.id),
+      const place = await placeAfterSignIn(
+        next,
+        window.location.hash,
+        signedInPocket,
       );
+      // An earlier sign-out nobody saw end is over with this sign-in, unless
+      // it was another account's.
+      if (wiping()?.asked)
+        await budgetUsed((await soon(signedInPocket)) ?? undefined);
       window.location.replace(place);
     } catch (error) {
       setBusy(false);

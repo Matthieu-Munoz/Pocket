@@ -4,6 +4,7 @@ import {
   createApiClient,
   ERROR_MESSAGES,
   type FetchLike,
+  type Id,
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
 import { openIdentity, watchIdentity } from "@/local/identity";
@@ -13,6 +14,7 @@ import {
   NoLeaderError,
   NotPulledError,
 } from "@/local/tabs";
+import { budgetUsed } from "@/local/wipe-mark";
 import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { rememberPlace } from "@/ui/pocket/return-place";
@@ -121,12 +123,27 @@ function errorCodeOf(text: string): string | null {
   }
 }
 
+/** Wraps fetch so a call the open store's session answered says its budget is in use (`budgetUsed`). */
+export function notesUse(
+  inner: FetchLike,
+  used: (pocketId: Id) => unknown = budgetUsed,
+): FetchLike {
+  return async (url, init) => {
+    const is = openIdentity();
+    const res = await inner(url, init);
+    if (is && res.ok && !url.startsWith(SIGN_IN_ROUTES)) void used(is.pocketId);
+    return res;
+  };
+}
+
 /** The browser's fetch as every API call makes it: tracked, the sign-in on a 401, the open store closed once the session is another's. */
 export const pageFetch = (): FetchLike =>
-  watchIdentity(
-    signInOnExpiry(
-      trackedFetch((url, init) =>
-        (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+  notesUse(
+    watchIdentity(
+      signInOnExpiry(
+        trackedFetch((url, init) =>
+          (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+        ),
       ),
     ),
   );

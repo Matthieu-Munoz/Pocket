@@ -3,7 +3,7 @@
 // ended the session (or it had already ended); a refused sign-out keeps it.
 // Unsent changes are never wiped without the typed confirmation, and the
 // 401 these flows bring on themselves doesn't take the page away.
-import { ApiError } from "@pocket/shared";
+import { ApiError, ERROR_MESSAGES } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   askAccountDeletion,
@@ -59,34 +59,15 @@ describe("signOutAndWipe", () => {
     expect(wipe).not.toHaveBeenCalled();
   });
 
-  it("is noted before it is asked; a failure asks whether the session ended all the same", async () => {
-    const run = async (ended: boolean | null) => {
-      const order: string[] = [];
-      const step = (name: string) => async () => void order.push(name);
-      const end = await signOutAndWipe({
-        unsent: noUnsent,
-        asked: {
-          mark: step("mark"),
-          ended: async () => {
-            order.push("ended");
-            return ended;
-          },
-        },
-        logout: async () => {
-          order.push("logout");
-          throw new ApiError(0, "network", "x");
-        },
-        wipe: step("wipe"),
-      }).then(
-        () => "out",
-        () => "in",
-      );
-      return [...order, end];
+  it("a 401 that isn't Pocket's own says nothing of the session: the copy stays", async () => {
+    const wipe = vi.fn(async () => {});
+    const logout = async () => {
+      throw new ApiError(401, "unauthorized", ERROR_MESSAGES.network);
     };
-    const asked = ["mark", "logout", "ended"];
-    expect(await run(true)).toEqual([...asked, "wipe", "out"]);
-    expect(await run(false)).toEqual([...asked, "in"]);
-    expect(await run(null)).toEqual([...asked, "in"]);
+    await expect(
+      signOutAndWipe({ unsent: noUnsent, logout, wipe }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(wipe).not.toHaveBeenCalled();
   });
 
   it("a wipe that fails doesn't keep the browser signed in, and is told", async () => {

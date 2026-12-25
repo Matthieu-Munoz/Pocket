@@ -7,10 +7,16 @@
 // were told first and closed theirs (`TabStore.signOut`). Before a
 // sign-out, `unsentInBrowser` counts what this browser's outbox holds (no
 // relay has it yet).
-import type { Id } from "@pocket/shared";
+import type { Id, StoreMeta } from "@pocket/shared";
 import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
-import { forgetHere, thisBrowser } from "@/keys/this-browser";
+import {
+  forgetHere,
+  noteThisBrowser,
+  type ThisBrowser,
+  thisBrowser,
+} from "@/keys/this-browser";
 import { PhraseVault, phraseVault } from "@/keys/vault";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 import { requireKept, turnedOffKey } from "@/sync-mode/kept-mark";
 import { pendingEnvelopeItem } from "./first-envelope";
 import {
@@ -21,11 +27,23 @@ import {
 } from "./idb";
 import { KeyStore } from "./key";
 import { asideIn, storeDatabaseName, unsentIn } from "./store-info";
-import { browserItems, note, unmark, type Wiping, wiping } from "./wipe-mark";
+import {
+  browserItems,
+  leavingLock,
+  note,
+  onceAsked,
+  unmark,
+  type Wiping,
+  wiping,
+} from "./wipe-mark";
 import { noteWipeFailed } from "./wipe-note";
 
 /** Highest outbox write covered by the typed confirmation, or zero. */
-export type SignOutGuard = { through: number };
+export type SignOutGuard = {
+  through: number;
+  /** The outbox's revision when the sign-out was asked for: a store written since stays. */
+  seen?: number;
+};
 
 type Items = Pick<Storage, "removeItem">;
 
@@ -53,6 +71,24 @@ export async function wipeBrowserStore(
   guard?: SignOutGuard,
 ): Promise<void> {
   const factory = idb ?? defaultIndexedDb();
+  const failures = await forgetRest(pocketId, idb, items);
+  // A later edit may be the only copy. Even then the signed-out
+  // browser must forget the key and recovery words above.
+  try {
+    if (guard) await deleteIfConfirmed(factory, pocketId, guard);
+    else await deleteDatabase(factory, storeDatabaseName(pocketId));
+  } catch (error) {
+    failures.push(error);
+  }
+  if (failures.length > 0) throw failures[0];
+}
+
+/** What isn't the store: the key, the words and the Pocket's marks. What failed. */
+async function forgetRest(
+  pocketId: Id,
+  idb?: IDBFactory,
+  items: Items | null = browserItems(),
+): Promise<unknown[]> {
   const failures: unknown[] = [];
   const part = async (work: () => Promise<void> | void) => {
     try {
@@ -61,7 +97,7 @@ export async function wipeBrowserStore(
       failures.push(error);
     }
   };
-  const keys = new KeyStore({ indexedDB: factory });
+  const keys = new KeyStore({ indexedDB: idb ?? defaultIndexedDb() });
   await part(() => keys.signOut(pocketId, [rotationKeyId(pocketId)]));
   keys.close();
   // The page's own vault also holds words kept for the tab only.
@@ -76,14 +112,7 @@ export async function wipeBrowserStore(
     turnedOffKey(pocketId),
   ])
     await part(() => items?.removeItem(item));
-  // A later edit may be the only copy. Even then the signed-out
-  // browser must forget the key and recovery words above.
-  await part(() =>
-    guard
-      ? deleteIfConfirmed(factory, pocketId, guard)
-      : deleteDatabase(factory, storeDatabaseName(pocketId)),
-  );
-  if (failures.length > 0) throw failures[0];
+  return failures;
 }
 
 /** The wipe `wiping` marks (wipe-mark.ts), in this tab: ends with the mark gone, done or not. */
@@ -102,54 +131,94 @@ export function wipeMarked(
   });
 }
 
-/** The marked wipe a closed tab left. Never fails: what stays is said, and opened by the next sign-in. */
+/**
+ * The marked wipe a closed tab left. Never fails: what stays is said, and
+ * opened by the next sign-in. A sign-out only asked for counts once its tab
+ * is done with it, its session is over, and nothing used the budget since.
+ */
 export async function finishMarked(pocketId: Id): Promise<void> {
+  let mark: Wiping | null = null;
   await alone(pocketId, async () => {
     // The tab that was at it finished meanwhile.
-    const now = wiping();
-    if (!now || (now.asked !== undefined && !(await askedEnded(now)))) return;
-    await wipeNow(now).finally(unmark);
-  }).catch(() => noteWipeFailed());
+    mark = wiping();
+    if (!mark) return;
+    if (mark.asked) {
+      if (!(await onceAsked(pocketId)) || !(await askedEnded(mark))) return;
+      if (!wiping()?.asked) return;
+    }
+    await emptyWhole(mark).finally(unmark);
+  }).catch((error: unknown) =>
+    // A tab that began the wipe itself may have deleted some of it.
+    noteWipeFailed(
+      error instanceof StoreKeptError && mark?.asked ? "kept" : "part",
+    ),
+  );
 }
 
 /**
- * The sign-out is about to be asked for: noted first, so a tab closed before
- * the answer leaves the next page to find out (`askedEnded`).
+ * The sign-out asked for (`logout`), noted first, so a tab closed before the
+ * answer leaves the next page to find out. Resolves once the session is over,
+ * its answer lost or not; else it fails as `logout` did.
  */
-export async function markAsked(pocketId: Id, through: number): Promise<void> {
-  const here = await thisBrowser();
-  const asked = here?.pocketId === pocketId ? here.deviceId : null;
-  note({ pocketId, through, confirmed: false, asked });
+export async function askSignOut(
+  pocketId: Id,
+  through: number,
+  logout: () => Promise<unknown>,
+): Promise<void> {
+  const ask = async () => {
+    const [seen, meta] = await Promise.all([
+      outboxRevision(pocketId).catch(() => -1),
+      inState<StoreMeta>(pocketId, "meta").catch(() => undefined),
+    ]);
+    const pulled = Date.parse(meta?.lastPulledAt ?? "") || Infinity;
+    const at = Math.min(Date.now(), pulled);
+    note({ pocketId, through, confirmed: false, asked: { seen, at } });
+    try {
+      await logout();
+    } catch (error) {
+      const over = isPocketAnswer(error) && error.status === 401;
+      if (!over && !(await askedEnded(wiping()))) throw error;
+    }
+  };
+  const locks = globalThis.navigator?.locks;
+  await (locks
+    ? locks.request(leavingLock(pocketId), { mode: "shared" }, ask)
+    : ask());
 }
 
 const ASK_MS = 5_000;
 
 /**
- * Whether the session a sign-out was asked for has ended. It hasn't: nothing
- * goes, nor stays noted. Null, nobody can say: the next page asks again.
+ * A session answers for 30 days after its last renewal, a day apart at most
+ * (`server/auth/sessions.ts`). Asked for longer ago than this, one that is
+ * over may just have expired.
  */
-export async function askedEnded(
-  mark: Pick<Wiping, "pocketId" | "asked"> | null = wiping(),
-): Promise<boolean | null> {
+const SURE_MS = 28 * 86_400_000;
+
+/**
+ * Whether the session a sign-out was asked for is over. It isn't, or this
+ * browser signed in again since: nothing goes, nor stays noted. Null, nobody
+ * can say: the next page asks again.
+ */
+async function askedEnded(mark: Wiping | null): Promise<boolean | null> {
   if (!mark) return null;
-  let ended: boolean;
   try {
-    const res = await fetch("/api/auth/session", {
+    const res = await fetch("/api/me", {
       cache: "no-store",
       signal: AbortSignal.timeout(ASK_MS),
     });
     if (!res.ok && res.status !== 401) return null;
-    // Signed in again since, this browser is another device.
-    ended =
-      res.status === 401 ||
-      (mark.asked != null && (await res.json()).deviceId !== mark.asked);
+    const { pocket, error } = await res.json();
+    if (error?.code === "unauthorized") return true;
+    if (error?.code !== "device_revoked") {
+      if (typeof pocket?.id !== "string") return null;
+      if (pocket.id !== mark.pocketId) return true;
+    }
   } catch {
     return null;
   }
-  if (!ended) unmark();
-  // As the tab that asked would have: the other ones hear it (`noteChanged`).
-  else forgetHere();
-  return ended;
+  unmark();
+  return false;
 }
 
 async function wipeNow({ pocketId, through, confirmed }: Wiping) {
@@ -161,6 +230,36 @@ async function wipeNow({ pocketId, through, confirmed }: Wiping) {
     undefined,
     through === undefined ? undefined : { through },
   );
+}
+
+/**
+ * The wipe nobody is there to answer for: the store first, and the key and
+ * the words only once it is gone. One that has to stay (an edit since, a tab
+ * that holds it) keeps them all, and the note of whose they are
+ * (`StoreKeptError`).
+ */
+async function emptyWhole({ pocketId, through, confirmed, asked }: Wiping) {
+  const idb = defaultIndexedDb();
+  let here: ThisBrowser | null = null;
+  try {
+    if (!confirmed) requireKept(pocketId);
+    if (asked && Date.now() - asked.at >= SURE_MS) throw new StoreKeptError();
+    // Looked at first: the other tabs close their store only to have it go.
+    if (asked && (await outboxRevision(pocketId, idb)) !== asked.seen)
+      throw new StoreKeptError();
+    here = await thisBrowser();
+    // As the tab that asked would have: the other ones hear it (`noteChanged`).
+    forgetHere();
+    if (through === undefined)
+      await deleteDatabase(idb, storeDatabaseName(pocketId));
+    else await deleteIfConfirmed(idb, pocketId, { through, seen: asked?.seen });
+  } catch {
+    if (here?.deviceId)
+      noteThisBrowser({ pocketId: here.pocketId, deviceId: here.deviceId });
+    throw new StoreKeptError();
+  }
+  const failures = await forgetRest(pocketId);
+  if (failures.length > 0) throw failures[0];
 }
 
 /** One tab at a time: the lock of a closed one is free. */
@@ -202,17 +301,21 @@ const existingStore = (idb: IDBFactory, pocketId: Id) =>
   openExisting(idb, storeDatabaseName(pocketId));
 
 /** The adapter increments outboxN even when the new edit replaces a slot. */
-export async function outboxRevision(
+export const outboxRevision = async (
   pocketId: Id,
   idb = defaultIndexedDb(),
-): Promise<number> {
+): Promise<number> => (await inState<number>(pocketId, "outboxN", idb)) ?? 0;
+
+async function inState<T>(
+  pocketId: Id,
+  entry: "outboxN" | "meta",
+  idb = defaultIndexedDb(),
+): Promise<T | undefined> {
   const db = await existingStore(idb, pocketId);
-  if (!db) return 0;
+  if (!db) return undefined;
   try {
-    return (
-      (await requestResult(
-        db.transaction("state").objectStore("state").get("outboxN"),
-      )) ?? 0
+    return await requestResult<T | undefined>(
+      db.transaction("state").objectStore("state").get(entry),
     );
   } finally {
     db.close();
@@ -229,7 +332,7 @@ export async function outboxRevision(
 async function deleteIfConfirmed(
   idb: IDBFactory,
   pocketId: Id,
-  { through }: SignOutGuard,
+  { through, seen }: SignOutGuard,
 ) {
   const db = await existingStore(idb, pocketId);
   if (!db) return;
@@ -262,7 +365,9 @@ async function deleteIfConfirmed(
       const revision = tx.objectStore("state").get("outboxN");
       revision.onsuccess = () => {
         const confirmed =
-          count.result === 0 || (through > 0 && revision.result === through);
+          (count.result === 0 ||
+            (through > 0 && revision.result === through)) &&
+          (seen === undefined || (revision.result ?? 0) === seen);
         tx.abort();
         if (confirmed) {
           stopped = true;

@@ -2,12 +2,17 @@
 // for this tab until that page reads it, once.
 const ITEM = "pocket.wipe.failed";
 const NOTED = "pocket:wipe-failed";
+/** `part`: something is still here; `kept`: all of it is, and opens again. */
+export type WipeFailed = "part" | "kept";
 type Items = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const tab = (): Items => window.sessionStorage;
 
-export function noteWipeFailed(items: () => Items = tab): void {
+export function noteWipeFailed(
+  what: WipeFailed = "part",
+  items: () => Items = tab,
+): void {
   try {
-    items().setItem(ITEM, "1");
+    items().setItem(ITEM, what);
     window.dispatchEvent(new Event(NOTED));
   } catch {
     // Storage refused: nothing can carry it.
@@ -20,12 +25,13 @@ export function onWipeFailed(heard: () => void): () => void {
   return () => window.removeEventListener(NOTED, heard);
 }
 
-export function takeWipeFailed(items: () => Items = tab): boolean {
+export function takeWipeFailed(items: () => Items = tab): WipeFailed | null {
   try {
-    if (items().getItem(ITEM) === null) return false;
+    const what = items().getItem(ITEM);
+    if (what === null) return null;
     items().removeItem(ITEM);
-    return true;
+    return what === "kept" ? what : "part";
   } catch {
-    return false;
+    return null;
   }
 }

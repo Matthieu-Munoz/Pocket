@@ -644,8 +644,6 @@ test("a tab closed while the browser is being emptied: the next page finishes it
     .getByRole("button", { name: "Se déconnecter" })
     .click();
   await out;
-  const marked = (p: Page) =>
-    p.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
   await expect.poll(() => marked(page)).toBe(true);
   // The browser, as a page without the app sees it.
   const beside = await page.context().newPage();
@@ -696,9 +694,7 @@ for (const reached of [true, false]) {
     await out;
     const beside = await page.context().newPage();
     await beside.goto("/api/health");
-    const marked = () =>
-      beside.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
-    await expect.poll(marked).toBe(true);
+    await expect.poll(() => marked(beside)).toBe(true);
     if (reached)
       await expect
         .poll(async () => (await beside.request.get("/api/me")).status())
@@ -717,8 +713,11 @@ for (const reached of [true, false]) {
       await next.goto("/plan");
       await expect(next).toHaveURL(/\/connexion/);
       await expect(
-        next.getByText(/^Ton budget n’a pas pu être entièrement effacé/),
+        next.getByText(
+          /^Ton budget est resté sur ce navigateur\. Reconnecte-toi/,
+        ),
       ).toBeVisible();
+      await shoot(next, "sign-in-wipe-kept");
     } else {
       await next.goto("/plan");
       await expect(next.locator("[data-local-store]")).toHaveAttribute(
@@ -727,9 +726,121 @@ for (const reached of [true, false]) {
       );
       expect(await storeKept(beside, account.pocketId)).toBe(true);
     }
-    await expect.poll(marked).toBe(false);
+    await expect.poll(() => marked(beside)).toBe(false);
   });
 }
+
+/** Asks for the sign-out, which fails for the page: `reached`, its answer alone is lost. */
+async function failedSignOut(page: Page, reached: boolean) {
+  await page.context().route("**/api/auth/logout", async (route) => {
+    if (reached) await route.fetch();
+    await route.fulfill({ status: 503, body: "" });
+  });
+  await page
+    .context()
+    .route("**/api/me", (route) => route.fulfill({ status: 503, body: "" }));
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog", { name: `Se déconnecter${NNB}?` })
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  await expect(
+    page.getByText("Pocket ne répond pas. Réessaie dans un moment."),
+  ).toBeVisible();
+  expect(await marked(page)).toBe(true);
+  await page.context().unroute("**/api/me");
+  await page.context().unroute("**/api/auth/logout");
+}
+
+const marked = (page: Page) =>
+  page.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
+
+/** The session over, the page opened next: this browser still has the budget. */
+async function expiresAndKeeps(page: Page, pocketId: string, left: number) {
+  await page.context().clearCookies();
+  const next = await page.context().newPage();
+  await next.goto("/plan");
+  await expect(next).toHaveURL(/\/connexion/);
+  await expect(next.getByText("Google ne répond pas.")).toBeVisible();
+  expect(await storeKept(next, pocketId)).toBe(true);
+  expect(await unsent(next, pocketId)).toBe(left);
+  await expect(next.getByText(/resté sur ce|entièrement effacé/)).toHaveCount(
+    0,
+  );
+}
+
+for (const way of ["a sync", "an edit not sent"] as const) {
+  test(`a sign-out that failed, then ${way}: a session that expires later empties nothing`, async ({
+    page,
+    account,
+  }) => {
+    await openSettings(page);
+    await waitForPush(page, account.pocketId);
+    // A second tab of the same browser, open all along.
+    const other = await page.context().newPage();
+    await openSettings(other);
+    const edited = way !== "a sync";
+    if (edited)
+      await page
+        .context()
+        .route("**/api/sync/changes**", (route) =>
+          route.fulfill({ status: 503, body: "" }),
+        );
+    await failedSignOut(page, false);
+    if (edited)
+      await other
+        .getByRole("combobox", { name: "Compte par défaut" })
+        .selectOption({ label: "Espèces" });
+    // Back in view, a tab syncs.
+    else
+      await expect(async () => {
+        for (const tab of [page, other])
+          await tab.evaluate(() =>
+            document.dispatchEvent(new Event("visibilitychange")),
+          );
+        expect(await marked(page)).toBe(false);
+      }).toPass();
+    await expect.poll(() => marked(page)).toBe(false);
+    if (edited) await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+    await expiresAndKeeps(page, account.pocketId, edited ? 1 : 0);
+  });
+}
+
+test("a sign-out that landed unheard, then a new sign-in: the budget in use stays", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  const account = await createE2eAccount({ sessions: 2 });
+  await seedEncrypted(account.pocketId, E2E_DATA_KEY, quietWorld([]));
+  await context.addCookies(sessionState(baseURL ?? "", account.token).cookies);
+  await unlockStore(page, account.pocketId);
+  await openSettings(page);
+  await waitForPush(page, account.pocketId);
+  await failedSignOut(page, true);
+  // The new session is another device's.
+  await context.addCookies(
+    sessionState(baseURL ?? "", account.tokens[1] ?? "").cookies,
+  );
+  // Nobody can say as the next page opens: it goes on, and works.
+  await context.route("**/api/me", (route) =>
+    route.fulfill({ status: 503, body: "" }),
+  );
+  const next = await context.newPage();
+  await openSettings(next);
+  await expect.poll(() => marked(next)).toBe(false);
+  await context.unroute("**/api/me");
+  await next.goto("/plan");
+  await expect(next.locator("[data-local-store]")).toHaveAttribute(
+    "data-local-store",
+    "ready",
+  );
+  expect(await storeKept(next, account.pocketId)).toBe(true);
+  await expiresAndKeeps(next, account.pocketId, 0);
+});
 
 test("the sign-out dialog's file gone with an earlier version: the page is offered anew", async ({
   page,

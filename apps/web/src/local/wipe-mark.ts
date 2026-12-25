@@ -9,8 +9,12 @@ export type Wiping = {
   pocketId: Id;
   through?: number;
   confirmed: boolean;
-  /** The sign-out was asked for and isn't known to be done: this browser's device then, null unknown. */
-  asked?: Id | null;
+  /**
+   * The sign-out was asked for and isn't known to be done. `seen`: the
+   * outbox's revision then (-1 unknown); `at`: when the session was last
+   * known to answer, ms.
+   */
+  asked?: { seen: number; at: number };
 };
 
 let loading: Promise<typeof import("./wipe")> | null = null;
@@ -49,6 +53,36 @@ export function note(mark: Wiping): void {
 }
 
 export const unmark = () => browserItems()?.removeItem(WIPING);
+
+/** Held by the tab asking for the sign-out, from its mark to its outcome; a closed tab's is free. */
+export const leavingLock = (pocketId: Id) => `pocket-leaving-${pocketId}`;
+
+/** `run` once no tab is asking for that sign-out any more; false, nothing run, while one is. */
+export async function onceAsked(
+  pocketId: Id,
+  run: () => void = () => {},
+): Promise<boolean> {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return (run(), true);
+  return locks.request(
+    leavingLock(pocketId),
+    { ifAvailable: true },
+    (lock) => lock !== null && (run(), true),
+  );
+}
+
+/**
+ * The budget is in use: a call of its session answered, an edit was written,
+ * a sign-in went through. A sign-out asked for before that, whose end nobody
+ * saw, no longer empties this browser. No `pocketId`: whichever it is.
+ */
+export async function budgetUsed(pocketId?: Id): Promise<void> {
+  const mark = wiping();
+  if (!mark?.asked || (pocketId ?? mark.pocketId) !== mark.pocketId) return;
+  await onceAsked(mark.pocketId, () => {
+    if (wiping()?.asked) unmark();
+  });
+}
 
 /**
  * `wipeBrowserStore`, noted from now until it ends: called in the turn the

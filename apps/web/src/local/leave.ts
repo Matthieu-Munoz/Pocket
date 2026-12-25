@@ -3,7 +3,7 @@
 // (its store and its key). With sync on, the budget stays encrypted on the
 // server and the other devices; changes still in the outbox are on neither,
 // so they never go without the typed _SUPPRIMER_.
-import { ApiError } from "@pocket/shared";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 
 /** Changes this browser hasn't sent yet: signing out would lose them. */
 export class UnsentChangesError extends Error {
@@ -52,10 +52,9 @@ export async function unsentAfterPush({
  * - Unsent changes and no `lossConfirmed` (the typed _SUPPRIMER_): stops
  *   before the session ends with `UnsentChangesError` (the dialog asks).
  *   A count that fails stops too (rethrown): nothing goes unchecked.
- * - `asked.mark` notes it before the request. A session already ended
- *   elsewhere (401) is signed out too; after any other failure
- *   `asked.ended` says whether this one did all the same (its answer lost),
- *   else the copy stays and the failure is rethrown (the dialog says why).
+ * - A session already ended elsewhere (Pocket's own 401) is signed out too;
+ *   after any other failure of `logout` (`askSignOut`: not even its answer
+ *   lost) the copy stays and it is rethrown (the dialog says why).
  * - A wipe that fails is not a reason to stay signed in: `wipeFailed` has
  *   the sign-in page say so, and the next sign-in opens over what is left.
  *
@@ -65,7 +64,6 @@ export async function unsentAfterPush({
  */
 export async function signOutAndWipe({
   unsent,
-  asked,
   logout,
   wipe,
   wipeFailed = () => {},
@@ -73,7 +71,6 @@ export async function signOutAndWipe({
   holdRedirect = noHold,
 }: {
   unsent: () => Promise<number>;
-  asked?: { mark(): Promise<void>; ended(): Promise<boolean | null> };
   logout: () => Promise<unknown>;
   wipe: () => Promise<void>;
   wipeFailed?: () => void;
@@ -84,14 +81,10 @@ export async function signOutAndWipe({
   try {
     const waiting = await unsent();
     if (waiting > 0 && !lossConfirmed) throw new UnsentChangesError(waiting);
-    await asked?.mark();
     try {
       await logout();
     } catch (error) {
-      const ended =
-        (error instanceof ApiError && error.status === 401) ||
-        (await asked?.ended());
-      if (!ended) throw error;
+      if (!(isPocketAnswer(error) && error.status === 401)) throw error;
     }
   } catch (error) {
     release();

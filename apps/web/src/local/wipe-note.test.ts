@@ -9,13 +9,15 @@ it("is read once, and storage refused says nothing", () => {
     setItem: (k: string, v: string) => void items.set(k, v),
     removeItem: (k: string) => void items.delete(k),
   });
-  expect(takeWipeFailed(tab)).toBe(false);
-  noteWipeFailed(tab);
-  expect(takeWipeFailed(tab)).toBe(true);
-  expect(takeWipeFailed(tab)).toBe(false);
+  expect(takeWipeFailed(tab)).toBeNull();
+  for (const what of ["part", "kept"] as const) {
+    noteWipeFailed(what, tab);
+    expect(takeWipeFailed(tab)).toBe(what);
+    expect(takeWipeFailed(tab)).toBeNull();
+  }
   const refused = () => {
     throw new Error("SecurityError");
   };
-  noteWipeFailed(refused);
-  expect(takeWipeFailed(refused)).toBe(false);
+  noteWipeFailed("part", refused);
+  expect(takeWipeFailed(refused)).toBeNull();
 });

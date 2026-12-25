@@ -1,6 +1,6 @@
 // Sign-out and deletion wipe this browser's copy (design §8.5): the store's
 // database and the remembered key, nothing of another Pocket's.
-import { hexToBytes, type Id } from "@pocket/shared";
+import { ApiError, hexToBytes, type Id } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,13 +13,19 @@ import { KeyStore } from "./key";
 import { storedKeyMark } from "./store-info";
 import {
   asideInBrowser,
-  markAsked,
+  askSignOut,
   outboxRevision,
   StoreKeptError,
   unsentInBrowser,
   wipeBrowserStore,
 } from "./wipe";
-import { finishWipe, wipeNoted } from "./wipe-mark";
+import { budgetUsed, finishWipe, wipeNoted } from "./wipe-mark";
+
+// The page's vault, made anew for each browser of these tests.
+vi.mock("@/keys/vault", async (original) => {
+  const vault = await original<typeof import("@/keys/vault")>();
+  return { ...vault, phraseVault: () => new vault.PhraseVault() };
+});
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000ff" as Id;
@@ -31,6 +37,29 @@ const row = (n: number) => ({
   epoch: 1,
   blob: Uint8Array.of(n),
 });
+
+/** The browser's locks, for one name: shared holders keep an `ifAvailable` one out. */
+function oneLock() {
+  let held = 0;
+  return {
+    request: async (
+      name: string,
+      options: { ifAvailable?: boolean } | (() => unknown),
+      run?: (lock: object | null) => unknown,
+    ) => {
+      const work = run ?? (options as () => unknown);
+      if (!name.startsWith("pocket-leaving")) return work({});
+      if (typeof options === "object" && options.ifAvailable && held)
+        return work(null);
+      held++;
+      try {
+        return await work({});
+      } finally {
+        held--;
+      }
+    },
+  };
+}
 
 describe("wipeBrowserStore", () => {
   it("deletes the Pocket's store and forgets its key, and only its own", async () => {
@@ -230,83 +259,210 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     expect(finishWipe()).toBeNull();
   });
 
-  /** What the server says of the session as the next page asks. */
+  const said = (status: number, body: unknown) => async () =>
+    Response.json(body as object, { status });
+  const refused = (code: string, status = 401) =>
+    said(status, { error: { code, message: "" } });
+  const ended = refused("unauthorized");
+  const silent = async () => new Response("", { status: 503 });
+  /** What `GET me` answers from now on. */
   const session = (answer: () => Promise<Response>) =>
     vi.stubGlobal("fetch", vi.fn(answer));
-  const mine = "0193a5b2-7c00-7000-8000-0000000000d1";
-  const asked = async () => {
-    const b = await browser();
+  const me = (pocketId: Id, deviceId: string) =>
+    said(200, { pocket: { id: pocketId }, deviceId });
+  const lost = () => Promise.reject(new ApiError(0, "network", ""));
+
+  /** A browser whose sign-out got no answer, with its key, its words and `unsent` changes confirmed. */
+  const asked = async (unsent = 0) => {
+    const b = await browser(unsent ? [row(1)] : []);
     b.items.set(
       "pocket.keys.here",
-      JSON.stringify({ pocketId: POCKET, deviceId: mine }),
+      JSON.stringify({ pocketId: POCKET, deviceId: "mine" }),
     );
-    await markAsked(POCKET, 0);
-    expect(b.items.has("pocket.wiping")).toBe(true);
-    return b;
+    const keys = new KeyStore({ indexedDB: b.idb });
+    await keys.keep(POCKET, key, { remember: true });
+    keys.close();
+    const words = Array.from({ length: 12 }, (_, i) => `mot${i}`);
+    await new PhraseVault({ indexedDB: b.idb }).keep(POCKET, words, {
+      remember: true,
+    });
+    const told = new Map<string, string>();
+    vi.stubGlobal("window", {
+      dispatchEvent: () => true,
+      sessionStorage: { setItem: (k: string, v: string) => told.set(k, v) },
+    });
+    session(silent);
+    const through = unsent ? await outboxRevision(POCKET, b.idb) : 0;
+    await expect(askSignOut(POCKET, through, lost)).rejects.toMatchObject({
+      status: 0,
+    });
+    const edit = async () => {
+      const adapter = new IndexedDbAdapter(POCKET, {
+        indexedDB: b.idb,
+        keyRange: IDBKeyRange,
+      });
+      await adapter.open();
+      await adapter.commit({ outboxPut: [row(2)] } as never);
+      adapter.close();
+    };
+    const left = async () => {
+      const after = new KeyStore({ indexedDB: b.idb });
+      const kept = {
+        store: await b.stored(),
+        key: (await after.recall(POCKET)) !== null,
+        words:
+          (await new PhraseVault({ indexedDB: b.idb }).read(POCKET)) !== null,
+        here: b.items.has("pocket.keys.here"),
+      };
+      after.close();
+      return kept;
+    };
+    const marked = () => b.items.has("pocket.wiping");
+    expect(marked()).toBe(true);
+    return { ...b, edit, left, marked, told };
   };
+  const ALL = { store: true, key: true, words: true, here: true };
+  const NONE = { store: false, key: false, words: false, here: false };
 
   it.each([
-    ["ended", async () => new Response("{}", { status: 401 })],
-    ["another one's now", async () => Response.json({ deviceId: "other" })],
+    ["over", 0, ended],
+    ["over, its unsent change confirmed", 1, ended],
+    ["another Pocket's now", 0, me(OTHER, "other")],
   ])(
-    "asked, then its answer never seen: the session %s, the next page empties the browser",
-    async (_, answer) => {
-      const { items, stored } = await asked();
+    "asked, its answer lost, nothing done since, the session %s: the next page empties the browser",
+    async (_, unsent, answer) => {
+      const { left, marked } = await asked(unsent);
       session(answer);
       await finishWipe();
-      expect(await stored()).toBe(false);
-      expect(items.has("pocket.wiping")).toBe(false);
-      expect(items.has("pocket.keys.here")).toBe(false);
+      expect(await left()).toEqual(NONE);
+      expect(marked()).toBe(false);
     },
   );
 
-  it("asked, and it never reached the server: nothing is erased, and the note goes", async () => {
-    const { items, stored } = await asked();
-    session(async () => Response.json({ deviceId: mine }));
+  it.each([
+    ["never reached the server", me(POCKET, "mine")],
+    ["was followed by a sign-in", me(POCKET, "new")],
+    ["met a browser removed elsewhere", refused("device_revoked")],
+  ])("asked, and it %s: nothing goes, and the note does", async (_, answer) => {
+    const { left, marked } = await asked();
+    session(answer);
     await finishWipe();
-    expect(await stored()).toBe(true);
-    expect(items.has("pocket.wiping")).toBe(false);
-    expect(items.has("pocket.keys.here")).toBe(true);
+    expect(await left()).toEqual(ALL);
+    expect(marked()).toBe(false);
+    session(ended);
+    expect(finishWipe()).toBeNull();
   });
 
   it.each([
-    ["offline", async () => Promise.reject(new TypeError("offline"))],
-    ["on a 503", async () => new Response("", { status: 503 })],
+    ["offline", () => Promise.reject(new TypeError("offline"))],
+    ["a 503", silent],
+    ["a 401 that isn't Pocket's", said(401, { login: "wifi" })],
   ])(
-    "asked, and nobody can say %s: nothing is erased, the next page asks again",
+    "asked, and nobody can say (%s): nothing goes, the next page asks again",
     async (_, answer) => {
-      const { stored } = await asked();
+      const { left } = await asked();
       session(answer);
       await finishWipe();
-      expect(await stored()).toBe(true);
-      session(async () => new Response("{}", { status: 401 }));
+      expect(await left()).toEqual(ALL);
+      session(ended);
       await finishWipe();
-      expect(await stored()).toBe(false);
+      expect(await left()).toEqual(NONE);
     },
   );
 
-  it("the next page that can't empty it says so", async () => {
-    const { idb } = await browser();
-    const told = new Map<string, string>();
-    const heard = vi.fn();
-    vi.stubGlobal("window", {
-      dispatchEvent: heard,
-      sessionStorage: { setItem: (k: string, v: string) => told.set(k, v) },
-    });
-    void wipeNoted(
-      { pocketId: POCKET, confirmed: false },
-      () => new Promise(() => {}),
+  it("the budget used since, in any tab: the note goes, and an expired session empties nothing", async () => {
+    const { left, marked } = await asked();
+    await budgetUsed(OTHER);
+    expect(marked()).toBe(true);
+    await budgetUsed(POCKET);
+    expect(marked()).toBe(false);
+    session(ended);
+    expect(finishWipe()).toBeNull();
+    expect(await left()).toEqual(ALL);
+  });
+
+  it("used while the sign-out is still on its way: the note stays, and no other page settles it", async () => {
+    const { idb, items } = await browser();
+    vi.stubGlobal("navigator", { locks: oneLock() });
+    let answer = () => {};
+    const out = askSignOut(
+      POCKET,
+      0,
+      () =>
+        new Promise<void>((r) => {
+          answer = r;
+        }),
     );
+    await vi.waitFor(() => expect(items.has("pocket.wiping")).toBe(true));
+    await budgetUsed(POCKET);
+    session(me(POCKET, "mine"));
+    await finishWipe();
+    expect(items.has("pocket.wiping")).toBe(true);
+    expect((await idb.databases()).length).toBeGreaterThan(0);
+    answer();
+    await out;
+    await budgetUsed(POCKET);
+    expect(items.has("pocket.wiping")).toBe(false);
+  });
+
+  it.each([0, 1])(
+    "an edit written since, nobody having heard of it (%s confirmed): key, words and store all stay, and that is said",
+    async (unsent) => {
+      const { edit, left, marked, told, idb } = await asked(unsent);
+      await edit();
+      session(ended);
+      await finishWipe();
+      expect(await left()).toEqual(ALL);
+      expect(await unsentInBrowser(POCKET, idb)).toBe(unsent + 1);
+      expect(marked()).toBe(false);
+      expect(told.get("pocket.wipe.failed")).toBe("kept");
+    },
+  );
+
+  it("a store that can't go: key and words stay with it, and that is said", async () => {
+    const { left, told, idb } = await asked();
     idb.deleteDatabase = () => {
       throw new Error("refused");
     };
+    session(ended);
     await finishWipe();
-    expect(told.get("pocket.wipe.failed")).toBe("1");
-    expect(heard).toHaveBeenCalledTimes(1);
+    expect(await left()).toEqual(ALL);
+    expect(told.get("pocket.wipe.failed")).toBe("kept");
+  });
+
+  it("asked so long ago that the session may only have expired: nothing goes, and that is said", async () => {
+    const { left, marked, told } = await asked();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 29 * 86_400_000);
+    session(ended);
+    await finishWipe();
+    vi.restoreAllMocks();
+    expect(await left()).toEqual(ALL);
+    expect(marked()).toBe(false);
+    expect(told.get("pocket.wipe.failed")).toBe("kept");
+  });
+
+  it.each([
+    ["out", 401, new ApiError(401, "unauthorized", ""), silent],
+    ["out", 0, new ApiError(0, "network", ""), ended],
+    ["in", 503, new ApiError(503, "server", ""), me(POCKET, "mine")],
+  ])("its own tab signed %s, on a %s", async (end, _, error, answer) => {
+    const { items } = await browser();
+    session(answer);
+    const out = await askSignOut(POCKET, 0, () => Promise.reject(error)).then(
+      () => "out",
+      () => "in",
+    );
+    expect(out).toBe(end);
+    if (end === "in") expect(items.has("pocket.wiping")).toBe(false);
   });
 
   it("keeps a change written since the person confirmed", async () => {
     const { items, stored, idb } = await browser([row(1)]);
+    const told = new Map<string, string>();
+    vi.stubGlobal("window", {
+      dispatchEvent: () => true,
+      sessionStorage: { setItem: (k: string, v: string) => told.set(k, v) },
+    });
     void wipeNoted(
       { pocketId: POCKET, through: 0, confirmed: true },
       () => new Promise(() => {}),
@@ -315,6 +471,7 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     expect(await stored()).toBe(true);
     expect(await unsentInBrowser(POCKET, idb)).toBe(1);
     expect(items.has("pocket.wiping")).toBe(false);
+    expect(told.get("pocket.wipe.failed")).toBe("part");
   });
 
   it("done or refused in its own tab, leaves nothing to finish", async () => {
