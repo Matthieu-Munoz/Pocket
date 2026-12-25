@@ -141,7 +141,7 @@ it("the sign-out's question open while the change ends by itself: SUPPRIMER type
   // The question listens to what it counts.
   const { localDataPort } = await import("@/data/auth");
   let told = 0;
-  const stop = localDataPort().watch?.(() => told++);
+  const stop = localDataPort().onMoved?.(() => told++);
 
   server.fault = null;
   await app.keys.rotateFromPhone(() => {}, { resume: true });

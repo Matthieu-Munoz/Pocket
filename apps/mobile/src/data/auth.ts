@@ -86,7 +86,7 @@ export type LocalDataPort = {
   /** Puts them in place first, if it can; never rejects. */
   finishWords?(): Promise<void>;
   /** Told when something a question counts may have moved: a change written or sent, words. */
-  watch?(listener: () => void): () => void;
+  onMoved?(listener: () => void): () => void;
   /** Rows under an older key kept aside in the open store: no relay has them any more. */
   keptAside?(): Promise<number>;
   /** Changes in copies set aside that nothing sends any more. */

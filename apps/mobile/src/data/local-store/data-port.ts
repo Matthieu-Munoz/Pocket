@@ -40,7 +40,7 @@ export function localDataPortOf(
     | "wordsWait"
     | "finishWords"
     | "otherDevices"
-    | "watch"
+    | "onMoved"
   > = {},
   /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
   beside?: {

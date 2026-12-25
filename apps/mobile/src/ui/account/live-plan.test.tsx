@@ -48,7 +48,7 @@ vi.mock("@/data/auth", async (original) => {
       forgetThisPhone: act,
     },
     localDataPort: () => ({
-      watch: (listener: () => void) => {
+      onMoved: (listener: () => void) => {
         world.listeners.add(listener);
         return () => world.listeners.delete(listener);
       },

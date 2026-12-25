@@ -39,7 +39,7 @@ export function useLivePlan(
       }
       reading = false;
     };
-    const stop = localDataPort().watch?.(() => void look());
+    const stop = localDataPort().onMoved?.(() => void look());
     void look();
     return () => {
       live = false;

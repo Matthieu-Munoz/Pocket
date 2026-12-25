@@ -137,7 +137,7 @@ bindLocalData(
       wordsWait,
       finishWords,
       otherDevices,
-      watch: (listener) => {
+      onMoved: (listener) => {
         const stops = [
           localController().subscribe(listener),
           watchWords(listener),
