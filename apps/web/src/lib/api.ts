@@ -14,7 +14,7 @@ import {
   NoLeaderError,
   NotPulledError,
 } from "@/local/tabs";
-import { budgetUsed } from "@/local/wipe-mark";
+import { budgetUsed, wiping } from "@/local/wipe-mark";
 import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { rememberPlace } from "@/ui/pocket/return-place";
@@ -123,13 +123,14 @@ function errorCodeOf(text: string): string | null {
   }
 }
 
-/** Wraps fetch so a call the open store's session answered says its budget is in use (`budgetUsed`). */
+/** Wraps fetch so a call the open store's session answered, sent since a sign-out was asked for, says its budget is in use (`budgetUsed`). */
 export function notesUse(
   inner: FetchLike,
   used: (pocketId: Id) => unknown = budgetUsed,
+  asked: () => unknown = () => wiping()?.asked,
 ): FetchLike {
   return async (url, init) => {
-    const is = openIdentity();
+    const is = asked() ? openIdentity() : null;
     const res = await inner(url, init);
     if (is && res.ok && !url.startsWith(SIGN_IN_ROUTES)) void used(is.pocketId);
     return res;

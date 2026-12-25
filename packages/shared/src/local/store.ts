@@ -36,7 +36,6 @@ import {
 } from "./merge";
 import {
   type DataOf,
-  hlcSchema,
   parseRecord,
   potOrderOf,
   RECORD_VERSION,
@@ -332,16 +331,6 @@ export class LocalStore {
       lastPulledAt: null,
       tombstonesWipedOn: null,
     };
-    // A saved clock that isn't one is made again, past the rows held here.
-    if (!hlcSchema.safeParse(this.storeMeta.lastHlc).success) {
-      const lastHlc = [...stored.rows, ...stored.outbox]
-        .filter(({ hlc }) => hlcSchema.safeParse(hlc).success)
-        .reduce(
-          (last, { hlc }) => heard(last, hlc, ctx.wallMs()),
-          hlcZero(ctx.deviceId),
-        );
-      this.storeMeta = { ...this.storeMeta, lastHlc };
-    }
     this.earlierUnread = { ...this.storeMeta.unreadRows };
     this.repairsAllowed = ctx.repairsAllowed === true;
     this.savedCursor = stored.cursor;

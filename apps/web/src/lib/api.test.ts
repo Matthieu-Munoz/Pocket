@@ -78,8 +78,14 @@ describe("trackedFetch (the API client reports to the online store)", () => {
 
 describe("notesUse (a sign-out nobody saw end no longer empties a budget in use)", () => {
   const is = { pocketId: "one" as Id, deviceId: "browser" as Id };
-  const call = async (url: string, status: number, open = true) => {
+  const call = async (
+    url: string,
+    status: number,
+    open = true,
+    askedBefore = true,
+  ) => {
     const used = vi.fn();
+    let asked = askedBefore;
     const unname = open ? nameOpenStore(is, () => {}) : () => {};
     const answer = {
       ok: status < 400,
@@ -87,10 +93,15 @@ describe("notesUse (a sign-out nobody saw end no longer empties a budget in use)
       headers: { get: () => null },
       text: async () => "",
     };
-    await notesUse(async () => answer, used)(url, {
-      method: "GET",
-      headers: {},
-    });
+    const send = async () => {
+      asked = true;
+      return answer;
+    };
+    await notesUse(
+      send,
+      used,
+      () => asked,
+    )(url, { method: "GET", headers: {} });
     unname();
     return used.mock.calls;
   };
@@ -101,6 +112,10 @@ describe("notesUse (a sign-out nobody saw end no longer empties a budget in use)
     expect(await call("/api/sync/changes", 503)).toEqual([]);
     expect(await call("/api/auth/logout", 200)).toEqual([]);
     expect(await call("/api/me", 200, false)).toEqual([]);
+  });
+
+  it("a call sent before the sign-out was asked for says nothing of what came after", async () => {
+    expect(await call("/api/sync/changes", 200, true, false)).toEqual([]);
   });
 });
 

@@ -155,22 +155,6 @@ describe("a relay row this key can't open", () => {
     expect(again.pending(10).some((r) => r.hlc > odd)).toBe(true);
   });
 
-  it("a saved clock that isn't one is made again when the store opens", async () => {
-    const { store, adapter, keys } = await setup();
-    const row = await sealedRow(env, p, keys, account(at(120_000)));
-    await store.applyPulled([row], 1);
-    const { meta } = await adapter.open();
-    if (!meta) throw new Error("no meta");
-    await adapter.commit({
-      meta: { ...meta, lastHlc: `0000000000NaN-0NaN-${DEVICE}` },
-    });
-    const again = await open(adapter, keys);
-    await again.run(create);
-    expect(hlcSchema.safeParse(again.meta.lastHlc).success).toBe(true);
-    expect(again.meta.lastHlc > row.hlc).toBe(true);
-    expect(again.pending(10).length).toBeGreaterThan(0);
-  });
-
   it("with no version here is kept aside, up to a limit", async () => {
     const { store } = await setup();
     const rows = Array.from({ length: UNREAD_KEPT + 5 }, (_, i) => ({
