@@ -1078,11 +1078,11 @@ Screen: [backup.md](screens/backup.md).
 
 Proposed, this phone's own lines beside the shared ones above. The printed kit notes a key change's new words, not those of _Changer mes mots_: they wait for _C’est noté_.
 
-| Where | French |
-| --- | --- |
-| The app lock's setting can't be read (the lock screen, under its title) | _Pocket ne peut pas lire le réglage du verrouillage. Déverrouille-le avec ton empreinte ou le code du téléphone, ou déconnecte-toi._ / _Déverrouiller_, _Se déconnecter_ |
-| _Supprimer les données de ce téléphone ?_ on a stopped phone, changes never sent, sync off (SUPPRIMER typed; sync on adds the web's _Le reste de ton budget revient avec la synchronisation._) | _3 modifications n’ont pas été envoyées et ne pourront pas être reprises._ (one: _1 modification n’a pas été envoyée et ne pourra pas être reprise._) |
-| A stopped phone whose home was removed, after the shared sentence | _Ce téléphone n’en a plus qu’une ancienne copie._ |
+| Where                                                                                                                                                                                          | French                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The app lock's setting can't be read (the lock screen, under its title)                                                                                                                        | _Pocket ne peut pas lire le réglage du verrouillage. Déverrouille-le avec ton empreinte ou le code du téléphone, ou déconnecte-toi._ / _Déverrouiller_, _Se déconnecter_ |
+| _Supprimer les données de ce téléphone ?_ on a stopped phone, changes never sent, sync off (SUPPRIMER typed; sync on adds the web's _Le reste de ton budget revient avec la synchronisation._) | _3 modifications n’ont pas été envoyées et ne pourront pas être reprises._ (one: _1 modification n’a pas été envoyée et ne pourra pas être reprise._)                    |
+| A stopped phone whose home was removed, after the shared sentence                                                                                                                              | _Ce téléphone n’en a plus qu’une ancienne copie._                                                                                                                        |
 
 System UI, not Pocket copy (checked against Android's French at build time): the save dialog's _Téléchargements_, _Enregistrer_, _Nom du fichier_; the BiometricPrompt's _Annuler_.
 
