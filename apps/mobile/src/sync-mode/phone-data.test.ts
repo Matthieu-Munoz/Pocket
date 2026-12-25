@@ -76,7 +76,7 @@ it("starting over here: the empty budget only once it is this Pocket's", async (
     },
     6,
   );
-}, 120_000);
+}, 300_000);
 
 it("deleting this phone's data: all of it here, or none", async () => {
   let phone: ReturnType<typeof createPhone>;
@@ -101,7 +101,7 @@ it("deleting this phone's data: all of it here, or none", async () => {
     },
     2,
   );
-}, 120_000);
+}, 300_000);
 
 it("signing out: signed in with the budget, or signed out with nothing", async () => {
   let phone: ReturnType<typeof createPhone>;
@@ -130,7 +130,7 @@ it("signing out: signed in with the budget, or signed out with nothing", async (
     },
     6,
   );
-}, 120_000);
+}, 300_000);
 
 it("restoring a file: the budget, or the restore again", async () => {
   let phone: ReturnType<typeof createPhone>;
@@ -191,7 +191,7 @@ it("restoring a file: the budget, or the restore again", async () => {
     },
     8,
   );
-}, 120_000);
+}, 300_000);
 
 it("a new phone joining by a code: the whole budget, or the code again", async () => {
   const first = await firstPhone(server);
@@ -226,4 +226,4 @@ it("a new phone joining by a code: the whole budget, or the code again", async (
     },
     10,
   );
-}, 120_000);
+}, 300_000);

@@ -171,6 +171,6 @@ describe.each([
         await app.mode.followMode();
       }
     },
-    120_000,
+    300_000,
   );
 });

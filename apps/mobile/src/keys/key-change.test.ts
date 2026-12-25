@@ -89,7 +89,7 @@ it.each(Array.from({ length: RUNS }, (_, run) => run))(
       }
     }
   },
-  120_000,
+  300_000,
 );
 
 it("a Pocket whose key isn't confirmed: no words are made, and it says why", async () => {

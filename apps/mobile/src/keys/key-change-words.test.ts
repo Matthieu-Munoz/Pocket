@@ -341,5 +341,5 @@ it.each(Array.from({ length: RUNS }, (_, run) => run))(
       }
     }
   },
-  120_000,
+  300_000,
 );

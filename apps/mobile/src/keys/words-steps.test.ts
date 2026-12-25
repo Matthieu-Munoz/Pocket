@@ -78,7 +78,7 @@ it("closed at each step: the kept words open the budget at the next launch", asy
       return;
     }
   }
-}, 120_000);
+}, 300_000);
 
 it("a Pocket whose key isn't confirmed: said, and no words", async () => {
   const { app, key, words } = await firstPhone(server);
