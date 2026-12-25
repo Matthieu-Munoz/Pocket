@@ -15,6 +15,7 @@ import { RotationRefusedError } from "./rotation-refused";
 import { WordsToNoteError } from "./rotation-words";
 import {
   changeWaitsForWords,
+  keyMoved,
   keyWork,
   migrationState,
   phoneKeyIsStale,
@@ -26,6 +27,9 @@ import {
 
 /** Waits before a saved rotation is looked at again: from the second on, a sync doesn't shorten them. */
 const LOOK_AGAIN_MS = [30_000, 120_000, 600_000];
+
+/** While the app stays open: whether another device changed the key. */
+const KEY_AGAIN_MS = 5 * 60_000;
 
 /** Waits before the stale-key check is tried again. */
 const CHECK_AGAIN_MS = [5_000, 15_000, 60_000, 300_000, 600_000];
@@ -177,6 +181,58 @@ export function useKeysRedirect(signedIn: boolean): void {
     });
     return () => subscription.remove();
   }, [signedIn, phase, busy]);
+
+  // Left open with nothing to send, no push would tell this phone that
+  // another device changed the key: asked when the app comes back, and now
+  // and then while it stays open. Once it did, pairing is next.
+  const watching =
+    online &&
+    launchAction({
+      signedIn: signedIn && !signingIn,
+      phase,
+      rotation,
+      migration,
+      busy,
+      firstEnvelope,
+      restoring,
+    }) === "checkStale";
+  const goNow = useRef(go);
+  goNow.current = go;
+  useEffect(() => {
+    if (!watching) return;
+    let live = true;
+    let here = AppState.currentState !== "background";
+    let asking = false;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    const later = () => {
+      clearTimeout(next);
+      if (live && here) next = setTimeout(ask, KEY_AGAIN_MS);
+    };
+    const ask = () => {
+      clearTimeout(next);
+      if (!live || !here || asking) return;
+      asking = true;
+      keyMoved()
+        .catch(() => false)
+        .then((moved) => {
+          asking = false;
+          if (!live) return;
+          if (moved) goNow.current("/pair");
+          else later();
+        });
+    };
+    later();
+    const subscription = AppState.addEventListener("change", (state) => {
+      here = state === "active";
+      if (here) ask();
+      else clearTimeout(next);
+    });
+    return () => {
+      live = false;
+      clearTimeout(next);
+      subscription.remove();
+    };
+  }, [watching]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a refused push checks again
   useEffect(() => {
