@@ -44,15 +44,16 @@ All seven lanes are merged into `security-round`. Each was reviewed by an agent 
 
 ### Gate (25 December 2026, this Mac, clean worktree)
 
-No single `verify.sh --docker` run passed from end to end: the Mac was busy with other work and a few slow tests ran out of time, not always the same ones. Each step passed, on these commits:
+No single `verify.sh --docker` run passed from end to end: the Mac was busy with other work, and each time a slow unit test ran out of time beside the other checks. Run one after the other, every step passed. The app's code is the same from `c487cb0d` on; `cb3a6903` changes one browser test.
 
-| Step                                                | Commit     | Result                                                         |
-| --------------------------------------------------- | ---------- | -------------------------------------------------------------- |
-| Install, tokens, motion, schema, lint, types, build | `f17e501c` | passed                                                         |
-| Docker images and smoke test, Android bundle        | `f17e501c` | passed; only tests changed after it                            |
-| Unit tests: tokens, admin, db, shared, mobile       | `227aa453` | 80, 34, 53, 3733, 4990 passed; 2 mobile skipped                |
-| Unit tests: web                                     | `227aa453` | 3978 passed alone; one setup ran out of time beside the others |
-| E2E, all of it                                      | `227aa453` | 807 passed, 56 skipped (54 are screenshots)                    |
+| Step                                                | Commit     | Result                                      |
+| --------------------------------------------------- | ---------- | ------------------------------------------- |
+| Install, tokens, motion, schema, lint, types, build | `c487cb0d` | passed                                      |
+| Docker images and smoke test                        | `c487cb0d` | passed                                      |
+| Unit tests, one suite after the other               | `c487cb0d` | 12,870 passed, 2 mobile skipped             |
+| E2E, all of it                                      | `c487cb0d` | 807 passed, 56 skipped (54 are screenshots) |
+| The sign-out specs that raced, 40 times each        | `cb3a6903` | 120 passed                                  |
+| Android bundle, with its check for dev-only code    | `cb3a6903` | passed                                      |
 
 ### Not tried
 
@@ -64,3 +65,5 @@ A real phone (fingerprint, an app drawn over Pocket, the production installer, T
 - A phone that keeps the budget and was removed needs the operator (`confirm-key.ts way-back`).
 - A tab of the previous web version syncs again once reloaded after the deploy.
 - At 50 devices, signing in on the web can't remove one.
+- A record kept aside with a clock more than five minutes ahead holds a key change back until that time.
+- If every record on the server were replaced, repairs wouldn't start by themselves; a key change from a device that has the budget puts it back.
