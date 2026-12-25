@@ -1019,6 +1019,9 @@ async function watchAll(page: Page) {
       // Not the shell's own, the pointer's state layers, nor a row's tint
       // leaving with its selection.
       if (!el.closest("main") || /::before|background-color/.test(what)) return;
+      // The sync's own words, when the server takes its time.
+      if (el.tagName === "SPAN" && /^( · )?envoi…$/.test(el.textContent ?? ""))
+        return;
       plays.push(`${what} ${el.tagName}.${el.getAttribute("class")}`);
     };
     for (const type of ["transitionrun", "animationstart"] as const)

@@ -49,6 +49,9 @@ import {
 } from "@/server/relay/testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
+// Words are stretched for real in each test: slow beside a build.
+vi.setConfig({ testTimeout: 120_000 });
+
 const TODAY = "2026-12-10" as IsoDate;
 const OLD = { dataKey: new Uint8Array(32).fill(3), epoch: 1 };
 
