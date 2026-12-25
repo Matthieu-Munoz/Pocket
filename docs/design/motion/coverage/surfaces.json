@@ -431,10 +431,10 @@
       "controls.value.update",
       "devices.pairing.follow-the-request"
     ],
-    "reason": "Joined with the words typed over it, the page shows its expired state instead of asking after its code; nothing new is drawn",
-    "evidence": "PairScreen.full.test.tsx. Covered by another page then; not run on a device.",
+    "reason": "Same states; a code that comes late is no longer shown over the expired state",
+    "evidence": "Android emulator 25 December, expired state light and dark: /private/tmp/pocket-shots/sec-phone/round4; PairScreen.full.test.tsx",
     "area": "devices",
-    "digest": "dd7802abbb7b8a4e6b619ab6931dde6e80a51fbe87376c7cfd9be23789e8d858"
+    "digest": "47e7fc0071b508f1dd24b7f76559db3b08118252c90e4057e0352a689b5654c7"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
     "decision": "unchanged",
@@ -564,10 +564,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.button.press"
     ],
-    "reason": "The deletion's sheet has one more paragraph when new words wait; same sheet and movement",
-    "evidence": "ElsewhereScreen.test.tsx. This sheet was not opened on a device in this state; the sign-out's, with the same line, was (light, dark).",
+    "reason": "Same sheet; the deletion is told what the sheet counted",
+    "evidence": "stopped-phone.test.ts; not opened on the emulator this round",
     "area": "sync",
-    "digest": "57dd99f8cce34f39a5dd9d4c38f1907f18b4898fbfa8367a98f078009a2f5ac2"
+    "digest": "ccbd12a3e8c03afe17fad380c2da19e4a9bf3bfb663b39318c36dd960205d938"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "reuse",
@@ -609,12 +609,12 @@
     "digest": "1e66db25ec9af2f912e5b67bc4b6d75f6f1875d77d86c757c098f57276104d17"
   },
   "apps/mobile/src/ui/account/AccountDialogs.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
+    "reason": "The same sheet and dialog; its text follows what it counts while open, and the typed word is asked again when it changes",
+    "evidence": "Android emulator 25 December, the open question from the new words offline to signed out: /private/tmp/pocket-shots/sec-phone/round4; AccountDialogs.test.tsx, live-plan.test.tsx",
     "area": "sign-in",
-    "digest": "b9feed3fb0e291f67dc07013aa2fd169af073a5d476d70cd9993c1bae2f6470f"
+    "digest": "6fb4967af409d540b9668af56f89fbdfb57e983487469abb6c8b186d0aaaf1ed"
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
     "decision": "unchanged",
@@ -625,10 +625,10 @@
       "controls.save.refused",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The question is held by the screen while its sections come back; same rows, same sheet",
-    "evidence": "account-question.test.tsx, AccountSection.test.tsx, settings-haptics.test.tsx. Not run on a device.",
+    "reason": "Same section and dialogs; an open question is read again when what it counts moves",
+    "evidence": "Android emulator 25 December, the open question from the new words offline to signed out: /private/tmp/pocket-shots/sec-phone/round4; live-plan.test.tsx",
     "area": "accounts",
-    "digest": "a9d74cffac8f1d3b88196f67004017693edf38d8bcd0e9e964449616e1e137c9"
+    "digest": "6dd16ecfb1adc39ddac8be54b3ceb2b41e5f101472073f10f60f68d3c8fc7323"
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
     "decision": "extend",
@@ -670,7 +670,7 @@
     "digest": "4efcce461720b8f3ca065278e0492b2024fd07c04fe50128ce83fc2b71629a33"
   },
   "apps/mobile/src/ui/account/SignOutButton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
@@ -678,10 +678,10 @@
       "settings.download.preserve-unsent-changes-before-sign-out",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
+    "reason": "Same button and dialog; an open question is read again when what it counts moves",
+    "evidence": "live-plan.test.tsx; not opened on the emulator this round",
     "area": "settings",
-    "digest": "1ea8999bd5bd0435bc3d10a5e8046f5c7f26afd6b8f55073af3d92afe31de647"
+    "digest": "ce349459ac576cac7152c5a308124e944d2c94a80f9a5065610824e8e2fda108"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "reuse",
@@ -8237,11 +8237,11 @@
     "digest": "e0f9638f078650e40bc31153df8eb17bdd0dddf39266757e8911cce99a5afe42"
   },
   "apps/mobile/src/safety/LockedSignOut.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "The lock screen's sign-out: the shared question, nothing of its own",
-    "evidence": "Emulator API 37, debug build, light, 25 Dec 2026: opened over the lock and confirmed, read from the accessibility tree. No screen reader check.",
+    "reason": "Same dialog over the lock; an open question is read again when what it counts moves",
+    "evidence": "live-plan.test.tsx; not opened on the emulator this round",
     "area": "safety",
-    "digest": "2f77b0ed45b6a1b745fcd5a459c3da9457ffac4425b0a22066a1889a210c33e9"
+    "digest": "3d00b70207aecb9cb19df81640a949405b68a43b5de07188063715bdd2090b07"
   }
 }

@@ -79,7 +79,13 @@ describe.each([
       deletion: { unsent: 1 },
     });
     expect(app.names()).toEqual(["Livret", "Écrit ici"]);
-    await app.mode.deleteThisPhoneData("SUPPRIMER");
+    // The word typed for a sheet that counted less: nothing goes.
+    const now = await app.mode.deletionHere();
+    await expect(
+      app.mode.deleteThisPhoneData("SUPPRIMER", { ...now, unsent: 0 }),
+    ).rejects.toMatchObject({ deletion: now });
+    expect(await app.c.unsentCount()).toBe(1);
+    await app.mode.deleteThisPhoneData("SUPPRIMER", now);
     await join(app, other);
     await inBudget(phone, app, other, ["Ailleurs", "Livret"]);
   });
