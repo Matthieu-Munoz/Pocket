@@ -33,3 +33,34 @@ Base: `security-round`, cut from `main` at `3be4579a`. Lanes: `security/<lane>`.
 | 2    | `sec-phone`  | Key work, sign-out, rotation, backup, app lock and pairing on Android            |
 
 Each lane is reviewed by an agent that didn't write it, and fixed until the review has nothing important left.
+
+## Outcome
+
+All seven lanes are merged into `security-round`. Each was reviewed by an agent that didn't write it, and again after each fix, until nothing important was left. The review's findings were then tried again on the merged code. Not pushed, merged into `main` or deployed: that waits for the owner's word.
+
+- Migrations `0016` to `0018`, applied on a database at `0015` in a test. The released phone code still works against the new server.
+- New words, from a key change or _Changer mes mots_, replace the old ones at _C'est noté_ only.
+- Copy marked "proposed (security round)" in `docs/design/09-content.md` waits for the owner.
+
+### Gate (25 December 2026, this Mac, clean worktree)
+
+No single `verify.sh --docker` run passed from end to end: the Mac was busy with other work and a few slow tests ran out of time, not always the same ones. Each step passed, on these commits:
+
+| Step                                                | Commit     | Result                                                         |
+| --------------------------------------------------- | ---------- | -------------------------------------------------------------- |
+| Install, tokens, motion, schema, lint, types, build | `f17e501c` | passed                                                         |
+| Docker images and smoke test, Android bundle        | `f17e501c` | passed; only tests changed after it                            |
+| Unit tests: tokens, admin, db, shared, mobile       | `227aa453` | 80, 34, 53, 3733, 4990 passed; 2 mobile skipped                |
+| Unit tests: web                                     | `227aa453` | 3978 passed alone; one setup ran out of time beside the others |
+| E2E, all of it                                      | `227aa453` | 807 passed, 56 skipped (54 are screenshots)                    |
+
+### Not tried
+
+A real phone (fingerprint, an app drawn over Pocket, the production installer, TalkBack, large text, reduced motion), Safari and Firefox, real Google sign-in, a screen reader.
+
+### Left as they are
+
+- A key change tried again can send the budget once more.
+- A phone that keeps the budget and was removed needs the operator (`confirm-key.ts way-back`).
+- A tab of the previous web version syncs again once reloaded after the deploy.
+- At 50 devices, signing in on the web can't remove one.
