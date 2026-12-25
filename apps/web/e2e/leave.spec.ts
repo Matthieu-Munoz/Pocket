@@ -876,7 +876,8 @@ test("the sign-out dialog's file gone with an earlier version: the page is offer
   ).toBeVisible();
   expect(gone).toBeGreaterThan(0);
   await shoot(page, "sign-out-file-gone");
-  await page.unroute("**/_next/static/**/*.js");
+  // A script may still be on its way through the handler.
+  await page.unrouteAll({ behavior: "wait" });
   await page.getByRole("button", { name: "Recharger" }).click();
   await page
     .getByRole("region", { name: "Compte Google" })
