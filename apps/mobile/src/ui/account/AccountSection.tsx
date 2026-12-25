@@ -54,13 +54,27 @@ function toSignIn() {
   router.replace("/sign-in");
 }
 
-export function AccountSection() {
+/**
+ * What the section asks, and what it is busy with. Réglages holds it: the
+ * sections leave while the store changes key, which a sign-out may finish
+ * first, and the question is still there when they are back.
+ */
+export function useAccountQuestion() {
+  const [stage, setStage] = useState<Stage>(null);
+  const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  return { stage, setStage, busy, setBusy };
+}
+
+export function AccountSection({
+  question,
+}: {
+  question: ReturnType<typeof useAccountQuestion>;
+}) {
   const { colors } = useTheme();
   const state = useSession();
   const online = useOnline();
   const snackbar = useSnackbar();
-  const [stage, setStage] = useState<Stage>(null);
-  const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  const { stage, setStage, busy, setBusy } = question;
   // Signed out everywhere or deleted elsewhere: say so before an action fails.
   useEffect(() => {
     void auth.check();

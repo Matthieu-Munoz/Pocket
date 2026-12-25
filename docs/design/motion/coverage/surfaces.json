@@ -431,10 +431,10 @@
       "controls.value.update",
       "devices.pairing.follow-the-request"
     ],
-    "reason": "The page follows its pairing until the key has opened the budget, then the first pull and Home as designed; same movement",
-    "evidence": "PairScreen.full.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: joined by a code, then Home. Movement not filmed.",
+    "reason": "Joined with the words typed over it, the page shows its expired state instead of asking after its code; nothing new is drawn",
+    "evidence": "PairScreen.full.test.tsx. Covered by another page then; not run on a device.",
     "area": "devices",
-    "digest": "92ce2cf250cda66e31cec152c2836eaf9a9ef1b8846cdafa23a991781f84af0c"
+    "digest": "dd7802abbb7b8a4e6b619ab6931dde6e80a51fbe87376c7cfd9be23789e8d858"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
     "decision": "unchanged",
@@ -617,7 +617,7 @@
     "digest": "b9feed3fb0e291f67dc07013aa2fd169af073a5d476d70cd9993c1bae2f6470f"
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.state.layer",
       "controls.arrival.open-a-new-destination",
@@ -625,10 +625,10 @@
       "controls.save.refused",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
+    "reason": "The question is held by the screen while its sections come back; same rows, same sheet",
+    "evidence": "account-question.test.tsx, AccountSection.test.tsx, settings-haptics.test.tsx. Not run on a device.",
     "area": "accounts",
-    "digest": "3abf08b55e812cf34742a44222e76e435581fcd03824861bd594d28e908a8e53"
+    "digest": "a9d74cffac8f1d3b88196f67004017693edf38d8bcd0e9e964449616e1e137c9"
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
     "decision": "extend",
@@ -2892,7 +2892,7 @@
     "digest": "4a20013108b2c3ba105ffcecf0c9194da8f2ff78fbb84ac2c08ccf98400dbd87"
   },
   "apps/mobile/src/ui/settings/SettingsScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.dialog.confirm-the-changed-start-day",
@@ -2910,12 +2910,13 @@
       "controls.row.wait-for-its-value",
       "controls.save.accepted",
       "controls.save.refused",
-      "controls.value.update"
+      "controls.value.update",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "The question is held by the screen while its sections come back; same rows, same sheet",
+    "evidence": "account-question.test.tsx, AccountSection.test.tsx, settings-haptics.test.tsx. Not run on a device.",
     "area": "settings",
-    "digest": "b70a32793803ac12142d81dba1ffb216f74e202f38ac69dcec6b1703fa939318"
+    "digest": "0aa61a44d57642f6847e6857965aaa3c718942ba30e18321949770f6af709094"
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
     "decision": "extend",

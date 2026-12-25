@@ -43,10 +43,12 @@ vi.mock("./AccountDialogs", () => ({
   SignOutDialog: () => null,
 }));
 
-const { AccountSection } = await import("./AccountSection");
+const { AccountSection, useAccountQuestion } = await import("./AccountSection");
+
+const Section = () => <AccountSection question={useAccountQuestion()} />;
 
 it("starts the name and address on the block's text column (AM18)", () => {
-  const tree = render(<AccountSection />);
+  const tree = render(<Section />);
   const identity = tree.nodes.find(
     (n) => n.props.accessibilityLabel === "Camille, camille@example.test",
   );
