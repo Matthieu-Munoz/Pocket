@@ -74,6 +74,7 @@ import {
   takeHandover,
 } from "./handover";
 import { keyFromWords, openThisPhonePairing } from "./join";
+import { joinedWithWords } from "./joined";
 import { type KeyJob, startKeyJob } from "./key-job";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
@@ -423,6 +424,7 @@ export async function unlockWithWords(words: string[]): Promise<void> {
     words,
   );
   await startWithHandover(key, words, job);
+  joinedWithWords();
 }
 
 /**

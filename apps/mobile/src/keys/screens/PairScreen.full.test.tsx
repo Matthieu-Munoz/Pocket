@@ -15,6 +15,7 @@ import { WrongKeyError } from "../handover";
 const world = vi.hoisted(() => ({
   pushed: [] as string[],
   asked: 0,
+  polls: 0,
   full: true,
   notes: [] as unknown[],
   buttons: [] as { label: string; onPress(): void }[],
@@ -80,14 +81,17 @@ vi.mock("../services", () => ({
       expiresAt: "2999-01-01T00:00:00.000Z",
     };
   },
-  pollPhonePairing: async () =>
-    world.approved
+  pollPhonePairing: async () => {
+    world.polls++;
+    return world.approved
       ? { status: "approved", handover: {} }
-      : { status: "waiting" },
+      : { status: "waiting" };
+  },
   startWithHandover: () => world.start(),
 }));
 
 const { PairScreen } = await import("./PairScreen");
+const { joinedWithWords } = await import("../joined");
 
 it("a full Pocket: said, its devices a tap away, and a code once back", async () => {
   const root = await mount(createElement(PairScreen));
@@ -100,6 +104,30 @@ it("a full Pocket: said, its devices a tap away, and a code once back", async ()
   await live(() => world.focus?.());
   expect(world.asked).toBe(2);
   await root.unmount();
+});
+
+it("joined with the 12 words over the page: its code is asked after no more, and another can be made", async () => {
+  vi.useFakeTimers();
+  const wait = () => live(() => vi.advanceTimersByTimeAsync(10_000));
+  try {
+    world.full = false;
+    const root = await mount(createElement(PairScreen));
+    await wait();
+    expect(world.polls).toBeGreaterThan(0);
+    world.buttons = [];
+    await live(joinedWithWords);
+    const polls = world.polls;
+    await wait();
+    await wait();
+    expect(world.polls).toBe(polls);
+    const asked = world.asked;
+    const again = world.buttons.findLast((b) => b.label === C.newCode);
+    await live(() => again?.onPress());
+    expect(world.asked).toBe(asked + 1);
+    await root.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("a code approved: the key opens the budget, then Home; a key that isn't the budget's is told", async () => {

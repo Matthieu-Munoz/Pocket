@@ -209,7 +209,13 @@ it.each(["shown", "noted"])(
     // Its key is kept: it may be asked for one day.
     expect(await at.keys.rotations.aside()).toHaveLength(1);
 
+    // A pairing page left under the words' own hears of it.
+    const { onJoinedWithWords } = await import("./joined");
+    let told = 0;
+    const leave = onJoinedWithWords(() => told++);
     await at.keys.unlockWithWords(other.words());
+    leave();
+    expect(told).toBe(1);
     expect((await at.sync()).state).toBe("idle");
     expect(await at.keys.settleRotation()).toBeNull();
     expect(await at.keys.changeWaitsForWords()).toBe(false);

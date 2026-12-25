@@ -23,6 +23,7 @@ import { Reveal } from "@/ui/system/Reveal";
 import { keyRefusedNote } from "../error-note";
 import { firstSyncShows } from "../first-sync";
 import { WrongKeyError } from "../handover";
+import { onJoinedWithWords } from "../joined";
 import {
   Appear,
   FirstSyncProgress,
@@ -102,6 +103,9 @@ export function PairScreen() {
   }, []);
 
   useEffect(fresh, [fresh]);
+  // Joined with the words, typed over this page: its code isn't asked after
+  // any more. Back here, another can be made.
+  useEffect(() => onJoinedWithWords(() => setState({ kind: "expired" })), []);
   // Back from the devices, where one may have been removed.
   const full = state.kind === "full";
   const left = useRef(false);
