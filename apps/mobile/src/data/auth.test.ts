@@ -551,6 +551,46 @@ describe("Signing out (design §8.5)", () => {
     expect(store.items.get("pocket.session-user")).toBe(JSON.stringify(OWNER));
   });
 
+  it("everywhere: asked again once the sessions have ended, the removal ends without the server; signed in again, it is asked", async () => {
+    let unsent = 0;
+    let stuck = false;
+    const wipe = vi.fn(async () => {
+      if (stuck) throw new Error("disk");
+    });
+    const { auth, calls } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        // A change written while the sessions end.
+        unsent: async () => (calls.length > 0 ? 1 : unsent),
+        wipe,
+      }),
+    });
+    await auth.restore();
+    const refused = await auth
+      .signOut({ everywhere: true })
+      .catch((error: unknown) => error);
+    expect(refused).toMatchObject({ plan: { unsent: 1 } });
+    const { plan: shown } = refused as { plan: SignOutPlan };
+    // The word is still asked for, and a removal that fails is tried again.
+    await expect(auth.signOut({ everywhere: true })).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    const again = { everywhere: true, confirm: "SUPPRIMER", shown };
+    stuck = true;
+    await expect(auth.signOut(again)).rejects.toThrow("disk");
+    stuck = false;
+    await auth.signOut(again);
+    expect(wipe).toHaveBeenCalledTimes(2);
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+    const ended = () => calls.filter((c) => c.route === "authLogoutAll");
+    expect(ended()).toHaveLength(1);
+
+    unsent = 0;
+    await auth.signInWithGoogle();
+    await auth.signOut(again);
+    expect(ended()).toHaveLength(2);
+  });
+
   it("everywhere: needs the session (nothing to end without one)", async () => {
     const wipe = vi.fn(async () => {});
     const { auth, calls } = setup({
