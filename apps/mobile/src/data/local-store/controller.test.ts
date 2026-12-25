@@ -674,6 +674,22 @@ describe("the local controller", () => {
     expect(await again.open()).toEqual({ phase: "noKey" });
   });
 
+  it("wipe, the copies set aside kept: the store and its key go, their unsent changes stay counted", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const c = controller(raw, s, new FakeRelay());
+    const store = await c.startWithKey(entry);
+    c.setOnline(false);
+    await store.run(account);
+    await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
+    const unsent = await c.unsentCount();
+    expect(unsent).toBeGreaterThan(0);
+    await c.wipe({ keepAsides: true });
+    expect(c.getPhase()).toEqual({ phase: "noKey" });
+    expect(s.items.size).toBe(0);
+    expect(await c.unsentCount()).toBe(unsent);
+  });
+
   it("wipe before the store opened still removes the key and the data", async () => {
     const raw = new DatabaseSync(":memory:");
     const s = secure();

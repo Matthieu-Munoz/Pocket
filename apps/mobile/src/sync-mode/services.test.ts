@@ -48,6 +48,7 @@ vi.mock("@/data/local-store/controller", () => ({
   SYNC_OFF_PENDING_PREF: "pending",
   HOME_LABEL_PREF: "label",
   SYNC_STOPPED_PREF: "stopped",
+  RESTORING_PREF: "restoring",
 }));
 vi.mock("@/data/auth", () => ({}));
 vi.mock("@/keys/services", async () => {
@@ -56,6 +57,7 @@ vi.mock("@/keys/services", async () => {
     keysApi: { me: host.me, pocketSyncMode: host.ask },
     provider: webCryptoProvider(globalThis.crypto),
     ensureClaimed: host.claim,
+    newCopyHere: () => false,
     currentKey: async () => ({
       pocketId: "a",
       epoch: 1,

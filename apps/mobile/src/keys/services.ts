@@ -81,7 +81,11 @@ import {
   createMigrationProgress,
   migrationStateOf,
 } from "./migration-progress";
-import { createPhraseVault, type PhraseVault } from "./phrase-vault";
+import {
+  createPhraseVault,
+  type KeptPhrase,
+  type PhraseVault,
+} from "./phrase-vault";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 import { createRotationStore } from "./rotation-store";
 import {
@@ -95,9 +99,11 @@ import {
 import { settleSavedRotation } from "./saved-rotation";
 import { createDeviceKeyVault, ensurePhoneDevice } from "./this-device";
 import {
-  changeWords,
   checkKeptWords,
   createPendingWords,
+  noteWordsChange,
+  resumeWordsChange,
+  startWordsChange,
   uploadPendingWords,
   type WordsChangeDeps,
   WordsChangedElsewhereError,
@@ -640,9 +646,22 @@ export async function changeWaitsForWords(): Promise<boolean> {
 }
 let askedFor: Id | null = null;
 
-/** The words this phone shows: a waiting key change's, else those kept (`rotation-words.ts`). */
-export const wordsShown = (pocketId: Id): ReturnType<typeof shownWords> =>
-  shownWords(wordsAt(pocketId));
+/**
+ * The words this phone shows: a waiting key change's, else those kept
+ * (`rotation-words.ts`). `change`: the new ones _Changer mes mots_ made,
+ * while they wait.
+ */
+export async function wordsShown(
+  pocketId: Id,
+  change = false,
+): Promise<(KeptPhrase & { waiting?: true; change?: true }) | null> {
+  const shown = await shownWords(wordsAt(pocketId));
+  if (!change || shown?.waiting) return shown;
+  const mine = await createPendingWords(secureStore).change(pocketId);
+  return mine
+    ? { words: mine.words, noted: false, waiting: true, change: true }
+    : shown;
+}
 
 /** _C’est noté_, or the kit printed: the words shown are noted. */
 export const noteWords = (pocketId: Id): Promise<void> =>
@@ -768,7 +787,8 @@ export function runOwnerMigration(handlers: {
         ...(await keysApi.potsList({ query: { archived: "true" } })).pots,
       ],
     },
-    discardImport: () => controller.wipe(),
+    // The import only: what was set aside before it was never sent.
+    discardImport: () => controller.wipe({ keepAsides: true }),
     makeKey: async () => {
       const job = newKeyJob();
       const key = await currentKey();
@@ -784,7 +804,8 @@ export function runOwnerMigration(handlers: {
       } catch (error) {
         // Another device made the Pocket's key meanwhile: the import under
         // this phone's own key goes (the Phase 6 data stays as it was).
-        if (error instanceof PocketHasKeyError) await controller.wipe();
+        if (error instanceof PocketHasKeyError)
+          await controller.wipe({ keepAsides: true });
         throw error;
       }
     },
@@ -799,16 +820,19 @@ export function runOwnerMigration(handlers: {
   });
 }
 
-/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words noted. */
-export async function printRecoveryKit(): Promise<void> {
+/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words noted; a change's (`change`) wait for _C’est noté_. */
+export async function printRecoveryKit(change = false): Promise<void> {
   const key = await currentKey();
   if (!key) throw new Error("keys: no key on this phone");
+  const shown = await wordsShown(key.pocketId, change);
   await printKit({
-    words: async () => (await wordsShown(key.pocketId))?.words ?? null,
+    words: async () => shown?.words ?? null,
     email: async () => (await keysApi.me()).user.email,
     today: () => deviceToday(),
     print: printPage,
-    markNoted: () => noteWords(key.pocketId),
+    markNoted: async () => {
+      if (!shown?.change) await noteWords(key.pocketId);
+    },
   });
 }
 
@@ -827,14 +851,18 @@ const wordsDeps = (): WordsChangeDeps => {
 let wordsNotice = false;
 
 /**
- * _Changer mes mots de récupération_ (`words-change.ts`): the new words,
- * once their envelope is on the relay. Refused: `WordsChangedElsewhereError`,
- * the previous words back.
+ * _Changer mes mots de récupération_ (`words-change.ts`): whether the relay
+ * takes new words, then they wait to be noted (`/phrase?change=1`). A change
+ * of key already waiting for its own shows those: they replace the words too.
  */
-export const changePhoneWords = (): Promise<string[]> =>
-  changeWords(wordsDeps()).finally(() => {
-    for (const listener of keptWordsListeners) listener();
-  });
+export async function changePhoneWords(): Promise<void> {
+  if (await changeWaitsForWords()) return;
+  await startWordsChange(wordsDeps()).finally(wordsMoved);
+}
+
+/** _C’est noté_ for them: resolves once they are the Pocket's. */
+export const notePhoneWordsChange = (): Promise<void> =>
+  noteWordsChange(wordsDeps()).finally(wordsMoved);
 
 const keptWordsListeners = new Set<() => void>();
 function wordsMoved(): void {
@@ -853,7 +881,7 @@ export function subscribeKeptWords(listener: () => void): () => void {
 }
 
 /**
- * A change whose upload didn't land, sent again (with its tag), then the
+ * A noted change whose upload didn't land, sent again (with its tag), then the
  * kept words checked against the Pocket's envelope and marked when they
  * no longer open it (changed on another device, Y5): at launch, when
  * Réglages shows and when the app comes back. Never rejects; a refusal
@@ -867,6 +895,7 @@ export async function resumePhoneWords(): Promise<void> {
   if (!deps) return;
   try {
     await uploadPendingWords(deps);
+    await resumeWordsChange(deps);
   } catch (error) {
     if (error instanceof WordsChangedElsewhereError) wordsNotice = true;
     // Offline (still pending): nothing to check against.

@@ -147,9 +147,10 @@ export type SqliteAdapter = PersistenceAdapter & {
    * This phone's whole budget, in one transaction: the store (rows, outbox,
    * quarantine, snapshot, cursor, meta), every aside and its tables, and the
    * prefs, `REMOVED_PREF` left in their place. Only after a sign-out or a
-   * typed confirmation (the controller's `wipe`).
+   * typed confirmation (the controller's `wipe`). `keepAsides`: all but the
+   * copies set aside.
    */
-  removeEverything(): Promise<void>;
+  removeEverything(options?: { keepAsides?: boolean }): Promise<void>;
   /**
    * The store alone (rows, outbox, quarantine, snapshot, cursor, meta) and
    * the prefs, in one transaction; every aside and its tables stay. A key
@@ -722,18 +723,18 @@ export function createSqliteAdapter(
       });
     },
 
-    removeEverything() {
+    removeEverything(options) {
       return inTransaction(async () => {
-        const asides = await db.getAllAsync<{ name: string }>(
-          "SELECT name FROM asides",
-        );
+        const asides = options?.keepAsides
+          ? []
+          : await db.getAllAsync<{ name: string }>("SELECT name FROM asides");
         for (const { name } of asides) {
           if (!ASIDE_NAME.test(name)) continue;
           for (const table of TABLES) {
             await db.execAsync(`DROP TABLE IF EXISTS ${name}_${table}`);
           }
         }
-        await db.runAsync("DELETE FROM asides");
+        if (!options?.keepAsides) await db.runAsync("DELETE FROM asides");
         await db.runAsync("DELETE FROM prefs");
         await db.runAsync(
           "INSERT INTO prefs (key, value) VALUES (?, ?)",

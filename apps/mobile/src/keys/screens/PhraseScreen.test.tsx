@@ -15,6 +15,7 @@ const seen = vi.hoisted(() => ({
     noted: boolean;
     doubted?: boolean;
     waiting?: boolean;
+    change?: boolean;
   } | null,
   /** The vault answers when this does. */
   read: null as Promise<void> | null,
@@ -30,6 +31,9 @@ const seen = vi.hoisted(() => ({
   buttons: new Map<string, { onPress: () => void; disabled?: boolean }>(),
   page: {} as Record<string, unknown>,
   paras: [] as string[],
+  /** What the relay does with a change's words. */
+  send: async (): Promise<void> => {},
+  notes: [] as string[],
 }));
 
 vi.mock("react-native-reanimated", () =>
@@ -66,8 +70,14 @@ vi.mock("@/safety/secure-device", () => ({
   },
 }));
 vi.mock("@/ui/system/snackbar", () => ({
-  useSnackbar: () => ({ show: () => seen.done.push("snackbar") }),
+  useSnackbar: () => ({
+    show: ({ message }: { message: string }) => {
+      seen.done.push("snackbar");
+      seen.notes.push(message);
+    },
+  }),
 }));
+vi.mock("@/ui/system/haptics", () => ({ haptic: () => {} }));
 vi.mock("@/ui/system/Button", () => ({
   Button: (props: { label: string; onPress: () => void }) => {
     seen.buttons.set(props.label, props);
@@ -117,14 +127,20 @@ vi.mock("../services", () => ({
       ? Promise.reject(new Error("keystore"))
       : Promise.resolve();
   },
-  printRecoveryKit: async () => {
-    seen.done.push("print");
+  notePhoneWordsChange: () => seen.send(),
+  printRecoveryKit: async (change: boolean) => {
+    seen.done.push(change ? "print change" : "print");
   },
 }));
 
+const { WordsChangedElsewhereError, WordsUnsureError } = await import(
+  "../words-change"
+);
 const { PhraseScreen } = await import("./PhraseScreen");
 
-async function open(params: { first?: string; after?: string } = {}) {
+async function open(
+  params: { first?: string; after?: string; change?: string } = {},
+) {
   seen.params = params;
   return mount(createElement(PhraseScreen));
 }
@@ -149,6 +165,8 @@ beforeEach(() => {
   seen.grid = null;
   seen.buttons.clear();
   seen.paras = [];
+  seen.notes = [];
+  seen.send = async () => {};
 });
 
 describe("words that aren't the Pocket's, or not yet", () => {
@@ -159,6 +177,37 @@ describe("words that aren't the Pocket's, or not yet", () => {
       "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
     );
     expect(seen.buttons.size).toBe(2);
+    await root.unmount();
+  });
+
+  it("new words of _Changer mes mots_: _C’est noté_ waits for the relay, and stays with them when it couldn't be done", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true, change: true };
+    seen.send = async () => {
+      throw new WordsUnsureError();
+    };
+    const root = await open({ change: "1" });
+    await press("Imprimer le kit de récupération");
+    await press("C’est noté");
+    expect(seen.done).toEqual(["print change", "snackbar"]);
+    expect(seen.notes).toEqual([
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux\u00a0: il vérifiera à la prochaine ouverture.",
+    ]);
+    expect(seen.grid).toEqual(WORDS);
+    seen.done = [];
+    seen.send = async () => {};
+    await press("C’est noté");
+    expect(seen.done).toEqual(["dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("changed on another device meanwhile: said, and the page goes", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true, change: true };
+    seen.send = async () => {
+      throw new WordsChangedElsewhereError();
+    };
+    const root = await open({ change: "1" });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["snackbar", "back"]);
     await root.unmount();
   });
 

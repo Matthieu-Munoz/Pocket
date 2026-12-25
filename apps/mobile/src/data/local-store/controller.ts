@@ -295,7 +295,7 @@ export type LocalController = {
    * key. Back to `noKey`. A failure before the key goes keeps the key, so
    * the store opens again.
    */
-  wipe(): Promise<void>;
+  wipe(options?: { keepAsides?: boolean }): Promise<void>;
 };
 
 /** As `LocalDataPort.mode`, for a budget whose key is missing. */
@@ -908,8 +908,8 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return (await a.outboxCount()) + waiting;
     },
 
-    wipe() {
-      return serial(() => failedOnError(wipeNow));
+    wipe(options) {
+      return serial(() => failedOnError(() => wipeNow(options)));
     },
   };
 
@@ -1097,7 +1097,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   }
 
   /** `wipe`'s work, in its turn (`serial`). */
-  async function wipeNow(): Promise<void> {
+  async function wipeNow(options?: { keepAsides?: boolean }): Promise<void> {
     generation++;
     runner?.stop();
     runner = null;
@@ -1110,7 +1110,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       await store.settled();
     }
     try {
-      await a.removeEverything();
+      await a.removeEverything(options);
     } catch (error) {
       // Nothing removed: the store opens again, as it was.
       phase = { phase: "opening" };

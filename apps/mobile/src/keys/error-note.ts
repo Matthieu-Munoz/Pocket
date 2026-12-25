@@ -9,6 +9,7 @@ import {
   RotationUnsureError,
 } from "@pocket/shared";
 import { KeptUnreadError } from "./handover";
+import { WordsUnsureError } from "./words-change";
 
 const OLDER_KEY =
   "C’est une ancienne clé de ton budget. Ajoute cet appareil avec un autre, ou avec tes 12 mots les plus récents.";
@@ -18,6 +19,9 @@ export const WORDS_TO_NOTE =
 /** Proposed (security round, the web's words): /phrase, words that don't open the Pocket's envelope. */
 export const WORDS_MAY_BE_OLD =
   "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.";
+/** Proposed (security round, this phone's): the new words were sent and no answer came. */
+const WORDS_UNSURE =
+  "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux : il vérifiera à la prochaine ouverture.";
 const CHANGE_UNFINISHED =
   "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.";
 export const SERVER_BEHIND =
@@ -36,6 +40,7 @@ export function keyRefusedNote(error: unknown): string | null {
   if (error instanceof OlderKeyError) return OLDER_KEY;
   if (error instanceof ServerBehindError) return SERVER_BEHIND;
   if (error instanceof RotationUnsureError) return CHANGE_UNFINISHED;
+  if (error instanceof WordsUnsureError) return WORDS_UNSURE;
   if (error instanceof KeptUnreadError) return quarantineLine(error.count);
   return null;
 }

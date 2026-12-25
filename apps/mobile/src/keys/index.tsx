@@ -102,7 +102,8 @@ function changeWordsNote(error: unknown): string {
 
 /**
  * _Changer mes mots de récupération_: its dialog, then the new words
- * on their screen once their envelope is on the relay. A change left pending goes up again when Réglages shows;
+ * on their screen, once the relay says it takes them; they replace the others
+ * at _C’est noté_. A noted change left halfway goes on when Réglages shows;
  * a refusal found then is said once.
  */
 function useChangeWords() {
@@ -121,11 +122,10 @@ function useChangeWords() {
   const change = () => {
     setAsking(false);
     if (busy) return;
-    // The words kept first, then their envelope (`words-change.ts`).
     setBusy(true);
     changePhoneWords()
       .then(
-        () => router.push("/phrase"),
+        () => router.push("/phrase?change=1"),
         (error: unknown) => snackbar.show({ message: changeWordsNote(error) }),
       )
       .finally(() => setBusy(false));

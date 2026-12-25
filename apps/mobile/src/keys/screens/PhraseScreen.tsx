@@ -3,8 +3,11 @@
 // (Home's reminder leaves, _Réglages_ reads _Notés_) and goes on: Home, or
 // the backup that asked for them (`?after=backup`, phrase-return.ts). In the
 // first run (`?first=1`) _Plus tard_ is beside it and Home's reminder waits.
+// New words from _Changer mes mots_ (`?change=1`) replace the others at _C’est
+// noté_: the page waits for the relay, and stays with the same words when it
+// couldn't be done, saying why. Leaving before changes nothing.
 // _Imprimer le kit de récupération_ sends the kit to Android's print dialog,
-// which prints it or saves it as a PDF; that counts as noting them.
+// which prints it or saves it as a PDF; that counts as noting them (not a change's).
 // No screenshot and nothing in the recents while the page is there: the
 // words are read once the window is secured, and it is let go with the page.
 import { KEYS_COPY as C, type Id } from "@pocket/shared";
@@ -17,16 +20,19 @@ import { secureWindow } from "@/safety/secure-device";
 import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
 import { FadeTo } from "@/ui/system/FadeTo";
+import { haptic } from "@/ui/system/haptics";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { WORDS_MAY_BE_OLD, WORDS_TO_NOTE } from "../error-note";
+import { keysErrorNote, WORDS_MAY_BE_OLD, WORDS_TO_NOTE } from "../error-note";
 import { Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
 import {
   currentKey,
+  notePhoneWordsChange,
   noteWords,
   printRecoveryKit,
   wordsShown,
 } from "../services";
+import { WordsChangedElsewhereError } from "../words-change";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -59,10 +65,12 @@ function InItsRoom({
 }
 
 export function PhraseScreen() {
-  const { first, after } = useLocalSearchParams<{
+  const { first, after, change } = useLocalSearchParams<{
     first?: string;
     after?: string;
+    change?: string;
   }>();
+  const changing = change === "1";
   const snackbar = useSnackbar();
   const stacked = stacksAt(useWindowDimensions().fontScale);
   const [kept, setKept] = useState<{
@@ -72,10 +80,13 @@ export function PhraseScreen() {
     doubted: boolean;
     /** A key change's: they open nothing until they are noted. */
     waiting: boolean;
+    /** _Changer mes mots_' new ones: _C’est noté_ sends them. */
+    change: boolean;
   } | null>(null);
   /** Read, and this phone keeps none: no room for them either. */
   const [none, setNone] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [sending, setSending] = useState(false);
   const noting = useRef(false);
 
   useEffect(() => {
@@ -84,7 +95,7 @@ export function PhraseScreen() {
     secured.ready
       .then(currentKey)
       .then(async (key) => {
-        const phrase = key ? await wordsShown(key.pocketId) : null;
+        const phrase = key ? await wordsShown(key.pocketId, changing) : null;
         if (!live) return;
         if (key && phrase) {
           setKept({
@@ -92,6 +103,7 @@ export function PhraseScreen() {
             words: phrase.words,
             doubted: phrase.doubted === true,
             waiting: phrase.waiting === true,
+            change: phrase.change === true,
           });
         } else setNone(true);
       })
@@ -102,19 +114,20 @@ export function PhraseScreen() {
       live = false;
       secured.release();
     };
-  }, []);
+  }, [changing]);
 
   const print = () => {
     if (printing) return;
     setPrinting(true);
-    printRecoveryKit()
+    printRecoveryKit(changing)
       .catch(() => {})
       .finally(() => setPrinting(false));
   };
 
   const note = () => {
     if (!kept || noting.current) return;
-    // Never released: both ways out leave this screen for good.
+    // Released only when a change couldn't be done: the other ways out leave
+    // this screen for good.
     noting.current = true;
     const goOn = (noted: boolean) =>
       afterNoted(phraseAfter(after), noted, {
@@ -123,6 +136,26 @@ export function PhraseScreen() {
         back: (count) => router.dismiss(count),
         save: () => void saveBackupNow(snackbar),
       });
+    if (kept.change) {
+      setSending(true);
+      notePhoneWordsChange().then(
+        () => goOn(true),
+        (error: unknown) => {
+          setSending(false);
+          haptic("reject");
+          snackbar.show({
+            message:
+              error instanceof WordsChangedElsewhereError
+                ? error.message
+                : keysErrorNote(error),
+          });
+          // These words are nobody's any more.
+          if (error instanceof WordsChangedElsewhereError) goBack();
+          else noting.current = false;
+        },
+      );
+      return;
+    }
     // Not kept as noted: on all the same, Home's reminder asks again.
     noteWords(kept.pocketId).then(
       () => goOn(true),
@@ -136,6 +169,7 @@ export function PhraseScreen() {
       label={C.noted}
       onPress={note}
       disabled={!kept}
+      loading={sending}
       fullWidth
     />
   );
