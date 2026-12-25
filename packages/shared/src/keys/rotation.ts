@@ -47,7 +47,7 @@ import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import {
   BLOB_MAX_BYTES,
-  hlcPushSchema,
+  PUSHED_HLC,
   type SealedRecordWire,
 } from "../api/relay";
 import { bytesToBase64url } from "../crypto/bytes";
@@ -488,11 +488,13 @@ function newKeyUpload(
     const read = new Map(all.map((r) => [recordKey(r), r]));
     const aside = carried.aside
       .map(({ record }) => record)
-      // One with a clock no push takes stays in the store only.
-      .filter((r) => hlcPushSchema.safeParse(r.hlc).success)
       .filter((r) => {
         const own = read.get(recordKey(r));
-        return own === undefined || compareAge(r, own) > 0;
+        // One with a clock no push takes stays in the store only.
+        return (
+          PUSHED_HLC.test(r.hlc) &&
+          (own === undefined || compareAge(r, own) > 0)
+        );
       });
     const newer = new Set(aside.map(recordKey));
     const todo = all.filter((r) => sent.get(recordKey(r)) !== r.hlc);

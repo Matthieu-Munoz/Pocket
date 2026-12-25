@@ -127,7 +127,7 @@ function errorCodeOf(text: string): string | null {
 export function notesUse(
   inner: FetchLike,
   used: (pocketId: Id) => unknown = budgetUsed,
-  asked: () => unknown = () => wiping()?.asked,
+  asked: () => unknown = wiping,
 ): FetchLike {
   return async (url, init) => {
     const is = asked() ? openIdentity() : null;

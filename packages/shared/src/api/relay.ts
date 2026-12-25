@@ -70,7 +70,7 @@ export const epochSchema = z.int().min(1).max(2_147_483_647);
  * and compares whole strings (the newest wins).
  */
 export const HLC_PATTERN =
-  /^\d{13}-[0-9A-Za-z]{4}-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  /^\d{13}-[0-9a-z]{4}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const hlcWireSchema = z.string().regex(HLC_PATTERN);
 
 /** The wall-clock milliseconds of a well-formed HLC. */
@@ -93,9 +93,9 @@ export const sealedRecordWireSchema = z.object({
 export type SealedRecordWire = z.infer<typeof sealedRecordWireSchema>;
 
 /** A clock sent up: its counter is hexadecimal, as every client writes it. Pulls also read what is stored already. */
-export const hlcPushSchema = hlcWireSchema.regex(/^\d{13}-[0-9a-fA-F]{4}-/);
+export const PUSHED_HLC = /^\d{13}-[0-9a-f]{4}-/i;
 const sealedRecordPushSchema = sealedRecordWireSchema.extend({
-  hlc: hlcPushSchema,
+  hlc: hlcWireSchema.regex(PUSHED_HLC),
 });
 
 /** The relay's cursor: the Pocket's `last_seq` when a page was read. */

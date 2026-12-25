@@ -11,12 +11,10 @@ type Parts = { millis: number; counter: number; deviceId: string };
 
 /** A counter in no known form counts as the highest: what is stamped after it stays above it. */
 function parse(hlc: Hlc): Parts {
-  const counter = hlc.slice(14, 18);
+  const counter = Number(`0x${hlc.slice(14, 18)}`);
   return {
     millis: Number(hlc.slice(0, 13)),
-    counter: /^[0-9a-f]{4}$/i.test(counter)
-      ? Number.parseInt(counter, 16)
-      : COUNTER_MAX,
+    counter: counter >= 0 ? counter : COUNTER_MAX,
     deviceId: hlc.slice(19),
   };
 }
@@ -46,17 +44,9 @@ export function hlcReceive(last: Hlc, remote: Hlc, wallMs: number): Hlc {
   const r = parse(remote);
   const wall = Math.max(0, Math.floor(wallMs));
   const millis = Math.max(l.millis, r.millis, wall);
-  let counter: number;
-  if (millis === l.millis && millis === r.millis) {
-    counter = Math.max(l.counter, r.counter) + 1;
-  } else if (millis === l.millis) {
-    counter = l.counter + 1;
-  } else if (millis === r.millis) {
-    counter = r.counter + 1;
-  } else {
-    counter = 0;
-  }
-  return format(millis, counter, l.deviceId);
+  // Past the counter of each clock at that time; 0 when it is neither's.
+  const of = (p: Parts) => (p.millis === millis ? p.counter : -1);
+  return format(millis, Math.max(of(l), of(r)) + 1, l.deviceId);
 }
 
 /** `0000000000000-0000-<deviceId>`, below every real clock. */
@@ -64,8 +54,7 @@ export function hlcZero(deviceId: Id): Hlc {
   return `0000000000000-0000-${deviceId}`;
 }
 
-const HLC =
-  /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const HLC = /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /**
  * When the edit a record holds was made: its `origin` for one sent again
