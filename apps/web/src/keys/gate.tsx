@@ -49,6 +49,7 @@ import {
 } from "@/local";
 import { OtherStoreKeyError } from "@/local/tabs";
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
+import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { LateScreen } from "@/ui/system/late-screen";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -410,8 +411,8 @@ function Lock({
   }, [locked, pocketId, unlock, openStore, legacyOwner, latest, lockedTry]);
 
   // Open: what the launch does with this browser's keys (launch.ts). Again
-  // when the relay refuses its key, when a rotation's words are noted, and,
-  // while it couldn't conclude, at a later refused sync.
+  // when the relay refuses its key, when new words noted here aren't in place,
+  // and, while it couldn't conclude, back online or at a later sync.
   // A sync on its way says nothing yet: the last answer stands, or each try
   // would drop the check the one before it started.
   const answer = useStoreSelect((s) => {
@@ -426,15 +427,23 @@ function Lock({
   const [round, setRound] = useState(0);
   const again = useRef(new AskAgain());
   const said = useRef<string | null>(null);
+  const synced = useStoreSelect((s) =>
+    s.sync?.state === "idle" ? s.sync.lastSyncedAt : null,
+  );
+  const next = useCallback((on?: "well" | "online") => {
+    if (again.current.due(Date.now(), on)) setRound((n) => n + 1);
+  }, []);
   useEffect(() => {
-    if (answer && again.current.due(Date.now())) setRound((n) => n + 1);
-  }, [answer]);
-  const noted = usePhrase(pocketId)?.noted;
-  const wasNoted = useRef(noted);
+    if (answer || synced) next(answer ? undefined : "well");
+  }, [answer, synced, next]);
+  const online = useOnline();
   useEffect(() => {
-    if (noted && wasNoted.current === false) setRound((n) => n + 1);
-    wasNoted.current = noted;
-  }, [noted]);
+    if (online) next("online");
+  }, [online, next]);
+  const waits = usePhrase(pocketId)?.waits !== undefined;
+  useEffect(() => {
+    if (waits) setRound((n) => n + 1);
+  }, [waits]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `round` asks again
   useEffect(() => {
     if (!ready) return;
@@ -453,9 +462,10 @@ function Lock({
         }),
       )
       .then(
-        ({ stale: me }) => {
+        ({ stale: me, again: later }) => {
           if (!live) return;
-          again.current.concluded();
+          if (later) again.current.failed(Date.now());
+          else again.current.concluded();
           if (me === undefined) return;
           // A stopped copy never moves: the stopped screen shows instead.
           if (me && !stoppedCopy(me)) {

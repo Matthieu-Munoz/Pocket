@@ -21,9 +21,9 @@ import {
 } from "@pocket/shared";
 
 /**
- * When a check that didn't conclude (offline) is asked again: at a later
- * refused sync, once a wait that grows with each failure is over. Nothing is
- * asked by itself.
+ * When a check that didn't conclude (offline) is asked again: back online, at
+ * the first sync that ends well, else at a later sync, once a wait that grows
+ * with each failure is over. Nothing is asked by itself.
  */
 export class AskAgain {
   private failures = 0;
@@ -38,9 +38,11 @@ export class AskAgain {
     this.at = null;
   }
 
-  /** Once for each failure. */
-  due(now: number): boolean {
-    if (this.at === null || now < this.at) return false;
+  /** Once for each failure. `well`: a sync just ended well, `online`: the browser is back online. */
+  due(now: number, on?: "well" | "online"): boolean {
+    if (this.at === null) return false;
+    const atOnce = on === "online" || (on === "well" && this.failures === 1);
+    if (!atOnce && now < this.at) return false;
     this.at = null;
     return true;
   }

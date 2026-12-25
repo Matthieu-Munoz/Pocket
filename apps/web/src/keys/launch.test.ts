@@ -265,14 +265,15 @@ async function world({ words = newPhrase(provider) } = {}) {
     storage: localStorage,
     changed: () => {},
   });
+  const launchDeps = (p: Page, tab: TabStore, said: string[] = []) => ({
+    pocketId,
+    envelope: envelopeDeps(p),
+    store: () => handleOf(tab),
+    refused: false,
+    say: (message: string) => said.push(message),
+  });
   const launch = async (p: Page, tab: TabStore, said: string[] = []) =>
-    p.runLaunch({
-      pocketId,
-      envelope: envelopeDeps(p),
-      store: () => handleOf(tab),
-      refused: false,
-      say: (message) => said.push(message),
-    });
+    p.runLaunch(launchDeps(p, tab, said));
   /** The budget these words open, or null. */
   const opens = async (typed: readonly string[]) => {
     const { envelope } = await routes.keysEnvelopeGet();
@@ -295,6 +296,7 @@ async function world({ words = newPhrase(provider) } = {}) {
     unconfirm,
     open,
     launch,
+    launchDeps,
     envelopeDeps,
     opens,
   };
@@ -611,6 +613,213 @@ describe("a change of key that makes new words", () => {
     }
   });
 
+  /** The words a change of key made on `p`'s page, waiting; `note` is _C’est noté_ under them. */
+  const waiting = async () => {
+    const w = await world();
+    const { p, tab } = await opened(w, { held: null as never });
+    await expect(rotateFrom(w, p, tab, begun(w))).rejects.toThrow();
+    const made = (await p.phraseVault().read(w.pocketId))?.words ?? [];
+    const note = () => p.takeRotationWords(w.launchDeps(p, tab), made);
+    const { readHere } = await import("./use-phrase");
+    /** What Réglages and the sign-out read. */
+    const here = () => readHere(w.pocketId);
+    return { w, p, tab, made, note, here };
+  };
+  const cut = () => {
+    throw new ApiError(0, "network", "");
+  };
+  const isCommit = (key: string, body: unknown) =>
+    key === "keysRotate" && (body as { phase: string }).phase === "commit";
+
+  it("noted with the server silent: the old ones are said to count until the launch that ends it", async () => {
+    const { w, p, tab, made, note, here } = await waiting();
+    state.before = cut;
+    expect(await note()).toBe(
+      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Pocket réessaiera\u00a0: garde aussi les nouveaux.",
+    );
+    expect(await here()).toMatchObject({ noted: true, waits: "unchanged" });
+    state.before = null;
+    expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+    await tab.run(
+      account("0193a5b2-7c00-7000-8000-00000000ac05" as Id, "Livret"),
+    );
+    const said: string[] = [];
+    expect(await w.launch(p, tab, said)).toEqual({ stale: undefined });
+    expect(said).toEqual(["Tes nouveaux mots remplacent les anciens."]);
+    expect((await here())?.waits).toBeUndefined();
+    expect(await w.opens(made)).not.toBeNull();
+    expect(await w.opens(w.words)).toBeNull();
+  });
+
+  it("its envelope lands late, after a cut: nothing counts before the commit, and it goes on", async () => {
+    const { w, made, note, here } = await waiting();
+    let late: unknown;
+    state.before = (key, body) => {
+      if (key !== "keysEnvelopePut") return;
+      late = body;
+      cut();
+    };
+    expect(await note()).toMatch(/^Tes mots n’ont pas changé/);
+    state.before = null;
+    await routes.keysEnvelopePut({ body: late as never });
+    expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+    expect(await here()).toMatchObject({ waits: "unchanged" });
+    expect(await note()).toBeNull();
+    expect(await w.opens(made)).not.toBeNull();
+    expect((await here())?.waits).toBeUndefined();
+  });
+
+  it("its commit lands late, after a cut: nobody says which ones count until it is known", async () => {
+    const { w, p, tab, made, note, here } = await waiting();
+    let late: unknown;
+    state.before = (key, body) => {
+      if (!isCommit(key, body)) return;
+      late = body;
+      cut();
+    };
+    expect(await note()).toMatch(/^Pocket ne sait pas encore/);
+    expect(await here()).toMatchObject({ noted: true, waits: "unsure" });
+    state.before = null;
+    expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+    await routes.keysRotate({ body: late as never });
+    expect(await here()).toMatchObject({ waits: "unsure" });
+    expect(await w.opens(w.words)).toBeNull();
+    const said: string[] = [];
+    await w.launch(p, tab, said);
+    expect(said).toEqual(["Tes nouveaux mots remplacent les anciens."]);
+    expect((await here())?.waits).toBeUndefined();
+    expect(await w.opens(made)).toEqual((await tab.dataKey())?.dataKey);
+  });
+
+  it("another browser's change of key took its place: its words are said not to count, and never read as noted", async () => {
+    const { w, p, note, here } = await waiting();
+    const other = await addDevice(t.db, w.owner, "web", "Chrome");
+    const begin = await call("keysRotate", {
+      headers: other.bearer,
+      body: {
+        phase: "begin",
+        epoch: 2,
+        proof: w.oldProof,
+        next: verifier(await keyProofOf(provider, new Uint8Array(32).fill(9))),
+      },
+    });
+    expect(begin.status).toBe(200);
+    expect(await note()).toBe(
+      "Ces mots ne remplacent pas les anciens\u00a0: un autre appareil change aussi la clé. Garde les anciens, et les mots que l’autre appareil te montre.",
+    );
+    expect(await here()).toMatchObject({ doubted: true });
+    expect((await here())?.waits).toBeUndefined();
+    expect(p.wordsWait(w.pocketId)).toBe(false);
+    expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+  });
+
+  it.each(["begin", "envelope"] as const)(
+    "another device changes the key first, this one waiting at its %s: it is to be added again with its edit, and its words are never asked for again",
+    async (step) => {
+      const first = await waiting();
+      const { w } = first;
+      const saved = await first.p.savedRotation(w.pocketId);
+      if (!saved) throw new Error("nothing saved");
+      await first.p.saveRotation(w.pocketId, { ...saved, step });
+      await first.tab.close();
+
+      const other = await addDevice(t.db, w.owner, "android", "Pixel 8");
+      const theirs = { dataKey: new Uint8Array(32).fill(9), epoch: 2 };
+      const theirWords = newPhrase(provider);
+      const proof = await keyProofOf(provider, theirs.dataKey);
+      for (const [key, body] of [
+        [
+          "keysRotate",
+          {
+            phase: "begin",
+            epoch: 2,
+            proof: w.oldProof,
+            next: verifier(proof),
+          },
+        ],
+        [
+          "keysEnvelopePut",
+          {
+            kind: "recovery",
+            epoch: 2,
+            blob: bytesToBase64url(
+              await envelopeForWords(provider, theirWords, theirs.dataKey, 2),
+            ),
+            proof,
+          },
+        ],
+        ["keysRotate", { phase: "commit", epoch: 2, proof }],
+      ] as const)
+        expect((await call(key, { headers: other.bearer, body })).status).toBe(
+          200,
+        );
+
+      const edit = "0193a5b2-7c00-7000-8000-00000000ac06" as Id;
+      const said: string[] = [];
+      let p = first.p;
+      let tab = first.tab;
+      for (let opening = 0; opening < 3; opening++) {
+        p = await page();
+        tab = await w.open(p);
+        await until(() => tab.snapshot.phase === "ready", "ready");
+        if (opening === 0) await tab.run(account(edit, "Livret"));
+        const { stale } = await w.launch(p, tab, said);
+        expect(stale?.pocket.keyEpoch).toBe(2);
+        expect(accounts(tab)).toContain(edit);
+        expect(await p.savedRotation(w.pocketId)).toBeNull();
+        expect(p.rotationWords(w.pocketId)).toBeNull();
+        expect(await p.phraseVault().read(w.pocketId)).toMatchObject({
+          doubted: true,
+        });
+        if (opening < 2) await tab.close();
+      }
+      // Said once.
+      expect(said).toEqual([
+        expect.stringMatching(/^Ces mots ne remplacent pas les anciens/),
+      ]);
+
+      await p.moveWebStore({
+        pocketId: w.pocketId,
+        key: theirs,
+        remember: true,
+        opened: theirWords,
+        read: () => handleOf(tab),
+      });
+      await until(() => tab.snapshot.phase === "ready", "added again");
+      expect(await w.launch(p, tab)).toEqual({ stale: null });
+      expect(accounts(tab)).toEqual(expect.arrayContaining([ACCOUNT, edit]));
+      expect((await tab.heldKey())?.epoch).toBe(2);
+      expect(await p.savedRotation(w.pocketId)).toBeNull();
+      // Neither its own words nor any other are asked for.
+      expect(await p.phraseVault().read(w.pocketId)).toBeNull();
+      expect(await w.opens(theirWords)).toEqual(theirs.dataKey);
+    },
+  );
+
+  it("its own commit landed unheard while its words still read as waiting: it is its own, and goes on", async () => {
+    const { w, p, tab, made, note } = await waiting();
+    const saved = await p.savedRotation(w.pocketId);
+    if (!saved) throw new Error("nothing saved");
+    state.after = (key, body) => {
+      if (isCommit(key, body)) cut();
+    };
+    expect(await note()).toMatch(/^Pocket ne sait pas encore/);
+    state.after = null;
+    await p.saveRotation(w.pocketId, saved);
+    await p.phraseVault().keep(w.pocketId, made, { remember: true });
+    await tab.close();
+    const next = await page();
+    const again = await w.open(next);
+    await until(() => again.snapshot.phase === "ready", "ready");
+    expect(await w.launch(next, again)).toEqual({ stale: undefined });
+    expect((await again.heldKey())?.epoch).toBe(2);
+    expect(await w.opens(made)).toEqual((await again.dataKey())?.dataKey);
+    expect(await next.phraseVault().read(w.pocketId)).toEqual({
+      words: made,
+      noted: false,
+    });
+  });
+
   it("a device removed as lost can do nothing more while the words wait", async () => {
     const w = await world();
     const { p, tab } = await opened(w, { held: null as never });
@@ -805,11 +1014,11 @@ describe("changing the words", () => {
     },
   );
 
-  it("an upload that fails: the old ones still count, and the same new ones go on the next try", async () => {
+  it("an upload the server refuses: the old ones still count, and the same new ones go on the next try", async () => {
     const { w, p, words, made, note } = await shown();
     state.before = (key) => {
       if (key === "keysEnvelopePut")
-        throw new ApiError(503, "internal", "Réessaie plus tard");
+        throw new ApiError(422, "invalid", "La requête est invalide");
     };
     const error = await note().catch((e: unknown) => e);
     expect(error).toMatchObject({ unchanged: true });
@@ -851,7 +1060,7 @@ describe("changing the words", () => {
     };
     const error = await note().catch((e: unknown) => e);
     expect(words.newWordsMessage(error)).toBe(
-      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux, puis réessaie.",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
     );
     state.after = null;
     state.before = cut;
@@ -861,22 +1070,40 @@ describe("changing the words", () => {
     expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
   });
 
-  it("an upload that lands after it was said to have failed: told at the next look", async () => {
-    const { w, p, d, words, made, note } = await shown();
-    let late: unknown;
-    state.before = (key, body) => {
-      if (key !== "keysEnvelopePut") return;
-      late = body;
-      cut();
-    };
-    await expect(note()).rejects.toMatchObject({ unchanged: true });
-    state.before = null;
-    await routes.keysEnvelopePut({ body: late as never });
-    expect(await words.settleNewWords(d, w.pocketId)).toBe(
-      "Tes nouveaux mots remplacent les anciens.",
-    );
-    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
-  });
+  it.each([
+    [0, "network"],
+    [503, "internal"],
+    [429, "rate_limited"],
+  ] as const)(
+    "an upload that lands late, after a %s: nobody said the old ones count, and it is told at the next look",
+    async (status, code) => {
+      const { w, p, d, words, made, note } = await shown();
+      let late: unknown;
+      state.before = (key, body) => {
+        if (key !== "keysEnvelopePut") return;
+        late = body;
+        throw new ApiError(status, code, "");
+      };
+      const error = await note().catch((e: unknown) => e);
+      expect(words.newWordsMessage(error)).toMatch(
+        /^Pocket ne sait pas encore/,
+      );
+      const { readHere } = await import("./use-phrase");
+      expect(await readHere(w.pocketId)).toMatchObject({ waits: "unsure" });
+      // A later refusal proves nothing about the first one.
+      state.before = (key) => {
+        if (key === "keysEnvelopePut")
+          throw new ApiError(422, "invalid", "La requête est invalide");
+      };
+      await expect(note()).rejects.toMatchObject({ unchanged: false });
+      state.before = null;
+      await routes.keysEnvelopePut({ body: late as never });
+      expect(await words.settleNewWords(d, w.pocketId)).toBe(
+        "Tes nouveaux mots remplacent les anciens.",
+      );
+      expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+    },
+  );
 
   it("two tabs: noted in both, they are put in place once", async () => {
     const { w, p, made, note } = await shown();
@@ -917,6 +1144,45 @@ describe("changing the words", () => {
     });
     expect(await other.phraseVault().next(w.pocketId)).toBeNull();
     expect(await w.opens(made)).toEqual(OLD.dataKey);
+  });
+
+  it.each(["epoch_stale", "key_refused"] as const)(
+    "the key changed elsewhere (%s): this browser is to be added again, and the new ones wait for nothing",
+    async (code) => {
+      const { w, p, d, words, made, note } = await shown();
+      state.before = (key) => {
+        if (key === "keysEnvelopePut")
+          throw new ApiError(409, code, "La requête est invalide");
+      };
+      const error = await note().catch((e: unknown) => e);
+      expect(error).toMatchObject({ code });
+      const add =
+        "La clé de ton budget a changé sur un autre appareil. Ajoute à nouveau ce navigateur.";
+      expect(words.newWordsMessage(error)).toBe(add);
+      expect(await p.phraseVault().next(w.pocketId)).toBeNull();
+      expect(await p.phraseVault().read(w.pocketId)).toMatchObject({
+        words: w.words,
+        doubted: true,
+      });
+      expect(await w.opens(made)).toBeNull();
+      state.before = (key) => {
+        if (key === "devicesKey")
+          throw new ApiError(409, code, "La requête est invalide");
+      };
+      expect(await words.startNewWords(d, w.pocketId)).toEqual({ say: add });
+    },
+  );
+
+  it("sent without an answer: the launch asks again until it is settled", async () => {
+    const { w, p, tab, made, note } = await shown();
+    state.before = (key) => {
+      if (key === "keysEnvelopePut") cut();
+    };
+    await expect(note()).rejects.toMatchObject({ unchanged: false });
+    expect(await w.launch(p, tab)).toEqual({ stale: null, again: true });
+    state.before = null;
+    expect(await w.launch(p, tab)).toEqual({ stale: null });
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
   });
 
   it("never over an envelope older than this browser's key", async () => {

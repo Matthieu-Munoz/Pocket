@@ -12,7 +12,7 @@ const tab = vi.hoisted(() => ({
   click: vi.fn<() => void>(),
   notice: vi.fn(),
   revision: vi.fn(async () => 1),
-  words: false as boolean,
+  words: false as false | "unnoted",
 }));
 vi.mock("react-dom", async (load) => ({
   ...(await load<typeof import("react-dom")>()),
@@ -62,7 +62,7 @@ it.each([
 ] as const)(
   "re-adding this browser with a zero live count and %s: asked before anything goes",
   async (_, count, words?: boolean) => {
-    tab.words = words === true;
+    tab.words = words === true && "unnoted";
     const reload = vi.fn();
     vi.stubGlobal("document", { body: {} });
     vi.stubGlobal("window", { location: { reload } });

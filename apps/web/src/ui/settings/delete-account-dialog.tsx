@@ -4,7 +4,7 @@
 
 import { ApiError } from "@pocket/shared";
 import { useId, useState } from "react";
-import { useUnnotedWords } from "@/keys/use-phrase";
+import { useUnnotedWords, type WordsAsk } from "@/keys/use-phrase";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
 import { useOptionalStoreSelect } from "@/local";
 import { askAccountDeletion } from "@/local/leave";
@@ -46,7 +46,7 @@ export function DeleteAccountDialog({
   // Asked: the account goes in 30 days; this browser's copy is the next question.
   const [deleted, setDeleted] = useState(false);
   const ready = deleteConfirmed(typed);
-  const words = useUnnotedWords() === true;
+  const words = useUnnotedWords() || null;
   const aside = useAside(deleted);
   const outbox = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
 
@@ -100,7 +100,7 @@ export function DeleteAccountDialog({
         }
       >
         <p>{C.deleteBody}</p>
-        {words ? <WordsNotNoted onShow={onShowWords} /> : null}
+        {words ? <WordsNotNoted why={words} onShow={onShowWords} /> : null}
         <form
           id={fieldId}
           className="mt-4"
@@ -148,7 +148,7 @@ export function DeleteAccountDialog({
  */
 export function DeleteLocalDataDialog({
   open,
-  words = false,
+  words = null,
   unsent = 0,
   aside = 0,
   known = true,
@@ -156,8 +156,8 @@ export function DeleteLocalDataDialog({
   onDelete,
 }: {
   open: boolean;
-  /** The words made here aren't noted: they go with SUPPRIMER typed. */
-  words?: boolean;
+  /** What to say of the words first: they go with SUPPRIMER typed. */
+  words?: WordsAsk | null;
   /** Changes this browser alone has: the same. */
   unsent?: number;
   aside?: number;
@@ -169,7 +169,7 @@ export function DeleteLocalDataDialog({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState("");
-  const asks = words || unsent > 0 || aside > 0;
+  const asks = words !== null || unsent > 0 || aside > 0;
   const ready = known && (!asks || deleteConfirmed(typed));
   const line = signOutUnsentLine(unsent, false);
   const remove = async () => {
@@ -210,7 +210,7 @@ export function DeleteLocalDataDialog({
     >
       {asks ? (
         <>
-          {words ? <WordsNotNoted /> : null}
+          {words ? <WordsNotNoted why={words} /> : null}
           {line ? <p className="mt-2">{line}</p> : null}
           <AsideGoes n={aside} />
           <TextField

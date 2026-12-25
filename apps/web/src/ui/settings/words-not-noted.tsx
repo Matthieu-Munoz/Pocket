@@ -1,17 +1,32 @@
 "use client";
 import { plural } from "@pocket/shared";
 import { useEffect, useState } from "react";
+import { NEW_WORDS } from "@/keys/new-words-copy";
+import type { WordsAsk } from "@/keys/use-phrase";
 import { useLocalPocketId } from "@/local/react";
 import { asideInBrowser } from "@/local/wipe";
 import { Button } from "@/ui/system/button";
 import { ACCOUNT_COPY as C } from "./account-copy";
 
-/** In a dialog that deletes this browser's copy: the words made here go too, and nobody noted them. */
-export function WordsNotNoted({ onShow }: { onShow?: () => void }) {
+const ASKS: Record<WordsAsk, string> = {
+  unnoted: C.wordsNotNoted,
+  unchanged:
+    "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+  unsure: NEW_WORDS.unsure,
+};
+
+/** In a dialog that deletes this browser's copy: the words made here go too and nobody noted them, or which ones to keep. */
+export function WordsNotNoted({
+  why,
+  onShow,
+}: {
+  why: WordsAsk;
+  onShow?: () => void;
+}) {
   return (
     <>
-      <p className="mt-2">{C.wordsNotNoted}</p>
-      {onShow ? (
+      <p className="mt-2">{ASKS[why]}</p>
+      {onShow && why === "unnoted" ? (
         <div className="mt-3">
           <Button variant="secondary" onClick={onShow}>
             {C.showWords}

@@ -3,8 +3,8 @@
 // show them again, sealed like the data key (local/key.ts): by a
 // non-extractable AES-GCM key this browser generated, in IndexedDB; or, when
 // the browser isn't remembered, in the memory of the tab that made them, no
-// other tab's. `noted` is set by _C’est noté_ or once the kit is printed: a
-// change of key waits for it (rotation.ts), and signing out asks while it
+// other tab's. `noted` is set by _C’est noté_, or once the kit of
+// words already in use is printed: a change of key waits for it (rotation.ts), and signing out asks while it
 // isn't. Beside them, in the same entry, `next`: the words _Changer mes mots_
 // made, which replace them once noted (new-words.ts). Nothing here logs a word.
 import { type Id, utf8Decode, utf8Encode } from "@pocket/shared";
@@ -22,6 +22,7 @@ import {
   requestResult,
   writeTransaction,
 } from "@/local/idb";
+import type { WordsPending } from "./rotation-key";
 
 export const phraseDatabaseName = "pocket-phrases";
 const STORE = "phrases";
@@ -34,6 +35,8 @@ export type KeptPhrase = {
   doubted?: boolean;
   /** Not in use yet: the view of `NextWords` (`usePhrase`). */
   next?: true;
+  /** Noted here, new words aren't surely in place yet (`readHere`). */
+  waits?: WordsPending;
 };
 
 /** New words for the same key, shown and waiting to be noted. */
@@ -46,7 +49,7 @@ export type NextWords = {
 };
 
 /** One Pocket's entry; no `words` when only new ones are here. */
-type Entry = Omit<KeptPhrase, "next"> & { next?: NextWords };
+type Entry = Omit<KeptPhrase, "next" | "waits"> & { next?: NextWords };
 
 type Sealed = { wrappingKey: CryptoKey; nonce: Uint8Array; sealed: Uint8Array };
 
@@ -209,7 +212,7 @@ export class PhraseVault {
     }
   }
 
-  /** _C’est noté_, or the kit printed: the banner goes. */
+  /** _C’est noté_, or the kit of words in use printed. */
   async markNoted(pocketId: Id): Promise<void> {
     const kept = await this.entry(pocketId);
     if (!kept?.words.length) return;

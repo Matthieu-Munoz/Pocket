@@ -142,7 +142,7 @@ export function SyncSection() {
       ) : null}
       {kept ? (
         <Link
-          href="/phrase"
+          href={kept.words.length ? "/phrase" : "/phrase/new"}
           className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
         >
           <span>{C.wordsRow}</span>
@@ -151,16 +151,18 @@ export function SyncSection() {
           <span
             className={cx(
               "ms-auto",
-              kept.noted && !kept.doubted
+              kept.noted && !kept.doubted && !kept.waits
                 ? "text-body-medium text-on-surface-variant"
                 : "text-body-medium font-medium text-on-surface",
             )}
           >
             {kept.doubted
               ? KEY_ERRORS.wordsDoubted
-              : kept.noted
-                ? C.wordsNoted
-                : C.wordsNotNoted}
+              : kept.waits
+                ? KEY_ERRORS.wordsWaiting
+                : kept.noted
+                  ? C.wordsNoted
+                  : C.wordsNotNoted}
           </span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </Link>

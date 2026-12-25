@@ -1,12 +1,8 @@
 // The words changed in one tab (made, noted, changed, a rotation): every
 // other tab of the browser reads them again.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  holdsNoWords,
-  onReturn,
-  PHRASE_CHANNEL,
-  phraseChanged,
-} from "./use-phrase";
+import { holdsNoWords } from "./shown-phrase";
+import { onReturn, PHRASE_CHANNEL, phraseChanged } from "./use-phrase";
 
 afterEach(() => vi.unstubAllGlobals());
 

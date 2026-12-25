@@ -14,6 +14,10 @@ const { DeleteAccountDialog, DeleteLocalDataDialog } = await import(
 );
 const mode = vi.hoisted(() => ({ me: null as object | null }));
 vi.mock("@/sync-mode/gate", () => ({ useSyncMode: () => mode }));
+const asked = vi.hoisted(() => ({
+  words: false as false | "unnoted" | "unchanged" | "unsure",
+}));
+vi.mock("@/keys/use-phrase", () => ({ useUnnotedWords: () => asked.words }));
 const { SignOutDialog, signOutUnsent } = await import("./sign-out-dialog");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
@@ -67,6 +71,29 @@ describe("AccountView (settings.md § Compte Google)", () => {
 });
 
 describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)", () => {
+  it.each([
+    [
+      "unchanged",
+      "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+    ],
+    [
+      "unsure",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    ],
+  ] as const)(
+    "new words noted but not surely in place (%s): says which to keep, and asks for SUPPRIMER",
+    (words, said) => {
+      asked.words = words;
+      const html = inApp(
+        <SignOutDialog open everywhere={false} onClose={noop} />,
+      );
+      asked.words = false;
+      expect(html).toContain(said);
+      expect(html).toContain("SUPPRIMER");
+      expect(html).not.toContain("ne sont pas encore notés");
+    },
+  );
+
   it("says the budget leaves this device, Annuler first", () => {
     const html = inApp(
       <SignOutDialog open everywhere={false} unsent={0} onClose={noop} />,

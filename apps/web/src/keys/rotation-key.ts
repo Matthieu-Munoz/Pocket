@@ -20,9 +20,19 @@ export function rotationCommitted(pocketId: Id): boolean {
   return step === "commit" || step === "switch";
 }
 
+/** New words that aren't surely in place: `unchanged`, the older ones open the budget; `unsure`, nobody can say which do. */
+export type WordsPending = "unchanged" | "unsure";
+
+/** Those a rotation saved here made, until the relay says its commit is done; null: none. */
+export function rotationWords(pocketId: Id): WordsPending | null {
+  const saved = savedStep(pocketId);
+  if (!saved?.madeWords || saved.step === "switch") return null;
+  return saved.step === "commit" ? "unsure" : "unchanged";
+}
+
 /** Whether a rotation saved here made new words and hasn't reached its commit: they don't open the budget yet. */
 export const wordsWait = (pocketId: Id): boolean =>
-  savedStep(pocketId)?.madeWords === true && !rotationCommitted(pocketId);
+  rotationWords(pocketId) === "unchanged";
 
 function savedStep(
   pocketId: Id,

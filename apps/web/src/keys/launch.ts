@@ -14,7 +14,9 @@ import {
   type HeldKey,
   type Id,
   type MeResponse,
+  ownsEpoch,
   ownsKey,
+  type RotationState,
   startRotation,
 } from "@pocket/shared";
 import { api } from "@/lib/api";
@@ -26,18 +28,22 @@ import {
 } from "./envelope";
 import { staleKey, unanswered } from "./gate-logic";
 import { keysErrorMessage, noteOlderServerKey } from "./key-errors";
+import { NEW_WORDS } from "./new-words-copy";
 import {
   lostRotation,
   runWebRotation,
   savedRotation,
+  saveRotation,
   takeDoneLater,
   WordsToNoteError,
 } from "./rotation";
 import {
   rotationCommitted,
   rotationStateItem,
+  rotationWords,
   wordsWait,
 } from "./rotation-key";
+import { phraseVault } from "./vault";
 
 /** `RotationOvertakenError`, by its name: its module comes with the rotation, never with every page. */
 const OVERTAKEN = "RotationOvertakenError";
@@ -54,11 +60,11 @@ type LaunchDeps = {
 /**
  * `stale`: the account's state when this browser needs the Pocket's new key,
  * null when it holds it, undefined when nothing was asked (a rotation is on
- * its way).
+ * its way). `again`: new words sent from here still have no answer.
  */
 export async function runLaunch(
   d: LaunchDeps,
-): Promise<{ stale: MeResponse | null | undefined }> {
+): Promise<{ stale: MeResponse | null | undefined; again?: true }> {
   const rotation = await resumeRotation(d);
   if (rotation === "ended") return { stale: undefined };
   const { pocketId, store } = d;
@@ -73,9 +79,12 @@ export async function runLaunch(
     if (refusedKey) return { stale: await api.me() };
   }
   const stale = await staleKeyMe(await store().heldKey(), d.refused);
-  // Offline, the next opening or Réglages settles them.
-  if (!stale && rotation !== "waits") await settleWords(d).catch(() => {});
-  return { stale };
+  if (stale || rotation === "waits") return { stale };
+  // The gate asks again, and so does Réglages.
+  return settleWords(d).then(
+    () => ({ stale }),
+    () => ({ stale, again: true as const }),
+  );
 }
 
 /** New words sent from here whose answer was lost: in place, or sent now. */
@@ -92,6 +101,7 @@ async function resumeRotation(
   d: LaunchDeps,
 ): Promise<"none" | "ended" | "waits"> {
   const { pocketId, store } = d;
+  const waited = rotationWords(pocketId) !== null;
   const saved = await savedRotation(pocketId);
   const held = await store().heldKey();
   const lost = saved ? null : await lostRotation(pocketId);
@@ -117,19 +127,84 @@ async function resumeRotation(
       doneNote: null,
       resume: saved !== null,
     });
-    const note = takeDoneLater();
+    const note = takeDoneLater() ?? (waited ? NEW_WORDS.changed : null);
     if (switched && note) d.say(note);
     return "ended";
   } catch (error) {
-    if (error instanceof WordsToNoteError) return "waits";
+    if (error instanceof WordsToNoteError)
+      return saved ? stillWaiting(d, saved, held) : "waits";
     // Its key isn't the Pocket's any more: on to the stale check.
-    if (error instanceof Error && error.name === OVERTAKEN) return "none";
+    if (error instanceof Error && error.name === OVERTAKEN) {
+      if (waited) d.say(NEW_WORDS.replaced);
+      return "none";
+    }
+    // Words noted here wait: the pages about them say so, and it is asked again.
+    if (unanswered(error) && rotationWords(pocketId)) throw error;
     // An older Pocket's key still to be confirmed: nothing to do here.
     if (!(error instanceof ApiError && error.code === "key_unconfirmed"))
       d.say(keysErrorMessage(error));
     if (unanswered(error)) throw error;
     return "ended";
   }
+}
+
+/**
+ * A change of key that waits for its words, once the Pocket is at its epoch
+ * or past it. Under its own key, its commit landed unheard: it ends. Under
+ * another, it is set aside, and its words are said not to count.
+ */
+async function stillWaiting(
+  d: LaunchDeps,
+  saved: RotationState,
+  held: HeldKey | null,
+): Promise<"none" | "ended" | "waits"> {
+  const { pocketId, envelope } = d;
+  const { keyEpoch } = (await api.me()).pocket;
+  if (keyEpoch < saved.epoch) return "waits";
+  if (keyEpoch === saved.epoch) {
+    const own = await ownsEpoch(envelope.provider, api, saved);
+    if (own) {
+      await saveRotation(pocketId, { ...saved, step: "commit" });
+      return resumeRotation(d);
+    }
+    // The last key this browser shows is read as its own.
+    if (held) await ownsKey(api, held).catch(() => null);
+    if (own === null) return "waits";
+  }
+  await envelope.vault.doubt(pocketId, true);
+  await saveRotation(pocketId, null);
+  d.say(NEW_WORDS.replaced);
+  return "none";
+}
+
+/**
+ * _C’est noté_ under the words a change of key made (`shown`): noted, and the
+ * change goes on. Null once they open the budget, else which words do. The
+ * gate asks again by itself meanwhile.
+ */
+export async function takeRotationWords(
+  d: LaunchDeps,
+  shown: readonly string[],
+): Promise<string | null> {
+  const { pocketId } = d;
+  const vault = phraseVault();
+  if ((await vault.read(pocketId))?.words.join(" ") === shown.join(" ")) {
+    await vault.markNoted(pocketId);
+    d.envelope.changed();
+  }
+  let said: string | null = null;
+  const say = (message: string) => {
+    said = message;
+  };
+  await resumeRotation({ ...d, say }).catch(() => {});
+  const waits = rotationWords(pocketId);
+  if (waits === "unsure") return NEW_WORDS.unsure;
+  if (waits) return `${NEW_WORDS.unchanged} ${said ?? NEW_WORDS.later}`;
+  const kept = await vault.read(pocketId);
+  if (kept?.doubted || kept?.words.join(" ") !== shown.join(" "))
+    return NEW_WORDS.replaced;
+  if (said && said !== NEW_WORDS.changed) d.say(said);
+  return null;
 }
 
 /**

@@ -1,11 +1,12 @@
 // _Changer mes mots de récupération_: new words for the same key. The server
 // is asked first, then they are made, kept beside the ones in use
-// (`PhraseVault.next`) and shown (/phrase/new). Only _C’est noté_, or the
-// printed kit, puts up the envelope that replaces the old one. Until then the
-// old words open the budget, and leaving the page changes nothing.
+// (`PhraseVault.next`) and shown (/phrase/new). Only _C’est noté_ puts up the
+// envelope that replaces the old one. Until then the old words open the
+// budget, and leaving the page changes nothing.
 //
-// What is said after a failure comes from the server's envelope, never from
-// the failure: an answer can be lost after the words took effect. One tab at
+// After a failure, only the server's refusal says that nothing changed: with
+// no answer, the envelope may be in place, or still on its way whatever the
+// server holds now. The words then stay `sent` until it is known. One tab at
 // a time (a Web Lock), and the settling too: at the next opening (launch.ts)
 // and in Réglages (words-check.ts).
 import {
@@ -23,14 +24,16 @@ import { pendingEnvelopeItem } from "@/local/first-envelope";
 import {
   changedElsewhere,
   type EnvelopeUploadDeps,
+  otherKey,
   refusedKey,
   uploadPendingEnvelope,
   wordsOpenStored,
 } from "./envelope";
+import { unanswered } from "./gate-logic";
 import { keysErrorMessage, OlderServerKeyError } from "./key-errors";
 import { NEW_WORDS } from "./new-words-copy";
 import { remembersKey } from "./remember";
-import { wordsWait } from "./rotation-key";
+import { rotationWords } from "./rotation-key";
 import type { NextWords } from "./vault";
 import { checkHeldWords } from "./words-held";
 
@@ -49,6 +52,7 @@ export class NewWordsError extends Error {
 
 /** Which words open the budget now, in a sentence. */
 export function newWordsMessage(error: unknown): string {
+  if (otherKey(error)) return NEW_WORDS.addAgain;
   if (!(error instanceof NewWordsError)) return keysErrorMessage(error);
   if (!error.unchanged) return NEW_WORDS.unsure;
   const why = refusedKey(error.cause)
@@ -56,6 +60,13 @@ export function newWordsMessage(error: unknown): string {
     : NEW_WORDS.retry;
   return `${NEW_WORDS.unchanged} ${why}`;
 }
+
+/** The server answered no: this very request changed nothing, now or later. */
+const refusal = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.status >= 400 &&
+  error.status !== 408 &&
+  !unanswered(error);
 
 function oneAtATime<T>(pocketId: Id, run: () => Promise<T>): Promise<T> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
@@ -82,7 +93,7 @@ async function inPlace(
   d.changed();
 }
 
-/** Their envelope, up and in place. Fails with what the server's says now. */
+/** Their envelope, up and in place, or which words count is what it fails with. */
 async function send(
   d: NewWordsDeps,
   pocketId: Id,
@@ -96,31 +107,35 @@ async function send(
       { words, replaces, sent },
       { remember: remembersKey(pocketId) },
     );
+  const blob = await envelopeForWords(d.provider, words, dataKey, epoch);
+  const proof = await keyProofOf(d.provider, dataKey);
   await keep(true);
   try {
-    const blob = await envelopeForWords(d.provider, words, dataKey, epoch);
     await d.api.keysEnvelopePut({
       body: {
         kind: "recovery",
         epoch,
         blob: bytesToBase64url(blob),
-        proof: await keyProofOf(d.provider, dataKey),
+        proof,
         ...(replaces === null ? {} : { replaces }),
       },
     });
   } catch (error) {
     const open = await wordsOpenStored(d, words, epoch).catch(() => null);
     if (!open) {
-      if (open === false && changedElsewhere(error)) {
-        // Another device's words are in place: these replace nothing.
+      if (otherKey(error) || (open === false && changedElsewhere(error))) {
+        // Another device's words are in place, or its key: these replace nothing.
+        if (otherKey(error)) await d.vault.doubt(pocketId, true);
         await d.vault.setNext(pocketId, null, {
           remember: remembersKey(pocketId),
         });
         d.changed();
         throw error;
       }
-      const unchanged = open === false || refusedKey(error);
+      // An earlier try without an answer may still land.
+      const unchanged = refusal(error) && !next.sent;
       if (unchanged) await keep(false);
+      d.changed();
       throw new NewWordsError(unchanged, error);
     }
   }
@@ -150,6 +165,7 @@ export function settleNewWords(
   return oneAtATime(pocketId, () =>
     settle(d, pocketId).catch((error: unknown) => {
       if (changedElsewhere(error)) return keysErrorMessage(error);
+      if (otherKey(error)) return NEW_WORDS.addAgain;
       throw error;
     }),
   );
@@ -202,8 +218,7 @@ export function proposeWords(
 }
 
 /**
- * _C’est noté_ on the new words, or their kit printed: they replace the old
- * ones. `shown` are the ones the page has: another tab may have put them in
+ * _C’est noté_ on the new words: they replace the old ones. `shown` are the ones the page has: another tab may have put them in
  * place already, or found others there.
  */
 export function takeNewWords(
@@ -237,8 +252,12 @@ export async function startNewWords(
   d: NewWordsDeps,
   pocketId: Id,
 ): Promise<{ say: string } | { go: string }> {
-  if (wordsWait(pocketId)) return { go: "/phrase" };
-  const say = await proposeWords(d, pocketId);
+  if (rotationWords(pocketId)) return { go: "/phrase" };
+  const say = await proposeWords(d, pocketId).catch((error: unknown) => {
+    if (error instanceof NewWordsError || otherKey(error))
+      return newWordsMessage(error);
+    throw error;
+  });
   return say ? { say } : { go: "/phrase/new" };
 }
 
@@ -256,7 +275,7 @@ export async function checkWords(
   d: NewWordsDeps,
   pocketId: Id,
 ): Promise<string | null> {
-  if (wordsWait(pocketId)) return null;
+  if (rotationWords(pocketId)) return null;
   const said = await settleNewWords(d, pocketId);
   if (d.storage.getItem(pendingEnvelopeItem(pocketId)) === null)
     await checkHeldWords(d, pocketId);

@@ -520,7 +520,8 @@ test("words changed on one browser: a new one opens with them, not with the earl
   await other.goto("/phrase/new");
   expect(await wordsOn(other)).toEqual(changed);
 
-  // An upload that fails: said, and the same words stay to try again.
+  // An upload with no answer: nobody says which words count, and the same
+  // ones stay to try again.
   await other.route("**/api/keys/envelope", (route) =>
     route.request().method() === "PUT"
       ? route.fulfill({ status: 503, body: "" })
@@ -530,11 +531,11 @@ test("words changed on one browser: a new one opens with them, not with the earl
   await expect(
     other
       .getByRole("status")
-      .filter({ hasText: /Tes mots n’ont pas changé.*Réessaie\.$/ }),
+      .filter({ hasText: /Pocket ne sait pas encore si tes mots ont changé/ }),
   ).toBeVisible();
   expect(await wordsOn(other)).toEqual(changed);
-  await expectAccessible(other, "new words that didn't go up");
-  await shoot(other, "new-words-failed");
+  await expectAccessible(other, "new words without an answer");
+  await shoot(other, "new-words-unsure");
   await other.unroute("**/api/keys/envelope");
   await other.getByRole("button", { name: "C’est noté" }).click();
   await expect(other).toHaveURL(/\/$/);

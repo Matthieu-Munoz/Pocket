@@ -13,7 +13,7 @@
 //
 // New words are noted before the commit: made, they are kept here and the
 // rotation waits (`WordsToNoteError`) until the person says they have them
-// (/phrase, the kit). Until then the old key and the old words open the
+// (_C’est noté_ on /phrase). Until its commit is done the old key and the old words open the
 // budget, so leaving, or closing the tab, loses nothing.
 //
 // Each Pocket has its own saved rotation here, so none is ever another
@@ -44,7 +44,12 @@ import { storedKeyMark } from "@/local/store-info";
 import { OtherStoreKeyError } from "@/local/tabs";
 import { OlderServerKeyError } from "./key-errors";
 import { remembersKey } from "./remember";
-import { rotationKeyId, rotationStateItem, wordsWait } from "./rotation-key";
+import {
+  rotationKeyId,
+  rotationStateItem,
+  rotationWords,
+  wordsWait,
+} from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 import { checkHeldWords, heldWords } from "./words-held";
@@ -100,8 +105,14 @@ export async function saveRotation(
   state: RotationState | null,
   keys: KeyStore = rotationKeys(),
 ): Promise<void> {
+  const waited = rotationWords(pocketId);
+  // What the screens say of its words follows its steps.
+  const tell = () => {
+    if (rotationWords(pocketId) !== waited) phraseChanged();
+  };
   if (state === null) {
     localStorage.removeItem(stateKey(pocketId));
+    tell();
     await keys.forget(keyIdOf(pocketId));
     letGo?.();
     letGo = null;
@@ -125,6 +136,7 @@ export async function saveRotation(
   // Signed out while the key was being kept: the sign-out took it.
   pageSession.check(pocketId);
   localStorage.setItem(stateKey(pocketId), JSON.stringify(saved));
+  tell();
 }
 
 /**
@@ -388,7 +400,12 @@ export function runWebRotation(input: {
           const store = read();
           if (store?.phase === "ready") await catchUp(() => read() ?? store);
         },
-        save: (s) => saveRotation(pocketId, s),
+        save: async (s) => {
+          // Given up for another device's, never by its own end (`switch`).
+          if (s === null && rotationWords(pocketId))
+            await phraseVault().doubt(pocketId, true);
+          await saveRotation(pocketId, s);
+        },
         words: async () => (await phraseVault().read(pocketId))?.words ?? null,
         keepWords: async (words) => {
           const kept = await phraseVault().read(pocketId);

@@ -14,7 +14,7 @@ import {
   useLocalWipe,
   useToday,
 } from "@/local/react";
-import { outboxRevision } from "@/local/wipe";
+import { askedEnded, markAsked, outboxRevision } from "@/local/wipe";
 import { noteWipeFailed } from "@/local/wipe-note";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { useSyncMode } from "@/sync-mode/gate";
@@ -105,7 +105,7 @@ export function SignOutDialog({
   // As the mode's gate last read the list; none outside it, or offline.
   const me = useSyncMode()?.me;
   const others = me?.devices.some((d) => !d.revokedAt && d.id !== me.deviceId);
-  const asks = unsentLine !== null || aside > 0 || words === true;
+  const asks = unsentLine !== null || aside > 0 || !!words;
   const ready = known && !opening && (!asks || deleteConfirmed(typed));
   const hasLive = live !== null;
   const cancelId = useId();
@@ -180,6 +180,14 @@ export function SignOutDialog({
         lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
       await signOutAndWipe({
         unsent: () => countUnsent({ push: online }),
+        ...(pocketId
+          ? {
+              asked: {
+                mark: () => markAsked(pocketId, through),
+                ended: askedEnded,
+              },
+            }
+          : {}),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
         wipe: () => {
           forgetPlaces();
@@ -254,7 +262,7 @@ export function SignOutDialog({
       >
         {/* Each opening starts at rest. */}
         <Reveal key={String(open)} show={asks}>
-          {words ? <WordsNotNoted onShow={onShowWords} /> : null}
+          {words ? <WordsNotNoted why={words} onShow={onShowWords} /> : null}
           {unsentLine ? <p className="mt-2">{unsentLine}</p> : null}
           <AsideGoes n={aside} />
           {state && unsentLine ? (

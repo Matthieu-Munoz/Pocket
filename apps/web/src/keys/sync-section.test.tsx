@@ -18,12 +18,17 @@ vi.mock("./gate", () => ({
   envelopeDeps: () => ({}),
   useKeysDevice: () => ({ pocketId: POCKET, deviceId: "d" }),
 }));
-const noted = vi.hoisted(() => ({ value: true, doubted: false }));
+const noted = vi.hoisted(() => ({
+  value: true,
+  doubted: false,
+  waits: undefined as undefined | "unchanged" | "unsure",
+}));
 vi.mock("./use-phrase", () => ({
   usePhrase: () => ({
-    words: [],
+    words: ["abeille"],
     noted: noted.value,
     doubted: noted.doubted,
+    waits: noted.waits,
   }),
 }));
 const store = vi.hoisted(() => ({
@@ -91,6 +96,17 @@ describe("what needs a look", () => {
     expect(html).toContain("À vérifier");
     expect(html).not.toContain("Notés");
   });
+
+  it.each(["unchanged", "unsure"] as const)(
+    "new words noted but not surely in place (%s) wait, never _Notés_",
+    (waits) => {
+      noted.waits = waits;
+      const html = renderToStaticMarkup(<SyncSection />);
+      noted.waits = undefined;
+      expect(html).toContain("En attente");
+      expect(html).not.toContain("Notés");
+    },
+  );
 
   it("the server at an older key: the switch's line says paused too, never up to date", () => {
     expect(renderToStaticMarkup(<SyncSection />)).toContain("à jour");

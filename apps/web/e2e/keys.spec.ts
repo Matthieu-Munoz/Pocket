@@ -368,7 +368,7 @@ test.describe("the 12 words", () => {
       await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
   });
-  test("new words: their kit printed puts them in place of the old ones, not before", async ({
+  test("new words: printing their kit doesn't put them in place, the kit leads back to C’est noté, which does", async ({
     page,
   }) => {
     const words = await firstDevice(page);
@@ -395,11 +395,21 @@ test.describe("the 12 words", () => {
         sent.push(r.url());
     });
     expect(sent).toEqual([]);
-    await expect(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-      expect(sent).toHaveLength(1);
-    }).toPass({ timeout: 15_000 });
+    await expect(
+      page.getByText(
+        "Ces mots ne remplacent pas encore les anciens. Reviens en arrière, puis choisis « C’est noté ».",
+      ),
+    ).toBeVisible();
+    await expectAccessible(page, "the new words' kit");
+    await shoot(page, "new-words-kit");
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL(/\/phrase\/new$/);
+    expect(await wordsOn(page)).toEqual(changed);
+    expect(sent).toEqual([]);
+    await page.getByRole("button", { name: "C’est noté" }).click();
+    await expect(page).not.toHaveURL(/\/phrase/);
+    expect(sent).toHaveLength(1);
     await page.goto("/settings");
     await expect(
       page
@@ -940,12 +950,58 @@ test.describe("devices", () => {
     const made = labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
     await expectAccessible(second, "the new words");
     await shoot(second, "phrase-to-note");
+    // Noted while the server doesn't answer: the page stays, and it, Réglages
+    // and the sign-out say that the old ones count.
+    const envelopes = "**/api/keys/envelope";
+    await second.route(envelopes, (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ status: 503, body: "" })
+        : route.continue(),
+    );
     await second.getByRole("button", { name: "C’est noté" }).click();
+    await expect(
+      second.getByRole("status").filter({
+        hasText:
+          "Tes mots n’ont pas changé : les anciens ouvrent toujours ton budget. Pocket réessaiera : garde aussi les nouveaux.",
+      }),
+    ).toBeVisible();
+    await expect(second).toHaveURL(/\/phrase$/);
+    expect(await opens(words)).toBe(1);
+    await expectAccessible(second, "noted words that wait");
+    await shoot(second, "phrase-waits");
+    await second.getByRole("link", { name: "Réglages" }).first().click();
+    const row = second
+      .getByRole("main")
+      .getByRole("link", { name: /^Mots de récupération/ });
+    await expect(row).toContainText("En attente");
+    await shoot(second, "settings-words-wait");
+    await second
+      .getByRole("region", { name: "Compte Google" })
+      .getByRole("button", { name: "Se déconnecter", exact: true })
+      .click();
+    const leaving = second.getByRole("alertdialog", {
+      name: /^Se déconnecter/,
+    });
+    await expect(
+      leaving.getByText(/^Tes nouveaux mots n’ont pas remplacé les anciens\./),
+    ).toBeVisible();
+    await expect(
+      leaving.getByRole("button", { name: "Se déconnecter" }),
+    ).toBeDisabled();
+    await shoot(second, "sign-out-words-wait");
+    await leaving.getByRole("button", { name: "Annuler" }).click();
+    // It answers again: an edit is synced, and the change goes on by itself.
+    await second.unroute(envelopes);
+    await second
+      .getByRole("combobox", { name: "Compte par défaut" })
+      .selectOption({ index: 1 });
     await expect
       .poll(() => epochsOf(pocketId), { timeout: 60_000 })
       .toEqual([2]);
     expect(await opens(made)).toBe(2);
     expect(await opens(words)).toBeNull();
+
+    await expect(row).toContainText("Notés");
 
     // No reload, so the new key is still in the tab: the store opened again
     // under it and pulled the re-sealed records; no pairing page.

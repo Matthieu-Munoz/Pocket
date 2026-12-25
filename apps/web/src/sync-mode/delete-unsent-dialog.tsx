@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import type { WordsAsk } from "@/keys/use-phrase";
 import { useOptionalStoreSelect } from "@/local";
 import { useToday } from "@/local/react";
 import { WordsNotNoted } from "@/ui/settings/words-not-noted";
@@ -20,8 +21,8 @@ type Props = {
   unsent: number;
   /** Offers this browser's whole copy first (_Exporter mes données_). */
   exportable?: boolean;
-  /** The words made here aren't noted, and go too. */
-  words?: boolean;
+  /** What to say of the words first. */
+  words?: WordsAsk | false;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -125,7 +126,7 @@ export function DeleteUnsentDialog({
       }
     >
       <p>{unsent > 0 ? C.deleteChangesBody : C.addBody}</p>
-      {words ? <WordsNotNoted /> : null}
+      {words ? <WordsNotNoted why={words} /> : null}
       {exportable ? <ExportCopy disabled={busy} /> : null}
       <form
         id={fieldId}

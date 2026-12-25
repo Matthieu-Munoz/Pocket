@@ -26,6 +26,23 @@ describe("AskAgain", () => {
     again.concluded();
     expect(again.due(1e9)).toBe(false);
   });
+
+  it("back online it asks at once; after a sync that ends well, at once the first time only", () => {
+    const again = new AskAgain();
+    expect([again.due(0, "online"), again.due(0, "well")]).toEqual([
+      false,
+      false,
+    ]);
+    again.failed(0);
+    expect([again.due(0, "well"), again.due(0, "well")]).toEqual([true, false]);
+    again.failed(0);
+    expect([again.due(1, "well"), again.due(1, "online")]).toEqual([
+      false,
+      true,
+    ]);
+    again.failed(0);
+    expect(again.due(20_000, "well")).toBe(true);
+  });
 });
 
 const THIS = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;

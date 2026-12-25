@@ -111,7 +111,7 @@ export const changedElsewhere = (error: unknown): boolean =>
   error.code === "conflict";
 
 /** The Pocket's key is another one, for sure. */
-const otherKey = (error: unknown): boolean =>
+export const otherKey = (error: unknown): boolean =>
   error instanceof ApiError &&
   (error.code === "key_refused" || error.code === "epoch_stale");
 

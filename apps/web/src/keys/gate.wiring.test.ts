@@ -15,6 +15,7 @@ const entry = `
   import { approvePairing, bytesToBase64url, encodePairingAnswer, webCryptoProvider } from "@pocket/shared";
   import { KeyGate } from "@/keys/gate";
   import { saveRotation } from "@/keys/rotation";
+  import { phraseVault } from "@/keys/vault";
   import { LocalStoreHost } from "@/local/react";
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
@@ -52,8 +53,13 @@ const entry = `
     }
     return json({ error: { code: "not_found", message: path } }, 404);
   };
-  if (new URLSearchParams(location.search).has("rotation"))
-    await saveRotation(ID(8), { pocketId: ID(8), epoch: 3, dataKey: new Uint8Array(32).fill(9), step: "commit", uploaded: 0, newWords: null });
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("words")) {
+    const words = Array.from({ length: 12 }, (_, i) => "mot" + i);
+    await phraseVault().keep(ID(8), words, { remember: true, noted: true });
+  }
+  if (asked.has("rotation"))
+    await saveRotation(ID(8), { pocketId: ID(8), epoch: 3, dataKey: new Uint8Array(32).fill(9), step: "commit", uploaded: 0, newWords: asked.has("words") ? [] : null });
   createRoot(document.getElementById("root")).render(
     h("div", null, h(LocalStoreHost, null, h(SnackbarProvider, null,
       h(KeyGate, { known: { pocketId: ID(8), deviceId: ID(1) }, devKey: null, pinnedToday: "2026-12-10", testDoor: true, legacyOwner: false },
@@ -202,6 +208,42 @@ describe("locked, with a change of key left at its commit", () => {
     await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(1);
     expect(await p.locator("[data-pairing-code]").count()).toBe(0);
     expect(await p.getByRole("alert").count()).toBe(0);
+  }, 30_000);
+});
+
+describe("words noted here whose change of key isn't through", () => {
+  it("goes on by itself back online, and at the next sync that ends well", async () => {
+    await page?.close();
+    page = await harness.open("rotation&words", 390, storeDouble);
+    const p = page;
+    const commits = () => p.evaluate("window.commits ?? 0") as Promise<number>;
+    /** Once nothing asks any more. */
+    const still = async () => {
+      let before = -1;
+      for (let now = await commits(); now !== before; now = await commits()) {
+        before = now;
+        await p.waitForTimeout(700);
+      }
+      return before;
+    };
+    await p.evaluate(`{
+      window.heldKey = { epoch: 2, proof: "${"A".repeat(43)}" };
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(0);
+    const silent = await still();
+    await p.context().setOffline(true);
+    await p.waitForTimeout(100);
+    await p.context().setOffline(false);
+    await expect.poll(commits).toBeGreaterThan(silent);
+    const online = await still();
+    await p.evaluate(
+      `{ const now = Date.now; Date.now = () => now() + 3_600_000; }`,
+    );
+    await p.evaluate(
+      `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:05:00.000Z" } })`,
+    );
+    await expect.poll(commits).toBeGreaterThan(online);
   }, 30_000);
 });
 
