@@ -89,12 +89,19 @@ export function PairScreen() {
     if (synced) router.replace("/");
   }, [synced]);
 
+  // The code the page waits for: one that comes after the words opened the
+  // budget, or after another was asked for, isn't shown nor followed.
+  const asked = useRef(0);
   const fresh = useCallback(() => {
+    const mine = ++asked.current;
+    const say = (next: CodeState) => {
+      if (mine === asked.current) setState(next);
+    };
     setState({ kind: "loading" });
     openPhonePairing().then(
-      (pairing) => setState({ kind: "valid", pairing }),
+      (pairing) => say({ kind: "valid", pairing }),
       (error: unknown) =>
-        setState(
+        say(
           error instanceof ApiError && error.code === "conflict"
             ? { kind: "full", text: error.message }
             : { kind: "offline" },
@@ -105,7 +112,14 @@ export function PairScreen() {
   useEffect(fresh, [fresh]);
   // Joined with the words, typed over this page: its code isn't asked after
   // any more. Back here, another can be made.
-  useEffect(() => onJoinedWithWords(() => setState({ kind: "expired" })), []);
+  useEffect(
+    () =>
+      onJoinedWithWords(() => {
+        asked.current++;
+        setState({ kind: "expired" });
+      }),
+    [],
+  );
   // Back from the devices, where one may have been removed.
   const full = state.kind === "full";
   const left = useRef(false);

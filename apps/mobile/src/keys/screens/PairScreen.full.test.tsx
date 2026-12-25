@@ -17,6 +17,8 @@ const world = vi.hoisted(() => ({
   asked: 0,
   polls: 0,
   full: true,
+  /** The server answers for a code only then. */
+  held: null as Promise<void> | null,
   notes: [] as unknown[],
   buttons: [] as { label: string; onPress(): void }[],
   focus: null as (() => void) | null,
@@ -74,6 +76,7 @@ vi.mock("../parts", () => {
 vi.mock("../services", () => ({
   openPhonePairing: async () => {
     world.asked++;
+    await world.held;
     if (world.full)
       throw new ApiError(409, "conflict", tooManyDevicesMessage(50));
     return {
@@ -126,6 +129,29 @@ it("joined with the 12 words over the page: its code is asked after no more, and
     expect(world.asked).toBe(asked + 1);
     await root.unmount();
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("joined with the 12 words while its code is still loading: the code that comes late is never asked about", async () => {
+  vi.useFakeTimers();
+  let come = () => {};
+  world.held = new Promise((done) => {
+    come = done;
+  });
+  try {
+    world.full = false;
+    const root = await mount(createElement(PairScreen));
+    world.buttons = [];
+    const polls = world.polls;
+    await live(joinedWithWords);
+    await live(come);
+    await live(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(world.polls).toBe(polls);
+    expect(world.buttons.map((b) => b.label)).toContain(C.newCode);
+    await root.unmount();
+  } finally {
+    world.held = null;
     vi.useRealTimers();
   }
 });
