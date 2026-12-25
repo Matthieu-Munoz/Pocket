@@ -19,19 +19,22 @@ export type ApprovalFacts = {
   signedIn: boolean;
   /** The epoch of the Pocket's key this phone holds, or null. */
   keyEpoch: number | null;
+  /** This phone's copy stopped, or its budget kept off the relay: its key isn't one to give. */
+  stopped: boolean;
   setupDone: boolean;
   /** `GET me`'s answer, or what it failed with; null when an earlier case made it useless. */
   me: unknown;
 };
 
 export type ApprovalState =
-  | { kind: "ask"; label: string | null }
+  | { kind: "ask"; label: string }
   | { kind: "note"; text: string };
 
 const note = (text: string): ApprovalState => ({ kind: "note", text });
 
 /** What a refused or failed call says, before or after the tap. */
 export function refusalNote(error: unknown): string {
+  if (error instanceof NotApprovableError) return error.message;
   if (!(error instanceof ApiError)) return C.pairingFailed;
   switch (error.status) {
     case 0:
@@ -59,6 +62,7 @@ export function approvalState(
   if (!isPocketCode(code)) return note(C.codeIncomplete);
   if (!facts.signedIn) return note(C.codeSignedOut);
   if (facts.keyEpoch === null) return note(C.codeNoKey);
+  if (facts.stopped) return note(C.codeNoKey);
   if (!facts.setupDone) return note(C.codeSetup);
   const { me } = facts;
   if (!isMe(me)) return note(refusalNote(me));
@@ -72,10 +76,24 @@ export function approvalState(
   if (me.devices.some((d) => d.id === me.deviceId && d.publicKey === key)) {
     return note(C.codeOwn);
   }
-  return { kind: "ask", label: labelForCode(code, me.devices, me.deviceId) };
+  const self = me.devices.find((d) => d.id === me.deviceId);
+  if (me.pocket.syncMode === "local" || self?.stoppedAt || self?.revokedAt)
+    return note(C.codeNoKey);
+  // Each device registers with the pair its code carries: a code of no
+  // device of this Pocket is someone else's, or an old one.
+  const label = labelForCode(code, me.devices, me.deviceId);
+  return label === null ? note(C.codeUsed) : { kind: "ask", label };
 }
 
-export type Asking = { label: string | null };
+export type Asking = { label: string };
+
+/** The code can no longer be answered: what the note says. */
+export class NotApprovableError extends Error {
+  constructor(text: string) {
+    super(text);
+    this.name = "NotApprovableError";
+  }
+}
 
 export type Approval = {
   /** Reads what the code leads to: the dialog, or a note. Ignored while busy with one. */
@@ -100,7 +118,7 @@ export function createApproval(deps: {
   facts(): Promise<ApprovalFacts>;
   approve(code: string): Promise<void>;
   onNote(text: string): void;
-  onAdded(label: string | null): void;
+  onAdded(label: string): void;
 }): Approval {
   let code: string | null = null;
   let asking: Asking | null = null;

@@ -1,7 +1,7 @@
 // _Où garder ton budget ?_ (sign-in.md § First run): the Android first run
 // of a new Pocket. A Pocket that already has its 12 words or another live
 // device is not new: this phone is added to it instead (/pair).
-import { KEYS_COPY as C } from "@pocket/shared";
+import { ApiError, KEYS_COPY as C } from "@pocket/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ELSEWHERE_ROUTE } from "@/sync-mode/mode";
@@ -26,7 +26,11 @@ export function FirstRunScreen() {
         if (!live || route === "newPocket") return;
         router.replace(route === "dataHome" ? ELSEWHERE_ROUTE : "/pair");
       },
-      () => {},
+      (error: unknown) => {
+        // No room for this phone: that page says so.
+        if (live && error instanceof ApiError && error.code === "conflict")
+          router.replace("/pair");
+      },
     );
     return () => {
       live = false;

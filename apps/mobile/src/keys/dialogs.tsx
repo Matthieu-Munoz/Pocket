@@ -18,27 +18,57 @@ import {
   DEVICE_LABEL_MAX,
   revokeTitle,
 } from "@pocket/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { useTheme } from "@/ui/theme";
+import { setCoversRefused } from "../../modules/pocket-secure";
 import { keysErrorNote } from "./error-note";
+
+/** Time to read a dialog that opened by itself before _Ajouter_ can be tapped. */
+export const APPROVE_AFTER_MS = 1_500;
+/** The dialog's own window comes after its first frame: the touch filter is asked for it again. */
+export const COVERS_AGAIN_MS = [100, 500];
 
 export function ApproveDialog({
   label,
+  fromLink = false,
   onApprove,
   onClose,
 }: {
-  /** The device the code's key belongs to; null: no device is named (never a guess). */
-  label: string | null;
+  /** The device the code's key belongs to. */
+  label: string;
+  /** Opened by a link, not by the person: _Ajouter_ waits until it can be read. */
+  fromLink?: boolean;
   onApprove: () => void;
   onClose: () => void;
 }) {
+  const [ready, setReady] = useState(!fromLink);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setReady(true), APPROVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  // While it shows, no other app draws over Pocket, nor passes a touch on.
+  // Again once the dialog's window is there, which the first call can't see,
+  // and once _Ajouter_ is active.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when it is active
+  useEffect(() => {
+    void setCoversRefused(true);
+    const again = COVERS_AGAIN_MS.map((ms) =>
+      setTimeout(() => void setCoversRefused(true), ms),
+    );
+    return () => {
+      for (const timer of again) clearTimeout(timer);
+      void setCoversRefused(false);
+    };
+  }, [ready]);
   return (
     <ConfirmDialog
-      title={label ? approveTitle(label) : C.addDevice}
+      title={approveTitle(label)}
       body={[C.approveOnlyNear, C.approveBody]}
       confirm={C.approve}
+      confirmEnabled={ready}
       cancel={C.cancel}
       onConfirm={onApprove}
       onClose={onClose}

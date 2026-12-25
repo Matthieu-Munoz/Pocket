@@ -13,13 +13,27 @@ type Row = {
   disabled?: boolean;
   disabledNote?: string;
 };
+type SwitchRow = {
+  note?: string | null;
+  notice?: { text: string; action?: { label: string; onPress(): void } } | null;
+};
 const world = vi.hoisted(() => ({
   online: true,
   devices: 1,
   me: null as Promise<void> | null,
   inSection: [] as unknown[],
   rows: [] as Row[],
-  sync: { state: "idle", outbox: 0, quarantine: 0 },
+  sync: { state: "idle", outbox: 0, quarantine: 0 } as object,
+  /** Changes of the copies set aside, never sent. */
+  leftAside: 0,
+  behind: false,
+  switch: null as SwitchRow | null,
+  kept: null as {
+    noted: boolean;
+    doubted: boolean;
+    waits?: "unchanged" | "unsure";
+  } | null,
+  dateTaken: 0,
   focus: new Set<() => void>(),
 }));
 vi.mock("react-native", () =>
@@ -39,11 +53,22 @@ vi.mock("expo-router", async () => {
       }, [fn]),
   };
 });
+vi.mock("@/data/local-store/device", () => ({
+  localController: () => ({ leftAside: async () => world.leftAside }),
+}));
 vi.mock("@/data/local-store", () => ({
   useRelaySync: () => world.sync,
+  takeRelayDate: async () => {
+    world.dateTaken++;
+  },
 }));
 vi.mock("@/safety", () => ({ BackupRows: () => null }));
-vi.mock("@/sync-mode/SyncSwitchRow", () => ({ SyncSwitchRow: () => null }));
+vi.mock("@/sync-mode/SyncSwitchRow", () => ({
+  SyncSwitchRow: (p: SwitchRow) => {
+    world.switch = p;
+    return null;
+  },
+}));
 vi.mock("@/ui/plan/useOnline", () => ({ useOnline: () => world.online }));
 vi.mock("@/ui/settings/SettingsBlock", () => ({
   SettingsSection: (p: { children: React.ReactNode }) => {
@@ -64,12 +89,13 @@ const Unsent = vi.hoisted(() => vi.fn(() => null));
 vi.mock("@/ui/sync/RelaySyncSheet", () => ({ RelaySyncSheet: Unsent }));
 const Dialog = vi.hoisted(() => vi.fn(() => null));
 vi.mock("./dialogs", () => ({ ChangeWordsDialog: Dialog }));
-vi.mock("./kept-phrase", () => ({ useKeptPhrase: () => null }));
+vi.mock("./kept-phrase", () => ({ useKeptPhrase: () => world.kept }));
 vi.mock("./launch-hook", () => ({}));
 vi.mock("./words-change", () => ({
   WordsChangedElsewhereError: class extends Error {},
 }));
 vi.mock("./services", () => ({
+  behind: { subscribe: () => () => {}, get: () => world.behind },
   keysApi: {
     me: async () => {
       await world.me;
@@ -81,7 +107,6 @@ vi.mock("./services", () => ({
     },
   },
   resumePhoneWords: async () => {},
-  takeWordsNotice: () => false,
 }));
 
 const { SyncSection } = await import("./index");
@@ -172,5 +197,59 @@ it("offline with nothing waiting, there is no such row", async () => {
   world.sync = { state: "offline", outbox: 0, quarantine: 0 };
   const root = await mount(createElement(SyncSection));
   expect(row("Pas encore envoyées")).toBeUndefined();
+  await root.unmount();
+});
+
+it("the relay's day too far from this phone's: said under the switch, taken when the person says so", async () => {
+  const before = world.sync;
+  world.sync = { ...before, relayDate: "2026-12-24" };
+  const root = await mount(createElement(SyncSection));
+  expect(world.switch?.notice?.text).toBe(
+    "Le serveur est au 24 décembre 2026, pas cet appareil. Si c’est la bonne date, utilise-la.",
+  );
+  expect(world.switch?.notice?.action?.label).toBe("Utiliser cette date");
+  world.switch?.notice?.action?.onPress();
+  expect(world.dateTaken).toBe(1);
+  await root.unmount();
+  world.sync = before;
+});
+
+it("the server at an older key: the pause is said, whatever its day", async () => {
+  world.behind = true;
+  const root = await mount(createElement(SyncSection));
+  expect(world.switch?.notice).toEqual({
+    text: "Le serveur propose une ancienne clé de ton budget. La synchronisation est en pause, et tout reste sur cet appareil.",
+  });
+  await root.unmount();
+  world.behind = false;
+});
+
+it("words that don't open the Pocket's envelope: to check, not noted", async () => {
+  world.kept = { noted: false, doubted: true };
+  const root = await mount(createElement(SyncSection));
+  expect(row("Mots de récupération")?.value).toBe("À vérifier");
+  await root.unmount();
+  world.kept = null;
+});
+
+it.each(["unchanged", "unsure"] as const)(
+  "new words noted here that aren't surely in place (%s): they wait",
+  async (waits) => {
+    world.kept = { noted: true, doubted: false, waits };
+    const root = await mount(createElement(SyncSection));
+    expect(row("Mots de récupération")?.value).toBe("En attente");
+    await root.unmount();
+    world.kept = null;
+  },
+);
+
+it("changes of a copy this phone can't open are told with the ones set aside", async () => {
+  world.sync = { state: "idle", outbox: 0, quarantine: 1 };
+  world.leftAside = 2;
+  const root = await mount(createElement(SyncSection));
+  expect(world.switch?.note).toBe(
+    "3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
+  );
+  world.leftAside = 0;
   await root.unmount();
 });

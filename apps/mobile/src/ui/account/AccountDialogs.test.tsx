@@ -18,6 +18,11 @@ vi.mock("../theme", async () => {
 vi.mock("@/data/auth", () => ({
   isConfirmWord: (s: string) => s.trim().toUpperCase() === "SUPPRIMER",
 }));
+/** The typed field, as last drawn. */
+const field = vi.hoisted(() => ({
+  value: undefined as string | undefined,
+  type: (_: string) => {},
+}));
 /** The sheet's own close (its slide down, then `onClose`). */
 const sheetClosed = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../system/FormSheet", async () => {
@@ -59,9 +64,15 @@ vi.mock("../system/FormSheet", async () => {
 vi.mock("../system/TextField", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    TextField: (p: { label: string; value?: string }) => (
-      <View testID="typed-field" label={p.label} value={p.value} />
-    ),
+    TextField: (p: {
+      label: string;
+      value?: string;
+      onChangeText: (text: string) => void;
+    }) => {
+      field.value = p.value;
+      field.type = p.onChangeText;
+      return <View testID="typed-field" label={p.label} value={p.value} />;
+    },
   };
 });
 vi.mock("../system/Button", async () => {
@@ -130,6 +141,7 @@ const unsent: SignOutDialogView = {
   typed: true,
   backup: null,
   exportData: "Exporter mes données",
+  showWords: null,
 };
 const plain: SignOutDialogView = {
   ...unsent,
@@ -148,6 +160,7 @@ describe("SignOutDialog", () => {
         onConfirm={noop}
         onBackup={noop}
         onExport={noop}
+        onShowWords={() => {}}
         onClose={noop}
       />,
     );
@@ -162,6 +175,7 @@ describe("SignOutDialog", () => {
         onConfirm={noop}
         onBackup={noop}
         onExport={noop}
+        onShowWords={() => {}}
         onClose={noop}
       />,
     );
@@ -178,6 +192,27 @@ describe("SignOutDialog", () => {
     expect(button?.props.disabled).toBe(true);
     expect(tree.nodes.some((n) => n.text === "Annuler")).toBe(false);
   });
+});
+
+it("the question changes under the word: it is typed again for what is read now", async () => {
+  const { live, mount } = await import("@/test/live-render");
+  const at = (dialog: SignOutDialogView) => (
+    <SignOutDialog
+      dialog={dialog}
+      onConfirm={noop}
+      onBackup={noop}
+      onExport={noop}
+      onClose={noop}
+    />
+  );
+  const root = await mount(at(unsent));
+  await live(() => field.type("SUPPRIMER"));
+  expect(field.value).toBe("SUPPRIMER");
+  await root.rerender(at({ ...unsent }));
+  expect(field.value).toBe("SUPPRIMER");
+  await root.rerender(at({ ...unsent, body: ["3 modifications."] }));
+  expect(field.value).toBe("");
+  await root.unmount();
 });
 
 describe("TypedConfirmSheet", () => {

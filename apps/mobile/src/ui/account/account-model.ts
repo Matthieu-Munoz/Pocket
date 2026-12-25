@@ -3,9 +3,17 @@
 // Google, home.md § Banners).
 import { ApiError, ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
 import type { SessionState, SignInResult, SignOutPlan } from "@/data/auth";
+import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { NeedWordsError } from "@/safety/backup-save";
 import { SAFETY_COPY } from "@/safety/copy";
-import { ACCOUNT_COPY as C, signOutBodyKept, unsentParagraph } from "./copy";
+import {
+  asideLost,
+  ACCOUNT_COPY as C,
+  signOutBodyKept,
+  unsentGoes,
+  unsentParagraph,
+  wordsWaitLines,
+} from "./copy";
 
 /** The one note above the Google button, or none. */
 export function signInNote(
@@ -66,33 +74,93 @@ export type SignOutDialog = {
   backup: string | null;
   /** _Exporter mes données_ (the plain export), for unsent changes. */
   exportData: string | null;
+  /** _Voir mes mots_: words nobody noted, shown before they go (Réglages only). */
+  showWords: string | null;
 };
 
 export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   if (plan.kind === "dataHome")
     return {
       title: C.dataHomeTitle,
-      body: [plan.canBackUp ? C.dataHomeBody : C.dataHomeLocked],
+      body: [
+        plan.canBackUp ? C.dataHomeBody : C.dataHomeLocked,
+        // Not in the backup.
+        ...(plan.aside ? [unsentGoes(plan.aside)] : []),
+      ],
       confirm: C.signOut,
       confirmIsError: true,
       typed: true,
       backup: plan.canBackUp ? C.saveBackup : null,
       exportData: null,
+      showWords: null,
     };
   // Unsent changes exist nowhere else: listed, the plain export offered, and
   // removed only with SUPPRIMER typed (Review Focus 4; `signOut` refuses
   // without it).
   const unsent = plan.unsent > 0;
-  const kept = plan.keptOn ? signOutBodyKept(plan.keptOn) : C.signOutBody;
+  const aside = plan.aside ?? 0;
+  const kept = plan.keptOn
+    ? signOutBodyKept(plan.keptOn)
+    : plan.others
+      ? C.signOutBody
+      : C.signOutBodyAlone;
+  const words = plan.words === true;
+  const typed = unsent || words || aside > 0 || plan.waits !== undefined;
   return {
     title: C.signOutTitle,
-    body: unsent ? [kept, unsentParagraph(plan.unsent)] : [kept],
+    body: [
+      kept,
+      ...(unsent ? [unsentParagraph(plan.unsent)] : []),
+      ...(aside > 0 ? [asideLost(aside)] : []),
+      ...(words ? [C.wordsUnnoted] : []),
+      ...wordsWaitLines(plan.waits),
+    ],
     confirm: C.signOut,
-    confirmIsError: unsent,
-    typed: unsent,
+    confirmIsError: typed,
+    typed,
     backup: null,
     exportData: unsent && plan.canExport ? C.exportData : null,
+    showWords: words ? C.showWords : null,
   };
+}
+
+/** After the account's deletion, the data here asked to go with what exists nowhere else. */
+export function forgetDialog(plan: SignOutPlan): SignOutDialog {
+  const dialog = signOutDialog(plan);
+  return {
+    ...dialog,
+    title: C.keepDataTitle,
+    body:
+      plan.kind === "dataHome"
+        ? dialog.body
+        : [
+            ...(plan.unsent > 0 ? [unsentGoes(plan.unsent)] : []),
+            ...(plan.aside ? [asideLost(plan.aside)] : []),
+            ...(plan.words ? [C.wordsUnnoted] : []),
+            ...wordsWaitLines(plan.waits),
+          ],
+    confirm: C.remove,
+  };
+}
+
+/** Behind the app lock: the same confirmation, with nothing that reads the budget. */
+export function lockedSignOutDialog(plan: SignOutPlan): SignOutDialog {
+  return {
+    ...signOutDialog(
+      plan.kind === "dataHome"
+        ? { ...plan, canBackUp: false }
+        : { ...plan, canExport: false },
+    ),
+    showWords: null,
+  };
+}
+
+/** What a sign-out or a deletion that failed says. */
+export function removalNote(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return error instanceof CleanupAfterWipeError
+    ? C.signOutIncomplete
+    : C.deleteFailed;
 }
 
 type Row = { disabled: boolean };

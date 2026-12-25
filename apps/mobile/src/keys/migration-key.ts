@@ -13,6 +13,7 @@ import {
   type ExportJson,
   envelopeForWords,
   type Id,
+  keyProofOf,
   type MeResponse,
   newPhrase,
   wordsOpenEnvelope,
@@ -94,7 +95,12 @@ export async function makeMigrationKey(deps: {
   try {
     // No `replaces`: the Pocket's first envelope, never over another's.
     await deps.api.keysEnvelopePut({
-      body: { kind: "recovery", epoch, blob: bytesToBase64url(blob) },
+      body: {
+        kind: "recovery",
+        epoch,
+        blob: bytesToBase64url(blob),
+        proof: await keyProofOf(deps.provider, dataKey),
+      },
     });
   } catch (error) {
     // Another device's envelope went up meanwhile (409 conflict): its key

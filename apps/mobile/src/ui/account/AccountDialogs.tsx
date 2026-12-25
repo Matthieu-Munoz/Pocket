@@ -61,19 +61,20 @@ export function TypedConfirmSheet({
   const onTyped = setHeld ?? setOwn;
   // The button closes the sheet (its slide down), then confirms: a caller
   // that drops the sheet in `onConfirm` doesn't rip it off the screen.
-  const confirmed = useRef(false);
+  // What was on it at the press is what is confirmed, whatever moves since.
+  const confirmed = useRef<(() => void) | null>(null);
   return (
     <FormSheet
       title={title}
       dirty={false}
       prose
-      onClose={() => (confirmed.current ? onConfirm() : onClose())}
+      onClose={() => (confirmed.current ?? onClose)()}
       action={(close) => (
         <SheetButton
           label={confirm}
           disabled={!matches(typed)}
           onPress={() => {
-            confirmed.current = true;
+            confirmed.current = onConfirm;
             close();
           }}
         />
@@ -122,16 +123,29 @@ export function SignOutDialog({
   onConfirm,
   onBackup,
   onExport,
+  onShowWords,
   onClose,
 }: {
   dialog: SignOutDialogView;
   onConfirm: (typed: string) => void;
   onBackup: () => void;
   onExport: () => void;
+  /** _Voir mes mots_: from Réglages only. */
+  onShowWords?: () => void;
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
+  // The question changed under the word: it is typed for what is read now.
+  const said = dialog.body.join("\n");
+  const [typedFor, setTypedFor] = useState(said);
+  if (typedFor !== said) {
+    setTypedFor(said);
+    setTyped("");
+  }
   const links: SheetLink[] = [
+    ...(dialog.showWords && onShowWords
+      ? [{ label: dialog.showWords, onPress: onShowWords }]
+      : []),
     ...(dialog.backup ? [{ label: dialog.backup, onPress: onBackup }] : []),
     ...(dialog.exportData
       ? [{ label: dialog.exportData, onPress: onExport }]
@@ -192,15 +206,19 @@ export function DeleteAccountDialog({
 
 /** After the deletion request: _Garder_ (the default, dismissing keeps) or _Supprimer_. */
 export function KeepDataDialog({
+  failed,
   onRemove,
   onKeep,
 }: {
+  /** The last try removed nothing: said, _Supprimer_ tries again. */
+  failed: boolean;
   onRemove: () => void;
   onKeep: () => void;
 }) {
   return (
     <ConfirmDialog
       title={C.keepDataTitle}
+      body={failed ? C.deleteFailed : undefined}
       confirm={C.remove}
       destructive
       cancel={C.keep}

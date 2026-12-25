@@ -11,6 +11,8 @@ export const SAFETY_COPY = {
   // Mes données
   plainWarning: "Ce fichier est lisible par qui l’ouvre.",
   // Saving
+  /** Proposed (security round): the words' fields, when a backup needs them typed. */
+  wordsTyped: "Tape tes 12 mots pour enregistrer la sauvegarde.",
   wordsFirst: "Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord.",
   saved: "Sauvegarde enregistrée",
   saveFailed: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
@@ -39,4 +41,7 @@ export const SAFETY_COPY = {
   locked: "Pocket est verrouillé",
   unlock: "Déverrouiller",
   prompt: "Déverrouiller Pocket",
+  /** Proposed (security round, the phone only): the lock's setting can't be read. */
+  lockUnread:
+    "Pocket ne peut pas lire le réglage du verrouillage. Déverrouille-le avec ton empreinte ou le code du téléphone, ou déconnecte-toi.",
 } as const;

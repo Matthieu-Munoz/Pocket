@@ -11,8 +11,11 @@ import {
   deriveKeys,
   hexToBytes,
   type Id,
+  type LocalStore,
   type PocketKeys,
   type SealedRow,
+  type StoreSeed,
+  sealSeed,
   type WebCrypto,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -73,6 +76,21 @@ export const TEST_DATA_KEY = hexToBytes(CRYPTO_VECTORS.dataKey);
 
 export function testKeys(epoch = 1): Promise<PocketKeys> {
   return deriveKeys(provider, TEST_DATA_KEY, epoch);
+}
+
+/** What `store` hands to the key it moves to, its unsent records still unsent. */
+export async function seedOf(
+  store: LocalStore,
+  entry: { pocketId: Id; dataKey: Uint8Array; epoch: number },
+): Promise<StoreSeed> {
+  const carried = await store.carried();
+  return sealSeed(
+    provider,
+    await deriveKeys(provider, entry.dataKey, entry.epoch),
+    entry.pocketId,
+    carried,
+    new Set(carried.unsent),
+  );
 }
 
 /** A sealed-looking row (the adapter never opens one). */

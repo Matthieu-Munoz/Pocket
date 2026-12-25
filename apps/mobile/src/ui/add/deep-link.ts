@@ -2,8 +2,13 @@
 // `pocket://ajouter` opens the `/add` route. Read by `+native-intent.tsx`
 // and by the splash (which it skips, to keep the keypad's 1.5 s budget).
 
+import { onBudgetRemoved } from "@/data/signed-out";
+
 /** The path the shortcut opens. */
 export const ADD_LINK_PATH = "ajouter";
+
+/** What Add keeps of a shared text, whoever made the link (`plugins/incoming-intents` cuts at the same). */
+export const SHARED_TEXT_MAX = 1000;
 
 /** The first path segment: `pocket://ajouter` and `pocket:///ajouter?x` → `ajouter`. */
 function firstSegment(url: string): string {
@@ -42,7 +47,7 @@ export function addIntentPath(path: string): string {
   if (holds?.()) return "";
   const pot = param(path, "pot");
   if (pot && ID.test(pot)) return `/add?pot=${pot}`;
-  const text = param(path, "texte");
+  const text = param(path, "texte")?.slice(0, SHARED_TEXT_MAX);
   if (text) {
     // Never the text itself: it would stay in the navigation state.
     shared = { id: String(++shares), text };
@@ -63,6 +68,9 @@ const LINK_TYPES = new Set(["income", "transfer"]);
  */
 let shared: { id: string; text: string } | null = null;
 let shares = 0;
+onBudgetRemoved(() => {
+  shared = null;
+});
 
 /** The text `/add?share=<id>` opens with, once. */
 export function takeShared(id: string): string | null {

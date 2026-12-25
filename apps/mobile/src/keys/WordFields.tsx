@@ -12,7 +12,8 @@ import {
   wordLabel,
 } from "@pocket/shared";
 import { usePreventRemove } from "expo-router";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { secureWindow } from "@/safety/secure-device";
 import { DiscardDialog } from "@/ui/system/ConfirmDialog";
 import { TextField } from "@/ui/system/TextField";
 
@@ -98,6 +99,8 @@ export function WordFields({
   entry: WordEntry;
   disabled?: boolean;
 }): ReactNode {
+  // As the page that shows them: no screenshot, nothing in the recents.
+  useEffect(() => secureWindow.hold().release, []);
   return entry.typed.map((value, i) => {
     const last = i === entry.typed.length - 1;
     return (
@@ -112,7 +115,13 @@ export function WordFields({
         errorText={entry.errors[i] ?? null}
         onNext={last ? undefined : () => entry.next(i)}
         disabled={disabled}
-        inputProps={{ autoCapitalize: "none", autoCorrect: false }}
+        inputProps={{
+          autoCapitalize: "none",
+          autoCorrect: false,
+          // Never kept or offered by a password manager.
+          autoComplete: "off",
+          importantForAutofill: "noExcludeDescendants",
+        }}
       />
     );
   });

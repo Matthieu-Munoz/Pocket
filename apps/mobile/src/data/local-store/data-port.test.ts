@@ -20,6 +20,7 @@ function fakeController(
     syncMode: async () => mode,
     pocketPref: async (name: string) => prefs[name] ?? null,
     lockedMode: async () => null,
+    closeKeys: vi.fn(() => () => {}),
   } as unknown as LocalController & {
     wipe: ReturnType<typeof vi.fn>;
   };
@@ -109,13 +110,18 @@ describe("the local data port with the old cache", () => {
       order.push("store");
     });
     const words = {
+      prepare: async () => {
+        order.push("prepare");
+        return async () => void order.push("settle");
+      },
       forget: vi.fn(async () => {
         order.push("words");
       }),
     };
     const port = localDataPortOf(() => c, undefined, {}, words);
     await port.wipe();
-    expect(order).toEqual(["store", "words"]);
+    // Read with the key still here, applied once the budget has gone.
+    expect(order).toEqual(["prepare", "store", "settle", "words"]);
 
     c.wipe.mockRejectedValue(new Error("disk"));
     words.forget.mockClear();
@@ -172,7 +178,7 @@ it("forgets the phrase even when opening the old cache fails", async () => {
       },
     },
     {},
-    { forget },
+    { prepare: async () => async () => {}, forget },
   );
   await expect(port.wipe()).rejects.toThrow("cache");
   expect(forget).toHaveBeenCalledOnce();

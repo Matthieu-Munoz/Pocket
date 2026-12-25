@@ -13,6 +13,7 @@ import { launchAction } from "../../keys/launch";
 import { createLocalController, type LocalController } from "./controller";
 import type { DataKeyEntry } from "./key-store";
 import { createSqliteAdapter, type StoreDb } from "./sqlite-adapter";
+import { seedOf } from "./test-support";
 
 // Exercise the real switch step, command queue and SQLite transactions, offline.
 // SQLite blobs are integer labels pointing to synthetic records in this test.
@@ -48,12 +49,12 @@ const previous: DataKeyEntry = {
   pocketId: "01939a00-0000-7000-8000-000000000001" as Id,
   deviceId: "01939a00-0000-7000-8000-000000000002" as Id,
   epoch: 1,
-  dataKey: "previous" as unknown as Uint8Array,
+  dataKey: new Uint8Array(32).fill(1),
 };
 const next = {
   ...previous,
   epoch: 2,
-  dataKey: "next" as unknown as Uint8Array,
+  dataKey: new Uint8Array(32).fill(2),
 };
 const account = {
   type: "account.create",
@@ -103,6 +104,7 @@ function phone() {
     },
   };
   let saved: DataKeyEntry | null = previous;
+  let staged: DataKeyEntry | null = null;
   let step: RotationState | null = {
     pocketId: next.pocketId,
     step: "switch",
@@ -147,6 +149,14 @@ function phone() {
           cached = entry;
         },
         remove: unexpected,
+        stage: async (entry) => {
+          fail("stage");
+          staged = entry;
+        },
+        staged: async () => staged,
+        unstage: async () => {
+          staged = null;
+        },
       },
       provider,
       relay: { pull: unexpected, push: unexpected },
@@ -195,8 +205,8 @@ function phone() {
         },
         words: unexpected,
         keepWords: unexpected,
-        switchKey: async (key) => {
-          await c.switchKey({ ...previous, ...key });
+        switchKey: async (key, seed) => {
+          await c.switchKey({ ...previous, ...key }, seed);
         },
         api: {
           me: unexpected,
@@ -224,6 +234,10 @@ function phone() {
       fault = at;
     },
     pending: () => step?.step,
+    key: () => saved,
+    setKey: (entry: DataKeyEntry) => {
+      saved = entry;
+    },
   };
 }
 
@@ -233,7 +247,16 @@ function active(c: LocalController) {
   return p.store;
 }
 
-it.each(["upload", "preflight", "closed", "remove", "save", "saved", "open"])(
+it.each([
+  "upload",
+  "preflight",
+  "closed",
+  "stage",
+  "remove",
+  "save",
+  "saved",
+  "open",
+])(
   "resumes the saved switch after failure at %s and a fresh controller",
   async (at) => {
     const f = phone();
@@ -254,7 +277,8 @@ it.each(["upload", "preflight", "closed", "remove", "save", "saved", "open"])(
     await first.c.open();
     expect(f.pending()).toBe("switch");
     const beforeClose = at === "upload" || at === "preflight";
-    const kept = beforeClose || at === "closed" || at === "remove";
+    const kept =
+      beforeClose || at === "closed" || at === "stage" || at === "remove";
     expect(f.uploaded).toEqual(at === "upload" ? [] : sent);
     if (kept) {
       expect(active(first.c).meta.epoch).toBe(1);
@@ -263,23 +287,22 @@ it.each(["upload", "preflight", "closed", "remove", "save", "saved", "open"])(
       expect(active(first.c) === original).toBe(beforeClose);
     } else {
       expect(visible).not.toContain(1);
-      const stale = at === "save" || at === "saved";
-      expect(first.c.getPhase().phase).toBe(stale ? "keyMissing" : "ready");
-      if (stale) expect(first.c.sync()).toBeNull();
-      else expect(active(first.c).meta.epoch).toBe(2);
+      // The store and its next key are both there: it opens with it.
+      expect(active(first.c).meta.epoch).toBe(2);
+      expect(active(first.c).state.all("account")).toHaveLength(1);
     }
     first.stop();
     const restart = f.boot();
     await restart.c.open();
-    if (at === "save") expect(restart.c.getPhase().phase).toBe("keyMissing");
-    else expect(active(restart.c).meta.epoch).toBe(kept ? 1 : 2);
+    expect(active(restart.c).meta.epoch).toBe(kept ? 1 : 2);
+    expect(active(restart.c).state.all("account")).toHaveLength(1);
     await f.resume(restart.c);
+    expect(active(restart.c).state.all("account")).toHaveLength(1);
     expect(f.pending()).toBeUndefined();
     expect(active(restart.c).meta.epoch).toBe(2);
     expect(await restart.c.unsentCount()).toBe(0);
-    expect(f.uploaded).toEqual(
-      kept && at !== "upload" ? [...sent, ...sent] : sent,
-    );
+    // Sent again by the resume: the relay keeps the same version once.
+    expect(f.uploaded).toEqual(at === "upload" ? sent : [...sent, ...sent]);
   },
 );
 
@@ -353,36 +376,60 @@ it.each([false, true])(
     expect(await first.adapter.outboxCount()).toBe(0);
     const restart = f.boot();
     await restart.c.open();
-    if (saved) {
-      expect(active(restart.c).meta.epoch).toBe(2);
-    } else {
+    expect(active(restart.c).meta.epoch).toBe(2);
+    expect(active(restart.c).state.all("account")).toHaveLength(1);
+    await f.resume(restart.c);
+    expect(active(restart.c).meta.epoch).toBe(2);
+    expect(f.pending()).toBeUndefined();
+    expect(f.uploaded).toEqual(Array(2 * count).fill(2));
+  },
+);
+
+it.each([false, true])(
+  "finishes a switch the version before left between the store and the key (key saved = %s)",
+  async (keySaved) => {
+    const f = phone();
+    const { c, adapter, stop } = f.boot();
+    await c.open();
+    await active(c).run(account);
+    stop();
+    // That version removed the store first, with nothing in its place, then
+    // saved the key; its rows were all on the relay.
+    await adapter.removeStore({
+      target: `${next.pocketId}:2`,
+      outboxes: new Map(),
+    });
+    if (keySaved) f.setKey(next);
+    const restart = f.boot();
+    await restart.c.open();
+    if (!keySaved) {
       expect(restart.c.getPhase().phase).toBe("keyMissing");
       await expect(restart.c.startWithKey(previous)).rejects.toThrow("pending");
-      await expect(restart.c.switchKey(previous)).rejects.toThrow("pending");
+      await expect(restart.c.switchKey(previous, null)).rejects.toThrow(
+        "pending",
+      );
       expect(restart.c.sync()).toBeNull();
     }
     await f.resume(restart.c);
     expect(active(restart.c).meta.epoch).toBe(2);
     expect(f.pending()).toBeUndefined();
-    expect(f.uploaded).toEqual(Array(count).fill(2));
   },
 );
 
-it("requires explicit handover if the refused first envelope was replaced at the same epoch", async () => {
+it("opens with the accepted key after a refused first envelope was replaced at the same epoch", async () => {
   const f = phone();
   const first = f.boot();
   await first.c.open();
   await first.c.setFirstEnvelope(previous.pocketId, "refused");
   const accepted = { ...next, epoch: previous.epoch };
   f.failOnce("save");
-  await expect(first.c.switchKey(accepted)).rejects.toThrow("save");
-  expect((await first.c.open()).phase).toBe("keyMissing");
+  const seed = await seedOf(active(first.c), accepted);
+  await expect(first.c.switchKey(accepted, seed)).rejects.toThrow("save");
+  await first.c.open();
+  expect(f.key()?.dataKey).toEqual(accepted.dataKey);
+  first.stop();
   const restart = f.boot();
-  const { phase } = await restart.c.open();
-  expect(
-    launchAction({ signedIn: true, phase, rotation: null, migration: "no" }),
-  ).toBe("restoreKey");
-  await restart.c.startWithKey(accepted);
+  await restart.c.open();
   expect(active(restart.c).meta.epoch).toBe(accepted.epoch);
   expect(restart.c.firstEnvelope()).toBeNull();
 });
@@ -395,9 +442,23 @@ it("refuses a switch for a different Pocket before closing the live store", asyn
   await source.run(account);
   await expect(
     c
-      .switchKey({ ...next, pocketId: previous.deviceId })
+      .switchKey(
+        { ...next, pocketId: previous.deviceId },
+        await seedOf(source, next),
+      )
       .then(() => "switched"),
   ).rejects.toThrow("changed");
   expect(active(c)).toBe(source);
   expect(await c.unsentCount()).toBeGreaterThan(0);
+});
+
+it("keeps the open store when no records are given for its new key", async () => {
+  const f = phone();
+  const { c } = f.boot();
+  await c.open();
+  const source = active(c);
+  await source.run(account);
+  await expect(c.switchKey(next, null)).rejects.toThrow("still here");
+  expect(active(c)).toBe(source);
+  expect(f.key()?.epoch).toBe(1);
 });

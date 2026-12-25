@@ -2,7 +2,7 @@
 // on this phone (a rotation from Appareils or resumed, a key that came by
 // pairing moving the store), its phase and saved step change under it, and
 // it redirects nowhere until the work ends.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react", async () => (await import("./test-hooks")).hooks);
 
@@ -17,6 +17,19 @@ const world = vi.hoisted(() => ({
   resumed: [] as unknown[],
   firstEnvelope: null as null | "pending" | "refused",
   wordsResumed: 0,
+  settled: 0,
+  offline: false,
+  /** The stale check's failures left. */
+  checkFails: 0,
+  checks: 0,
+  /** The saved change's new words aren't noted yet. */
+  wordsWait: false,
+  synced: null as string | null,
+  online: true,
+  /** New words noted here aren't surely in place. */
+  notedWait: null as null | "unchanged" | "unsure",
+  /** What a resumed rotation ends with; null: it goes on. */
+  ends: null as null | Error,
 }));
 
 const appState = vi.hoisted(() => ({
@@ -37,28 +50,49 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("@/data/local-store", () => ({
   useLocalPhase: () => ({ phase: world.phase }),
-  useRelaySync: () => ({ error: world.relayError }),
+  useRelaySync: () => ({
+    error: world.relayError,
+    lastSyncedAt: world.synced,
+  }),
   useFirstEnvelope: () => world.firstEnvelope,
 }));
+vi.mock("@/ui/plan/useOnline", () => ({ useOnline: () => world.online }));
 vi.mock("./services", async () => {
   const { keyWork } = await import("./key-work");
   return {
     keyWork,
-    rotations: { read: async () => world.saved },
+    settleRotation: async () => {
+      world.settled++;
+      if (world.offline) throw new Error("offline");
+      return world.saved;
+    },
     migrationState: async () => world.migration,
-    phoneKeyIsStale: async () => world.stale,
+    changeWaitsForWords: async () => world.wordsWait,
+    wordsWait: async () => world.notedWait,
+    phoneKeyIsStale: async () => {
+      world.checks++;
+      if (world.checkFails-- > 0) throw new Error("offline");
+      return world.stale;
+    },
     resumePhoneWords: async () => {
       world.wordsResumed++;
     },
     rotateFromPhone: (...args: unknown[]) => {
       world.resumed.push(args);
-      return new Promise(() => {});
+      const { ends } = world;
+      // Key work, as the real one; a change another key passed is put aside.
+      if (ends instanceof RotationRefusedError) world.saved = null;
+      return ends
+        ? keyWork.run(() => Promise.reject(ends))
+        : new Promise(() => {});
     },
   };
 });
 
-const { renderHook } = await import("./test-hooks");
+const { renderHook: render } = await import("./test-hooks");
 const { keyWork } = await import("./key-work");
+const { RotationRefusedError } = await import("./rotation-refused");
+const { WordsToNoteError } = await import("./rotation-words");
 const { useKeysRedirect } = await import("./launch-hook");
 
 beforeEach(() => {
@@ -75,7 +109,27 @@ beforeEach(() => {
     resumed: [],
     firstEnvelope: null,
     wordsResumed: 0,
+    settled: 0,
+    offline: false,
+    checkFails: 0,
+    checks: 0,
+    wordsWait: false,
+    synced: null,
+    online: true,
+    notedWait: null,
+    ends: null,
   });
+});
+
+/** The hooks of a test leave with it: key work tells every one of them. */
+const mounted: ReturnType<typeof render>[] = [];
+const renderHook: typeof render = (hook) => {
+  const one = render(hook);
+  mounted.push(one);
+  return one;
+};
+afterEach(() => {
+  for (const hook of mounted.splice(0)) hook.unmount();
 });
 
 describe("useKeysRedirect", () => {
@@ -121,6 +175,27 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual([]);
     expect(world.resumed).toEqual([]);
     hook.unmount();
+  });
+
+  it("tries the stale-key check again, further apart, until the relay has answered", async () => {
+    vi.useFakeTimers();
+    world.stale = true;
+    world.checkFails = 2;
+    const hook = renderHook(() => useKeysRedirect(true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(world.checks).toBe(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(world.checks).toBe(2);
+    expect(world.replace).toEqual([]);
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(world.checks).toBe(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(world.replace).toEqual(["/pair"]);
+    // Answered: not asked again.
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(world.checks).toBe(3);
+    hook.unmount();
+    vi.useRealTimers();
   });
 
   it("still sends a phone with no key to the first run, and a stale one to pairing", async () => {
@@ -248,6 +323,22 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual(["/pair"]);
   });
 
+  it("new words noted here, no answer yet: settled at the next sync; nothing is asked without them", async () => {
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    const before = world.wordsResumed;
+    world.synced = "2026-12-25T10:00:00.000Z";
+    hook.rerender();
+    await hook.settle();
+    expect(world.wordsResumed).toBe(before);
+    world.notedWait = "unsure";
+    world.synced = "2026-12-25T10:01:00.000Z";
+    hook.rerender();
+    await hook.settle();
+    expect(world.wordsResumed).toBe(before + 1);
+    hook.unmount();
+  });
+
   it("the app coming back checks the kept words again (changed on another device, Y5); not while key work runs", async () => {
     const hook = renderHook(() => useKeysRedirect(true));
     await hook.settle();
@@ -270,5 +361,145 @@ describe("useKeysRedirect", () => {
     const live = appState.listeners.size;
     hook.unmount();
     expect(appState.listeners.size).toBe(live - 1);
+  });
+
+  describe("a rotation saved here", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const settle = () => vi.advanceTimersByTimeAsync(0);
+
+    it("that can't be checked offline holds nothing up, and is looked at again later", async () => {
+      world.offline = true;
+      world.saved = { step: "upload" };
+      world.stale = true;
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      // Offline, the launch goes on as if there were none.
+      expect(world.resumed).toEqual([]);
+      expect(world.replace).toEqual(["/pair"]);
+      const asked = world.settled;
+      world.offline = false;
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(world.settled).toBeGreaterThan(asked);
+      expect(world.resumed).toHaveLength(1);
+      hook.unmount();
+    });
+
+    it("that fails waits before it is tried again", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new Error("offline");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(world.resumed).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(world.resumed).toHaveLength(2);
+      hook.unmount();
+    });
+
+    it.each(["the connection back", "a sync that went through"])(
+      "that failed is tried again at once with %s",
+      async (what) => {
+        world.saved = { step: "commit" };
+        world.ends = new Error("offline");
+        world.online = what !== "the connection back";
+        const hook = renderHook(() => useKeysRedirect(true));
+        await settle();
+        expect(world.resumed).toHaveLength(1);
+        if (world.online) world.synced = "2026-12-25T10:00:00.000Z";
+        else world.online = true;
+        hook.rerender();
+        await settle();
+        expect(world.resumed).toHaveLength(2);
+        // Once: the next try waits its turn.
+        hook.rerender();
+        await settle();
+        expect(world.resumed).toHaveLength(2);
+        hook.unmount();
+      },
+    );
+
+    it("that keeps failing while syncs go through: once more at the first sync, then its waits grow; the connection back tries at once", async () => {
+      world.saved = { step: "commit" };
+      world.ends = new Error("a 503");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      const minute = async (minutes: number) => {
+        // A sync every 15 s.
+        for (let i = 0; i < minutes * 4; i++) {
+          await vi.advanceTimersByTimeAsync(15_000);
+          world.synced = new Date(Date.now()).toISOString();
+          hook.rerender();
+          await settle();
+        }
+      };
+      await minute(1);
+      expect(world.resumed).toHaveLength(2);
+      await minute(2);
+      expect(world.resumed).toHaveLength(3);
+      await minute(7);
+      expect(world.resumed).toHaveLength(3);
+      world.online = false;
+      hook.rerender();
+      await settle();
+      world.online = true;
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(4);
+      hook.unmount();
+    });
+
+    it("past its commit, with the store gone, no other key is asked while it waits", async () => {
+      world.phase = "noKey";
+      world.pathname = "/";
+      world.saved = { step: "switch" };
+      world.ends = new Error("offline");
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      expect(world.replace).toEqual([]);
+      hook.unmount();
+    });
+
+    it("waits, unasked, while its new words aren't noted, and goes on once they are", async () => {
+      world.saved = { step: "begin" };
+      world.wordsWait = true;
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.resumed).toEqual([]);
+      expect(world.replace).toEqual([]);
+      // Noted on their page: back on Home, it goes on.
+      world.wordsWait = false;
+      world.pathname = "/";
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      hook.unmount();
+    });
+
+    it("whose words turn out to be noted first isn't tried in a loop", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new WordsToNoteError();
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      hook.rerender();
+      await settle();
+      expect(world.resumed).toHaveLength(1);
+      expect(world.replace).toEqual([]);
+      hook.unmount();
+    });
+
+    it("that another key passed leads to pairing", async () => {
+      world.saved = { step: "upload" };
+      world.ends = new RotationRefusedError();
+      const hook = renderHook(() => useKeysRedirect(true));
+      await settle();
+      expect(world.replace).toEqual(["/pair"]);
+      hook.unmount();
+    });
   });
 });

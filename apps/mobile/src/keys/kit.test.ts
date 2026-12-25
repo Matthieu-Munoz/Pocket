@@ -85,6 +85,32 @@ describe("printing the kit", () => {
     expect(order).toEqual([`print A4 ${C.kitTitle}`, "noted"]);
   });
 
+  it("new words that will replace the ones in use: printed, and nothing is noted", async () => {
+    const printed: string[] = [];
+    await printKit({
+      words: async () => words,
+      email: async () => "a@b.fr",
+      today: () => "2026-12-14" as IsoDate,
+      print: async (page) => void printed.push(page.jobName),
+      markNoted: null,
+    });
+    expect(printed).toEqual([C.kitTitle]);
+  });
+
+  it("the paper says nothing of other words: once noted, these are the ones", async () => {
+    const pages: string[] = [];
+    for (const markNoted of [null, async () => {}])
+      await printKit({
+        words: async () => words,
+        email: async () => "a@b.fr",
+        today: () => "2026-12-14" as IsoDate,
+        print: async (page) => void pages.push(page.html),
+        markNoted,
+      });
+    expect(pages[0]).toBe(pages[1]);
+    expect(pages[0]).not.toMatch(/remplac|anciens|nouveaux/);
+  });
+
   it("a print that fails leaves the words not noted", async () => {
     let noted = false;
     await expect(

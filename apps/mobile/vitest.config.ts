@@ -6,11 +6,34 @@ import { defineConfig } from "vitest/config";
 // (`src/test/native-host.tsx`). Node environment: no renderer, no native
 // modules; tests mock the Expo modules they touch.
 const src = decodeURIComponent(new URL("./src/", import.meta.url).pathname);
+const web = decodeURIComponent(new URL("../web/", import.meta.url).pathname);
 
 export default defineConfig({
-  resolve: {
-    alias: [{ find: /^@\//, replacement: src }],
-  },
+  plugins: [
+    {
+      // `@/` is this app's, or the web app's in its own files: the server's
+      // routes run here too (`src/test/server.ts`), where `connection()`,
+      // outside a Next request, resolves at once.
+      name: "app-paths",
+      enforce: "pre",
+      resolveId(id, importer) {
+        const own = !importer?.startsWith(web);
+        if (id.startsWith("@/"))
+          return this.resolve(
+            `${own ? src : `${web}src/`}${id.slice(2)}`,
+            importer,
+          );
+        if (id === "server-only") return "\0server-only";
+        return !own && id === "next/server" ? "\0next-server" : null;
+      },
+      load: (id) =>
+        id === "\0server-only"
+          ? "export {};"
+          : id === "\0next-server"
+            ? "export const connection = async () => {};"
+            : null,
+    },
+  ],
   oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",

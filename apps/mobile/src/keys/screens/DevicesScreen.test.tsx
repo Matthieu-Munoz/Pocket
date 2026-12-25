@@ -1,5 +1,6 @@
 // _Appareils_ (devices.md; G-18): two devices of one name each say the day
 // they were added, as on the web, so the one to remove can be told.
+import { ApiError } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -29,7 +30,13 @@ const world = vi.hoisted(() => ({
   unsent: 0,
   /** A key change left halfway. */
   halfway: null as object | null,
-  rotate: async () => ({ newWords: false }),
+  /** Its new words aren't noted yet. */
+  wordsWait: false,
+  /** What the relay says of this phone's key. */
+  claim: "held" as string,
+  revoked: 0,
+  sentTo: [] as string[],
+  rotate: async (): Promise<unknown> => ({ newWords: false }),
 }));
 const device = (
   id: string,
@@ -54,7 +61,10 @@ vi.mock("react-native", () =>
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
   return {
-    router: {},
+    router: {
+      replace: (to: string) => void world.sentTo.push(to),
+      push: (to: string) => void world.sentTo.push(to),
+    },
     // Focused as it mounts, and again when the test says so.
     useFocusEffect: (fn: () => void) =>
       useEffect(() => {
@@ -68,7 +78,7 @@ vi.mock("@/data/local-store", () => ({ syncLocalNow: async () => {} }));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => ({
     pocketPref: async () => world.kept,
-    unsentCount: async () => world.unsent,
+    getSyncStatus: () => ({ outbox: world.unsent }),
     setPocketPref: async (_: string, value: string | null) => {
       world.kept = value;
     },
@@ -148,12 +158,17 @@ vi.mock("../services", () => ({
     },
     devicesRevoke: async () => {
       if (world.refused) throw world.refused;
+      world.revoked++;
     },
   },
   rotateFromPhone: () => world.rotate(),
-  rotations: { read: async () => world.halfway },
+  settleRotation: async () => world.halfway,
+  changeWaitsForWords: async () => world.wordsWait,
+  phoneKeyIsStale: async () => world.claim === "other",
+  ensureClaimed: async () => world.claim,
 }));
 
+const { WordsToNoteError } = await import("../rotation-words");
 const { DevicesScreen } = await import("./DevicesScreen");
 
 const DEVICES = [
@@ -172,6 +187,10 @@ beforeEach(() => {
   world.refused = null;
   world.unsent = 0;
   world.halfway = null;
+  world.wordsWait = false;
+  world.claim = "held";
+  world.revoked = 0;
+  world.sentTo = [];
   world.rotate = async () => ({ newWords: false });
   said.revoke = null;
   said.haptics = [];
@@ -318,6 +337,71 @@ describe("Retirer cet appareil: felt once per outcome", () => {
     };
     await (await revoke(true)).unmount();
     expect(said.haptics).toEqual(["reject"]);
+  });
+
+  it("lost, the server refusing for now: the change is saved, and the note says it goes on by itself", async () => {
+    world.rotate = async () => {
+      world.halfway = {};
+      throw new ApiError(503, "internal", "Réessaie.");
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(said.notes.at(-1)).toBe(
+      "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.",
+    );
+  });
+
+  it("lost, in a Pocket whose key isn't confirmed: the device goes, and it says the key can't change yet", async () => {
+    world.rotate = async () => {
+      throw new ApiError(409, "key_unconfirmed", "Réessaie plus tard.");
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(said.haptics).toEqual(["confirm"]);
+    expect(world.sentTo).toEqual([]);
+    expect(said.notes.at(-1)).toBe("Réessaie plus tard.");
+  });
+
+  it("lost, this phone's own key no longer the Pocket's: the device goes, no key is changed, the phone pairs", async () => {
+    world.claim = "other";
+    let rotated = false;
+    world.rotate = async () => {
+      rotated = true;
+      return { newWords: false };
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(rotated).toBe(false);
+    expect(world.sentTo).toEqual(["/pair"]);
+  });
+
+  it("lost, its key change needing new words: the device goes, the words are shown, and it goes on once back", async () => {
+    let asked = 0;
+    world.rotate = async () => {
+      asked++;
+      if (world.wordsWait) throw new WordsToNoteError();
+      return { newWords: null };
+    };
+    world.wordsWait = true;
+    const root = await mount(<DevicesScreen />);
+    await live(() => said.rows.at(-2)?.onPress?.());
+    await live(() =>
+      said.rows
+        .findLast((r) => r.label === "Retirer cet appareil")
+        ?.onPress?.(),
+    );
+    await live(() => said.revoke?.(true));
+    expect(world.revoked).toBe(1);
+    expect(world.sentTo).toEqual(["/phrase?after=back"]);
+    expect(said.haptics).toEqual(["confirm"]);
+    // Left without noting them: it waits.
+    world.halfway = { step: "begin" } as never;
+    await focusAgain();
+    expect(asked).toBe(1);
+    world.wordsWait = false;
+    await focusAgain();
+    expect(asked).toBe(2);
+    await root.unmount();
   });
 
   it("a key change that goes on by itself is not felt, done or failed", async () => {

@@ -26,6 +26,11 @@ type SecureOptions = { requireAuthentication?: boolean };
 
 /** SecureStore keys take letters, digits, `.`, `-` and `_`. */
 export const DATA_KEY_ITEM = "pocket.dataKey.v1";
+/**
+ * The key a store is moving to, kept from before the move until the new
+ * store has opened: a launch in between finishes the move with it.
+ */
+export const NEXT_KEY_ITEM = "pocket.dataKey.next.v1";
 const OPTIONS: SecureOptions = { requireAuthentication: false };
 
 export type DataKeyEntry = {
@@ -72,14 +77,32 @@ export type KeyStore = {
    */
   read(): Promise<DataKeyEntry | null>;
   save(entry: DataKeyEntry): Promise<void>;
-  /** Forgets the key: only with the store it opens (sign-out, a typed wipe). */
+  /** Forgets the key, and a next one: only with the store it opens (sign-out, a typed wipe). */
   remove(): Promise<void>;
+  /** Keeps the key a store is about to move to, beside the current one. */
+  stage(entry: DataKeyEntry): Promise<void>;
+  staged(): Promise<DataKeyEntry | null>;
+  unstage(): Promise<void>;
+};
+
+const serialize = (entry: DataKeyEntry): string => {
+  if (entry.dataKey.length !== 32) {
+    throw new Error("key-store: a data key is 32 bytes");
+  }
+  return JSON.stringify({
+    v: 1,
+    pocketId: entry.pocketId,
+    deviceId: entry.deviceId,
+    epoch: entry.epoch,
+    key: bytesToBase64url(entry.dataKey),
+  });
 };
 
 export function createKeyStore(
   secure: SecureStoreLike,
   /** Another item (the emulator bench's own key), never the app's. */
   item: string = DATA_KEY_ITEM,
+  nextItem: string = item === DATA_KEY_ITEM ? NEXT_KEY_ITEM : `${item}.next`,
 ): KeyStore {
   let cached: Promise<DataKeyEntry | null> | null = null;
   return {
@@ -94,22 +117,19 @@ export function createKeyStore(
       return cached;
     },
     async save(entry) {
-      if (entry.dataKey.length !== 32) {
-        throw new Error("key-store: a data key is 32 bytes");
-      }
-      const value = JSON.stringify({
-        v: 1,
-        pocketId: entry.pocketId,
-        deviceId: entry.deviceId,
-        epoch: entry.epoch,
-        key: bytesToBase64url(entry.dataKey),
-      });
-      await secure.setItemAsync(item, value, OPTIONS);
+      await secure.setItemAsync(item, serialize(entry), OPTIONS);
       cached = Promise.resolve({ ...entry, dataKey: entry.dataKey.slice() });
     },
     async remove() {
       await secure.deleteItemAsync(item, OPTIONS);
       cached = Promise.resolve(null);
+      await secure.deleteItemAsync(nextItem, OPTIONS);
     },
+    stage: (entry) => secure.setItemAsync(nextItem, serialize(entry), OPTIONS),
+    async staged() {
+      const raw = await secure.getItemAsync(nextItem, OPTIONS);
+      return raw === null ? null : parse(raw);
+    },
+    unstage: () => secure.deleteItemAsync(nextItem, OPTIONS),
   };
 }

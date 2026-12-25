@@ -11,7 +11,7 @@
 import {
   type BootClock,
   type CryptoProvider,
-  compareHlc,
+  compareAge,
   deriveKeys,
   type Id,
   type IsoDate,
@@ -20,10 +20,14 @@ import {
   openRecord,
   type PocketKeys,
   parseRecord,
+  RECORD_KINDS,
   relayTime,
   type SealedRow,
+  type StoreSeed,
   type SyncMode,
   sealRecord,
+  sealSeed,
+  seedCommit,
   slotOf,
   storeRevision,
 } from "@pocket/shared";
@@ -32,10 +36,11 @@ import {
   checkSwitchTarget,
   type LocalOpen,
   openLocal,
+  opensAside,
   openWithKey,
   switchTarget,
 } from "./open-local";
-import type { SqliteAdapter } from "./sqlite-adapter";
+import { REMOVED_PREF, type SqliteAdapter } from "./sqlite-adapter";
 import {
   createSyncRunner,
   type RelayApi,
@@ -70,6 +75,7 @@ export type ControllerDeps = {
   lastServerDate?: SyncRunnerDeps["lastServerDate"];
   /** The clock `lastServerDate`'s `receivedAtMs` is on (monotonic, deep sleep counted). */
   monoNow?: SyncRunnerDeps["monoNow"];
+  beforeSync?: SyncRunnerDeps["beforeSync"];
   onSyncOff?: SyncRunnerDeps["onSyncOff"];
   onUnauthorized?: SyncRunnerDeps["onUnauthorized"];
   timers?: SyncRunnerDeps["timers"];
@@ -92,6 +98,9 @@ export const HOME_LABEL_PREF = "homeLabel";
 
 /** A requested turn-off waiting for the server or recovery of our own rows. */
 export const SYNC_OFF_PENDING_PREF = "syncOffPending";
+
+/** `pocketPref`'s mark of a store started for a backup file, until its rows are in: the restore goes on (sync-mode/services.ts). */
+export const RESTORING_PREF = "restoring";
 
 /**
  * Local-only's marks belong to the copy they were set on, not to the
@@ -116,6 +125,9 @@ export type FirstEnvelope = "pending" | "refused";
 export const firstEnvelopePref = (pocketId: Id): string =>
   `firstEnvelope:${pocketId}`;
 
+/** `adoptEpoch`'s reads of a store that keeps changing before giving up. */
+const MAX_ADOPT_PASSES = 5;
+
 const IDLE_STATUS: RelaySyncStatus = {
   state: "idle",
   outbox: 0,
@@ -124,11 +136,56 @@ const IDLE_STATUS: RelaySyncStatus = {
   error: null,
 };
 
+/** A key change asked before the sign-out that has since begun or ended: nothing was changed. */
+export class KeyJobStoppedError extends Error {
+  constructor() {
+    super("store: this key change has stopped");
+    this.name = "KeyJobStoppedError";
+  }
+}
+
+const sameKey = (a: DataKeyEntry, b: DataKeyEntry): boolean =>
+  a.dataKey.length === b.dataKey.length &&
+  a.dataKey.every((byte, i) => byte === b.dataKey[i]);
+
 export type LocalController = {
+  /**
+   * Which life of this phone's budget it is: a key change (a pairing, a
+   * first run, a rotation, a restore) reads it when it starts and passes it
+   * on (`at`). One left from before a sign-out changes nothing any more.
+   */
+  generation(): number;
+  /** False while `closeKeys` holds. */
+  keysOpen(): boolean;
+  /**
+   * Once no `closeKeys` holds: what the screens start as the budget goes
+   * (the first run, a pairing) waits for the removal to end.
+   */
+  whenKeysOpen(): Promise<void>;
+  /**
+   * The Pocket and device this phone's calls are for (`getIdentity`), or
+   * null while no store is open.
+   */
+  identity(): { pocketId: Id; deviceId: Id } | null;
+  /** The session's device is another one (signed in again): kept with the key. */
+  setDevice(deviceId: Id, at?: number): Promise<void>;
+  /** The relay's answer for `key` (`LocalStore.setRepairsAllowed`): the open store's, while it is under that key. */
+  setRepairsAllowed(key: DataKeyEntry, allowed: boolean): void;
+  /**
+   * No key change starts or lands until the returned function runs, and none
+   * asked before ever does: the sign-out holds it from before it removes the
+   * budget until the session has gone.
+   */
+  closeKeys(): () => void;
   /** Opens the store (once; again after `failed`). */
   open(): Promise<LocalPhase>;
-  /** Saves a new key (first run, pairing, the migration) and opens its store. */
-  startWithKey(entry: DataKeyEntry, initialMode?: "local"): Promise<LocalStore>;
+  /** Saves a new key (first run, pairing, the migration) and opens its store; `restoring`: for a backup file's rows (`RESTORING_PREF`). */
+  startWithKey(
+    entry: DataKeyEntry,
+    initialMode?: "local",
+    at?: number,
+    restoring?: boolean,
+  ): Promise<LocalStore>;
   /**
    * A stopped copy (sync went off with another home) when the phone pairs
    * anew: the store moves aside as `stopped` (never resumed; its unsent
@@ -137,17 +194,29 @@ export type LocalController = {
    * opens empty, in cloud: the relay refills it. Nothing of the old copy
    * is ever pushed.
    */
-  setAside(entry: DataKeyEntry): Promise<LocalStore>;
+  setAside(entry: DataKeyEntry, at?: number): Promise<LocalStore>;
   /**
-   * The key moved (a rotation, a handover to a newer epoch: everything the
-   * store held is on the relay): the store and its prefs go, then the new
-   * key is saved and its store opens empty, in cloud. Every waiting aside
+   * The key moved (a rotation, a handover to a newer epoch): the store and
+   * its prefs go and `seed`, the same records under the new key, takes their
+   * place in one transaction, what isn't on the relay in its outbox; then the
+   * new key is saved and its store opens, in cloud. `seed` is null only when
+   * the old store had already gone. Every waiting aside
    * stays, and a stopped copy's unsent changes the old key opens are sealed
    * again under the new one, so they stay counted and exportable; a change
    * the old key can't open stays as it was (counted, logged). Not the
    * sign-out (`wipe`), which removes the asides too.
    */
-  switchKey(entry: DataKeyEntry): Promise<LocalStore>;
+  switchKey(
+    entry: DataKeyEntry,
+    seed: StoreSeed | null,
+    at?: number,
+  ): Promise<LocalStore>;
+  /**
+   * The Pocket went to another epoch while this phone, its data home, kept
+   * the budget: the same data key at that epoch, the store sealed again for
+   * it, its unsent changes and its mode kept.
+   */
+  adoptEpoch(epoch: number, at?: number): Promise<void>;
   getPhase(): LocalPhase;
   /** Bumped on every change (the state, the phase, the sync status): the hooks' snapshot. */
   getVersion(): number;
@@ -176,7 +245,11 @@ export type LocalController = {
    * the envelope), kept for the next launch; null: the envelope landed, the
    * push goes.
    */
-  setFirstEnvelope(pocketId: Id, state: FirstEnvelope | null): Promise<void>;
+  setFirstEnvelope(
+    pocketId: Id,
+    state: FirstEnvelope | null,
+    at?: number,
+  ): Promise<void>;
   /** Changes not on the relay: the store's outbox and every waiting aside's. */
   unsentCount(): Promise<number>;
   /**
@@ -205,11 +278,20 @@ export type LocalController = {
   /** Keeps it; null removes it. */
   setPocketPref(name: string, value: string | null): Promise<void>;
   /**
-   * With its key missing no store is open, and `syncMode` says nothing: the
+   * With its key missing, or not to be read, no store is open, and `syncMode` says nothing: the
    * mode of the budget this phone still holds, moved aside or not yet, for
    * the sign-out that would remove it (design §8.5). Null in any other phase.
    */
   lockedMode(): Promise<LockedMode | null>;
+  /**
+   * Unsent changes in copies set aside that the key kept here (or `entry`'s,
+   * before it is kept) opens nothing of: they stay, and are told.
+   */
+  keptUnread(entry?: DataKeyEntry): Promise<number>;
+  /** `keptUnread`'s, and a stopped copy's: what no sync sends any more, to be told. */
+  leftAside(): Promise<number>;
+  /** The store couldn't open because the keystore doesn't give its key. */
+  keyUnread(): Promise<boolean>;
   /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
@@ -217,7 +299,7 @@ export type LocalController = {
    * key. Back to `noKey`. A failure before the key goes keeps the key, so
    * the store opens again.
    */
-  wipe(): Promise<void>;
+  wipe(options?: { keepAsides?: boolean }): Promise<void>;
 };
 
 /** As `LocalDataPort.mode`, for a budget whose key is missing. */
@@ -238,6 +320,23 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   let mode: SyncMode = "cloud";
   const firstEnvelopes = new Map<Id, FirstEnvelope>();
   const listeners = new Set<() => void>();
+  let generation = 0;
+  let keysClosed = 0;
+  let keysWaiters: (() => void)[] = [];
+  let identity: { pocketId: Id; deviceId: Id } | null = null;
+  let repairs: { key: DataKeyEntry; allowed: boolean } | null = null;
+  let openKey: DataKeyEntry | null = null;
+  const applyRepairs = (store: LocalStore) =>
+    store.setRepairsAllowed(
+      repairs !== null &&
+        openKey !== null &&
+        repairs.allowed &&
+        repairs.key.epoch === openKey.epoch &&
+        sameKey(repairs.key, openKey),
+    );
+  const checkJob = (at: number) => {
+    if (keysClosed > 0 || at !== generation) throw new KeyJobStoppedError();
+  };
   // Opening, saving a key and removing the budget run one at a time, in the
   // order asked: an open while a key is saved would find the new store
   // without the key it read and move it aside as `key_missing`, and one
@@ -299,8 +398,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     } else {
       firstEnvelopes.delete(pocketId);
     }
+    openKey = opened.entry;
+    identity = { pocketId, deviceId: opened.entry.deviceId };
+    applyRepairs(store);
     runner?.stop();
     runner = createSyncRunner({
+      beforeSync: deps.beforeSync,
       store,
       relay: deps.relay,
       outboxCount: () => a.outboxCount(),
@@ -408,7 +511,121 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     }
   }
 
+  /** Whether the store failed to open because its key can't be read. */
+  const keyUnread = async (): Promise<boolean> =>
+    phase.phase === "failed" &&
+    deps.keys.read().then(
+      () => false,
+      () => true,
+    );
+
+  /** Unsent changes in copies set aside that `key` opens nothing of; `stopped` copies', whatever opens them, counted or not. */
+  async function keptAside(
+    key: DataKeyEntry | null,
+    stopped: boolean,
+  ): Promise<number> {
+    const a = await getAdapter();
+    let count = 0;
+    for (const x of await a.asides()) {
+      if (x.restoredAt !== null || !x.outbox) continue;
+      if (x.reason === "stopped") {
+        if (stopped) count += x.outbox;
+        continue;
+      }
+      const opens =
+        key !== null &&
+        x.pocketId === key.pocketId &&
+        (await opensAside(
+          { adapter: a, provider: deps.provider },
+          key,
+          x.name,
+        ));
+      if (!opens) count += x.outbox;
+    }
+    return count;
+  }
+
+  /** `switchKey` and `adoptEpoch`: the open store replaced by `seed` under `entry`. */
+  function moveStore(
+    entry: DataKeyEntry,
+    seed: StoreSeed | null,
+    at: number,
+    keepPrefs: boolean,
+  ): Promise<LocalStore> {
+    // Capture the last uploaded revision before yielding to the queue.
+    const source = phase.phase === "ready" ? phase.store : null;
+    const expected = storeRevision(source?.state ?? null);
+    return serial(async () => {
+      checkJob(at);
+      const a = await getAdapter();
+      const pending = await checkSwitchTarget(a, entry);
+      if (!source) {
+        // A switch already committed: what is there is under this key.
+        if (phase.phase === "ready" || (!pending && (await a.hasData())))
+          throw new Error("rotation: unavailable store");
+        return switchKeyNow(entry, null, false, Boolean(pending));
+      }
+      if (seed === null) throw new Error("rotation: the store is still here");
+      return source.withWritesPaused(async () => {
+        if (
+          phase.phase !== "ready" ||
+          phase.store !== source ||
+          source.meta.pocketId !== entry.pocketId ||
+          source.meta.epoch > entry.epoch ||
+          storeRevision(source.state) !== expected
+        ) {
+          throw new Error("rotation: store changed before switch");
+        }
+        checkJob(at);
+        return switchKeyNow(entry, seed, keepPrefs);
+      });
+    });
+  }
+
   const controller: LocalController = {
+    generation: () => generation,
+
+    keysOpen: () => keysClosed === 0,
+
+    whenKeysOpen: () =>
+      keysClosed === 0
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            keysWaiters.push(resolve);
+          }),
+
+    identity: () => identity,
+
+    setDevice(deviceId, at = generation) {
+      return serial(async () => {
+        checkJob(at);
+        const key = await deps.keys.read();
+        if (!key || key.deviceId === deviceId) return;
+        await deps.keys.save({ ...key, deviceId });
+        if (identity) identity = { ...identity, deviceId };
+      });
+    },
+
+    setRepairsAllowed(key, allowed) {
+      repairs = { key, allowed };
+      if (phase.phase === "ready") applyRepairs(phase.store);
+    },
+
+    closeKeys() {
+      generation++;
+      keysClosed++;
+      let open = false;
+      return () => {
+        if (open) return;
+        open = true;
+        keysClosed--;
+        if (keysClosed > 0) return;
+        const waiters = keysWaiters;
+        keysWaiters = [];
+        for (const resolve of waiters) resolve();
+      };
+    },
+
     open() {
       if (phase.phase === "ready") return Promise.resolve(phase);
       opening ??= serial(async () => {
@@ -445,15 +662,33 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return opening;
     },
 
-    startWithKey(entry, initialMode) {
+    startWithKey(entry, initialMode, at = generation, restoring = false) {
       return serial(async () => {
+        checkJob(at);
         adapter ??= await deps.adapter();
-        await checkSwitchTarget(adapter, entry);
+        const pending = await checkSwitchTarget(adapter, entry);
+        // This key would open none of the store's rows, and the one that
+        // does would be gone: such a store moves (`switchKey`, `setAside`).
+        const held = await deps.keys.read();
+        if (
+          !pending &&
+          held?.pocketId === entry.pocketId &&
+          !(held.epoch === entry.epoch && sameKey(held, entry)) &&
+          (await adapter.readMeta())?.pocketId === entry.pocketId
+        )
+          throw new Error("store: another key opens this store");
+        checkJob(at);
         // A newly restored local Pocket must remain local on the first open,
         // even after a crash between the key save and the first imported row.
         // Never use this path to turn cloud sync on.
         if (initialMode === "local")
           await adapter.writePref(syncModePref(entry.pocketId), initialMode);
+        const mark = markKey(RESTORING_PREF, entry.pocketId);
+        if (restoring || (await adapter.readPref(mark)))
+          await adapter.writePref(mark, restoring ? "1" : "");
+        // The budget removed before is no reason to remove this key.
+        if (await adapter.readPref(REMOVED_PREF))
+          await adapter.removePref(REMOVED_PREF);
         await deps.keys.save(entry);
         const closed = phase.phase === "ready";
         if (phase.phase === "ready") {
@@ -478,36 +713,45 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       });
     },
 
-    setAside(entry) {
-      return serial(() => failedOnError(() => setAsideNow(entry)));
-    },
-
-    switchKey(entry) {
-      // Capture the last uploaded revision before yielding to the queue.
-      const source = phase.phase === "ready" ? phase.store : null;
-      const expected = storeRevision(source?.state ?? null);
+    setAside(entry, at = generation) {
       return serial(async () => {
-        const a = await getAdapter();
-        const pending = await checkSwitchTarget(a, entry);
-        if (!source) {
-          if (phase.phase === "ready" || (await a.hasData()))
-            throw new Error("rotation: unavailable store");
-          return switchKeyNow(entry, Boolean(pending));
-        }
-        return source.withWritesPaused(async () => {
-          if (
-            phase.phase !== "ready" ||
-            phase.store !== source ||
-            source.meta.pocketId !== entry.pocketId ||
-            source.meta.epoch > entry.epoch ||
-            storeRevision(source.state) !== expected
-          ) {
-            throw new Error("rotation: store changed before switch");
-          }
-          return switchKeyNow(entry);
-        });
+        checkJob(at);
+        return failedOnError(() => setAsideNow(entry));
       });
     },
+
+    async adoptEpoch(epoch, at = generation) {
+      for (let pass = 0; pass < MAX_ADOPT_PASSES; pass++) {
+        const key = await deps.keys.read();
+        if (phase.phase !== "ready" || !key) throw new Error("store: not open");
+        if (key.epoch === epoch) return;
+        if (key.epoch > epoch) throw new Error("store: a lower epoch");
+        const { store } = phase;
+        const carried = await store.carried();
+        const seed = await sealSeed(
+          deps.provider,
+          await deriveKeys(deps.provider, key.dataKey, epoch),
+          key.pocketId,
+          carried,
+          new Set(carried.unsent),
+        );
+        // Changed while it was sealed: read again.
+        const clocks = new Set(
+          carried.records.map((r) => `${r.kind}:${r.id}:${r.hlc}`),
+        );
+        const now = RECORD_KINDS.flatMap((kind) =>
+          store.state.records(kind).map((r) => `${kind}:${r.id}:${r.hlc}`),
+        );
+        if (now.length !== clocks.size || !now.every((r) => clocks.has(r)))
+          continue;
+        await moveStore({ ...key, epoch }, seed, at, true);
+        return;
+      }
+      throw new Error("store: still changing");
+    },
+
+    switchKey: (entry, seed, at = generation) =>
+      moveStore(entry, seed, at, false),
 
     getPhase: () => phase,
     getVersion: () => version,
@@ -561,7 +805,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       const keep = (r: LocalRecord) => {
         const k = `${r.kind}:${r.id}`;
         const held = newest.get(k);
-        if (!held || compareHlc(held.hlc, r.hlc) < 0) newest.set(k, r);
+        if (!held || compareAge(held, r) < 0) newest.set(k, r);
       };
       for (const r of await store.unsentRecords()) keep(r);
       const waiting = (await a.asides()).filter(
@@ -630,8 +874,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         : null;
     },
 
-    setFirstEnvelope(pocketId, state) {
+    setFirstEnvelope(pocketId, state, at = generation) {
       return serial(async () => {
+        checkJob(at);
         const a = await getAdapter();
         await a.writePref(firstEnvelopePref(pocketId), state ?? "");
         if (state === null) firstEnvelopes.delete(pocketId);
@@ -643,7 +888,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
 
     async lockedMode() {
       await launched();
-      if (phase.phase !== "keyMissing") return null;
+      if (phase.phase !== "keyMissing" && !(await keyUnread())) return null;
       const a = await getAdapter();
       const held = new Set<Id>();
       for (const x of await a.asides())
@@ -670,6 +915,18 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return found;
     },
 
+    async keptUnread(entry) {
+      await launched();
+      return keptAside(entry ?? (await deps.keys.read()), false);
+    },
+
+    async leftAside() {
+      await launched();
+      return keptAside(await deps.keys.read().catch(() => null), true);
+    },
+
+    keyUnread,
+
     async unsentCount() {
       await launched();
       const a = await getAdapter();
@@ -680,8 +937,8 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return (await a.outboxCount()) + waiting;
     },
 
-    wipe() {
-      return serial(() => failedOnError(wipeNow));
+    wipe(options) {
+      return serial(() => failedOnError(() => wipeNow(options)));
     },
   };
 
@@ -762,48 +1019,64 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       if (unsent.length !== store.outboxCount)
         throw new Error("Unreadable outbox");
     }
-    // Aside before the new key: killed between the two, the old key
-    // opens an empty store (still stale: the phone pairs again).
+    const forget = [
+      syncModePref(entry.pocketId),
+      firstEnvelopePref(entry.pocketId),
+      ...[...STORE_MARKS, RESTORING_PREF].map((name) =>
+        markKey(name, entry.pocketId),
+      ),
+    ];
     if (await a.hasData()) {
-      const name = await a.moveAside("stopped");
-      if (unsent.length > 0) {
-        try {
-          const keys = await deriveKeys(
-            deps.provider,
-            entry.dataKey,
-            entry.epoch,
-          );
-          await a.replaceAsideOutbox(
-            name,
-            await Promise.all(
-              unsent.map((r) => sealFor(keys, entry.pocketId, r)),
-            ),
-          );
-        } catch {
-          // Kept as they were: still counted, not exportable.
-          deps.log?.(`POCKET_STORE aside ${name} not sealed again`);
-        }
+      let own: SealedRow[] | null = null;
+      try {
+        const keys = await deriveKeys(
+          deps.provider,
+          entry.dataKey,
+          entry.epoch,
+        );
+        own = await Promise.all(
+          unsent.map((r) => sealFor(keys, entry.pocketId, r)),
+        );
+      } catch {
+        // Kept as they were: still counted, not exportable.
+        deps.log?.("POCKET_STORE aside not sealed again");
       }
+      const outboxes = await resealAsides(a, entry);
+      // As in `switchKeyNow`: from the commit on, only this key opens here.
+      const target = await switchMark(entry);
+      await deps.keys.stage(entry);
+      await a.moveAside("stopped", { target, outboxes, own, forget });
+    } else {
+      for (const key of forget) await a.writePref(key, "");
     }
-    await a.writePref(syncModePref(entry.pocketId), "");
-    await a.writePref(firstEnvelopePref(entry.pocketId), "");
     firstEnvelopes.delete(entry.pocketId);
     mode = "cloud";
     await deps.keys.save(entry);
     const opened = await openWithKey(openDeps(a), entry);
+    await deps.keys.unstage().catch(() => {});
     await ready(opened, a);
     return opened.store;
+  }
+
+  /** `SWITCH_PREF`'s value for `entry`: at the epoch kept now, the target alone can't tell the two keys apart. */
+  async function switchMark(entry: DataKeyEntry): Promise<string> {
+    const held = await deps.keys.read();
+    const replaced =
+      firstEnvelopes.get(entry.pocketId) === "refused" ||
+      (held?.epoch === entry.epoch && !sameKey(held, entry));
+    return `${replaced ? "confirm:" : ""}${switchTarget(entry)}`;
   }
 
   /**
    * `switchKey`'s work, in its turn (`serial`). Failing once the old store
    * closed, the store opens again as `wipe` does (`open()`, the listeners
-   * told). Until removal commits the old store is intact. After commit,
-   * only the target opens. Otherwise the phone waits for the saved switch
-   * step or an explicit handover to supply it.
+   * told). Until the swap commits the old store is intact. After it, only
+   * the target opens: `open()` takes the staged key.
    */
   async function switchKeyNow(
     entry: DataKeyEntry,
+    seed: StoreSeed | null,
+    keepPrefs: boolean,
     alreadyRemoved = false,
   ): Promise<LocalStore> {
     const a = await getAdapter();
@@ -819,17 +1092,22 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     try {
       if (!alreadyRemoved) {
         const outboxes = await resealAsides(a, entry);
-        const target = switchTarget(entry);
-        const refused = firstEnvelopes.get(entry.pocketId) === "refused";
+        const target = await switchMark(entry);
+        // Kept before the old store goes: from the commit on, this is the
+        // key of everything here.
+        await deps.keys.stage(entry);
         await a.removeStore({
-          target: refused ? `confirm:${target}` : target,
+          target,
           outboxes,
+          ...(seed ? { seed: seedCommit(seed) } : {}),
+          keepPrefs,
         });
       }
       mode = "cloud";
-      firstEnvelopes.clear();
+      if (!keepPrefs) firstEnvelopes.clear();
       await deps.keys.save(entry);
       const opened = await openWithKey(openDeps(a), entry);
+      await deps.keys.unstage().catch(() => {});
       await ready(opened, a);
       return opened.store;
     } catch (error) {
@@ -848,7 +1126,8 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   }
 
   /** `wipe`'s work, in its turn (`serial`). */
-  async function wipeNow(): Promise<void> {
+  async function wipeNow(options?: { keepAsides?: boolean }): Promise<void> {
+    generation++;
     runner?.stop();
     runner = null;
     const a = await getAdapter();
@@ -860,7 +1139,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       await store.settled();
     }
     try {
-      await a.removeEverything();
+      await a.removeEverything(options);
     } catch (error) {
       // Nothing removed: the store opens again, as it was.
       phase = { phase: "opening" };
@@ -868,8 +1147,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       throw error;
     }
     await deps.keys.remove();
+    await a.removePref(REMOVED_PREF).catch(() => {});
     mode = "cloud";
     firstEnvelopes.clear();
+    identity = null;
+    openKey = null;
+    repairs = null;
     setPhase({ phase: "noKey" });
   }
   return controller;

@@ -27,6 +27,7 @@ import {
   envelopeForWords,
   type Id,
   type KeyRoute,
+  keyProofOf,
   keyRoute,
   type MeResponse,
   newDataKey,
@@ -61,6 +62,8 @@ export type FirstRunDeps = {
   currentKey(): Promise<Pick<DataKeyEntry, "dataKey" | "epoch"> | null>;
   startWithKey(entry: DataKeyEntry): Promise<unknown>;
   setSyncMode(mode: SyncMode): Promise<void>;
+  /** The Pocket's epoch as the server answers it, when it isn't the key's (`LocalController.adoptEpoch`). */
+  adoptEpoch(epoch: number): Promise<void>;
   /** The new Pocket's first envelope (the push waits while set). */
   firstEnvelope(pocketId: Id, state: FirstEnvelope | null): Promise<void>;
   choice: FirstRunChoice;
@@ -165,11 +168,13 @@ export async function startPocket(
     await deps.startWithKey({ pocketId, deviceId, ...fresh });
     key = fresh;
   }
+  const proof = await keyProofOf(deps.provider, key.dataKey);
   if (deps.choice === "thisPhone") {
-    await deps.api.pocketSyncMode({
-      body: { mode: "local", homeDeviceId: deviceId },
+    const info = await deps.api.pocketSyncMode({
+      body: { mode: "local", homeDeviceId: deviceId, proof },
     });
     await deps.setSyncMode("local");
+    await deps.adoptEpoch(info.keyEpoch);
     await deps.firstEnvelope(pocketId, null);
     return { pocketId, words: null };
   }
@@ -202,6 +207,7 @@ export async function startPocket(
         kind: "recovery",
         epoch: key.epoch,
         blob: bytesToBase64url(blob),
+        proof,
       },
     });
   } catch (error) {

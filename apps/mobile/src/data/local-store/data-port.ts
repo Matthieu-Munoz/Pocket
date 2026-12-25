@@ -5,8 +5,10 @@
 // The old cache (`pocket.db`, old-cache.ts) goes with it: its queue's
 // unsent operations count with the store's, and the wipe empties it after
 // the store (local-first, Task RMT1). So do the 12 words kept on the phone
-// (and a pending change's, which holds the words it replaces): once the
-// budget has gone, never before, so a failed wipe keeps the phone as it was.
+// (and a pending change's, which holds the words it replaces), the reminders
+// and what was typed in a search: once the budget has gone, never before, so
+// a failed wipe keeps the phone as it was. A key rotation left halfway is
+// checked before, with the key still here, then dropped or set aside.
 
 import type { LocalDataPort } from "../auth";
 import { CleanupAfterWipeError } from "./cleanup-error";
@@ -29,10 +31,25 @@ const UNREADABLE_OLD_QUEUE = 1;
 export function localDataPortOf(
   controller: () => LocalController,
   oldCache?: OldCachePort,
-  /** The files a sign-out offers first (local-only's plain export; device-safety's backup). */
-  files: Pick<LocalDataPort, "exportPlain" | "saveBackup"> = {},
-  /** The words kept on the phone (keys/phrase-vault.ts, keys/words-change.ts). */
-  words?: { forget(): Promise<void> },
+  /** What a sign-out offers or shows first (local-only's plain export; device-safety's backup; the 12 words). */
+  files: Pick<
+    LocalDataPort,
+    | "exportPlain"
+    | "saveBackup"
+    | "unnotedWords"
+    | "wordsWait"
+    | "finishWords"
+    | "otherDevices"
+    | "onMoved"
+  > = {},
+  /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
+  beside?: {
+    /** Before the wipe, while the key is still here; what it returns runs after. */
+    prepare(): Promise<() => Promise<void>>;
+    forget(): Promise<void>;
+  },
+  /** This phone's own pair, gone with the session. */
+  forgetDevice?: () => Promise<void>,
 ): LocalDataPort {
   return {
     ...files,
@@ -46,6 +63,14 @@ export function localDataPortOf(
         : 0;
       return (await controller().unsentCount()) + old;
     },
+    keptAside: async () => {
+      const phase = controller().getPhase();
+      if (phase.phase !== "ready") return 0;
+      const { epoch } = phase.store.meta;
+      return phase.store.quarantined().filter((row) => row.epoch < epoch)
+        .length;
+    },
+    leftAside: () => controller().leftAside(),
     push: async () => {
       await controller().sync()?.syncNow();
     },
@@ -72,21 +97,33 @@ export function localDataPortOf(
     withWritesPaused: async (work) => {
       const phase = controller().getPhase();
       if (phase.phase === "ready") return phase.store.withWritesPaused(work);
-      if (phase.phase === "failed" || phase.phase === "opening")
+      // Its key can't be read: nothing is open to write to, and the deletion
+      // is the way out (`work` asks for SUPPRIMER). Any other failure may pass.
+      if (
+        phase.phase === "opening" ||
+        (phase.phase === "failed" && !(await controller().keyUnread()))
+      )
         throw new Error("Store unavailable");
       return work();
     },
+    ...(forgetDevice ? { forgetDevice } : {}),
+    closeKeys: () => controller().closeKeys(),
     wipe: async () => {
-      await controller().wipe();
-      // Both cleanups must run, even if opening the legacy database fails.
+      // No pairing, first run or rotation lands while the budget goes.
+      const reopen = controller().closeKeys();
       try {
-        try {
-          await oldCache?.clear();
-        } finally {
-          await words?.forget();
-        }
-      } catch (error) {
-        throw new CleanupAfterWipeError(error);
+        const settle = (await beside?.prepare()) ?? (async () => {});
+        await controller().wipe();
+        // Every cleanup runs, even if opening the legacy database fails.
+        const results = await Promise.allSettled([
+          oldCache?.clear(),
+          settle(),
+          beside?.forget(),
+        ]);
+        const failed = results.find((r) => r.status === "rejected");
+        if (failed) throw new CleanupAfterWipeError(failed.reason);
+      } finally {
+        reopen();
       }
     },
   };

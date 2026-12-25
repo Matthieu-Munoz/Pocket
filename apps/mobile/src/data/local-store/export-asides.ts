@@ -6,7 +6,7 @@
 // is the newest of the budget's version and the unsent one (the aside's
 // rows, sealed again under the phone's key when it was set aside).
 // Pure; startup.ts saves it.
-import { compareHlc, type LocalRecord } from "@pocket/shared";
+import { compareAge, type LocalRecord } from "@pocket/shared";
 
 /** The budget's records with the unsent versions that are newer, and the unsent records it lacks. */
 export function withUnsent(
@@ -19,7 +19,7 @@ export function withUnsent(
   for (const r of unsent) {
     const k = `${r.kind}:${r.id}`;
     const held = byKey.get(k);
-    if (!held || compareHlc(held.hlc, r.hlc) < 0) byKey.set(k, r);
+    if (!held || compareAge(held, r) < 0) byKey.set(k, r);
   }
   return [...byKey.values()];
 }

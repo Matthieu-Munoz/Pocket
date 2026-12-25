@@ -23,12 +23,25 @@
 import { brandPocket, seenMeta } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
+import { CONFIRM_WORD } from "@/data/auth";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
 import { NeedWordsError } from "@/safety/backup-save";
 import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
+import {
+  ACCOUNT_COPY,
+  asideLost,
+  unsentLost,
+  wordsWaitLines,
+} from "@/ui/account/copy";
 import { textFamily, textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
@@ -54,7 +67,10 @@ import {
 import { NoPhoneSheet } from "./dialogs";
 import { elsewhereShows } from "./mode";
 import {
+  type Deletion,
+  DeletionNeedsConfirmation,
   deleteThisPhoneData,
+  deletionHere,
   discardUnsent,
   exportPlainNow,
   exportUnsentNow,
@@ -71,6 +87,16 @@ export function ElsewhereScreen() {
   const [read, setRead] = useState<ModeRead | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
   const [busy, setBusy] = useState(false);
+  /** What the deletion's sheet counts. */
+  const [toDelete, setToDelete] = useState<Deletion>({
+    unsent: 0,
+    aside: 0,
+    words: false,
+  });
+  /** What it did count: nothing else goes. Null while it can't be counted. */
+  const counted = useRef<Deletion | null>(null);
+  /** The last deletion removed nothing: said in its sheet. */
+  const [failed, setFailed] = useState(false);
 
   const reload = useCallback(
     () =>
@@ -108,6 +134,9 @@ export function ElsewhereScreen() {
   if (!read) return <Page>{null}</Page>;
   const home = read.me.pocket.homeDevice;
   const label = read.label;
+  // Sync off, and the phone that kept the budget removed: nothing names it.
+  const homeLabel =
+    home === null && read.me.pocket.syncMode === "local" ? null : label;
 
   const file = async (save: () => Promise<boolean> | null, ok: string) => {
     const saving = save();
@@ -150,28 +179,71 @@ export function ElsewhereScreen() {
     setBusy(false);
     if (!r) return;
     if (r.screen === "elsewhere" || r.screen === "stopped") {
-      snackbar.show({ message: stillOff(label) });
+      snackbar.show({ message: stillOff(homeLabel) });
     } else router.replace("/" as never);
   };
 
   // No route of its own: the store gone, the keys' launch hook sends this
   // phone to the first run or pairing (a replace to Home here came after it
   // and left Home without a store; emulator, LO2).
-  const removeCopy = () => void act(deleteThisPhoneData, () => {});
+  const count = (deletion: Deletion) => {
+    counted.current = deletion;
+    setToDelete(deletion);
+  };
+  const removeCopy = async (confirm = "", shown?: Deletion) => {
+    setAsking(null);
+    setBusy(true);
+    try {
+      await deleteThisPhoneData(confirm, shown);
+      return;
+    } catch (error) {
+      if (error instanceof DeletionNeedsConfirmation) {
+        count(error.deletion);
+        setFailed(false);
+      } else {
+        counted.current = null;
+        setFailed(true);
+      }
+      setAsking("delete");
+    } finally {
+      setBusy(false);
+    }
+  };
   const deleteDialog =
     asking === "delete" ? (
       <TypedConfirmSheet
         title={C.deleteDataTitle}
-        body={[C.deleteDataBody]}
+        body={deletionBody(
+          toDelete,
+          read.me.pocket.syncMode === "cloud",
+          failed,
+        )}
+        links={
+          toDelete.unsent > 0
+            ? [{ label: C.exportChanges, onPress: exportUnsent }]
+            : []
+        }
         field={C.typeToConfirm}
         matches={deleteConfirmed}
         confirm={C.remove}
-        onConfirm={removeCopy}
+        onConfirm={() =>
+          void removeCopy(CONFIRM_WORD, counted.current ?? undefined)
+        }
         onClose={() => setAsking(null)}
       />
     ) : null;
   const deleteButton = (
-    <DeleteDataButton busy={busy} onPress={() => setAsking("delete")} />
+    <DeleteDataButton
+      busy={busy}
+      onPress={() => {
+        setFailed(false);
+        // Can't be counted: the sheet asks for the word all the same.
+        counted.current = null;
+        void deletionHere()
+          .then(count, () => {})
+          .then(() => setAsking("delete"));
+      }}
+    />
   );
   const exportButton = (
     <Button
@@ -196,16 +268,14 @@ export function ElsewhereScreen() {
               fullWidth
               label={C.addThisDevice}
               loading={busy}
-              onPress={() =>
-                read.unsent > 0 ? setAsking("delete") : removeCopy()
-              }
+              onPress={() => void removeCopy()}
             />
           ) : null
         }
       >
         <Illustrated icon="cloud_off" heading={stoppedTitle(label)} />
         <Para>
-          {backOn ? `${C.backOn} ${C.stoppedBodyTail}` : stoppedBody(label)}
+          {backOn ? `${C.backOn} ${C.stoppedBodyTail}` : stoppedBody(homeLabel)}
         </Para>
         {read.unsent > 0 ? (
           <Card icon="sync_problem">
@@ -304,7 +374,7 @@ export function ElsewhereScreen() {
       }
     >
       <Illustrated icon="smartphone" heading={C.dataHomeTitle} />
-      <Para>{dataHomeBody(label, seen)}</Para>
+      <Para>{dataHomeBody(homeLabel, seen)}</Para>
       <Card icon="settings">
         <Para>
           {C.howToBefore}
@@ -347,6 +417,23 @@ export function ElsewhereScreen() {
       ) : null}
     </Page>
   );
+}
+
+/** What the deletion's sheet says: what would be lost for good, counted. */
+export function deletionBody(
+  { unsent, aside, words, waits }: Deletion,
+  /** Sync is on: the rest of the budget comes back. */
+  back: boolean,
+  failed = false,
+): string[] {
+  return [
+    ...(failed ? [ACCOUNT_COPY.deleteFailed] : []),
+    C.deleteDataBody,
+    ...(unsent > 0 ? [unsentLost(unsent, back)] : []),
+    ...(aside > 0 ? [asideLost(aside)] : []),
+    ...(words ? [ACCOUNT_COPY.wordsUnnoted] : []),
+    ...wordsWaitLines(waits),
+  ];
 }
 
 /** _Supprimer les données de cet appareil_: error-colored text (sync.md). */

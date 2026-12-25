@@ -18,6 +18,8 @@ const s = vi.hoisted(() => ({
   failure: null as null | { message: string | null; onRetry: () => void },
   show: vi.fn(),
   asked: [] as unknown[],
+  body: [] as readonly string[],
+  aside: 0,
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -45,6 +47,7 @@ vi.mock("@/ui/system/FormError", () => ({
     return null;
   },
 }));
+vi.mock("@/keys/left-aside", () => ({ useLeftAside: () => s.aside }));
 vi.mock("@/keys/services", () => ({ phoneLabel: () => "Pixel" }));
 vi.mock("@/ui/setup/SetupProgress", () => ({ SetupProgress: () => null }));
 vi.mock("@/ui/system/Button", () => ({
@@ -55,8 +58,9 @@ vi.mock("@/ui/system/Button", () => ({
 }));
 vi.mock("@/ui/system/Checkbox", () => ({ Checkbox: () => null }));
 vi.mock("@/ui/system/ConfirmDialog", () => ({
-  ConfirmDialog: (p: { title: string }) => {
+  ConfirmDialog: (p: { title: string; body: readonly string[] }) => {
     s.asked.push(p.title);
+    s.body = p.body;
     return null;
   },
 }));
@@ -169,6 +173,21 @@ it("step 2: the backup saved, then the question", async () => {
   await live(() => s.press());
   expect(s.show).toHaveBeenCalledWith({ message: C.backupSaved });
   expect(s.asked.length).toBeGreaterThan(0);
+  expect(s.body).toEqual([C.step3Body]);
+  await root.unmount();
+});
+
+it("step 3: changes kept aside here are told with the question", async () => {
+  s.params = { step: "2", home: "here" };
+  s.backup.mockImplementation(async () => true);
+  s.aside = 2;
+  const root = await mount(<TurnOffScreen />);
+  await live(() => s.press());
+  expect(s.body).toEqual([
+    C.step3Body,
+    "2 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
+  ]);
+  s.aside = 0;
   await root.unmount();
 });
 

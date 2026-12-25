@@ -28,6 +28,8 @@ type Fake = UpdaterDeps & {
   log: string[];
   published: AppRelease | null | Error;
   hash: string;
+  /** The most bytes the download may take. */
+  sizeAsked: number | null;
   downloadFails: boolean;
   /** Whether Android lets Pocket install apps (canRequestPackageInstalls). */
   allowed: boolean;
@@ -45,6 +47,7 @@ function fake(installed = 100): Fake {
     log: [],
     published: release(101),
     hash: SHA,
+    sizeAsked: null,
     downloadFails: false,
     allowed: true,
     clock: NOW,
@@ -71,8 +74,9 @@ function fake(installed = 100): Fake {
     clearDownloads: () => {
       f.log.push("clear");
     },
-    download: async (url, versionCode, onProgress) => {
+    download: async (url, versionCode, size, onProgress) => {
       f.log.push(`download ${url} ${versionCode}`);
+      f.sizeAsked = size;
       onProgress(2, 4);
       if (f.downloadFails) throw new Error("cut");
       onProgress(4, 4);
@@ -270,6 +274,7 @@ describe("install", () => {
       "allowed true",
       `install ${file}`,
     ]);
+    expect(f.sizeAsked).toBe(release(101).size);
     expect(seen).toEqual([
       "downloading 0",
       "downloading 50",

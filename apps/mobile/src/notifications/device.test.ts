@@ -7,6 +7,8 @@ vi.mock("react-native", () => ({ Platform: { OS: "android" } }));
 const android = vi.hoisted(() => ({
   getPermissionsAsync: vi.fn(),
   requestPermissionsAsync: vi.fn(),
+  cancelAllScheduledNotificationsAsync: vi.fn(async () => {}),
+  dismissAllNotificationsAsync: vi.fn(async () => {}),
 }));
 vi.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
@@ -24,7 +26,10 @@ vi.mock("expo-sqlite/kv-store", () => ({
   },
 }));
 // The phone's data, none yet: a scheduler run reads it and stops there.
-const phone = vi.hoisted(() => ({ phoneData: vi.fn(async () => null) }));
+const phone = vi.hoisted(() => ({
+  phoneData: vi.fn(async () => null),
+  budgetGone: () => false,
+}));
 vi.mock("./phone-data", () => phone);
 vi.mock("@/data/checkin", () => ({ localWeekReview: vi.fn() }));
 vi.mock("./link-context", () => ({
@@ -138,4 +143,11 @@ describe("the permission, asked and read again", () => {
     expect(await askPermission()).toBe("granted");
     await vi.waitFor(() => expect(phone.phoneData).toHaveBeenCalledTimes(1));
   });
+});
+
+it("the budget leaving this phone takes its reminders, planned and shown", async () => {
+  const { runBudgetRemoved } = await import("@/data/signed-out");
+  await runBudgetRemoved();
+  expect(android.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+  expect(android.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
 });

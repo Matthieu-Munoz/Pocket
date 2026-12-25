@@ -19,6 +19,9 @@ const seen = vi.hoisted(() => ({
   fields: [] as Props[],
   focused: [] as number[],
 }));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("expo-router", () => ({ usePreventRemove: () => {} }));
 vi.mock("@/ui/system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
 vi.mock("@/ui/system/TextField", () => ({

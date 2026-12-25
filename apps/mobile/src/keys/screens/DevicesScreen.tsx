@@ -5,6 +5,7 @@
 // the screen opens again.
 
 import {
+  ApiError,
   KEYS_COPY as C,
   type DeviceRow,
   deviceRevoked,
@@ -17,7 +18,7 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
@@ -34,10 +35,19 @@ import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
+import { keyChangeNote } from "../error-note";
 import { Note, PAGE_GAP, Page } from "../parts";
 import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
-import { keysApi, rotateFromPhone, rotations } from "../services";
+import { WordsToNoteError } from "../rotation-words";
+import {
+  changeWaitsForWords,
+  ensureClaimed,
+  keysApi,
+  phoneKeyIsStale,
+  rotateFromPhone,
+  settleRotation,
+} from "../services";
 
 type Open =
   | { kind: "sheet"; row: DeviceRow }
@@ -117,23 +127,47 @@ export function DevicesScreen() {
             router.replace("/pair");
             return;
           }
-          if (label) haptic("reject");
-          setNote(C.online);
+          // The device has gone; the key changes once the new words are noted.
+          if (error instanceof WordsToNoteError) {
+            if (label) {
+              haptic("confirm");
+              snackbar.show({ message: deviceRevoked(label, false) });
+            }
+            router.push("/phrase?after=back");
+            return;
+          }
+          // The device has gone; this Pocket takes no other key yet.
+          if (
+            label &&
+            !(error instanceof ApiError && error.code === "key_unconfirmed")
+          )
+            haptic("reject");
+          else if (label) {
+            haptic("confirm");
+            snackbar.show({ message: deviceRevoked(label, false) });
+          }
+          settleRotation().then(
+            (saved) => setNote(keyChangeNote(error, saved !== null)),
+            () => setNote(keyChangeNote(error, true)),
+          );
         },
       );
     },
     [load, snackbar],
   );
 
-  // A rotation left halfway (the app was closed): it goes on.
-  useEffect(() => {
-    rotations.read().then(
-      (saved) => {
-        if (saved) rotate(null);
-      },
-      () => {},
-    );
-  }, [rotate]);
+  // A rotation left halfway (the app was closed), or whose new words have
+  // just been noted: it goes on. While they aren't, it waits.
+  useFocusEffect(
+    useCallback(() => {
+      settleRotation().then(
+        async (saved) => {
+          if (saved && !(await changeWaitsForWords())) rotate(null);
+        },
+        () => {},
+      );
+    }, [rotate]),
+  );
 
   const rows = me
     ? tellApart(
@@ -146,9 +180,23 @@ export function DevicesScreen() {
     setOpen(null);
     try {
       if (lost) {
-        // Caught up first: the store is emptied when the new key comes.
+        // Only the Pocket's own key can be changed: without it, this phone
+        // couldn't read what it would seal again. The lost device leaves
+        // all the same.
+        const claim = await ensureClaimed({ again: true });
+        if (claim === "other" || claim === "none") {
+          await keysApi.devicesRevoke({ params: { id: row.id } });
+          haptic("confirm");
+          snackbar.show({ message: deviceRevoked(row.label, false) });
+          // The server behind this phone: nothing to pair with.
+          if (claim === "none" || (await phoneKeyIsStale()))
+            router.replace("/pair");
+          else load();
+          return;
+        }
+        // Caught up first: everything goes under the new key.
         await syncLocalNow();
-        if ((await localController().unsentCount()) > 0) {
+        if (localController().getSyncStatus().outbox > 0) {
           haptic("reject");
           setNote(C.online);
           return;

@@ -8,6 +8,8 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { useOnline } from "@/ui/plan/useOnline";
+import { Button } from "@/ui/system/Button";
+import { Icon } from "@/ui/system/Icon";
 import { Reveal } from "@/ui/system/Reveal";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
@@ -19,6 +21,7 @@ export function SyncSwitchRow({
   on,
   meta,
   note,
+  notice,
 }: {
   /** Sync on (the Pocket is `cloud`). */
   on: boolean;
@@ -26,6 +29,8 @@ export function SyncSwitchRow({
   meta: string;
   /** A line under it (the rows kept but not readable). */
   note?: string | null;
+  /** What pauses the sync, or asks the person, with its action. */
+  notice?: { text: string; action?: { label: string; onPress(): void } } | null;
 }) {
   const { colors } = useTheme();
   const online = useOnline();
@@ -54,6 +59,32 @@ export function SyncSwitchRow({
           {note}
         </Text>
       </Reveal>
+      <Reveal open={Boolean(notice)} gap={space[1]}>
+        {notice ? (
+          <View style={styles.notice}>
+            <View style={styles.line}>
+              <Icon name="info" color={colors.onSurfaceVariant} />
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[
+                  textStyle("bodySmall"),
+                  styles.text,
+                  { color: colors.onSurface },
+                ]}
+              >
+                {notice.text}
+              </Text>
+            </View>
+            {notice.action ? (
+              <Button
+                variant="text"
+                label={notice.action.label}
+                onPress={notice.action.onPress}
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </Reveal>
       {asking ? (
         <TurnOnSheet
           onConfirm={() => {
@@ -73,4 +104,11 @@ const styles = StyleSheet.create({
   row: { gap: space[1] },
   // Under the switch's label, clear of the divider below (AM8).
   note: { paddingHorizontal: space[4], paddingBottom: space[3] },
+  notice: {
+    alignItems: "flex-start",
+    paddingHorizontal: space[4],
+    paddingBottom: space[3],
+  },
+  line: { flexDirection: "row", gap: space[2] },
+  text: { flex: 1 },
 });

@@ -33,6 +33,7 @@ const {
 } = await import("./auth");
 type LocalDataPort = import("./auth").LocalDataPort;
 type AuthDeps = import("./auth").AuthDeps;
+type SignOutPlan = import("./auth").SignOutPlan;
 
 const OWNER: User = {
   id: "00000000-0000-4000-8000-000000000001" as Id,
@@ -588,6 +589,94 @@ describe("Signing out (design §8.5)", () => {
     expect(auth.getState()).toEqual({ status: "signedOut" });
   });
 
+  it.each([
+    [
+      "more unsent changes",
+      { unsent: async () => 3 },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { unsent: 3 },
+    ],
+    [
+      "a change set aside",
+      { unsent: async () => 2, keptAside: async () => 1 },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { aside: 1 },
+    ],
+    [
+      "new words in place since",
+      {},
+      { kind: "cloud", unsent: 0, canExport: false, waits: "unchanged" },
+      { unsent: 0 },
+    ],
+    [
+      "new words nobody noted",
+      { unsent: async () => 2, unnotedWords: async () => true },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { words: true },
+    ],
+    [
+      "the only copy of the budget",
+      { mode: async () => ({ syncMode: "local", dataHome: true }) },
+      { kind: "cloud", unsent: 2, canExport: false },
+      { kind: "dataHome" },
+    ],
+  ] as [string, Partial<LocalDataPort>, SignOutPlan, object][])(
+    "SUPPRIMER typed for another question than what is here now (%s): asked again, nothing gone",
+    async (_what, here, shown, plan) => {
+      for (const action of ["signOut", "forgetThisPhone"] as const) {
+        const wipe = vi.fn(async () => {});
+        const { auth } = setup({
+          stored: STORED_OWNER,
+          local: port({ wipe, ...here }),
+        });
+        await auth.restore();
+        const confirm = "SUPPRIMER";
+        const refused = await auth[action]({ confirm, shown }).then(
+          () => null,
+          (error: unknown) => error,
+        );
+        expect(refused).toBeInstanceOf(SignOutNeedsConfirmation);
+        const said = (refused as { plan: SignOutPlan }).plan;
+        expect(said).toMatchObject(plan);
+        expect(said).not.toHaveProperty("waits");
+        expect(wipe).not.toHaveBeenCalled();
+        // Asked again as it is now, and typed: it goes.
+        await auth[action]({ confirm, shown: said });
+        expect(wipe).toHaveBeenCalledOnce();
+      }
+    },
+  );
+
+  it("a change written between SUPPRIMER and the removal is asked about first", async () => {
+    const wipe = vi.fn(async () => {});
+    let reads = 0;
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ unsent: async () => (reads++ === 0 ? 2 : 3), wipe }),
+    });
+    await auth.restore();
+    await expect(
+      auth.signOut({
+        confirm: "SUPPRIMER",
+        shown: { kind: "cloud", unsent: 2, canExport: false },
+      }),
+    ).rejects.toMatchObject({ plan: { unsent: 3 } });
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it("the question asked again keeps what only the server said: another device holds the budget", async () => {
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ unsent: async () => 1 }),
+    });
+    await auth.restore();
+    await expect(
+      auth.signOut({
+        shown: { kind: "cloud", unsent: 0, canExport: false, others: true },
+      }),
+    ).rejects.toMatchObject({ plan: { unsent: 1, others: true } });
+  });
+
   it("never removes the only copy (data home, sync off) without SUPPRIMER typed", async () => {
     const wipe = vi.fn(async () => {});
     const { auth } = setup({
@@ -694,6 +783,54 @@ describe("Deleting the account", () => {
     expect(auth.getState()).toEqual({ status: "signedOut" });
   });
 
+  it("with 12 words nobody noted: nothing goes until they are, or SUPPRIMER is typed", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe, unnotedWords: async () => true }),
+    });
+    await auth.restore();
+    await auth.deleteAccount();
+    await expect(auth.forgetThisPhone()).rejects.toMatchObject({
+      plan: { words: true },
+    });
+    expect(wipe).not.toHaveBeenCalled();
+    await auth.forgetThisPhone({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["unsent changes", { unsent: async () => 2 }, { unsent: 2 }],
+    [
+      "the only copy of the budget",
+      { mode: async () => ({ syncMode: "local" as const, dataHome: true }) },
+      { kind: "dataHome" },
+    ],
+  ])(
+    "with %s: nothing goes until SUPPRIMER is typed",
+    async (_what, here, plan) => {
+      const wipe = vi.fn(async () => {});
+      const { auth } = setup({
+        stored: STORED_OWNER,
+        local: port({ wipe, ...here }),
+      });
+      await auth.restore();
+      await auth.deleteAccount();
+      await expect(auth.forgetThisPhone()).rejects.toMatchObject({ plan });
+      expect(wipe).not.toHaveBeenCalled();
+      await auth.forgetThisPhone({ confirm: "SUPPRIMER" });
+      expect(wipe).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("closed between the user and the token: signed out at the next launch, the token gone", async () => {
+    const { auth, store } = setup({ stored: { "pocket.session-token": "t" } });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+    expect(await auth.getToken()).toBeNull();
+    expect(store.items.size).toBe(0);
+  });
+
   it("leaves the session alone when the server refuses", async () => {
     const refusal = new ApiError(0, "network", "Pocket ne répond pas.");
     const { auth, store } = setup({
@@ -743,6 +880,86 @@ describe("Planning a sign-out by mode", () => {
         canPush: true,
       }),
     ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
+  });
+
+  it("new words not in place yet: finished first when the server can be asked, else said, with SUPPRIMER", async () => {
+    let waits: "unsure" | null = "unsure";
+    const finishWords = vi.fn(async () => {
+      waits = null;
+    });
+    const over = { finishWords, wordsWait: async () => waits };
+    const offline = await planSignOut(port(over), { canPush: false });
+    expect(finishWords).not.toHaveBeenCalled();
+    expect(offline).toMatchObject({ waits: "unsure" });
+    expect(needsTypedConfirmation(offline)).toBe(true);
+    const through = await planSignOut(port(over), { canPush: true });
+    expect(finishWords).toHaveBeenCalledOnce();
+    expect(through).not.toHaveProperty("waits");
+    expect(needsTypedConfirmation(through)).toBe(false);
+    // Neither the try nor what is kept answers: both sets are to keep.
+    const no = async () => {
+      throw new Error("keystore");
+    };
+    expect(
+      await planSignOut(port({ finishWords: no, wordsWait: no }), {
+        canPush: true,
+      }),
+    ).toMatchObject({ waits: "unsure" });
+  });
+
+  it("the data home counts what was set aside here and never sent", async () => {
+    const mode = async () => ({ syncMode: "local" as const, dataHome: true });
+    const plan = (n: number) =>
+      planSignOut(port({ mode, leftAside: async () => n }), { canPush: true });
+    expect(await plan(2)).toEqual({
+      kind: "dataHome",
+      canBackUp: false,
+      aside: 2,
+    });
+    expect(await plan(0)).toEqual({ kind: "dataHome", canBackUp: false });
+  });
+
+  it("rows kept aside: SUPPRIMER; other devices: as the server lists them, else not known", async () => {
+    const plan = (over: Partial<LocalDataPort>, canPush = true) =>
+      planSignOut(port(over), { canPush });
+    const aside = await plan({ keptAside: async () => 2 });
+    expect(aside).toMatchObject({ aside: 2 });
+    expect(needsTypedConfirmation(aside)).toBe(true);
+    for (const others of [true, false])
+      expect(await plan({ otherDevices: async () => others })).toMatchObject({
+        others,
+      });
+    const unknown = async () => {
+      throw new Error("offline");
+    };
+    expect(await plan({ otherDevices: unknown })).not.toHaveProperty("others");
+    expect(
+      await plan({ otherDevices: async () => true }, false),
+    ).not.toHaveProperty("others");
+  });
+
+  it("words nobody noted, sync on: SUPPRIMER, also when they can't be read; not with sync off", async () => {
+    const words = async (over: Partial<LocalDataPort>) =>
+      planSignOut(port(over), { canPush: false });
+    expect(await words({ unnotedWords: async () => true })).toMatchObject({
+      words: true,
+    });
+    expect(
+      await words({
+        unnotedWords: async () => {
+          throw new Error("keystore");
+        },
+      }),
+    ).toMatchObject({ words: true });
+    expect(await words({ unnotedWords: async () => false })).not.toHaveProperty(
+      "words",
+    );
+    expect(
+      await words({
+        mode: async () => ({ syncMode: "local", dataHome: false }),
+        unnotedWords: async () => true,
+      }),
+    ).not.toHaveProperty("words");
   });
 
   it("without its key: SUPPRIMER for the only copy, and no file offered that can't be made", async () => {

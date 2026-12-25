@@ -19,7 +19,7 @@ import { createApproval } from "./approval";
 import { ApproveDialog } from "./dialogs";
 import { keyWork } from "./key-work";
 import { pendingCode } from "./pending-code";
-import { approvalFacts, approveCode } from "./services";
+import { approvalFacts, approveCode, wordsNotice } from "./services";
 
 const inFront = () => AppState.currentState === "active";
 const onAppState = (listener: () => void) => {
@@ -91,14 +91,29 @@ export function PendingPairing({
     if (taken !== null) void approval.open(taken);
   }, [code, busy, free, approval]);
 
+  // What became of new recovery words: said once Pocket is open and in front.
+  const words = useSyncExternalStore(
+    wordsNotice.subscribe,
+    wordsNotice.get,
+    wordsNotice.get,
+  );
+  const shows = ready && open && active;
+  useEffect(() => {
+    if (words === null || !shows) return;
+    wordsNotice.set(null);
+    snackbar.show({ message: words });
+  }, [words, shows, snackbar]);
+
   if (!ready) return null;
   // From the code's arrival to its answer no other dialog shows: this one would
   // take its place, _Ajouter_ under a finger aimed at _Installer_.
-  if (!asking) return busy || code !== null ? null : otherwise;
+  // Under the lock none shows: each is a window of its own, above it.
   if (!open) return null;
+  if (!asking) return busy || code !== null ? null : otherwise;
   return (
     <ApproveDialog
       label={asking.label}
+      fromLink
       onApprove={() => void approval.approve()}
       onClose={approval.close}
     />

@@ -24,7 +24,9 @@ vi.mock("@/keys", () => ({}));
 vi.mock("@/notifications", () => ({}));
 vi.mock("@/safety", () => ({}));
 vi.mock("@/update", () => ({}));
-vi.mock("../account/AccountSection", () => ({}));
+vi.mock("../account/AccountSection", () => ({
+  useAccountQuestion: () => null,
+}));
 vi.mock("../home/restart-offer", () => ({}));
 vi.mock("../home/store-data", () => ({}));
 vi.mock("../home/writes", () => ({}));

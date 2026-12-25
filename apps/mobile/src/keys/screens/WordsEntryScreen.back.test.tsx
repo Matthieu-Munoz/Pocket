@@ -16,8 +16,14 @@ const seen = vi.hoisted(() => ({
   repeated: 0,
 }));
 
+vi.mock("@/safety/BackupParts", () => ({ saveBackupNow: async () => {} }));
+vi.mock("@/ui/system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("expo-router", () => ({
   router: { back() {}, replace() {} },
+  useLocalSearchParams: () => ({}),
   usePreventRemove: (
     prevent: boolean,
     fn: (o: { data: { action: unknown }; repeat: () => void }) => void,

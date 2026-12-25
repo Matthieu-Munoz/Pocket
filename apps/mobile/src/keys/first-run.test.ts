@@ -6,6 +6,7 @@ import {
   dataKeyFromWords,
   envelopeForWords,
   type Id,
+  keyProofOf,
   type MeResponse,
   newPhrase,
   webCryptoProvider,
@@ -82,7 +83,8 @@ function fakes(
         if (!opts.legacyOwner) throw new ApiError(403, "forbidden", "no");
         return {};
       }),
-      pocketSyncMode: vi.fn(async () => me.pocket),
+      // The server raises the epoch when another key takes over.
+      pocketSyncMode: vi.fn(async () => ({ ...me.pocket, keyEpoch: 2 })),
       keysEnvelopePut: vi.fn(
         async ({ body }: { body: { epoch: number; blob: string } }) => {
           puts.push(body);
@@ -107,6 +109,9 @@ function fakes(
     ),
     setSyncMode: vi.fn(async (mode: string) => {
       order.push(`mode ${mode}`);
+    }),
+    adoptEpoch: vi.fn(async (epoch: number) => {
+      order.push(`epoch ${epoch}`);
     }),
     firstEnvelope: vi.fn(async (_pocketId: Id, state: string | null) => {
       order.push(`hold ${state}`);
@@ -159,9 +164,16 @@ describe("the Android first run", () => {
     expect(deps.api.devicesRegister).not.toHaveBeenCalled();
     expect(out.words).toBeNull();
     expect(puts).toHaveLength(0);
+    const started = deps.startWithKey.mock.calls[0]?.[0] as {
+      dataKey: Uint8Array;
+    };
     // The server learns it too: sync off, this phone the data home.
     expect(deps.api.pocketSyncMode).toHaveBeenCalledWith({
-      body: { mode: "local", homeDeviceId: DEVICE },
+      body: {
+        mode: "local",
+        homeDeviceId: DEVICE,
+        proof: await keyProofOf(provider, started.dataKey),
+      },
     });
     expect(deps.setSyncMode).toHaveBeenCalledWith("local");
   });
@@ -238,7 +250,13 @@ describe("the first envelope and the push", () => {
       ...(deps as unknown as FirstRunDeps),
       choice: "thisPhone",
     });
-    expect(order).toEqual(["hold pending", "start", "mode local", "hold null"]);
+    expect(order).toEqual([
+      "hold pending",
+      "start",
+      "mode local",
+      "epoch 2",
+      "hold null",
+    ]);
   });
 
   it("offline at the upload: the push keeps waiting", async () => {

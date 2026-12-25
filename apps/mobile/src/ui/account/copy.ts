@@ -1,5 +1,7 @@
 // Sign-in and the account's strings (09-content § Sign-in, § Account:
 // signing out and deleting, § Confirmation dialogs, § Home banners).
+import { WORDS_UNSURE } from "@/keys/words-unsure";
+
 const NNBSP = " ";
 
 export const ACCOUNT_COPY = {
@@ -40,6 +42,9 @@ export const ACCOUNT_COPY = {
   signOutTitle: `Se déconnecter${NNBSP}?`,
   signOutBody:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+  /** Proposed (security round, the web's words): the server lists no other device, or the list isn't known. */
+  signOutBodyAlone:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
   dataHomeTitle: `Se déconnecter et effacer ton budget${NNBSP}?`,
   /** Its key missing, no backup can be made from it. */
   dataHomeLocked: "Ce téléphone en est la seule copie.",
@@ -62,6 +67,21 @@ export const ACCOUNT_COPY = {
   remove: "Supprimer",
   keepDataTitle: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
   keep: "Garder",
+  /** Proposed (security round, the web's words): 12 words nobody noted, before they go. */
+  wordsUnnoted:
+    "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+  /** Proposed (security round, the web's words): new words noted here haven't replaced the older ones yet. */
+  wordsNotReplaced:
+    "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
+  /** … nobody can say whether they have. */
+  wordsUnsure: WORDS_UNSURE,
+  showWords: "Voir mes mots",
+  /** Proposed (security round): the budget went, something of it is still here. */
+  signOutIncomplete:
+    "Ton budget n’a pas pu être entièrement effacé de ce téléphone. Reconnecte-toi, puis déconnecte-toi à nouveau.",
+  /** Proposed (security round): nothing went. */
+  deleteFailed:
+    "Les données de ce téléphone n’ont pas pu être effacées. Réessaie.",
 } as const;
 
 /**
@@ -70,6 +90,45 @@ export const ACCOUNT_COPY = {
  */
 export const signOutBodyKept = (label: string): string =>
   `Ton budget sera effacé de cet appareil. Il reste sur ${label}.`;
+
+/**
+ * Proposed (security round, the web's words): changes that go with this
+ * phone's copy, nothing can send them any more. `back`: the Pocket is synced,
+ * the rest comes back.
+ */
+export function unsentLost(n: number, back = false): string {
+  const what =
+    n === 1
+      ? "1 modification n’a pas été envoyée et ne pourra pas être reprise."
+      : `${n} modifications n’ont pas été envoyées et ne pourront pas être reprises.`;
+  return back
+    ? `${what} Le reste de ton budget revient avec la synchronisation.`
+    : what;
+}
+
+/** Proposed (security round, the web's words): rows under an older key, which no relay has any more. */
+export const asideLost = (n: number): string =>
+  n === 1
+    ? "1 élément gardé de côté n’existe plus qu’ici. Il sera effacé avec le reste."
+    : `${n} éléments gardés de côté n’existent plus qu’ici. Ils seront effacés avec le reste.`;
+
+/** Proposed (security round, the web's words): the account's deletion is asked, nothing can send them any more. */
+export const unsentGoes = (n: number): string =>
+  n === 1
+    ? "1 modification n’a pas été envoyée. Elle sera effacée avec le reste."
+    : `${n} modifications n’ont pas été envoyées. Elles seront effacées avec le reste.`;
+
+/** New words noted here that aren't surely in place: which ones to keep. */
+export const wordsWaitLines = (
+  waits: "unchanged" | "unsure" | null | undefined,
+): string[] =>
+  waits
+    ? [
+        waits === "unsure"
+          ? ACCOUNT_COPY.wordsUnsure
+          : ACCOUNT_COPY.wordsNotReplaced,
+      ]
+    : [];
 
 /**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne

@@ -40,8 +40,12 @@ export type LaunchAction =
 export function launchAction(s: {
   signedIn: boolean;
   phase: LocalPhase["phase"];
-  /** The saved rotation's step; undefined while it's being read. */
-  rotation: RotationStep | null | undefined;
+  /**
+   * The step of the saved rotation to go on with (`settleRotation`), null
+   * when there is none; undefined while it's being read; `later`: it failed
+   * and waits before it is tried again.
+   */
+  rotation: RotationStep | "later" | null | undefined;
   /**
    * The owner's migration: `begun` (saved, not done), `due` (the Phase 6
    * data on this phone, not begun), `no`; undefined while it's being read.
@@ -58,7 +62,10 @@ export function launchAction(s: {
   if (s.busy) return "wait";
   if (s.rotation === undefined || s.migration === undefined) return "wait";
   const open = s.phase === "ready";
-  if (s.rotation !== null && canResumeRotation(s.rotation, open)) {
+  if (s.rotation === "later") {
+    // Its store may be gone until it ends: no other key is asked meanwhile.
+    if (!open) return "wait";
+  } else if (s.rotation !== null && canResumeRotation(s.rotation, open)) {
     return "resumeRotation";
   }
   if (s.migration === "begun") return "migrate";
@@ -85,10 +92,13 @@ export function handoverPath(s: {
   epoch: number;
   /** The open store's first envelope was refused. */
   refused?: boolean;
+  /** The key that came is the open store's own. */
+  sameKey?: boolean;
 }): "move" | "start" {
   return s.open !== null &&
     s.open.pocketId === s.pocketId &&
-    (s.open.epoch < s.epoch || s.refused === true)
+    // Two keys can carry one epoch: only the store's own opens it as it is.
+    (s.open.epoch < s.epoch || s.refused === true || s.sameKey === false)
     ? "move"
     : "start";
 }
