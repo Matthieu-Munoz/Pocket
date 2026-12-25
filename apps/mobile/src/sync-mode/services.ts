@@ -1,8 +1,8 @@
 // The sync mode's flows bound to the phone (flows.ts holds the rules): the
 // API client with the session, the local store's controller, SecureStore
 // for the upload's resume mark, the folder picker for the plain export.
+
 import {
-  ApiError,
   CAUGHT_UP_MS,
   type Id,
   keyProofOf,
@@ -24,6 +24,7 @@ import {
   SYNC_STOPPED_PREF,
 } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
+import { pocketRefused } from "@/data/own-answer";
 import { createPhraseVault } from "@/keys/phrase-vault";
 import {
   currentKey,
@@ -474,12 +475,7 @@ export async function turnOffWith(
           try {
             return await keysApi.pocketSyncMode(request);
           } catch (error) {
-            if (
-              error instanceof ApiError &&
-              error.status >= 400 &&
-              error.status < 500 &&
-              error.status !== 408
-            ) {
+            if (pocketRefused(error) && error.status !== 408) {
               check();
               if (previous === "cloud") await c.setSyncMode(previous);
               check();

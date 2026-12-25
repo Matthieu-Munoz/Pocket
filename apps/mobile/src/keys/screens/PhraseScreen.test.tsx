@@ -271,7 +271,7 @@ describe("words that aren't the Pocket's, or not yet", () => {
       "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
     );
     seen.send = async () => {
-      throw new ApiError(400, "bad_request", "…");
+      throw new ApiError(400, "invalid", "…");
     };
     await press("C’est noté");
     expect(seen.said).toBe(

@@ -44,6 +44,7 @@ import {
   wordsOpenEnvelope,
 } from "@pocket/shared";
 import type { SecureStoreLike } from "@/data/local-store/key-store";
+import { pocketRefused } from "@/data/own-answer";
 import type { KeptPhrase, PhraseVault } from "./phrase-vault";
 
 export const PENDING_WORDS_ITEM = "pocket.phrase.pending.v1";
@@ -157,7 +158,7 @@ export type WordsChangeDeps = {
 };
 
 const refused = (error: unknown) =>
-  error instanceof ApiError &&
+  pocketRefused(error) &&
   error.status === 409 &&
   (error.code === "conflict" || error.code === "epoch_stale");
 
@@ -166,13 +167,9 @@ const keyRefused = (error: unknown) =>
   error instanceof ApiError &&
   (error.code === "key_unconfirmed" || error.code === "key_refused");
 
-/** The server said no to this very request: it changes nothing, now or later. No answer, a busy server and a broken one say nothing. */
+/** The server said no to this very request: it changes nothing, now or later. Any other answer, or none, says nothing. */
 const answeredNo = (error: unknown) =>
-  error instanceof ApiError &&
-  error.status >= 400 &&
-  error.status < 500 &&
-  error.status !== 408 &&
-  error.status !== 429;
+  pocketRefused(error) && error.status !== 408 && error.status !== 429;
 
 /** Whether the relay holds an envelope of `epoch` that these words open. */
 async function wordsOpenStored(

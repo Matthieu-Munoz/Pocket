@@ -28,6 +28,7 @@
 //   other budget: `POST pocket/sync-mode {local, this phone}`, which deletes
 //   that budget's copy), then `turnSyncOn` with this phone's budget; the
 //   other phone's budget then is no longer the Pocket's.
+
 import {
   type ApiClient,
   ApiError,
@@ -47,6 +48,7 @@ import {
   offerRecords,
   type SyncMode,
 } from "@pocket/shared";
+import { pocketRefused } from "@/data/own-answer";
 
 export type FlowApi = Pick<
   ApiClient,
@@ -104,11 +106,7 @@ export async function turnSyncOn(
     });
     epoch = info.keyEpoch;
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.status >= 400 &&
-      error.status < 500
-    ) {
+    if (pocketRefused(error)) {
       await deps.setUploading(false);
     }
     throw error;

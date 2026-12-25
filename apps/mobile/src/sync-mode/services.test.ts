@@ -1,4 +1,4 @@
-import { ApiError, type Id } from "@pocket/shared";
+import { ApiError, ERROR_MESSAGES, type Id } from "@pocket/shared";
 import { beforeEach, expect, it, vi } from "vitest";
 import { followMode, readMode, turnOffWith } from "./services";
 
@@ -186,6 +186,15 @@ it("restores the original mode when the server refuses a stopped phone", async (
     ["cloud"],
   ]);
   expect(host.prefs.size).toBe(0);
+});
+
+it("keeps the change pending on a page that isn't Pocket's answer: the next mode read settles it", async () => {
+  host.ask.mockRejectedValueOnce(
+    new ApiError(403, "server", ERROR_MESSAGES.network),
+  );
+  await expect(turnOffWith("other" as Id)).rejects.toThrow(ApiError);
+  expect(host.controller.setSyncMode.mock.calls).toEqual([["local"]]);
+  expect(host.prefs.size).toBe(1);
 });
 
 it("recovers another home's missing changes on a fresh mode read and only then clears the stop", async () => {

@@ -4,6 +4,7 @@ import {
   bytesToBase64url,
   CONFLICT_MESSAGES,
   dataKeyFromWords,
+  ERROR_MESSAGES,
   envelopeForWords,
   envelopeTag,
   type Id,
@@ -199,7 +200,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
   for (const [status, code] of [
     [409, "key_unconfirmed"],
     [403, "key_refused"],
-    [400, "bad_request"],
+    [400, "invalid"],
   ] as const)
     it(`the server says no (${code}): nothing changed, nothing goes by itself, and the same new ones are sent the next time`, async () => {
       const w = await world();
@@ -224,6 +225,10 @@ describe("Changer mes mots de récupération (the phone)", () => {
     ["no answer", new ApiError(0, "network", "down")],
     ["a 503", new ApiError(503, "internal", "Réessaie.")],
     ["a 429", new ApiError(429, "rate_limited", "Réessaie.")],
+    // As the client reads a page that isn't Pocket's own answer.
+    ["a proxy's 403", new ApiError(403, "server", ERROR_MESSAGES.network)],
+    ["a proxy's 409", new ApiError(409, "conflict", ERROR_MESSAGES.network)],
+    ["a code this app doesn't know", new ApiError(400, "teapot", "Non.")],
   ] as const)
     it(`${how}, and the old envelope still there: nobody knows, and the send can still land later`, async () => {
       const w = await world();
