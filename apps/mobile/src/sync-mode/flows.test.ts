@@ -3,6 +3,7 @@ import {
   base64urlToBytes,
   bytesToBase64url,
   dataKeyFromWords,
+  ERROR_MESSAGES,
   envelopeForWords,
   type Id,
   type LocalRecord,
@@ -261,6 +262,49 @@ describe("turnSyncOn (design §8.2, the plan's order)", () => {
     const d = onDeps(r, [record(1)]);
     await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
     expect(d.marks).toEqual(["uploading true"]);
+  });
+
+  // Only Pocket's own answer says that it refused.
+  it.each([
+    ["no answer", () => new TypeError("Network request failed")],
+    ["a 503", () => new ApiError(503, "server", "Réessaie.")],
+    ["a 500", () => new ApiError(500, "server", "Réessaie.")],
+    [
+      "a page's 403",
+      () => new ApiError(403, "forbidden", ERROR_MESSAGES.network),
+    ],
+    [
+      "a page's 409",
+      () => new ApiError(409, "conflict", ERROR_MESSAGES.network),
+    ],
+    [
+      "a code Pocket doesn't have",
+      () => new ApiError(403, "blocked" as never, "Blocked"),
+    ],
+  ])(
+    "%s to the request: the mark stays, it may have landed",
+    async (_what, make) => {
+      const r = relay();
+      const error = make();
+      const pocketSyncMode = async () => {
+        throw error;
+      };
+      const d = onDeps({ ...r, api: { ...r.api, pocketSyncMode } }, [
+        record(1),
+      ]);
+      await expect(turnSyncOn(d.deps)).rejects.toBe(error);
+      expect(d.marks).toEqual(["uploading true"]);
+    },
+  );
+
+  it("Pocket's own refusal lifts the mark", async () => {
+    const r = relay();
+    const pocketSyncMode = async () => {
+      throw new ApiError(403, "forbidden", "Non.");
+    };
+    const d = onDeps({ ...r, api: { ...r.api, pocketSyncMode } }, [record(1)]);
+    await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
+    expect(d.marks).toEqual(["uploading true", "uploading false"]);
   });
 });
 
